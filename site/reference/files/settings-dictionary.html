@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Settings dictionaries v1 and v2 (claude-rust/core/src/settingsdict/) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Settings dictionaries v1 and v2 (claude-rust/core/src/settingsdict/)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (143)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (15)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (79)</a>
+<details class="side-group" open><summary>Files and formats <span class="count">31</span></summary><ul><li><a href="../../reference/files/index.html">Files and formats: overview</a></li><li><a href="../../reference/files/nxn-format.html">.nxn file format (v1)</a></li><li><a href="../../reference/files/nxu-format.html">.nxu file format (v1)</a></li><li><a href="../../reference/files/nxz-format.html">.nxz compressed update format (v1, magic NXZ1)</a></li><li><a href="../../reference/files/adapter-generations-store.html">Adapter generations store (.nexus-generations/)</a></li><li><a href="../../reference/files/claude-rust-capabilities.html">claude-rust window capability (capabilities/main.json)</a></li><li><a href="../../reference/files/credits-and-citations.html">Credits, notices and citations (CREDITS.md, NOTICE, thirdparty/…</a></li><li><a href="../../reference/files/docs-settings-store.html">Documenter settings store (develop/docs.json)</a></li><li><a href="../../reference/files/coord-store.html">File reference: the coordinator store (develop/coord.json)</a></li><li><a href="../../reference/files/develop-board.html">File reference: the Develop board (develop/board.json)</a></li><li><a href="../../reference/files/fit-cards.html">Fit cards</a></li><li><a href="../../reference/files/gitattributes.html">Line-ending rules (.gitattributes)</a></li><li><a href="../../reference/files/claude-desktop-entitlements.html">macOS entitlements of NEXUS Desktop</a></li><li><a href="../../reference/files/claude-desktop-allowlists.html">NEXUS Desktop (redesign): allow-lists and deny-lists</a></li><li><a href="../../reference/files/claude-desktop-data-folder.html">NEXUS Desktop (redesign): the data folder</a></li><li><a href="../../reference/files/nexus-stun-servers.html">NEXUS STUN server list</a></li><li><a href="../../reference/files/registry-manifest.html">Public Registry Attestation Manifest (registry/REGISTRYMANIFEST…</a></li><li><a href="../../reference/files/router9-providers.html">registry/router9-providers.json</a></li><li><a href="../../reference/files/unx-registries-and-corpora.html">registry/unx-.json</a></li><li><a href="../../reference/files/unx-taxonomy-and-format-registries.html">registry/unx-.json &amp; registry/schemas/.schema.json</a></li><li><a href="../../reference/files/replay-receipt.html">Replay receipt (.nxr) format</a></li><li><a href="../../reference/files/gitleaks-ignore.html">Secret-scan ignore list (.gitleaksignore)</a></li><li><a href="../../reference/files/settings-bundle-format.html">Settings bundle, code, envelope and share-store formats</a></li><li><a href="../../reference/files/settings-dictionary.html" aria-current="page">Settings dictionaries v1 and v2 (claude-rust/core/src/settingsd…</a></li><li><a href="../../reference/files/signpath-artifact-configuration.html">SignPath artifact configuration (claude-rust/signpath/artifact-…</a></li><li><a href="../../reference/files/site-publication-rules.html">Site publication rules (site/tools/lib/docs.mjs, site/.vercelig…</a></li><li><a href="../../reference/files/sqlite-schema.html">Supporting File Specification</a></li><li><a href="../../reference/files/nexus-ir-manifest.html">Supporting File Specification: .nexus-ir Manifest Schema</a></li><li><a href="../../reference/files/tool-card-schema.html">Supporting File Specification: ToolCard Schema</a></li><li><a href="../../reference/files/unx-header-fixtures.html">tests/fixtures/unx-headers/ - real-file header fixtures</a></li><li><a href="../../reference/files/unx-license-flag-table.html">The licence flag table and the licence summary</a></li></ul></details>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (40)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (20)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/files/index.html">Files and formats</a><span class="sep">/</span><span>Settings dictionaries v1 and v2 (claude-rust/core/src/settingsdict/)</span></p>
+<article class="content prose">
+<h1 id="settings-dictionaries-v1-and-v2-claude-rustcoresrcsettings_dict">Settings dictionaries v1 and v2 (<code>claude-rust/core/src/settings_dict/</code>)</h1>
+<p><strong>What:</strong> a frozen 16,659-byte text that both sides of a settings code already have. Codecs 2 (DEFLATE preset
+dictionary) and 3 (context mixing) are primed with it, so common settings text (the standard CLAUDE.md security
+instructions, config key names, connection kinds) costs almost nothing in a code. Compiled into the binary with
+<code>include_bytes!</code>; read by <code>settings_pack.rs</code> and <code>settings_cm.rs</code> only.</p>
+<p><strong>Pinned:</strong> SHA-256 <code>4f4b673731dbf232fe4ca9d4175d495bf48cd58b320ebec266906e684855e18e</code>, checked by the unit test
+<code>settings_pack::tests::dictionary_is_frozen</code>. Packed headers name it as dictionary id <code>1</code>.</p>
+<p><strong>Added:</strong> 2026-12-07 by the thread &quot;Add project settings export and share codes&quot; (owner asked for the smallest
+possible codes). Measured effect: S1 1,703 B -&gt; 445 B with DEFLATE + dictionary (869 B without), -&gt; 370 B with
+context mixing (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_052401Z_claude-rust-settings-bench_6b7d4a5/RUN.md" rel="noopener noreferrer" class="src-link">bench run</a>).</p>
+<h2 id="contents-in-order">Contents (in order)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Why it is there</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The nexus-engine <code>CLAUDE.md</code> secure development standards text</td>
+<td>The most common long project instruction in this owner's projects; codes that carry it shrink by ~90%.</td>
+</tr>
+<tr>
+<td>Vocabulary of settings keys, section names, connection kinds, connector names, model ids</td>
+<td>Short JSON keys and values that appear in almost every bundle.</td>
+</tr>
+<tr>
+<td>Canonical JSON of the default desktop config</td>
+<td>Exported desktop settings repeat most of it.</td>
+</tr>
+</tbody>
+</table></div>
+<p>No secrets, personal data, private hosts or machine names are in it (checked with gitleaks 8.30.1 on
+2026-12-07: no findings).</p>
+<h2 id="v2-v2txt-dictionary-id-2">v2 (<code>v2.txt</code>, dictionary id <code>2</code>)</h2>
+<p><strong>Pinned:</strong> 19,124 bytes, SHA-256 <code>3aa4ecbef209628489c97b2c61c70ee8a2f2c86e367c3fc532f0089008cb2cdb</code>, checked by
+<code>settings_pack::tests::dictionary_v2_is_frozen_and_v1_codes_still_open</code>. <strong>Added:</strong> 2026-12-07, same thread, after a
+benchmark showed a gain (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_074626Z_settings-dict-v2-bench_0a06c74/RUN.md" rel="noopener noreferrer" class="src-link">bench run</a>):
+held-out P2P-AI-IDE instructions 2,952 -&gt; 2,401 characters; small bundles unchanged.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Why it is there</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The P2P-AI <code>CLAUDE.md</code> additions (test archive rules, §9) and common project-memory words, placed <strong>first</strong></td>
+<td>Text that P2P-AI-family projects carry; placing it after v1 made small bundles 2.5-4% worse, in front it costs nothing.</td>
+</tr>
+<tr>
+<td>The whole v1 text after it</td>
+<td>So everything v1 compresses well still compresses well.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The packer tries v1 and v2 and keeps the smaller, so v2 never makes a code longer. Old v1 codes still open.
+Checked with gitleaks 8.30.1 on 2026-12-07: no findings.</p>
+<h2 id="changing-it">Changing it</h2>
+<p><strong>Never edit v1 or v2.</strong> Every code made with it would decode to different bytes (the SHA-256 check then refuses it).
+To improve it, add <code>v3.txt</code>, give it dictionary id <code>3</code>, keep v1 and v2 readable, measure it first with <code>nexus-settings bench --dict FILE</code>, and update the pinned-hash test. A new
+version should be reviewed for private content before commit, because it ships inside every binary.</p>
+<p>Risks: a dictionary that holds private text would publish it; a changed dictionary breaks every old code.</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/files/settings-dictionary.md"><code>docs/files/settings-dictionary.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/files/settings-bundle-format.html"><span>Previous</span>Settings bundle, code, envelope and share-store formats</a><a class="pager-next" href="../../reference/files/signpath-artifact-configuration.html"><span>Next</span>SignPath artifact configuration (claude-rust/signpath/artifact-…</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#contents-in-order">Contents (in order)</a></li><li class="toc-l2"><a href="#v2-v2txt-dictionary-id-2">v2 (v2.txt, dictionary id 2)</a></li><li class="toc-l2"><a href="#changing-it">Changing it</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

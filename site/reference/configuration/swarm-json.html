@@ -30,17 +30,17 @@
 </header>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (60)</a>
-<details class="side-group" open><summary>Configuration <span class="count">13</span></summary><ul><li><a href="../../reference/configuration/index.html">Configuration: overview</a></li><li><a href="../../reference/configuration/ci-workflow.html">.github/workflows/ci.yml - continuous integration for the engin…</a></li><li><a href="../../reference/configuration/claude-desktop-workflow.html">.github/workflows/claude-desktop.yml - installer builds of the …</a></li><li><a href="../../reference/configuration/claude-desktop-json.html">claude-desktop.json: NEXUS Desktop (redesign) settings</a></li><li><a href="../../reference/configuration/mcp-servers.html">Configuration Reference</a></li><li><a href="../../reference/configuration/environment-variables.html">Configuration Reference: Environment Variables</a></li><li><a href="../../reference/configuration/direct-load-json.html">direct-load.json (direct model loading setting)</a></li><li><a href="../../reference/configuration/growth-limits.html">growth-limits.json</a></li><li><a href="../../reference/configuration/network-training.html">network-training.json: network training policy</a></li><li><a href="../../reference/configuration/passive-training.html">passive-training.json</a></li><li><a href="../../reference/configuration/retrieval-settings.html">retrieval-settings.json</a></li><li><a href="../../reference/configuration/swarm-json.html" aria-current="page">swarm.json</a></li><li><a href="../../reference/configuration/claude-rust-tauri-conf.html">tauri.conf.json: claude-rust window and security settings</a></li></ul></details>
-<a class="side-link" href="../../reference/commands/index.html">Commands (54)</a>
-<a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (143)</a>
+<details class="side-group" open><summary>Configuration <span class="count">16</span></summary><ul><li><a href="../../reference/configuration/index.html">Configuration: overview</a></li><li><a href="../../reference/configuration/ci-workflow.html">.github/workflows/ci.yml - continuous integration for the engin…</a></li><li><a href="../../reference/configuration/claude-desktop-workflow.html">.github/workflows/claude-desktop.yml - installer builds of the …</a></li><li><a href="../../reference/configuration/catdb-json.html">catdb.json (category database switch)</a></li><li><a href="../../reference/configuration/claude-desktop-json.html">claude-desktop.json: NEXUS Desktop (redesign) settings</a></li><li><a href="../../reference/configuration/mcp-servers.html">Configuration Reference</a></li><li><a href="../../reference/configuration/environment-variables.html">Configuration Reference: Environment Variables</a></li><li><a href="../../reference/configuration/direct-load-json.html">direct-load.json (direct model loading setting)</a></li><li><a href="../../reference/configuration/growth-limits.html">growth-limits.json</a></li><li><a href="../../reference/configuration/network-training.html">network-training.json: network training policy</a></li><li><a href="../../reference/configuration/nexus-mesh-toml.html">nexus-mesh.toml (private knowledge mesh)</a></li><li><a href="../../reference/configuration/passive-training.html">passive-training.json</a></li><li><a href="../../reference/configuration/retrieval-settings.html">retrieval-settings.json</a></li><li><a href="../../reference/configuration/router9-json.html">router9.json — 9router routing configuration</a></li><li><a href="../../reference/configuration/swarm-json.html" aria-current="page">swarm.json</a></li><li><a href="../../reference/configuration/claude-rust-tauri-conf.html">tauri.conf.json: claude-rust window and security settings</a></li></ul></details>
+<a class="side-link" href="../../reference/commands/index.html">Commands (79)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
-<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
-<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (26)</a>
-<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (40)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (20)</a>
 <a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
-<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
-<a class="side-link" href="../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
 <a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
 <a class="side-link" href="../../reference/release/index.html">Release (2)</a>
 <a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
@@ -161,6 +161,15 @@ here. No key holds a secret.</p>
 <td>Off by default</td>
 </tr>
 <tr>
+<td><code>share_diag</code></td>
+<td>bool</td>
+<td><code>false</code></td>
+<td></td>
+<td>no</td>
+<td>DIAG-6: share a redacted public diagnostics summary on the one public diagnostics topic and collect others'</td>
+<td>Off by default; when on, the summary is readable by ANY authenticated peer (decentralized, public by design). Keep off unless you want to publish it</td>
+</tr>
+<tr>
 <td><code>inference.enabled</code></td>
 <td>bool</td>
 <td><code>false</code></td>
@@ -233,6 +242,33 @@ here. No key holds a secret.</p>
 <td>Add only ids you got from the person directly</td>
 </tr>
 <tr>
+<td><code>grants.accept</code></td>
+<td>bool</td>
+<td><code>false</code></td>
+<td></td>
+<td>no</td>
+<td>Accept swarm grants (ADR-038 E10 / E9d, <a href="../features/swarm-grants.html"><code>features/swarm-grants.md</code></a>) relayed by the local P2P-AI node</td>
+<td>Off = every grant is refused. On, a grant from a pinned issuer trusts its members for <strong>one</strong> swarm or training topic and one time window, and refuses everyone else there even with scope <code>all</code> (NIST AC-3, CWE-269). Read on every grant request</td>
+</tr>
+<tr>
+<td><code>grants.issuers</code></td>
+<td>list of keys</td>
+<td><code>[]</code></td>
+<td>64 lowercase hex Ed25519 public keys, at most 4</td>
+<td>no</td>
+<td>Issuers whose grants are accepted (normally your P2P-AI gateway's node-command key, the key your node already pins)</td>
+<td>A pinned issuer can name members of shared compute on this node within your switches: pin only your own gateway's key (CWE-347). Empty = no grant is accepted</td>
+</tr>
+<tr>
+<td><code>grants.own_peering</code></td>
+<td>bool</td>
+<td><code>false</code></td>
+<td></td>
+<td>no</td>
+<td>Allow grantless &quot;head only&quot; staged runs through the p2p profile (P2P-AI ADR-039 M6 option B): this node is head and NEXUS's own peering finds the stages</td>
+<td>Counts only while <code>grants.accept</code> is on and an issuer is pinned, and the p2p profile token still applies (fail closed, CWE-636). On, the prompt's activations reach peers the gateway did not name (their own scopes decide): keep off unless you accept that (NIST AC-4)</td>
+</tr>
+<tr>
 <td><code>port</code></td>
 <td>integer</td>
 <td><code>0</code></td>
@@ -259,6 +295,24 @@ here. No key holds a secret.</p>
 <td>Upload cap</td>
 <td>Bounds bandwidth use (CWE-400)</td>
 </tr>
+<tr>
+<td><code>advert_work_bits</code></td>
+<td>integer</td>
+<td><code>0</code></td>
+<td>0-28</td>
+<td>no</td>
+<td>Proof-of-work bits minted once for this node's key and carried in its adverts (NT-10)</td>
+<td>Lets peers that require work see this node. Older NEXUS versions refuse adverts carrying a stamp, so keep 0 unless the swarm asks for it. 20 bits is about a second at start-up</td>
+</tr>
+<tr>
+<td><code>min_peer_work_bits</code></td>
+<td>integer</td>
+<td><code>0</code></td>
+<td>0-28</td>
+<td>no</td>
+<td>Least proof-of-work a peer's advert must carry to be kept (NT-10)</td>
+<td>Raises the cost of flooding the swarm with throw-away keys (Sybil, CWE-770); peers without a stamp are not seen. Recommended 16-20 for public training swarms</td>
+</tr>
 </tbody>
 </table></div>
 <p>Even with <code>enabled: true</code>, OGEC stages are only advertised when the OGEC gate reports ready, and every capability is
@@ -279,12 +333,14 @@ saves <code>enabled: false</code>. Turning the swarm on again with consent relea
   <span class="hljs-attr">&quot;seed&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
   <span class="hljs-attr">&quot;share_nxn&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span><span class="hljs-punctuation">,</span>
   <span class="hljs-attr">&quot;share_nxu&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;share_diag&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span><span class="hljs-punctuation">,</span>
   <span class="hljs-attr">&quot;inference&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;enabled&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;peers&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;trusted&quot;</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
   <span class="hljs-attr">&quot;training&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;enabled&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;peers&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;trusted&quot;</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
   <span class="hljs-attr">&quot;stun_servers&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;stun.cloudflare.com:3478&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-string">&quot;stun.l.google.com:19302&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-string">&quot;stun1.l.google.com:19302&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
   <span class="hljs-attr">&quot;rendezvous&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
   <span class="hljs-attr">&quot;relays&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
   <span class="hljs-attr">&quot;trusted_peers&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;0000000000000000000000000000000000000000000000000000000000000000&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;grants&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;accept&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;issuers&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;own_peering&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
   <span class="hljs-attr">&quot;port&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0</span><span class="hljs-punctuation">,</span>
   <span class="hljs-attr">&quot;max_disk_mb&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">51200</span><span class="hljs-punctuation">,</span>
   <span class="hljs-attr">&quot;max_upload_kbps&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">20000</span>
@@ -293,7 +349,7 @@ saves <code>enabled: false</code>. Turning the swarm on again with consent relea
 
 </article>
 <p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/configuration/swarm-json.md"><code>docs/configuration/swarm-json.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
-<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/configuration/retrieval-settings.html"><span>Previous</span>retrieval-settings.json</a><a class="pager-next" href="../../reference/configuration/claude-rust-tauri-conf.html"><span>Next</span>tauri.conf.json: claude-rust window and security settings</a></nav>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/configuration/router9-json.html"><span>Previous</span>router9.json — 9router routing configuration</a><a class="pager-next" href="../../reference/configuration/claude-rust-tauri-conf.html"><span>Next</span>tauri.conf.json: claude-rust window and security settings</a></nav>
 </main>
 <nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#location-and-load-order">Location and load order</a></li><li class="toc-l2"><a href="#keys">Keys</a></li><li class="toc-l2"><a href="#reloading">Reloading</a></li><li class="toc-l2"><a href="#kill-switch">Kill switch</a></li><li class="toc-l2"><a href="#complete-example">Complete example</a></li></ul></nav>
 </div>

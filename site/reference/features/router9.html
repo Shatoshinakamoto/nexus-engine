@@ -1,0 +1,596 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>9router routing in NEXUS (nexus-router9, Experimental) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="9router routing in NEXUS (nexus-router9, Experimental)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<details class="side-group" open><summary>Features <span class="count">144</span></summary><ul><li><a href="../../reference/features/index.html">Features: overview</a></li><li><a href="../../reference/features/dbrt-container.html">.dbrt model container in the native engine</a></li><li><a href="../../reference/features/nxm-segment-encryption.html">.nxm v2 per-segment encryption (fourth mode CAP-028)</a></li><li><a href="../../reference/features/unx-composite-and-production.html">.nxm v2.1 Composite Containers, Isolated Helper Backends &amp; Mode…</a></li><li><a href="../../reference/features/nxrepro-capsule.html">.nxrepro replay capsule (fourth mode CAP-426, HTTP route CAP-553)</a></li><li><a href="../../reference/features/nxu-updates.html">.nxu model updates: signed, data-only LoRA deltas</a></li><li><a href="../../reference/features/router9.html" aria-current="page">9router routing in NEXUS</a></li><li><a href="../../reference/features/adapter-generations.html">Adapter generations</a></li><li><a href="../../reference/features/agent-guardrail.html">Agent guardrail (mcpnx::guardrail) and the ARTEX adapter</a></li><li><a href="../../reference/features/answer-confidence.html">Answer confidence</a></li><li><a href="../../reference/features/peer-swarm.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/features/benchmark-archive.html">Benchmark archive (HistoryTest/benchmarks/)</a></li><li><a href="../../reference/features/big-model-slicing.html">Big-model slicing, dynamic slicing and sliced fusing</a></li><li><a href="../../reference/features/c2pa-content-credentials.html">C2PA Content Credentials on generated media</a></li><li><a href="../../reference/features/catdb-context.html">Category database (catdb) for .dbrt and NEXUS models</a></li><li><a href="../../reference/features/nexus-cogentic.html">Cogentic-Style Proof-Discovery Harness</a></li><li><a href="../../reference/features/cognitive-workspace.html">Cognitive workspace</a></li><li><a href="../../reference/features/baseline-runner.html">Comparative Benchmark Runner</a></li><li><a href="../../reference/features/compressed-updates.html">Compressed .nxu transport and round deltas</a></li><li><a href="../../reference/features/kv-store.html">Compressed KV pages: FP16 and int8 with centered keys</a></li><li><a href="../../reference/features/nexus-packer.html">Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber</a></li><li><a href="../../reference/features/coordinator-workflows.html">Coordinator workflows (Experimental)</a></li><li><a href="../../reference/features/cpu-kernel-modes.html">CPU kernel modes</a></li><li><a href="../../reference/features/cpu-topology-and-bandwidth.html">CPU topology and measured memory bandwidth in the hardware profile</a></li><li><a href="../../reference/features/divergence-scoring.html">Cross-slice uncertainty and divergence scoring (fourth mode "di…</a></li><li><a href="../../reference/features/nexus-airlock.html">Data Airlock Interceptor &amp; Query Engine</a></li><li><a href="../../reference/features/desktop-app.html">Desktop Command Center (deprecated/)</a></li><li><a href="../../reference/features/develop-tab.html">Develop tab</a></li><li><a href="../../reference/features/nexus-cli.html">Developer CLI</a></li><li><a href="../../reference/features/differential-privacy.html">Differential privacy for training</a></li><li><a href="../../reference/features/direct-model-loading.html">Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a></li><li><a href="../../reference/features/document-embedding.html">Document embedding and re-index</a></li><li><a href="../../reference/features/documenter.html">Documenter and project summaries (Experimental)</a></li><li><a href="../../reference/features/draft-model-speculation.html">Draft-model speculative decoding</a></li><li><a href="../../reference/features/drive-safeguards.html">Drive safeguards for sliced and larger-than-RAM models</a></li><li><a href="../../reference/features/neuro-synaptic-elastic.html">Elastic precision for MoE experts</a></li><li><a href="../../reference/features/nexus-agent-cli.html">Feature: nexus terminal coding agent</a></li><li><a href="../../reference/features/federation.html">Federated virtual tables and Arrow/DuckDB analytics</a></li><li><a href="../../reference/features/fit-predictor.html">Fit predictor, recommender and Q8 kernel lab (experimental, RTM…</a></li><li><a href="../../reference/features/fourth-mode-swarm-sweeps.html">Fourth mode</a></li><li><a href="../../reference/features/fourth-mode-verification.html">Fourth mode capability verification</a></li><li><a href="../../reference/features/fourth-mode-deep-i-ii.html">Fourth mode deep grids, Domains 1-2</a></li><li><a href="../../reference/features/fourth-mode-deep-grid-harness.html">Fourth mode deep-grid harness</a></li><li><a href="../../reference/features/fourth-mode-domain-xi-base.html">Fourth mode Domain XI base capabilities (2026-12-08 batches)</a></li><li><a href="../../reference/features/fourth-mode-xi-deep.html">Fourth mode Domain XI deep grid</a></li><li><a href="../../reference/features/fourth-mode-domain-xi-profiles.html">Fourth mode Domain XI profile rows</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-quality-layer.html">Fourth mode Domain XIV</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-api.html">Fourth mode Domain XIV developer API services (2026-12-08)</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-endpoints.html">Fourth mode Domain XIV endpoints</a></li><li><a href="../../reference/features/fourth-mode-backbones-growth-assimilation.html">Fourth mode Domains III–V</a></li><li><a href="../../reference/features/fourth-mode-typed-output-provenance.html">Fourth mode Domains IX–X</a></li><li><a href="../../reference/features/fourth-mode-world-state-and-software-agents.html">Fourth mode Domains XII–XIII</a></li><li><a href="../../reference/features/fourth-mode-hw-primitives.html">Fourth mode hardware primitives and remaining Domain I-II rows</a></li><li><a href="../../reference/features/gpu-safety.html">GPU safety</a></li><li><a href="../../reference/features/growth-limits.html">Growth limits (maximum model size)</a></li><li><a href="../../reference/features/proprioception-vector.html">Hardware proprioception vector phw (fourth mode CAP-407)</a></li><li><a href="../../reference/features/idle-suspension.html">Idle suspension of model weights (fourth mode CAP-421)</a></li><li><a href="../../reference/features/kernel-mount-probe.html">Kernel mount probe (fourth mode CAP-436)</a></li><li><a href="../../reference/features/latency-fast-paths.html">Latency fast paths</a></li><li><a href="../../reference/features/latent-thought-bus.html">Latent thought bus (fourth mode CAP-543)</a></li><li><a href="../../reference/features/licence-detection-and-pools.html">Licence detection across formats, licence inheritance and runti…</a></li><li><a href="../../reference/features/neural-firing-view.html">Live neural firing view (fourth mode CAP-114)</a></li><li><a href="../../reference/features/telemetry-stream.html">Live telemetry stream (fourth mode "telemetry" quality)</a></li><li><a href="../../reference/features/local-diagnostics.html">Local diagnostics log</a></li><li><a href="../../reference/features/stagnation-escape.html">Loop and stagnation escape for tool agents (fourth mode CAP-430)</a></li><li><a href="../../reference/features/mcp-nx.html">MCP-NX: fourth-mode MCP tool layer (Domain VIII)</a></li><li><a href="../../reference/features/fourth-mode-ring-ipc.html">Memory-mapped ring IPC: proxy, runtime and mcp-gateway</a></li><li><a href="../../reference/features/mesh-egress.html">Mesh egress check (one secret check for every outbound peer tex…</a></li><li><a href="../../reference/features/mid-prompt-extensions.html">Mid-prompt extensions</a></li><li><a href="../../reference/features/mid-prompt-injection.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/features/model-growth.html">Model growth</a></li><li><a href="../../reference/features/model-load-singleflight.html">Model-load singleflight</a></li><li><a href="../../reference/features/agent-coordination.html">Multi-agent coordination on the task graph (fourth mode CAP-418…</a></li><li><a href="../../reference/features/tenant-isolation.html">Multi-tenant namespace and key isolation (fourth mode "tenant" …</a></li><li><a href="../../reference/features/nexus-runtime.html">Native .nexus Inference Runtime</a></li><li><a href="../../reference/features/native-audio-input.html">Native audio input: Voxtral listens inside NEXUS</a></li><li><a href="../../reference/features/native-clip-vision.html">Native CLIP vision encoder</a></li><li><a href="../../reference/features/native-deepseek.html">Native DeepSeek</a></li><li><a href="../../reference/features/native-embeddings.html">Native embeddings: real embedding models inside NEXUS</a></li><li><a href="../../reference/features/native-gemma4.html">Native Gemma 4 E2B/E4B and 26B-A4B</a></li><li><a href="../../reference/features/native-image-editing-and-adapters.html">Native image editing and LoRA adapters</a></li><li><a href="../../reference/features/native-kquant-kernels.html">Native K-quant and BF16 kernels</a></li><li><a href="../../reference/features/native-lfm2.html">Native LFM2: gated short convolutions</a></li><li><a href="../../reference/features/native-multistep-diffusion.html">Native multi-step diffusion</a></li><li><a href="../../reference/features/nexus-ollama.html">Native Ollama / GGUF / SafeTensors Ingestion and Compiler</a></li><li><a href="../../reference/features/native-production-backends.html">Native production backends</a></li><li><a href="../../reference/features/native-qwen35.html">Native Qwen3.5 / Qwen3.6: Gated DeltaNet</a></li><li><a href="../../reference/features/native-ocr.html">Native text recognition for image-only pages (nx:ocr, UNX-RUN-14)</a></li><li><a href="../../reference/features/native-tool-calls.html">Native tool calls per model family</a></li><li><a href="../../reference/features/native-training.html">Native training: LoRA adapters trained inside NEXUS</a></li><li><a href="../../reference/features/native-video-generation.html">Native video generation</a></li><li><a href="../../reference/features/native-vision.html">Native vision: Gemma 3 sees pictures inside NEXUS</a></li><li><a href="../../reference/features/network-training.html">Network training</a></li><li><a href="../../reference/features/neuro-synaptic-nxn.html">Neuro-Synaptic .nxn profiles</a></li><li><a href="../../reference/features/neuro-synaptic-gate.html">Neuro-Synaptic activation gate</a></li><li><a href="../../reference/features/neuro-synaptic-step-cache.html">Neuro-Synaptic diffusion step cache</a></li><li><a href="../../reference/features/neuro-synaptic-reuse-cache.html">Neuro-Synaptic exact reuse caches</a></li><li><a href="../../reference/features/desktop-command-line-tools.html">NEXUS Desktop</a></li><li><a href="../../reference/features/desktop-model-intake.html">NEXUS Desktop</a></li><li><a href="../../reference/features/claude-desktop.html">NEXUS Desktop (redesign): the Tauri app and its interface</a></li><li><a href="../../reference/features/desktop-native-runtime.html">NEXUS Desktop on the native NEXUS runtime</a></li><li><a href="../../reference/features/p2pg-stage-worker.html">NEXUS stage worker for P2P-AI split sessions</a></li><li><a href="../../reference/features/nexus-detect.html">nexus-detect</a></li><li><a href="../../reference/features/weightpack.html">NXWP exact weight packing</a></li><li><a href="../../reference/features/nexus-proxy.html">Ollama HTTP/SSE Reverse Proxy &amp; Verifier</a></li><li><a href="../../reference/features/omnimodal-generative-cortex.html">Omnimodal generative cortex</a></li><li><a href="../../reference/features/model-residency-budget.html">One memory budget across loaded models</a></li><li><a href="../../reference/features/p2p-flows-and-tool-calling.html">P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling …</a></li><li><a href="../../reference/features/p2p-ai-profile.html">P2P-AI profile of nexus-proxy and nexus-runtime</a></li><li><a href="../../reference/features/passive-training.html">Passive (background) training</a></li><li><a href="../../reference/features/auto-tuning.html">Per-model automatic training settings</a></li><li><a href="../../reference/features/sla-contract-envelope.html">Per-request SLA contract envelope (fourth mode CAP-545)</a></li><li><a href="../../reference/features/nexus-ternary-kernels.html">Portable CPU SIMD &amp; WGPU Ternary Kernels</a></li><li><a href="../../reference/features/power-budget.html">Power-budget scaling from live hardware headroom (fourth mode "…</a></li><li><a href="../../reference/features/qos-lanes.html">Priority QoS lanes (fourth mode CAP-424)</a></li><li><a href="../../reference/features/knowledge-mesh.html">Private knowledge mesh (fourth mode, Domain VI)</a></li><li><a href="../../reference/features/project-memory-snapshot.html">Project memory snapshot (docs/project-memory/)</a></li><li><a href="../../reference/features/public-diagnostics.html">Public diagnostics summaries</a></li><li><a href="../../reference/features/public-website.html">Public website (site/)</a></li><li><a href="../../reference/features/quality-hub.html">Quality hub</a></li><li><a href="../../reference/features/ram-ceiling.html">RAM ceiling for slice plans (fourth mode CAP-423)</a></li><li><a href="../../reference/features/real-media-production.html">Real media production, content gate, provenance mark and output…</a></li><li><a href="../../reference/features/realtime-voice.html">Realtime voice channel</a></li><li><a href="../../reference/features/robust-aggregation.html">Robust local aggregation of .nxu updates</a></li><li><a href="../../reference/features/rubiks-cube-runtime.html">Rubik's Cube runtime: layer-slice lattice</a></li><li><a href="../../reference/features/gpu-backends.html">Selectable GPU backends</a></li><li><a href="../../reference/features/serving-runtime.html">Serving runtime</a></li><li><a href="../../reference/features/settings-export-and-share.html">Settings export, import and share codes</a></li><li><a href="../../reference/features/nexus-p2p-core.html">Shared P2P-AI desktop core and owner-local P2P control routes</a></li><li><a href="../../reference/features/signpath-signing.html">SignPath signing of the Windows installer</a></li><li><a href="../../reference/features/sleep-cycle-dreaming.html">Sleep-cycle counterfactual dreaming (fourth mode CAP-410)</a></li><li><a href="../../reference/features/sqlite-nx.html">SQLite-NX: fourth-mode embedded database engine (Domain VII)</a></li><li><a href="../../reference/features/structured-output.html">Structured output (responseformat)</a></li><li><a href="../../reference/features/swarm-grants.html">Swarm grants (P2P-AI ADR-038 E10 / E9d)</a></li><li><a href="../../reference/features/sweep-modes.html">Sweep modes and configurable retrieval</a></li><li><a href="../../reference/features/unx-tag-routes.html">Tag routes of the runtime</a></li><li><a href="../../reference/features/neuro-synaptic-thalamus.html">ThalamusMux: wake-on-packet intake for live sessions</a></li><li><a href="../../reference/features/mcp-gateway.html">TypeScript MCP Gateway</a></li><li><a href="../../reference/features/unified-container-loader.html">Unified container loader (.nexus v1 and .nxm v2)</a></li><li><a href="../../reference/features/nexus-store.html">Unified State &amp; Hybrid Retrieval Store</a></li><li><a href="../../reference/features/user-interrupt.html">User interrupt that keeps the model state (fourth mode CAP-411)</a></li><li><a href="../../reference/features/video-input.html">Video input for vision models</a></li><li><a href="../../reference/features/nexus-ir.html">Zero-Copy Universal IR Inspector</a></li><li><a href="../../reference/features/zk-audit-disclosure.html">Zero-knowledge audit disclosure (fourth mode CAP-396)</a></li></ul></details>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (15)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (79)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (40)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (20)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/features/index.html">Features</a><span class="sep">/</span><span>9router routing in NEXUS (nexus-router9, Experimental)</span></p>
+<article class="content prose">
+<h1 id="9router-routing-in-nexus-nexus-router9-experimental">9router routing in NEXUS (<code>nexus-router9</code>, Experimental)</h1>
+<p>Status: <strong>Experimental, opt-in</strong> (2026-12-06). Off unless <code>NEXUS_ROUTER9=1</code> is set for <code>nexus-proxy</code>, or the
+stand-alone <code>nexus-router9</code> binary is started. The existing desktop <strong>Router</strong> tab is unchanged; the new
+<strong>9router</strong> tab (Engine group) drives this router.</p>
+<h2 id="1-overview">1. Overview</h2>
+<p><a href="https://github.com/decolua/9router" rel="noopener noreferrer" class="ext">9router</a> (MIT, decolua and contributors) is a model router: clients such as
+Claude Code, Hermes Agent or any OpenAI client point at one address, and 9router sends each request to a
+provider or to a <em>combo</em> (a named group of models with a routing strategy: fallback, round robin, smart switch,
+fusion). NEXUS ports these capabilities into Rust as the <code>nexus-router9</code> crate, served at <code>/r9</code> on <code>nexus-proxy</code>
+or on its own port, and fixes the problems people hit when 9router fronts <strong>local Ollama models</strong>:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Problem seen with 9router v0.5.128</th>
+<th>Root cause (reproduced, see Test evidence)</th>
+<th>What NEXUS does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Claude Code and Hermes &quot;fail every prompt&quot; with local models</td>
+<td>9router sends no <code>num_ctx</code>; Ollama uses its default window (4096 when VRAM &lt; 24 GB), so a 10,700-token Claude Code prompt or 13,400-token Hermes prompt is <strong>cut to 2,050 tokens</strong>. The model never sees the tools or the system prompt.</td>
+<td>Sizes <code>num_ctx</code> per request from the prompt (rounded up to 4096, at least <code>min_num_ctx</code>, at most <code>max_num_ctx</code> and the model's trained length). A prompt that still does not fit goes to the next member; it is <strong>never truncated</strong>.</td>
+</tr>
+<tr>
+<td>Models load, stop, load, stop, with no status</td>
+<td>9router aborts a request when response headers take over 60 s. Ollama only sends headers after the model loads and the prompt is read, so a cold big model is aborted, retried 4 times, the account is locked 30 s and the next combo member loads (evicting the first). One client waited 6 min 40 s and got an error.</td>
+<td>An explicit <strong>preload</strong> with its own <code>load_timeout_s</code> (default 900 s), one load at a time per Ollama server, <code>keep_alive</code> 30 min, separate first-token and stall timeouts, and <strong>heartbeats</strong> to the client while it waits.</td>
+</tr>
+<tr>
+<td>Round robin over local models reloads every request</td>
+<td>Round robin rotates to a model that is not in memory; with one model fitting, every request swaps.</td>
+<td>Round robin rotates only among <strong>loaded</strong> local models (<code>local_round_robin_warm_only</code>); a <code>warm-first</code> strategy prefers loaded models.</td>
+</tr>
+<tr>
+<td>Smart switch does nothing on local-only setups</td>
+<td>9router's smart mode asks a hosted router model by default; without it it silently falls back to list order.</td>
+<td>Local heuristic classifier from what the request needs (tools, pictures, code, length, reasoning) and member tags, with session stickiness and a confidence threshold. No network call.</td>
+</tr>
+<tr>
+<td>Hermes runs, then answers nonsense</td>
+<td>9router reports <code>context_length</code> 262,144 in <code>/v1/models</code> for every model, so Hermes (needs ≥ 64K) starts, then Ollama cuts the prompt.</td>
+<td><code>/v1/models</code> reports the real servable context (the smaller of <code>max_num_ctx</code> and the model's trained length).</td>
+</tr>
+</tbody>
+</table></div>
+<p>NEXUS additions beyond 9router: capability switching from Ollama's own model facts (a request with tools skips
+members without the <code>tools</code> capability, pictures need <code>vision</code>), fallback on an empty answer before anything was
+sent to the client, a live status ring with the phase and the reason for each fallback, honest context lengths,
+and tool-call rescue for small local models that write a tool call as JSON text.</p>
+<h3 id="1a-warm-pool-router-model-swarm-and-the-setup-benchmark-nexus-additions-2026-12-06">1a. Warm pool, router model, swarm and the setup benchmark (NEXUS additions, 2026-12-06)</h3>
+<p>For people with several local models (owner request 2026-12-06): instead of 9router's &quot;load when asked, unload
+later&quot; behaviour, NEXUS can keep a <strong>planned set of models loaded together</strong> and orchestrate them.</p>
+<ul>
+<li><strong>Warm pool</strong> (<code>pool.rs</code>): reads this computer's memory (RAM; graphics memory is a number the person enters
+because Ollama does not report it), reads each installed model's size, layers and KV width from Ollama, and
+plans which models fit together with their context windows: as many as the person asks for (&quot;models loaded at
+once&quot;), or the best number when they leave it at 0. Each model gets a role (<code>lead</code> = biggest, <code>fast</code> = small
+helper/router, <code>code</code>, <code>vision</code>, <code>worker</code>). Benchmark results, when present, change which models are picked.
+Applying a plan turns on the <strong>keeper</strong>, which loads the members with <code>keep_alive -1</code>, checks <code>/api/ps</code> every
+<code>check_s</code>, reloads a member Ollama dropped, and parks a member dropped 3 times (with a warning that
+<code>OLLAMA_MAX_LOADED_MODELS</code> or memory is too low). While the pool is on, requests to a pool model reuse the
+window it was loaded with (a different <code>num_ctx</code> makes Ollama reload), and a cold local model outside the pool
+is only used as the last resort (<code>protect</code>), so the pool is not pushed out of memory.</li>
+<li><strong>Router model for smart switch</strong> (<code>smart.router_model</code>): 9router's smart mode asks a hosted &quot;System One&quot;
+classifier (<code>oc/jev-1.13-free</code> by default), which local-only setups cannot use. NEXUS asks any configured model
+instead, typically a small warm pool model, with the member list (tags, tools, pictures, loaded or not) and the
+last user message as fenced data, and takes only a member number and a confidence from its JSON answer. Below
+the combo's threshold, or on timeout (<code>router_timeout_s</code>), the built-in rules decide.</li>
+<li><strong>Swarm strategy</strong> (<code>strategy: swarm</code>): the <code>lead</code> member (or the first) answers; the router offers it a
+<code>nexus_delegate</code> tool listing the other members. When the lead calls it, the router runs the sub-tasks on those
+helpers (in parallel, no tools, task text only), returns their answers to the lead fenced as data, and repeats
+up to <code>max_rounds</code>; then the lead's final answer (text and any client tool calls) goes to the client. With all
+members in the warm pool nothing loads during a request. If the lead fails, the helpers are tried as plain
+fallbacks.</li>
+<li><strong>Setup benchmark</strong> (<code>bench.rs</code>, &quot;Warm pool &amp; benchmark&quot; tab): tests each chosen local model alone on six fixed
+tasks with checkable answers (exact instruction, arithmetic, reading code, JSON extraction, a real tool call, one
+fact in ~5k tokens), then loads the planned pool together and has every member answer at once (do they all stay
+loaded? any reload?), then compares <strong>lead alone / swarm / smallest alone</strong> on two multi-part tasks. Every task
+says whether the model or setup <strong>could</strong> or <strong>couldn't</strong> complete it, with the reason (wrong number, no tool
+call, timeout, ...). The report recommends the best single model for agents, the best setup, and a pool the
+person can apply with one click. Reports are saved in <code>&lt;config dir&gt;/router9-bench/</code>.</li>
+<li><strong>NEXUS Engine and auto-fill</strong>: the Providers section scans the usual local ports (NEXUS runtime 11436 and proxy
+11435, Ollama 11434, LM Studio 1234, llama.cpp 8080, vLLM 8000) and offers each running server with its model
+list; <strong>List models</strong> fills the combo member pickers from any configured provider (Ollama tags or OpenAI /
+Anthropic <code>/models</code> with the key from its variable). The NEXUS runtime is added in Ollama format (it serves the
+Ollama API), so it gets context sizing, preload, load status and the warm pool too; an OpenAI-format entry
+(<code>nexus-runtime-openai</code>) is in the catalogue as well.</li>
+</ul>
+<h2 id="2-how-it-works">2. How it works</h2>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/07b3412add8f8034-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/07b3412add8f8034-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/07b3412add8f8034-light.svg" title="Open the diagram at full size"><img src="../../diagrams/07b3412add8f8034-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<p>Components (<code>crates/nexus-router9/src/</code>):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>File</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>config.rs</code></td>
+<td>Config types, defaults, validation (<code>key_env</code> names only, URL checks, size caps), alias lookup.</td>
+</tr>
+<tr>
+<td><code>translate.rs</code></td>
+<td>Anthropic Messages ⇄ internal (OpenAI shape) ⇄ Ollama <code>/api/chat</code>, streaming parsers, SSE encoder with heartbeats, tool-call rescue.</td>
+</tr>
+<tr>
+<td><code>ollama.rs</code></td>
+<td><code>/api/ps</code>, <code>/api/show</code> (cached 5 min), token estimate, <code>plan_ctx</code>, preload.</td>
+</tr>
+<tr>
+<td><code>strategy.rs</code></td>
+<td>Fallback, round robin (warm-only for local), smart (tags + needs + stickiness), fusion order, warm-first.</td>
+</tr>
+<tr>
+<td><code>upstream.rs</code></td>
+<td>Opens the provider stream, reads the API key from the named environment variable at call time.</td>
+</tr>
+<tr>
+<td><code>status.rs</code></td>
+<td>Bounded status ring and counters, cleaned text (no control characters).</td>
+</tr>
+<tr>
+<td><code>server.rs</code></td>
+<td>axum routes, auth, resolve, dispatch, attempts, fusion, streaming.</td>
+</tr>
+<tr>
+<td><code>bin/nexus-router9.rs</code></td>
+<td>Stand-alone server.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Endpoints (prefix <code>/r9</code> when nested in <code>nexus-proxy</code>):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Method and path</th>
+<th>Purpose</th>
+<th>Auth</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /health</code></td>
+<td>Liveness</td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>POST /v1/chat/completions</code></td>
+<td>OpenAI clients (Hermes, OpenAI SDKs)</td>
+<td>client key if set</td>
+</tr>
+<tr>
+<td><code>POST /v1/messages</code>, <code>POST /v1/messages/count_tokens</code></td>
+<td>Anthropic clients (Claude Code)</td>
+<td>client key if set</td>
+</tr>
+<tr>
+<td><code>GET /v1/models</code></td>
+<td>Combos, aliases and provider models with honest context lengths</td>
+<td>client key if set</td>
+</tr>
+<tr>
+<td><code>GET /api/status</code></td>
+<td>Active and recent requests, phases, attempts, loaded models, counters</td>
+<td>management</td>
+</tr>
+<tr>
+<td><code>GET/PUT/POST /api/config</code></td>
+<td>Read or replace the config (atomic write)</td>
+<td>management</td>
+</tr>
+<tr>
+<td><code>GET /api/providers</code></td>
+<td>The provider catalogue (<a href="../files/router9-providers.html">registry</a>)</td>
+<td>management</td>
+</tr>
+<tr>
+<td><code>GET /api/discover</code></td>
+<td>Which known local servers (fixed loopback ports) are running, with their models</td>
+<td>management</td>
+</tr>
+<tr>
+<td><code>GET /api/models?provider=&lt;id&gt;</code></td>
+<td>Model list of one configured provider (auto-fill)</td>
+<td>management</td>
+</tr>
+<tr>
+<td><code>GET /api/pool</code></td>
+<td>Pool settings, keeper state per member, this computer's memory</td>
+<td>management</td>
+</tr>
+<tr>
+<td><code>POST /api/pool/plan</code></td>
+<td>Plan a pool: <code>{target, num_ctx, models, vram_gb, use_cache}</code> (loads nothing)</td>
+<td>management</td>
+</tr>
+<tr>
+<td><code>POST /api/pool/apply</code></td>
+<td>Turn the pool on: <code>{members, combo}</code> (desktop: approval dialog)</td>
+<td>management</td>
+</tr>
+<tr>
+<td><code>POST /api/pool/release</code></td>
+<td>Turn the pool off and unload its models (desktop: approval dialog)</td>
+<td>management</td>
+</tr>
+<tr>
+<td><code>GET /api/bench</code>, <code>POST /api/bench/start</code>, <code>POST /api/bench/stop</code></td>
+<td>Setup benchmark progress/report, start (<code>confirm_gpu: true</code> required; desktop: approval dialog), stop</td>
+<td>management</td>
+</tr>
+</tbody>
+</table></div>
+<p>Context sizing: <code>need = estimate(prompt) + max_tokens</code>; <code>num_ctx = round_up(max(need, min_num_ctx), 4096)</code>; if a
+loaded copy already has a larger window it is reused (no reload). If <code>need</code> exceeds
+<code>min(max_num_ctx, trained length)</code> the member is skipped with reason <code>too big for this model</code>.</p>
+<h2 id="3-how-it-is-secure">3. How it is secure</h2>
+<p>Threat model (STRIDE): clients on the machine or network send prompts (untrusted); the config names upstream
+URLs and key variables (person-controlled, changed from the desktop through an approval dialog); upstream model
+output is untrusted text; status text is shown in the UI.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Control</th>
+<th>Detail</th>
+<th>Standard</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Off by default</td>
+<td><code>/r9</code> returns 404 <code>router9_off</code> unless <code>NEXUS_ROUTER9=1</code>; a bad config keeps it off (fail closed).</td>
+<td>NIST CM-7, SSDF PW.9</td>
+</tr>
+<tr>
+<td>Loopback bind</td>
+<td>The binary binds <code>127.0.0.1</code>; any other address needs <code>NEXUS_ROUTER9_KEY</code> of at least 16 characters.</td>
+<td>NIST SC-7, AC-3</td>
+</tr>
+<tr>
+<td>Client key</td>
+<td>Optional <code>NEXUS_ROUTER9_KEY</code> (Bearer or <code>x-api-key</code>), constant-time compare.</td>
+<td>ASVS V2, CWE-208</td>
+</tr>
+<tr>
+<td>Management calls</td>
+<td>Cross-origin requests refused unless the Origin is localhost/Tauri; <code>NEXUS_MANAGEMENT_TOKEN</code> required when set. Desktop saves go through the native approval dialog that lists every provider URL as Local or Remote.</td>
+<td>CWE-352, CWE-862, NIST AC-6</td>
+</tr>
+<tr>
+<td>No secrets in config</td>
+<td><code>key_env</code> must be an UPPERCASE environment variable <em>name</em>; keys are read at call time and never stored, logged or returned (<code>/api/config</code> returns only <code>key_env_set: true/false</code>).</td>
+<td>CWE-798, CWE-312, CWE-532</td>
+</tr>
+<tr>
+<td>URL validation</td>
+<td>Provider URLs: <code>http</code>/<code>https</code> only, no userinfo, no <code>{placeholder}</code>, no spaces.</td>
+<td>CWE-918 (partial, see §6)</td>
+</tr>
+<tr>
+<td>Size caps</td>
+<td>Config 1 MiB, 128 providers/combos/aliases, 32 members, 512-char strings, request body 24 MiB, stream line 4 MiB, status ring 200, session table 4096 (2 h TTL), model metadata 4 MiB.</td>
+<td>CWE-400, CWE-770</td>
+</tr>
+<tr>
+<td>Timeouts</td>
+<td>Load, first-token and stall timeouts on every upstream; heartbeats never hold resources past them.</td>
+<td>CWE-400</td>
+</tr>
+<tr>
+<td>Log injection</td>
+<td>Status and heartbeat text strip control characters and are capped at 200 characters.</td>
+<td>CWE-117</td>
+</tr>
+<tr>
+<td>Tool-call rescue</td>
+<td>Only for tools the client offered in that request, only when the whole answer is one JSON object with an object <code>arguments</code>; otherwise text is passed through unchanged. The client still runs (and asks about) the tool.</td>
+<td>OWASP LLM06, CWE-20</td>
+</tr>
+<tr>
+<td>Atomic config writes</td>
+<td>Temp file + rename, so a crash never leaves half a config.</td>
+<td>CWE-367 (partial)</td>
+</tr>
+<tr>
+<td>IDs</td>
+<td>Request and tool-call ids from the OS CSPRNG (<code>getrandom</code>).</td>
+<td>CWE-338</td>
+</tr>
+<tr>
+<td>Excluded providers</td>
+<td>OAuth-login, web-cookie and client-impersonation providers from 9router are not ported.</td>
+<td>ToS / CWE-287</td>
+</tr>
+<tr>
+<td>Warm pool</td>
+<td>Planning loads nothing; applying/releasing is person-only (approval dialog lists every model kept loaded); the keeper loads only planned members, one at a time per server, and parks members Ollama keeps evicting.</td>
+<td>NIST AC-6, CWE-400</td>
+</tr>
+<tr>
+<td>Benchmark and the GPU</td>
+<td>Needs <code>confirm_gpu: true</code> (approval dialog warns the screen may slow down, owner GPU rule 2026-12-01); fixed prompts only; one load at a time; per-task timeouts; Stop; the fake <code>write_file</code> tool is never run.</td>
+<td>CWE-400, owner GPU rule</td>
+</tr>
+<tr>
+<td>Router model</td>
+<td>User text is passed as fenced data; only a member number is taken from the answer, so an injected prompt can at most pick another configured member.</td>
+<td>OWASP LLM01</td>
+</tr>
+<tr>
+<td>Swarm</td>
+<td>Helpers get only the lead's task text and no tools; answers return fenced as data; rounds, helpers per turn, task (32k chars) and answer (12k chars, <code>worker_max_tokens</code>) are capped; client tool calls still go to the client.</td>
+<td>OWASP LLM01/LLM06, CWE-400</td>
+</tr>
+<tr>
+<td>Discovery</td>
+<td>Probes a fixed list of loopback ports; nothing from the request picks the address.</td>
+<td>CWE-918</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="4-how-to-use-it">4. How to use it</h2>
+<p>Inside NEXUS Desktop: open <strong>9router</strong> (Engine group). Turn the endpoint on by starting the proxy with
+<code>NEXUS_ROUTER9=1</code>; the tab shows Live (requests, phases, loaded models, test prompt), Combos, Providers
+(catalogue of 69, plus a scan for local servers), Clients &amp; aliases (setup snippets) and Settings. Saving asks for approval.</p>
+<p>Stand-alone:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Print a default config, edit it, then start on 127.0.0.1:20129.</span>
+nexus-router9 --print-default-config &gt; ~/.nexus/router9.json
+nexus-router9 --config ~/.nexus/router9.json</code></pre></div>
+<p>Example config with a local fallback combo (see <a href="../configuration/router9-json.html">config reference</a>):</p>
+<div class="code" data-lang="json" data-title="json"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;providers&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;ollama-local&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;format&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;ollama&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;base_url&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;http://127.0.0.1:11434&quot;</span><span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;combos&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;name&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;local&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;strategy&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;fallback&quot;</span><span class="hljs-punctuation">,</span>
+              <span class="hljs-attr">&quot;models&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;ollama-local/qwen3:8b&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-string">&quot;ollama-local/qwen3:1.7b&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;aliases&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;claude-*&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;local&quot;</span><span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;default_model&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;local&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;settings&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;max_num_ctx&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">32768</span><span class="hljs-punctuation">}</span>
+<span class="hljs-punctuation">}</span></code></pre></div>
+<p>Claude Code (all Claude model names go to the <code>local</code> combo through the alias):</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">ANTHROPIC_BASE_URL=http://127.0.0.1:11435/r9 ANTHROPIC_AUTH_TOKEN=unused claude</code></pre></div>
+<p>Hermes Agent (<code>~/.hermes/config.yaml</code>): <code>model: {provider: custom, base_url: http://127.0.0.1:11435/r9/v1, default: local, api_key: unused}</code>. Hermes refuses models under 64K context, so set <code>max_num_ctx</code> to 65536 and use
+models trained for at least 64K (for example llama3.2, qwen3 with 40K is refused).</p>
+<p>Watch a request: <code>curl -s http://127.0.0.1:20129/api/status</code>.</p>
+<h2 id="5-dependencies">5. Dependencies</h2>
+<p>No new third-party crates. Uses workspace pins already in <code>Cargo.lock</code>: <code>axum</code> 0.7, <code>tokio</code>, <code>reqwest</code> 0.12
+(rustls), <code>futures-util</code>, <code>serde</code>/<code>serde_json</code>, <code>clap</code>, <code>getrandom</code>. CVE check 2026-12-06: <code>cargo audit</code> is not
+installed in the cloud box; no new packages were added, so the dependency surface is unchanged from the last
+audited lockfile. Run <code>cargo audit</code> on the PC to confirm.</p>
+<h2 id="6-limitations--known-risks">6. Limitations &amp; known risks</h2>
+<ul>
+<li><strong>NEXUS runtime before 7cb9901</strong> had no <code>/api/show</code> facts for direct-load models and generated on an empty load request; the router still works with those builds (it falls back to <code>/api/tags</code> and sends <code>num_predict: 0</code> on load/unload) but plans their models with safe defaults. Newer runtimes answer <code>/api/show</code> and load/unload like Ollama.</li>
+<li>Provider URLs are not restricted to public addresses: a person can point a provider at any host (that is how
+local servers work). Changing the config is person-only (approval dialog, management token).</li>
+<li>Token counts are estimates (characters / 3.2); a prompt very near the limit can still be refused by Ollama.</li>
+<li>Fusion panel attempts are not listed per member in the status ring; fusion of local models runs one after another.</li>
+<li>The OpenAI response <code>model</code> field shows the model the client asked for.</li>
+<li>Small models (≤ 3B) often write tool calls as text or malformed JSON; rescue handles only well-formed single
+calls. Use 7B+ models for agents.</li>
+<li>OAuth/subscription providers from 9router are intentionally not ported.</li>
+<li>Real vendor clouds were not exercised; only local Ollama with real Claude Code and Hermes.</li>
+<li>The planner's memory estimate (weights + f16 KV + 400 MiB) is an estimate; after loading, the keeper shows the
+size Ollama really reports. Graphics memory is not detected (the person enters it), and Ollama decides placement.</li>
+<li>Swarm lead turns are collected, not streamed token by token (the client gets status heartbeats meanwhile), and
+helpers add latency; the benchmark's orchestration comparison shows whether a swarm is worth it on your models.</li>
+<li>The benchmark's six tasks are a quick screen, not a quality ranking; small models often fail arithmetic and code
+reading even when they are fine for chat.</li>
+</ul>
+<p>Warm pool and swarm from the desktop: <strong>9router › Warm pool &amp; benchmark</strong>: set &quot;Models loaded at once&quot; (0 = auto),
+the context per model and your graphics memory, press <strong>Plan</strong>, then <strong>Keep these loaded + save swarm combo</strong>
+(approval dialog). Start Ollama with the variables the plan shows (for example <code>OLLAMA_MAX_LOADED_MODELS=3</code>).
+Point clients at the saved swarm combo (for example <code>swarm-local</code>), or use the pool models in any combo.
+<strong>Run benchmark</strong> first to let the results choose the models.</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Same from a terminal against the stand-alone router.</span>
+curl -s -X POST http://127.0.0.1:20129/api/pool/plan -H <span class="hljs-string">&#x27;content-type: application/json&#x27;</span> -d <span class="hljs-string">&#x27;{&quot;target&quot;:3,&quot;num_ctx&quot;:16384,&quot;vram_gb&quot;:12}&#x27;</span>
+curl -s -X POST http://127.0.0.1:20129/api/bench/start -H <span class="hljs-string">&#x27;content-type: application/json&#x27;</span> -d <span class="hljs-string">&#x27;{&quot;target&quot;:3,&quot;num_ctx&quot;:8192,&quot;confirm_gpu&quot;:true}&#x27;</span>
+curl -s http://127.0.0.1:20129/api/bench</code></pre></div>
+<h2 id="7-troubleshooting">7. Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/r9/...</code> returns 404 <code>router9_off</code></td>
+<td>Start <code>nexus-proxy</code> with <code>NEXUS_ROUTER9=1</code>; the body shows a config error if the file is bad.</td>
+</tr>
+<tr>
+<td>401 <code>missing or wrong router key</code></td>
+<td>Send <code>Authorization: Bearer $NEXUS_ROUTER9_KEY</code> or <code>x-api-key</code>.</td>
+</tr>
+<tr>
+<td>Request fails with <code>too big for this model</code></td>
+<td>Raise <code>max_num_ctx</code> (memory permitting) or add a member with a longer context.</td>
+</tr>
+<tr>
+<td>Long silence before the first token</td>
+<td>Check <code>/api/status</code> phase: <code>loading</code> (cold model) or <code>waiting for first token</code> (prefill of a long prompt on CPU).</td>
+</tr>
+<tr>
+<td>Hermes says the context is too small</td>
+<td>Set <code>max_num_ctx</code> ≥ 65536 and use a model trained for ≥ 64K.</td>
+</tr>
+<tr>
+<td>Pool models keep getting evicted / parked (&quot;Ollama keeps fewer models than the pool&quot;)</td>
+<td>On a GPU, all pool models must fit in graphics memory together. Enter the real <code>vram_gb</code>, set <code>OLLAMA_NUM_PARALLEL=1</code> (and <code>pool.ollama_parallel</code> to match), run the benchmark so measured sizes replace estimates, then plan again.</td>
+</tr>
+<tr>
+<td><code>model not installed</code></td>
+<td><code>ollama pull &lt;model&gt;</code>; cloud-only Ollama entries (no local weights) are skipped.</td>
+</tr>
+<tr>
+<td>Pool member shows <code>parked</code></td>
+<td>Ollama unloaded it 3 times: start Ollama with <code>OLLAMA_MAX_LOADED_MODELS</code> at least the pool size, or plan fewer models / a smaller context.</td>
+</tr>
+<tr>
+<td>Plan says &quot;not even one model fits&quot;</td>
+<td>Enter your graphics memory, lower the context per model, or free memory.</td>
+</tr>
+<tr>
+<td>Benchmark refuses to start</td>
+<td>It needs <code>confirm_gpu: true</code> (the desktop sends it after the approval dialog); only one run at a time.</td>
+</tr>
+<tr>
+<td>Router model is ignored</td>
+<td>Its confidence was below the combo threshold, or it answered too late (<code>router_timeout_s</code>); the route text in Live says which.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="8-test-evidence">8. Test evidence</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Run</th>
+<th>What</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_070559Z_router9_311e1e0/RUN.md" rel="noopener noreferrer" class="src-link"><code>070559Z_router9_311e1e0</code></a></td>
+<td>Unit tests (router9, proxy, core parity, UI)</td>
+<td>pass</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_070559Z_router9_311e1e0-2/RUN.md" rel="noopener noreferrer" class="src-link"><code>-2</code></a></td>
+<td>Claude Code 2.1.337 A/B, qwen3:1.7b</td>
+<td>9router fail (2,050 tokens), NEXUS pass</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_070559Z_router9_311e1e0-3/RUN.md" rel="noopener noreferrer" class="src-link"><code>-3</code></a></td>
+<td>Slow load (75 s) A/B</td>
+<td>9router error after 6 min 40 s, NEXUS done at 77 s</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_070559Z_router9_311e1e0-4/RUN.md" rel="noopener noreferrer" class="src-link"><code>-4</code></a></td>
+<td>Round robin A/B</td>
+<td>9router 6 loads, NEXUS 1</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_070559Z_router9_311e1e0-5/RUN.md" rel="noopener noreferrer" class="src-link"><code>-5</code></a></td>
+<td>Fusion, smart, warm-first, <code>/r9</code> nest</td>
+<td>pass</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_070559Z_router9_311e1e0-6/RUN.md" rel="noopener noreferrer" class="src-link"><code>-6</code></a></td>
+<td>Hermes 0.19.0 A/B</td>
+<td>partial: 3B passes only via NEXUS; 1B fails on both (model quality)</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_080955Z_router9_b170001/RUN.md" rel="noopener noreferrer" class="src-link"><code>080955Z_router9_b170001</code></a></td>
+<td>Unit tests after warm pool, swarm, bench, auto-fill (router9, clippy, proxy, core, UI)</td>
+<td>pass, 620</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_073920Z_router9-bench_b170001/RUN.md" rel="noopener noreferrer" class="src-link"><code>073920Z_router9-bench_b170001</code></a></td>
+<td>Setup benchmark run 1, 5 local models</td>
+<td>fail: found keep_alive &quot;-1&quot; and swarm-lead bugs (fixed)</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_080039Z_router9-bench_b170001/RUN.md" rel="noopener noreferrer" class="src-link"><code>080039Z_router9-bench_b170001</code></a></td>
+<td>Setup benchmark run 2</td>
+<td>pass: pool of 3 stayed warm, 0 reloads; per-model could/couldn't; lead alone 1/2, swarm 1/2, smallest 0/2</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_075800Z_router9-swarm_b170001/RUN.md" rel="noopener noreferrer" class="src-link"><code>075800Z_router9-swarm_b170001</code></a></td>
+<td>Live warm pool, swarm combo, router model</td>
+<td>pass: swarm answered 45 with 1 delegation, 0 loads</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_112300Z_router9-bench_8b94fd5/RUN.md" rel="noopener noreferrer" class="src-link"><code>112300Z_router9-bench_8b94fd5</code></a></td>
+<td>PC GPU benchmark, 8 Ollama models, 7900 XT 20 GB</td>
+<td>partial: gpt-oss:20b 6/6, swarm 2/2 in 3.4 s; pool not kept together on the GPU (fixed 3b5b996c)</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_115205Z_router9_3b5b996/RUN.md" rel="noopener noreferrer" class="src-link"><code>115205Z_router9_3b5b996</code></a></td>
+<td>Unit tests after the GPU pool fit fix</td>
+<td>pass, 556</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_201513Z_router9-runtime_d5dcfb6/RUN.md" rel="noopener noreferrer" class="src-link"><code>201513Z_router9-runtime_d5dcfb6</code></a></td>
+<td>NEXUS runtime as a provider, live (Qwen2.5 0.5B) + OSV dependency check</td>
+<td>pass after two router fixes</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_034406Z_router9-bench_2c7dc1b/RUN.md" rel="noopener noreferrer" class="src-link"><code>034406Z_router9-bench_2c7dc1b</code></a></td>
+<td>PC GPU rerun of the warm pool (7900 XT)</td>
+<td>pass: gpt-oss:20b + qwen2.5:3b stayed loaded, 0 reloads; chats 45 and 205 correct</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_035201Z_router9_e23c014/RUN.md" rel="noopener noreferrer" class="src-link"><code>035201Z_router9_e23c014</code></a></td>
+<td>Unit tests after candidate/keeper fixes</td>
+<td>pass, 32</td>
+</tr>
+</tbody>
+</table></div>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/router9.md"><code>docs/features/router9.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/features/nxu-updates.html"><span>Previous</span>.nxu model updates: signed, data-only LoRA deltas</a><a class="pager-next" href="../../reference/features/adapter-generations.html"><span>Next</span>Adapter generations</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-overview">1. Overview</a></li><li class="toc-l3"><a href="#1a-warm-pool-router-model-swarm-and-the-setup-benchmark-nexus-additions-2026-12-06">1a. Warm pool, router model, swarm and the setup benchmark (NEXUS additions, 2026-12-06)</a></li><li class="toc-l2"><a href="#2-how-it-works">2. How it works</a></li><li class="toc-l2"><a href="#3-how-it-is-secure">3. How it is secure</a></li><li class="toc-l2"><a href="#4-how-to-use-it">4. How to use it</a></li><li class="toc-l2"><a href="#5-dependencies">5. Dependencies</a></li><li class="toc-l2"><a href="#6-limitations--known-risks">6. Limitations &amp; known risks</a></li><li class="toc-l2"><a href="#7-troubleshooting">7. Troubleshooting</a></li><li class="toc-l2"><a href="#8-test-evidence">8. Test evidence</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

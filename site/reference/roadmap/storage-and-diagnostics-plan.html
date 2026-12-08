@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drive health, benchmark archive and opt-in diagnostics: plan (DRV-, BENCH-, DIAG-) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Drive health, benchmark archive and opt-in diagnostics: plan (DRV-, BENCH-, DIAG-)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (143)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (15)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (79)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
+<details class="side-group" open><summary>Roadmap and plans <span class="count">28</span></summary><ul><li><a href="../../reference/roadmap/index.html">Roadmap and plans: overview</a></li><li><a href="../../reference/roadmap/dbrt-architecture-plan.html">.dbrt as its own architecture and runtime</a></li><li><a href="../../reference/roadmap/alternative-runtimes-plan.html">Alternative language runtimes and engines beside the Rust engine</a></li><li><a href="../../reference/roadmap/artex-integration-plan.html">ARTEX integration + native agent-safety hardening (ARX)</a></li><li><a href="../../reference/roadmap/peer-swarm-plan.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/roadmap/coordinator-workflows-plan.html">Coordinator workflows plan</a></li><li><a href="../../reference/roadmap/diagnostics-upload-design.html">Decentralized public diagnostics</a></li><li><a href="../../reference/roadmap/develop-tab-and-nexus-cli-plan.html">Develop tab and NEXUS terminal CLI plan</a></li><li><a href="../../reference/roadmap/documenter-and-summaries-plan.html">Documenter, summaries and roadmap view plan</a></li><li><a href="../../reference/roadmap/storage-and-diagnostics-plan.html" aria-current="page">Drive health, benchmark archive and opt-in diagnostics</a></li><li><a href="../../reference/roadmap/latency-ideas.html">Latency ideas</a></li><li><a href="../../reference/roadmap/latency-plan.html">Latency plan</a></li><li><a href="../../reference/roadmap/mid-prompt-injection-plan.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/roadmap/mid-prompt-extensions-plan.html">Mid-prompt injection, next modes</a></li><li><a href="../../reference/roadmap/multi-device-compute-plan.html">Multi-GPU, GPU farms, multi-socket CPUs, large RAM and GPU back…</a></li><li><a href="../../reference/roadmap/native-format-loading-plan.html">Native loading of other model formats</a></li><li><a href="../../reference/roadmap/native-runtime-plan.html">Native NEXUS runtime: coverage audit and staged plan</a></li><li><a href="../../reference/roadmap/desktop-ui-port-goals.html">NEXUS Desktop UI — Legacy Feature Parity &amp; Porting Goals</a></li><li><a href="../../reference/roadmap/verification-and-debug-goals.html">NEXUS Engine — Live Build, Debug, Verification &amp; UI Goals</a></li><li><a href="../../reference/roadmap/nxllm-roadmap.html">NEXUS Engine → NEXUSEngineLLM</a></li><li><a href="../../reference/roadmap/master-unified-roadmap.html">NEXUS Master Unified Roadmap</a></li><li><a href="../../reference/roadmap/neuro-synaptic-plan.html">Nexus Neuro-Synaptic Runtime (NNSR) and .nxn container</a></li><li><a href="../../reference/roadmap/omnimodal-generative-cortex-plan.html">Omnimodal Generative Efferent Cortex (OGEC)</a></li><li><a href="../../reference/roadmap/network-training-roadmap.html">Passive and network training roadmap (NT)</a></li><li><a href="../../reference/roadmap/quality-hub-plan.html">Quality hub plan</a></li><li><a href="../../reference/roadmap/rubiks-cube-runtime-plan.html">Rubik's Cube runtime</a></li><li><a href="../../reference/roadmap/runtime-methods-plan.html">Runtime methods plan</a></li><li><a href="../../reference/roadmap/sweep-modes-roadmap.html">Sweep modes and selective retrieval — roadmap and TODO</a></li></ul></details>
+<details class="side-group" open><summary>Roadmap and plans / universal nxm <span class="count">13</span></summary><ul><li><a href="../../reference/roadmap/universal-nxm/01-current-state-and-gaps.html">01. Current state and gaps</a></li><li><a href="../../reference/roadmap/universal-nxm/02-model-format-landscape.html">02. Model format landscape and support plan</a></li><li><a href="../../reference/roadmap/universal-nxm/03-capability-and-tag-taxonomy.html">03. Capability and tag taxonomy</a></li><li><a href="../../reference/roadmap/universal-nxm/04-automatic-detection-and-tagging.html">04. Automatic detection and tagging</a></li><li><a href="../../reference/roadmap/universal-nxm/05-composite-nxm-container.html">05. The composite .nxm: many models in one container</a></li><li><a href="../../reference/roadmap/universal-nxm/06-ecosystem-software-catalog.html">06. Reference catalog of popular AI software</a></li><li><a href="../../reference/roadmap/universal-nxm/07-nexus-parity-map.html">07. Parity map: what NEXUS needs to match the field</a></li><li><a href="../../reference/roadmap/universal-nxm/07-parity-status.html">07a. Parity map status (generated)</a></li><li><a href="../../reference/roadmap/universal-nxm/08-security-and-supply-chain.html">08. Security and supply chain</a></li><li><a href="../../reference/roadmap/universal-nxm/09-roadmap-goals-and-tasks.html">09. Roadmap: goals, phases, tasks and decisions</a></li><li><a href="../../reference/roadmap/universal-nxm/10-handoff-and-next-steps.html">10. Handoff: where the plan stands and what to do next</a></li><li><a href="../../reference/roadmap/universal-nxm/readme.html">Unified multi-modal .nxm</a></li><li><a href="../../reference/roadmap/universal-nxm/09-unx-con-13.html">UNX-CON-13</a></li></ul></details>
+<a class="side-link" href="../../reference/research/index.html">Research (20)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/roadmap/index.html">Roadmap and plans</a><span class="sep">/</span><span>Drive health, benchmark archive and opt-in diagnostics: plan (DRV-, BENCH-, DIAG-)</span></p>
+<article class="content prose">
+<h1 id="drive-health-benchmark-archive-and-opt-in-diagnostics-plan-drv--bench--diag-">Drive health, benchmark archive and opt-in diagnostics: plan (<code>DRV-*</code>, <code>BENCH-*</code>, <code>DIAG-*</code>)</h1>
+<p>Started 2026-12-02 by the thread &quot;Archive benchmarks and protect drives&quot; from the owner's request:</p>
+<ol>
+<li>keep every benchmark in full detail, with a readable report and zipped raw data, so efficiency work (energy,
+token speed, output speed, token handling) can be decided later with full context;</li>
+<li>treat the slowing of hard drives and NVMe drives by dynamically sliced models as a major issue, and build
+switchable safeguards for it on the desktop's Safeguards page;</li>
+<li>plan built-in, opt-in diagnostics and a diagnostics endpoint that collect more benchmark data.</li>
+</ol>
+<p>Multi-GPU support and alternative language runtimes were asked for in the same message and belong to the thread
+&quot;Plan multi-GPU and alternative language runtimes&quot;; they are not planned here. Status cells are the author's claim,
+not verification (see <a href="master-unified-roadmap.html#feature-plan-streams-2026-12-01">the master roadmap</a>).</p>
+<p>Pages: <a href="../features/drive-safeguards.html">features/drive-safeguards.md</a> (the issue write-up and the safeguards),
+<a href="../features/benchmark-archive.html">features/benchmark-archive.md</a>, <a href="../commands/bench-archive.html">commands/bench-archive.md</a>.</p>
+<h2 id="1-goals">1. Goals</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Goal</th>
+<th>Measure of done</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>G1. No benchmark is lost</td>
+<td>Every run with performance numbers has an entry in <code>HistoryTest/benchmarks/</code>; reviews cite entries, not memory</td>
+</tr>
+<tr>
+<td>G2. Big models do not wear out or choke the drive they run from</td>
+<td>A 24-hour slice-swept run on the owner's PC keeps read speed within 20 % of its first hour, with no paging to the system drive, and the report says so</td>
+</tr>
+<tr>
+<td>G3. Every benchmark can say what it cost in energy</td>
+<td>Energy per token (J/token) recorded where the OS exposes it, or the reason it could not be</td>
+</tr>
+<tr>
+<td>G4. The person decides what leaves their computer</td>
+<td>Diagnostics are off by default, local first, previewable, and never sent without a separate yes</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="2-benchmark-archive-bench-">2. Benchmark archive (<code>BENCH-*</code>)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>What</th>
+<th>Done when</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>BENCH-1</code></td>
+<td><code>scripts/bench_archive.py</code> and <code>HistoryTest/benchmarks/</code>: REPORT.md, metrics.json, raw.zip, manifest, index, verify</td>
+<td>Tool, rules page, command page, tests; <code>verify</code> clean</td>
+<td><code>[x]</code> 2026-12-02</td>
+</tr>
+<tr>
+<td><code>BENCH-2</code></td>
+<td>Backfill every past benchmark</td>
+<td>All recorded runs with speed numbers have entries; report-only results recorded as &quot;reported&quot; runs</td>
+<td><code>[x]</code> 81 entries (78 runs + 3 report-only results)</td>
+</tr>
+<tr>
+<td><code>BENCH-3</code></td>
+<td><code>history_test.py --kind bench</code></td>
+<td>Kind accepted and documented</td>
+<td><code>[x]</code></td>
+</tr>
+<tr>
+<td><code>BENCH-4</code></td>
+<td>Benchmark harnesses write a standard metrics JSON (<code>serve_bench</code>, <code>cube_bench</code>, <code>slice-run</code>, <code>benchmark-native.py</code>, sweep benchmark) so <code>--metrics</code> needs no hand-written file</td>
+<td>Each harness emits <code>{name, value, unit, context}</code> rows including tokens in/out, TTFT, decode tok/s, peak RAM, bytes read</td>
+<td><code>[x]</code> 2026-12-07: <code>nexus-bench-metrics/1</code> (<code>bench_metrics.rs</code>, <code>scripts/bench_metrics.py</code>) from <code>slice-run --metrics-out</code>, <code>serve_bench</code>/<code>cube_bench</code> (<code>NEXUS_BENCH_METRICS</code>), <code>benchmark-native.py --metrics-out</code>, <code>sweep_bench.py</code> (<code>metrics.json</code>); the archive reads it directly; 2026-12-07_081952Z_benchmarks_18b33fa</td>
+</tr>
+<tr>
+<td><code>BENCH-5</code></td>
+<td>Review cadence: one dated <code>REVIEW-YYYY-MM-DD.md</code> per batch of new benchmarks, with improvement candidates fed back into the plans</td>
+<td>Second review written after the next 10 entries</td>
+<td><code>[x]</code> first review 2026-12-02; second review 2026-12-07 (<code>HistoryTest/benchmarks/REVIEW-2026-12-07.md</code>, 14 new entries)</td>
+</tr>
+<tr>
+<td><code>BENCH-6</code></td>
+<td>Matched protocol for comparisons (same binary, model hash, prompt set, warm/cold definition) as a checklist in the archive README</td>
+<td>Checklist used by the next two comparison benchmarks</td>
+<td><code>[~]</code> 2026-12-07: checklist in <code>HistoryTest/benchmarks/README.md</code> (&quot;Comparing two benchmarks&quot;); first use in the full PC pass (PC-DRV-5 / PC-DRV-6 comparisons). Nothing left to build in the cloud; the two uses are PC runs</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="3-drive-health-drv-">3. Drive health (<code>DRV-*</code>)</h2>
+<p>The issue, its evidence and what wears a drive are written up in
+<a href="../features/drive-safeguards.html#1-overview-the-problem-and-why-it-is-a-big-one">features/drive-safeguards.md</a>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>What</th>
+<th>Done when</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>DRV-1</code></td>
+<td>Read-rate cap (token bucket) for sliced reads; Safeguards switch <code>storage_read_rate_cap</code> (off by default)</td>
+<td>Unit tests; slice-run route and CLI flag; report shows waits</td>
+<td><code>[x]</code> code and tests; PC run open</td>
+</tr>
+<tr>
+<td><code>DRV-2</code></td>
+<td>Slowdown cool-down: windowed throughput against an early baseline, bounded pauses; switch <code>storage_slowdown_cooldown</code> (on)</td>
+<td>Unit tests; slowdown and cool-down events in the report</td>
+<td><code>[x]</code> code and tests; PC run open</td>
+</tr>
+<tr>
+<td><code>DRV-3</code></td>
+<td>Read-volume budget warning per run; switch <code>storage_read_volume_budget</code> (on, 2 TiB)</td>
+<td>Unit tests; event in the report</td>
+<td><code>[x]</code></td>
+</tr>
+<tr>
+<td><code>DRV-4</code></td>
+<td>One ordered reader on spinning disks; switch <code>storage_hdd_single_reader</code> (on); Linux detection</td>
+<td>Unit tests; event in the report</td>
+<td><code>[x]</code> Linux</td>
+</tr>
+<tr>
+<td><code>DRV-4b</code></td>
+<td>Windows and macOS drive-type detection (Windows: storage seek-penalty property query; macOS: IOKit medium type)</td>
+<td>Owner's PC reports its NVMe drives as solid state and any HDD as rotational</td>
+<td><code>[x]</code> Windows 2026-12-05, checked on the owner's PC (A:/C: NVMe solid state, D: HDD rotational, 2026-12-05 and 2026-12-07 pass). macOS 2026-12-07: <code>diskutil info -plist</code> on the volume's mount point (fixed path, no shell, 5 s deadline, 1 MiB cap, allow-list parse of <code>SolidState</code>); type-checked for <code>x86_64-apple-darwin</code> and unit-tested, not yet run on a Mac</td>
+</tr>
+<tr>
+<td><code>DRV-5</code></td>
+<td>RAM cache for hot slices and hot MoE experts within the RAM budget, so repeated sweeps and per-token expert reads come from RAM</td>
+<td>A 671B decode reads at least 30 % fewer bytes per token for the same output</td>
+<td><code>[~]</code> hot experts built 2026-12-07, opt-in <code>NEXUS_HOT_EXPERT_CACHE</code> (<code>hot_cache.rs</code>; 2026-12-07_071150Z_drive-safeguards_2c71a1f); hot slices for <code>slice-run</code> sweeps dropped 2026-12-07 (sweeps re-read on purpose to check the drive, so a RAM copy would hide what they measure); the PC measurement (PC-DRV-5) remains</td>
+</tr>
+<tr>
+<td><code>DRV-6</code></td>
+<td>One ordered reader per drive for memory-mapped models larger than RAM (replaces the competing page-in prefetch, which measured slower); paced by the DRV-1/DRV-2 guard</td>
+<td>671B time to first token no worse than token by token without prefetch, with a steady read queue</td>
+<td><code>[~]</code> built 2026-12-07, opt-in <code>NEXUS_ORDERED_READER</code> (<code>ordered_reader.rs</code>; 2026-12-07_070305Z_drive-safeguards_f0504e3); PC timing in the later full PC pass</td>
+</tr>
+<tr>
+<td><code>DRV-7</code></td>
+<td>Write-side guard for fuse, convert and grow: free-space floor checked before each shard (reuse <code>growth_limits</code> free-space query), write pacing after the drive's fast cache fills, temporary files on the output drive only</td>
+<td>A fuse refuses to start or pauses before the drive is full; no collapse below a set write speed without an event</td>
+<td><code>[x]</code> fuse 2026-12-05 (<code>write_guard.rs</code>, two switches); convert, grow, merge, composite and <code>.nxu</code> through DRV-15 (2026-12-06/07)</td>
+</tr>
+<tr>
+<td><code>DRV-8</code></td>
+<td>Drive temperature and health readings (NVMe temperature, percentage used, media errors; HDD SMART) through the opt-in diagnostics (<code>DIAG-2</code>), feeding DRV-2 with a real temperature instead of a speed heuristic</td>
+<td>Readings on the owner's PC with a clear message when not permitted</td>
+<td><code>[x]</code> built 2026-12-07 (<code>drive_health.rs</code>, switch <code>storage_drive_health</code> off, <code>slice-run --drive-health</code>, <code>nexus-ollama drive-health</code>; 2026-12-07_072332Z_drive-safeguards_ed7bb10); PC readings 2026-12-07 (<code>2026-12-07_080000Z_drive-safeguards_62eb706</code>: A:/C: NVMe 44 °C, D: HDD 35 °C as a normal user)</td>
+</tr>
+<tr>
+<td><code>DRV-9</code></td>
+<td>Paging guard: refuse or shrink a run that would push the OS into heavy paging of model data to the system drive (Windows commit charge and page file, Linux swap use)</td>
+<td>The 30B run that hit &quot;page file too small&quot; fails early with a clear reason, or fits</td>
+<td><code>[~]</code> built 2026-12-07 (<code>paging_guard.rs</code>, on by default, <code>NEXUS_PAGING_GUARD=0</code> off): optional weight copies (NNS input-major, DRV-5 hot copies) are skipped when they would page or pass the commit limit; slice-run already sizes from free RAM; 2026-12-07_075359Z_drive-safeguards_9f0ba74; PC check in the full PC pass</td>
+</tr>
+<tr>
+<td><code>DRV-10</code></td>
+<td>Integrity watch: periodic re-hash of large model files on drives that showed a flipped bit; a warning on the Safeguards page with a link to the OS disk and memory checks</td>
+<td>A changed hash is reported before a run uses the file</td>
+<td><code>[x]</code> 2026-12-07: <code>integrity_watch.rs</code> ledger, switch <code>storage_integrity_watch</code> (off; registry 24) gating desktop slice runs, <code>nexus-ollama integrity-check</code>, outcomes and advice on the Drive health card; 2026-12-07_083114Z_drive-safeguards_956790c; PC check in the full PC pass (PC-DRV-10)</td>
+</tr>
+<tr>
+<td><code>DRV-11</code></td>
+<td>Desktop: drive-health card on Runtime › Safeguards (storage health) showing the last run's storage report; the switches are already on the page</td>
+<td>Card in claude-ui with tests</td>
+<td><code>[x]</code> 2026-12-07 (<code>RuntimeDriveHealth.tsx</code>, <code>lib/driveHealth.ts</code>, runtime <code>GET /v1/nexus/storage/reports</code> in <code>storage_reports.rs</code>; 2026-12-07_080503Z_claude-ui_082076f); PC look in the full PC pass (PC-DIAG-5 run)</td>
+</tr>
+<tr>
+<td><code>DRV-12</code></td>
+<td>24-hour soak on the owner's PC (A: drive only) with and without the safeguards, archived as a benchmark</td>
+<td>Two benchmark entries with storage reports and, once <code>DIAG-3</code> lands, energy</td>
+<td><code>[x]</code> (shortened: two long runs instead of 24 h) 2026-12-05: two 1.9 TB 671B runs (87 and 130 min) instead of 24 h; drive type right on A:, C: (NVMe) and D: (HDD); NVMe fell from 2.6 to about 0.3 GB/s and 20 cool-downs did not restore it; temperature needs admin. Both runs failed the digest check (2 and 3 of 484 slices differed in one sweep), under investigation; results archived 2026-12-07 as text (<code>HistoryTest/runs/2026-12-07_100000Z_benchmarks_62eb706</code>); energy waits on PC-DIAG-3</td>
+</tr>
+<tr>
+<td><code>DRV-13</code></td>
+<td>Automatic throttle with a built-in usage monitor (owner request 2026-12-06): learn the drive's top speed, track recent usage, throttle long constant reads and writes from 80 % toward 50 % with full-speed bursts, choose the level from how the bursts perform; switch <code>storage_auto_throttle</code> (off)</td>
+<td>Unit tests; slice-run and fuse wired; report timeline; a PC run shows the speed holding where DRV-12 collapsed</td>
+<td><code>[~]</code> code and tests 2026-12-06; read half run on the PC 2026-12-07 (<code>2026-12-07_091500Z_drive-safeguards_62eb706</code>, never engaged while sweep 2 stalled at ~11 MB/s); fuse half is PC-DRV-13</td>
+</tr>
+<tr>
+<td><code>DRV-14</code></td>
+<td>Resource guard on the same monitor (owner request 2026-12-06): RAM, CPU and later GPU (behind the GPU safety rules) as sources with the same rolling window and events, so other guards read one monitor instead of measuring for themselves</td>
+<td>Monitor shared by drive, RAM and CPU; one guard acting on it with tests</td>
+<td><code>[~]</code> 2026-12-07: <code>resource_monitor.rs</code> (free RAM + CPU, 1 s samples, bounded) and the resource guard on it, used by the read and write guards; switch <code>resource_guard</code> (off by default); CLI flags. Not yet: GPU source (held: GPU safety rules need the owner's yes before any device is opened), PC run (PC-DRV-14)</td>
+</tr>
+<tr>
+<td><code>DRV-15</code></td>
+<td>Throttle and floor for conversions and growth (<code>.nxm</code> convert, grow, re-quantise), the rest of DRV-7 and DRV-13</td>
+<td>Each writer uses <code>write_guard</code></td>
+<td><code>[x]</code> 2026-12-06: conversion (<code>.nexus</code> staging and final copy, <code>.nxm</code> v2), growth and native merge write through <code>GuardedWrite</code> with the job's guard from the three write switches; <code>nexus-ollama compile</code> flags. Part 2 (same day): composite store copies and compaction, <code>.nxu</code> sign/pack/unpack. 2026-12-07: LoRA outputs too: <code>train-lora</code> (CLI) and passive training generations now run inside a write-guard scope (<code>.nxu</code> via <code>write_update_file</code>); LoRA activation checkpoints stay in RAM, so no other trainer file exists; PC run is PC-DRV-15</td>
+</tr>
+<tr>
+<td><code>DRV-16</code></td>
+<td>Explain the slices that read differently in one sweep on the owner's PC (2026-12-05): file, reader or RAM</td>
+<td>Cause found and fixed or reported, with evidence</td>
+<td><code>[~]</code> 2026-12-06 PC check (results in <code>A:\nexus-tests\drv12\verify</code>, VERDICT.md; not yet archived here): each of the 5 slices hashes the same 10 of 10 times with plain 8 MiB reads (alone and 4 in parallel, ~340 GB read), equal to the digest 4 of 5 sweeps agreed on, so the file is fine and slice-run's odd sweep was wrong. No WHEA, disk, stornvme or Ntfs events; one low-virtual-memory event (2004) while another job held ~104 GB. RAM: 4 non-ECC DIMMs from two mixed kits at XMP 3200 on a Ryzen 9 5900X. Reader code (<code>read_part</code>: positional reads with the offset on every call, looped until full) shows no defect, so memory bit errors (slice-run holds 6-7 GB buffers per slice) are the lead. Single-reader run 2026-12-06 (<code>HistoryTest/runs/2026-12-06_114800Z_drive-safeguards_acfd9f9</code>): 0 of 363 wrong, the 5 slices matched in all 3 sweeps; fits concurrency or memory load but not proof (zero is 47 % likely at the 4-worker rate). slice-run workers now open their own file handles. 4-worker run with that build (a87466f0, 2026-12-07, <code>HistoryTest/runs/2026-12-07_065000Z_drive-safeguards_a87466f</code>): 4 of 363 slices read wrong once (slices 31, 75, 103, 117, all 6-7 GB expert slices; re-hashed from the file each matched the other two sweeps), and the earlier 5 were right this time, so the shared handle is ruled out. Rates: 4 workers shared handle 5/2420, 1 worker 0/363, 4 workers own handles 4/363. The worker path was re-read in the cloud: each worker owns its buffer (fresh <code>Vec</code> per slice), reads by absolute offset and hashes its own buffer, so no buffer reuse was found. Leading cause: RAM errors under parallel load (mixed non-ECC DIMMs at XMP 3200). 2026-12-07: slice-run now re-reads each disagreeing range once by itself and reports <code>determinism_rechecks</code> (<code>transient</code> / <code>changed</code>), so a run tells a one-off bad read from a changed file. Settling it needs the owner: an overnight MemTest86/TestMem5, or one 4-worker run with XMP off</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="4-opt-in-diagnostics-and-endpoint-diag-">4. Opt-in diagnostics and endpoint (<code>DIAG-*</code>)</h2>
+<p>Purpose: collect the facts every benchmark needs (hardware, drive, timings, energy) automatically and, only if the
+person agrees, share them to improve NEXUS. Built so that saying no costs nothing and saying yes is never permanent.</p>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/240e770a5e585da1-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/240e770a5e585da1-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/240e770a5e585da1-light.svg" title="Open the diagram at full size"><img src="../../diagrams/240e770a5e585da1-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>What</th>
+<th>Done when</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>DIAG-1</code></td>
+<td>Local diagnostics store and switch: a Settings toggle (off by default) and a <code>diagnostics</code> safeguard-style switch; when on, the runtime keeps a bounded local log of run facts (model hash, quantisation, threads, tokens in/out, TTFT, decode tok/s, peak RAM, bytes read and written, storage report)</td>
+<td>Off by default; bounded size; one click deletes everything; tests</td>
+<td><code>[x]</code> 2026-12-07 (switch <code>diagnostics_local_log</code>, <code>diagnostics_store.rs</code>, Runtime › Diagnostics tab); 2026-12-07: the export also carries the last slice-run's storage facts (<code>last_slice_run</code>)</td>
+</tr>
+<tr>
+<td><code>DIAG-2</code></td>
+<td>Sensors, each its own opt-in: CPU package energy (Linux RAPL <code>powercap</code>, Windows energy counters where exposed), drive temperature and SMART (<code>DRV-8</code>), GPU power only through the GPU safety rules and only on a yes</td>
+<td>Each sensor reports &quot;not available&quot; or &quot;not permitted&quot; plainly; no elevated rights requested silently</td>
+<td><code>[~]</code> 2026-12-07: CPU package energy on Linux RAPL (<code>energy.rs</code>; root-only since 5.10, reported as <code>not_permitted</code>), drive temperature via DRV-8; Windows CPU energy <code>not_available</code> (no user-mode counter read yet); GPU power not started (GPU rules); 2026-12-07_081254Z_diagnostics_a37aedc</td>
+</tr>
+<tr>
+<td><code>DIAG-3</code></td>
+<td>Energy per benchmark: joules and J/token from <code>DIAG-2</code>, or a wall-meter reading typed in; written into <code>metrics.json</code></td>
+<td>Two archived benchmarks with energy</td>
+<td><code>[~]</code> 2026-12-07: <code>nexus-ollama energy-measure</code> writes <code>energy_j</code>, <code>avg_power_w</code>, <code>joules_per_token</code>; <code>bench_archive.py</code> reads them with units and <code>--energy</code> takes a wall-meter reading; the two archived benchmarks with energy wait for the full PC pass (PC-DIAG-3)</td>
+</tr>
+<tr>
+<td><code>DIAG-4</code></td>
+<td>Local endpoint <code>GET /v1/nexus/diagnostics</code> (management token, local origin) returning the store; <code>POST /v1/nexus/diagnostics/export</code> writing a redacted bundle the person can attach to a benchmark</td>
+<td>Route tests; redaction tests; no data when the switch is off</td>
+<td><code>[x]</code> 2026-12-07 (2026-12-07_073607Z_diagnostics_e64a958); export returns the bundle to the caller instead of writing a file</td>
+</tr>
+<tr>
+<td><code>DIAG-5</code></td>
+<td>Desktop Diagnostics page: what is collected, a live preview of exactly what would be sent, export to file, delete</td>
+<td>claude-ui tests and a real-window run</td>
+<td><code>[~]</code> built 2026-12-07 (Runtime › Diagnostics, 2026-12-07_074609Z_claude-ui_bb6e3b9); real-window run in the full PC pass</td>
+</tr>
+<tr>
+<td><code>DIAG-6</code></td>
+<td>Public diagnostics (owner direction 2026-12-07, replaces the planned central endpoint): diagnostics stay local; an opt-in, redacted public summary is shared over the NEXUS swarm where anyone can read it; anyone collects with a capped collector</td>
+<td>Off by default, clear public-data notice, allow-listed fields, strict validator, collector caps on files, bytes, per-node files and time</td>
+<td><code>[x]</code> 2026-12-07: <code>diagnostics_public.rs</code> (summary, validator, publisher, collector), swarm <code>share.diag</code> topic, <code>nexus-runtime diag-collect</code>, Runtime › Diagnostics public card; design <a href="diagnostics-upload-design.html">DIAGNOSTICS-UPLOAD-DESIGN.md</a>, feature <a href="../features/public-diagnostics.html">public-diagnostics.md</a></td>
+</tr>
+<tr>
+<td><code>DIAG-7</code></td>
+<td>Use for training and tuning: aggregate (never raw) results feed device tuning defaults and the efficiency reviews; any use for model training follows the network-training consent rules</td>
+<td>Rule written into the network-training plan</td>
+<td><code>[x]</code> 2026-12-07: &quot;Diagnostics and benchmark data in training and tuning&quot; in <a href="network-training-roadmap.html">NETWORK-TRAINING-ROADMAP.md</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>Security and privacy rules for every <code>DIAG</code> row:</p>
+<ul>
+<li>Off by default; nothing leaves the computer without a separate, explicit yes per upload (NIST SP 800-53 PT-2,
+PT-4; GDPR-style consent). Turning it off stops collection at once and offers deletion.</li>
+<li>Collect the minimum: no prompts, outputs, file names, user names, host names or IP addresses; model files are
+identified by hash only (CWE-359, CWE-200). The HistoryTest redaction rules run on every export (CWE-532).</li>
+<li>Bounded local storage and bounded uploads (CWE-400); schema-validated input on the endpoint (CWE-20); management
+token and local origin for the local routes (CWE-306).</li>
+<li>Sensors never need administrator rights silently; where a sensor needs them, the page says so and the person
+decides (NIST AC-6).</li>
+<li>GPU readings follow <a href="../security/gpu-safety-rules.html">the GPU safety rules</a>: listing is fine, running anything on a
+GPU needs a yes.</li>
+</ul>
+<h2 id="5-order">5. Order</h2>
+<p><code>BENCH-1..3</code> and <code>DRV-1..4</code> (done 2026-12-02) → <code>DRV-12</code> PC soak to measure them → <code>DRV-16</code> (digest mismatches) →
+<code>DRV-13</code> auto-throttle on the PC → <code>DRV-15</code>, <code>DRV-14</code> → <code>DRV-6</code> and <code>DRV-5</code> (biggest
+expected gain for 600B-class models) → <code>DIAG-1</code>, <code>DIAG-2</code>, <code>DIAG-3</code> (energy) → <code>DRV-7</code>, <code>DRV-9</code>, <code>DRV-8</code> →
+<code>BENCH-4</code> → <code>DIAG-4</code>, <code>DIAG-5</code> → <code>DIAG-6</code> design review with the owner.</p>
+<h2 id="6-checks-for-the-later-full-pc-pass">6. Checks for the later full PC pass</h2>
+<p>The owner paused separate PC runs on 2026-12-07; these drive checks wait for one full local test pass on the owner's
+PC (all on the A: drive, models read-only, nothing deleted). Each result is archived with
+<code>python3 -I scripts/history_test.py add --machine pc</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Task</th>
+<th>What to run</th>
+<th>Pass when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PC-DRV-16</td>
+<td>DRV-16</td>
+<td><code>nexus-ollama slice-run --workers 4</code>, 3 sweeps on the 671B, build with per-worker file handles (from <code>2c7dc1b2</code> on)</td>
+<td>0 wrong slice digests (errors back = RAM under load) — 2026-12-07 2-sweep run: 4 of 242 wrong, all transient (file fine); integrity-check also saw one wrong single-reader read. RAM is the lead; memory test / XMP off is the owner's step.</td>
+</tr>
+<tr>
+<td>PC-DRV-5</td>
+<td>DRV-5</td>
+<td>671B decode, 64 tokens, <code>NEXUS_HOT_EXPERT_CACHE</code> off, then 16 and 32 GiB; read bytes from the OS counters and <code>hot_expert_cache_stats</code></td>
+<td>at least 30 % fewer drive bytes per token, same tokens</td>
+</tr>
+<tr>
+<td>PC-DRV-8</td>
+<td>DRV-8</td>
+<td><code>nexus-ollama drive-health</code> on A:, C:, D: as a normal user, then a long <code>slice-run --drive-health</code> on A:</td>
+<td>temperature (and NVMe health or a plain <code>not_permitted</code>) per drive; heat pauses show in the report if the drive gets hot — Done 2026-12-07 (<code>HistoryTest/runs/2026-12-07_080000Z_drive-safeguards_62eb706</code>): A:/C: NVMe 44 °C, healthy; D: HDD 35 °C, health log not_available.</td>
+</tr>
+<tr>
+<td>PC-DRV-9</td>
+<td>DRV-9</td>
+<td>the 30B NNS MoE run from 2026-12-01 (os error 1455) with a small page file, guard on</td>
+<td>run finishes on the plain path; one <code>paging guard (DRV-9)</code> line on stderr, no 1455 error</td>
+</tr>
+<tr>
+<td>PC-DRV-10</td>
+<td>DRV-10</td>
+<td><code>nexus-ollama integrity-check --ledger A:\nexus-tests\integrity-ledger.json</code> on the 671B shards twice (baseline, then <code>--max-age-days 0</code>)</td>
+<td>both runs agree (<code>unchanged</code>); a <code>read_mismatch</code> here would back the RAM lead from DRV-16 — Done 2026-12-07 (<code>..._083000Z_drive-safeguards_62eb706</code>): 8 of 9 unchanged; shard 8 &quot;changed&quot; because the single-read baseline was itself a wrong read (file verified 3x). Baseline is now confirmed by a second read.</td>
+</tr>
+<tr>
+<td>PC-DIAG-3</td>
+<td>DIAG-3</td>
+<td>two token-speed benchmarks on the PC with a wall-meter reading (and <code>energy-measure</code>, which says <code>not_available</code> on Windows), archived with <code>bench_archive.py add --energy</code></td>
+<td>two benchmark entries whose report shows energy</td>
+</tr>
+<tr>
+<td>PC-DIAG-5</td>
+<td>DIAG-5, DRV-11</td>
+<td>NEXUS Desktop on the PC: turn the log on, send 3 chats, preview, save, delete (native confirm); then Runtime › Safeguards › Drive health after a short slice run, with the drive-temperature switch off and on</td>
+<td>records appear, saved file matches the preview, delete empties it</td>
+</tr>
+<tr>
+<td>PC-DRV-6</td>
+<td>DRV-6</td>
+<td>671B decode and batched prefill from a cold cache, <code>NEXUS_ORDERED_READER</code> off, then on (and with <code>_MAX_MIBS</code>)</td>
+<td>time to first token no worse than off; counters show reads ahead</td>
+</tr>
+<tr>
+<td>PC-DRV-13</td>
+<td>DRV-13</td>
+<td>a long sliced read and a long fuse with <code>--auto-throttle</code></td>
+<td>drive speed holds, run finishes, report shows the chosen level — Read half done 2026-12-07 (<code>..._091500Z_drive-safeguards_62eb706</code>): throttle stayed at 80 % with 0 cycles while sweep 2 fell to ~11 MB/s stalls (not heat, 40-45 °C); fuse half not run.</td>
+</tr>
+<tr>
+<td>PC-DRV-14</td>
+<td>DRV-14</td>
+<td><code>slice-run --resource-guard</code> while RAM is nearly full</td>
+<td>pauses reported, run finishes</td>
+</tr>
+<tr>
+<td>PC-DRV-15</td>
+<td>DRV-15</td>
+<td>a large conversion with <code>compile --min-free-gib --write-slowdown-pause</code></td>
+<td>output identical to the unguarded run; floor stop leaves no files</td>
+</tr>
+<tr>
+<td>PC-DRV-12</td>
+<td>DRV-12</td>
+<td>archive the existing results in <code>A:\nexus-tests\drv12</code> into <code>HistoryTest/benchmarks</code></td>
+<td>archived and indexed — Done 2026-12-07 as text (<code>..._100000Z_benchmarks_62eb706</code>).</td>
+</tr>
+</tbody>
+</table></div>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md"><code>docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/roadmap/documenter-and-summaries-plan.html"><span>Previous</span>Documenter, summaries and roadmap view plan</a><a class="pager-next" href="../../reference/roadmap/latency-ideas.html"><span>Next</span>Latency ideas</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-goals">1. Goals</a></li><li class="toc-l2"><a href="#2-benchmark-archive-bench-">2. Benchmark archive (BENCH-*)</a></li><li class="toc-l2"><a href="#3-drive-health-drv-">3. Drive health (DRV-*)</a></li><li class="toc-l2"><a href="#4-opt-in-diagnostics-and-endpoint-diag-">4. Opt-in diagnostics and endpoint (DIAG-*)</a></li><li class="toc-l2"><a href="#5-order">5. Order</a></li><li class="toc-l2"><a href="#6-checks-for-the-later-full-pc-pass">6. Checks for the later full PC pass</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

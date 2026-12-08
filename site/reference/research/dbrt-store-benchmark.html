@@ -1,0 +1,704 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>.dbrt store benchmark: ten database engines, with and without category routing (2026-12-08) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content=".dbrt store benchmark: ten database engines, with and without category routing (2026-12-08)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (143)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (15)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (79)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (40)</a>
+<details class="side-group" open><summary>Research <span class="count">21</span></summary><ul><li><a href="../../reference/research/index.html">Research: overview</a></li><li><a href="../../reference/research/dbrt-store-benchmark.html" aria-current="page">.dbrt store benchmark</a></li><li><a href="../../reference/research/arena-ideas-catalog.html">Arena ideas catalogue</a></li><li><a href="../../reference/research/arena-suggestions-audit.html">Arena research suggestions</a></li><li><a href="../../reference/research/runtime-methods-brainstorm.html">Faster, more parallel runtimes with no hardware or model changes</a></li><li><a href="../../reference/research/go-no-go-by-component-kind.html">Go or no-go, per component kind</a></li><li><a href="../../reference/research/latency-candidates.html">Latency candidates (round 2 list, LAT-16b)</a></li><li><a href="../../reference/research/n10-feasibility-notebook.html">N10 / M10 Living Feasibility Notebook</a></li><li><a href="../../reference/research/nt12-diloco.html">NT-12 research</a></li><li><a href="../../reference/research/nt12-secure-aggregation.html">NT-12 research</a></li><li><a href="../../reference/research/nt12-verifiable-training.html">NT-12 research</a></li><li><a href="../../reference/research/nt12-vision-audio-adapters.html">NT-12 research</a></li><li><a href="../../reference/research/nxllm-n1-fidelity-report.html">NXLLM N1 fidelity report</a></li><li><a href="../../reference/research/nxllm-n5-structural-studies.html">NXLLM N5 report</a></li><li><a href="../../reference/research/selective-retrieval-plan.html">Research plan</a></li><li><a href="../../reference/research/lowbit-ffn-tiling-study.html">Study: cell tiling and sliced execution on feed-forward blocks …</a></li><li><a href="../../reference/research/lowbit-outside-engine-comparison.html">Study: comparison with an outside low-bit engine on the same model</a></li><li><a href="../../reference/research/lowbit-asr-study.html">Study: low-bit quantisation of a speech recogniser</a></li><li><a href="../../reference/research/lowbit-dit-study.html">Study: low-bit quantisation of diffusion transformer blocks</a></li><li><a href="../../reference/research/qat-ternary-study.html">Study: quantisation-aware training and distillation into the Ne…</a></li><li><a href="../../reference/research/ggml-ternary-bridge-study.html">Study: the lossless bridge between the GGML ternary types and t…</a></li></ul></details>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/research/index.html">Research</a><span class="sep">/</span><span>.dbrt store benchmark: ten database engines, with and without category routing (2026-12-08)</span></p>
+<article class="content prose">
+<h1 id="dbrt-store-benchmark-ten-database-engines-with-and-without-category-routing-2026-12-08"><code>.dbrt</code> store benchmark: ten database engines, with and without category routing (2026-12-08)</h1>
+<p>Plan item <code>DBA-0</code> of <a href="../roadmap/dbrt-architecture-plan.html">DBRT-ARCHITECTURE-PLAN.md</a>. Harness:
+<a href="../commands/dbrt-store-bench.html"><code>scripts/dbrt_store_bench.py</code></a>. Evidence: the HistoryTest runs listed in §7.</p>
+<h2 id="1-question">1. Question</h2>
+<p>A <code>.dbrt</code> category model reads, for each prompt, the passages, postings and vectors of the categories its router
+picks. Two questions follow:</p>
+<ol>
+<li><strong>Does routing work?</strong> Does reading only the routed categories keep quality while reading less?</li>
+<li><strong>Which engine should hold the store?</strong> Compare latency, RAM, disk and quality on the same data and queries.</li>
+</ol>
+<p>The owner's rule (2026-12-06) applies: build only what a benchmark shows is a real improvement.</p>
+<h2 id="2-plan">2. Plan</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Choice</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Data</td>
+<td>20 Newsgroups &quot;by-date&quot; (SHA-256 pinned): 11,314 training posts cut into <strong>23,675 passages</strong> of ~120 words, each labelled with a 3-level path (6 categories &gt; 11 sub-categories &gt; 20 leaves). The same data and taxonomy as nexus-catdb and the arena CatDB/dbrt prototypes</td>
+<td>Real text with real categories, so routing and quality can be scored</td>
+</tr>
+<tr>
+<td>Vectors</td>
+<td>128-d LSA (TF-IDF + truncated SVD), unit length</td>
+<td>The same vectors for every vector engine; no model download</td>
+</tr>
+<tr>
+<td>Router</td>
+<td>Multinomial naive Bayes over passage token counts, the nexus-catdb method</td>
+<td>What the shipped catdb does today</td>
+</tr>
+<tr>
+<td>Known-item queries (400)</td>
+<td>16 tokens from a stored passage, 25% dropped, order shuffled; the passage itself is the answer → recall@1, recall@10</td>
+<td>&quot;Find the exact fact I taught&quot;</td>
+</tr>
+<tr>
+<td>Topical queries (400)</td>
+<td>The first 160 words of an unseen test post; passages of the same leaf count as relevant → precision@10</td>
+<td>&quot;Bring related context for this prompt&quot;</td>
+</tr>
+<tr>
+<td>Modes</td>
+<td><code>full</code> (search everything), <code>route1</code> (top-1 leaf only), <code>route2</code> (top-2 leaves), <code>gated</code> (route to the top-1 leaf only when the router's margin passes a threshold calibrated on 400 <em>other</em> test posts for 95% precision; else search everything)</td>
+<td>The <code>.dbrt</code> hypothesis and the fix for its failure mode</td>
+</tr>
+<tr>
+<td>Engines</td>
+<td>SQLite FTS5 (one file); SQLite FTS5 partitioned (one file per leaf, the Ledger-SQLite pattern); sqlite-vec; DuckDB (fts + array cosine); RocksDB and LMDB (BM25 postings + per-leaf vector blocks as values); mmap extents (NEXUS-style aligned file); Tantivy; LanceDB (FTS + vector); PostgreSQL 16 (tsvector GIN + pgvector HNSW)</td>
+<td>Every engine family the coordinator listed, plus the two that are closest to NEXUS's own file layout</td>
+</tr>
+<tr>
+<td>Measures</td>
+<td>p50/p95 latency per query, recall/precision, disk bytes, build time, RAM added by opening and querying the store (fresh process; for PostgreSQL also the server processes), first query after evicting the store's file pages (POSIX_FADV_DONTNEED)</td>
+<td>Latency, RAM, disk and quality, as asked</td>
+</tr>
+<tr>
+<td>Scale</td>
+<td>A second run with 8× the passages (189,400; near-duplicate copies, 30% of words dropped) for cost only</td>
+<td>Does cost grow with data, and does routing hold the cost down?</td>
+</tr>
+<tr>
+<td>Machine</td>
+<td>Cloud VM, 4 vCPU, 15 GiB RAM, Python 3.13.18, SQLite 3.53.1, DuckDB 2.0.1, rocksdict 0.3.29, LMDB 3.0.0, LanceDB 0.42.1, Tantivy 0.27.0, sqlite-vec 0.1.9, PostgreSQL 16.16, pgvector 0.6.0</td>
+<td>Versions are recorded in every result file</td>
+</tr>
+</tbody>
+</table></div>
+<p>Same rules for every engine: the same tokenizer and queries, k = 10, one engine per process, a cold open, then warm
+queries.</p>
+<h2 id="3-results-at-1-23675-passages">3. Results at 1× (23,675 passages)</h2>
+<p>Router accuracy: top-1 leaf 87% (known-item) / 75% (topical); top-2 93% / 86%. The gate routed 74% of known-item and
+58% of topical queries; the rest searched everything.</p>
+<h3 id="31-text-search-bm25-or-engine-native-ranking">3.1 Text search (BM25 or engine-native ranking)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Engine</th>
+<th>full p50 ms</th>
+<th>route1 p50</th>
+<th>gated p50</th>
+<th>full R@1</th>
+<th>gated R@1</th>
+<th>route1 R@1</th>
+<th>full P@10</th>
+<th>gated P@10</th>
+<th>route1 P@10</th>
+<th>disk MB</th>
+<th>query RAM MB</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tantivy</td>
+<td>0.32</td>
+<td>0.21</td>
+<td><strong>0.17</strong></td>
+<td>0.955</td>
+<td>0.935</td>
+<td>0.833</td>
+<td>0.545</td>
+<td>0.697</td>
+<td>0.75</td>
+<td><strong>5.2</strong></td>
+<td>12.8</td>
+</tr>
+<tr>
+<td>LMDB postings</td>
+<td>1.03</td>
+<td>0.30</td>
+<td>0.43</td>
+<td>0.953</td>
+<td>0.927</td>
+<td>0.825</td>
+<td>0.548</td>
+<td>0.698</td>
+<td>0.75</td>
+<td>64.1</td>
+<td>78.2</td>
+</tr>
+<tr>
+<td>mmap extents</td>
+<td>1.13</td>
+<td>0.30</td>
+<td>0.42</td>
+<td>0.953</td>
+<td>0.927</td>
+<td>0.825</td>
+<td>0.548</td>
+<td>0.698</td>
+<td>0.75</td>
+<td>67.7</td>
+<td>143.2*</td>
+</tr>
+<tr>
+<td>RocksDB postings</td>
+<td>1.55</td>
+<td>0.80</td>
+<td>0.65</td>
+<td>0.953</td>
+<td>0.927</td>
+<td>0.825</td>
+<td>0.548</td>
+<td>0.698</td>
+<td>0.75</td>
+<td>37.5</td>
+<td>32.7</td>
+</tr>
+<tr>
+<td>SQLite FTS5 partitioned</td>
+<td>10.6</td>
+<td><strong>0.74</strong></td>
+<td>1.74</td>
+<td>0.95</td>
+<td>0.935</td>
+<td>0.833</td>
+<td>0.352†</td>
+<td>0.656†</td>
+<td>0.75</td>
+<td>17.5</td>
+<td>9.3</td>
+</tr>
+<tr>
+<td>SQLite FTS5 one file</td>
+<td>7.34</td>
+<td>9.21</td>
+<td>7.49</td>
+<td>0.953</td>
+<td>0.932</td>
+<td>0.83</td>
+<td>0.549</td>
+<td>0.699</td>
+<td>0.75</td>
+<td>20.0</td>
+<td><strong>2.8</strong></td>
+</tr>
+<tr>
+<td>LanceDB FTS</td>
+<td>7.24</td>
+<td>3.63</td>
+<td>3.62</td>
+<td>0.95</td>
+<td>0.927</td>
+<td>0.825</td>
+<td>0.551</td>
+<td>0.698</td>
+<td>0.75</td>
+<td>23.2</td>
+<td>476.4</td>
+</tr>
+<tr>
+<td>DuckDB fts</td>
+<td>40.9</td>
+<td>43.4</td>
+<td>44.3</td>
+<td>0.95</td>
+<td>0.932</td>
+<td>0.825</td>
+<td>0.547</td>
+<td>0.698</td>
+<td>0.75</td>
+<td>21.8</td>
+<td>150.5</td>
+</tr>
+<tr>
+<td>PostgreSQL tsvector</td>
+<td>115.4 (p95 1,298)</td>
+<td>12.5</td>
+<td>35.9</td>
+<td>0.94</td>
+<td>0.917</td>
+<td>0.818</td>
+<td>0.446</td>
+<td>0.667</td>
+<td>0.75</td>
+<td>86.0</td>
+<td>160.3 (server + client)</td>
+</tr>
+</tbody>
+</table></div>
+<p>* The Python dict index and BM25 statistics dominate this number; a Rust reader keeps the index in the file.
+† Partitioned BM25 scores come from per-file statistics, so merging all 20 files in <code>full</code> mode ranks worse. That
+mode is the wrong way to use a partitioned store; <code>gated</code> falls back to it for 26-42% of queries, which costs P@10.</p>
+<h3 id="32-vector-search-128-d-lsa-cosine">3.2 Vector search (128-d LSA, cosine)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Engine</th>
+<th>full p50 ms</th>
+<th>route1 p50</th>
+<th>gated p50</th>
+<th>full R@10</th>
+<th>gated R@10</th>
+<th>full P@10</th>
+<th>gated P@10</th>
+<th>route1 P@10</th>
+<th>query RAM MB</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LMDB blocks</td>
+<td>0.33</td>
+<td><strong>0.044</strong></td>
+<td>0.076</td>
+<td>0.718</td>
+<td>0.812</td>
+<td>0.446</td>
+<td>0.656</td>
+<td>0.75</td>
+<td>78.2</td>
+</tr>
+<tr>
+<td>mmap extents</td>
+<td>0.33</td>
+<td>0.045</td>
+<td>0.09</td>
+<td>0.718</td>
+<td>0.812</td>
+<td>0.446</td>
+<td>0.656</td>
+<td>0.75</td>
+<td>143.2*</td>
+</tr>
+<tr>
+<td>RocksDB blocks</td>
+<td>17.4</td>
+<td>0.28</td>
+<td>0.77</td>
+<td>0.718</td>
+<td>0.812</td>
+<td>0.446</td>
+<td>0.656</td>
+<td>0.75</td>
+<td>32.7</td>
+</tr>
+<tr>
+<td>sqlite-vec</td>
+<td>6.18</td>
+<td>0.40</td>
+<td>0.49</td>
+<td>0.718</td>
+<td>0.812</td>
+<td>0.446</td>
+<td>0.657</td>
+<td>0.75</td>
+<td><strong>0.9</strong></td>
+</tr>
+<tr>
+<td>PostgreSQL pgvector HNSW</td>
+<td>1.59</td>
+<td>1.75</td>
+<td>1.53</td>
+<td>0.698</td>
+<td>0.757</td>
+<td>0.447</td>
+<td>0.642</td>
+<td><strong>0.714</strong></td>
+<td>160.3</td>
+</tr>
+<tr>
+<td>DuckDB array cosine</td>
+<td>13.4</td>
+<td>3.83</td>
+<td>4.52</td>
+<td>0.718</td>
+<td>0.812</td>
+<td>0.446</td>
+<td>0.657</td>
+<td>0.75</td>
+<td>150.5</td>
+</tr>
+<tr>
+<td>LanceDB (exact)</td>
+<td>10.2</td>
+<td>4.70</td>
+<td>5.92</td>
+<td>0.718</td>
+<td>0.812</td>
+<td>0.446</td>
+<td>0.657</td>
+<td>0.75</td>
+<td>476.4</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="33-what-1-shows">3.3 What 1× shows</h3>
+<ol>
+<li>
+<p><strong>Routing works, and the gate is the right default.</strong> Topical precision@10 rises from 0.55 (search everything) to
+0.75 (routed). Routing alone loses exact recall: R@1 0.95 → 0.83, because the router is wrong on 13% of
+known-item queries. The calibrated <strong>gate keeps R@1 at 0.93 and R@10 at 0.975 while lifting P@10 to 0.70</strong>,
+with every engine. For vectors the gate helps both: R@10 0.718 → 0.812, because routing removes off-topic
+look-alikes. → Build <code>DBA-1</code>.</p>
+</li>
+<li>
+<p><strong>Partitioning pays only when the routed query opens just its partitions.</strong> In one SQLite file, filtering by a
+category column made routed search <em>slower</em> (9.2 ms vs 7.3 ms), because FTS5 still scores every match. With one
+file per leaf (the Ledger-SQLite split) routed search took 0.74 ms, <strong>12× faster</strong> at the same quality. → Build
+<code>DBA-2</code> with per-partition files, not a category column.</p>
+</li>
+<li>
+<p><strong>Fast read path:</strong> Tantivy for text (0.17-0.32 ms, the smallest disk at 5.2 MB) and aligned blocks read
+through mmap or LMDB for vectors (0.044 ms routed). These are 20× or more faster than the one-file SQL engines.
+The mmap and LMDB numbers include Python scoring overhead, so <code>DBA-3</code> re-measures them in Rust before choosing.</p>
+</li>
+<li>
+<p><strong>SQLite stays the catalog.</strong> It uses the least RAM (0.9-9.3 MB), is ACID, and is one portable file. FTS5
+partitioned is good enough when Tantivy is not wanted.</p>
+</li>
+<li>
+<p><strong>Not chosen for the embedded runtime:</strong></p>
+<ul>
+<li>PostgreSQL: text search 115 ms p50 and 1.3 s p95. Its filtered HNSW lost precision under routing (0.714 vs
+0.75 for every exact engine), a known effect of filtering after an approximate graph search. pgvector 0.6.0
+is also affected by CVE-2026-3172.</li>
+<li>DuckDB: BM25 at 41-44 ms. It is an analytics engine.</li>
+<li>LanceDB: fast, but 476 MB of RAM to open a 23 MB table.</li>
+</ul>
+<p>PostgreSQL remains a candidate for the server runtime (DBA-12), where concurrency and administration matter
+more.</p>
+</li>
+</ol>
+<h2 id="4-results-at-8-189400-passages-cost-only">4. Results at 8× (189,400 passages, cost only)</h2>
+<p>Router: top-1 88% / 73.5% (known / topical). The gate routed 66% / 50% of queries. Quality columns are not
+meaningful here (near-duplicate copies), so only cost is shown. &quot;×1→×8&quot; is how much the p50 grew with 8× the data.
+PostgreSQL was not run at 8× (§6).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Engine</th>
+<th>Kind</th>
+<th>full p50 ms (×1→×8)</th>
+<th>route1 p50 ms (×1→×8)</th>
+<th>gated p50 ms</th>
+<th>routed speed-up at 8×</th>
+<th>disk MB</th>
+<th>query RAM MB (×1→×8)</th>
+<th>build s</th>
+<th>cold 1st ms</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tantivy</td>
+<td>text</td>
+<td>0.86 (×2.7)</td>
+<td>0.44 (×2.1)</td>
+<td>0.54</td>
+<td>2.0×</td>
+<td><strong>25.1</strong></td>
+<td>31.5 (12.8)</td>
+<td>7.4</td>
+<td>7.0</td>
+</tr>
+<tr>
+<td>mmap extents</td>
+<td>text</td>
+<td>4.64 (×4.1)</td>
+<td>0.64 (×2.1)</td>
+<td>1.30</td>
+<td>7.3×</td>
+<td>292.6</td>
+<td>377.9 (143.2)*</td>
+<td>24.4</td>
+<td>5.3</td>
+</tr>
+<tr>
+<td>LMDB postings</td>
+<td>text</td>
+<td>5.03 (×4.9)</td>
+<td>0.71 (×2.4)</td>
+<td>1.63</td>
+<td>7.0×</td>
+<td>328.5</td>
+<td>344.7 (78.2)*</td>
+<td>25.3</td>
+<td>5.2</td>
+</tr>
+<tr>
+<td>RocksDB postings</td>
+<td>text</td>
+<td>5.43 (×3.5)</td>
+<td>1.63 (×2.0)</td>
+<td>1.97</td>
+<td>3.3×</td>
+<td>249.2</td>
+<td>43.7 (32.7)</td>
+<td>27.0</td>
+<td>3.0</td>
+</tr>
+<tr>
+<td>LanceDB FTS</td>
+<td>text</td>
+<td>8.38 (×1.2)</td>
+<td>5.24 (×1.4)</td>
+<td>5.62</td>
+<td>1.6×</td>
+<td>145.7</td>
+<td>585.0 (476.4)</td>
+<td>6.2</td>
+<td>21.2</td>
+</tr>
+<tr>
+<td>SQLite FTS5 partitioned</td>
+<td>text</td>
+<td>53.8 (×5.1)</td>
+<td><strong>3.95 (×5.3)</strong></td>
+<td>12.4</td>
+<td><strong>13.6×</strong></td>
+<td>120.4</td>
+<td>29.3 (9.3)</td>
+<td>6.0</td>
+<td>89.0</td>
+</tr>
+<tr>
+<td>SQLite FTS5 one file</td>
+<td>text</td>
+<td>50.5 (×6.9)</td>
+<td>58.1 (×6.3)</td>
+<td>54.2</td>
+<td>none (0.87×)</td>
+<td>98.9</td>
+<td><strong>1.1</strong> (2.8)</td>
+<td>6.7</td>
+<td>52.0</td>
+</tr>
+<tr>
+<td>DuckDB fts</td>
+<td>text</td>
+<td>90.2 (×2.2)</td>
+<td>95.0 (×2.2)</td>
+<td>98.7</td>
+<td>none</td>
+<td>172.3</td>
+<td>245.8 (150.5)</td>
+<td>415.7</td>
+<td>74.1</td>
+</tr>
+<tr>
+<td>mmap extents</td>
+<td>vector</td>
+<td>1.98 (×6.0)</td>
+<td><strong>0.167</strong> (×3.7)</td>
+<td>0.34</td>
+<td>11.9×</td>
+<td>(same store)</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>LMDB blocks</td>
+<td>vector</td>
+<td>2.30 (×7.0)</td>
+<td>0.159 (×3.6)</td>
+<td>0.36</td>
+<td>14.5×</td>
+<td>(same store)</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>sqlite-vec</td>
+<td>vector</td>
+<td>42.8 (×6.9)</td>
+<td>2.40 (×6.0)</td>
+<td>3.51</td>
+<td><strong>17.8×</strong></td>
+<td>102.8</td>
+<td><strong>0.9</strong> (0.9)</td>
+<td>2.7</td>
+<td>103.9</td>
+</tr>
+<tr>
+<td>DuckDB array cosine</td>
+<td>vector</td>
+<td>47.6 (×3.6)</td>
+<td>6.30 (×1.6)</td>
+<td>8.63</td>
+<td>7.6×</td>
+<td>(same store)</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>LanceDB exact</td>
+<td>vector</td>
+<td>111.4 (×10.9)</td>
+<td>5.80 (×1.2)</td>
+<td>7.82</td>
+<td>19.2×</td>
+<td>(same store)</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>RocksDB blocks</td>
+<td>vector</td>
+<td>129.7 (×7.5)</td>
+<td>2.08 (×7.5)</td>
+<td>5.25</td>
+<td>62×</td>
+<td>(same store)</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p>* Python dict index and BM25 statistics held in RAM by the harness. A Rust reader would keep them in the file.</p>
+<h3 id="41-what-8-shows">4.1 What 8× shows</h3>
+<ol>
+<li><strong>Routing holds cost down as data grows.</strong> Searching everything got 3-11× slower with 8× the data. Routed search
+grew less for most engines (Tantivy ×2.1, extents ×2.1, LMDB ×2.4, LanceDB ×1.2). The exceptions, sqlite-vec
+and RocksDB, still answered 18× and 62× faster routed than unrouted. At 8× a routed query is 2-62× faster than
+searching everything, and the gap widens with data. This is the measurable core of the <code>.dbrt</code> idea.</li>
+<li><strong>Ledger-SQLite style partition files keep their 12-14× lead at scale</strong> (3.95 ms vs 58.1 ms routed). A category
+column in one SQLite file still gives no speed-up.</li>
+<li><strong>SQLite and sqlite-vec RAM did not grow with the data</strong> (0.9-1.1 MB after queries for a 99-103 MB store; the
+partitioned store 29 MB with 20 files open). These are the engines whose memory stays flat when the data is far
+larger than RAM. RocksDB grew little (33 → 44 MB). LanceDB (585 MB) and DuckDB (246 MB) grew most.</li>
+<li><strong>Tantivy stays the fastest text engine</strong> (0.44-0.86 ms, 25 MB on disk for 189,400 passages: the most compact
+store). It is a Rust library, so it can be linked into the runtime without a server.</li>
+<li><strong>RocksDB is a poor fit for big vector blocks</strong> (130 ms full: one 100 MB value per read). LSM trees suit many
+small postings, not large extents. DuckDB's BM25 got no benefit from routing; its build took 416 s.</li>
+</ol>
+<h2 id="5-decision">5. Decision</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Decision</th>
+<th>Backed by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Gate on by default when routing is enabled (<code>DBA-1</code>)</td>
+<td>§3.3 (1): R@1 0.93 vs 0.83, P@10 0.70 vs 0.55</td>
+</tr>
+<tr>
+<td>Partitions as separate files, opened on demand, hot/warm/archive tiers (<code>DBA-2</code>, Ledger-SQLite pattern)</td>
+<td>§3.3 (2): 12× faster routed SQLite search; §4.1 (1-3): 13.6× at 8×, flat RAM</td>
+</tr>
+<tr>
+<td>SQLite for catalog, edits, research cache and provenance (already shipped)</td>
+<td>§3.3 (4)</td>
+</tr>
+<tr>
+<td>Hot path candidates Tantivy (text) and aligned extents / LMDB (vectors, postings); pick in Rust (<code>DBA-3</code>)</td>
+<td>§3.3 (3), §4.1 (4)</td>
+</tr>
+<tr>
+<td>No PostgreSQL, DuckDB or LanceDB in the embedded runtime</td>
+<td>§3.3 (5)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="6-limitations">6. Limitations</h2>
+<ul>
+<li><strong>One corpus, English, 20 categories.</strong> Real <code>.dbrt</code> stores will have deeper trees and messier labels. The router
+is the weak point: its 75% topical accuracy caps routed precision.</li>
+<li><strong>&quot;Beyond RAM&quot; is not measured directly.</strong> The VM has 15 GiB of RAM and the stores are MBs. What was measured is
+that query RAM does not grow with the data routed away, plus cold first-query times after evicting the file pages.
+A 100 GB+ store run belongs on the PC (A: drive) and is listed as a PC check.</li>
+<li><strong>Python harness.</strong> Below about 1 ms, Python overhead dominates. Rankings among the fastest engines can change in
+Rust (<code>DBA-3</code>).</li>
+<li><strong>8× copies are near-duplicates</strong>, so quality at 8× is not meaningful; only cost is reported there.</li>
+<li><strong>PostgreSQL was skipped at 8×.</strong> Its 1× text search (p95 1.3 s) would have run past the harness's one-hour cap.</li>
+<li>Exact vector search everywhere except pgvector (HNSW). At millions of vectors an approximate index will be needed;
+the arena measured product-key memory (8× faster at 1M keys, 0.86 recall@10).</li>
+</ul>
+<h2 id="7-evidence">7. Evidence</h2>
+<p>HistoryTest runs (results JSON for every engine, versions, the generated table):</p>
+<ul>
+<li>1× (all ten engines): <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-08_065103Z_dbrt-store-bench_26a9373/RUN.md" rel="noopener noreferrer" class="src-link"><code>HistoryTest/runs/2026-12-08_065103Z_dbrt-store-bench_26a9373</code></a>, verdict pass</li>
+<li>8× (nine engines, PostgreSQL skipped): <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-08_065103Z_dbrt-store-bench_26a9373-2/RUN.md" rel="noopener noreferrer" class="src-link"><code>HistoryTest/runs/2026-12-08_065103Z_dbrt-store-bench_26a9373-2</code></a>, verdict pass</li>
+</ul>
+<p>Both runs: harness at commit <code>26a93730</code>, gitleaks 8.30.1 clean on each run folder, <code>history_test.py verify</code> clean.
+An earlier 1× pass without the <code>gated</code> mode, run while the PostgreSQL start-up was being fixed, gave the same numbers
+for the other modes within run-to-run noise. It is superseded by the run above and was not archived separately.</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/research/dbrt-store-benchmark.md"><code>docs/research/dbrt-store-benchmark.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/research/index.html"><span>Previous</span>Research: overview</a><a class="pager-next" href="../../reference/research/arena-ideas-catalog.html"><span>Next</span>Arena ideas catalogue</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-question">1. Question</a></li><li class="toc-l2"><a href="#2-plan">2. Plan</a></li><li class="toc-l2"><a href="#3-results-at-1-23675-passages">3. Results at 1× (23,675 passages)</a></li><li class="toc-l3"><a href="#31-text-search-bm25-or-engine-native-ranking">3.1 Text search (BM25 or engine-native ranking)</a></li><li class="toc-l3"><a href="#32-vector-search-128-d-lsa-cosine">3.2 Vector search (128-d LSA, cosine)</a></li><li class="toc-l3"><a href="#33-what-1-shows">3.3 What 1× shows</a></li><li class="toc-l2"><a href="#4-results-at-8-189400-passages-cost-only">4. Results at 8× (189,400 passages, cost only)</a></li><li class="toc-l3"><a href="#41-what-8-shows">4.1 What 8× shows</a></li><li class="toc-l2"><a href="#5-decision">5. Decision</a></li><li class="toc-l2"><a href="#6-limitations">6. Limitations</a></li><li class="toc-l2"><a href="#7-evidence">7. Evidence</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

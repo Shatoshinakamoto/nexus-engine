@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>nexus-runtime diag-collect · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="nexus-runtime diag-collect">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (143)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (15)</a>
+<details class="side-group" open><summary>Commands <span class="count">80</span></summary><ul><li><a href="../../reference/commands/index.html">Commands: overview</a></li><li><a href="../../reference/commands/advisory-scan.html">advisory-scan.py — lockfile advisory, KEV and secret scan</a></li><li><a href="../../reference/commands/build-gateway-bundle.html">build-gateway-bundle - bundle the MCP gateway for the desktop apps</a></li><li><a href="../../reference/commands/claude-rust.html">claude-rust - build, test and start NEXUS Desktop (Rust and Tau…</a></li><li><a href="../../reference/commands/fido-signing-key.html">claude-rust/scripts/fido-signing-key.py</a></li><li><a href="../../reference/commands/claude-rust-package.html">claude-rust/scripts/package.mjs - make the Tauri variant's inst…</a></li><li><a href="../../reference/commands/claude-ui.html">claude-ui - build and test the shared NEXUS Desktop interface</a></li><li><a href="../../reference/commands/p2p-runtime-parity-gate.html">Command Reference</a></li><li><a href="../../reference/commands/benchmark-http.html">Command reference: local HTTP inference measurements</a></li><li><a href="../../reference/commands/benchmark-native.html">Command reference: native CPU measurements</a></li><li><a href="../../reference/commands/nexus.html">Command reference: nexus (terminal coding agent)</a></li><li><a href="../../reference/commands/baseline-runner.html">Command Reference: nexus-benchmark (baseline-runner)</a></li><li><a href="../../reference/commands/nexus-cli.html">Command Reference: nexus-cli</a></li><li><a href="../../reference/commands/nexus-develop.html">Command reference: nexus-develop</a></li><li><a href="../../reference/commands/nexus-ir.html">Command Reference: nexus-ir</a></li><li><a href="../../reference/commands/nexus-proxy.html">Command Reference: nexus-proxy</a></li><li><a href="../../reference/commands/nexus-ternary.html">Command Reference: nexus-ternary</a></li><li><a href="../../reference/commands/cube-bench-report.html">Command reference: Rubik's Cube benchmark matrix</a></li><li><a href="../../reference/commands/conformance-suite.html">conformance-suite.py</a></li><li><a href="../../reference/commands/external-signing.html">external-signing.mjs - check installers signed by SignPath</a></li><li><a href="../../reference/commands/latency-lab.html">latencylab (test tooling)</a></li><li><a href="../../reference/commands/nexus-artex.html">nexus-artex</a></li><li><a href="../../reference/commands/nexus-catdb.html">nexus-catdb</a></li><li><a href="../../reference/commands/nexus-fit.html">nexus-fit (experimental)</a></li><li><a href="../../reference/commands/nexus-gpu-bench.html">nexus-gpu-bench</a></li><li><a href="../../reference/commands/nexus-mesh.html">nexus-mesh command</a></li><li><a href="../../reference/commands/nexus-ollama-compile.html">nexus-ollama compile</a></li><li><a href="../../reference/commands/nexus-ollama-dbrt.html">nexus-ollama dbrt-pack, dbrt-unpack, dbrt-verify</a></li><li><a href="../../reference/commands/nexus-ollama-big-model.html">nexus-ollama slice-plan, slice-run, slice-fuse and --root</a></li><li><a href="../../reference/commands/nexus-router9.html">nexus-router9 (Experimental)</a></li><li><a href="../../reference/commands/diag-collect.html" aria-current="page">nexus-runtime diag-collect</a></li><li><a href="../../reference/commands/elastic.html">nexus-runtime elastic</a></li><li><a href="../../reference/commands/generations.html">nexus-runtime generations: stored adapter generations</a></li><li><a href="../../reference/commands/grow.html">nexus-runtime grow and nexus-runtime grow-scan</a></li><li><a href="../../reference/commands/growth-limits.html">nexus-runtime growth-limits</a></li><li><a href="../../reference/commands/licence-detect.html">nexus-runtime licence-detect</a></li><li><a href="../../reference/commands/licence-pool.html">nexus-runtime licence-pool</a></li><li><a href="../../reference/commands/network-training.html">nexus-runtime network-training</a></li><li><a href="../../reference/commands/nxn.html">nexus-runtime nxn</a></li><li><a href="../../reference/commands/passive.html">nexus-runtime passive: passive (background) training</a></li><li><a href="../../reference/commands/retrieval-defaults.html">nexus-runtime retrieval-defaults</a></li><li><a href="../../reference/commands/retrieval-settings.html">nexus-runtime retrieval-settings</a></li><li><a href="../../reference/commands/stage.html">nexus-runtime stage (worker, head, print-public-key)</a></li><li><a href="../../reference/commands/swarm.html">nexus-runtime swarm</a></li><li><a href="../../reference/commands/sweep.html">nexus-runtime sweep</a></li><li><a href="../../reference/commands/telemetry-tail.html">nexus-runtime telemetry tail</a></li><li><a href="../../reference/commands/train-lora.html">nexus-runtime train-lora and run --adapter</a></li><li><a href="../../reference/commands/update.html">nexus-runtime update</a></li><li><a href="../../reference/commands/nexus-settings.html">nexus-settings</a></li><li><a href="../../reference/commands/nexus-stuns.html">nexus-stuns</a></li><li><a href="../../reference/commands/nexus-weightpack.html">nexus-weightpack</a></li><li><a href="../../reference/commands/real-measurement-scripts.html">Real measurement scripts (2026-12-07)</a></li><li><a href="../../reference/commands/desktop-scripts.html">Root desktop commands - npm run desktop:test, make desktop and …</a></li><li><a href="../../reference/commands/bench-archive.html">scripts/bencharchive.py: the benchmark archive</a></li><li><a href="../../reference/commands/build-all.html">scripts/build-all.py - build every binary and the desktop insta…</a></li><li><a href="../../reference/commands/dbrt-store-bench.html">scripts/dbrtstorebench.py</a></li><li><a href="../../reference/commands/desktop-sbom.html">scripts/desktop-sbom.mjs - SBOM for a NEXUS Desktop installer</a></li><li><a href="../../reference/commands/docs-tests.html">scripts/docs-tests.py - run the documentation tests directly</a></li><li><a href="../../reference/commands/gen-container-token.html">scripts/gen-container-token.sh</a></li><li><a href="../../reference/commands/gen-provider-catalog.html">scripts/gen-provider-catalog.py</a></li><li><a href="../../reference/commands/history-test.html">scripts/historytest.py - record and check test runs in HistoryT…</a></li><li><a href="../../reference/commands/fetch-models.html">scripts/real/fetchmodels.py</a></li><li><a href="../../reference/commands/fetch-wikitext-eval.html">scripts/real/fetchwikitexteval.py</a></li><li><a href="../../reference/commands/ogec-sd-decode-check.html">scripts/real/ogecsddecodecheck.sh</a></li><li><a href="../../reference/commands/script-sweep.html">scripts/script-sweep.py - run every offline-safe script and che…</a></li><li><a href="../../reference/commands/sync-p2p-core.html">scripts/sync-p2p-core.py</a></li><li><a href="../../reference/commands/sync-project-memory.html">scripts/syncprojectmemory.py</a></li><li><a href="../../reference/commands/unx-fetch-headers.html">scripts/unx-fetch-headers.py - header-only fixtures for the str…</a></li><li><a href="../../reference/commands/unx-plan-check.html">scripts/unx-plan-check.py - consistency check for the unified .…</a></li><li><a href="../../reference/commands/unx-qa02-evaluate.html">scripts/unx-qa02-evaluate.py - tagger accuracy report over the …</a></li><li><a href="../../reference/commands/verify-registry-attestations.html">scripts/verify-registry-attestations.py - cryptographic attesta…</a></li><li><a href="../../reference/commands/win-real-run.html">scripts/win/: Windows real-run test commands</a></li><li><a href="../../reference/commands/site-tools.html">Site tools</a></li><li><a href="../../reference/commands/tensor-dedup.html">tensordedup (example tool, RTM-12)</a></li><li><a href="../../reference/commands/real-run-production-tests.html">tests/real/production/.py - real-run checks for production, med…</a></li><li><a href="../../reference/commands/verify-api15-decision.html">verify-api15-decision.py</a></li><li><a href="../../reference/commands/verify-con08-matrix.html">verify-con08-matrix.py</a></li><li><a href="../../reference/commands/verify-dsk08-requirements.html">verify-dsk08-requirements</a></li><li><a href="../../reference/commands/verify-qa01-corpus.html">verify-qa01-corpus.py</a></li><li><a href="../../reference/commands/voice-clone-worker.html">Voice-cloning worker scripts (scripts/workers/voiceclone/)</a></li></ul></details>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (40)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (20)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/commands/index.html">Commands</a><span class="sep">/</span><span>nexus-runtime diag-collect</span></p>
+<article class="content prose">
+<h1 id="nexus-runtime-diag-collect"><code>nexus-runtime diag-collect</code></h1>
+<p>Collects the public diagnostics summaries (DIAG-6) that NEXUS nodes share on the swarm with <code>share_diag</code>, under hard
+caps, into a new folder. Feature page: <a href="../features/public-diagnostics.html">public-diagnostics.md</a>.</p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-runtime diag-collect --out DIR [--seconds N] [--max-files N] [--max-bytes N] [--max-per-node N]
+                           [--settings FILE] [--lan-port PORT]</code></pre></div>
+<p>Privileges: an ordinary user. It opens a UDP socket for the swarm; no admin rights.</p>
+<h2 id="options">Options</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Default</th>
+<th>Allowed</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--out</code></td>
+<td>path</td>
+<td>required</td>
+<td>a folder that does not exist or is empty</td>
+<td>where reports, <code>summary.json</code> and <code>collect-log.json</code> go</td>
+</tr>
+<tr>
+<td><code>--seconds</code></td>
+<td>integer</td>
+<td><code>120</code></td>
+<td>1..=3600</td>
+<td>how long to collect</td>
+</tr>
+<tr>
+<td><code>--max-files</code></td>
+<td>integer</td>
+<td><code>1000</code></td>
+<td>1..=100000</td>
+<td>most report files kept; collection stops when reached</td>
+</tr>
+<tr>
+<td><code>--max-bytes</code></td>
+<td>integer</td>
+<td><code>67108864</code> (64 MiB)</td>
+<td>1..=1073741824</td>
+<td>most bytes of report files kept; collection stops when reached</td>
+</tr>
+<tr>
+<td><code>--max-per-node</code></td>
+<td>integer</td>
+<td><code>4</code></td>
+<td>1..=64</td>
+<td>most reports kept from one node (limits one node's weight)</td>
+</tr>
+<tr>
+<td><code>--settings</code></td>
+<td>path</td>
+<td>per-user <code>swarm.json</code></td>
+<td>a swarm settings file</td>
+<td>only its STUN, rendezvous and relay lists are used; its switches are ignored</td>
+</tr>
+<tr>
+<td><code>--lan-port</code></td>
+<td>integer</td>
+<td>swarm default</td>
+<td>UDP port</td>
+<td>listen for LAN adverts on another port (labs)</td>
+</tr>
+</tbody>
+</table></div>
+<p>The caps cannot be switched off; out-of-range values are refused.</p>
+<h2 id="security">Security</h2>
+<ul>
+<li>Joins the swarm with a throw-away identity and only the <code>share_diag</code> switch on (never seeds, trains or runs
+inference), so a collection is not tied to the computer's swarm id (NIST AC-3).</li>
+<li>Every summary is untrusted: size cap, strict typed parse, allow-lists and ranges; refused ones are only counted by
+reason. Saved files are re-serialized from the checked value, named <code>&lt;sha256&gt;.json</code> by the collector, created new
+(never overwrite) in <code>DIR/reports/</code> (CWE-20, CWE-22, CWE-73, CWE-400).</li>
+<li>The swarm state folder <code>DIR/swarm-state/</code> holds nothing of value; delete it with the folder.</li>
+</ul>
+<h2 id="output">Output</h2>
+<ul>
+<li><code>DIR/reports/&lt;sha256&gt;.json</code>: one valid <code>nexus-public-diag/1</code> summary each.</li>
+<li><code>DIR/summary.json</code>: <code>nexus-public-diag-summary/1</code> counts per OS, CPU type, RAM and thread range; spread of tokens/s
+medians; slice-load wrong-read totals (multi-worker vs single-worker).</li>
+<li><code>DIR/collect-log.json</code>: the caps, files and bytes kept, duplicates, refusals by reason, reports over the per-node
+cap, the cap that ended the run (<code>max_files</code>, <code>max_bytes</code> or <code>seconds</code>), and the number of nodes.</li>
+<li>Standard output: the folder, log and summary as JSON.</li>
+</ul>
+<p>Exit code: 0 on success (also when nothing was found); non-zero for a bad option, an unusable folder or a swarm that
+cannot start.</p>
+<h2 id="examples">Examples</h2>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-runtime diag-collect --out ./diag-today
+nexus-runtime diag-collect --out ./diag-long --seconds 1800 --max-files 20000 --max-bytes 536870912
+nexus-runtime diag-collect --out ./lab --seconds 30 --lan-port 47100 --max-per-node 1</code></pre></div>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/commands/diag-collect.md"><code>docs/commands/diag-collect.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/commands/nexus-router9.html"><span>Previous</span>nexus-router9 (Experimental)</a><a class="pager-next" href="../../reference/commands/elastic.html"><span>Next</span>nexus-runtime elastic</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#options">Options</a></li><li class="toc-l2"><a href="#security">Security</a></li><li class="toc-l2"><a href="#output">Output</a></li><li class="toc-l2"><a href="#examples">Examples</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

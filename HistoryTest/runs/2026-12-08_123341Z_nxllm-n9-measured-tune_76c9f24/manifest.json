@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "adba33514d0e10300effa0967798e6b1c6a879f703992f491987e32be8602858",
+   "size": 2404
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "51ebddac2078335ea29ad9ff74315f8a468e68c066b55a0776bd24764ffdfd58",
+   "size": 141
+  },
+  "logs/run.log": {
+   "sha256": "c29bc421a13e6ce50c33dac767c670aa8ef35a2b6ae17642431834f922ac926e",
+   "size": 490
+  },
+  "results/n9-measured-tune.json": {
+   "sha256": "e119441360c35959594e74d7de42c992a403f9cf3624d9b1ed8b3bde476aef5b",
+   "size": 12505
+  },
+  "results/n9-measured-tune.md": {
+   "sha256": "a4b6f9b432cb5cefa6f65cd1e204c6a83a108de20a9723a134b527cb305b618e",
+   "size": 1865
+  },
+  "results/summary.txt": {
+   "sha256": "68daf054c05a9d108f0be3dfd4e872dbbfc2fdd1a208cf06902e057b3fab56af",
+   "size": 266
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3a0308358fbe74fb1f0bc0ebe302a5f9a31e29b52683584f9db0ba6d75849b64",
+  "run_id": "2026-12-08_122509Z_nxllm-n9-measured-tune_1fbf62f"
+ },
+ "run": {
+  "area": "nxllm-n9-measured-tune",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-08T12:41:16Z",
+  "commit": "76c9f24c4253013b974e09d1d41a5905599a8e87",
+  "count_unit": "",
+  "date_utc": "2026-12-08T12:33:41Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_123341Z_nxllm-n9-measured-tune_76c9f24",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": 5,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "universal .nxm + NXLLM roadmap thread",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NXLLM N9 exit gate: measured tune trials on Qwen3-0.6B (run 2, deterministic tie rule)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

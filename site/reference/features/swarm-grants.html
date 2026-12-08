@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Swarm grants (P2P-AI ADR-038 E10 / E9d) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Swarm grants (P2P-AI ADR-038 E10 / E9d)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<details class="side-group" open><summary>Features <span class="count">144</span></summary><ul><li><a href="../../reference/features/index.html">Features: overview</a></li><li><a href="../../reference/features/dbrt-container.html">.dbrt model container in the native engine</a></li><li><a href="../../reference/features/nxm-segment-encryption.html">.nxm v2 per-segment encryption (fourth mode CAP-028)</a></li><li><a href="../../reference/features/unx-composite-and-production.html">.nxm v2.1 Composite Containers, Isolated Helper Backends &amp; Mode…</a></li><li><a href="../../reference/features/nxrepro-capsule.html">.nxrepro replay capsule (fourth mode CAP-426, HTTP route CAP-553)</a></li><li><a href="../../reference/features/nxu-updates.html">.nxu model updates: signed, data-only LoRA deltas</a></li><li><a href="../../reference/features/router9.html">9router routing in NEXUS</a></li><li><a href="../../reference/features/adapter-generations.html">Adapter generations</a></li><li><a href="../../reference/features/agent-guardrail.html">Agent guardrail (mcpnx::guardrail) and the ARTEX adapter</a></li><li><a href="../../reference/features/answer-confidence.html">Answer confidence</a></li><li><a href="../../reference/features/peer-swarm.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/features/benchmark-archive.html">Benchmark archive (HistoryTest/benchmarks/)</a></li><li><a href="../../reference/features/big-model-slicing.html">Big-model slicing, dynamic slicing and sliced fusing</a></li><li><a href="../../reference/features/c2pa-content-credentials.html">C2PA Content Credentials on generated media</a></li><li><a href="../../reference/features/catdb-context.html">Category database (catdb) for .dbrt and NEXUS models</a></li><li><a href="../../reference/features/nexus-cogentic.html">Cogentic-Style Proof-Discovery Harness</a></li><li><a href="../../reference/features/cognitive-workspace.html">Cognitive workspace</a></li><li><a href="../../reference/features/baseline-runner.html">Comparative Benchmark Runner</a></li><li><a href="../../reference/features/compressed-updates.html">Compressed .nxu transport and round deltas</a></li><li><a href="../../reference/features/kv-store.html">Compressed KV pages: FP16 and int8 with centered keys</a></li><li><a href="../../reference/features/nexus-packer.html">Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber</a></li><li><a href="../../reference/features/coordinator-workflows.html">Coordinator workflows (Experimental)</a></li><li><a href="../../reference/features/cpu-kernel-modes.html">CPU kernel modes</a></li><li><a href="../../reference/features/cpu-topology-and-bandwidth.html">CPU topology and measured memory bandwidth in the hardware profile</a></li><li><a href="../../reference/features/divergence-scoring.html">Cross-slice uncertainty and divergence scoring (fourth mode "di…</a></li><li><a href="../../reference/features/nexus-airlock.html">Data Airlock Interceptor &amp; Query Engine</a></li><li><a href="../../reference/features/desktop-app.html">Desktop Command Center (deprecated/)</a></li><li><a href="../../reference/features/develop-tab.html">Develop tab</a></li><li><a href="../../reference/features/nexus-cli.html">Developer CLI</a></li><li><a href="../../reference/features/differential-privacy.html">Differential privacy for training</a></li><li><a href="../../reference/features/direct-model-loading.html">Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a></li><li><a href="../../reference/features/document-embedding.html">Document embedding and re-index</a></li><li><a href="../../reference/features/documenter.html">Documenter and project summaries (Experimental)</a></li><li><a href="../../reference/features/draft-model-speculation.html">Draft-model speculative decoding</a></li><li><a href="../../reference/features/drive-safeguards.html">Drive safeguards for sliced and larger-than-RAM models</a></li><li><a href="../../reference/features/neuro-synaptic-elastic.html">Elastic precision for MoE experts</a></li><li><a href="../../reference/features/nexus-agent-cli.html">Feature: nexus terminal coding agent</a></li><li><a href="../../reference/features/federation.html">Federated virtual tables and Arrow/DuckDB analytics</a></li><li><a href="../../reference/features/fit-predictor.html">Fit predictor, recommender and Q8 kernel lab (experimental, RTM…</a></li><li><a href="../../reference/features/fourth-mode-swarm-sweeps.html">Fourth mode</a></li><li><a href="../../reference/features/fourth-mode-verification.html">Fourth mode capability verification</a></li><li><a href="../../reference/features/fourth-mode-deep-i-ii.html">Fourth mode deep grids, Domains 1-2</a></li><li><a href="../../reference/features/fourth-mode-deep-grid-harness.html">Fourth mode deep-grid harness</a></li><li><a href="../../reference/features/fourth-mode-domain-xi-base.html">Fourth mode Domain XI base capabilities (2026-12-08 batches)</a></li><li><a href="../../reference/features/fourth-mode-xi-deep.html">Fourth mode Domain XI deep grid</a></li><li><a href="../../reference/features/fourth-mode-domain-xi-profiles.html">Fourth mode Domain XI profile rows</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-quality-layer.html">Fourth mode Domain XIV</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-api.html">Fourth mode Domain XIV developer API services (2026-12-08)</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-endpoints.html">Fourth mode Domain XIV endpoints</a></li><li><a href="../../reference/features/fourth-mode-backbones-growth-assimilation.html">Fourth mode Domains III–V</a></li><li><a href="../../reference/features/fourth-mode-typed-output-provenance.html">Fourth mode Domains IX–X</a></li><li><a href="../../reference/features/fourth-mode-world-state-and-software-agents.html">Fourth mode Domains XII–XIII</a></li><li><a href="../../reference/features/fourth-mode-hw-primitives.html">Fourth mode hardware primitives and remaining Domain I-II rows</a></li><li><a href="../../reference/features/gpu-safety.html">GPU safety</a></li><li><a href="../../reference/features/growth-limits.html">Growth limits (maximum model size)</a></li><li><a href="../../reference/features/proprioception-vector.html">Hardware proprioception vector phw (fourth mode CAP-407)</a></li><li><a href="../../reference/features/idle-suspension.html">Idle suspension of model weights (fourth mode CAP-421)</a></li><li><a href="../../reference/features/kernel-mount-probe.html">Kernel mount probe (fourth mode CAP-436)</a></li><li><a href="../../reference/features/latency-fast-paths.html">Latency fast paths</a></li><li><a href="../../reference/features/latent-thought-bus.html">Latent thought bus (fourth mode CAP-543)</a></li><li><a href="../../reference/features/licence-detection-and-pools.html">Licence detection across formats, licence inheritance and runti…</a></li><li><a href="../../reference/features/neural-firing-view.html">Live neural firing view (fourth mode CAP-114)</a></li><li><a href="../../reference/features/telemetry-stream.html">Live telemetry stream (fourth mode "telemetry" quality)</a></li><li><a href="../../reference/features/local-diagnostics.html">Local diagnostics log</a></li><li><a href="../../reference/features/stagnation-escape.html">Loop and stagnation escape for tool agents (fourth mode CAP-430)</a></li><li><a href="../../reference/features/mcp-nx.html">MCP-NX: fourth-mode MCP tool layer (Domain VIII)</a></li><li><a href="../../reference/features/fourth-mode-ring-ipc.html">Memory-mapped ring IPC: proxy, runtime and mcp-gateway</a></li><li><a href="../../reference/features/mesh-egress.html">Mesh egress check (one secret check for every outbound peer tex…</a></li><li><a href="../../reference/features/mid-prompt-extensions.html">Mid-prompt extensions</a></li><li><a href="../../reference/features/mid-prompt-injection.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/features/model-growth.html">Model growth</a></li><li><a href="../../reference/features/model-load-singleflight.html">Model-load singleflight</a></li><li><a href="../../reference/features/agent-coordination.html">Multi-agent coordination on the task graph (fourth mode CAP-418…</a></li><li><a href="../../reference/features/tenant-isolation.html">Multi-tenant namespace and key isolation (fourth mode "tenant" …</a></li><li><a href="../../reference/features/nexus-runtime.html">Native .nexus Inference Runtime</a></li><li><a href="../../reference/features/native-audio-input.html">Native audio input: Voxtral listens inside NEXUS</a></li><li><a href="../../reference/features/native-clip-vision.html">Native CLIP vision encoder</a></li><li><a href="../../reference/features/native-deepseek.html">Native DeepSeek</a></li><li><a href="../../reference/features/native-embeddings.html">Native embeddings: real embedding models inside NEXUS</a></li><li><a href="../../reference/features/native-gemma4.html">Native Gemma 4 E2B/E4B and 26B-A4B</a></li><li><a href="../../reference/features/native-image-editing-and-adapters.html">Native image editing and LoRA adapters</a></li><li><a href="../../reference/features/native-kquant-kernels.html">Native K-quant and BF16 kernels</a></li><li><a href="../../reference/features/native-lfm2.html">Native LFM2: gated short convolutions</a></li><li><a href="../../reference/features/native-multistep-diffusion.html">Native multi-step diffusion</a></li><li><a href="../../reference/features/nexus-ollama.html">Native Ollama / GGUF / SafeTensors Ingestion and Compiler</a></li><li><a href="../../reference/features/native-production-backends.html">Native production backends</a></li><li><a href="../../reference/features/native-qwen35.html">Native Qwen3.5 / Qwen3.6: Gated DeltaNet</a></li><li><a href="../../reference/features/native-ocr.html">Native text recognition for image-only pages (nx:ocr, UNX-RUN-14)</a></li><li><a href="../../reference/features/native-tool-calls.html">Native tool calls per model family</a></li><li><a href="../../reference/features/native-training.html">Native training: LoRA adapters trained inside NEXUS</a></li><li><a href="../../reference/features/native-video-generation.html">Native video generation</a></li><li><a href="../../reference/features/native-vision.html">Native vision: Gemma 3 sees pictures inside NEXUS</a></li><li><a href="../../reference/features/network-training.html">Network training</a></li><li><a href="../../reference/features/neuro-synaptic-nxn.html">Neuro-Synaptic .nxn profiles</a></li><li><a href="../../reference/features/neuro-synaptic-gate.html">Neuro-Synaptic activation gate</a></li><li><a href="../../reference/features/neuro-synaptic-step-cache.html">Neuro-Synaptic diffusion step cache</a></li><li><a href="../../reference/features/neuro-synaptic-reuse-cache.html">Neuro-Synaptic exact reuse caches</a></li><li><a href="../../reference/features/desktop-command-line-tools.html">NEXUS Desktop</a></li><li><a href="../../reference/features/desktop-model-intake.html">NEXUS Desktop</a></li><li><a href="../../reference/features/claude-desktop.html">NEXUS Desktop (redesign): the Tauri app and its interface</a></li><li><a href="../../reference/features/desktop-native-runtime.html">NEXUS Desktop on the native NEXUS runtime</a></li><li><a href="../../reference/features/p2pg-stage-worker.html">NEXUS stage worker for P2P-AI split sessions</a></li><li><a href="../../reference/features/nexus-detect.html">nexus-detect</a></li><li><a href="../../reference/features/weightpack.html">NXWP exact weight packing</a></li><li><a href="../../reference/features/nexus-proxy.html">Ollama HTTP/SSE Reverse Proxy &amp; Verifier</a></li><li><a href="../../reference/features/omnimodal-generative-cortex.html">Omnimodal generative cortex</a></li><li><a href="../../reference/features/model-residency-budget.html">One memory budget across loaded models</a></li><li><a href="../../reference/features/p2p-flows-and-tool-calling.html">P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling …</a></li><li><a href="../../reference/features/p2p-ai-profile.html">P2P-AI profile of nexus-proxy and nexus-runtime</a></li><li><a href="../../reference/features/passive-training.html">Passive (background) training</a></li><li><a href="../../reference/features/auto-tuning.html">Per-model automatic training settings</a></li><li><a href="../../reference/features/sla-contract-envelope.html">Per-request SLA contract envelope (fourth mode CAP-545)</a></li><li><a href="../../reference/features/nexus-ternary-kernels.html">Portable CPU SIMD &amp; WGPU Ternary Kernels</a></li><li><a href="../../reference/features/power-budget.html">Power-budget scaling from live hardware headroom (fourth mode "…</a></li><li><a href="../../reference/features/qos-lanes.html">Priority QoS lanes (fourth mode CAP-424)</a></li><li><a href="../../reference/features/knowledge-mesh.html">Private knowledge mesh (fourth mode, Domain VI)</a></li><li><a href="../../reference/features/project-memory-snapshot.html">Project memory snapshot (docs/project-memory/)</a></li><li><a href="../../reference/features/public-diagnostics.html">Public diagnostics summaries</a></li><li><a href="../../reference/features/public-website.html">Public website (site/)</a></li><li><a href="../../reference/features/quality-hub.html">Quality hub</a></li><li><a href="../../reference/features/ram-ceiling.html">RAM ceiling for slice plans (fourth mode CAP-423)</a></li><li><a href="../../reference/features/real-media-production.html">Real media production, content gate, provenance mark and output…</a></li><li><a href="../../reference/features/realtime-voice.html">Realtime voice channel</a></li><li><a href="../../reference/features/robust-aggregation.html">Robust local aggregation of .nxu updates</a></li><li><a href="../../reference/features/rubiks-cube-runtime.html">Rubik's Cube runtime: layer-slice lattice</a></li><li><a href="../../reference/features/gpu-backends.html">Selectable GPU backends</a></li><li><a href="../../reference/features/serving-runtime.html">Serving runtime</a></li><li><a href="../../reference/features/settings-export-and-share.html">Settings export, import and share codes</a></li><li><a href="../../reference/features/nexus-p2p-core.html">Shared P2P-AI desktop core and owner-local P2P control routes</a></li><li><a href="../../reference/features/signpath-signing.html">SignPath signing of the Windows installer</a></li><li><a href="../../reference/features/sleep-cycle-dreaming.html">Sleep-cycle counterfactual dreaming (fourth mode CAP-410)</a></li><li><a href="../../reference/features/sqlite-nx.html">SQLite-NX: fourth-mode embedded database engine (Domain VII)</a></li><li><a href="../../reference/features/structured-output.html">Structured output (responseformat)</a></li><li><a href="../../reference/features/swarm-grants.html" aria-current="page">Swarm grants (P2P-AI ADR-038 E10 / E9d)</a></li><li><a href="../../reference/features/sweep-modes.html">Sweep modes and configurable retrieval</a></li><li><a href="../../reference/features/unx-tag-routes.html">Tag routes of the runtime</a></li><li><a href="../../reference/features/neuro-synaptic-thalamus.html">ThalamusMux: wake-on-packet intake for live sessions</a></li><li><a href="../../reference/features/mcp-gateway.html">TypeScript MCP Gateway</a></li><li><a href="../../reference/features/unified-container-loader.html">Unified container loader (.nexus v1 and .nxm v2)</a></li><li><a href="../../reference/features/nexus-store.html">Unified State &amp; Hybrid Retrieval Store</a></li><li><a href="../../reference/features/user-interrupt.html">User interrupt that keeps the model state (fourth mode CAP-411)</a></li><li><a href="../../reference/features/video-input.html">Video input for vision models</a></li><li><a href="../../reference/features/nexus-ir.html">Zero-Copy Universal IR Inspector</a></li><li><a href="../../reference/features/zk-audit-disclosure.html">Zero-knowledge audit disclosure (fourth mode CAP-396)</a></li></ul></details>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (15)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (79)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (40)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (20)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/features/index.html">Features</a><span class="sep">/</span><span>Swarm grants (P2P-AI ADR-038 E10 / E9d)</span></p>
+<article class="content prose">
+<h1 id="swarm-grants-p2p-ai-adr-038-e10--e9d">Swarm grants (P2P-AI ADR-038 E10 / E9d)</h1>
+<p>Status: <strong>built 2026-12-07, NEXUS side</strong> (<code>crates/nexus-swarm/src/grant.rs</code>, <code>crates/nexus-runtime/src/swarm_grants.rs</code>).
+P2P-AI side (node relay, gateway signing) follows in P2P-AI; its spec is <code>docs/features/nexus-swarm-grants.md</code> in the
+P2P-AI repository (accepted 2026-12-07: &quot;gateway grants, NEXUS swarm carries&quot;).</p>
+<h2 id="1-overview">1. Overview</h2>
+<p>A P2P-AI gateway can place one request on several computers that run NEXUS: one keeps the embedding, sampler and
+output head (the <strong>head</strong>), the others run layer ranges (<strong>stages</strong>) over NEXUS's own swarm (<code>SWM-11</code>). It can also
+group computers that train the same base model so they exchange <code>.nxu</code> updates (E9d). NEXUS normally trusts only the
+peers the user listed (<code>trusted_peers</code>) or everyone (<code>all</code>). A <strong>swarm grant</strong> is a third, narrow option: a signed,
+short-lived list of members for <strong>one</strong> swarm or <strong>one</strong> training topic, issued by a key the user pinned (their P2P-AI
+gateway). The gateway never carries activations or <code>.nxu</code> bytes; NEXUS does, between grant members only.</p>
+<h2 id="2-how-it-works">2. How it works</h2>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/d2add254fcdf5ac1-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/d2add254fcdf5ac1-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/d2add254fcdf5ac1-light.svg" title="Open the diagram at full size"><img src="../../diagrams/d2add254fcdf5ac1-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<ul>
+<li><strong>Grant text</strong>: canonical JSON (keys sorted, no spaces); every string is allow-listed so nothing needs escaping.
+Fields <code>v</code>, <code>kind</code> (<code>inference</code> | <code>training</code>), <code>grant_id</code> (32 hex), <code>gateway_id</code>, <code>issuer_key</code>, <code>model_sha256</code>
+(the swarm model's base digest, manifest <code>base_sha256</code>), <code>swarm_id</code> (inference only), <code>members</code> (2-16 of <code>key</code>,
+<code>role</code> head | stage | peer, <code>layers</code> <code>[start, end)</code>), <code>trust</code>, <code>not_before</code>, <code>expires</code>, <code>nonce</code>, <code>single_use</code>.</li>
+<li><strong>Signature</strong>: Ed25519 over <code>P2P-AI-NEXUS-GRANT-V1\n</code> + the exact grant text.</li>
+<li><strong>Rules</strong>: inference has exactly one head, the rest are stages, the layer ranges are contiguous from 0 without
+overlap, the window is at most 1 h and the grant is single use; training members are all <code>peer</code> without layers,
+window at most 24 h.</li>
+<li><strong>Store</strong> (<code>GrantStore</code>, one per process): replay list until expiry, at most 64 live grants.
+<ul>
+<li><code>stage_rule(swarm, peer)</code>: a live grant on that swarm allows only its <strong>head</strong> (the peer that opens stages) and
+refuses everyone else there, even with scope <code>all</code>.</li>
+<li><code>topic_rule(topic, peer)</code>: a live training grant allows its members on that <code>.nxu</code> topic and refuses others.</li>
+<li><code>head_peers</code>: on the head, the swarm dials only the grant's stage members, preferring the one with the exact
+layer range.</li>
+<li>A single-use grant ends when the head closes its stage; <code>revoke</code> ends any grant early.</li>
+</ul>
+</li>
+<li><strong>Head-only runs</strong> (P2P-AI ADR-039 M6 option B, off by default): with <code>grants.own_peering</code> on (and grants accepted
+with an issuer pinned), <code>POST /nexus/p2p/swarm/generate</code> also runs without a grant. This node is the head and the
+stages are found by NEXUS's own peering, exactly as on the management route <code>POST /v1/nexus/swarm/generate</code>; the
+stage peers' own scopes decide whether they serve. Each such run is the security event <code>swarm-own-peering-run</code>.
+<code>GET /nexus/p2p/swarm</code> reports <code>own_peering</code> so the gateway knows it may ask.</li>
+</ul>
+<h2 id="3-how-it-is-secure">3. How it is secure</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Threat</th>
+<th>Control</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Someone else's gateway (or a forged grant) decides who computes with me</td>
+<td>Grants accepted only with <code>grants.accept</code> on and from at most 4 issuer keys the user pinned; Ed25519 verify before any field is used</td>
+<td>CWE-347, NIST AC-3, IA-9</td>
+</tr>
+<tr>
+<td>Replay of an old grant</td>
+<td><code>grant_id</code> replay list until expiry; revoked ids stay listed; window ≤ 1 h / 24 h; 60 s skew</td>
+<td>CWE-294, CWE-613</td>
+</tr>
+<tr>
+<td>Signature reuse across networks</td>
+<td>Domain <code>P2P-AI-NEXUS-GRANT-V1</code> differs from NEXUS's <code>NEXUS-SWARM-V1</code>; the swarm key never signs grants</td>
+<td><code>SWM-D2</code>, CWE-347</td>
+</tr>
+<tr>
+<td>Parser confusion between issuer and verifier</td>
+<td>One canonical form required; strict field allow-list (<code>deny_unknown_fields</code>, lowercase hex, <code>[A-Za-z0-9._:-]</code> ids)</td>
+<td>CWE-20, CWE-347</td>
+</tr>
+<tr>
+<td>Grant widening trust</td>
+<td>Trust only for one swarm id or topic and one window; switches, consent and kill switch still apply (a grant cannot turn inference or <code>share.nxu</code> on)</td>
+<td>CWE-269, <code>SWM-SR-7</code></td>
+</tr>
+<tr>
+<td>Prompt residuals reaching outsiders</td>
+<td>While a grant covers a swarm, non-members are refused even with scope <code>all</code>; the head dials only stage members; first serve of a peer outside <code>trusted_peers</code> is a security event</td>
+<td><code>SWM-D7</code>, NIST AC-4, AU-2</td>
+</tr>
+<tr>
+<td>Grant about a model this node does not hold</td>
+<td>Inference: the swarm id and base digest must be a joined model; training: a joined model with that base</td>
+<td>CWE-863</td>
+</tr>
+<tr>
+<td>Resource exhaustion</td>
+<td>16 KiB envelope, 8 KiB grant, ≤ 16 members, ≤ 64 live grants, ≤ 4096 remembered ids</td>
+<td>CWE-400, CWE-770</td>
+</tr>
+<tr>
+<td>A gateway sends prompts to peers it did not name (head-only runs)</td>
+<td>Off by default; needs <code>grants.own_peering</code> <strong>and</strong> grants accepted with a pinned issuer, so the switch alone opens nothing; the p2p profile token gate still applies; each run is a security event; stage peers serve only within their own scopes</td>
+<td>NIST AC-3, AC-4, AU-2, CWE-636</td>
+</tr>
+<tr>
+<td>Information leaks</td>
+<td>Status lists grant id, kind, member count and expiry only; errors are fixed codes</td>
+<td>CWE-200, CWE-209</td>
+</tr>
+</tbody>
+</table></div>
+<p>The routes exist only in the p2p-ai profile (loopback, bearer token, body and concurrency caps of the profile gate).</p>
+<h2 id="4-how-to-use-it">4. How to use it</h2>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># On the NEXUS computer (once): swarm on with consent, inference sharing on, pin your gateway&#x27;s key.</span>
+nexus-runtime swarm <span class="hljs-built_in">enable</span> --accept
+nexus-runtime swarm <span class="hljs-built_in">set</span> inference on
+nexus-runtime swarm grants add &lt;64-hex gateway node-command public key&gt;
+nexus-runtime swarm grants on
+<span class="hljs-comment"># Run the runtime for the local P2P-AI node.</span>
+nexus-runtime serve --models-dir models --port 11436 --profile p2p-ai --p2p-token-file tok</code></pre></div>
+<p>The P2P-AI node then reads <code>GET /nexus/p2p/swarm</code> and relays grants (P2P-AI build step 2). Route details:
+<a href="../commands/swarm.html#grants"><code>commands/swarm.md</code></a>. Keys: <a href="../configuration/swarm-json.html"><code>configuration/swarm-json.md</code></a>.</p>
+<h2 id="5-dependencies">5. Dependencies</h2>
+<p>No new crates. <code>ring</code> (Ed25519 verify, workspace pin), <code>serde</code> / <code>serde_json</code>, <code>hex</code>, all already in <code>Cargo.lock</code>.
+<code>cargo audit</code> was not run for this change (no dependency changed).</p>
+<h2 id="6-limitations-and-known-risks">6. Limitations and known risks</h2>
+<ul>
+<li>The issuer is trusted to pick honest members: a pinned gateway can name any authenticated NEXUS key as head, which
+then sees nothing it sends but gets stage compute from this node. Pin only your own gateway.</li>
+<li><code>head_peers</code> prefers the stage member with the exact range; the head computes its plan with the same equal split
+the gateway uses (<code>stage_plan</code>), so ranges match when both use the same layer count.</li>
+<li>With <code>grants.own_peering</code> on, the prompt's activations reach stage peers found by NEXUS's own peering, not only
+members a gateway named; turn it on only if you accept that for the prompts your gateway sends.</li>
+<li>Grants live in memory: a runtime restart drops them (the gateway issues new ones).</li>
+<li>Members must still find each other through LAN discovery or a rendezvous.</li>
+</ul>
+<h2 id="7-troubleshooting">7. Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Answer</th>
+<th>Cause</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>403 <code>grants-not-accepted</code></td>
+<td><code>grants.accept</code> off or no issuer pinned</td>
+</tr>
+<tr>
+<td>403 <code>grant-issuer-not-pinned</code></td>
+<td>the gateway's key is not in <code>grants.issuers</code></td>
+</tr>
+<tr>
+<td>404 <code>grant-model-not-here</code></td>
+<td>the swarm id / base digest is not a model this runtime joined (check <code>GET /nexus/p2p/swarm</code>)</td>
+</tr>
+<tr>
+<td>409 <code>grant-replayed</code></td>
+<td>the same grant id was sent before</td>
+</tr>
+<tr>
+<td>422 <code>grant-not-valid-now</code></td>
+<td>clocks more than 60 s apart, or the grant expired</td>
+</tr>
+<tr>
+<td>502 on <code>/nexus/p2p/swarm/generate</code></td>
+<td>no live grant names this node as head for that model, and <code>own_peering</code> is off (or grants are off / no issuer pinned)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="8-test-evidence">8. Test evidence</h2>
+<p>Unit tests: <code>cargo test -p nexus-swarm</code> (grant, stage and topic tests) and <code>cargo test -p nexus-runtime --lib swarm</code>;
+two-node lab <code>cargo test -p nexus-runtime --test swarm_stage_lab grant_fixes_the_stage_peer_and_refuses_outsiders</code>.
+Runs: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_105137Z_swarm-grants_1c6b40b/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-07_105137Z_swarm-grants_1c6b40b</code></a>,
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_105216Z_runtime-swarm-grants_1c6b40b/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-07_105216Z_runtime-swarm-grants_1c6b40b</code></a>,
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_105241Z_runtime-swarm-grants-lab_1c6b40b/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-07_105241Z_runtime-swarm-grants-lab_1c6b40b</code></a>.</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/swarm-grants.md"><code>docs/features/swarm-grants.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/features/structured-output.html"><span>Previous</span>Structured output (responseformat)</a><a class="pager-next" href="../../reference/features/sweep-modes.html"><span>Next</span>Sweep modes and configurable retrieval</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-overview">1. Overview</a></li><li class="toc-l2"><a href="#2-how-it-works">2. How it works</a></li><li class="toc-l2"><a href="#3-how-it-is-secure">3. How it is secure</a></li><li class="toc-l2"><a href="#4-how-to-use-it">4. How to use it</a></li><li class="toc-l2"><a href="#5-dependencies">5. Dependencies</a></li><li class="toc-l2"><a href="#6-limitations-and-known-risks">6. Limitations and known risks</a></li><li class="toc-l2"><a href="#7-troubleshooting">7. Troubleshooting</a></li><li class="toc-l2"><a href="#8-test-evidence">8. Test evidence</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

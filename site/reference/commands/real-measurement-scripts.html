@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Real measurement scripts (2026-12-07) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Real measurement scripts (2026-12-07)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (143)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (15)</a>
+<details class="side-group" open><summary>Commands <span class="count">80</span></summary><ul><li><a href="../../reference/commands/index.html">Commands: overview</a></li><li><a href="../../reference/commands/advisory-scan.html">advisory-scan.py — lockfile advisory, KEV and secret scan</a></li><li><a href="../../reference/commands/build-gateway-bundle.html">build-gateway-bundle - bundle the MCP gateway for the desktop apps</a></li><li><a href="../../reference/commands/claude-rust.html">claude-rust - build, test and start NEXUS Desktop (Rust and Tau…</a></li><li><a href="../../reference/commands/fido-signing-key.html">claude-rust/scripts/fido-signing-key.py</a></li><li><a href="../../reference/commands/claude-rust-package.html">claude-rust/scripts/package.mjs - make the Tauri variant's inst…</a></li><li><a href="../../reference/commands/claude-ui.html">claude-ui - build and test the shared NEXUS Desktop interface</a></li><li><a href="../../reference/commands/p2p-runtime-parity-gate.html">Command Reference</a></li><li><a href="../../reference/commands/benchmark-http.html">Command reference: local HTTP inference measurements</a></li><li><a href="../../reference/commands/benchmark-native.html">Command reference: native CPU measurements</a></li><li><a href="../../reference/commands/nexus.html">Command reference: nexus (terminal coding agent)</a></li><li><a href="../../reference/commands/baseline-runner.html">Command Reference: nexus-benchmark (baseline-runner)</a></li><li><a href="../../reference/commands/nexus-cli.html">Command Reference: nexus-cli</a></li><li><a href="../../reference/commands/nexus-develop.html">Command reference: nexus-develop</a></li><li><a href="../../reference/commands/nexus-ir.html">Command Reference: nexus-ir</a></li><li><a href="../../reference/commands/nexus-proxy.html">Command Reference: nexus-proxy</a></li><li><a href="../../reference/commands/nexus-ternary.html">Command Reference: nexus-ternary</a></li><li><a href="../../reference/commands/cube-bench-report.html">Command reference: Rubik's Cube benchmark matrix</a></li><li><a href="../../reference/commands/conformance-suite.html">conformance-suite.py</a></li><li><a href="../../reference/commands/external-signing.html">external-signing.mjs - check installers signed by SignPath</a></li><li><a href="../../reference/commands/latency-lab.html">latencylab (test tooling)</a></li><li><a href="../../reference/commands/nexus-artex.html">nexus-artex</a></li><li><a href="../../reference/commands/nexus-catdb.html">nexus-catdb</a></li><li><a href="../../reference/commands/nexus-fit.html">nexus-fit (experimental)</a></li><li><a href="../../reference/commands/nexus-gpu-bench.html">nexus-gpu-bench</a></li><li><a href="../../reference/commands/nexus-mesh.html">nexus-mesh command</a></li><li><a href="../../reference/commands/nexus-ollama-compile.html">nexus-ollama compile</a></li><li><a href="../../reference/commands/nexus-ollama-dbrt.html">nexus-ollama dbrt-pack, dbrt-unpack, dbrt-verify</a></li><li><a href="../../reference/commands/nexus-ollama-big-model.html">nexus-ollama slice-plan, slice-run, slice-fuse and --root</a></li><li><a href="../../reference/commands/nexus-router9.html">nexus-router9 (Experimental)</a></li><li><a href="../../reference/commands/diag-collect.html">nexus-runtime diag-collect</a></li><li><a href="../../reference/commands/elastic.html">nexus-runtime elastic</a></li><li><a href="../../reference/commands/generations.html">nexus-runtime generations: stored adapter generations</a></li><li><a href="../../reference/commands/grow.html">nexus-runtime grow and nexus-runtime grow-scan</a></li><li><a href="../../reference/commands/growth-limits.html">nexus-runtime growth-limits</a></li><li><a href="../../reference/commands/licence-detect.html">nexus-runtime licence-detect</a></li><li><a href="../../reference/commands/licence-pool.html">nexus-runtime licence-pool</a></li><li><a href="../../reference/commands/network-training.html">nexus-runtime network-training</a></li><li><a href="../../reference/commands/nxn.html">nexus-runtime nxn</a></li><li><a href="../../reference/commands/passive.html">nexus-runtime passive: passive (background) training</a></li><li><a href="../../reference/commands/retrieval-defaults.html">nexus-runtime retrieval-defaults</a></li><li><a href="../../reference/commands/retrieval-settings.html">nexus-runtime retrieval-settings</a></li><li><a href="../../reference/commands/stage.html">nexus-runtime stage (worker, head, print-public-key)</a></li><li><a href="../../reference/commands/swarm.html">nexus-runtime swarm</a></li><li><a href="../../reference/commands/sweep.html">nexus-runtime sweep</a></li><li><a href="../../reference/commands/telemetry-tail.html">nexus-runtime telemetry tail</a></li><li><a href="../../reference/commands/train-lora.html">nexus-runtime train-lora and run --adapter</a></li><li><a href="../../reference/commands/update.html">nexus-runtime update</a></li><li><a href="../../reference/commands/nexus-settings.html">nexus-settings</a></li><li><a href="../../reference/commands/nexus-stuns.html">nexus-stuns</a></li><li><a href="../../reference/commands/nexus-weightpack.html">nexus-weightpack</a></li><li><a href="../../reference/commands/real-measurement-scripts.html" aria-current="page">Real measurement scripts (2026-12-07)</a></li><li><a href="../../reference/commands/desktop-scripts.html">Root desktop commands - npm run desktop:test, make desktop and …</a></li><li><a href="../../reference/commands/bench-archive.html">scripts/bencharchive.py: the benchmark archive</a></li><li><a href="../../reference/commands/build-all.html">scripts/build-all.py - build every binary and the desktop insta…</a></li><li><a href="../../reference/commands/dbrt-store-bench.html">scripts/dbrtstorebench.py</a></li><li><a href="../../reference/commands/desktop-sbom.html">scripts/desktop-sbom.mjs - SBOM for a NEXUS Desktop installer</a></li><li><a href="../../reference/commands/docs-tests.html">scripts/docs-tests.py - run the documentation tests directly</a></li><li><a href="../../reference/commands/gen-container-token.html">scripts/gen-container-token.sh</a></li><li><a href="../../reference/commands/gen-provider-catalog.html">scripts/gen-provider-catalog.py</a></li><li><a href="../../reference/commands/history-test.html">scripts/historytest.py - record and check test runs in HistoryT…</a></li><li><a href="../../reference/commands/fetch-models.html">scripts/real/fetchmodels.py</a></li><li><a href="../../reference/commands/fetch-wikitext-eval.html">scripts/real/fetchwikitexteval.py</a></li><li><a href="../../reference/commands/ogec-sd-decode-check.html">scripts/real/ogecsddecodecheck.sh</a></li><li><a href="../../reference/commands/script-sweep.html">scripts/script-sweep.py - run every offline-safe script and che…</a></li><li><a href="../../reference/commands/sync-p2p-core.html">scripts/sync-p2p-core.py</a></li><li><a href="../../reference/commands/sync-project-memory.html">scripts/syncprojectmemory.py</a></li><li><a href="../../reference/commands/unx-fetch-headers.html">scripts/unx-fetch-headers.py - header-only fixtures for the str…</a></li><li><a href="../../reference/commands/unx-plan-check.html">scripts/unx-plan-check.py - consistency check for the unified .…</a></li><li><a href="../../reference/commands/unx-qa02-evaluate.html">scripts/unx-qa02-evaluate.py - tagger accuracy report over the …</a></li><li><a href="../../reference/commands/verify-registry-attestations.html">scripts/verify-registry-attestations.py - cryptographic attesta…</a></li><li><a href="../../reference/commands/win-real-run.html">scripts/win/: Windows real-run test commands</a></li><li><a href="../../reference/commands/site-tools.html">Site tools</a></li><li><a href="../../reference/commands/tensor-dedup.html">tensordedup (example tool, RTM-12)</a></li><li><a href="../../reference/commands/real-run-production-tests.html">tests/real/production/.py - real-run checks for production, med…</a></li><li><a href="../../reference/commands/verify-api15-decision.html">verify-api15-decision.py</a></li><li><a href="../../reference/commands/verify-con08-matrix.html">verify-con08-matrix.py</a></li><li><a href="../../reference/commands/verify-dsk08-requirements.html">verify-dsk08-requirements</a></li><li><a href="../../reference/commands/verify-qa01-corpus.html">verify-qa01-corpus.py</a></li><li><a href="../../reference/commands/voice-clone-worker.html">Voice-cloning worker scripts (scripts/workers/voiceclone/)</a></li></ul></details>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (40)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (20)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/commands/index.html">Commands</a><span class="sep">/</span><span>Real measurement scripts (2026-12-07)</span></p>
+<article class="content prose">
+<h1 id="real-measurement-scripts-2026-12-07">Real measurement scripts (2026-12-07)</h1>
+<p>Four scripts that turn roadmap measurements into archived numbers. All are development tools under
+<code>scripts/</code>: nothing in the product reads them, and none of them writes model weights into the repository.
+Every run is recorded with <code>scripts/history_test.py</code> (see <a href="history-test.html"><code>history-test.md</code></a>).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Script</th>
+<th>Roadmap item</th>
+<th>What it measures</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>scripts/real/llamacpp_vs_nexus_decode.py</code></td>
+<td>NXLLM N3 (llama.cpp baseline)</td>
+<td>Decode tok/s of <code>nexus-runtime run</code> and <code>llama-bench</code> on the same GGUF file with the same threads.</td>
+</tr>
+<tr>
+<td><code>scripts/real/nxllm_fidelity_report.py</code></td>
+<td>NXLLM N1 (fidelity report, exit gate)</td>
+<td>Converts one GGUF with several policies; weight cosine/MSE, perplexity delta vs the source and decode tok/s.</td>
+</tr>
+<tr>
+<td><code>scripts/real/sd_reference_compare.py</code></td>
+<td><code>UNX-QA-05</code></td>
+<td>Renders the diffusers DDIM reference from the identical NEXUS noise and compares pixels (max/mean difference, PSNR, SSIM).</td>
+</tr>
+<tr>
+<td><code>scripts/unx-parity-status.py</code></td>
+<td>page 07 status</td>
+<td>Derives a state for every <code>PAR</code>/<code>BR</code>/<code>DR</code> row from the page-09 tasks; writes <code>docs/roadmap/universal-nxm/07-parity-status.md</code>.</td>
+</tr>
+<tr>
+<td><code>scripts/fill-qa01-digests.py</code></td>
+<td><code>UNX-QA-01</code></td>
+<td>Fills the corpus's per-file SHA-256 from the pinned Hugging Face revisions (see <a href="verify-qa01-corpus.html"><code>verify-qa01-corpus.md</code></a>).</td>
+</tr>
+</tbody>
+</table></div>
+<p>Required privileges: an ordinary user. None of them needs root, a GPU or a network listener. Only
+<code>fill-qa01-digests.py</code> and the first fetch of models use the network.</p>
+<h2 id="llamacpp_vs_nexus_decodepy"><code>llamacpp_vs_nexus_decode.py</code></h2>
+<p>Synopsis: <code>python3 -I scripts/real/llamacpp_vs_nexus_decode.py MODEL.gguf [MODEL.gguf ...] --nexus-bin PATH --llama-bench PATH [options]</code></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Default</th>
+<th>Allowed</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MODEL.gguf</code></td>
+<td>path, repeatable</td>
+<td>required</td>
+<td>GGUF files</td>
+<td>Each file is run by both engines.</td>
+</tr>
+<tr>
+<td><code>--nexus-bin</code></td>
+<td>path</td>
+<td>required</td>
+<td><code>nexus-runtime</code> binary</td>
+<td>NEXUS side; threads set through <code>NEXUS_MATVEC_THREADS</code>.</td>
+</tr>
+<tr>
+<td><code>--llama-bench</code></td>
+<td>path</td>
+<td>required</td>
+<td>llama.cpp <code>llama-bench</code></td>
+<td>Baseline; run with <code>-p 0 -n TOKENS -t THREADS -r REPS -o json</code>.</td>
+</tr>
+<tr>
+<td><code>--tokens</code></td>
+<td>integer</td>
+<td>128</td>
+<td>1..4096</td>
+<td>New tokens per run (greedy).</td>
+</tr>
+<tr>
+<td><code>--threads</code></td>
+<td>integer</td>
+<td>4</td>
+<td>1..256</td>
+<td>Same for both engines.</td>
+</tr>
+<tr>
+<td><code>--reps</code></td>
+<td>integer</td>
+<td>3</td>
+<td>1..20</td>
+<td>NEXUS median of this many runs; llama-bench average of the same count.</td>
+</tr>
+<tr>
+<td><code>--out</code></td>
+<td>path</td>
+<td>none</td>
+<td>new file</td>
+<td>JSON copy of the rows.</td>
+</tr>
+</tbody>
+</table></div>
+<p>NEXUS decode tok/s = (generated - 1) / ((total_ms - ttft_ms) / 1000), so load and prefill are left out.
+The llama.cpp build used on 2026-12-07 is tag <code>b13055</code> (commit <code>f45516e</code>), built from source with its
+defaults (<code>cmake -B build &amp;&amp; cmake --build build --target llama-bench llama-cli llama-perplexity</code>).</p>
+<h2 id="nxllm_fidelity_reportpy"><code>nxllm_fidelity_report.py</code></h2>
+<p>Synopsis: <code>python3 -I scripts/real/nxllm_fidelity_report.py SOURCE.gguf --runtime PATH --compiler PATH --text FILE --out-json NEW --out-md NEW [options]</code></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Default</th>
+<th>Allowed</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SOURCE.gguf</code></td>
+<td>path</td>
+<td>required</td>
+<td>GGUF file</td>
+<td>The source model, also the perplexity baseline.</td>
+</tr>
+<tr>
+<td><code>--runtime</code></td>
+<td>path</td>
+<td>required</td>
+<td><code>nexus-runtime</code></td>
+<td>Runs <code>nxn perplexity</code> and <code>run --json</code>.</td>
+</tr>
+<tr>
+<td><code>--compiler</code></td>
+<td>path</td>
+<td>required</td>
+<td><code>nexus-ollama</code></td>
+<td>Runs <code>compile --policy P</code> into a temporary folder.</td>
+</tr>
+<tr>
+<td><code>--text</code></td>
+<td>path</td>
+<td>required</td>
+<td>UTF-8, at most 64 KiB</td>
+<td>Evaluation text; the committed one is <code>tests/fixtures/nxllm/eval-ljspeech-lj001.txt</code> (LJSpeech-1.1 chapter LJ001 transcripts, public domain).</td>
+</tr>
+<tr>
+<td><code>--policies</code></td>
+<td>comma list</td>
+<td><code>q8_0,q4_0,ternary-hybrid,ternary-all</code></td>
+<td>those plus <code>f16</code></td>
+<td>Conversions to measure.</td>
+</tr>
+<tr>
+<td><code>--ppl-tokens</code></td>
+<td>integer</td>
+<td>512</td>
+<td>2..4096</td>
+<td>Tokens scored for perplexity.</td>
+</tr>
+<tr>
+<td><code>--decode-tokens</code></td>
+<td>integer</td>
+<td>128</td>
+<td>2..1024</td>
+<td>New tokens per decode run.</td>
+</tr>
+<tr>
+<td><code>--reps</code></td>
+<td>integer</td>
+<td>3</td>
+<td>1..10</td>
+<td>Decode runs per variant (median reported).</td>
+</tr>
+<tr>
+<td><code>--out-json</code>, <code>--out-md</code></td>
+<td>path</td>
+<td>required</td>
+<td>must not exist</td>
+<td>Reports; never overwritten.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Converted files live only in the temporary folder and are deleted after they are measured.</p>
+<h2 id="sd_reference_comparepy"><code>sd_reference_compare.py</code></h2>
+<p>Synopsis: <code>python -I scripts/real/sd_reference_compare.py --model-dir DIR --nexus-png PNG --prompt TEXT [--negative TEXT] --size 512 --steps 25 --guidance 7.5 --seed 42 --out-json NEW --out-png NEW</code></p>
+<p>Needs a separate virtual environment with <code>torch</code> (CPU), <code>diffusers</code>, <code>transformers</code> and <code>scikit-image</code>
+(2026-12-07: torch 2.9.1, diffusers 0.35.2, transformers 4.57.3). It rebuilds the NEXUS starting noise
+(SplitMix64 + Box-Muller from the seed) so both engines start from the same latents, loads the pipeline
+with no safety checker or feature extractor (the NEXUS picture already passed the NEXUS gates; the reference
+picture is only compared, never shown or shared), and reports both truncating and rounding conversions
+against the stated tolerance (max difference at most 2/255, SSIM at least 0.99).</p>
+<p>Options added 2026-12-08: <code>--lora FILE.safetensors=WEIGHT</code> (repeatable; diffusers <code>load_lora_weights</code> +
+<code>set_adapters</code>; use the PEFT layout - diffusers 0.35-0.38 refuses the text-encoder half of kohya files; for a
+kohya file give WEIGHT = alpha/rank), <code>--also-compare NAME=PNG</code> (repeatable; extra pictures compared with the
+reference, e.g. the base picture to show an adapter's effect).</p>
+<p><strong>Reference venv version (SECURITY):</strong> diffusers 0.35.2 has two HIGH advisories (GHSA-7wx4-6vff-v64p /
+CVE-2026-45804 and GHSA-98h9-4798-4q5v / CVE-2026-44513, <code>trust_remote_code</code> bypass via custom pipelines; fixed in
+0.38.0). Use diffusers 0.38.0 or later (upgraded 2026-12-08; the LoRA comparison gave identical numbers, run
+<code>2026-12-08_101356Z_unx-run09-lora-reference_2d35387</code>). The scripts never pass <code>custom_pipeline</code> or
+<code>trust_remote_code</code> and load only local, pinned folders offline.</p>
+<h2 id="make_test_lorapy"><code>make_test_lora.py</code></h2>
+<p>Synopsis: <code>python -I scripts/real/make_test_lora.py --model-dir SD_DIR --out NEW.safetensors [--format kohya|peft] [--rank 4] [--scale 0.05] [--alpha 2.0] [--seed 1]</code>. Writes a synthetic, seeded random LoRA over the U-Net
+attention q/k/v/out and the text-encoder q/v of the given SD folder (shapes read from its safetensors). The same
+seed gives the same values in both layouts (kohya file at weight 1 = PEFT file at weight alpha/rank). Test
+fixture only: it has no style and no licence questions.</p>
+<h2 id="pix2pix_referencepy"><code>pix2pix_reference.py</code></h2>
+<p>Synopsis: <code>python -I scripts/real/pix2pix_reference.py --model-dir PIX2PIX_DIR --input PNG (--seed N | --noise NPY) --nexus PNG --instruction TEXT --steps 20 --out NEW.json --save NEW.png [--clip-dir DIR --caption-before TEXT --caption-after TEXT]</code>. Runs diffusers' InstructPix2Pix from the NEXUS starting noise and reports pixel
+difference, SSIM and (with a CLIP folder) the CLIP direction of the edit.</p>
+<h2 id="clip_scorepy"><code>clip_score.py</code></h2>
+<p>Synopsis: <code>python -I scripts/real/clip_score.py --clip-dir DIR --pairs PAIRS.json [--out NEW.json]</code>.
+<code>PAIRS.json</code> is <code>[{&quot;png&quot;: path, &quot;prompt&quot;: text}, ...]</code> (1..=64). Scores each picture against its own prompt and
+every other prompt (decoys) with transformers CLIP, offline: mean CLIP score, mean margin over the best decoy, and
+retrieval (share whose own prompt scores highest). Exit 0 on success.</p>
+<h2 id="nxllm_n5_studiespy"><code>nxllm_n5_studies.py</code></h2>
+<p>Synopsis: <code>python3 -I scripts/real/nxllm_n5_studies.py --model HF_DIR --data WIKITEXT_DIR --out DIR [options]</code>
+(reference venv: torch 2.9.1 CPU, transformers 4.57.3, pyarrow 26.0.1). NXLLM N5 research studies with a fixed
+fidelity budget of at most +5% held-out perplexity: (A) dense FFN -&gt; MoE by balanced k-means clustering of neurons,
+least-squares routers, then router / router+FFN KL distillation; (B) attention -&gt; gated linear recurrence (an SSM in
+recurrent form) on chosen layers, stage-1 output matching then stage-2 KL distillation. Offline only
+(<code>HF_HUB_OFFLINE=1</code>); weights load with <code>use_safetensors=True</code> (no pickle, CWE-502).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Default</th>
+<th>Allowed</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--model</code></td>
+<td>dir</td>
+<td>required</td>
+<td>HF safetensors checkpoint (Llama layout)</td>
+<td>Teacher and student.</td>
+</tr>
+<tr>
+<td><code>--data</code></td>
+<td>dir</td>
+<td>required</td>
+<td><code>test.parquet</code>, <code>train.parquet</code> (WikiText-2 raw)</td>
+<td>Eval and training text; only SHA-256 is recorded.</td>
+</tr>
+<tr>
+<td><code>--out</code></td>
+<td>dir</td>
+<td>required</td>
+<td>any</td>
+<td>Writes <code>results.json</code> and <code>study.log</code>.</td>
+</tr>
+<tr>
+<td><code>--study</code></td>
+<td>choice</td>
+<td><code>both</code></td>
+<td><code>moe</code>, <code>ssm</code>, <code>both</code></td>
+<td>Which study to run.</td>
+</tr>
+<tr>
+<td><code>--windows</code>, <code>--seq</code></td>
+<td>integer</td>
+<td>40, 256</td>
+<td>1..400, 16..1024</td>
+<td>Perplexity windows x tokens.</td>
+</tr>
+<tr>
+<td><code>--bs</code>, <code>--steps</code></td>
+<td>integer</td>
+<td>4, 150</td>
+<td>1..16, 0..5000</td>
+<td>Training batch and steps per stage.</td>
+</tr>
+<tr>
+<td><code>--experts</code>, <code>--topk</code></td>
+<td>integer(s)</td>
+<td>8, <code>4 2</code></td>
+<td>2..64, 1..experts</td>
+<td>MoE split and active experts.</td>
+</tr>
+<tr>
+<td><code>--kmeans-iters</code>, <code>--calib-batches</code></td>
+<td>integer</td>
+<td>8, 8</td>
+<td>-</td>
+<td>Clustering rounds; router-fit batches.</td>
+</tr>
+<tr>
+<td><code>--ssm-layers</code></td>
+<td>integer(s)</td>
+<td><code>1 3</code></td>
+<td>1..64</td>
+<td>Numbers of attention layers replaced (spread evenly, never layer 0).</td>
+</tr>
+<tr>
+<td><code>--seed</code></td>
+<td>integer</td>
+<td>0</td>
+<td>-</td>
+<td>Torch seed.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="nxllm_n9_measured_tunepy"><code>nxllm_n9_measured_tune.py</code></h2>
+<p>Synopsis: <code>python3 -I scripts/real/nxllm_n9_measured_tune.py --gguf F --runtime PATH --ollama PATH --text FILE --out NEWDIR --target-tps N [options]</code>.
+NXLLM N9 exit-gate harness: saves the analytic <code>/v1/nexus/tune-for-device</code> plans (target and 600B @ 100 tok/s) from
+a loopback server with a random token (never written out), then measures every runnable candidate (source GGUF and
+<code>compile --policy P</code>, each at each <code>NEXUS_MATVEC_THREADS</code>): perplexity (<code>nxn perplexity</code>), decode tok/s and peak
+RSS. Each trial picks the lowest-perplexity candidate inside all budgets, confirms it with a fresh run, and must
+reject <code>--infeasible-tps</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Default</th>
+<th>Allowed</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--gguf</code>, <code>--runtime</code>, <code>--ollama</code>, <code>--text</code></td>
+<td>path</td>
+<td>required</td>
+<td>-</td>
+<td>Model, binaries, eval text (at most 64 KiB).</td>
+</tr>
+<tr>
+<td><code>--out</code></td>
+<td>dir</td>
+<td>required</td>
+<td>must not exist</td>
+<td><code>n9-measured-tune.json</code> and <code>.md</code>.</td>
+</tr>
+<tr>
+<td><code>--target-tps</code></td>
+<td>number</td>
+<td>required</td>
+<td>0..10000</td>
+<td>Throughput target.</td>
+</tr>
+<tr>
+<td><code>--max-ppl-delta-pct</code></td>
+<td>number</td>
+<td>5</td>
+<td>0..1000</td>
+<td>Quality budget vs the source GGUF.</td>
+</tr>
+<tr>
+<td><code>--max-rss-mib</code></td>
+<td>number</td>
+<td>4096</td>
+<td>64..</td>
+<td>Memory budget (peak RSS of a decode run).</td>
+</tr>
+<tr>
+<td><code>--policies</code></td>
+<td>list</td>
+<td><code>q8_0 q4_0 ternary-hybrid</code></td>
+<td>compiler policies</td>
+<td>Converted candidates.</td>
+</tr>
+<tr>
+<td><code>--threads</code></td>
+<td>integers</td>
+<td><code>2 4</code></td>
+<td>1..64</td>
+<td><code>NEXUS_MATVEC_THREADS</code> values.</td>
+</tr>
+<tr>
+<td><code>--trials</code>, <code>--reps</code></td>
+<td>integer</td>
+<td>3, 3</td>
+<td>1..10</td>
+<td>Independent trials; decode runs per measurement.</td>
+</tr>
+<tr>
+<td><code>--decode-tokens</code>, <code>--ppl-tokens</code></td>
+<td>integer</td>
+<td>48, 512</td>
+<td>8..512, 64..8192</td>
+<td>Measurement sizes.</td>
+</tr>
+<tr>
+<td><code>--infeasible-tps</code></td>
+<td>number</td>
+<td>1000</td>
+<td>-</td>
+<td>Deliberately unreachable target that must be rejected.</td>
+</tr>
+<tr>
+<td><code>--port</code></td>
+<td>integer</td>
+<td>48910</td>
+<td>1024..65535</td>
+<td>Loopback port of the preflight server.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Exit code 0 with <code>gate.pass</code> in the JSON telling whether every check held.</p>
+<h2 id="unx-parity-statuspy"><code>unx-parity-status.py</code></h2>
+<p>Synopsis: <code>python3 -I scripts/unx-parity-status.py [--check]</code>. Without options it writes the generated page;
+<code>--check</code> exits 1 when the page is out of date (part of <code>scripts/script-sweep.py</code>). The rules are in the
+script header and on the generated page. Exit codes: 0 written or current, 1 stale.</p>
+<h2 id="security">Security</h2>
+<ul>
+<li>Child processes are started from argument lists, never a shell (CWE-78), and each has a timeout (CWE-400).</li>
+<li>Every numeric option is range-checked (CWE-20); report files are created new, never overwritten (CWE-73).</li>
+<li>Reports name model files, never full paths, users or hosts (CWE-200).</li>
+<li>The reference comparison turns off the diffusers safety checker only to compare pixels of a prompt that
+already passed the NEXUS prompt and output gates; it is a lab tool, not a way to produce pictures for use.</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Basic: decode speed of one GGUF on 4 threads.</span>
+python3 -I scripts/real/llamacpp_vs_nexus_decode.py qwen.gguf --nexus-bin target/release/nexus-runtime \
+  --llama-bench ../llama.cpp/build/bin/llama-bench
+<span class="hljs-comment"># Common: the N1 fidelity report, archived.</span>
+python3 scripts/history_test.py run --area nxllm-n1-fidelity --kind bench -- \
+  python3 -I scripts/real/nxllm_fidelity_report.py qwen-q8_0.gguf --runtime target/release/nexus-runtime \
+  --compiler target/release/nexus-ollama --text tests/fixtures/nxllm/eval-ljspeech-lj001.txt \
+  --out-json fid.json --out-md fid.md
+<span class="hljs-comment"># Advanced: refresh the page-07 status after page-09 rows change, then the census.</span>
+python3 -I scripts/unx-parity-status.py &amp;&amp; python3 -I scripts/master-roadmap-inventory.py</code></pre></div>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<ul>
+<li><code>llama-bench</code> not found: build llama.cpp first; the script does not download anything.</li>
+<li><code>nxn perplexity</code> says &quot;text file must be a regular file of at most 64 KiB&quot;: shorten the text or drop the symlink.</li>
+<li>The SD reference fails with &quot;Can't load image processor&quot;: update the script (it passes <code>feature_extractor=None</code>).</li>
+<li>Numbers differ between runs on the cloud box: compare only within one run; container restarts change timing.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/commands/real-measurement-scripts.md"><code>docs/commands/real-measurement-scripts.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/commands/nexus-weightpack.html"><span>Previous</span>nexus-weightpack</a><a class="pager-next" href="../../reference/commands/desktop-scripts.html"><span>Next</span>Root desktop commands - npm run desktop:test, make desktop and …</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#llamacpp_vs_nexus_decodepy">llamacpp_vs_nexus_decode.py</a></li><li class="toc-l2"><a href="#nxllm_fidelity_reportpy">nxllm_fidelity_report.py</a></li><li class="toc-l2"><a href="#sd_reference_comparepy">sd_reference_compare.py</a></li><li class="toc-l2"><a href="#make_test_lorapy">make_test_lora.py</a></li><li class="toc-l2"><a href="#pix2pix_referencepy">pix2pix_reference.py</a></li><li class="toc-l2"><a href="#clip_scorepy">clip_score.py</a></li><li class="toc-l2"><a href="#nxllm_n5_studiespy">nxllm_n5_studies.py</a></li><li class="toc-l2"><a href="#nxllm_n9_measured_tunepy">nxllm_n9_measured_tune.py</a></li><li class="toc-l2"><a href="#unx-parity-statuspy">unx-parity-status.py</a></li><li class="toc-l2"><a href="#security">Security</a></li><li class="toc-l2"><a href="#examples">Examples</a></li><li class="toc-l2"><a href="#troubleshooting">Troubleshooting</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

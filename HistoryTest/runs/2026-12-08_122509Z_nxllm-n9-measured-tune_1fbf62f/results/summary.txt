@@ -1,0 +1,11 @@
+id: 2026-12-08_122509Z_nxllm-n9-measured-tune_1fbf62f
+verdict: partial
+verdict_reason: not recorded
+passed: 4
+failed: 1
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 1fbf62ffdab156ca7ee22a1b7625f3dec8c1f7b1
+machine: cloud

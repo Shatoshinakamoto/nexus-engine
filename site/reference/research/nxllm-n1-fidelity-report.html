@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NXLLM N1 fidelity report: one GGUF converted four ways (2026-12-07) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="NXLLM N1 fidelity report: one GGUF converted four ways (2026-12-07)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (143)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (15)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (79)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (40)</a>
+<details class="side-group" open><summary>Research <span class="count">21</span></summary><ul><li><a href="../../reference/research/index.html">Research: overview</a></li><li><a href="../../reference/research/dbrt-store-benchmark.html">.dbrt store benchmark</a></li><li><a href="../../reference/research/arena-ideas-catalog.html">Arena ideas catalogue</a></li><li><a href="../../reference/research/arena-suggestions-audit.html">Arena research suggestions</a></li><li><a href="../../reference/research/runtime-methods-brainstorm.html">Faster, more parallel runtimes with no hardware or model changes</a></li><li><a href="../../reference/research/go-no-go-by-component-kind.html">Go or no-go, per component kind</a></li><li><a href="../../reference/research/latency-candidates.html">Latency candidates (round 2 list, LAT-16b)</a></li><li><a href="../../reference/research/n10-feasibility-notebook.html">N10 / M10 Living Feasibility Notebook</a></li><li><a href="../../reference/research/nt12-diloco.html">NT-12 research</a></li><li><a href="../../reference/research/nt12-secure-aggregation.html">NT-12 research</a></li><li><a href="../../reference/research/nt12-verifiable-training.html">NT-12 research</a></li><li><a href="../../reference/research/nt12-vision-audio-adapters.html">NT-12 research</a></li><li><a href="../../reference/research/nxllm-n1-fidelity-report.html" aria-current="page">NXLLM N1 fidelity report</a></li><li><a href="../../reference/research/nxllm-n5-structural-studies.html">NXLLM N5 report</a></li><li><a href="../../reference/research/selective-retrieval-plan.html">Research plan</a></li><li><a href="../../reference/research/lowbit-ffn-tiling-study.html">Study: cell tiling and sliced execution on feed-forward blocks …</a></li><li><a href="../../reference/research/lowbit-outside-engine-comparison.html">Study: comparison with an outside low-bit engine on the same model</a></li><li><a href="../../reference/research/lowbit-asr-study.html">Study: low-bit quantisation of a speech recogniser</a></li><li><a href="../../reference/research/lowbit-dit-study.html">Study: low-bit quantisation of diffusion transformer blocks</a></li><li><a href="../../reference/research/qat-ternary-study.html">Study: quantisation-aware training and distillation into the Ne…</a></li><li><a href="../../reference/research/ggml-ternary-bridge-study.html">Study: the lossless bridge between the GGML ternary types and t…</a></li></ul></details>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/research/index.html">Research</a><span class="sep">/</span><span>NXLLM N1 fidelity report: one GGUF converted four ways (2026-12-07)</span></p>
+<article class="content prose">
+<h1 id="nxllm-n1-fidelity-report-one-gguf-converted-four-ways-2026-12-07">NXLLM N1 fidelity report: one GGUF converted four ways (2026-12-07)</h1>
+<p>This is the committed report the NXLLM-ROADMAP N1 exit gate asks for (&quot;one GGUF -&gt; ternary conversion with a
+committed report&quot;). It measures what each conversion policy of <code>nexus-ollama compile</code> does to a real model:
+weight cosine and MSE from the compiler, end-to-end perplexity against the source file, and decode speed.</p>
+<h2 id="setup">Setup</h2>
+<ul>
+<li>Source: <code>qwen2.5-0.5b-instruct-q8_0.gguf</code> (Qwen/Qwen2.5-0.5B-Instruct-GGUF, Apache-2.0), 676 MB.</li>
+<li>Conversions: <code>nexus-ollama compile --policy q8_0 | q4_0 | ternary-hybrid | ternary-all</code> (group size 128).</li>
+<li>Perplexity: <code>nexus-runtime nxn perplexity</code> over the first 512 tokens of
+<code>tests/fixtures/nxllm/eval-ljspeech-lj001.txt</code> (LJSpeech-1.1 chapter LJ001 transcripts, public domain; SHA-256
+<code>fb51d0e7da620eb7de51fbe397f748aefb2a4cf237dfead19acdbdf7c1a965d7</code>), token by token, activation gate off.</li>
+<li>Decode: <code>nexus-runtime run --temp 0 --json</code>, 128 new tokens, median of 3 runs, time to first token excluded.</li>
+<li>Machine: cloud box, 4 vCPU (AVX2), Linux; release build.</li>
+<li>Tool: <a href="../commands/real-measurement-scripts.html"><code>scripts/real/nxllm_fidelity_report.py</code></a>.</li>
+<li>Evidence: <code>HistoryTest/runs/2026-12-07_222303Z_nxllm-n1-fidelity_a8cfb94</code> (report JSON and Markdown in <code>results/</code>).</li>
+</ul>
+<h2 id="results">Results</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Variant</th>
+<th class="ta-right">Size (MB)</th>
+<th class="ta-right">Mean weight cosine</th>
+<th class="ta-right">Mean MSE</th>
+<th class="ta-right">Perplexity</th>
+<th class="ta-right">Delta vs source</th>
+<th class="ta-right">Decode tok/s</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>source GGUF</td>
+<td class="ta-right">676</td>
+<td class="ta-right">-</td>
+<td class="ta-right">-</td>
+<td class="ta-right">22.43</td>
+<td class="ta-right">+0.00%</td>
+<td class="ta-right">33.9</td>
+</tr>
+<tr>
+<td>q8_0</td>
+<td class="ta-right">674</td>
+<td class="ta-right">1.0000</td>
+<td class="ta-right">0</td>
+<td class="ta-right">22.43</td>
+<td class="ta-right">+0.00%</td>
+<td class="ta-right">34.9</td>
+</tr>
+<tr>
+<td>q4_0</td>
+<td class="ta-right">750</td>
+<td class="ta-right">0.9972</td>
+<td class="ta-right">2.76e-06</td>
+<td class="ta-right">25.03</td>
+<td class="ta-right">+11.62%</td>
+<td class="ta-right">32.2</td>
+</tr>
+<tr>
+<td>ternary-hybrid</td>
+<td class="ta-right">649</td>
+<td class="ta-right">0.9128</td>
+<td class="ta-right">9.29e-05</td>
+<td class="ta-right">1,085,088</td>
+<td class="ta-right">(unusable)</td>
+<td class="ta-right">35.8</td>
+</tr>
+<tr>
+<td>ternary-all</td>
+<td class="ta-right">181</td>
+<td class="ta-right">0.9120</td>
+<td class="ta-right">9.33e-05</td>
+<td class="ta-right">22,567</td>
+<td class="ta-right">(unusable)</td>
+<td class="ta-right">40.3</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="what-it-shows">What it shows</h2>
+<ul>
+<li><strong>Q8_0 is lossless here:</strong> re-packing the Q8_0 source as Q8_0 keeps every weight (cosine 1, MSE 0) and the
+perplexity is identical to the GGUF read in place.</li>
+<li><strong>Q4_0 costs 11.6% perplexity</strong> on this small model. The file is larger than the Q8_0 source because the policy
+keeps the tensors it treats as sensitive at full precision, which the source already stored at Q8_0.</li>
+<li><strong>Post-training ternary does not meet any useful budget on a 0.5B model.</strong> A mean weight cosine of 0.91 sounds
+close, but the end-to-end perplexity rises by three to five orders of magnitude: the model no longer writes
+text. This is the honest outcome the N5 rule anticipates: ternary weights need training (BitNet-style
+quantization-aware training or distillation), not file rewriting. At this level of damage the relative order
+of the two ternary variants is not meaningful.</li>
+<li><strong>Weight cosine is a diagnostic, not a quality measure</strong> (<code>UNX-QA-12</code>): 0.997 (Q4_0) vs 0.913 (ternary) looks
+like a small gap and is the difference between a usable and an unusable model.</li>
+<li><strong>Speed:</strong> decode is about the same for every variant (32 to 40 tok/s on 4 vCPU), so on this machine the
+runtime is not bound by weight bytes at 0.5B; the 3.7x smaller ternary-all file is only about 19% faster.</li>
+</ul>
+<h2 id="limits">Limits</h2>
+<p>One small model, one passage of 512 tokens, one machine. The numbers are a fidelity report, not a quality
+benchmark of the model. The NXLLM N3 comparison with llama.cpp is separate
+(<code>HistoryTest/runs/2026-12-07_214318Z_nxllm-n3-decode_b15044d</code>).</p>
+<h2 id="reproduce">Reproduce</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">cargo build --release -p nexus-runtime -p nexus-ollama
+python3 -I scripts/real/fetch_models.py fetch qwen2.5-0.5b-instruct-gguf
+python3 -I scripts/real/nxllm_fidelity_report.py ~/.cache/nexus-real-models/qwen2.5-0.5b-instruct-gguf/qwen2.5-0.5b-instruct-q8_0.gguf \
+  --runtime target/release/nexus-runtime --compiler target/release/nexus-ollama \
+  --text tests/fixtures/nxllm/eval-ljspeech-lj001.txt --out-json fid.json --out-md fid.md</code></pre></div>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/research/nxllm-n1-fidelity-report.md"><code>docs/research/nxllm-n1-fidelity-report.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/research/nt12-vision-audio-adapters.html"><span>Previous</span>NT-12 research</a><a class="pager-next" href="../../reference/research/nxllm-n5-structural-studies.html"><span>Next</span>NXLLM N5 report</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#setup">Setup</a></li><li class="toc-l2"><a href="#results">Results</a></li><li class="toc-l2"><a href="#what-it-shows">What it shows</a></li><li class="toc-l2"><a href="#limits">Limits</a></li><li class="toc-l2"><a href="#reproduce">Reproduce</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

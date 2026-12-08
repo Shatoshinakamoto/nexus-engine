@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Decentralized public diagnostics: design, threat model and user notice (DIAG-6) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Decentralized public diagnostics: design, threat model and user notice (DIAG-6)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (143)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (15)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (79)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
+<details class="side-group" open><summary>Roadmap and plans <span class="count">28</span></summary><ul><li><a href="../../reference/roadmap/index.html">Roadmap and plans: overview</a></li><li><a href="../../reference/roadmap/dbrt-architecture-plan.html">.dbrt as its own architecture and runtime</a></li><li><a href="../../reference/roadmap/alternative-runtimes-plan.html">Alternative language runtimes and engines beside the Rust engine</a></li><li><a href="../../reference/roadmap/artex-integration-plan.html">ARTEX integration + native agent-safety hardening (ARX)</a></li><li><a href="../../reference/roadmap/peer-swarm-plan.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/roadmap/coordinator-workflows-plan.html">Coordinator workflows plan</a></li><li><a href="../../reference/roadmap/diagnostics-upload-design.html" aria-current="page">Decentralized public diagnostics</a></li><li><a href="../../reference/roadmap/develop-tab-and-nexus-cli-plan.html">Develop tab and NEXUS terminal CLI plan</a></li><li><a href="../../reference/roadmap/documenter-and-summaries-plan.html">Documenter, summaries and roadmap view plan</a></li><li><a href="../../reference/roadmap/storage-and-diagnostics-plan.html">Drive health, benchmark archive and opt-in diagnostics</a></li><li><a href="../../reference/roadmap/latency-ideas.html">Latency ideas</a></li><li><a href="../../reference/roadmap/latency-plan.html">Latency plan</a></li><li><a href="../../reference/roadmap/mid-prompt-injection-plan.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/roadmap/mid-prompt-extensions-plan.html">Mid-prompt injection, next modes</a></li><li><a href="../../reference/roadmap/multi-device-compute-plan.html">Multi-GPU, GPU farms, multi-socket CPUs, large RAM and GPU back…</a></li><li><a href="../../reference/roadmap/native-format-loading-plan.html">Native loading of other model formats</a></li><li><a href="../../reference/roadmap/native-runtime-plan.html">Native NEXUS runtime: coverage audit and staged plan</a></li><li><a href="../../reference/roadmap/desktop-ui-port-goals.html">NEXUS Desktop UI — Legacy Feature Parity &amp; Porting Goals</a></li><li><a href="../../reference/roadmap/verification-and-debug-goals.html">NEXUS Engine — Live Build, Debug, Verification &amp; UI Goals</a></li><li><a href="../../reference/roadmap/nxllm-roadmap.html">NEXUS Engine → NEXUSEngineLLM</a></li><li><a href="../../reference/roadmap/master-unified-roadmap.html">NEXUS Master Unified Roadmap</a></li><li><a href="../../reference/roadmap/neuro-synaptic-plan.html">Nexus Neuro-Synaptic Runtime (NNSR) and .nxn container</a></li><li><a href="../../reference/roadmap/omnimodal-generative-cortex-plan.html">Omnimodal Generative Efferent Cortex (OGEC)</a></li><li><a href="../../reference/roadmap/network-training-roadmap.html">Passive and network training roadmap (NT)</a></li><li><a href="../../reference/roadmap/quality-hub-plan.html">Quality hub plan</a></li><li><a href="../../reference/roadmap/rubiks-cube-runtime-plan.html">Rubik's Cube runtime</a></li><li><a href="../../reference/roadmap/runtime-methods-plan.html">Runtime methods plan</a></li><li><a href="../../reference/roadmap/sweep-modes-roadmap.html">Sweep modes and selective retrieval — roadmap and TODO</a></li></ul></details>
+<details class="side-group" open><summary>Roadmap and plans / universal nxm <span class="count">13</span></summary><ul><li><a href="../../reference/roadmap/universal-nxm/01-current-state-and-gaps.html">01. Current state and gaps</a></li><li><a href="../../reference/roadmap/universal-nxm/02-model-format-landscape.html">02. Model format landscape and support plan</a></li><li><a href="../../reference/roadmap/universal-nxm/03-capability-and-tag-taxonomy.html">03. Capability and tag taxonomy</a></li><li><a href="../../reference/roadmap/universal-nxm/04-automatic-detection-and-tagging.html">04. Automatic detection and tagging</a></li><li><a href="../../reference/roadmap/universal-nxm/05-composite-nxm-container.html">05. The composite .nxm: many models in one container</a></li><li><a href="../../reference/roadmap/universal-nxm/06-ecosystem-software-catalog.html">06. Reference catalog of popular AI software</a></li><li><a href="../../reference/roadmap/universal-nxm/07-nexus-parity-map.html">07. Parity map: what NEXUS needs to match the field</a></li><li><a href="../../reference/roadmap/universal-nxm/07-parity-status.html">07a. Parity map status (generated)</a></li><li><a href="../../reference/roadmap/universal-nxm/08-security-and-supply-chain.html">08. Security and supply chain</a></li><li><a href="../../reference/roadmap/universal-nxm/09-roadmap-goals-and-tasks.html">09. Roadmap: goals, phases, tasks and decisions</a></li><li><a href="../../reference/roadmap/universal-nxm/10-handoff-and-next-steps.html">10. Handoff: where the plan stands and what to do next</a></li><li><a href="../../reference/roadmap/universal-nxm/readme.html">Unified multi-modal .nxm</a></li><li><a href="../../reference/roadmap/universal-nxm/09-unx-con-13.html">UNX-CON-13</a></li></ul></details>
+<a class="side-link" href="../../reference/research/index.html">Research (20)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/roadmap/index.html">Roadmap and plans</a><span class="sep">/</span><span>Decentralized public diagnostics: design, threat model and user notice (DIAG-6)</span></p>
+<article class="content prose">
+<h1 id="decentralized-public-diagnostics-design-threat-model-and-user-notice-diag-6">Decentralized public diagnostics: design, threat model and user notice (DIAG-6)</h1>
+<p>Status: <strong>built 2026-12-07</strong> (rewritten the same day). The first version of this page designed a central upload
+service. On 2026-12-07 the owner chose a different direction instead: diagnostics stay on each person's computer, and
+anyone who opts in shares a small, heavily redacted summary <strong>publicly</strong> over the NEXUS peer swarm, where anyone can
+read it. There is no NEXUS server that holds diagnostics. The central-upload design and its open questions are
+withdrawn. Plan row <code>DIAG-6</code> in <a href="storage-and-diagnostics-plan.html">STORAGE-AND-DIAGNOSTICS-PLAN.md</a>. How to use it is in
+<a href="../features/public-diagnostics.html">public-diagnostics.md</a>.</p>
+<h2 id="1-overview">1. Overview</h2>
+<p>The owner and other contributors want real-world speed and reliability numbers across many machines to guide future
+builds (DRV-16 is an example: whether wrong reads come from the code or from one computer's memory). Rather than
+collect them centrally, each opted-in node offers one public summary, and anyone can collect summaries with the built-in
+<code>nexus-runtime diag-collect</code> command. That keeps no central store to secure or breach, and makes the data useful to the
+whole open-source community, not only to the project.</p>
+<h2 id="2-how-it-works">2. How it works</h2>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/f4e513c4920dc458-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/f4e513c4920dc458-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/f4e513c4920dc458-light.svg" title="Open the diagram at full size"><img src="../../diagrams/f4e513c4920dc458-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<ul>
+<li><strong>Switch:</strong> the swarm setting <code>share_diag</code> (off by default). It needs the swarm's one-time consent and the swarm on,
+and the local log switch <code>diagnostics_local_log</code> on (that is where the numbers come from). Turning <code>share_diag</code> off,
+or deleting the log, withdraws the summary within 60 s, without restarting the swarm.</li>
+<li><strong>Topic:</strong> one fixed public topic for all nodes, <code>SHA-256(&quot;NEXUS-SWARM-V1\ndiag-topic\n&quot; || 32 zero bytes)</code>,
+capability <code>share.diag</code>, at most 64 KiB per summary. A node holds only its latest summary.</li>
+<li><strong>Refresh:</strong> a new summary (with a new random id) at most every 6 hours, and only when the numbers changed.</li>
+<li><strong>Collector:</strong> <code>nexus-runtime diag-collect --out DIR</code> (<a href="../commands/diag-collect.html">command page</a>).</li>
+</ul>
+<h3 id="fields-that-can-be-shared-allow-list">Fields that can be shared (allow-list)</h3>
+<p>Only these fields exist in <code>nexus-public-diag/1</code> (<code>PublicReport</code> in <code>crates/nexus-runtime/src/diagnostics_public.rs</code>).
+Adding one is a reviewed change to the struct, the validator and this table.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Content</th>
+<th>Why it is safe enough to be public</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>schema</code></td>
+<td><code>nexus-public-diag/1</code></td>
+<td>fixed</td>
+</tr>
+<tr>
+<td><code>report_id</code></td>
+<td>32 hex, random per summary</td>
+<td>not tied to the node or to earlier summaries</td>
+</tr>
+<tr>
+<td><code>day</code></td>
+<td>UTC day <code>YYYY-MM-DD</code></td>
+<td>no time of day</td>
+</tr>
+<tr>
+<td><code>nexus_version</code></td>
+<td>build version</td>
+<td>short, safe characters only</td>
+</tr>
+<tr>
+<td><code>os</code>, <code>arch</code></td>
+<td><code>linux</code> / <code>windows</code> / <code>macos</code> / <code>other</code>; <code>x86_64</code> / <code>aarch64</code> / <code>other</code></td>
+<td>families only</td>
+</tr>
+<tr>
+<td><code>cpu_threads</code>, <code>ram_gib</code></td>
+<td>ranges (<code>17-32</code>, <code>64-128</code>)</td>
+<td>no exact hardware, no model names, no serials</td>
+</tr>
+<tr>
+<td><code>runs</code></td>
+<td>run-count range (<code>10-49</code>)</td>
+<td>no exact usage counts</td>
+</tr>
+<tr>
+<td><code>models[]</code></td>
+<td>per model: label <code>m1</code>..<code>m16</code>, run-count range, tokens/s and first-token time p10/p50/p90, p50 of generated tokens, prompt tokens, active parameter share and KV cache MiB, share of finish reasons (0.05 steps)</td>
+<td>no model name or name hash; numbers rounded to 2 significant figures; models with fewer than 5 runs are left out</td>
+</tr>
+<tr>
+<td><code>slice_load</code></td>
+<td>last slice run: workers, sweeps, wrong reads, one-off wrong reads, read GiB/s, drive class</td>
+<td>no paths or file names</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="3-how-it-is-secure-threat-model-stride">3. How it is secure (threat model, STRIDE)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Threat</th>
+<th>Control</th>
+<th>Standard</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Information disclosure:</strong> a summary reveals who someone is or what they do</td>
+<td>allow-list of fields, labels instead of model names (not even a hash: hashes of guessable names can be reversed), buckets and rounding, day only, fresh random id, minimum 5 runs per model</td>
+<td>CWE-359, CWE-200, NIST PT-2</td>
+</tr>
+<tr>
+<td><strong>Disclosure by the transport:</strong> a reader sees the node's swarm id and IP address</td>
+<td>accepted and told to the person (same as all swarm traffic); the collector uses a throw-away identity</td>
+<td>NIST PT-4 (notice)</td>
+</tr>
+<tr>
+<td><strong>Spoofing / tampering:</strong> fake or poisoned summaries skew results</td>
+<td>each summary is content-addressed (SHA-256); the collector caps summaries per node (default 4) and the swarm's three-strikes rule applies to hash mismatches; results are statistics, never commands</td>
+<td>CWE-345</td>
+</tr>
+<tr>
+<td><strong>Malicious content:</strong> a summary with markup, paths or huge numbers</td>
+<td>collector validates every summary: size cap, typed <code>deny_unknown_fields</code> parse, allow-lists on every string, ranges on every number; files are re-serialized from the typed value, named by our own SHA-256, written with <code>create_new</code> in one folder</td>
+<td>CWE-20, CWE-22, CWE-73, CWE-116</td>
+</tr>
+<tr>
+<td><strong>Denial of service:</strong> a node serves or a collector stores too much</td>
+<td>64 KiB swarm cap per summary, one summary per node, shared upload cap; collector hard caps on files, bytes, per-node files and time (cannot be switched off)</td>
+<td>CWE-400, CWE-770</td>
+</tr>
+<tr>
+<td><strong>Elevation:</strong> turning on diagnostics widens other sharing</td>
+<td><code>share.diag</code> is its own capability with its own switch; the collector fixes its swarm switches to <code>share_diag</code> only</td>
+<td>NIST AC-3</td>
+</tr>
+<tr>
+<td><strong>Repudiation:</strong> someone claims a summary was not shared</td>
+<td>switch changes are audited as security events (<code>share-diag-on</code> / <code>-off</code>)</td>
+<td>NIST AU-2</td>
+</tr>
+</tbody>
+</table></div>
+<p>Self-check: the publisher runs the collector's validator on its own summary and shares nothing if it fails (fail
+closed). Older NEXUS builds do not know the <code>share.diag</code> capability and refuse adverts that list it; that only matters
+before the first release.</p>
+<h2 id="4-user-notice-shown-on-runtime--diagnostics-and-the-swarm-switch">4. User notice (shown on Runtime › Diagnostics and the Swarm switch)</h2>
+<blockquote>
+<p><strong>This summary is public and decentralized.</strong> When on, this computer offers a small summary of the log on the NEXUS
+peer swarm. ANYONE running NEXUS can read it, including the NEXUS developers and you yourself: there is no NEXUS
+server that collects it, and it cannot be taken back from someone who already read it. It holds only rounded speed
+numbers per model (models are called m1, m2, never by name), a run-count range, your operating system family, CPU
+type and ranges of CPU threads and memory, and the last model-loading check. No prompts, answers, model or file
+names, user or computer names, or addresses. Peers that read it can see this computer's swarm id and network
+address, as with any swarm traffic.</p>
+</blockquote>
+<h2 id="5-limitations-and-known-risks">5. Limitations and known risks</h2>
+<ul>
+<li>Public means public: a summary read once can be kept forever by the reader. Turning sharing off only stops new reads.</li>
+<li>Few nodes: with very few sharing nodes, buckets still narrow things down (a rare OS + RAM range + day). Mitigation:
+coarse buckets, minimum runs; people decide with the notice in front of them.</li>
+<li>Fake summaries cannot be told from real ones; results are evidence, not proof. Per-node caps limit one node's weight,
+but one person can run many nodes (Sybil). Future work: proof-of-work or signed per-install keys that rotate.</li>
+<li>The collector only reaches nodes it can find (LAN, the rendezvous servers in its swarm settings); there is no global
+index by design.</li>
+<li>Model labels mean results cannot be compared per model across nodes. A later version could add coarse model facts
+(architecture, size class) after review.</li>
+</ul>
+<h2 id="6-dependencies">6. Dependencies</h2>
+<p>No new dependencies. Uses <code>serde</code>/<code>serde_json</code> (typed parsing), <code>sha2</code>, <code>hex</code>, <code>getrandom</code> (report ids from the OS
+CSPRNG) and the existing <code>nexus-swarm</code> transport (QUIC + TLS 1.3, compressed then encrypted). CVE status: unchanged
+from the last workspace <code>cargo audit</code> recorded in <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/SECURITY-LOG.md" rel="noopener noreferrer" class="src-link">SECURITY-LOG.md</a>.</p>
+<h2 id="7-troubleshooting">7. Troubleshooting</h2>
+<p>See <a href="../features/public-diagnostics.html#troubleshooting">public-diagnostics.md</a>.</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/DIAGNOSTICS-UPLOAD-DESIGN.md"><code>docs/roadmap/DIAGNOSTICS-UPLOAD-DESIGN.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/roadmap/coordinator-workflows-plan.html"><span>Previous</span>Coordinator workflows plan</a><a class="pager-next" href="../../reference/roadmap/develop-tab-and-nexus-cli-plan.html"><span>Next</span>Develop tab and NEXUS terminal CLI plan</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-overview">1. Overview</a></li><li class="toc-l2"><a href="#2-how-it-works">2. How it works</a></li><li class="toc-l3"><a href="#fields-that-can-be-shared-allow-list">Fields that can be shared (allow-list)</a></li><li class="toc-l2"><a href="#3-how-it-is-secure-threat-model-stride">3. How it is secure (threat model, STRIDE)</a></li><li class="toc-l2"><a href="#4-user-notice-shown-on-runtime--diagnostics-and-the-swarm-switch">4. User notice (shown on Runtime › Diagnostics and the Swarm switch)</a></li><li class="toc-l2"><a href="#5-limitations-and-known-risks">5. Limitations and known risks</a></li><li class="toc-l2"><a href="#6-dependencies">6. Dependencies</a></li><li class="toc-l2"><a href="#7-troubleshooting">7. Troubleshooting</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

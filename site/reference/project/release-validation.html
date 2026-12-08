@@ -30,17 +30,17 @@
 </header>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (60)</a>
-<a class="side-link" href="../../reference/configuration/index.html">Configuration (12)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (54)</a>
-<a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (143)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (15)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (79)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
-<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
-<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (26)</a>
-<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (40)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (20)</a>
 <a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
-<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
-<a class="side-link" href="../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
 <a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
 <a class="side-link" href="../../reference/release/index.html">Release (2)</a>
 <details class="side-group" open><summary>Project <span class="count">17</span></summary><ul><li><a href="../../reference/project/index.html">Project: overview</a></li><li><a href="../../reference/project/changelog.html">Changelog</a></li><li><a href="../../reference/project/code-of-conduct.html">Code of conduct</a></li><li><a href="../../reference/project/contributing.html">Contributing</a></li><li><a href="../../reference/project/coverage.html">Coverage matrix</a></li><li><a href="../../reference/project/credits.html">Credits</a></li><li><a href="../../reference/project/documentation-index.html">Documentation index</a></li><li><a href="../../reference/project/test-infrastructure.html">End-to-end test infrastructure</a></li><li><a href="../../reference/project/mcp-gateway.html">MCP gateway</a></li><li><a href="../../reference/project/project-definition.html">Project definition and contracts</a></li><li><a href="../../reference/project/release-checklist.html">Release checklist</a></li><li><a href="../../reference/project/release-validation.html" aria-current="page">Release validation</a></li><li><a href="../../reference/project/readme.html">Repository readme</a></li><li><a href="../../reference/project/roadmap-status.html">Roadmap status</a></li><li><a href="../../reference/project/security-policy.html">Security policy</a></li><li><a href="../../reference/project/test-history-archive.html">Test history archive rules</a></li><li><a href="../../reference/project/third-party.html">Third-party code</a></li></ul></details></nav>
@@ -268,7 +268,7 @@ docker compose <span class="hljs-built_in">exec</span> ollama ollama pull llama3
 <hr>
 <h2 id="6-gate-f--documentation-and-legal-hygiene">6. Gate F — documentation and legal hygiene</h2>
 <ul>
-<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span><code>README.md</code> quick start works verbatim on a clean machine <em>(verified via unit/E2E suites; clean Docker/container smoke not run in sandbox)</em></li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span><code>README.md</code> quick start works verbatim on a clean machine <em>(verified via unit/E2E suites; 2026-12-07 cloud attempt in a fresh clone stopped inside <code>docker build</code> because the cloud's TLS proxy is not trusted in the build container, recorded as invalid in <code>HistoryTest/runs/2026-12-07_212006Z_release_bda41c2</code>; on the PC pass list)</em></li>
 <li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><code>docs/README.md</code> index links resolve <em>(verified by <code>T2-F20-04</code> and <code>coverage-audit.py --check</code> on 2026-11-22)</em></li>
 <li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><code>LICENSE-MIT</code> and <code>LICENSE-APACHE</code> present (dual license, matches <code>license = &quot;MIT OR Apache-2.0&quot;</code> in <code>Cargo.toml</code>)</li>
 <li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><code>SECURITY.md</code> reporting path verified</li>
@@ -276,7 +276,7 @@ docker compose <span class="hljs-built_in">exec</span> ollama ollama pull llama3
 <li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span><code>docs/CHANGELOG.md</code> has the final <code>0.1.0</code> release tag entry <em>(currently tracks <code>[Unreleased]</code> and <code>[0.1.0-m4]</code> prior to tagging <code>v0.1.0</code>)</em></li>
 <li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>no machine-specific Antigravity paths remain in tracked source/docs: <code>grep -RInE '/home/user|jetski/scratch' --exclude-dir=.git --exclude-dir=.agents --exclude-dir=node_modules --exclude-dir=target --exclude-dir=e2e-reports --exclude-dir=scratch --exclude='fix-e2e-paths.py' --exclude='RELEASE_CHECKLIST.md' --exclude='RELEASE-VALIDATION.md' .</code> returns no results</li>
 <li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>no secrets or <code>.env</code> values committed <em>(verified by <code>T2-F20-03</code> on 2026-11-22)</em></li>
-<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span><code>cargo audit</code> results recorded in <code>docs/SECURITY-LOG.md</code> <em>(release-tag gate remains open until <code>cargo-audit</code> runs against the final <code>v0.1.0</code> tag; interim lockfile coverage is archived in <code>docs/SECURITY-LOG.md</code> via <code>osv-scanner</code> and <code>scripts/advisory-scan.py</code> scanning 795 packages with 0 new vulnerabilities and 0 secrets on 2026-11-27, plus <code>osv-scanner</code> 2.3.1 over <code>site/tools/package-lock.json</code> on 2026-12-01)</em></li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span><code>cargo audit</code> results recorded in <code>docs/SECURITY-LOG.md</code> <em>(2026-12-07: cargo-audit 0.22.0 over all four lockfiles, 0 vulnerabilities after the serde_json/cookie/pin-project-lite updates, <code>HistoryTest/runs/2026-12-07_211205Z_security-scan_d794d28</code> and SECURITY-LOG 2026-12-07; release-tag gate remains open until <code>cargo-audit</code> runs against the final <code>v0.1.0</code> tag; interim lockfile coverage is archived in <code>docs/SECURITY-LOG.md</code> via <code>osv-scanner</code> and <code>scripts/advisory-scan.py</code> scanning 795 packages with 0 new vulnerabilities and 0 secrets on 2026-11-27, plus <code>osv-scanner</code> 2.3.1 over <code>site/tools/package-lock.json</code> on 2026-12-01)</em></li>
 <li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><code>npm audit</code> and <code>npm audit --omit=dev</code> report zero findings (<code>found 0 vulnerabilities</code> verified on 2026-11-22); remediation and verification are in <code>docs/SECURITY-LOG.md</code></li>
 </ul>
 <hr>

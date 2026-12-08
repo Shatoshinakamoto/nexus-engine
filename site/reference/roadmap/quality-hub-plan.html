@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quality hub plan: security auditor, optimization, latency, and universal views (QAH) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Quality hub plan: security auditor, optimization, latency, and universal views (QAH)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (143)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (15)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (79)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
+<details class="side-group" open><summary>Roadmap and plans <span class="count">28</span></summary><ul><li><a href="../../reference/roadmap/index.html">Roadmap and plans: overview</a></li><li><a href="../../reference/roadmap/dbrt-architecture-plan.html">.dbrt as its own architecture and runtime</a></li><li><a href="../../reference/roadmap/alternative-runtimes-plan.html">Alternative language runtimes and engines beside the Rust engine</a></li><li><a href="../../reference/roadmap/artex-integration-plan.html">ARTEX integration + native agent-safety hardening (ARX)</a></li><li><a href="../../reference/roadmap/peer-swarm-plan.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/roadmap/coordinator-workflows-plan.html">Coordinator workflows plan</a></li><li><a href="../../reference/roadmap/diagnostics-upload-design.html">Decentralized public diagnostics</a></li><li><a href="../../reference/roadmap/develop-tab-and-nexus-cli-plan.html">Develop tab and NEXUS terminal CLI plan</a></li><li><a href="../../reference/roadmap/documenter-and-summaries-plan.html">Documenter, summaries and roadmap view plan</a></li><li><a href="../../reference/roadmap/storage-and-diagnostics-plan.html">Drive health, benchmark archive and opt-in diagnostics</a></li><li><a href="../../reference/roadmap/latency-ideas.html">Latency ideas</a></li><li><a href="../../reference/roadmap/latency-plan.html">Latency plan</a></li><li><a href="../../reference/roadmap/mid-prompt-injection-plan.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/roadmap/mid-prompt-extensions-plan.html">Mid-prompt injection, next modes</a></li><li><a href="../../reference/roadmap/multi-device-compute-plan.html">Multi-GPU, GPU farms, multi-socket CPUs, large RAM and GPU back…</a></li><li><a href="../../reference/roadmap/native-format-loading-plan.html">Native loading of other model formats</a></li><li><a href="../../reference/roadmap/native-runtime-plan.html">Native NEXUS runtime: coverage audit and staged plan</a></li><li><a href="../../reference/roadmap/desktop-ui-port-goals.html">NEXUS Desktop UI — Legacy Feature Parity &amp; Porting Goals</a></li><li><a href="../../reference/roadmap/verification-and-debug-goals.html">NEXUS Engine — Live Build, Debug, Verification &amp; UI Goals</a></li><li><a href="../../reference/roadmap/nxllm-roadmap.html">NEXUS Engine → NEXUSEngineLLM</a></li><li><a href="../../reference/roadmap/master-unified-roadmap.html">NEXUS Master Unified Roadmap</a></li><li><a href="../../reference/roadmap/neuro-synaptic-plan.html">Nexus Neuro-Synaptic Runtime (NNSR) and .nxn container</a></li><li><a href="../../reference/roadmap/omnimodal-generative-cortex-plan.html">Omnimodal Generative Efferent Cortex (OGEC)</a></li><li><a href="../../reference/roadmap/network-training-roadmap.html">Passive and network training roadmap (NT)</a></li><li><a href="../../reference/roadmap/quality-hub-plan.html" aria-current="page">Quality hub plan</a></li><li><a href="../../reference/roadmap/rubiks-cube-runtime-plan.html">Rubik's Cube runtime</a></li><li><a href="../../reference/roadmap/runtime-methods-plan.html">Runtime methods plan</a></li><li><a href="../../reference/roadmap/sweep-modes-roadmap.html">Sweep modes and selective retrieval — roadmap and TODO</a></li></ul></details>
+<details class="side-group" open><summary>Roadmap and plans / universal nxm <span class="count">13</span></summary><ul><li><a href="../../reference/roadmap/universal-nxm/01-current-state-and-gaps.html">01. Current state and gaps</a></li><li><a href="../../reference/roadmap/universal-nxm/02-model-format-landscape.html">02. Model format landscape and support plan</a></li><li><a href="../../reference/roadmap/universal-nxm/03-capability-and-tag-taxonomy.html">03. Capability and tag taxonomy</a></li><li><a href="../../reference/roadmap/universal-nxm/04-automatic-detection-and-tagging.html">04. Automatic detection and tagging</a></li><li><a href="../../reference/roadmap/universal-nxm/05-composite-nxm-container.html">05. The composite .nxm: many models in one container</a></li><li><a href="../../reference/roadmap/universal-nxm/06-ecosystem-software-catalog.html">06. Reference catalog of popular AI software</a></li><li><a href="../../reference/roadmap/universal-nxm/07-nexus-parity-map.html">07. Parity map: what NEXUS needs to match the field</a></li><li><a href="../../reference/roadmap/universal-nxm/07-parity-status.html">07a. Parity map status (generated)</a></li><li><a href="../../reference/roadmap/universal-nxm/08-security-and-supply-chain.html">08. Security and supply chain</a></li><li><a href="../../reference/roadmap/universal-nxm/09-roadmap-goals-and-tasks.html">09. Roadmap: goals, phases, tasks and decisions</a></li><li><a href="../../reference/roadmap/universal-nxm/10-handoff-and-next-steps.html">10. Handoff: where the plan stands and what to do next</a></li><li><a href="../../reference/roadmap/universal-nxm/readme.html">Unified multi-modal .nxm</a></li><li><a href="../../reference/roadmap/universal-nxm/09-unx-con-13.html">UNX-CON-13</a></li></ul></details>
+<a class="side-link" href="../../reference/research/index.html">Research (20)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/roadmap/index.html">Roadmap and plans</a><span class="sep">/</span><span>Quality hub plan: security auditor, optimization, latency, and universal views (QAH)</span></p>
+<article class="content prose">
+<h1 id="quality-hub-plan-security-auditor-optimization-latency-and-universal-views-qah">Quality hub plan: security auditor, optimization, latency, and universal views (QAH)</h1>
+<ul>
+<li><strong>Status:</strong> QAH-0..QAH-13 and the optional extras QAH-15..17 done on <code>main</code> 2026-12-07; QAH-14 real-window check passed on the PC 2026-12-07.</li>
+<li><strong>Asked by:</strong> the owner, 2026-12-07 (thread &quot;Build native documenter and project summaries&quot;):
+<ol>
+<li>&quot;include built in security auditor, and optimizations, and latency improvements … automate doing these things
+properly using all potential security related links … language specific … security audit links … automate
+with the llms … amazing display and status views of it going on and what it's doing and what it's doing next&quot;.</li>
+<li>&quot;look over all that there is ui wise and see where things can be made into universal or merged views similar to
+included subviews / subpanels … or can still be kept and also included as a sub panel as well through out the ui&quot;.</li>
+</ol>
+</li>
+<li><strong>Related plans:</strong> <a href="documenter-and-summaries-plan.html">Documenter and summaries (DOC)</a>,
+<a href="develop-tab-and-nexus-cli-plan.html">Develop tab and NEXUS CLI (DEV)</a>, <a href="latency-plan.html">Latency plan (LAT)</a>,
+<a href="coordinator-workflows-plan.html">Coordinator workflows (CWF)</a>.</li>
+</ul>
+<h2 id="1-what-already-existed-reused-not-rebuilt">1. What already existed (reused, not rebuilt)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Piece</th>
+<th>Where</th>
+<th>How QAH uses it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Develop checks: commands proposed by person or model, approved in a native dialog bound to SHA-256 of argv + folder, run in an attached folder</td>
+<td><code>claude-rust/core/src/develop.rs</code>, <code>DevelopChecks.tsx</code></td>
+<td>Every auditor tool becomes a check; nothing new can run commands.</td>
+</tr>
+<tr>
+<td>Develop chats with a first prompt (<code>startThread</code>) and <code>```nexus-develop</code> blocks</td>
+<td><code>views/Develop.tsx</code>, <code>lib/develop.ts</code></td>
+<td>The AI review is a Develop chat; the model proposes fixes (<code>itemAdd</code>) and checks (<code>checkAdd</code>).</td>
+</tr>
+<tr>
+<td>Documenter, summaries, layout findings</td>
+<td><code>docs_kit.rs</code>, <code>DevelopDocs.tsx</code> (DOC)</td>
+<td>Embedded as the Docs sub-panel.</td>
+</tr>
+<tr>
+<td>Credits scan</td>
+<td><code>DevelopCredits.tsx</code></td>
+<td>Embedded as the Credits sub-panel.</td>
+</tr>
+<tr>
+<td>Repository advisory scan</td>
+<td><code>scripts/advisory-scan.py</code> (UNX-SEC-11)</td>
+<td>Stays the repo's own scan; QAH gives the same kind of scan to any project.</td>
+</tr>
+<tr>
+<td>Latency lab and LAT backlog</td>
+<td><code>docs/roadmap/LATENCY-PLAN.md</code></td>
+<td>NEXUS's own engine latency work stays there; QAH's latency auditor is for the person's projects.</td>
+</tr>
+<tr>
+<td>External link allow-list</td>
+<td><code>shared/links.ts</code>, <code>core/src/links.rs</code></td>
+<td>Reference links open only on allow-listed hosts; others are copied (no widening without the owner).</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="2-design">2. Design</h2>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/a058f9c2ab17367a-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/a058f9c2ab17367a-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/a058f9c2ab17367a-light.svg" title="Open the diagram at full size"><img src="../../diagrams/a058f9c2ab17367a-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<ul>
+<li><strong>Native core</strong> <code>claude-rust/core/src/audit_kit.rs</code>: lists the folder (no file content read, links skipped, bounded),
+finds 14 stacks (Rust, JS/TS, Python, Go, Java/Kotlin, .NET, Ruby, PHP, C/C++, Swift, containers, CI workflows,
+Terraform, shell) and the shallowest folder of each, picks tools from a fixed catalog (38 entries: 24 security,
+8 optimization, 6 latency; lockfile-specific variants only where the lockfile exists), adds 57 references
+(OWASP Top 10/ASVS/API/LLM/cheat sheets, CWE Top 25, NIST SSDF, CISA KEV, NVD, OSV, GitHub advisories, EPSS, SLSA,
+Secure by Design, and per-language guides and advisory databases), and writes one review prompt per kind.</li>
+<li><strong>Status view:</strong> the pipeline is worked out from the board on every change: find stacks → each tool (to do /
+waiting for approval / approved / running / passed / problems) → AI review → fix and re-run. &quot;Now&quot; is the first
+step not done; &quot;Next&quot; the two after it. The Overview shows Now/Next for all three kinds plus a window activity log.</li>
+<li><strong>Automation with models:</strong> &quot;Start AI review&quot; opens a Develop chat with the prompt plus each check's exit code and
+output tail. The prompt names repository text as data (OWASP LLM01), asks for a findings table (security: ID,
+severity, CWE, OWASP, file:line, evidence, fix; optimization/latency: impact, change, how to measure), what it will
+do next, and optional plan items and checks. Optimization and latency prompts require a measurement for each idea
+(owner rule 2026-12-06: build only what benchmarks show helps).</li>
+<li><strong>Universal views:</strong> <code>components/SubPanelHub.tsx</code> (tab strip + &quot;Show beside&quot; second panel, remembered per hub) and
+app-wide hub strips (<code>layout/hubs.ts</code>, <code>layout/HubStrip.tsx</code>).</li>
+</ul>
+<h2 id="3-view-map-whole-app-2026-12-07-and-what-was-merged">3. View map (whole app, 2026-12-07) and what was merged</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Today</th>
+<th>Kind of view</th>
+<th>Decision</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Develop › Checks, Credits, Docs &amp; summaries</td>
+<td>project quality</td>
+<td><strong>Merged</strong> into Develop › Quality as sub-panels (with Security, Optimization, Latency, Overview); their routes still open the hub on their own panel.</td>
+</tr>
+<tr>
+<td>Runtime (+ its GPU, Neuro, Retrieval, Sessions tabs), Fourth mode, Swarm &amp; Graph</td>
+<td>runtime control</td>
+<td><strong>Hub &quot;Runtime &amp; slicing&quot;</strong>: strip on all three; sidebar entries kept.</td>
+</tr>
+<tr>
+<td>Router, 9router (and Develop › Routing for the gateway)</td>
+<td>request routing</td>
+<td><strong>Hub &quot;Routing&quot;</strong> for Router + 9router; Develop › Routing stays inside Develop (project-scoped).</td>
+</tr>
+<tr>
+<td>Tools, Workflows, Connections, API</td>
+<td>what models can reach</td>
+<td><strong>Hub &quot;Tools &amp; connections&quot;</strong>.</td>
+</tr>
+<tr>
+<td>Memory, Activity</td>
+<td>records</td>
+<td><strong>Hub &quot;Memory &amp; records&quot;</strong>.</td>
+</tr>
+<tr>
+<td>Studio, Research</td>
+<td>long creative/research sessions</td>
+<td><strong>Hub &quot;Make &amp; research&quot;</strong> (loose fit; first to split if it confuses).</td>
+</tr>
+<tr>
+<td>Home, Chat, Models, Develop, Help, Settings, IDE</td>
+<td>top-level work</td>
+<td>Kept alone.</td>
+</tr>
+<tr>
+<td>Develop › Brainstorm &amp; Research vs Research view</td>
+<td>different things (project notes vs proof sessions)</td>
+<td>Kept apart; cross-link planned (QAH-12).</td>
+</tr>
+<tr>
+<td>Models › Model Workshop vs ModelWorkshop page</td>
+<td>same component</td>
+<td>Already a sub-panel.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The <strong>&quot;Merged hubs&quot;</strong> sidebar preset (Layout menu) hides non-lead hub members from the sidebar; the hub strip still
+reaches them. Default layout is unchanged, so nothing moves for people who do not pick it.</p>
+<h2 id="4-tasks">4. Tasks</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Task</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>QAH-0</td>
+<td>Inventory of existing checks/credits/docs/latency/links pieces (section 1)</td>
+<td>done</td>
+</tr>
+<tr>
+<td>QAH-1</td>
+<td><code>audit_kit::detect</code>: stacks, shallowest folders, language counts; links/hidden/dependency folders skipped; hostile names dropped</td>
+<td>done</td>
+</tr>
+<tr>
+<td>QAH-2</td>
+<td>Tool catalog + <code>plan_tools</code> (lockfile variants, PATH probe without running) and <code>nexus-develop audit</code> (plan, prompt, links)</td>
+<td>done</td>
+</tr>
+<tr>
+<td>QAH-3</td>
+<td>Reference catalog (57) and reachability check of every URL (github.com and cisa.gov pages are blocked by the cloud proxy; see the evidence run)</td>
+<td>done</td>
+</tr>
+<tr>
+<td>QAH-4</td>
+<td>Bridge <code>quality.plan {id}</code> (attached folders only, read-only)</td>
+<td>done</td>
+</tr>
+<tr>
+<td>QAH-5</td>
+<td>Develop › Quality hub: Overview, Security, Optimization, Latency sub-panels; add tools as checks, approve, run approved, start AI review</td>
+<td>done</td>
+</tr>
+<tr>
+<td>QAH-6</td>
+<td>Live pipeline (done / now / next) from board state; window activity log</td>
+<td>done</td>
+</tr>
+<tr>
+<td>QAH-7</td>
+<td><code>SubPanelHub</code> with &quot;Show beside&quot;; Docs, Checks, Credits embedded</td>
+<td>done</td>
+</tr>
+<tr>
+<td>QAH-8</td>
+<td>App-wide hubs (5) with strips; &quot;Merged hubs&quot; sidebar preset</td>
+<td>done</td>
+</tr>
+<tr>
+<td>QAH-9</td>
+<td>SARIF findings: gitleaks, semgrep, trivy fs/config, bandit and gosec write <code>nexus-audit-&lt;tool&gt;.sarif</code> in their work folder; <code>audit_kit::collect_findings</code>, <code>nexus-develop audit findings</code>, bridge <code>quality.findings</code>; findings table (level, CWE, file:line, rule) and findings fed to the AI review prompt</td>
+<td>done</td>
+</tr>
+<tr>
+<td>QAH-10</td>
+<td>Scheduled re-audits: opt-in every 1, 6 or 24 hours while the Quality page is open; approved checks only; next-run time on the Overview (after-commit trigger not built)</td>
+<td>done</td>
+</tr>
+<tr>
+<td>QAH-11</td>
+<td>Reference hosts on the external allow-list (owner chose &quot;Add the reference sites&quot; 2026-12-07): 33 exact hosts in <code>links.ts</code> / <code>links.rs</code>, documented in files/claude-desktop-allowlists.md; test keeps every reference URL allowed</td>
+<td>done</td>
+</tr>
+<tr>
+<td>QAH-12</td>
+<td>Develop Work hub: Plan, Brainstorm &amp; Research, Agents &amp; swarm and Coordinator as sub-panels of one tab; the sub-panel follows the section so the rail still filters chats</td>
+<td>done</td>
+</tr>
+<tr>
+<td>QAH-13</td>
+<td>Model run of the AI review on a real local model: Gemma 4 E2B on the native runtime (cloud CPU) answered the security prompt with real SARIF findings in the asked format, 5-row table, no invented CVEs; one OWASP mapping slip (CWE-798 as A04) (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_070850Z_quality-ai-review-model_01fb43b/RUN.md" rel="noopener noreferrer" class="src-link">run</a>)</td>
+<td>done</td>
+</tr>
+<tr>
+<td>QAH-14</td>
+<td>Real desktop window check of Quality + hubs: passed in the DEV-11 Windows PC pass 2026-12-07 (panel, attach, add + approve check, AI review, Show beside, Runtime hub strip; <code>HistoryTest/runs/2026-12-07_112506Z_develop-native-clickthrough_ec2e41a*</code>). The after-commit re-run was skipped because no audit tool is installed on the PC</td>
+<td>done</td>
+</tr>
+<tr>
+<td>QAH-15</td>
+<td>Optional extra (owner 2026-12-07): re-audit after each new commit while the Quality page is open. <code>audit_kit::git_head</code> reads <code>.git</code> files (git not run, ref names allow-listed, links refused), bridge <code>quality.head</code>, <code>nexus-develop audit head</code>, Overview option polled every 60 s</td>
+<td>done (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_073914Z_claude-rust_c8e809d/RUN.md" rel="noopener noreferrer" class="src-link">tests</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_074039Z_claude-ui-develop-preview_c8e809d/RUN.md" rel="noopener noreferrer" class="src-link">preview 10/10</a>)</td>
+</tr>
+<tr>
+<td>QAH-16</td>
+<td>Optional extra: keep the tools' SARIF reports out of git. Overview notice + &quot;Add to .gitignore&quot; (bridge <code>quality.gitignore</code>, <code>nexus-develop audit gitignore --write</code>), append-only, linked <code>.gitignore</code> refused</td>
+<td>done (same runs)</td>
+</tr>
+<tr>
+<td>QAH-17</td>
+<td>Optional extra: optimization and latency review prompts on a real native model (Gemma 4 E2B, cloud CPU): structured, honest &quot;hypothetical&quot; rows without tool results, no invented numbers (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_075139Z_quality-ai-review-model_c8e809d/RUN.md" rel="noopener noreferrer" class="src-link">run</a>)</td>
+<td>done</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="5-security">5. Security</h2>
+<ul>
+<li>Read-only core; tools only as Develop checks needing the person's approval of the exact command (NIST AC-6,
+CM-7); fixed argv from the catalog (CWE-78/88); work folders checked with <code>workspace::check_rel</code> (CWE-22); walk skips
+links (CWE-59) and is bounded (CWE-400); names cleaned of control/bidi characters (CWE-117, CWE-1007).</li>
+<li>Reference links are constants; the UI opens only allow-listed hosts (CWE-601) and copies the rest.</li>
+<li>Prompts treat repository text as data (OWASP LLM01); the model can only propose board changes; the person's
+approval gates still apply.</li>
+<li>Hub choices are UI state in localStorage, read back only when they name a known panel or view (CWE-20).</li>
+</ul>
+<h2 id="6-results-of-the-first-build-2026-12-07">6. Results of the first build (2026-12-07)</h2>
+<ul>
+<li>Rust: 8 <code>audit_kit</code> tests + 1 bridge test; core lib 301 pass after merge with <code>main</code> (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_054511Z_claude-rust-audit-kit_9aae12d/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-07_054511Z_claude-rust-audit-kit_9aae12d</code></a>).</li>
+<li>UI: 323 tests pass (new <code>tests/quality.test.ts</code>: pipeline states, preview plan, hub rules) (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_054543Z_claude-ui_9aae12d/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-07_054543Z_claude-ui_9aae12d</code></a>).</li>
+<li>Preview click-through: 31/31 (Quality tab, attach, Now/Next, add/approve/run, Show beside, Docs embedded, AI review
+chat with prompt, Runtime and Tools hub strips) (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_054600Z_claude-ui-develop-preview_9aae12d/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-07_054600Z_claude-ui-develop-preview_9aae12d</code></a>).</li>
+<li>Six repos planned with <code>nexus-develop audit plan</code>: stacks found match each repo (for example P2P-AI: Rust, JS/TS,
+Python, Go, C/C++, containers, CI, shell) (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_054627Z_audit-kit-six-repos_9aae12d/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-07_054627Z_audit-kit-six-repos_9aae12d</code></a>).</li>
+<li>Reference reachability: 67 of 90 URLs verified; github.com, cisa.gov and csrc.nist.gov could not be verified from
+the cloud proxy (partial, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_054638Z_audit-kit-links_9aae12d/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-07_054638Z_audit-kit-links_9aae12d</code></a>).</li>
+</ul>
+<h2 id="7-second-round-2026-12-07-after-the-owners-workspace-clean-up-request">7. Second round (2026-12-07, after the owner's workspace clean-up request)</h2>
+<ul>
+<li>QAH-9: real tools checked: gitleaks 8.30.1, bandit 1.8.6 and semgrep 1.188.0 run with the catalog argument lists
+wrote SARIF that <code>audit findings</code> read back: 1 + 4 + 2 findings with CWE-798, CWE-78, CWE-502, CWE-259
+(<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_063152Z_audit-kit-real-sarif_5cc6059/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-07_063152Z_audit-kit-real-sarif_5cc6059</code></a>; the first try <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_063122Z_audit-kit-real-sarif_ae0614f/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-07_063122Z_audit-kit-real-sarif_ae0614f</code></a> lacked the gitleaks CWE mapping). trivy, gosec SARIF
+flags are from their documentation and not run here (not installed in the cloud).</li>
+<li>QAH-10 / QAH-12 in the UI; Rust <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_063015Z_claude-rust-audit-kit_ae0614f/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-07_063015Z_claude-rust-audit-kit_ae0614f</code></a>, UI <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_063041Z_claude-ui_ae0614f/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-07_063041Z_claude-ui_ae0614f</code></a>, click-through 37/37 <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_063054Z_claude-ui-develop-preview_ae0614f/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-07_063054Z_claude-ui-develop-preview_ae0614f</code></a>.</li>
+<li>Reports are written into the person's folder: add <code>nexus-audit-*.sarif</code> to <code>.gitignore</code> (gitleaks runs with
+<code>--redact</code>, so secrets are not copied into its report).</li>
+</ul>
+<h2 id="8-pc-checks-for-the-later-full-pass">8. PC checks for the later full pass</h2>
+<p>PC runs are paused (owner, 2026-12-07); one full local pass on the owner's PC will cover everything. Checks this plan
+needs there:</p>
+<ul>
+<li><code>QAH-14</code>: in the real desktop window, Develop › &quot;Quality · Security · Speed&quot;: attach a repository, Overview shows
+stacks, Now/Next, the current commit and (if missing) the .gitignore notice; make a commit with &quot;Also re-run after
+each new commit&quot; on and see the approved checks re-run within a minute; Security sub-panel: add, approve and run one check (e.g. gitleaks), findings table fills;
+&quot;Start AI review&quot; opens the &quot;Audit · Security review&quot; chat; &quot;Show beside&quot; puts two sub-panels side by side; a
+reference link opens in the system browser; the hub strip on Runtime pages switches between hub members.</li>
+<li>Develop › Work tab: Plan, Brainstorm &amp; Research, Agents &amp; swarm and Coordinator sub-panels; the rail filters chats.</li>
+<li>Settings › Layout &quot;Merged hubs&quot; preset hides the merged entries and the strips still reach them.</li>
+<li>Windows: the same checks with the Windows Job Object sandbox for local tools (DEV-36b/c).</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/QUALITY-HUB-PLAN.md"><code>docs/roadmap/QUALITY-HUB-PLAN.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/roadmap/network-training-roadmap.html"><span>Previous</span>Passive and network training roadmap (NT)</a><a class="pager-next" href="../../reference/roadmap/rubiks-cube-runtime-plan.html"><span>Next</span>Rubik's Cube runtime</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-what-already-existed-reused-not-rebuilt">1. What already existed (reused, not rebuilt)</a></li><li class="toc-l2"><a href="#2-design">2. Design</a></li><li class="toc-l2"><a href="#3-view-map-whole-app-2026-12-07-and-what-was-merged">3. View map (whole app, 2026-12-07) and what was merged</a></li><li class="toc-l2"><a href="#4-tasks">4. Tasks</a></li><li class="toc-l2"><a href="#5-security">5. Security</a></li><li class="toc-l2"><a href="#6-results-of-the-first-build-2026-12-07">6. Results of the first build (2026-12-07)</a></li><li class="toc-l2"><a href="#7-second-round-2026-12-07-after-the-owners-workspace-clean-up-request">7. Second round (2026-12-07, after the owner's workspace clean-up request)</a></li><li class="toc-l2"><a href="#8-pc-checks-for-the-later-full-pass">8. PC checks for the later full pass</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

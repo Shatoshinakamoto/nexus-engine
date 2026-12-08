@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Documenter, summaries and roadmap view plan (DOC-) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Documenter, summaries and roadmap view plan (DOC-)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (143)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (15)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (79)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
+<details class="side-group" open><summary>Roadmap and plans <span class="count">28</span></summary><ul><li><a href="../../reference/roadmap/index.html">Roadmap and plans: overview</a></li><li><a href="../../reference/roadmap/dbrt-architecture-plan.html">.dbrt as its own architecture and runtime</a></li><li><a href="../../reference/roadmap/alternative-runtimes-plan.html">Alternative language runtimes and engines beside the Rust engine</a></li><li><a href="../../reference/roadmap/artex-integration-plan.html">ARTEX integration + native agent-safety hardening (ARX)</a></li><li><a href="../../reference/roadmap/peer-swarm-plan.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/roadmap/coordinator-workflows-plan.html">Coordinator workflows plan</a></li><li><a href="../../reference/roadmap/diagnostics-upload-design.html">Decentralized public diagnostics</a></li><li><a href="../../reference/roadmap/develop-tab-and-nexus-cli-plan.html">Develop tab and NEXUS terminal CLI plan</a></li><li><a href="../../reference/roadmap/documenter-and-summaries-plan.html" aria-current="page">Documenter, summaries and roadmap view plan</a></li><li><a href="../../reference/roadmap/storage-and-diagnostics-plan.html">Drive health, benchmark archive and opt-in diagnostics</a></li><li><a href="../../reference/roadmap/latency-ideas.html">Latency ideas</a></li><li><a href="../../reference/roadmap/latency-plan.html">Latency plan</a></li><li><a href="../../reference/roadmap/mid-prompt-injection-plan.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/roadmap/mid-prompt-extensions-plan.html">Mid-prompt injection, next modes</a></li><li><a href="../../reference/roadmap/multi-device-compute-plan.html">Multi-GPU, GPU farms, multi-socket CPUs, large RAM and GPU back…</a></li><li><a href="../../reference/roadmap/native-format-loading-plan.html">Native loading of other model formats</a></li><li><a href="../../reference/roadmap/native-runtime-plan.html">Native NEXUS runtime: coverage audit and staged plan</a></li><li><a href="../../reference/roadmap/desktop-ui-port-goals.html">NEXUS Desktop UI — Legacy Feature Parity &amp; Porting Goals</a></li><li><a href="../../reference/roadmap/verification-and-debug-goals.html">NEXUS Engine — Live Build, Debug, Verification &amp; UI Goals</a></li><li><a href="../../reference/roadmap/nxllm-roadmap.html">NEXUS Engine → NEXUSEngineLLM</a></li><li><a href="../../reference/roadmap/master-unified-roadmap.html">NEXUS Master Unified Roadmap</a></li><li><a href="../../reference/roadmap/neuro-synaptic-plan.html">Nexus Neuro-Synaptic Runtime (NNSR) and .nxn container</a></li><li><a href="../../reference/roadmap/omnimodal-generative-cortex-plan.html">Omnimodal Generative Efferent Cortex (OGEC)</a></li><li><a href="../../reference/roadmap/network-training-roadmap.html">Passive and network training roadmap (NT)</a></li><li><a href="../../reference/roadmap/quality-hub-plan.html">Quality hub plan</a></li><li><a href="../../reference/roadmap/rubiks-cube-runtime-plan.html">Rubik's Cube runtime</a></li><li><a href="../../reference/roadmap/runtime-methods-plan.html">Runtime methods plan</a></li><li><a href="../../reference/roadmap/sweep-modes-roadmap.html">Sweep modes and selective retrieval — roadmap and TODO</a></li></ul></details>
+<details class="side-group" open><summary>Roadmap and plans / universal nxm <span class="count">13</span></summary><ul><li><a href="../../reference/roadmap/universal-nxm/01-current-state-and-gaps.html">01. Current state and gaps</a></li><li><a href="../../reference/roadmap/universal-nxm/02-model-format-landscape.html">02. Model format landscape and support plan</a></li><li><a href="../../reference/roadmap/universal-nxm/03-capability-and-tag-taxonomy.html">03. Capability and tag taxonomy</a></li><li><a href="../../reference/roadmap/universal-nxm/04-automatic-detection-and-tagging.html">04. Automatic detection and tagging</a></li><li><a href="../../reference/roadmap/universal-nxm/05-composite-nxm-container.html">05. The composite .nxm: many models in one container</a></li><li><a href="../../reference/roadmap/universal-nxm/06-ecosystem-software-catalog.html">06. Reference catalog of popular AI software</a></li><li><a href="../../reference/roadmap/universal-nxm/07-nexus-parity-map.html">07. Parity map: what NEXUS needs to match the field</a></li><li><a href="../../reference/roadmap/universal-nxm/07-parity-status.html">07a. Parity map status (generated)</a></li><li><a href="../../reference/roadmap/universal-nxm/08-security-and-supply-chain.html">08. Security and supply chain</a></li><li><a href="../../reference/roadmap/universal-nxm/09-roadmap-goals-and-tasks.html">09. Roadmap: goals, phases, tasks and decisions</a></li><li><a href="../../reference/roadmap/universal-nxm/10-handoff-and-next-steps.html">10. Handoff: where the plan stands and what to do next</a></li><li><a href="../../reference/roadmap/universal-nxm/readme.html">Unified multi-modal .nxm</a></li><li><a href="../../reference/roadmap/universal-nxm/09-unx-con-13.html">UNX-CON-13</a></li></ul></details>
+<a class="side-link" href="../../reference/research/index.html">Research (20)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/roadmap/index.html">Roadmap and plans</a><span class="sep">/</span><span>Documenter, summaries and roadmap view plan (DOC-)</span></p>
+<article class="content prose">
+<h1 id="documenter-summaries-and-roadmap-view-plan-doc-">Documenter, summaries and roadmap view plan (<code>DOC-*</code>)</h1>
+<p><strong>Asked by:</strong> the project owner, 2026-12-07 (project thread &quot;Build native documenter and project summaries&quot;).
+<strong>Status of this file:</strong> plan plus what was built on 2026-12-07. A status cell is this plan author's claim; &quot;verified&quot;
+needs the done-when text to run on a real build.</p>
+<h2 id="1-what-the-owner-asked-for">1. What the owner asked for</h2>
+<p>Go over the <code>docs/</code> and <code>docs/project-memory/</code> layout used in every repository of this project, say how it could
+help other people's projects today, and build it into NEXUS Engine so any user can turn it on for their own
+projects: a built-in <strong>documenter</strong>, built-in <strong>summaries</strong> (never covered before), <strong>project-memory</strong> export and
+import, and all of it working hand in hand with the universal goals, tasks and roadmaps and the NEXUS display of
+them (Develop tab plan/board, Coordinator panel).</p>
+<h2 id="2-review-of-the-six-repositories-2026-12-07">2. Review of the six repositories (2026-12-07)</h2>
+<p>Counted with <code>find docs -name '*.md'</code>, <code>ls docs/&lt;kind&gt;</code> and <code>ls HistoryTest/runs</code> on each <code>main</code> the same day.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Repository</th>
+<th>Markdown pages</th>
+<th>features</th>
+<th>commands</th>
+<th>configuration</th>
+<th>files</th>
+<th>roadmap</th>
+<th>HistoryTest runs</th>
+<th>README index / CHANGELOG / SECURITY-LOG</th>
+<th>project-memory</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>nexus-engine</td>
+<td>363</td>
+<td>77</td>
+<td>66</td>
+<td>13</td>
+<td>25</td>
+<td>27</td>
+<td>1,420</td>
+<td>yes / yes / yes</td>
+<td>yes (public, redacted)</td>
+</tr>
+<tr>
+<td>P2P-AI</td>
+<td>488</td>
+<td>158</td>
+<td>111</td>
+<td>31</td>
+<td>43</td>
+<td>4</td>
+<td>1,649</td>
+<td>yes / yes / yes</td>
+<td>yes (public, redacted)</td>
+</tr>
+<tr>
+<td>P2P-AI-IDE</td>
+<td>99</td>
+<td>22</td>
+<td>14</td>
+<td>1</td>
+<td>6</td>
+<td>4</td>
+<td>203</td>
+<td>yes / yes / yes</td>
+<td>yes (public, redacted)</td>
+</tr>
+<tr>
+<td>P2P-AI-Private</td>
+<td>65</td>
+<td>4</td>
+<td>2</td>
+<td>0</td>
+<td>2</td>
+<td>3</td>
+<td>15</td>
+<td>yes / yes / yes</td>
+<td>yes (private, full)</td>
+</tr>
+<tr>
+<td>TandemForge</td>
+<td>76</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>no / no (root CHANGELOG) / yes</td>
+<td>yes (private, full)</td>
+</tr>
+<tr>
+<td>arena-nexus-engine</td>
+<td>48</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>no / no / no</td>
+<td>yes (private, full)</td>
+</tr>
+</tbody>
+</table></div>
+<p>What the layout is: a <code>docs/README.md</code> index (one line per page), a Keep-a-Changelog <code>CHANGELOG.md</code> (dated, newest
+first, each entry linking its test evidence), a <code>SECURITY-LOG.md</code> with a fixed seven-field entry template, one page
+per feature (eight fixed sections), command, configuration file and supporting file, <code>docs/roadmap/</code> plan files with
+id tables (<code>XXX-n | what | done when | status</code>) rolled up by census scripts into totals, an owner goal map
+(G-01..G-30) pointing each goal at its owning repo and ids, an append-only <code>HistoryTest/</code> archive with a hashed,
+chained manifest per run, and <code>docs/project-memory/</code> (standing rules with the owner's own words, project
+instructions, one memory note per topic, SHA-256 manifest <code>nexus-project-memory/v1</code>, redacted when public).</p>
+<h3 id="2a-how-it-helps-other-peoples-projects-today">2a. How it helps other people's projects today</h3>
+<ol>
+<li><strong>A newcomer (person or model) can find anything in one hop.</strong> The index plus fixed page kinds means &quot;how is X
+configured&quot; is always <code>docs/configuration/&lt;file&gt;.md</code>. In nexus-engine a model reads one index page instead of
+363 pages to find its way.</li>
+<li><strong>Every claim has evidence.</strong> A changelog line links a <code>HistoryTest/runs/...</code> folder with the exact command,
+environment and hashed output, so &quot;done&quot; can be checked later. That is what lets a roadmap row say done honestly.</li>
+<li><strong>Security decisions are not lost.</strong> The security log keeps the why (CWE, control, verification) next to the what,
+which is what audits (NIST SSDF PO.3, RV.2; SP 800-53 AU-6, CM-3) ask for.</li>
+<li><strong>Plans are countable.</strong> Id tables with a status column give totals (P2P-AI: 917 entries, 55.7% done on
+2026-12-05) and make overlap between threads visible.</li>
+<li><strong>Project memory travels.</strong> A new model, a new thread or another project learns the owner's rules and the
+project's history from <code>docs/project-memory/</code> instead of asking again.</li>
+<li><strong>Uneven use shows the gap.</strong> Two of six repos (TandemForge, arena-nexus-engine) have almost none of the layout,
+because it is kept by hand and by prompting. A built-in documenter that scaffolds, checks and drafts would make the
+layout the default rather than a habit.</li>
+</ol>
+<p>What did not exist anywhere: summaries (project, run, changelog, thread digests) and a native, language-independent
+documenter. Everything else exists as Python scripts tied to these repositories (<code>scripts/history_test.py</code>,
+<code>scripts/sync_project_memory.py</code>, <code>scripts/master-roadmap-inventory.py</code>, <code>scripts/universal_roadmap_inventory.py</code>),
+or as NEXUS code for one part (<code>coord.rs</code> memory export, Develop board).</p>
+<h2 id="3-design">3. Design</h2>
+<p>One new core module, <code>claude-rust/core/src/docs_kit.rs</code>, with no new dependencies, reused by the CLI
+(<code>nexus-develop docs ...</code>), the desktop bridge (<code>docs.get</code> / <code>docs.act</code>) and the Develop tab. Native core is always
+present; writing to a project's files and model-written summaries are opt-in.</p>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/0d93e46be4eeee79-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/0d93e46be4eeee79-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/0d93e46be4eeee79-light.svg" title="Open the diagram at full size"><img src="../../diagrams/0d93e46be4eeee79-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<p>Rules that keep it safe: read-only by default; it never overwrites a file (new files only, plus regions between
+<code>&lt;!-- nexus-docs:... --&gt;</code> markers and a dated section inserted at the top of the changelog); every path is checked
+to stay inside the project folder with no symlink hops (CWE-22, CWE-59); file, count and size caps (CWE-400);
+git runs with a fixed argument list and a validated revision (CWE-78, CWE-88); text from documents is treated as
+data and cleaned of control and bidi characters before display (CWE-117, CVE-2021-42574 style); writes are
+person-only in the bridge and need <code>--write</code> on the CLI (NIST AC-3, AC-6).</p>
+<h2 id="4-tasks">4. Tasks</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Task</th>
+<th>Done when</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>DOC-0</code></td>
+<td>This plan and the six-repo review.</td>
+<td>Plan committed and registered in the roadmap census.</td>
+<td>done 2026-12-07</td>
+</tr>
+<tr>
+<td><code>DOC-1</code></td>
+<td>Core scan and layout check: required files, page kinds, index links, feature sections, changelog order, security-log fields, HistoryTest links, undocumented scripts (findings DK-C01..C09).</td>
+<td>Unit tests on a temp project; run on all six repos with findings listed.</td>
+<td>done 2026-12-07: unit tests; six-repo run (findings in section 6)</td>
+</tr>
+<tr>
+<td><code>DOC-2</code></td>
+<td>Scaffold (create the layout for a new project, never overwrite) and index refresh between markers.</td>
+<td>Scaffold twice gives the same files; a hand-written file is never touched.</td>
+<td>done 2026-12-07: idempotent scaffold and index tests</td>
+</tr>
+<tr>
+<td><code>DOC-3</code></td>
+<td>Documenter drafts from changes: a dated changelog section from <code>git log</code>/<code>diff</code>, stub pages for new scripts and config files, a security-log draft when security-relevant paths change.</td>
+<td>Test repo with commits gives the expected drafts; <code>--write</code> only adds.</td>
+<td>done 2026-12-07: git fixture test (stubs, security draft, insert-only)</td>
+</tr>
+<tr>
+<td><code>DOC-4</code></td>
+<td>Run digest from <code>HistoryTest/INDEX.csv</code> (verdict and area counts, latest failures, window).</td>
+<td>Counts match a hand count on a fixture and on P2P-AI.</td>
+<td>done 2026-12-07: fixture test; run on nexus-engine and P2P-AI</td>
+</tr>
+<tr>
+<td><code>DOC-5</code></td>
+<td>Summaries: project summary (what it is, docs coverage, roadmap totals, recent changes, runs, open findings) and changelog digest, as Markdown and JSON, extractive (no model).</td>
+<td>Golden tests; run on nexus-engine.</td>
+<td>done 2026-12-07: summary test; run on all six repos</td>
+</tr>
+<tr>
+<td><code>DOC-6</code></td>
+<td>Native roadmap census (checkbox items and status tables, same rules as <code>universal_roadmap_inventory.py</code>), task ids and goal-map rows.</td>
+<td>Same totals as the Python script on P2P-AI.</td>
+<td>done 2026-12-07: totals identical to the Python census on P2P-AI, P2P-AI-IDE, P2P-AI-Private</td>
+</tr>
+<tr>
+<td><code>DOC-7</code></td>
+<td>Project-memory folder verify (<code>nexus-project-memory/v1</code>: hash every file, flag unlisted files, symlinks, bad names, caps), used by CWF-13 import.</td>
+<td>Verify passes on all six repos' copies and fails on a tampered copy.</td>
+<td>done 2026-12-07: passes on all six copies (48 files each), tamper test fails as expected</td>
+</tr>
+<tr>
+<td><code>DOC-8</code></td>
+<td><code>nexus-develop docs check|scaffold|index|changes|summary|runs|roadmap|memory-verify</code>.</td>
+<td>CLI e2e on a temp project.</td>
+<td>done 2026-12-07: CLI test</td>
+</tr>
+<tr>
+<td><code>DOC-9</code></td>
+<td>Per-project documenter settings (person-only) and <code>portable_settings</code> (schema <code>nexus-docs-settings/1</code>) for nexus-settings/1 bundles.</td>
+<td>Round trip test; settings thread includes it.</td>
+<td>done 2026-12-07: store, validation and portable form here; the settings thread's bundles carry <code>projects[].documenter</code> (test <code>documenter_settings_travel_and_are_checked_on_import</code> passes, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_073914Z_claude-rust_c8e809d/RUN.md" rel="noopener noreferrer" class="src-link">run</a>)</td>
+</tr>
+<tr>
+<td><code>DOC-10</code></td>
+<td>Desktop: bridge <code>docs.get</code> (read-only) / <code>docs.act</code> (person-only writes) and a Develop › Docs panel (summary, findings, roadmap totals and ids, latest runs, buttons for scaffold/index/drafts).</td>
+<td>Preview click-through; PC window in the DEV-11 slot.</td>
+<td>done 2026-12-07: bridge + panel, preview click-through 17/17 (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_051356Z_claude-ui-develop-preview_9f8d6d6/RUN.md" rel="noopener noreferrer" class="src-link">run</a>); real Windows window passed in the DEV-11 PC pass (<code>HistoryTest/runs/2026-12-07_112506Z_develop-native-clickthrough_ec2e41a*</code>); its note on &quot;Verify project memory&quot; without the folder fixed (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_114935Z_claude-rust_c68e3bf/RUN.md" rel="noopener noreferrer" class="src-link">run</a>)</td>
+</tr>
+<tr>
+<td><code>DOC-11</code></td>
+<td>Roadmap ids to board: import open roadmap rows as Develop board items (kind <code>roadmap</code>, id kept) so the plan view and queue show them.</td>
+<td>Import of a plan file adds its open rows once (idempotent).</td>
+<td>done 2026-12-07: &quot;Add to plan&quot; in the Docs panel adds a goal/roadmap board item once per id (preview click-through)</td>
+</tr>
+<tr>
+<td><code>DOC-12</code></td>
+<td>Model-written summaries (opt-in extra): send the extractive digest to a chosen local model or connection and show the result labelled as model text.</td>
+<td>Real local model run archived.</td>
+<td>done 2026-12-07: <code>docs summary --model-prompt</code>, <code>docs.get.modelPrompt</code>, Docs button &quot;Ask a model for an overview&quot; (chat titled model-written); Gemma 4 E2B on the native runtime wrote a 121-word overview with every number right and one mislabelled run verdict (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_071305Z_docs-model-overview_01fb43b/RUN.md" rel="noopener noreferrer" class="src-link">run</a>)</td>
+</tr>
+<tr>
+<td><code>DOC-13</code></td>
+<td>Thread summary from the coordinator store for CWF-12 (read-only helper).</td>
+<td>Unit test with 10 status changes.</td>
+<td>done 2026-12-07: <code>docs_kit::thread_summary</code> + <code>nexus-develop docs threads</code>; test folds 10 status changes into one line per thread</td>
+</tr>
+<tr>
+<td><code>DOC-14</code></td>
+<td>Optional extra (owner 2026-12-07 &quot;start all optional extras&quot;): <code>DK-C09</code> reports numbered script families once (<code>verify-*-requirements.py</code>) and a command page naming the pattern covers them.</td>
+<td>Fewer reports on nexus-engine; family test.</td>
+<td>done 2026-12-07: 108 -&gt; 13 reports on nexus-engine; <code>script_families_and_change_areas</code> test (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_073914Z_claude-rust_c8e809d/RUN.md" rel="noopener noreferrer" class="src-link">run</a>)</td>
+</tr>
+<tr>
+<td><code>DOC-15</code></td>
+<td>Optional extra: changelog drafts from <code>docs changes</code> gain an &quot;Areas&quot; list (files per code area: added/changed/removed), so the draft says where the work happened, not only git status.</td>
+<td>Draft test shows the areas.</td>
+<td>done 2026-12-07: <code>change_areas</code>, draft test (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_073914Z_claude-rust_c8e809d/RUN.md" rel="noopener noreferrer" class="src-link">run</a>)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Ownership: CWF-12 digest and the coord side of CWF-13 import stay with the &quot;Build coordinator workflows into NEXUS&quot;
+thread; the nexus-settings/1 bundle stays with &quot;Add project settings export and share codes&quot; (it adds
+<code>projects[].documenter</code> from <code>DOC-9</code>). This plan does not edit <code>coord.rs</code>, <code>settings_*.rs</code> or <code>develop.rs</code>.</p>
+<h2 id="5-security-summary">5. Security summary</h2>
+<p>Threats: a hostile repository (huge files, symlinks out of the folder, crafted paths in links or manifests,
+control/bidi characters, prompt-injection text in docs fed to a model), a model steering writes, and command
+injection through a git revision. Controls are listed in section 3 and in <code>docs/features/documenter.md</code>.
+Following these standards does not by itself make a project compliant; formal compliance needs an assessment.</p>
+<h2 id="6-results-of-the-first-build-2026-12-07">6. Results of the first build (2026-12-07)</h2>
+<p>Evidence: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_050623Z_claude-rust-docs-kit_4e89154/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-07_050623Z_claude-rust-docs-kit_4e89154</code></a> (suite 276 passed), <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_050638Z_docs-kit-six-repos_4e89154/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-07_050638Z_docs-kit-six-repos_4e89154</code></a> (six repos, 15/15).</p>
+<p><code>nexus-develop docs check</code> on each repository's <code>main</code> (cloud, debug build; each run under half a second):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Repository</th>
+<th>Findings</th>
+<th>Errors</th>
+<th>By id</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>nexus-engine</td>
+<td>147</td>
+<td>0</td>
+<td>C03 3, C05 5, C06 7, C07 26, C09 106</td>
+</tr>
+<tr>
+<td>P2P-AI</td>
+<td>119</td>
+<td>0</td>
+<td>C03 6, C05 83, C06 1, C07 11, C08 5, C09 13</td>
+</tr>
+<tr>
+<td>P2P-AI-IDE</td>
+<td>12</td>
+<td>0</td>
+<td>C03 1, C05 3, C07 8</td>
+</tr>
+<tr>
+<td>P2P-AI-Private</td>
+<td>3</td>
+<td>0</td>
+<td>C02 1, C05 1, C07 1</td>
+</tr>
+<tr>
+<td>TandemForge</td>
+<td>34</td>
+<td>2</td>
+<td>C01 2, C02 4, C07 1, C08 14, C09 13</td>
+</tr>
+<tr>
+<td>arena-nexus-engine</td>
+<td>8</td>
+<td>3</td>
+<td>C01 3, C02 4, C09 1</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><code>docs roadmap --totals</code> gives the same ten totals as <code>scripts/universal_roadmap_inventory.py</code> on P2P-AI (917
+entries, 515 done after regenerating its stale totals file), P2P-AI-IDE and P2P-AI-Private.</li>
+<li><code>docs memory-verify</code> passes on all six <code>docs/project-memory/</code> copies (48 files each).</li>
+<li>A first version reported prose such as <code>2026-11-28_13...</code> and project-memory notes as broken run links; the
+check now matches full run ids only and skips <code>docs/project-memory/</code> (notes name runs of other repositories).</li>
+<li>The findings are reported, not fixed, in this change: fixing other threads' pages is left to their owners.</li>
+</ul>
+<h2 id="7-pc-checks-for-the-later-full-pass">7. PC checks for the later full pass</h2>
+<p>PC runs are paused (owner, 2026-12-07); one full local pass on the owner's PC will cover everything. Checks this plan
+needs there:</p>
+<ul>
+<li><code>DOC-10</code>: in the real desktop window, Develop › Quality › Docs: attach a repository folder, switch the documenter
+on, run &quot;Set up layout&quot; (dry run), &quot;Refresh index&quot;, &quot;Draft changelog&quot;, &quot;Verify project memory&quot;, &quot;Add to plan&quot;.</li>
+<li><code>DOC-12</code>: press &quot;Ask a model for an overview&quot; with a local model loaded; the chat titled &quot;Docs · Project summary
+(model-written)&quot; opens and answers (CPU only, no GPU without the owner's yes).</li>
+<li>Send the run folder to this thread's successor or the coordinator.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/DOCUMENTER-AND-SUMMARIES-PLAN.md"><code>docs/roadmap/DOCUMENTER-AND-SUMMARIES-PLAN.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/roadmap/develop-tab-and-nexus-cli-plan.html"><span>Previous</span>Develop tab and NEXUS terminal CLI plan</a><a class="pager-next" href="../../reference/roadmap/storage-and-diagnostics-plan.html"><span>Next</span>Drive health, benchmark archive and opt-in diagnostics</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-what-the-owner-asked-for">1. What the owner asked for</a></li><li class="toc-l2"><a href="#2-review-of-the-six-repositories-2026-12-07">2. Review of the six repositories (2026-12-07)</a></li><li class="toc-l3"><a href="#2a-how-it-helps-other-peoples-projects-today">2a. How it helps other people's projects today</a></li><li class="toc-l2"><a href="#3-design">3. Design</a></li><li class="toc-l2"><a href="#4-tasks">4. Tasks</a></li><li class="toc-l2"><a href="#5-security-summary">5. Security summary</a></li><li class="toc-l2"><a href="#6-results-of-the-first-build-2026-12-07">6. Results of the first build (2026-12-07)</a></li><li class="toc-l2"><a href="#7-pc-checks-for-the-later-full-pass">7. PC checks for the later full pass</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

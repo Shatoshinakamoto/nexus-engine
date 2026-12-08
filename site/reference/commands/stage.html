@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>nexus-runtime stage (worker, head, print-public-key) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="nexus-runtime stage (worker, head, print-public-key)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (143)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (15)</a>
+<details class="side-group" open><summary>Commands <span class="count">80</span></summary><ul><li><a href="../../reference/commands/index.html">Commands: overview</a></li><li><a href="../../reference/commands/advisory-scan.html">advisory-scan.py — lockfile advisory, KEV and secret scan</a></li><li><a href="../../reference/commands/build-gateway-bundle.html">build-gateway-bundle - bundle the MCP gateway for the desktop apps</a></li><li><a href="../../reference/commands/claude-rust.html">claude-rust - build, test and start NEXUS Desktop (Rust and Tau…</a></li><li><a href="../../reference/commands/fido-signing-key.html">claude-rust/scripts/fido-signing-key.py</a></li><li><a href="../../reference/commands/claude-rust-package.html">claude-rust/scripts/package.mjs - make the Tauri variant's inst…</a></li><li><a href="../../reference/commands/claude-ui.html">claude-ui - build and test the shared NEXUS Desktop interface</a></li><li><a href="../../reference/commands/p2p-runtime-parity-gate.html">Command Reference</a></li><li><a href="../../reference/commands/benchmark-http.html">Command reference: local HTTP inference measurements</a></li><li><a href="../../reference/commands/benchmark-native.html">Command reference: native CPU measurements</a></li><li><a href="../../reference/commands/nexus.html">Command reference: nexus (terminal coding agent)</a></li><li><a href="../../reference/commands/baseline-runner.html">Command Reference: nexus-benchmark (baseline-runner)</a></li><li><a href="../../reference/commands/nexus-cli.html">Command Reference: nexus-cli</a></li><li><a href="../../reference/commands/nexus-develop.html">Command reference: nexus-develop</a></li><li><a href="../../reference/commands/nexus-ir.html">Command Reference: nexus-ir</a></li><li><a href="../../reference/commands/nexus-proxy.html">Command Reference: nexus-proxy</a></li><li><a href="../../reference/commands/nexus-ternary.html">Command Reference: nexus-ternary</a></li><li><a href="../../reference/commands/cube-bench-report.html">Command reference: Rubik's Cube benchmark matrix</a></li><li><a href="../../reference/commands/conformance-suite.html">conformance-suite.py</a></li><li><a href="../../reference/commands/external-signing.html">external-signing.mjs - check installers signed by SignPath</a></li><li><a href="../../reference/commands/latency-lab.html">latencylab (test tooling)</a></li><li><a href="../../reference/commands/nexus-artex.html">nexus-artex</a></li><li><a href="../../reference/commands/nexus-catdb.html">nexus-catdb</a></li><li><a href="../../reference/commands/nexus-fit.html">nexus-fit (experimental)</a></li><li><a href="../../reference/commands/nexus-gpu-bench.html">nexus-gpu-bench</a></li><li><a href="../../reference/commands/nexus-mesh.html">nexus-mesh command</a></li><li><a href="../../reference/commands/nexus-ollama-compile.html">nexus-ollama compile</a></li><li><a href="../../reference/commands/nexus-ollama-dbrt.html">nexus-ollama dbrt-pack, dbrt-unpack, dbrt-verify</a></li><li><a href="../../reference/commands/nexus-ollama-big-model.html">nexus-ollama slice-plan, slice-run, slice-fuse and --root</a></li><li><a href="../../reference/commands/nexus-router9.html">nexus-router9 (Experimental)</a></li><li><a href="../../reference/commands/diag-collect.html">nexus-runtime diag-collect</a></li><li><a href="../../reference/commands/elastic.html">nexus-runtime elastic</a></li><li><a href="../../reference/commands/generations.html">nexus-runtime generations: stored adapter generations</a></li><li><a href="../../reference/commands/grow.html">nexus-runtime grow and nexus-runtime grow-scan</a></li><li><a href="../../reference/commands/growth-limits.html">nexus-runtime growth-limits</a></li><li><a href="../../reference/commands/licence-detect.html">nexus-runtime licence-detect</a></li><li><a href="../../reference/commands/licence-pool.html">nexus-runtime licence-pool</a></li><li><a href="../../reference/commands/network-training.html">nexus-runtime network-training</a></li><li><a href="../../reference/commands/nxn.html">nexus-runtime nxn</a></li><li><a href="../../reference/commands/passive.html">nexus-runtime passive: passive (background) training</a></li><li><a href="../../reference/commands/retrieval-defaults.html">nexus-runtime retrieval-defaults</a></li><li><a href="../../reference/commands/retrieval-settings.html">nexus-runtime retrieval-settings</a></li><li><a href="../../reference/commands/stage.html" aria-current="page">nexus-runtime stage (worker, head, print-public-key)</a></li><li><a href="../../reference/commands/swarm.html">nexus-runtime swarm</a></li><li><a href="../../reference/commands/sweep.html">nexus-runtime sweep</a></li><li><a href="../../reference/commands/telemetry-tail.html">nexus-runtime telemetry tail</a></li><li><a href="../../reference/commands/train-lora.html">nexus-runtime train-lora and run --adapter</a></li><li><a href="../../reference/commands/update.html">nexus-runtime update</a></li><li><a href="../../reference/commands/nexus-settings.html">nexus-settings</a></li><li><a href="../../reference/commands/nexus-stuns.html">nexus-stuns</a></li><li><a href="../../reference/commands/nexus-weightpack.html">nexus-weightpack</a></li><li><a href="../../reference/commands/real-measurement-scripts.html">Real measurement scripts (2026-12-07)</a></li><li><a href="../../reference/commands/desktop-scripts.html">Root desktop commands - npm run desktop:test, make desktop and …</a></li><li><a href="../../reference/commands/bench-archive.html">scripts/bencharchive.py: the benchmark archive</a></li><li><a href="../../reference/commands/build-all.html">scripts/build-all.py - build every binary and the desktop insta…</a></li><li><a href="../../reference/commands/dbrt-store-bench.html">scripts/dbrtstorebench.py</a></li><li><a href="../../reference/commands/desktop-sbom.html">scripts/desktop-sbom.mjs - SBOM for a NEXUS Desktop installer</a></li><li><a href="../../reference/commands/docs-tests.html">scripts/docs-tests.py - run the documentation tests directly</a></li><li><a href="../../reference/commands/gen-container-token.html">scripts/gen-container-token.sh</a></li><li><a href="../../reference/commands/gen-provider-catalog.html">scripts/gen-provider-catalog.py</a></li><li><a href="../../reference/commands/history-test.html">scripts/historytest.py - record and check test runs in HistoryT…</a></li><li><a href="../../reference/commands/fetch-models.html">scripts/real/fetchmodels.py</a></li><li><a href="../../reference/commands/fetch-wikitext-eval.html">scripts/real/fetchwikitexteval.py</a></li><li><a href="../../reference/commands/ogec-sd-decode-check.html">scripts/real/ogecsddecodecheck.sh</a></li><li><a href="../../reference/commands/script-sweep.html">scripts/script-sweep.py - run every offline-safe script and che…</a></li><li><a href="../../reference/commands/sync-p2p-core.html">scripts/sync-p2p-core.py</a></li><li><a href="../../reference/commands/sync-project-memory.html">scripts/syncprojectmemory.py</a></li><li><a href="../../reference/commands/unx-fetch-headers.html">scripts/unx-fetch-headers.py - header-only fixtures for the str…</a></li><li><a href="../../reference/commands/unx-plan-check.html">scripts/unx-plan-check.py - consistency check for the unified .…</a></li><li><a href="../../reference/commands/unx-qa02-evaluate.html">scripts/unx-qa02-evaluate.py - tagger accuracy report over the …</a></li><li><a href="../../reference/commands/verify-registry-attestations.html">scripts/verify-registry-attestations.py - cryptographic attesta…</a></li><li><a href="../../reference/commands/win-real-run.html">scripts/win/: Windows real-run test commands</a></li><li><a href="../../reference/commands/site-tools.html">Site tools</a></li><li><a href="../../reference/commands/tensor-dedup.html">tensordedup (example tool, RTM-12)</a></li><li><a href="../../reference/commands/real-run-production-tests.html">tests/real/production/.py - real-run checks for production, med…</a></li><li><a href="../../reference/commands/verify-api15-decision.html">verify-api15-decision.py</a></li><li><a href="../../reference/commands/verify-con08-matrix.html">verify-con08-matrix.py</a></li><li><a href="../../reference/commands/verify-dsk08-requirements.html">verify-dsk08-requirements</a></li><li><a href="../../reference/commands/verify-qa01-corpus.html">verify-qa01-corpus.py</a></li><li><a href="../../reference/commands/voice-clone-worker.html">Voice-cloning worker scripts (scripts/workers/voiceclone/)</a></li></ul></details>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (40)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (20)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/commands/index.html">Commands</a><span class="sep">/</span><span>nexus-runtime stage (worker, head, print-public-key)</span></p>
+<article class="content prose">
+<h1 id="nexus-runtime-stage-worker-head-print-public-key"><code>nexus-runtime stage</code> (worker, head, print-public-key)</h1>
+<p><strong>Purpose.</strong> Runs one half of a P2P-AI two-stage split session on the NEXUS engine (ADR-038 phase E4): <code>worker</code> is the
+tail (stage 1, a drop-in for the C++ <code>p2p_stage_worker</code>), <code>head</code> is the head (stage 0, a drop-in for
+<code>p2p_stage_head</code>). Feature page: <a href="../features/p2pg-stage-worker.html">features/p2pg-stage-worker.md</a>.</p>
+<p><strong>Synopsis.</strong></p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-runtime stage worker --listen IPV4:PORT --ca CA --cert CERT --key KEY --peer-id ID --identity-seed SEED
+    --trust TRUST --trusted-gateway GW [--trusted-gateway GW2 ...] --ledger FILE --model M.gguf --model-sha256 HEX
+    --layers BEGIN:END [options]
+nexus-runtime stage head --connect IPV4:PORT --ca CA --cert CERT --key KEY --peer-id ID --identity-seed SEED
+    --trust TRUST --trusted-gateway GW --model M.gguf --model-sha256 HEX
+    (--plan FILE --prompt-file FILE|- [--max-new-tokens N] | --mode serve [--layers B:E]) [options]
+nexus-runtime stage print-public-key SEED
+nexus-runtime stage --help</code></pre></div>
+<p><strong>Privileges.</strong> An ordinary user; never root. Binding a port below 1024 is not needed (pick 1024-65535). The model,
+key and ledger files must be readable (ledger: writable) by that user only.</p>
+<h2 id="flags-shared-by-worker-and-head">Flags shared by <code>worker</code> and <code>head</code></h2>
+<p>Every flag takes one value (<code>--flag value</code>). Unknown flags, missing values and out-of-range numbers stop the command
+with exit code 2 and a message naming the flag; file contents are never echoed.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Type</th>
+<th>Default</th>
+<th>Allowed</th>
+<th>Required</th>
+<th>Meaning and security notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--ca</code></td>
+<td>path</td>
+<td>none</td>
+<td>PEM certificate(s)</td>
+<td>yes</td>
+<td>Cluster CA, the only trust anchor for the other stage's certificate (CWE-295). A CA with a critical URI name constraint is refused by rustls (see limitations in the feature page).</td>
+</tr>
+<tr>
+<td><code>--cert</code></td>
+<td>path</td>
+<td>none</td>
+<td>PEM chain</td>
+<td>yes</td>
+<td>This node's certificate; its one URI SAN must be <code>spiffe://&lt;trust-domain&gt;/peer/&lt;--peer-id&gt;</code>, plus an IP SAN for the address heads dial (worker).</td>
+</tr>
+<tr>
+<td><code>--key</code></td>
+<td>path</td>
+<td>none</td>
+<td>PEM private key</td>
+<td>yes</td>
+<td>Key for <code>--cert</code>. Secret: 0600, from your secrets store.</td>
+</tr>
+<tr>
+<td><code>--crl</code></td>
+<td>path</td>
+<td>off</td>
+<td>PEM CRL</td>
+<td>no</td>
+<td>Enforces revocation for the other stage's certificate (end-entity). Strongly recommended (CWE-299). Read at start.</td>
+</tr>
+<tr>
+<td><code>--trust-domain</code></td>
+<td>string</td>
+<td>empty (any)</td>
+<td><code>[a-z0-9._-]{1,255}</code></td>
+<td>no</td>
+<td>The other stage's SPIFFE trust domain must equal this. Set it when the CA serves more than one domain.</td>
+</tr>
+<tr>
+<td><code>--peer-id</code></td>
+<td>string</td>
+<td>none</td>
+<td><code>[A-Za-z0-9._-]{1,128}</code></td>
+<td>yes</td>
+<td>This node's id in plans and in its certificate.</td>
+</tr>
+<tr>
+<td><code>--identity-seed</code></td>
+<td>path</td>
+<td>none</td>
+<td>64 hex chars + optional newline, at most 256 bytes, mode 0600</td>
+<td>yes</td>
+<td>Ed25519 seed that seals every message. Refused if readable or writable by group/others (CWE-732). Same file format as the C++ stages.</td>
+</tr>
+<tr>
+<td><code>--trust</code></td>
+<td>path</td>
+<td>none</td>
+<td><code>&lt;signer_id&gt; &lt;64 hex key&gt;</code> lines, <code>#</code> comments, at most 1 MiB / 4096 keys, not writable by others</td>
+<td>yes</td>
+<td>Pinned keys of gateways and of the other stage. Anyone who can edit it can authorize a gateway, so keep it owner-writable. Duplicates are refused.</td>
+</tr>
+<tr>
+<td><code>--trusted-gateway</code></td>
+<td>string, repeatable</td>
+<td>none</td>
+<td><code>[A-Za-z0-9._:-]{1,128}</code>, must have a key in <code>--trust</code></td>
+<td>yes</td>
+<td>Gateways whose plans are accepted (deny by default, NIST AC-3).</td>
+</tr>
+<tr>
+<td><code>--model</code></td>
+<td>path</td>
+<td>none</td>
+<td>GGUF (or any file the NEXUS engine loads)</td>
+<td>yes</td>
+<td>Model file.</td>
+</tr>
+<tr>
+<td><code>--model-sha256</code></td>
+<td>hex</td>
+<td>none</td>
+<td>64 hex chars</td>
+<td>yes</td>
+<td>SHA-256 of the model file, checked before the engine parses it (CWE-494); plans must name this digest.</td>
+</tr>
+<tr>
+<td><code>--n-ctx</code></td>
+<td>integer</td>
+<td>512</td>
+<td>16-32768</td>
+<td>no</td>
+<td>Context positions per session (capped by the model's own limit). Bounds memory (CWE-770).</td>
+</tr>
+<tr>
+<td><code>--max-model-bytes</code></td>
+<td>integer</td>
+<td>8589934592</td>
+<td>1048576-4398046511104</td>
+<td>no</td>
+<td>Largest model file loaded.</td>
+</tr>
+<tr>
+<td><code>--threads</code></td>
+<td>integer</td>
+<td>0</td>
+<td>0-1024</td>
+<td>no</td>
+<td>Compute threads; 0 = all hardware threads.</td>
+</tr>
+<tr>
+<td><code>--backend</code></td>
+<td>name</td>
+<td><code>cpu</code></td>
+<td><code>cpu</code></td>
+<td>no</td>
+<td>Only <code>cpu</code> in this release; any other value is refused (no silent fallback).</td>
+</tr>
+<tr>
+<td><code>--gpu-device</code></td>
+<td>integer</td>
+<td>0</td>
+<td>0-63</td>
+<td>no</td>
+<td>Accepted for compatibility; unused while only <code>cpu</code> exists.</td>
+</tr>
+<tr>
+<td><code>--recv-timeout-ms</code></td>
+<td>integer</td>
+<td>worker 10000, head 30000</td>
+<td>100-600000</td>
+<td>no</td>
+<td>Deadline per received frame (CWE-400). Raise it for long prompts on slow machines.</td>
+</tr>
+<tr>
+<td><code>--send-timeout-ms</code></td>
+<td>integer</td>
+<td>10000</td>
+<td>100-600000</td>
+<td>no</td>
+<td>Deadline per sent frame; a peer that stops reading is dropped.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="worker-flags"><code>worker</code> flags</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Type</th>
+<th>Default</th>
+<th>Allowed</th>
+<th>Required</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--listen</code></td>
+<td><code>IPV4:PORT</code></td>
+<td>none</td>
+<td>IPv4 literal, port 1-65535</td>
+<td>yes</td>
+<td>Bind address. <code>127.0.0.1</code> accepts local heads only; <code>0.0.0.0</code> every interface: firewall the port to the head nodes.</td>
+</tr>
+<tr>
+<td><code>--ledger</code></td>
+<td>path</td>
+<td>none</td>
+<td>writable file</td>
+<td>yes</td>
+<td>Persistent record of consumed plans (CWE-294). Created 0600. Same format as the C++ worker's ledger.</td>
+</tr>
+<tr>
+<td><code>--layers</code></td>
+<td><code>BEGIN:END</code></td>
+<td>none</td>
+<td><code>1 &lt;= BEGIN &lt; END &lt;= 4096</code></td>
+<td>yes</td>
+<td>Tail layers; <code>END</code> must equal the model's layer count (exit 2 otherwise).</td>
+</tr>
+<tr>
+<td><code>--allow-digest</code></td>
+<td>hex, repeatable</td>
+<td><code>--model-sha256</code></td>
+<td>must equal <code>--model-sha256</code></td>
+<td>no</td>
+<td>Accepted for compatibility; a worker serves only the model it loaded.</td>
+</tr>
+<tr>
+<td><code>--sessions</code></td>
+<td>integer</td>
+<td>1</td>
+<td>1-16</td>
+<td>no</td>
+<td>Sessions served at once, each with its own KV state on the one loaded model. No connection is accepted while all are busy.</td>
+</tr>
+<tr>
+<td><code>--max-sessions</code></td>
+<td>integer</td>
+<td>0</td>
+<td>0-1000000000</td>
+<td>no</td>
+<td>Stop after this many authenticated connections (0 = until stopped).</td>
+</tr>
+<tr>
+<td><code>--accept-timeout-ms</code></td>
+<td>integer</td>
+<td>1000</td>
+<td>100-60000</td>
+<td>no</td>
+<td>TLS handshake deadline (slowloris defence).</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="head-flags"><code>head</code> flags</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Type</th>
+<th>Default</th>
+<th>Allowed</th>
+<th>Required</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--connect</code></td>
+<td><code>IPV4:PORT</code></td>
+<td>none</td>
+<td>IPv4 literal</td>
+<td>yes</td>
+<td>The tail. Its certificate must carry an IP SAN for this address (CWE-297).</td>
+</tr>
+<tr>
+<td><code>--mode</code></td>
+<td><code>once</code> / <code>serve</code></td>
+<td><code>once</code></td>
+<td></td>
+<td>no</td>
+<td><code>once</code>: one plan and prompt from files. <code>serve</code>: resident, requests on stdin (below).</td>
+</tr>
+<tr>
+<td><code>--plan</code></td>
+<td>path</td>
+<td>none</td>
+<td>regular file, at most 32 KiB, standard base64</td>
+<td><code>once</code></td>
+<td>The gateway's <code>plan_b64</code>.</td>
+</tr>
+<tr>
+<td><code>--prompt-file</code></td>
+<td>path or <code>-</code></td>
+<td>none</td>
+<td>1 B - 1 MiB, UTF-8</td>
+<td><code>once</code></td>
+<td>The prompt (<code>-</code> = stdin). Never logged.</td>
+</tr>
+<tr>
+<td><code>--prompt</code></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td>Refused on purpose: command lines are visible to other local users (CWE-214).</td>
+</tr>
+<tr>
+<td><code>--prompt-format</code></td>
+<td><code>raw</code> / <code>chatml</code></td>
+<td><code>raw</code></td>
+<td></td>
+<td>no</td>
+<td><code>chatml</code>: one <code>ROLE&lt;TAB&gt;BASE64</code> line per turn (system, user, assistant, at most 512); markers inserted by token id so message text cannot forge a turn (CWE-74).</td>
+</tr>
+<tr>
+<td><code>--max-new-tokens</code></td>
+<td>integer</td>
+<td>64</td>
+<td>1-4096</td>
+<td>no</td>
+<td>Tokens to generate (<code>once</code>); stops early at the model's end token.</td>
+</tr>
+<tr>
+<td><code>--layers</code></td>
+<td><code>BEGIN:END</code></td>
+<td>load with the first plan</td>
+<td><code>0 &lt;= BEGIN &lt; END &lt;= 4096</code></td>
+<td>no, <code>serve</code> only</td>
+<td>Preload the head layers before <code>READY</code>.</td>
+</tr>
+<tr>
+<td><code>--connect-timeout-ms</code></td>
+<td>integer</td>
+<td>5000</td>
+<td>100-60000</td>
+<td>no</td>
+<td>TCP connect plus TLS handshake deadline.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="serve-protocol---mode-serve">Serve protocol (<code>--mode serve</code>)</h3>
+<p>Byte-compatible with the C++ head (used by P2P-AI's <code>p2pshard</code>):</p>
+<ul>
+<li>head to parent once: <code>P2PHEAD1 READY &lt;layer_begin&gt; &lt;layer_end&gt;\n</code></li>
+<li>parent to head: <code>P2PHEAD1 RUN &lt;plan_bytes&gt; &lt;prompt_bytes&gt; &lt;max_new_tokens&gt;\n</code> then the plan text and the prompt</li>
+<li>head to parent: <code>P2PHEAD1 OK &lt;text_bytes&gt; &lt;tokens&gt; &lt;hit_eos 0|1&gt; &lt;prompt_tokens&gt;\n</code> + text, or
+<code>P2PHEAD1 ERR &lt;1|2&gt; &lt;detail_bytes&gt;\n</code> + detail (1 runtime, 2 plan or request)</li>
+</ul>
+<p>A malformed request line ends the head with exit 2; EOF on stdin ends it with exit 0.</p>
+<h2 id="print-public-key"><code>print-public-key</code></h2>
+<p><code>nexus-runtime stage print-public-key SEED</code> prints the 64-hex Ed25519 public key for a seed file (same checks as
+<code>--identity-seed</code>) for the other side's trust file.</p>
+<h2 id="environment-output-exit-codes">Environment, output, exit codes</h2>
+<ul>
+<li>Environment: none read by these commands (rayon honours <code>RAYON_NUM_THREADS</code> when <code>--threads</code> is 0).</li>
+<li>Output: <code>head --mode once</code> prints the generated text (terminal control characters removed) on stdout; status lines
+with UTC epoch timestamps go to stderr. The worker logs one line per session and per failed handshake (peer ids
+sanitized, CWE-117).</li>
+<li>Exit codes: 0 success; 1 runtime failure (head: session or model error); 2 bad flags, files or plan.</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Basic: tail on this machine, layers 12-24 of a 24-layer model.</span>
+nexus-runtime stage worker --listen 127.0.0.1:7400 --ca ca.pem --cert node-b.pem --key node-b.key \
+  --peer-id node-b --identity-seed node-b.seed --trust trust.txt --trusted-gateway gw-1 --ledger b.ledger \
+  --model m.gguf --model-sha256 <span class="hljs-string">&quot;<span class="hljs-variable">$SHA</span>&quot;</span> --layers 12:24
+
+<span class="hljs-comment"># Common: head with a chat prompt.</span>
+nexus-runtime stage <span class="hljs-built_in">head</span> --connect 10.0.0.2:7400 --ca ca.pem --cert node-a.pem --key node-a.key \
+  --trust-domain p2p.local --peer-id node-a --identity-seed node-a.seed --trust trust.txt --trusted-gateway gw-1 \
+  --model m.gguf --model-sha256 <span class="hljs-string">&quot;<span class="hljs-variable">$SHA</span>&quot;</span> --plan plan.b64 --prompt-file chat.txt --prompt-format chatml
+
+<span class="hljs-comment"># Advanced: resident head for p2pshard, layers preloaded, CRL enforced.</span>
+nexus-runtime stage <span class="hljs-built_in">head</span> --mode serve --layers 0:12 --crl cluster.crl ... &lt; requests</code></pre></div>
+<p>The full real-model check that pairs NEXUS and C++ stages is <code>scripts/p2pg_stage_e2e.py</code> (header comment lists its
+flags).</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/commands/stage.md"><code>docs/commands/stage.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/commands/retrieval-settings.html"><span>Previous</span>nexus-runtime retrieval-settings</a><a class="pager-next" href="../../reference/commands/swarm.html"><span>Next</span>nexus-runtime swarm</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#flags-shared-by-worker-and-head">Flags shared by worker and head</a></li><li class="toc-l2"><a href="#worker-flags">worker flags</a></li><li class="toc-l2"><a href="#head-flags">head flags</a></li><li class="toc-l3"><a href="#serve-protocol---mode-serve">Serve protocol (--mode serve)</a></li><li class="toc-l2"><a href="#print-public-key">print-public-key</a></li><li class="toc-l2"><a href="#environment-output-exit-codes">Environment, output, exit codes</a></li><li class="toc-l2"><a href="#examples">Examples</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

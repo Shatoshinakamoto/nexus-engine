@@ -1,0 +1,78 @@
+---
+title: Conversion Fidelity, Structural Studies & Measured Tuning (N1 / N5 / N9)
+description: Measured cost of converting a GGUF to Q8_0, Q4_0 and ternary (N1), dense-to-MoE and attention-to-SSM distillation against a fixed budget (N5), and measured "tune for my device" trials (N9).
+group: Measurements
+order: 28
+ref: docs/research/nxllm-n1-fidelity-report.md, docs/research/nxllm-n5-structural-studies.md, docs/roadmap/NXLLM-ROADMAP.md
+---
+# Conversion Fidelity, Structural Studies & Measured Tuning (`N1` / `N5` / `N9`)
+
+Three measured answers from the NXLLM roadmap. Each one names its model, its machine and the archived run in
+`HistoryTest/runs/` that holds every number.
+
+:::plain In plain English
+Making a model smaller or faster usually costs quality. These pages show how much, on real models: which
+conversions are free, which are expensive, which do not work at all, and how NEXUS picks a setting by measuring
+your machine instead of trusting a formula.
+:::
+
+## N1: one GGUF converted four ways
+
+Qwen2.5-0.5B-Instruct Q8_0 GGUF on the cloud box (4 vCPU). Perplexity over 512 tokens of a public-domain text;
+decode tok/s is the median of 3 greedy runs. Run `2026-12-07_222303Z_nxllm-n1-fidelity_a8cfb94`.
+
+| Variant | Size (MB) | Mean weight cosine | Perplexity | Delta vs source | Decode tok/s |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| source GGUF | 676 | - | 22.43 | +0.00% | 33.9 |
+| q8_0 | 674 | 1.0000 | 22.43 | +0.00% | 34.9 |
+| q4_0 | 750 | 0.9972 | 25.03 | +11.62% | 32.2 |
+| ternary-hybrid | 649 | 0.9128 | 1,085,088 | unusable | 35.8 |
+| ternary-all | 181 | 0.9120 | 22,567 | unusable | 40.3 |
+
+:::honest What it shows
+Q8_0 is lossless and Q4_0 costs about 12%. Ternary conversion of a model trained in full precision destroys it:
+post-training ternary does not meet a useful budget. Ternary needs models trained for it.
+:::
+
+## N5: dense to MoE and attention to SSM, by distillation
+
+SmolLM2-135M-Instruct, WikiText-2 (40 x 256 test tokens), CPU, 200 training steps per stage. Budget fixed
+before the run: at most **+5%** perplexity over dense (33.97). Run `2026-12-08_110502Z_nxllm-n5-studies_1fe26f0`.
+
+| Method | Setting | Best perplexity | vs dense | Verdict |
+| --- | --- | ---: | ---: | --- |
+| FFN clustered into 8 experts, routers + FFN distilled | 4 of 8 active (50% FFN) | 107.5 | 3.17x | does not meet budget |
+| same | 2 of 8 active (25% FFN) | 718.8 | 21.2x | does not meet budget |
+| Attention -> gated linear recurrence, distilled | 1 of 30 layers | 34.26 | +0.87% | meets budget |
+| same | 3 of 30 layers | 34.79 | +2.42% | meets budget |
+| same | 10 of 30 layers | 37.83 | +11.4% | does not meet budget |
+
+:::honest Research, not a feature
+No converter ships from these studies. Clustering a SwiGLU FFN into experts after training loses too much
+quality. Replacing a few attention layers with a recurrence works within budget, but only short windows were
+tested and the runtime has no recurrent decode path for it yet. Full report:
+`docs/research/nxllm-n5-structural-studies.md`.
+:::
+
+## N9: measured "tune for my device"
+
+Qwen3-0.6B Q8_0 on the cloud box. Target 15 tok/s, quality budget +5% perplexity, memory budget 4 GiB. The
+analytic roofline (`/v1/nexus/tune-for-device`) runs first as a preflight. Then every runnable candidate is
+measured: the source GGUF, q8_0, q4_0 and ternary-hybrid, each on 2 and 4 threads. Run
+`2026-12-08_123341Z_nxllm-n9-measured-tune_76c9f24`.
+
+| Trial | Chosen | Confirmation run | 1000 tok/s target |
+| --- | --- | ---: | --- |
+| 1 | source GGUF, 4 threads | 23.1 tok/s | rejected: best measured 24.2 tok/s |
+| 2 | source GGUF, 4 threads | 23.4 tok/s | rejected: best measured 24.2 tok/s |
+| 3 | source GGUF, 4 threads | 25.3 tok/s | rejected: best measured 25.4 tok/s |
+
+The quality budget rejected q4_0 (+14% perplexity) and ternary-hybrid (perplexity in the millions). The analytic
+plan rejected `600B @ 100 tok/s` as `NOT_FEASIBLE_ON_THIS_PROFILE`, giving the weight size against the RAM budget
+as the reason.
+
+:::honest Why measuring matters
+On its own, the analytic plan recommended a `mamba_hybrid` profile at about 143 tok/s for this model. That mode
+cannot run on a plain transformer, and the speed is about 6x what the machine actually did. The roofline is an
+upper bound for rejecting impossible targets, never a promise. The choice comes from measurements.
+:::

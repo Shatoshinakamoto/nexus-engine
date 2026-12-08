@@ -1,0 +1,767 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Latency candidates (round 2 list, LAT-16b) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Latency candidates (round 2 list, LAT-16b)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (143)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (15)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (79)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (40)</a>
+<details class="side-group" open><summary>Research <span class="count">21</span></summary><ul><li><a href="../../reference/research/index.html">Research: overview</a></li><li><a href="../../reference/research/dbrt-store-benchmark.html">.dbrt store benchmark</a></li><li><a href="../../reference/research/arena-ideas-catalog.html">Arena ideas catalogue</a></li><li><a href="../../reference/research/arena-suggestions-audit.html">Arena research suggestions</a></li><li><a href="../../reference/research/runtime-methods-brainstorm.html">Faster, more parallel runtimes with no hardware or model changes</a></li><li><a href="../../reference/research/go-no-go-by-component-kind.html">Go or no-go, per component kind</a></li><li><a href="../../reference/research/latency-candidates.html" aria-current="page">Latency candidates (round 2 list, LAT-16b)</a></li><li><a href="../../reference/research/n10-feasibility-notebook.html">N10 / M10 Living Feasibility Notebook</a></li><li><a href="../../reference/research/nt12-diloco.html">NT-12 research</a></li><li><a href="../../reference/research/nt12-secure-aggregation.html">NT-12 research</a></li><li><a href="../../reference/research/nt12-verifiable-training.html">NT-12 research</a></li><li><a href="../../reference/research/nt12-vision-audio-adapters.html">NT-12 research</a></li><li><a href="../../reference/research/nxllm-n1-fidelity-report.html">NXLLM N1 fidelity report</a></li><li><a href="../../reference/research/nxllm-n5-structural-studies.html">NXLLM N5 report</a></li><li><a href="../../reference/research/selective-retrieval-plan.html">Research plan</a></li><li><a href="../../reference/research/lowbit-ffn-tiling-study.html">Study: cell tiling and sliced execution on feed-forward blocks …</a></li><li><a href="../../reference/research/lowbit-outside-engine-comparison.html">Study: comparison with an outside low-bit engine on the same model</a></li><li><a href="../../reference/research/lowbit-asr-study.html">Study: low-bit quantisation of a speech recogniser</a></li><li><a href="../../reference/research/lowbit-dit-study.html">Study: low-bit quantisation of diffusion transformer blocks</a></li><li><a href="../../reference/research/qat-ternary-study.html">Study: quantisation-aware training and distillation into the Ne…</a></li><li><a href="../../reference/research/ggml-ternary-bridge-study.html">Study: the lossless bridge between the GGML ternary types and t…</a></li></ul></details>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/research/index.html">Research</a><span class="sep">/</span><span>Latency candidates (round 2 list, LAT-16b)</span></p>
+<article class="content prose">
+<h1 id="latency-candidates-round-2-list-lat-16b">Latency candidates (round 2 list, <code>LAT-16b</code>)</h1>
+<p>This is the cloud-side list. The PC session's source-wide audit, <a href="../roadmap/latency-ideas.html"><code>LATENCY-IDEAS.md</code></a>
+(<code>LAT-16</code>, 137 cited ideas with <code>LAT-A*</code>/<code>B*</code>/<code>C*</code>/<code>P*</code>/<code>DX*</code> ids), overlaps it; where both name the same idea the
+measured result is recorded in both. Overlaps already measured there: RoPE table cache (LC-19 = <code>LAT-A3</code>, kept),
+two shards per thread (LC-04 = <code>LAT-A12</code>, kept on the PC at default 2), <code>TCP_NODELAY</code> (LC-56 = <code>LAT-B7</code>, kept).</p>
+<p><strong>Status:</strong> working list, 2026-12-06. Owner rule (2026-12-06): list first, test, and build only the items whose
+benchmarks show a real improvement. Items that ship get a <code>LAT-nn</code> row in
+<a href="../roadmap/latency-plan.html"><code>docs/roadmap/LATENCY-PLAN.md</code></a>; this page keeps the whole list, including the ones
+that were measured and dropped.</p>
+<p><strong>How to read it.</strong> <code>LC-nn</code> is a candidate id. <em>Kind</em>: <strong>exact</strong> (same bits, same tokens), <strong>lossy</strong> (numbers
+change; opt-in only, quality must be measured), <strong>UX</strong> (perceived latency: first paint, streaming smoothness),
+<strong>ops</strong> (build or platform setting). <em>Est.</em> is the expected gain before measuring, from the profile and the
+round-1 results: <strong>H</strong> = more than 20 % on some benchmark row, <strong>M</strong> = 5-20 %, <strong>L</strong> = under 5 % or a rare path.
+<em>Status</em>: <code>todo</code>, <code>testing</code>, <code>kept</code> (built, measured faster), <code>dropped</code> (measured, no gain), <code>deferred</code> (owned by
+another plan or needs an owner choice).</p>
+<p>Sources: a read of every crate under <code>crates/</code>, the desktop apps and the server path; the round-1 profile
+(<code>NEXUS_LAYER_PROFILE=1</code>, run <code>2026-12-06_074610Z_runtime-latency_c6d322a</code>); the PC run
+(<code>2026-12-06_080904Z_runtime-latency_fc5528c</code>). Public practice consulted: llama.cpp threadpool and
+<code>ggml_graph_compute</code> (spin-then-sleep workers, fused QKV), the Rust Performance Book (allocation reuse,
+<code>select_nth_unstable</code>), Intel/AMD optimisation guides (prefetching, huge pages), and web streaming practice
+(batch UI updates per animation frame).</p>
+<p>Safety rule for every item: no change to safety gates (the media stream gate's hold-back, the locked child-safety
+rule, licence checks, SHA-256 load verification) is made for speed. Items that touch them are marked
+<code>deferred (owner)</code>.</p>
+<h2 id="a-thread-dispatch-and-parallel-thresholds-native-runtime">A. Thread dispatch and parallel thresholds (native runtime)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Idea (where)</th>
+<th>Kind</th>
+<th>Est.</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LC-01</td>
+<td>Lower the serial/parallel matvec threshold from 512 Ki to 32 Ki elements when the spinning pool is on (<code>lib.rs</code> <code>MATVEC_PARALLEL_MIN_ELEMS</code>); small attention projections of small models were serial.</td>
+<td>exact</td>
+<td>H</td>
+<td>kept (<code>LAT-21</code>)</td>
+</tr>
+<tr>
+<td>LC-02</td>
+<td>When the spin pool is busy (second request), run small matvecs inline instead of paying a rayon wake-up (<code>matvec_pool::run_shards_prefer_inline</code>).</td>
+<td>exact</td>
+<td>M</td>
+<td>kept (<code>LAT-21</code>)</td>
+</tr>
+<tr>
+<td>LC-03</td>
+<td>Lower <code>ATTN_PARALLEL_MIN_WORK</code> (1&lt;&lt;18) now that dispatch costs microseconds.</td>
+<td>exact</td>
+<td>M</td>
+<td>kept (<code>LAT-22</code>, <code>1&lt;&lt;14</code>)</td>
+</tr>
+<tr>
+<td>LC-04</td>
+<td>More row shards than threads (work stealing for preempted workers), <code>NEXUS_MATVEC_SHARDS_PER_THREAD</code>.</td>
+<td>exact</td>
+<td>M</td>
+<td>kept as <code>LAT-A12</code> (default 2: no gain on 4 vCPU, 1.14x long decode on the 12-core PC)</td>
+</tr>
+<tr>
+<td>LC-05</td>
+<td>Fuse the q, k and v projections into one pool dispatch (three matvecs, one fork/join).</td>
+<td>exact</td>
+<td>M</td>
+<td>built, opt-in <code>NEXUS_GROUP_PROJECTIONS=1</code> (no gain on 4 vCPU; PC check open, <code>LAT-8</code>)</td>
+</tr>
+<tr>
+<td>LC-06</td>
+<td>Fuse gate and up projections into one dispatch.</td>
+<td>exact</td>
+<td>M</td>
+<td>built with LC-05, same switch</td>
+</tr>
+<tr>
+<td>LC-07</td>
+<td>A spin pool that serves two concurrent requests (two job slots) instead of falling back to rayon.</td>
+<td>exact</td>
+<td>M</td>
+<td>deferred: concurrent requests are batched into one forward by the batching scheduler (<code>NEXUS_BATCHING=1</code>); without it, one person rarely runs two at once, and the busy pool already runs small matvecs inline (<code>LAT-21</code>)</td>
+</tr>
+<tr>
+<td>LC-08</td>
+<td>Pin pool workers to physical cores, one per core (skip SMT siblings) on big CPUs.</td>
+<td>ops</td>
+<td>M</td>
+<td>todo (PC)</td>
+</tr>
+<tr>
+<td>LC-09</td>
+<td>Raise worker thread priority while a job is queued (Windows <code>SetThreadPriority</code>, Linux nice unchanged).</td>
+<td>ops</td>
+<td>L</td>
+<td>todo (PC)</td>
+</tr>
+<tr>
+<td>LC-10</td>
+<td>Default thread count: physical cores rather than <code>min(cpus, 8)</code> on 12+ core machines.</td>
+<td>exact</td>
+<td>M</td>
+<td>PC 2026-12-07: decode flat for 6/12; the &quot;24&quot; runs actually used the default 8 (setting capped at 16 before MDC-2), so the prefill gap was noise; re-run with MDC-2 on the PC (LATENCY-PLAN section 6), run <code>2026-12-07_203000Z_runtime-latency_badffeb</code></td>
+</tr>
+<tr>
+<td>LC-11</td>
+<td>MoE experts of one token in one dispatch (all selected experts' rows), not one dispatch per expert.</td>
+<td>exact</td>
+<td>M</td>
+<td>kept (<code>LAT-9</code> MLA heads on the pool, +23 % DeepSeek-V2-Lite decode)</td>
+</tr>
+<tr>
+<td>LC-12</td>
+<td>MLA attention split by head on the pool (DeepSeek path still serial).</td>
+<td>exact</td>
+<td>M</td>
+<td>dropped (<code>LAT-9</code> MoE grouping: same tokens, no gain)</td>
+</tr>
+<tr>
+<td>LC-13</td>
+<td>Prefill attention split across chunk items x heads (short prompts with few heads).</td>
+<td>exact</td>
+<td>M</td>
+<td>kept (<code>LAT-11</code>)</td>
+</tr>
+<tr>
+<td>LC-14</td>
+<td>LM head (vocab x hidden, the largest matvec) split into more shards than threads for better tail balance.</td>
+<td>exact</td>
+<td>L</td>
+<td>kept (already so): the LM head uses the same 2 shards per thread as every matvec (<code>LAT-A12</code>)</td>
+</tr>
+<tr>
+<td>LC-15</td>
+<td>Spin duration adapts to the measured gap between jobs (shorter spin when idle, saves power on laptops).</td>
+<td>ops</td>
+<td>L</td>
+<td>no change: a power item, not latency (spin already stops after its window); revisit with a laptop power measurement</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="b-kernels-and-memory-traffic">B. Kernels and memory traffic</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Idea (where)</th>
+<th>Kind</th>
+<th>Est.</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LC-16</td>
+<td>Batched-prefill Q8 kernel: <code>q8_exact_multi</code> is about 80 % of prefill (RTM-6).</td>
+<td>exact</td>
+<td>H</td>
+<td>deferred (RTM thread)</td>
+</tr>
+<tr>
+<td>LC-17</td>
+<td>Make <code>NEXUS_CPU_KERNELS=fast</code> default after a quality sweep (1.5-1.7x, same greedy tokens on 6 models).</td>
+<td>lossy</td>
+<td>H</td>
+<td>deferred (RTM-D2)</td>
+</tr>
+<tr>
+<td>LC-18</td>
+<td>GQA K/V reuse: score all query heads of one KV head per key row.</td>
+<td>exact</td>
+<td>M</td>
+<td>dropped (<code>LAT-10</code>: no gain on the PC)</td>
+</tr>
+<tr>
+<td>LC-19</td>
+<td>RoPE angle table per position cached across layers (powf + sin_cos per layer, per q and k).</td>
+<td>exact</td>
+<td>L</td>
+<td>kept (<code>LAT-A3</code>, PC)</td>
+</tr>
+<tr>
+<td>LC-20</td>
+<td>Software prefetch of the next weight rows in the Q8 row loop.</td>
+<td>exact</td>
+<td>L</td>
+<td>deferred (RTM): the Q8 row loop is in <code>fast_kernels.rs</code>, owned by the runtime-methods thread</td>
+</tr>
+<tr>
+<td>LC-21</td>
+<td><code>madvise(MADV_HUGEPAGE)</code> / large pages for the mmapped weights to cut TLB misses.</td>
+<td>ops</td>
+<td>M</td>
+<td>dropped 2026-12-07: transparent huge pages always vs madvise within noise on a transcoded model; the kernel formed none (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_083302Z_runtime-latency_8115f24/RUN.md" rel="noopener noreferrer" class="src-link">run</a>)</td>
+</tr>
+<tr>
+<td>LC-22</td>
+<td><code>MADV_WILLNEED</code> / <code>PrefetchVirtualMemory</code> on load so the first prompt does not page-fault the weights in.</td>
+<td>ops</td>
+<td>M</td>
+<td>deferred to the PC pass: the cloud disk keeps a host cache, so cold loads cannot be measured here; must respect the drive-safety read guards (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_083302Z_runtime-latency_8115f24/RUN.md" rel="noopener noreferrer" class="src-link">run</a>)</td>
+</tr>
+<tr>
+<td>LC-23</td>
+<td>Residual add, RMSNorm and the next matvec's input quantisation fused into one pass.</td>
+<td>exact</td>
+<td>L</td>
+<td>no change: element-wise work is ~0.1 % of a layer's weights read on Qwen 0.5B (12 k elements vs 15 M weights per layer; estimate)</td>
+</tr>
+<tr>
+<td>LC-24</td>
+<td>SwiGLU (silu x up) fused into the down-projection input pass.</td>
+<td>exact</td>
+<td>L</td>
+<td>no change: same reasoning as LC-23 (estimate)</td>
+</tr>
+<tr>
+<td>LC-25</td>
+<td>Vectorised <code>exp</code> in softmax and SiLU.</td>
+<td>lossy</td>
+<td>M</td>
+<td>no change: softmax and SiLU are element-wise and ~0.1 % of a layer's work at chat lengths (same estimate as LC-23); a lossy switch is not worth its quality risk</td>
+</tr>
+<tr>
+<td>LC-26</td>
+<td>f16 KV cache halves attention reads at long context.</td>
+<td>lossy</td>
+<td>M</td>
+<td>deferred (RTM-8 / AR-21b)</td>
+</tr>
+<tr>
+<td>LC-27</td>
+<td>NEON twin of the attention fast path.</td>
+<td>exact</td>
+<td>M</td>
+<td>todo (<code>LAT-15</code>)</td>
+</tr>
+<tr>
+<td>LC-28</td>
+<td>AVX-512 / VNNI path for the Q8 dot on CPUs that have it (PC is Zen 3: no AVX-512).</td>
+<td>exact</td>
+<td>M</td>
+<td>deferred (RTM)</td>
+</tr>
+<tr>
+<td>LC-29</td>
+<td>Ternary kernel: lookup-table dot (T-MAC style) for 2-bit models.</td>
+<td>exact</td>
+<td>M</td>
+<td>done: AVX2 loop decodes 16 weights per 4-byte load, 1.24x on Qwen-0.5B FFN shapes, bit-identical (not T-MAC: the float table form was not needed; int8 tables would be lossy), run <code>HistoryTest/runs/2026-12-07_092048Z_ternary-kernels_55df329</code>; PC 1.18-1.20x, bit-identical</td>
+</tr>
+<tr>
+<td>LC-30</td>
+<td>Output-row tiling so x stays in L1 across 4 rows (Q8 row kernel).</td>
+<td>exact</td>
+<td>L</td>
+<td>deferred (RTM)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="c-allocation-and-copies-per-token">C. Allocation and copies per token</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Idea (where)</th>
+<th>Kind</th>
+<th>Est.</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LC-31</td>
+<td>Reuse per-layer scratch buffers in the session instead of <code>Vec</code> per call (q, k, v, attn out, ffn).</td>
+<td>exact</td>
+<td>L</td>
+<td>measured, no change: all per-token allocations together &lt; 1 % of a token (<code>alloc_lab</code>, run 065945Z)</td>
+</tr>
+<tr>
+<td>LC-32</td>
+<td><code>page_views()</code> builds a <code>Vec</code> per layer per step; keep one in the session.</td>
+<td>exact</td>
+<td>L</td>
+<td>measured, no change: &lt; 1 % (<code>alloc_lab</code>, run 065945Z)</td>
+</tr>
+<tr>
+<td>LC-33</td>
+<td>Sampler greedy path: argmax on the borrowed logits without the sanitising copy when no penalty applies.</td>
+<td>exact</td>
+<td>L</td>
+<td>no change: one vocab pass per token, same order as LC-38 (estimate, under 1 %)</td>
+</tr>
+<tr>
+<td>LC-34</td>
+<td>Sampler: reuse the <code>seen</code> bitmap across steps for the repetition penalty.</td>
+<td>exact</td>
+<td>L</td>
+<td>no change: only when a repetition penalty is set; estimate under 1 %</td>
+</tr>
+<tr>
+<td>LC-35</td>
+<td>Logits buffer reused across steps (vocab-sized <code>Vec</code> per token).</td>
+<td>exact</td>
+<td>L</td>
+<td>measured, no change: &lt; 1 % (<code>alloc_lab</code>, run 065945Z)</td>
+</tr>
+<tr>
+<td>LC-36</td>
+<td>Stop-sequence check on token ids before detokenising (string search per token).</td>
+<td>exact</td>
+<td>L</td>
+<td>no change: estimate under 1 % (short tail search per token)</td>
+</tr>
+<tr>
+<td>LC-37</td>
+<td>Incremental detokenisation keeps the byte buffer instead of re-decoding the tail each step.</td>
+<td>exact</td>
+<td>L</td>
+<td>no change: estimate under 1 % (tail re-decode is a few bytes)</td>
+</tr>
+<tr>
+<td>LC-38</td>
+<td><code>is_stop_token</code> set built once per model, not per request.</td>
+<td>exact</td>
+<td>L</td>
+<td>no change: a few hash lookups per token (~0.1 us) against ~10 ms per token</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="d-prefill-and-scheduling">D. Prefill and scheduling</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Idea (where)</th>
+<th>Kind</th>
+<th>Est.</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LC-39</td>
+<td>Prefill sub-chunk size tuning, <code>NEXUS_PREFILL_SUBCHUNK</code> (8..128, default 64).</td>
+<td>exact</td>
+<td>M</td>
+<td>swept in the cloud: no consistent winner (SmolLM2 prefers 128, Qwen 16, all inside noise), default 64 kept; PC re-check in LATENCY-PLAN section 6. Run <code>2026-12-07_093906Z_runtime-latency_ce583c6</code>; PC: Qwen 32 best in 2 of 3 rounds, SmolLM2 64/128, default kept</td>
+</tr>
+<tr>
+<td>LC-40</td>
+<td>Prefix cache on by default for chat (system prompt reused across turns).</td>
+<td>exact</td>
+<td>H</td>
+<td>kept 2026-12-07: the server turns the prefix cache on for served models (not with batching or <code>p2p-ai</code>); turns 2-5 first token 7.4-9.0 s to 0.44-0.56 s (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_082137Z_runtime-latency_f2a6568/RUN.md" rel="noopener noreferrer" class="src-link">run</a>)</td>
+</tr>
+<tr>
+<td>LC-41</td>
+<td>Chunked prefill interleaved with decode of other requests (fairness, lower p99).</td>
+<td>exact</td>
+<td>M</td>
+<td>kept (already so): the batching scheduler prefills in chunks (<code>prefill_chunk</code> 32) between decode steps, with an optional global budget (<code>AR-18</code>)</td>
+</tr>
+<tr>
+<td>LC-42</td>
+<td>Start prefill while the request body is still being parsed for long prompts.</td>
+<td>exact</td>
+<td>L</td>
+<td>no change: parsing a request body takes well under a millisecond against seconds of prefill (estimate)</td>
+</tr>
+<tr>
+<td>LC-43</td>
+<td>Warm the model (load + one tiny forward) when the desktop app starts, behind the existing &quot;keep loaded&quot; switch.</td>
+<td>UX</td>
+<td>H (first token after start)</td>
+<td>kept 2026-12-07: Chat asks the proxy to load its model once per model per app run (<code>modelWarm</code> -&gt; <code>/api/generate</code> without a prompt); K-quant model through the proxy: first token 8.5-10.1 s to about 3 s (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_084608Z_proxy_d662fbd/RUN.md" rel="noopener noreferrer" class="src-link">run</a>)</td>
+</tr>
+<tr>
+<td>LC-44</td>
+<td>Keep-alive default long enough that the second chat message does not reload the model.</td>
+<td>UX</td>
+<td>H</td>
+<td>kept (already so): the runtime keeps a loaded chat model until it is unloaded (Ollama <code>keep_alive: 0</code>) or replaced; only UNX helpers unload after 900 s idle</td>
+</tr>
+<tr>
+<td>LC-45</td>
+<td>Speculative decoding with a small draft model (same family) for greedy runs.</td>
+<td>exact</td>
+<td>H</td>
+<td>deferred (RTM)</td>
+</tr>
+<tr>
+<td>LC-46</td>
+<td>Prompt-lookup (n-gram) speculation for code edits and quotes, no draft model.</td>
+<td>exact</td>
+<td>M</td>
+<td>deferred (built by the runtime-methods thread: prompt-lookup speculation, <code>RTM-6</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="e-tokenizer-and-model-load">E. Tokenizer and model load</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Idea (where)</th>
+<th>Kind</th>
+<th>Est.</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LC-47</td>
+<td>BPE merges on token-id pairs (hash map of <code>(u32,u32)</code> to rank) instead of <code>String</code> pairs.</td>
+<td>exact</td>
+<td>M (tokenize)</td>
+<td>no change: tokenising 25 KB takes 7 ms (LATENCY-PLAN baseline) against seconds of prefill</td>
+</tr>
+<tr>
+<td>LC-48</td>
+<td>Pre-tokenizer regex compiled once per model (check every path).</td>
+<td>exact</td>
+<td>L</td>
+<td>done already: every pre-tokenizer regex is a <code>OnceLock</code> static (checked 2026-12-07)</td>
+</tr>
+<tr>
+<td>LC-49</td>
+<td>Cache the verified SHA-256 of a model keyed by path, size and mtime so a reload skips re-hashing.</td>
+<td>exact</td>
+<td>H (load)</td>
+<td>deferred (owner: must not weaken the check)</td>
+</tr>
+<tr>
+<td>LC-50</td>
+<td>Hash with a SHA-NI capable implementation (check <code>sha2</code> features) and read in large blocks.</td>
+<td>exact</td>
+<td>M (load)</td>
+<td>kept (already so): <code>sha2</code> 0.10.9 picks the SHA-NI instructions at run time (cloud CPU has <code>sha_ni</code>); load verification reads 64 KiB blocks</td>
+</tr>
+<tr>
+<td>LC-51</td>
+<td>Verify the payload hash in parallel chunks (tree of SHA-256 digests) for new files.</td>
+<td>exact</td>
+<td>M (load)</td>
+<td>deferred (format change)</td>
+</tr>
+<tr>
+<td>LC-52</td>
+<td>Build the tensor index of a GGUF once and cache it next to the model.</td>
+<td>exact</td>
+<td>L</td>
+<td>no change: header parse is part of the 0.5 s warm load measured for LC-43 (run 084608Z)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="f-server-streaming-and-proxy-path">F. Server, streaming and proxy path</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Idea (where)</th>
+<th>Kind</th>
+<th>Est.</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LC-53</td>
+<td>Media stream gate: release every 32 bytes instead of 160 (<code>media_stream_gate.rs</code> <code>CHECK_EVERY</code>); hold-back of 96 unchanged.</td>
+<td>UX</td>
+<td>M (smoothness)</td>
+<td>deferred (owner: shortens the gate's average look-ahead, <code>LAT-17</code>)</td>
+</tr>
+<tr>
+<td>LC-54</td>
+<td>Hold-back size 96 bytes (delays visible text by ~20 tokens).</td>
+<td>UX</td>
+<td>M</td>
+<td>deferred (owner: safety setting)</td>
+</tr>
+<tr>
+<td>LC-55</td>
+<td>SSE: write a frame per token without an extra JSON round-trip through <code>serde_json::Value</code>.</td>
+<td>exact</td>
+<td>L</td>
+<td>measured, no change: whole server hop ~3.7 us/token (<code>LAT_ONLY=sse</code>, run 065715Z)</td>
+</tr>
+<tr>
+<td>LC-56</td>
+<td>Disable Nagle (<code>TCP_NODELAY</code>) on streaming sockets (check axum/hyper defaults).</td>
+<td>ops</td>
+<td>M (local)</td>
+<td>kept (<code>LAT-B7</code>, PC)</td>
+</tr>
+<tr>
+<td>LC-57</td>
+<td>Proxy hop: stream through without buffering whole chunks; measure the per-hop delay.</td>
+<td>exact</td>
+<td>M</td>
+<td>dropped (<code>LAT-14</code>: about 3.7 us per token)</td>
+</tr>
+<tr>
+<td>LC-58</td>
+<td>reqwest client reused (connection pool) instead of one client per request.</td>
+<td>exact</td>
+<td>M</td>
+<td>kept (already so): the proxy builds one shared client at start; only tests build their own</td>
+</tr>
+<tr>
+<td>LC-59</td>
+<td>30 s total timeout on streamed upstream requests cuts long answers; use idle timeout instead.</td>
+<td>exact</td>
+<td>(correctness)</td>
+<td>kept: fixed 2026-12-07, streamed requests get a 4 h cap + 300 s idle limit (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_073210Z_proxy_02dc556/RUN.md" rel="noopener noreferrer" class="src-link">run</a>)</td>
+</tr>
+<tr>
+<td>LC-60</td>
+<td>SQLite <code>prepare_cached</code> for hot statements (24 <code>prepare</code>, 0 cached).</td>
+<td>exact</td>
+<td>L</td>
+<td>no change: a few statements per request, microseconds each against model latency (estimate)</td>
+</tr>
+<tr>
+<td>LC-61</td>
+<td>SQLite WAL mode and <code>synchronous=NORMAL</code> for chat history writes.</td>
+<td>ops</td>
+<td>L</td>
+<td>done already: nexus-store opens with <code>journal_mode=WAL</code>, <code>synchronous=NORMAL</code> (checked 2026-12-07)</td>
+</tr>
+<tr>
+<td>LC-62</td>
+<td>Write chat history after the stream ends, not per token.</td>
+<td>exact</td>
+<td>M</td>
+<td>kept (already so): conversations are saved once, 600 ms after the reply ends or fails (<code>persist</code> in <code>claude-ui/src/lib/chat.ts</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="g-desktop-and-ui">G. Desktop and UI</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Idea (where)</th>
+<th>Kind</th>
+<th>Est.</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LC-63</td>
+<td>Memoise finished chat messages (<code>React.memo</code>) so only the streaming one re-renders.</td>
+<td>UX</td>
+<td>H (long chats)</td>
+<td>kept (<code>LAT-D1</code>: 159 to 40 ms per reply at 50 turns)</td>
+</tr>
+<tr>
+<td>LC-64</td>
+<td>Batch streamed tokens per animation frame before setting state.</td>
+<td>UX</td>
+<td>M</td>
+<td>kept 2026-12-07: <code>setStateDeferred</code>, script -30 % / layout -40 % per reply on fast streams (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_073904Z_claude-ui_9e11457/RUN.md" rel="noopener noreferrer" class="src-link">run</a>)</td>
+</tr>
+<tr>
+<td>LC-65</td>
+<td>Incremental Markdown: re-parse only the last block of the streaming message.</td>
+<td>UX</td>
+<td>M</td>
+<td>dropped 2026-12-07: parsing a 20 KB answer costs about 1.2 ms, at most once per frame since LC-64 (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_083656Z_claude-ui_8115f24/RUN.md" rel="noopener noreferrer" class="src-link">run</a>)</td>
+</tr>
+<tr>
+<td>LC-66</td>
+<td>Virtualise long chat lists.</td>
+<td>UX</td>
+<td>M</td>
+<td>kept 2026-12-07 as <code>content-visibility: auto</code> on finished messages (lighter than a virtual list): 200-turn chat, main-thread time per reply about -37 % (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_083656Z_claude-ui_8115f24/RUN.md" rel="noopener noreferrer" class="src-link">run</a>)</td>
+</tr>
+<tr>
+<td>LC-67</td>
+<td>Replace status polling with pushed events (Tauri/Electron IPC).</td>
+<td>UX</td>
+<td>L</td>
+<td>no change: reviewed as LAT-D2 (polls are visibility-gated; the shells have no event source to push from)</td>
+</tr>
+<tr>
+<td>LC-68</td>
+<td>Batch Tauri <code>emit</code> calls per frame.</td>
+<td>UX</td>
+<td>L</td>
+<td>no change: same review as LC-67; emits are per job update, not per token (estimate)</td>
+</tr>
+<tr>
+<td>LC-69</td>
+<td>Lazy-load heavy tabs (Studio, Develop) and syntax highlighters.</td>
+<td>UX</td>
+<td>M (start-up)</td>
+<td>kept (already so): every view is a lazy chunk (<code>React.lazy</code> in <code>claude-ui/src/App.tsx</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="h-build-and-platform">H. Build and platform</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Idea (where)</th>
+<th>Kind</th>
+<th>Est.</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LC-70</td>
+<td>Fat LTO + <code>codegen-units=1</code>.</td>
+<td>ops</td>
+<td>L</td>
+<td>dropped (round 1, <code>LAT-7</code>)</td>
+</tr>
+<tr>
+<td>LC-71</td>
+<td><code>target-cpu=x86-64-v3</code> builds (AVX2/FMA everywhere) with runtime dispatch kept for old CPUs.</td>
+<td>ops</td>
+<td>L</td>
+<td>dropped: no consistent gain (models disagree, all inside noise), same tokens; v3-only would drop pre-AVX2 CPUs. Run <code>2026-12-07_093512Z_runtime-latency_ce583c6</code></td>
+</tr>
+<tr>
+<td>LC-72</td>
+<td>PGO build of the runtime with a decode/prefill training run.</td>
+<td>ops</td>
+<td>M</td>
+<td>dropped: same tokens, no gain beyond noise (Smol decode +6 % inside spread, Smol prefill slower, Qwen flat), run <code>2026-12-07_090952Z_runtime-latency_a0b97e2</code></td>
+</tr>
+<tr>
+<td>LC-73</td>
+<td>mimalloc as the global allocator.</td>
+<td>ops</td>
+<td>L</td>
+<td>dropped: allocations &lt; 1 % of a token (run 065945Z), not worth a new dependency</td>
+</tr>
+<tr>
+<td>LC-74</td>
+<td>Windows power plan / timer resolution during generation.</td>
+<td>ops</td>
+<td>L</td>
+<td>deferred (system setting)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="results-so-far">Results so far</h2>
+<p>Filled in as items are measured; each row links its <code>HistoryTest/runs/...</code> folder.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Result</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LC-04</td>
+<td>1, 2, 4 shards per thread: no difference outside noise (cloud 4 vCPU); on the 12-core PC 2 per thread gave 1.14x long decode, so the default is 2 (<code>LAT-A12</code>).</td>
+<td>cloud sweep (not archived separately; same method as below)</td>
+</tr>
+<tr>
+<td>LC-01/02</td>
+<td>SmolLM2 135M short decode 48.6 -&gt; 82 tok/s (cloud 4 vCPU, medians of 5 interleaved), Qwen 0.5B unchanged (17.7 vs 17.9), 512-token prefill unchanged; same token ids.</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_082000Z_runtime-latency_66397c0/RUN.md" rel="noopener noreferrer" class="src-link">cloud A/B</a></td>
+</tr>
+<tr>
+<td>LC-03</td>
+<td>Attention split from <code>1&lt;&lt;14</code>: SmolLM2 long decode 49.5 vs 43 tok/s, 1,578-token prefill 8.3 vs 9.2 s; Qwen 1,579-token prefill 17.4 vs 19.5 s (2 runs each, noisy box).</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_082000Z_runtime-latency_66397c0/RUN.md" rel="noopener noreferrer" class="src-link">cloud A/B</a></td>
+</tr>
+<tr>
+<td>LC-05/06</td>
+<td>Grouped dispatch 87.8 vs 87.9 tok/s (SmolLM2), 18.0 vs 17.9 (Qwen): no gain on 4 vCPU; kept opt-in.</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_082000Z_runtime-latency_66397c0/RUN.md" rel="noopener noreferrer" class="src-link">cloud A/B</a></td>
+</tr>
+<tr>
+<td>(found while testing)</td>
+<td>Faster decode exposed a batched branch-request hang (MPX-11 race); fixed as <code>LAT-23</code>.</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_085236Z_runtime-latency_66397c0/RUN.md" rel="noopener noreferrer" class="src-link">suite with the hang</a></td>
+</tr>
+</tbody>
+</table></div>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/research/latency-candidates.md"><code>docs/research/latency-candidates.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/research/go-no-go-by-component-kind.html"><span>Previous</span>Go or no-go, per component kind</a><a class="pager-next" href="../../reference/research/n10-feasibility-notebook.html"><span>Next</span>N10 / M10 Living Feasibility Notebook</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#a-thread-dispatch-and-parallel-thresholds-native-runtime">A. Thread dispatch and parallel thresholds (native runtime)</a></li><li class="toc-l2"><a href="#b-kernels-and-memory-traffic">B. Kernels and memory traffic</a></li><li class="toc-l2"><a href="#c-allocation-and-copies-per-token">C. Allocation and copies per token</a></li><li class="toc-l2"><a href="#d-prefill-and-scheduling">D. Prefill and scheduling</a></li><li class="toc-l2"><a href="#e-tokenizer-and-model-load">E. Tokenizer and model load</a></li><li class="toc-l2"><a href="#f-server-streaming-and-proxy-path">F. Server, streaming and proxy path</a></li><li class="toc-l2"><a href="#g-desktop-and-ui">G. Desktop and UI</a></li><li class="toc-l2"><a href="#h-build-and-platform">H. Build and platform</a></li><li class="toc-l2"><a href="#results-so-far">Results so far</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

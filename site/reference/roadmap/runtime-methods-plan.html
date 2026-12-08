@@ -1,0 +1,494 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Runtime methods plan: faster, more parallel, smaller, and "Auto" with no hardware or model changes · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Runtime methods plan: faster, more parallel, smaller, and &quot;Auto&quot; with no hardware or model changes">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (143)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (15)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (79)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
+<details class="side-group" open><summary>Roadmap and plans <span class="count">28</span></summary><ul><li><a href="../../reference/roadmap/index.html">Roadmap and plans: overview</a></li><li><a href="../../reference/roadmap/dbrt-architecture-plan.html">.dbrt as its own architecture and runtime</a></li><li><a href="../../reference/roadmap/alternative-runtimes-plan.html">Alternative language runtimes and engines beside the Rust engine</a></li><li><a href="../../reference/roadmap/artex-integration-plan.html">ARTEX integration + native agent-safety hardening (ARX)</a></li><li><a href="../../reference/roadmap/peer-swarm-plan.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/roadmap/coordinator-workflows-plan.html">Coordinator workflows plan</a></li><li><a href="../../reference/roadmap/diagnostics-upload-design.html">Decentralized public diagnostics</a></li><li><a href="../../reference/roadmap/develop-tab-and-nexus-cli-plan.html">Develop tab and NEXUS terminal CLI plan</a></li><li><a href="../../reference/roadmap/documenter-and-summaries-plan.html">Documenter, summaries and roadmap view plan</a></li><li><a href="../../reference/roadmap/storage-and-diagnostics-plan.html">Drive health, benchmark archive and opt-in diagnostics</a></li><li><a href="../../reference/roadmap/latency-ideas.html">Latency ideas</a></li><li><a href="../../reference/roadmap/latency-plan.html">Latency plan</a></li><li><a href="../../reference/roadmap/mid-prompt-injection-plan.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/roadmap/mid-prompt-extensions-plan.html">Mid-prompt injection, next modes</a></li><li><a href="../../reference/roadmap/multi-device-compute-plan.html">Multi-GPU, GPU farms, multi-socket CPUs, large RAM and GPU back…</a></li><li><a href="../../reference/roadmap/native-format-loading-plan.html">Native loading of other model formats</a></li><li><a href="../../reference/roadmap/native-runtime-plan.html">Native NEXUS runtime: coverage audit and staged plan</a></li><li><a href="../../reference/roadmap/desktop-ui-port-goals.html">NEXUS Desktop UI — Legacy Feature Parity &amp; Porting Goals</a></li><li><a href="../../reference/roadmap/verification-and-debug-goals.html">NEXUS Engine — Live Build, Debug, Verification &amp; UI Goals</a></li><li><a href="../../reference/roadmap/nxllm-roadmap.html">NEXUS Engine → NEXUSEngineLLM</a></li><li><a href="../../reference/roadmap/master-unified-roadmap.html">NEXUS Master Unified Roadmap</a></li><li><a href="../../reference/roadmap/neuro-synaptic-plan.html">Nexus Neuro-Synaptic Runtime (NNSR) and .nxn container</a></li><li><a href="../../reference/roadmap/omnimodal-generative-cortex-plan.html">Omnimodal Generative Efferent Cortex (OGEC)</a></li><li><a href="../../reference/roadmap/network-training-roadmap.html">Passive and network training roadmap (NT)</a></li><li><a href="../../reference/roadmap/quality-hub-plan.html">Quality hub plan</a></li><li><a href="../../reference/roadmap/rubiks-cube-runtime-plan.html">Rubik's Cube runtime</a></li><li><a href="../../reference/roadmap/runtime-methods-plan.html" aria-current="page">Runtime methods plan</a></li><li><a href="../../reference/roadmap/sweep-modes-roadmap.html">Sweep modes and selective retrieval — roadmap and TODO</a></li></ul></details>
+<details class="side-group" open><summary>Roadmap and plans / universal nxm <span class="count">13</span></summary><ul><li><a href="../../reference/roadmap/universal-nxm/01-current-state-and-gaps.html">01. Current state and gaps</a></li><li><a href="../../reference/roadmap/universal-nxm/02-model-format-landscape.html">02. Model format landscape and support plan</a></li><li><a href="../../reference/roadmap/universal-nxm/03-capability-and-tag-taxonomy.html">03. Capability and tag taxonomy</a></li><li><a href="../../reference/roadmap/universal-nxm/04-automatic-detection-and-tagging.html">04. Automatic detection and tagging</a></li><li><a href="../../reference/roadmap/universal-nxm/05-composite-nxm-container.html">05. The composite .nxm: many models in one container</a></li><li><a href="../../reference/roadmap/universal-nxm/06-ecosystem-software-catalog.html">06. Reference catalog of popular AI software</a></li><li><a href="../../reference/roadmap/universal-nxm/07-nexus-parity-map.html">07. Parity map: what NEXUS needs to match the field</a></li><li><a href="../../reference/roadmap/universal-nxm/07-parity-status.html">07a. Parity map status (generated)</a></li><li><a href="../../reference/roadmap/universal-nxm/08-security-and-supply-chain.html">08. Security and supply chain</a></li><li><a href="../../reference/roadmap/universal-nxm/09-roadmap-goals-and-tasks.html">09. Roadmap: goals, phases, tasks and decisions</a></li><li><a href="../../reference/roadmap/universal-nxm/10-handoff-and-next-steps.html">10. Handoff: where the plan stands and what to do next</a></li><li><a href="../../reference/roadmap/universal-nxm/readme.html">Unified multi-modal .nxm</a></li><li><a href="../../reference/roadmap/universal-nxm/09-unx-con-13.html">UNX-CON-13</a></li></ul></details>
+<a class="side-link" href="../../reference/research/index.html">Research (20)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/roadmap/index.html">Roadmap and plans</a><span class="sep">/</span><span>Runtime methods plan: faster, more parallel, smaller, and "Auto" with no hardware or model changes</span></p>
+<article class="content prose">
+<h1 id="runtime-methods-plan-faster-more-parallel-smaller-and-auto-with-no-hardware-or-model-changes">Runtime methods plan: faster, more parallel, smaller, and &quot;Auto&quot; with no hardware or model changes</h1>
+<p>Started 2026-12-05 at the owner's request (thread &quot;Brainstorm faster parallel runtime methods&quot;). The reasoning,
+measurements and sources are in the <a href="../research/runtime-methods-brainstorm.html">research page</a>; this page is the
+task list. It builds on, and does not duplicate, the
+<a href="rubiks-cube-runtime-plan.html">Rubik's Cube</a> (<code>RCR</code>), <a href="neuro-synaptic-plan.html">Neuro-Synaptic</a> (<code>NNS</code>),
+<a href="mid-prompt-injection-plan.html">mid-prompt</a> (<code>MPI</code>, <a href="mid-prompt-extensions-plan.html"><code>MPX</code></a>),
+<a href="native-format-loading-plan.html">native format loading</a> (<code>NFL</code>) and <a href="sweep-modes-roadmap.html">sweep</a> (<code>SWP</code>) plans.</p>
+<p>Ids in this plan: tasks <code>RTM-&lt;n&gt;</code>, decisions <code>RTM-D&lt;n&gt;</code>, rules <code>RTM-SR-&lt;n&gt;</code>.</p>
+<p><strong>Owner rule for this work (2026-12-05):</strong> commit directly to <code>main</code>; keep unstable code in separate opt-in files
+that can be removed by deleting one file or one line. Every speed or quality row is <strong>done</strong> only when a native
+NEXUS run on a real model file shows it, archived in <code>HistoryTest/</code>.</p>
+<hr>
+<h2 id="1-starting-point-measured-2026-12-05">1. Starting point (measured 2026-12-05)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Fact</th>
+<th>Number</th>
+<th>Run</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Decode efficiency versus the memory-bandwidth ceiling</td>
+<td><code>eta</code> median 0.21 (0.12 to 0.26) over 8 models</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-05_142513Z_runtime-fit_66f341b/RUN.md" rel="noopener noreferrer" class="src-link">runtime-fit</a></td>
+</tr>
+<tr>
+<td>Shipped Q8_0 kernel</td>
+<td>8.9 to 9.1 GB/s of weights vs a 36 to 39 GB/s probe</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-05_143156Z_kernels-q8lab_66f341b/RUN.md" rel="noopener noreferrer" class="src-link">kernels-q8lab</a></td>
+</tr>
+<tr>
+<td>Kernel variants</td>
+<td>A (exact) 1.53 to 1.60x, B (int8 dot) 1.81 to 1.83x</td>
+<td>same</td>
+</tr>
+<tr>
+<td>Batched width cost (Qwen2.5 0.5B)</td>
+<td>2 tokens 1.31x, 4 tokens 2.04x, 8 tokens 2.31x one step</td>
+<td>runtime-fit</td>
+</tr>
+<tr>
+<td>Cross-model prediction from one <code>eta</code></td>
+<td>median error 16 to 18 %, worst 2.1x</td>
+<td>runtime-fit</td>
+</tr>
+<tr>
+<td>F16 kernel</td>
+<td>3.9x slower than Q8_0 on the same model</td>
+<td>runtime-fit</td>
+</tr>
+</tbody>
+</table></div>
+<p>The constraint today is the CPU kernel, not memory. Order of work follows from that: kernel, then width-aware
+parallelism, then memory, then Auto on top of measured numbers.</p>
+<h2 id="2-decisions">2. Decisions</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Decision</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>RTM-D1</code></td>
+<td>Auto predicts to <strong>shortlist</strong> and measures to <strong>decide</strong>. A prediction is never shown as a measurement.</td>
+<td>One <code>eta</code> is off by up to 2x across architectures (measured).</td>
+</tr>
+<tr>
+<td><code>RTM-D2</code></td>
+<td>Exact methods (kernel A, shared-prefix attention, KV f16) may become defaults after their real runs; lossy ones (kernel B, KV Q8, F16 to Q8 transcode, 1-bit deltas, superposed drafts) stay opt-in switches with their measured quality cost shown.</td>
+<td>Same rule as <code>NNS-SR-1</code> (gates off by default).</td>
+</tr>
+<tr>
+<td><code>RTM-D3</code></td>
+<td>No layer pipelining on one CPU.</td>
+<td>Measured slower (<code>RCR-2</code>, <code>RCR-10</code>).</td>
+</tr>
+<tr>
+<td><code>RTM-D4</code></td>
+<td>Parallel methods (speculation depth, batch width, parallel drafts) are chosen from the measured width cost <code>c(W)</code>, not fixed defaults.</td>
+<td>Width is not free on CPU (measured).</td>
+</tr>
+<tr>
+<td><code>RTM-D5</code></td>
+<td>Experimental code lives in its own file (<code>src/bin/nexus-fit.rs</code>, <code>examples/q8_kernel_lab.rs</code>, new modules behind one <code>mod</code> line and an env switch).</td>
+<td>Owner rule: one line from removal.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="3-tasks">3. Tasks</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Task</th>
+<th>Acceptance</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>RTM-0</code></td>
+<td>This plan and the research page, registered in the master roadmap.</td>
+<td>Both pages linked from the master roadmap; <code>master-roadmap-check.py</code> passes.</td>
+<td>done</td>
+</tr>
+<tr>
+<td><code>RTM-1</code></td>
+<td>Bandwidth probe by thread count with the knee (fewest threads reaching 90 % of peak). Prototype in <code>nexus-fit</code>; then into <code>HardwareProfile</code> (cached, at most once per process, capped buffer) and used by <code>auto_configure</code> / <code>evaluate_device_tune</code> instead of assumed bandwidth.</td>
+<td>Probe in <code>HardwareProfile</code> with unit tests on the knee rule; <code>evaluate_device_tune</code> reports measured bandwidth; PC and cloud runs archived.</td>
+<td>partial: probe in <code>HardwareProfile</code> (<code>mem_bandwidth</code>, opt-in <code>NEXUS_BANDWIDTH_PROBE=1</code> / <code>with_measured_bandwidth()</code>), knee rule unit-tested, <code>evaluate_device_tune</code> reports <code>dram_bandwidth_source</code>; cloud 38.9 GB/s knee 4 of 4; PC value next pass</td>
+</tr>
+<tr>
+<td><code>RTM-2</code></td>
+<td>Header-only model facts per file in the NEXUS layout: resident bytes, active bytes per token (tied embeddings, MoE used/total), KV bytes per token (separate and fused QKV), dtype mix. Prototype in <code>nexus-fit</code>; then a <code>nexus-detect</code> function shared with the desktop and the swarm advert.</td>
+<td>Facts match the engine's own <code>estimated_ram_footprint_bytes</code> and <code>kv_cache_bytes</code> within 5 % on 6 real models.</td>
+<td>partial: bar MET for GGUF 2026-12-07: resident and KV bytes match the engine exactly on 9 files (llama, qwen2, qwen35 with its MTP layer now skipped, granitehybrid incl. MoE, phi3; F16/Q8_0/K-quants) (<code>2026-12-07_224417Z_runtime-fitfacts_a53e1e7</code>, <code>tests/real/runtime/fit_facts_check.py</code>); left: <code>.nexus</code>/<code>.nxm</code>/safetensors and moving the function into <code>nexus-detect</code></td>
+</tr>
+<tr>
+<td><code>RTM-3</code></td>
+<td>Predict-then-confirm recommender: Gaussian posterior on <code>eta</code> per (machine, architecture, dtype); recommend when P(speed &gt;= floor) &gt;= 0.9; Euclidean distance to the user's three-knob target; confirm top three with a 30 to 60 s real run; store measured profiles; update <code>eta</code> from every real run.</td>
+<td>On 8 models, the recommender's pick equals the best measured pick under each of three knob settings; predictions shown with intervals.</td>
+<td>partial: posterior + recommender + AR-19 frozen confirmation built (<code>fit_recommend.rs</code>, <code>nexus-fit --recommend/--confirm</code>); cloud 7 models: 19/21 measurements inside the 80 % interval, held-out error mean 15.5-28 %, tamper cases refused (<code>2026-12-07_223442Z_runtime-recommend_5eb6b2d</code>); PC 2026-12-07: eta 0.71-0.75 (cloud 0.21), one-model calibration within 5.2 %. Left: pick-equals-best check on 8 models x 3 knob settings (PC)</td>
+</tr>
+<tr>
+<td><code>RTM-4</code></td>
+<td>Shareable fit format: <code>machine</code>, <code>model</code>, <code>measured</code> JSON cards with hashes; schema in <code>docs/files/</code>; signed with the <code>.nxu</code> key for swarm sharing; optional <code>model</code> card in <code>.nxm</code> metadata.</td>
+<td>Schema with validation tests; a card made on the PC verifies in the cloud.</td>
+<td>partial (2026-12-07, cloud): <code>fit_card.rs</code> + <code>nexus-fit --card machine/model/measured --sign</code> and <code>--verify-card</code>; schema <code>docs/files/fit-card-v1.schema.json</code>; measured card carries AR-08 identities and raw runs; 6 tests incl. signed fixtures; tamper refused. Open: PC-made card verifies in the cloud (PC pass), <code>.nxm</code> model card</td>
+</tr>
+<tr>
+<td><code>RTM-5</code></td>
+<td>Faster Q8_0 matvec: (A) vector accumulation across blocks, one horizontal sum per row (exact to f32 rounding); then f32 scales pre-decoded at load; then AVX-512 VNNI and NEON <code>sdot</code> paths; (B) opt-in int8 activation path (<code>NEXUS_Q8_ACT=1</code>).</td>
+<td>Lab: A &gt;= 1.5x; end-to-end decode &gt;= 1.3x on Qwen2.5 0.5B and Phi-4-mini with identical greedy text (A) or perplexity within 0.5 % (B), cloud and PC.</td>
+<td>partial (2026-12-05): <code>fast_kernels.rs</code> landed. <code>exact</code> (default, bit-identical) 1.03-1.25x decode; opt-in <code>fast</code> 1.55x Qwen2.5 0.5B, 1.59x Phi-4-mini with identical greedy tokens (cloud); <code>int8</code> 1.7-1.95x, tokens differ on 4 of 6. 2026-12-06 transposed 8-way hsum: <code>exact</code> decode another 1.22-1.48x, prompt 1.19-1.30x, same tokens. Decode variant <code>NEXUS_EXACT_TRANSPOSED_HSUM</code> 1 (default) / rows: rows +12-60 % on cloud, -6-8 % on PC 5900X, per-machine pick: <code>NEXUS_EXACT_TRANSPOSED_HSUM=auto</code> and <code>nexus-fit --kernel-pick</code> (2026-12-07, cloud picks rows; PC check pending). Open: NEON/VNNI, decide <code>fast</code> default. <a href="../features/cpu-kernel-modes.html">Feature</a></td>
+</tr>
+<tr>
+<td><code>RTM-6</code></td>
+<td>Width cost <code>c(W)</code> measured at load (7 short passes) and stored in the fit profile; the scheduler picks draft depth <code>k</code> by maximising <code>E[A(k)] / c(k+1)</code> with online acceptance <code>alpha</code>, and batch width by Fibonacci search on measured throughput.</td>
+<td>Prompt-lookup speculation never runs slower than plain decoding on the test set; throughput with 8 chats &gt;= fixed-width baseline.</td>
+<td>partial (2026-12-05): batched Q8_0 kernel decodes each block once for up to 8 items (bit-identical per mode); Qwen2.5 0.5B batch of 8 now 1.63x one step (was 2.98x), 32 tokens 629 -&gt; 360 ms. Transposed hsum (2026-12-06) also covers the batched kernel. Open: <code>c(W)</code> in the fit profile and the scheduler. 2026-12-07: scheduler part as opt-in <code>NEXUS_SPEC_ADAPTIVE=1</code> (<code>spec_adaptive.rs</code>): draft length per round from decayed acceptance and measured pass time per width; SmolLM2 1.28-1.36x, matching or beating the best fixed k with 97 % of drafts accepted; same tokens. Open: <code>c(W)</code> stored in the fit profile, batch-width choice for parallel chats.</td>
+</tr>
+<tr>
+<td><code>RTM-7</code></td>
+<td>F16 on CPU: fix the F16 kernel (F16C conversion, vector accumulation) or transcode F16 to Q8_0 at load behind a switch.</td>
+<td>F16 model decodes within 1.3x of its Q8_0 twin, or the switch shows the measured speed and quality.</td>
+<td>done (2026-12-05, cloud): F16C kernel, bit-identical; SmolLM2 135M F16 7.5 -&gt; 30.6 tok/s, now faster than its Q8_0 twin (28.1).</td>
+</tr>
+<tr>
+<td><code>RTM-8</code></td>
+<td>KV cache dtype: f16 (exact enough for default after tests) and Q8_0 (opt-in), page-compatible with prefix sharing, fork and rollback.</td>
+<td>Greedy text unchanged on 6 models with f16 KV for 512 tokens; RSS drop measured; MPI/MPX/RCR tests pass.</td>
+<td><strong>done (opt-in)</strong> 2026-12-06: <code>NEXUS_KV_DTYPE=f16</code> same greedy tokens on 12 prompts, KV 50%; in-place kernel (AR-21b) brings long-prompt decode to 0.79-1.03x of f32; default stays f32 until a PC run confirms. See features/kv-store.md.</td>
+</tr>
+<tr>
+<td><code>RTM-9</code></td>
+<td>Multi-model residency manager: one page budget across loaded models via <code>memory_arbiter</code>; hot set pinned, cold weights mapped; fit arithmetic from <code>RTM-2</code> decides what can co-reside.</td>
+<td>Two models loaded in one process answer alternately with no reload; RSS within the predicted budget.</td>
+<td>partial (2026-12-07, cloud): <code>residency.rs</code> + server cache: <code>NEXUS_RESIDENCY_BUDGET_MB</code>, LRU idle unload, pins, in-use never unloaded; models that fit alternate with no reload (integration tests, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_220732Z_runtime-residency_e24cdee/RUN.md" rel="noopener noreferrer" class="src-link">run</a>). Open: RSS vs budget on real models (PC check)</td>
+</tr>
+<tr>
+<td><code>RTM-10</code></td>
+<td>Shared-prefix attention (Hydragen-style): sessions forked from one prefix compute prefix attention once per step (stacked queries) and merge with their suffix by log-sum-exp.</td>
+<td>Bit-for-bit or within 1e-5 of per-session attention; 8 sessions on a 4,096-token shared prefix at least 1.5x faster per step.</td>
+<td>research (2026-12-07, cloud lab): <code>examples/shared_prefix_attn_lab.rs</code>; outputs match within 1.1e-7; 8 sessions x 4,096 prefix 1.13-1.29x, 16 sessions 1.17-1.49x, 2 sessions ~1.0x (cloud VM is compute-bound, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_221322Z_runtime-prefix-attn_6021057/RUN.md" rel="noopener noreferrer" class="src-link">run</a>). Below the 1.5x bar, so no engine change yet; the memory-bound PC decides</td>
+</tr>
+<tr>
+<td><code>RTM-11</code></td>
+<td>1-bit delta models over a shared base (BitDelta-style sign + per-matrix scale), loaded as a session overlay like adapters; converter in <code>nexus-runtime</code>.</td>
+<td>A fine-tune and its base served from one base in one process; quality within the BitDelta paper's reported envelope on a small eval; RAM per extra model measured.</td>
+<td>partial: gate lab done 2026-12-07 (<code>scripts/real/bitdelta_lab.py</code>, <code>2026-12-07_225336Z_runtime-bitdelta_e30051a</code>): on SmolLM2-135M base -&gt; Instruct, per-row scales fitted to activations give KL 0.055-0.057 to the real fine-tune (top-1 0.83-0.85, same perplexity) at 1.02 bits per delta weight, vs 0.15 for the base alone and 0.046-0.050 for a rank-128 delta at ~7 bits; the paper's plain mean-abs scale barely helps (0.14-0.16). Next: same check on a 0.5-1.5B pair, then the loader overlay (packed sign bits + per-row scales applied in the matvec) if it holds</td>
+</tr>
+<tr>
+<td><code>RTM-12</code></td>
+<td>Tensor dedup across loaded models by SHA-256 of tensor bytes; identical tensors mapped once. Measure the dedup ratio over the owner's model folders first.</td>
+<td>Report of identical-tensor bytes across the owner's catalog; if &gt;= 5 %, dedup in the loader with a test.</td>
+<td>partial (2026-12-07, cloud): <code>examples/tensor_dedup.rs</code>; cloud catalog (9 GGUF, 10 GiB) 3.0 % identical, only between quantisations of one model (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_214541Z_runtime-dedup_a9de22c/RUN.md" rel="noopener noreferrer" class="src-link">run</a>); below 5 %, loader dedup not built; owner catalog on the PC decides</td>
+</tr>
+<tr>
+<td><code>RTM-13</code></td>
+<td>Superposed drafts for &quot;give me k alternatives&quot; and short completions, gated by <code>RTM-6</code> width cost.</td>
+<td>k=3 alternatives cost &lt; 1.5x one answer on CPU after <code>RTM-5</code>; quality judged on a small set.</td>
+<td>research</td>
+</tr>
+<tr>
+<td><code>RTM-14</code></td>
+<td>Threads at the bandwidth knee and an &quot;Eco&quot; mode reporting joules per token where Linux powercap or Windows energy counters are readable (read-only).</td>
+<td>Same tok/s with fewer threads on the PC, energy per token reported.</td>
+<td>partial (2026-12-07, cloud): <code>energy.rs</code> (Linux powercap, read-only), <code>bench</code> reports <code>energy_j</code> / <code>joules_per_token</code> / <code>matvec_threads</code>, <code>NEXUS_ECO=1</code> = knee threads; cloud knee = all 4 vCPUs and no RAPL (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_220100Z_runtime-eco_4b9792b/RUN.md" rel="noopener noreferrer" class="src-link">run</a>). Open: PC curve (Windows energy counter not readable without a driver IOCTL)</td>
+</tr>
+<tr>
+<td><code>RTM-15</code></td>
+<td>Workflow stations (assembly line): planner model, writer model and test runner as stations with work-in-progress limits sized by Little's law; one item flows while the next is written.</td>
+<td>End-to-end tasks per hour beat the sequential loop on the <code>RTM-17</code> task set.</td>
+<td>research</td>
+</tr>
+<tr>
+<td><code>RTM-16</code></td>
+<td>Auto surface: desktop &quot;Auto&quot; switch and CLI <code>--auto</code> read the fit profile and the three knobs; every chosen setting is shown with its reason. Coordinate with the desktop thread.</td>
+<td>Click-through on cloud and PC.</td>
+<td>partial: CLI side built 2026-12-07 (<code>auto_plan.rs</code>, <code>nexus-fit --auto [--emit env]</code>, every setting with its reason; drafting only when measured eta &gt;= 0.65 because it measured 0.94-0.97x on the cloud VM); cloud A/B 0.99-1.20x, same tokens (<code>2026-12-07_231548Z_runtime-auto_eb32c5b</code>). Left: desktop Auto switch (desktop thread), PC A/B</td>
+</tr>
+<tr>
+<td><code>RTM-17</code></td>
+<td>Rewind-and-inject repair and best-of-N forks: checkpoint before an edit, tests after the answer, rollback + inject failure, N forks from one checkpoint batched.</td>
+<td>On 20 small repository tasks with tests, a 1 to 4B model passes more tasks per hour than plain re-prompting on the same machine.</td>
+<td>todo</td>
+</tr>
+<tr>
+<td><code>RTM-18</code></td>
+<td>Re-measure the speculation rows (<code>RCR-8</code> early exit, prompt lookup) after <code>RTM-5</code>, with <code>RTM-6</code> choosing <code>k</code>.</td>
+<td>Archived runs; rows updated with the new numbers either way.</td>
+<td>done (2026-12-07, cloud): same tokens in all 56 cases. Prompt lookup never slower: SmolLM2 copy/summary 1.13-1.36x (k=4-8), Qwen2.5 0.5B 1.04-1.08x; early exit still 0.19-0.22x (3-6 % acceptance), stays off. Candidate: lookup on by default with <code>k</code> from <code>RTM-6</code>.</td>
+</tr>
+<tr>
+<td><code>RTM-19</code></td>
+<td>Fit cards in swarm and P2P-AI adverts so gateways route heavy jobs to nodes whose fit card says the big model fits and is fast, light jobs to small brute-force models (see <code>arena-nexus-engine/P2P-AI/08-runtime-fit-routing-and-assembly-lines.md</code>). Coordinate with the P2P-AI restructure thread.</td>
+<td>A signed fit card appears in the node advert and the gateway's routing score uses it in a test.</td>
+<td>partial: NEXUS swarm side built 2026-12-07 (<code>nexus-swarm/src/fit_route.rs</code>, optional signed <code>fit</code> key in adverts, <code>rank</code> heavy/light; tests pass, <code>2026-12-07_224927Z_swarm-fitroute_c37cad1</code>); left: send it from <code>manager.rs</code> behind a setting, and the P2P-AI gateway side (P2P restructure thread)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="4-rules">4. Rules</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Rule</th>
+<th>Standard</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>RTM-SR-1</code></td>
+<td>Probes are bounded: capped buffers (at most 1 GiB and 1/8 of available RAM), capped threads, bounded repeats.</td>
+<td>CWE-400, CWE-770, NIST SC-5</td>
+</tr>
+<tr>
+<td><code>RTM-SR-2</code></td>
+<td>Model files are untrusted: header parsing only through the bounded <code>nexus-detect</code> readers; no tensor data read for prediction.</td>
+<td>CWE-125, CWE-190, ASVS V5</td>
+</tr>
+<tr>
+<td><code>RTM-SR-3</code></td>
+<td>Shared fit cards carry no usernames, paths or hostnames; machine identity is a salted hash; cards are signed before they enter the swarm.</td>
+<td>CWE-200, NIST AU-9, SI-7</td>
+</tr>
+<tr>
+<td><code>RTM-SR-4</code></td>
+<td>Lossy speed switches are off by default and show their measured quality cost.</td>
+<td>NIST SA-11 (evidence), <code>NNS-SR-1</code></td>
+</tr>
+<tr>
+<td><code>RTM-SR-5</code></td>
+<td>GPU work in any row follows the GPU safety rules (<code>docs/security/gpu-safety-rules.md</code>): no device creation without the owner's yes.</td>
+<td>owner rule 2026-12-01</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="5-pc-checks-for-the-later-full-local-pass">5. PC checks for the later full local pass</h2>
+<p>First full pass done 2026-12-07 (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_193650Z_runtime-pc-pass_975f1bb/RUN.md" rel="noopener noreferrer" class="src-link">run</a>). Decisions from it: <code>auto</code> stays opt-in (pick was noise on the PC; tie guard now 15 %, re-check stability next pass); adaptive draft length stays opt-in (trailed the best fixed <code>k</code> in some rows); prompt lookup with <code>k=4</code> is the default-on candidate (never slower on cloud or PC).</p>
+<p>PC runs are paused (owner, 2026-12-07); these go into the one full local test pass on the owner's PC (A: drive, CPU
+only, no GPU work). Each must archive a <code>HistoryTest/runs/...</code> folder with <code>--machine pc</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Command (from the repository root, release build)</th>
+<th>Pass condition</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Kernel modes on real models (<code>RTM-5</code>, <code>RTM-7</code>)</td>
+<td><code>python3 -I tests/real/runtime/cpu_kernels_real.py --models &lt;models&gt; --runtime &lt;target&gt;/release/nexus-runtime --out r.json</code></td>
+<td><code>exact</code> tokens equal <code>classic</code> on every model; speeds recorded</td>
+</tr>
+<tr>
+<td>Auto exact pick (<code>RTM-2</code> part)</td>
+<td><code>nexus-fit --kernel-pick --json</code> three times, then <code>python3 -I tests/real/runtime/exact_hsum_ab.py --models &lt;models&gt; --runtime ... --out r.json --settings 0,1,auto --no-prefill</code></td>
+<td>pick is stable 3 of 3 and <code>auto</code> decode is within 3 % of the fastest fixed setting; if so, make <code>auto</code> the default</td>
+</tr>
+<tr>
+<td>Speculation (<code>RTM-18</code>)</td>
+<td><code>python3 -I tests/real/runtime/spec_remeasure.py --models &lt;models&gt; --runtime ... --out r.json --reps 3 --modes lookup-k2,lookup-k4,lookup-k8</code></td>
+<td>same tokens; lookup never slower than plain (decides default-on); also <code>--modes lookup-k4,lookup-k8,lookup-adaptive</code> (decides adaptive default)</td>
+</tr>
+<tr>
+<td>Topology + bandwidth (<code>RTM-1</code>, <code>MDC-1</code>)</td>
+<td><code>nexus-fit --hardware</code> twice</td>
+<td>1 socket / 12 physical / 24 logical, 1 NUMA node, L3 64 MiB on the 5900X; peak within 10 % across the two runs; record the knee</td>
+</tr>
+<tr>
+<td>Matvec thread curve (<code>MDC-2</code>)</td>
+<td><code>python3 -I tests/real/runtime/thread_curve.py --models &lt;models&gt; --runtime ... --out r.json --threads 1,4,8,11,12,16,24,topology --reps 3</code></td>
+<td>same tokens; if <code>topology</code> (11 on the 5900X) beats 8 by more than 5 % on decode and prefill for both models, make it the default</td>
+</tr>
+<tr>
+<td>Fit cards (<code>RTM-4</code>)</td>
+<td><code>nexus-fit --card machine --sign --out m.json</code>, same for <code>--card model --model &lt;Qwen Q8_0&gt;</code> and <code>--card measured</code> from 3 bench reports; copy the three cards to the cloud and run <code>nexus-fit --verify-card</code></td>
+<td>all three verify in the cloud; no path, user or host name in any card</td>
+</tr>
+<tr>
+<td>Tensor dedup (<code>RTM-12</code>)</td>
+<td><code>target/release/examples/tensor_dedup --json A:\&lt;model folders&gt;</code> (LM Studio + Ollama blobs; read-only)</td>
+<td>report archived; if <code>dedup_saved_pct</code> &gt;= 5, build loader dedup</td>
+</tr>
+<tr>
+<td>Eco threads (<code>RTM-14</code>)</td>
+<td><code>thread_curve.py ... --threads default,eco --reps 3</code> (and <code>nexus-fit --hardware</code> for the knee)</td>
+<td>Eco decode within 3 % of default with fewer threads; if so, recommend Eco on laptops / quiet mode</td>
+</tr>
+<tr>
+<td>Residency budget (<code>RTM-9</code>)</td>
+<td>server with <code>NEXUS_RESIDENCY_BUDGET_MB</code> = size of two of three Q8_0 models; chat with A, B, A, C, A and record process peak working set</td>
+<td>A/B alternate with no reload; C unloads B; peak working set within 15 % of the budget plus one model</td>
+</tr>
+<tr>
+<td>Shared-prefix attention (<code>RTM-10</code>)</td>
+<td><code>target/release/examples/shared_prefix_attn_lab --sessions 8 --prefix 4096 --reps 5 --json</code> (also 16 x 4096, 8 x 8192)</td>
+<td>if 8 x 4096 &gt;= 1.5x, build it into batched decode (Arc-shared prefix KV pages + stacked queries + LSE merge)</td>
+</tr>
+<tr>
+<td>Fit predictor (<code>RTM-1</code>..<code>RTM-3</code>)</td>
+<td><code>python3 -I tests/real/runtime/fit_predict_real.py ...</code> (see <code>docs/commands/nexus-fit.md</code>)</td>
+<td>prediction error recorded per model</td>
+</tr>
+<tr>
+<td>1-bit deltas on a bigger pair (<code>RTM-11</code>)</td>
+<td><code>python scripts/real/bitdelta_lab.py --base &lt;Qwen2.5-0.5B or 1.5B base&gt; --tuned &lt;its Instruct&gt; --calib &lt;text&gt; --text &lt;prose&gt; &lt;code&gt; --tokens 512</code> (needs ~32 GB RAM for the Gram matrices)</td>
+<td>per-row calibrated KL within 1.5x of the SmolLM result and below half of base-only; decides the loader overlay</td>
+</tr>
+<tr>
+<td>Swarm fit routing (<code>RTM-19</code>)</td>
+<td>two PC nodes (Windows + WSL) with <code>fit</code> sent once <code>manager.rs</code> has the switch; <code>cargo test -p nexus-swarm</code> on Windows meanwhile</td>
+<td>heavy chat lands on the faster node; Windows suite passes</td>
+</tr>
+<tr>
+<td>Row shards per thread (decode wait time)</td>
+<td><code>NEXUS_MATVEC_SHARDS_PER_THREAD=2,8,16,32</code> with <code>nexus-runtime bench --json --tokens 96</code> on Qwen2.5 0.5B, Qwen3.5 0.8B, Granite 4 H 1B, SmolLM2 135M (Q8_0), 3 rotated reps</td>
+<td>cloud: 8 = 1.13-1.21x on the three bigger models, 0.95x on SmolLM2 (<code>2026-12-07_232937Z_runtime-shards_c09846c</code>); change the default (or make it size-aware) only if the PC agrees</td>
+</tr>
+<tr>
+<td>Auto settings (<code>RTM-16</code>)</td>
+<td><code>nexus-fit --auto --speed 0.9 --emit env</code> with the PC's measured cards (<code>--with-card</code>), then <code>python3 -I tests/real/runtime/auto_ab.py &lt;target&gt;/release &lt;3 Q8_0 models&gt;</code></td>
+<td>Auto &gt;= 1.0x on every model, same tokens; drafting chosen (eta &gt;= 0.65)</td>
+</tr>
+<tr>
+<td>Model facts vs engine (<code>RTM-2</code>)</td>
+<td><code>python3 -I tests/real/runtime/fit_facts_check.py --bin &lt;target&gt;/release &lt;PC GGUF files incl. a DeepSeek/GLM with MTP layers and a 26B+ MoE&gt;</code></td>
+<td>every row within 5 %</td>
+</tr>
+<tr>
+<td>Recommender + frozen confirm (<code>RTM-3</code>, <code>AR-19</code>)</td>
+<td><code>python3 -I tests/real/runtime/fit_recommend_real.py --bin &lt;target&gt;/release --work A:\nexus-tests\rtm3 --model k=PATH</code> x 8 (Q8_0/Q4_K_M, 0.5B-14B) <code>--discovery &lt;2 keys&gt; --discovery &lt;1 key&gt;</code>; then the three knob settings by hand</td>
+<td>&gt;= 80 % of measurements inside the interval; held-out mean error &lt;= 15 %; tamper cases keep the baseline; shortlist head equals the best measured model for each knob setting</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="6-progress-log">6. Progress log</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Date</th>
+<th>Rows</th>
+<th>What happened</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2026-12-05</td>
+<td><code>RTM-0</code>, <code>RTM-1</code>..<code>RTM-3</code> part, <code>RTM-5</code> part, <code>RTM-6</code> part</td>
+<td>Research page and plan; <code>nexus-fit</code> prototype (probe + header facts + prediction); <code>q8_kernel_lab</code>; real check on 9 model files; width curve.</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-05_142513Z_runtime-fit_66f341b/RUN.md" rel="noopener noreferrer" class="src-link">runtime-fit</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-05_143156Z_kernels-q8lab_66f341b/RUN.md" rel="noopener noreferrer" class="src-link">kernels-q8lab</a></td>
+</tr>
+<tr>
+<td>2026-12-05</td>
+<td><code>RTM-5</code>, <code>RTM-6</code>, <code>RTM-7</code></td>
+<td><code>NEXUS_CPU_KERNELS</code> (classic/exact/fast/int8, default exact) in <code>fast_kernels.rs</code>; batched Q8_0 multi kernel in <code>matvec_tensor_batch</code>; 6 real models; runtime suite 1248 passed, 3 pre-existing failures (same with classic).</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-05_201459Z_runtime-cpu-kernels_03f4022/RUN.md" rel="noopener noreferrer" class="src-link">runtime-cpu-kernels</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-05_203546Z_runtime_03f4022/RUN.md" rel="noopener noreferrer" class="src-link">runtime suite</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-05_204149Z_runtime_03f4022/RUN.md" rel="noopener noreferrer" class="src-link">classic re-run</a></td>
+</tr>
+<tr>
+<td>2026-12-06</td>
+<td><code>RTM-5</code>, <code>RTM-6</code></td>
+<td>Transposed 8-way horizontal sums in the <code>exact</code> Q8_0 kernels (single and batched), bit-identical, <code>NEXUS_EXACT_TRANSPOSED_HSUM=0</code> A/B switch; 5 real models same tokens.</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_201938Z_runtime-cpu-kernels_c2d67a3/RUN.md" rel="noopener noreferrer" class="src-link">hsum A/B</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_204815Z_runtime_c2d67a3/RUN.md" rel="noopener noreferrer" class="src-link">runtime suite</a></td>
+</tr>
+<tr>
+<td>2026-12-07</td>
+<td><code>RTM-2</code> part, <code>RTM-5</code></td>
+<td>Per-machine exact decode kernel pick: <code>calibrate_exact_hsum</code>, <code>NEXUS_EXACT_TRANSPOSED_HSUM=auto</code>, <code>nexus-fit --kernel-pick</code>; cloud picks <code>rows</code>, matching real decode, same tokens.</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_032857Z_runtime-cpu-kernels_fbda864/RUN.md" rel="noopener noreferrer" class="src-link">auto pick</a></td>
+</tr>
+<tr>
+<td>2026-12-07</td>
+<td><code>RTM-18</code></td>
+<td>Speculation re-measured on GGUF Q8_0 after RTM-5/6: prompt lookup 1.04-1.36x and never slower, early exit 0.19-0.22x; harness <code>tests/real/runtime/spec_remeasure.py</code>.</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_062920Z_runtime-spec_763d3c7/RUN.md" rel="noopener noreferrer" class="src-link">single pass</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_063944Z_runtime-spec_7ad7a61/RUN.md" rel="noopener noreferrer" class="src-link">3 repetitions</a></td>
+</tr>
+<tr>
+<td>2026-12-07</td>
+<td><code>RTM-6</code> part</td>
+<td>Adaptive prompt-lookup draft length (<code>NEXUS_SPEC_ADAPTIVE=1</code>); first version locked in at zero drafts, fixed with a one-draft probe.</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_065857Z_runtime-spec_d6352ea/RUN.md" rel="noopener noreferrer" class="src-link">first</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_071159Z_runtime-spec_3c8c7fb/RUN.md" rel="noopener noreferrer" class="src-link">fixed</a></td>
+</tr>
+<tr>
+<td>2026-12-07</td>
+<td>PC pass (<code>RTM-1</code>..<code>RTM-3</code>, <code>RTM-5</code>..<code>RTM-7</code>, <code>RTM-18</code>)</td>
+<td>Ryzen 9 5900X at main 975f1bbe: exact/fast same tokens; F16 3.5x; batched 8 tokens 1.58x; auto pick unstable (tie guard raised to 15 %); prompt lookup k=4 never below 1.0x (up to 1.42x), adaptive 1.02-1.49x but below best fixed k in some rows; early exit 0.22-0.28x; fit eta 0.71-0.75 with &lt;= 5.2 % calibrated error.</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_193650Z_runtime-pc-pass_975f1bb/RUN.md" rel="noopener noreferrer" class="src-link">PC pass</a></td>
+</tr>
+</tbody>
+</table></div>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/RUNTIME-METHODS-PLAN.md"><code>docs/roadmap/RUNTIME-METHODS-PLAN.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/roadmap/rubiks-cube-runtime-plan.html"><span>Previous</span>Rubik's Cube runtime</a><a class="pager-next" href="../../reference/roadmap/sweep-modes-roadmap.html"><span>Next</span>Sweep modes and selective retrieval — roadmap and TODO</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-starting-point-measured-2026-12-05">1. Starting point (measured 2026-12-05)</a></li><li class="toc-l2"><a href="#2-decisions">2. Decisions</a></li><li class="toc-l2"><a href="#3-tasks">3. Tasks</a></li><li class="toc-l2"><a href="#4-rules">4. Rules</a></li><li class="toc-l2"><a href="#5-pc-checks-for-the-later-full-local-pass">5. PC checks for the later full local pass</a></li><li class="toc-l2"><a href="#6-progress-log">6. Progress log</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

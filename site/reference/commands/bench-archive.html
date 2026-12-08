@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>scripts/bencharchive.py: the benchmark archive · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="scripts/bencharchive.py: the benchmark archive">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (143)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (15)</a>
+<details class="side-group" open><summary>Commands <span class="count">80</span></summary><ul><li><a href="../../reference/commands/index.html">Commands: overview</a></li><li><a href="../../reference/commands/advisory-scan.html">advisory-scan.py — lockfile advisory, KEV and secret scan</a></li><li><a href="../../reference/commands/build-gateway-bundle.html">build-gateway-bundle - bundle the MCP gateway for the desktop apps</a></li><li><a href="../../reference/commands/claude-rust.html">claude-rust - build, test and start NEXUS Desktop (Rust and Tau…</a></li><li><a href="../../reference/commands/fido-signing-key.html">claude-rust/scripts/fido-signing-key.py</a></li><li><a href="../../reference/commands/claude-rust-package.html">claude-rust/scripts/package.mjs - make the Tauri variant's inst…</a></li><li><a href="../../reference/commands/claude-ui.html">claude-ui - build and test the shared NEXUS Desktop interface</a></li><li><a href="../../reference/commands/p2p-runtime-parity-gate.html">Command Reference</a></li><li><a href="../../reference/commands/benchmark-http.html">Command reference: local HTTP inference measurements</a></li><li><a href="../../reference/commands/benchmark-native.html">Command reference: native CPU measurements</a></li><li><a href="../../reference/commands/nexus.html">Command reference: nexus (terminal coding agent)</a></li><li><a href="../../reference/commands/baseline-runner.html">Command Reference: nexus-benchmark (baseline-runner)</a></li><li><a href="../../reference/commands/nexus-cli.html">Command Reference: nexus-cli</a></li><li><a href="../../reference/commands/nexus-develop.html">Command reference: nexus-develop</a></li><li><a href="../../reference/commands/nexus-ir.html">Command Reference: nexus-ir</a></li><li><a href="../../reference/commands/nexus-proxy.html">Command Reference: nexus-proxy</a></li><li><a href="../../reference/commands/nexus-ternary.html">Command Reference: nexus-ternary</a></li><li><a href="../../reference/commands/cube-bench-report.html">Command reference: Rubik's Cube benchmark matrix</a></li><li><a href="../../reference/commands/conformance-suite.html">conformance-suite.py</a></li><li><a href="../../reference/commands/external-signing.html">external-signing.mjs - check installers signed by SignPath</a></li><li><a href="../../reference/commands/latency-lab.html">latencylab (test tooling)</a></li><li><a href="../../reference/commands/nexus-artex.html">nexus-artex</a></li><li><a href="../../reference/commands/nexus-catdb.html">nexus-catdb</a></li><li><a href="../../reference/commands/nexus-fit.html">nexus-fit (experimental)</a></li><li><a href="../../reference/commands/nexus-gpu-bench.html">nexus-gpu-bench</a></li><li><a href="../../reference/commands/nexus-mesh.html">nexus-mesh command</a></li><li><a href="../../reference/commands/nexus-ollama-compile.html">nexus-ollama compile</a></li><li><a href="../../reference/commands/nexus-ollama-dbrt.html">nexus-ollama dbrt-pack, dbrt-unpack, dbrt-verify</a></li><li><a href="../../reference/commands/nexus-ollama-big-model.html">nexus-ollama slice-plan, slice-run, slice-fuse and --root</a></li><li><a href="../../reference/commands/nexus-router9.html">nexus-router9 (Experimental)</a></li><li><a href="../../reference/commands/diag-collect.html">nexus-runtime diag-collect</a></li><li><a href="../../reference/commands/elastic.html">nexus-runtime elastic</a></li><li><a href="../../reference/commands/generations.html">nexus-runtime generations: stored adapter generations</a></li><li><a href="../../reference/commands/grow.html">nexus-runtime grow and nexus-runtime grow-scan</a></li><li><a href="../../reference/commands/growth-limits.html">nexus-runtime growth-limits</a></li><li><a href="../../reference/commands/licence-detect.html">nexus-runtime licence-detect</a></li><li><a href="../../reference/commands/licence-pool.html">nexus-runtime licence-pool</a></li><li><a href="../../reference/commands/network-training.html">nexus-runtime network-training</a></li><li><a href="../../reference/commands/nxn.html">nexus-runtime nxn</a></li><li><a href="../../reference/commands/passive.html">nexus-runtime passive: passive (background) training</a></li><li><a href="../../reference/commands/retrieval-defaults.html">nexus-runtime retrieval-defaults</a></li><li><a href="../../reference/commands/retrieval-settings.html">nexus-runtime retrieval-settings</a></li><li><a href="../../reference/commands/stage.html">nexus-runtime stage (worker, head, print-public-key)</a></li><li><a href="../../reference/commands/swarm.html">nexus-runtime swarm</a></li><li><a href="../../reference/commands/sweep.html">nexus-runtime sweep</a></li><li><a href="../../reference/commands/telemetry-tail.html">nexus-runtime telemetry tail</a></li><li><a href="../../reference/commands/train-lora.html">nexus-runtime train-lora and run --adapter</a></li><li><a href="../../reference/commands/update.html">nexus-runtime update</a></li><li><a href="../../reference/commands/nexus-settings.html">nexus-settings</a></li><li><a href="../../reference/commands/nexus-stuns.html">nexus-stuns</a></li><li><a href="../../reference/commands/nexus-weightpack.html">nexus-weightpack</a></li><li><a href="../../reference/commands/real-measurement-scripts.html">Real measurement scripts (2026-12-07)</a></li><li><a href="../../reference/commands/desktop-scripts.html">Root desktop commands - npm run desktop:test, make desktop and …</a></li><li><a href="../../reference/commands/bench-archive.html" aria-current="page">scripts/bencharchive.py: the benchmark archive</a></li><li><a href="../../reference/commands/build-all.html">scripts/build-all.py - build every binary and the desktop insta…</a></li><li><a href="../../reference/commands/dbrt-store-bench.html">scripts/dbrtstorebench.py</a></li><li><a href="../../reference/commands/desktop-sbom.html">scripts/desktop-sbom.mjs - SBOM for a NEXUS Desktop installer</a></li><li><a href="../../reference/commands/docs-tests.html">scripts/docs-tests.py - run the documentation tests directly</a></li><li><a href="../../reference/commands/gen-container-token.html">scripts/gen-container-token.sh</a></li><li><a href="../../reference/commands/gen-provider-catalog.html">scripts/gen-provider-catalog.py</a></li><li><a href="../../reference/commands/history-test.html">scripts/historytest.py - record and check test runs in HistoryT…</a></li><li><a href="../../reference/commands/fetch-models.html">scripts/real/fetchmodels.py</a></li><li><a href="../../reference/commands/fetch-wikitext-eval.html">scripts/real/fetchwikitexteval.py</a></li><li><a href="../../reference/commands/ogec-sd-decode-check.html">scripts/real/ogecsddecodecheck.sh</a></li><li><a href="../../reference/commands/script-sweep.html">scripts/script-sweep.py - run every offline-safe script and che…</a></li><li><a href="../../reference/commands/sync-p2p-core.html">scripts/sync-p2p-core.py</a></li><li><a href="../../reference/commands/sync-project-memory.html">scripts/syncprojectmemory.py</a></li><li><a href="../../reference/commands/unx-fetch-headers.html">scripts/unx-fetch-headers.py - header-only fixtures for the str…</a></li><li><a href="../../reference/commands/unx-plan-check.html">scripts/unx-plan-check.py - consistency check for the unified .…</a></li><li><a href="../../reference/commands/unx-qa02-evaluate.html">scripts/unx-qa02-evaluate.py - tagger accuracy report over the …</a></li><li><a href="../../reference/commands/verify-registry-attestations.html">scripts/verify-registry-attestations.py - cryptographic attesta…</a></li><li><a href="../../reference/commands/win-real-run.html">scripts/win/: Windows real-run test commands</a></li><li><a href="../../reference/commands/site-tools.html">Site tools</a></li><li><a href="../../reference/commands/tensor-dedup.html">tensordedup (example tool, RTM-12)</a></li><li><a href="../../reference/commands/real-run-production-tests.html">tests/real/production/.py - real-run checks for production, med…</a></li><li><a href="../../reference/commands/verify-api15-decision.html">verify-api15-decision.py</a></li><li><a href="../../reference/commands/verify-con08-matrix.html">verify-con08-matrix.py</a></li><li><a href="../../reference/commands/verify-dsk08-requirements.html">verify-dsk08-requirements</a></li><li><a href="../../reference/commands/verify-qa01-corpus.html">verify-qa01-corpus.py</a></li><li><a href="../../reference/commands/voice-clone-worker.html">Voice-cloning worker scripts (scripts/workers/voiceclone/)</a></li></ul></details>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (40)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (20)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/commands/index.html">Commands</a><span class="sep">/</span><span>scripts/bencharchive.py: the benchmark archive</span></p>
+<article class="content prose">
+<h1 id="scriptsbench_archivepy-the-benchmark-archive"><code>scripts/bench_archive.py</code>: the benchmark archive</h1>
+<p>Purpose: keep every benchmark in <code>HistoryTest/benchmarks/&lt;run id&gt;/</code> with a full plain-English report (<code>REPORT.md</code>),
+its numbers (<code>metrics.json</code>) and its raw data compressed (<code>raw.zip</code>), linked to the recorded test run that produced
+it. Rules and layout of the archive: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/benchmarks/README.md" rel="noopener noreferrer" class="src-link">HistoryTest/benchmarks/README.md</a>;
+feature page: <a href="../features/benchmark-archive.html">features/benchmark-archive.md</a>.</p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">python3 scripts/bench_archive.py candidates
+python3 scripts/bench_archive.py add --from-run &lt;run id&gt; --category &lt;category&gt; [--metrics FILE] [--raw PATH ...]
+                                     [--analysis TEXT] [--energy TEXT] [--redact WORD ...] [--no-run-files] [--force]
+                                     [--provenance measured|simulated|imported]
+python3 scripts/bench_archive.py backfill [--sources CSV]
+python3 scripts/bench_archive.py index
+python3 scripts/bench_archive.py verify [&lt;entry id&gt; ...] [--quiet]</code></pre></div>
+<p>Privileges: an ordinary user. It reads <code>HistoryTest/runs/</code> and the files you name, and writes only inside
+<code>HistoryTest/benchmarks/</code>. No network, no shell, no git calls. Standard library only (Python 3.9+); run it with
+<code>python3 -I</code> so nothing is imported from the current folder.</p>
+<h2 id="subcommands">Subcommands</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Subcommand</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>candidates</code></td>
+<td>Prints <code>run_id,kind,title</code> for recorded runs that look like benchmarks (not unit, scan or build runs, and their <code>RUN.md</code> mentions tok/s, GiB/s, ms/token, first token, speed, benchmark, throughput or latency). Use it to extend <code>sources.csv</code>.</td>
+</tr>
+<tr>
+<td><code>add</code></td>
+<td>Makes one entry from a recorded run, then regenerates the index. Fails if the entry exists (append-only) unless <code>--force</code>.</td>
+</tr>
+<tr>
+<td><code>backfill</code></td>
+<td>Makes an entry for every run in <code>sources.csv</code> that has none yet; existing entries are skipped. Regenerates the index.</td>
+</tr>
+<tr>
+<td><code>index</code></td>
+<td>Regenerates <code>INDEX.md</code> and <code>INDEX.csv</code> from the entry folders (newest first).</td>
+</tr>
+<tr>
+<td><code>verify</code></td>
+<td>Checks every entry (or the ids given): manifest SHA-256 of every file, no missing or extra files, the source run's manifest unchanged, <code>raw.zip</code> CRCs, member names, symlink members, inflate cap and a secret scan of every report and ZIP member; then that the index files match. Exit 1 on any problem.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="standard-metrics-file-bench-4">Standard metrics file (BENCH-4)</h2>
+<p>Harnesses write one machine-readable file the archive reads directly (no <code>--metrics</code> needed). Writers:
+<code>crates/nexus-ollama/src/bench_metrics.rs</code> and its Python twin <code>scripts/bench_metrics.py</code>.</p>
+<div class="code" data-lang="json" data-title="json"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;schema&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;nexus-bench-metrics/1&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;harness&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;serve_bench&quot;</span><span class="hljs-punctuation">,</span>
+ <span class="hljs-attr">&quot;metrics&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;name&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;total_tokens_per_s&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;value&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">41.2</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;unit&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;tok/s&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;context&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;served, 4 sessions x 64 tokens&quot;</span><span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">}</span></code></pre></div>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Harness</th>
+<th>How to get the file</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>nexus-ollama slice-run</code></td>
+<td><code>--metrics-out FILE</code></td>
+</tr>
+<tr>
+<td><code>serve_bench</code>, <code>cube_bench</code> (nexus-runtime examples)</td>
+<td><code>NEXUS_BENCH_METRICS=FILE cargo run --release -p nexus-runtime --example serve_bench -- ...</code></td>
+</tr>
+<tr>
+<td><code>scripts/benchmark-native.py</code></td>
+<td><code>--metrics-out FILE</code></td>
+</tr>
+<tr>
+<td><code>tests/real/runtime/sweep_bench.py</code></td>
+<td>always writes <code>metrics.json</code> in its <code>--out</code> folder</td>
+</tr>
+<tr>
+<td><code>nexus-ollama energy-measure</code></td>
+<td><code>--out FILE</code> (its own report; the archive reads <code>energy_j</code>, <code>avg_power_w</code>, <code>joules_per_token</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Standard names (use them when the harness measures the thing): <code>tokens_in</code>, <code>tokens_out</code>, <code>ttft_ms</code>,
+<code>decode_tokens_per_s</code>, <code>total_tokens_per_s</code>, <code>itl_ms_p50</code>, <code>itl_ms_p95</code>, <code>peak_ram_bytes</code>, <code>bytes_read</code>,
+<code>read_gib_per_s</code>, <code>wall_s</code>, <code>energy_j</code>, <code>joules_per_token</code>. Rules: names and units are 1-48 characters of
+<code>[A-Za-z0-9_./%-]</code>, context is printable text up to 160 characters, at most 500 rows, finite numbers only; the file is
+always created new. The archive re-checks every row when it reads one (CWE-20, CWE-117). Put the file in the run's
+<code>results/</code> folder (record the harness with <code>history_test.py run --results FILE</code>) so <code>add --from-run</code> finds it.</p>
+<h2 id="options-of-add">Options of <code>add</code></h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type / values</th>
+<th>Default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--from-run</code></td>
+<td>HistoryTest run id (<code>YYYY-MM-DD_HHMMSSZ_area_commit</code>)</td>
+<td>required</td>
+<td>The recorded run; also the entry's id</td>
+</tr>
+<tr>
+<td><code>--category</code></td>
+<td><code>token-speed</code>, <code>prefill-latency</code>, <code>disk-throughput</code>, <code>sweep</code>, <code>quality-speed</code>, <code>memory</code>, <code>media-speed</code>, <code>gpu</code>, <code>other</code></td>
+<td>required</td>
+<td>Grouping in the index</td>
+</tr>
+<tr>
+<td><code>--metrics</code></td>
+<td>JSON file</td>
+<td>none</td>
+<td>Extra numbers: a list (or <code>{&quot;metrics&quot;: [...]}</code>) of <code>{name, value, unit, context}</code>; non-numeric rows are ignored, text is redacted</td>
+</tr>
+<tr>
+<td><code>--raw</code></td>
+<td>file or folder, repeatable</td>
+<td>none</td>
+<td>Extra raw data for <code>raw.zip</code>. Text is redacted with the HistoryTest rules; secret-looking files (<code>.env</code>, keys, credentials) and model weights are skipped; binary files over 1 MiB and any file over 8 MiB are skipped and listed in the report</td>
+</tr>
+<tr>
+<td><code>--analysis</code></td>
+<td>text</td>
+<td>empty</td>
+<td>Written into the report under &quot;Analysis given when the entry was made&quot;</td>
+</tr>
+<tr>
+<td><code>--energy</code></td>
+<td>text</td>
+<td>&quot;not measured&quot;</td>
+<td>How energy was measured (meter, RAPL) or why it was not</td>
+</tr>
+<tr>
+<td><code>--redact</code></td>
+<td>word, repeatable</td>
+<td>none</td>
+<td>Extra word to blank everywhere (for example a machine name)</td>
+</tr>
+<tr>
+<td><code>--no-run-files</code></td>
+<td>switch</td>
+<td>off</td>
+<td>Do not copy the source run's own files into <code>raw.zip</code> (they stay in the run folder)</td>
+</tr>
+<tr>
+<td><code>--force</code></td>
+<td>switch</td>
+<td>off</td>
+<td>Replace an existing entry. <strong>Breaks the append-only rule</strong>; use only to repair an entry made in the same change, never an older one</td>
+</tr>
+<tr>
+<td><code>--provenance</code></td>
+<td><code>measured</code>, <code>simulated</code>, <code>imported</code></td>
+<td><code>measured</code></td>
+<td>AR-11 label shown in REPORT.md, metrics.json and the index, so a number from a model, replay or another tool is never read as a measurement of this engine. Entries made before 2026-12-07 show <code>unlabelled</code>. Allow-listed (CWE-20)</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>backfill --sources</code> takes another CSV (default <code>HistoryTest/benchmarks/sources.csv</code>): <code>run_id,category,reason</code>,
+<code>#</code> comment lines allowed.</p>
+<h2 id="output">Output</h2>
+<ul>
+<li><code>REPORT.md</code>: sections Summary in plain words, What was measured and why, Setup (environment, commands), Key
+measurements (up to 80 rows; the rest in <code>metrics.json</code>), Efficiency review, Failures and caveats, Raw data (each
+ZIP member with bytes and SHA-256 prefix), How to reproduce.</li>
+<li><code>metrics.json</code>: <code>{schema, entry, headline, energy_measured, metrics: [{name, value, unit, context, source}]}</code>.</li>
+<li><code>raw.zip</code>: DEFLATE level 9, fixed 2020-01-01 timestamps, sorted members, mode 0644; absent when over 6 MiB.</li>
+<li><code>manifest.json</code>: <code>{schema, algorithm: sha256, bench_id, source_run_manifest_sha256, files: {name: {bytes, sha256}}}</code>.</li>
+</ul>
+<p>Exit codes: 0 success; 1 <code>verify</code> found problems; 2 bad input (unknown run, bad id, existing entry, bad metrics file,
+refused ZIP member name).</p>
+<p>Environment variables: none.</p>
+<h2 id="security">Security</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Concern</th>
+<th>Control</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Path traversal / zip-slip (CWE-22, CWE-73)</td>
+<td>Entry ids must match the HistoryTest id pattern; every output path is checked to stay inside the archive; ZIP member names are allow-listed (no absolute paths, drive letters, <code>..</code>), and <code>verify</code> re-checks them and rejects symlink members (CWE-59)</td>
+</tr>
+<tr>
+<td>Secrets and personal data (CWE-532, CWE-200, CWE-312)</td>
+<td><code>--raw</code> text and every report are redacted with the HistoryTest rules; secret files and weights are never zipped; <code>verify</code> re-scans reports and ZIP members</td>
+</tr>
+<tr>
+<td>Zip bombs and large inputs (CWE-409, CWE-400)</td>
+<td>8 MiB per read file, 6 MiB per <code>raw.zip</code>, 256 MiB inflate cap in <code>verify</code>; bounded regexes (CWE-1333)</td>
+</tr>
+<tr>
+<td>Integrity (NIST AU-9, AU-10)</td>
+<td>SHA-256 of every file; the source run's manifest hash is pinned; deterministic ZIP bytes</td>
+</tr>
+<tr>
+<td>Command injection (CWE-78)</td>
+<td>No shell and no subprocess</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>gitleaks</code> is not run by this tool; run <code>gitleaks detect --no-git --source HistoryTest/benchmarks/&lt;id&gt;</code> before a
+commit, as for test runs.</p>
+<h2 id="examples">Examples</h2>
+<p>Basic, an entry from a recorded benchmark run:</p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">python3 -I scripts/bench_archive.py add --from-run 2026-12-01_153100Z_runtime-cube_a179ac3 --category token-speed</code></pre></div>
+<p>Common, with the raw JSON report and an analysis:</p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">python3 -I scripts/bench_archive.py add --from-run &lt;id&gt; --category disk-throughput \
+    --raw A-drive-copy/slice-run-report.json \
+    --analysis "Throughput fell from 2.4 to 0.9 GiB/s after 6 minutes; the drive reached 74 C" \
+    --energy "not measured" --redact &lt;machine name&gt;</code></pre></div>
+<p>Advanced, after adding rows to <code>sources.csv</code>:</p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">python3 -I scripts/bench_archive.py candidates &gt; /tmp/candidates.csv   # review, copy the benchmark rows
+python3 -I scripts/bench_archive.py backfill
+python3 -I scripts/bench_archive.py verify --quiet</code></pre></div>
+<h2 id="tests">Tests</h2>
+<p><code>python3 -I scripts/test_bench_archive.py</code> (standard library only, works on temporary copies).</p>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Message</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>entry exists (append-only)</code></td>
+<td>The entry is already archived. Add a dated <code>NOTES.md</code> in its folder instead of remaking it</td>
+</tr>
+<tr>
+<td><code>run not found or has no manifest</code></td>
+<td>Record the run first with <code>scripts/history_test.py run</code> or <code>add</code></td>
+</tr>
+<tr>
+<td><code>FAIL ... the source run's manifest changed</code></td>
+<td>The run folder was changed after the entry was made; HistoryTest runs are append-only, so find out why (<code>history_test.py verify</code>)</td>
+</tr>
+<tr>
+<td><code>FAIL INDEX.csv or INDEX.md does not match</code></td>
+<td>Run <code>bench_archive.py index</code> and commit the result</td>
+</tr>
+<tr>
+<td><code>No raw.zip</code> in a report</td>
+<td>The compressed raw data was over 6 MiB; it stays in the source run folder</td>
+</tr>
+</tbody>
+</table></div>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/commands/bench-archive.md"><code>docs/commands/bench-archive.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/commands/desktop-scripts.html"><span>Previous</span>Root desktop commands - npm run desktop:test, make desktop and …</a><a class="pager-next" href="../../reference/commands/build-all.html"><span>Next</span>scripts/build-all.py - build every binary and the desktop insta…</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#subcommands">Subcommands</a></li><li class="toc-l2"><a href="#standard-metrics-file-bench-4">Standard metrics file (BENCH-4)</a></li><li class="toc-l2"><a href="#options-of-add">Options of add</a></li><li class="toc-l2"><a href="#output">Output</a></li><li class="toc-l2"><a href="#security">Security</a></li><li class="toc-l2"><a href="#examples">Examples</a></li><li class="toc-l2"><a href="#tests">Tests</a></li><li class="toc-l2"><a href="#troubleshooting">Troubleshooting</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ARTEX integration + native agent-safety hardening (ARX) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="ARTEX integration + native agent-safety hardening (ARX)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (143)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (15)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (79)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
+<details class="side-group" open><summary>Roadmap and plans <span class="count">28</span></summary><ul><li><a href="../../reference/roadmap/index.html">Roadmap and plans: overview</a></li><li><a href="../../reference/roadmap/dbrt-architecture-plan.html">.dbrt as its own architecture and runtime</a></li><li><a href="../../reference/roadmap/alternative-runtimes-plan.html">Alternative language runtimes and engines beside the Rust engine</a></li><li><a href="../../reference/roadmap/artex-integration-plan.html" aria-current="page">ARTEX integration + native agent-safety hardening (ARX)</a></li><li><a href="../../reference/roadmap/peer-swarm-plan.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/roadmap/coordinator-workflows-plan.html">Coordinator workflows plan</a></li><li><a href="../../reference/roadmap/diagnostics-upload-design.html">Decentralized public diagnostics</a></li><li><a href="../../reference/roadmap/develop-tab-and-nexus-cli-plan.html">Develop tab and NEXUS terminal CLI plan</a></li><li><a href="../../reference/roadmap/documenter-and-summaries-plan.html">Documenter, summaries and roadmap view plan</a></li><li><a href="../../reference/roadmap/storage-and-diagnostics-plan.html">Drive health, benchmark archive and opt-in diagnostics</a></li><li><a href="../../reference/roadmap/latency-ideas.html">Latency ideas</a></li><li><a href="../../reference/roadmap/latency-plan.html">Latency plan</a></li><li><a href="../../reference/roadmap/mid-prompt-injection-plan.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/roadmap/mid-prompt-extensions-plan.html">Mid-prompt injection, next modes</a></li><li><a href="../../reference/roadmap/multi-device-compute-plan.html">Multi-GPU, GPU farms, multi-socket CPUs, large RAM and GPU back…</a></li><li><a href="../../reference/roadmap/native-format-loading-plan.html">Native loading of other model formats</a></li><li><a href="../../reference/roadmap/native-runtime-plan.html">Native NEXUS runtime: coverage audit and staged plan</a></li><li><a href="../../reference/roadmap/desktop-ui-port-goals.html">NEXUS Desktop UI — Legacy Feature Parity &amp; Porting Goals</a></li><li><a href="../../reference/roadmap/verification-and-debug-goals.html">NEXUS Engine — Live Build, Debug, Verification &amp; UI Goals</a></li><li><a href="../../reference/roadmap/nxllm-roadmap.html">NEXUS Engine → NEXUSEngineLLM</a></li><li><a href="../../reference/roadmap/master-unified-roadmap.html">NEXUS Master Unified Roadmap</a></li><li><a href="../../reference/roadmap/neuro-synaptic-plan.html">Nexus Neuro-Synaptic Runtime (NNSR) and .nxn container</a></li><li><a href="../../reference/roadmap/omnimodal-generative-cortex-plan.html">Omnimodal Generative Efferent Cortex (OGEC)</a></li><li><a href="../../reference/roadmap/network-training-roadmap.html">Passive and network training roadmap (NT)</a></li><li><a href="../../reference/roadmap/quality-hub-plan.html">Quality hub plan</a></li><li><a href="../../reference/roadmap/rubiks-cube-runtime-plan.html">Rubik's Cube runtime</a></li><li><a href="../../reference/roadmap/runtime-methods-plan.html">Runtime methods plan</a></li><li><a href="../../reference/roadmap/sweep-modes-roadmap.html">Sweep modes and selective retrieval — roadmap and TODO</a></li></ul></details>
+<details class="side-group" open><summary>Roadmap and plans / universal nxm <span class="count">13</span></summary><ul><li><a href="../../reference/roadmap/universal-nxm/01-current-state-and-gaps.html">01. Current state and gaps</a></li><li><a href="../../reference/roadmap/universal-nxm/02-model-format-landscape.html">02. Model format landscape and support plan</a></li><li><a href="../../reference/roadmap/universal-nxm/03-capability-and-tag-taxonomy.html">03. Capability and tag taxonomy</a></li><li><a href="../../reference/roadmap/universal-nxm/04-automatic-detection-and-tagging.html">04. Automatic detection and tagging</a></li><li><a href="../../reference/roadmap/universal-nxm/05-composite-nxm-container.html">05. The composite .nxm: many models in one container</a></li><li><a href="../../reference/roadmap/universal-nxm/06-ecosystem-software-catalog.html">06. Reference catalog of popular AI software</a></li><li><a href="../../reference/roadmap/universal-nxm/07-nexus-parity-map.html">07. Parity map: what NEXUS needs to match the field</a></li><li><a href="../../reference/roadmap/universal-nxm/07-parity-status.html">07a. Parity map status (generated)</a></li><li><a href="../../reference/roadmap/universal-nxm/08-security-and-supply-chain.html">08. Security and supply chain</a></li><li><a href="../../reference/roadmap/universal-nxm/09-roadmap-goals-and-tasks.html">09. Roadmap: goals, phases, tasks and decisions</a></li><li><a href="../../reference/roadmap/universal-nxm/10-handoff-and-next-steps.html">10. Handoff: where the plan stands and what to do next</a></li><li><a href="../../reference/roadmap/universal-nxm/readme.html">Unified multi-modal .nxm</a></li><li><a href="../../reference/roadmap/universal-nxm/09-unx-con-13.html">UNX-CON-13</a></li></ul></details>
+<a class="side-link" href="../../reference/research/index.html">Research (20)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/roadmap/index.html">Roadmap and plans</a><span class="sep">/</span><span>ARTEX integration + native agent-safety hardening (ARX)</span></p>
+<article class="content prose">
+<h1 id="artex-integration--native-agent-safety-hardening-arx">ARTEX integration + native agent-safety hardening (ARX)</h1>
+<p>Status: <strong>in progress</strong> — native guardrail module and arm's-length ARTEX adapter built opt-in on <code>main</code> 2026-12-08.
+Owner: thread &quot;Plan bringing Artex into NEXUS and P2P-AI&quot; (2026-12-08).</p>
+<h2 id="0-what-artex-is-and-what-the-owner-asked">0. What ARTEX is, and what the owner asked</h2>
+<p>The owner found <strong>ARTEX</strong> and asked to bundle or port it into NEXUS Engine and possibly the
+P2P-AI network. Investigation (2026-12-08):</p>
+<ul>
+<li><strong>All four links are one project.</strong> <code>https://artex.lol/</code> is the marketing/demo site; the three
+GitHub repos — <a href="https://github.com/RuoJi6/ARTEX" rel="noopener noreferrer" class="ext"><code>RuoJi6/ARTEX</code></a>,
+<a href="https://github.com/baarai/artex" rel="noopener noreferrer" class="ext"><code>baarai/artex</code></a>,
+<a href="https://github.com/jiwoochris/artex-global" rel="noopener noreferrer" class="ext"><code>jiwoochris/artex-global</code></a> — are variants/forks of
+each other (<code>artex-global</code> is an internationalized fork; <code>RuoJi6/ARTEX</code> carries a ChainReactors
+banner). They share an identical <strong>AGPL-3.0</strong> <code>LICENSE</code> (md5 <code>eb1e6478…</code>).</li>
+<li><strong>ARTEX is an autonomous, LLM-driven penetration-testing console</strong> (&quot;Autonomous Pentesting Console
+for AI Security Agents&quot;). A planner decomposes an attack goal into intents; worker agents run real
+offensive tools against targets; findings are tied to the captured request/response that prove
+them. It is legitimate open-source security-research software — <strong>offensive-security tooling</strong>, not
+malware — with its own brakes (scope rules, approval gates, token/turn budgets, a target-noise
+governor, prompt-injection framing on tool output).</li>
+</ul>
+<p><strong>Owner decisions (2026-12-08):</strong></p>
+<ol>
+<li>Make ARTEX <strong>usable from NEXUS Engine</strong> for regular and open-source developers.</li>
+<li><strong>Keep ARTEX out of the P2P-AI network</strong> — no support in nodes or gateways. (Note: the
+<em>defensive</em> guardrail patterns were separately ported to P2P-AI; the ARTEX console is not.)</li>
+<li>Independently reimplement ARTEX's <strong>defensive agent-safety patterns</strong> natively in NEXUS, opt-in.</li>
+<li>(Later, 08:22–08:27Z) <strong>Clean-room reimplement the orchestration capability</strong> as NEXUS's own
+original code under NEXUS's own licence — bound hard to the guardrail, with mandatory
+authorized-scope assertion and <strong>human approval for every offensive action</strong> (no fully
+unattended autonomous attacks). Keep the arm's-length adapter and add an opt-in installer so
+both paths exist. Owner confirmed the gated &quot;authorized console around developer-brought
+tooling, dry-run executor only&quot; framing.</li>
+</ol>
+<h2 id="1-the-agpl-30-boundary-why-arms-length-not-a-port">1. The AGPL-3.0 boundary (why arm's-length, not a port)</h2>
+<p>ARTEX is <strong>AGPL-3.0</strong>, a strong network copyleft. If NEXUS <em>copied or linked ARTEX source</em>, the
+AGPL's copyleft would extend to NEXUS and oblige NEXUS (and anyone offering it over a network) to
+release corresponding source under the AGPL. That conflicts with NEXUS's own Apache-2.0 / MIT
+licensing and with the licence-routing work. Therefore:</p>
+<ul>
+<li><strong>No ARTEX code is vendored or linked into NEXUS.</strong> Not a line.</li>
+<li>NEXUS talks to ARTEX <strong>as a separate program over its own HTTP API</strong>, which the developer installs
+and runs themselves. This is <em>mere aggregation</em> / communication between independent works at
+arm's length, so <strong>NEXUS keeps its own licence</strong>. ARTEX is a developer-supplied, developer-run
+<strong>dependency</strong>, credited as such (CREDITS.md).</li>
+<li>The adapter talks only to an endpoint the <strong>developer</strong> configured (loopback/private by intent);
+it is never reachable from, or configured by, the federation/P2P code.</li>
+</ul>
+<p>This is the same boundary GPL/AGPL tools are normally integrated behind: ship a client, not the tool.</p>
+<h2 id="2-scope-and-safety-rules-for-the-nexus-side-adapter">2. Scope and safety rules for the NEXUS-side adapter</h2>
+<ul>
+<li><strong>Off by default.</strong> Enabled only when the developer sets <code>NEXUS_ARTEX=1</code> <strong>and</strong> supplies an
+endpoint (<code>NEXUS_ARTEX_ENDPOINT</code>) and API token (<code>NEXUS_ARTEX_TOKEN</code>).</li>
+<li><strong>Authorized-use-only.</strong> The adapter refuses to forward an engagement unless the developer has set
+<code>NEXUS_ARTEX_AUTHORIZED</code> to the engagement/authorization they hold; that assertion is stamped onto
+every forwarded task (<code>x_nexus_authorization</code>). NEXUS does not weaken ARTEX's own scope/approval
+gates — ARTEX remains authoritative for what runs.</li>
+<li><strong>Not in P2P-AI.</strong> The adapter type is constructed only by an explicit, env-gated NEXUS-side
+route/CLI. It is deliberately absent from <code>nexus-p2p-core</code>, <code>nexus-p2pg</code> and the gateway code.</li>
+<li><strong>Secrets &amp; transport.</strong> The token is read from env/secrets, sent only as a bearer header, never
+logged (<code>Debug</code> is redacted); response bodies are read with a hard byte cap and a timeout; TLS
+verification is never disabled (CWE-522/532, CWE-400, CWE-918).</li>
+</ul>
+<h2 id="3-native-defensive-agent-safety-hardening-independent-reimplementation">3. Native defensive agent-safety hardening (independent reimplementation)</h2>
+<p>NEXUS already has most of ARTEX's safety <em>primitives</em> in <code>crates/nexus-proxy/src/mcp_nx/</code>
+(<code>approval</code>, <code>governor</code>, <code>frame</code> taint/injection framing, <code>audit</code>, <code>receipts</code>, <code>browser</code> egress
+allow-list). The genuinely missing piece was a <strong>run/engagement-level policy</strong> that binds them into
+one deny-by-default profile. Built as <code>mcp_nx::guardrail</code> (no ARTEX code; the <em>pattern</em> is credited):</p>
+<ul>
+<li><strong>Scope</strong> — host suffix allow-list + filesystem-path prefix allow-list, deny by default; IP
+literals never in scope (SSRF/metadata defence, CWE-918); paths lexically normalized (CWE-22).</li>
+<li><strong>ArgvRules</strong> — allowed command argv-prefixes, token-exact, deny by default (CWE-78).</li>
+<li><strong>RunBudget</strong> — whole-run ceilings on turns, estimated tokens and side-effecting actions; fails
+closed; refused probes still cost a turn so a probing agent is bounded and recorded.</li>
+<li><strong>NoiseGovernor</strong> — per-target token bucket so one in-scope host cannot be hammered.</li>
+<li><strong>SafetyProfile / GuardedRun</strong> — the immutable policy plus live state and a <strong>hash-chained,
+tamper-evident audit trail</strong> (<code>verify_audit()</code>), one entry per decision (NIST AU-9/AU-10).</li>
+</ul>
+<p>Opt-in: constructed by callers, never on the default request path.</p>
+<h2 id="3a-clean-room-native-orchestrator-mcp_nxengagement">3a. Clean-room native orchestrator (<code>mcp_nx::engagement</code>)</h2>
+<p>NEXUS's own original orchestration scaffolding — the authorized, <strong>gated</strong> console. Written
+clean-room from the observed &quot;plan → intents → workers → evidence-bound findings, with brakes&quot;
+shape; <strong>no ARTEX source was read, translated or copied</strong> (stated in the file header and
+CREDITS). It is the workflow + safety envelope, not an attack toolkit:</p>
+<ul>
+<li><code>EngagementSpec</code> (name, goal, <strong>mandatory authorization attestation</strong>, guardrail
+<code>SafetyProfile</code>). <code>Engagement::start</code> fails closed without the authorization and clamps the
+approval threshold so destructive actions are always gated.</li>
+<li><code>Intent</code> carries a guardrail <code>Action</code> and an <code>OffensiveClass</code> (<code>Passive</code> recon vs <code>Active</code>
+intrusive). <code>propose_passive</code> runs non-intrusive steps the guardrail allows; it <strong>refuses any
+<code>Active</code> intent</strong> (<code>needs_human_approval</code>).</li>
+<li><code>execute_active(intent, &amp;HumanApproval, now)</code> is the only way an offensive step runs, and the
+<code>HumanApproval</code> argument is mandatory in the signature — <strong>there is no unattended path</strong>.
+<code>preview_active</code> lets a host show the person what would happen without executing.</li>
+<li><code>Executor</code> trait is injected by the developer (their own tools, or their arm's-length ARTEX).
+NEXUS ships only <code>DryRunExecutor</code> (performs nothing). <strong>No exploits, payloads, scanners,
+detection-evasion or mass-targeting are bundled.</strong></li>
+<li><code>Finding</code>s are anchored to the guardrail's hash-chained audit sequence numbers.</li>
+</ul>
+<p>&quot;Full ARTEX-style capability&quot; is realised by plugging the developer's tooling (or ARTEX) into
+this gated harness; the human-approval gate is the only thing standing between it and full
+autonomy, by design.</p>
+<h2 id="3b-opt-in-artex-installer-artexdownload_pinned">3b. Opt-in ARTEX installer (<code>artex::download_pinned</code>)</h2>
+<p>A helper that fetches the developer's <strong>own</strong> pinned ARTEX release from the fixed
+<code>github.com/&lt;repo&gt;/releases/download/&lt;tag&gt;/&lt;asset&gt;</code> URL, byte-capped and over verified TLS, and
+<strong>verifies a required SHA-256</strong> before returning the bytes (CWE-494 / NIST SI-7). Off unless
+<code>NEXUS_ARTEX_INSTALL=1</code>; it never extracts or runs anything — installing and running ARTEX is the
+developer's own step and responsibility.</p>
+<h2 id="4-task-list">4. Task list</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>id</th>
+<th>task</th>
+<th>status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ARX-1</td>
+<td>Identify ARTEX, licence, nature; decide approach</td>
+<td>✅ done</td>
+</tr>
+<tr>
+<td>ARX-2</td>
+<td><code>mcp_nx::guardrail</code> native run-level safety profile + audit trail</td>
+<td>✅ built on <code>main</code></td>
+</tr>
+<tr>
+<td>ARX-3</td>
+<td><code>artex.rs</code> arm's-length adapter (env-gated, authorized-use-only, no AGPL code)</td>
+<td>✅ built on <code>main</code></td>
+</tr>
+<tr>
+<td>ARX-4</td>
+<td>Docs: this plan, feature pages, CREDITS, CHANGELOG, SECURITY-LOG</td>
+<td>✅ this change</td>
+</tr>
+<tr>
+<td>ARX-5</td>
+<td>Opt-in <code>/v1/nexus/artex/*</code> route + <code>nexus-artex</code> CLI for the adapter (behind <code>NEXUS_ARTEX=1</code>)</td>
+<td>✅ built on <code>main</code></td>
+</tr>
+<tr>
+<td>ARX-6</td>
+<td>Wire the guardrail into the tool-execute path as an opt-in gate (<code>mcp_nx::tool_gate</code>, <code>NEXUS_GUARDRAIL=1</code>)</td>
+<td>✅ built on <code>main</code></td>
+</tr>
+<tr>
+<td>ARX-7</td>
+<td>Adapter wire-up verified end-to-end over a real socket in-cloud (loopback HTTP double): bearer header, body shape, parse, byte cap, fail-closed non-2xx — <code>tests/artex_adapter_e2e.rs</code></td>
+<td>✅ built on <code>main</code> (live acceptance vs a real ARTEX = ARX-PC-1)</td>
+</tr>
+<tr>
+<td>ARX-8</td>
+<td><code>mcp_nx::engagement</code> clean-room gated orchestrator (dry-run executor; human approval for active steps)</td>
+<td>✅ built on <code>main</code></td>
+</tr>
+<tr>
+<td>ARX-9</td>
+<td><code>artex::download_pinned</code> opt-in installer (pinned + SHA-256 verified; no auto-run)</td>
+<td>✅ built on <code>main</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Explicitly <strong>out of scope / not planned:</strong> any ARTEX support in P2P-AI nodes or gateways; any
+offensive capability built into NEXUS itself; any vendoring of ARTEX source.</p>
+<h2 id="5-dependencies--cve-status">5. Dependencies &amp; CVE status</h2>
+<ul>
+<li>Adapter adds <strong>no new third-party crate</strong>: reuses <code>reqwest</code>, <code>serde_json</code>, <code>futures-util</code>, <code>thiserror</code>
+already pinned in <code>nexus-proxy/Cargo.toml</code>.</li>
+<li>Guardrail uses <code>std</code> + <code>serde_json</code> + <code>sha2</code>/<code>hex</code> (via <code>mcp_nx::sha256_hex</code>) only.</li>
+<li>ARTEX itself is <strong>not a build dependency</strong> — it is a runtime program the developer installs. Its own
+AGPL-3.0 code and transitive dependencies are the developer's responsibility; NEXUS never compiles
+or ships them. A developer enabling the adapter should run ARTEX's own <code>SECURITY.md</code> guidance and a
+dependency scan on their ARTEX install.</li>
+</ul>
+<h2 id="6-limitations--known-risks">6. Limitations &amp; known risks</h2>
+<ul>
+<li>ARTEX drives real offensive tooling. The NEXUS adapter is a convenience client; <strong>the developer is
+responsible for authorization and scope</strong> on every engagement. The <code>NEXUS_ARTEX_AUTHORIZED</code> gate is
+an attestation, not a verification — it records intent, it does not prove authorization.</li>
+<li>The adapter is reached by the opt-in <code>/v1/nexus/artex/*</code> route and the <code>nexus-artex</code> CLI (ARX-5);
+live acceptance against a real developer-run ARTEX is ARX-PC-1 on the single-PC pass.</li>
+<li><code>guardrail</code> scope is a <strong>lexical</strong> path check; callers that resolve symlinks must also pin the real
+path (noted in the module).</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/ARTEX-INTEGRATION-PLAN.md"><code>docs/roadmap/ARTEX-INTEGRATION-PLAN.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/roadmap/alternative-runtimes-plan.html"><span>Previous</span>Alternative language runtimes and engines beside the Rust engine</a><a class="pager-next" href="../../reference/roadmap/peer-swarm-plan.html"><span>Next</span>Automatic peering and model slice swarms</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#0-what-artex-is-and-what-the-owner-asked">0. What ARTEX is, and what the owner asked</a></li><li class="toc-l2"><a href="#1-the-agpl-30-boundary-why-arms-length-not-a-port">1. The AGPL-3.0 boundary (why arm's-length, not a port)</a></li><li class="toc-l2"><a href="#2-scope-and-safety-rules-for-the-nexus-side-adapter">2. Scope and safety rules for the NEXUS-side adapter</a></li><li class="toc-l2"><a href="#3-native-defensive-agent-safety-hardening-independent-reimplementation">3. Native defensive agent-safety hardening (independent reimplementation)</a></li><li class="toc-l2"><a href="#3a-clean-room-native-orchestrator-mcp_nxengagement">3a. Clean-room native orchestrator (mcp_nx::engagement)</a></li><li class="toc-l2"><a href="#3b-opt-in-artex-installer-artexdownload_pinned">3b. Opt-in ARTEX installer (artex::download_pinned)</a></li><li class="toc-l2"><a href="#4-task-list">4. Task list</a></li><li class="toc-l2"><a href="#5-dependencies--cve-status">5. Dependencies &amp; CVE status</a></li><li class="toc-l2"><a href="#6-limitations--known-risks">6. Limitations &amp; known risks</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

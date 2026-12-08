@@ -1,0 +1,608 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Command reference: nexus (terminal coding agent) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Command reference: nexus (terminal coding agent)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (143)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (15)</a>
+<details class="side-group" open><summary>Commands <span class="count">80</span></summary><ul><li><a href="../../reference/commands/index.html">Commands: overview</a></li><li><a href="../../reference/commands/advisory-scan.html">advisory-scan.py — lockfile advisory, KEV and secret scan</a></li><li><a href="../../reference/commands/build-gateway-bundle.html">build-gateway-bundle - bundle the MCP gateway for the desktop apps</a></li><li><a href="../../reference/commands/claude-rust.html">claude-rust - build, test and start NEXUS Desktop (Rust and Tau…</a></li><li><a href="../../reference/commands/fido-signing-key.html">claude-rust/scripts/fido-signing-key.py</a></li><li><a href="../../reference/commands/claude-rust-package.html">claude-rust/scripts/package.mjs - make the Tauri variant's inst…</a></li><li><a href="../../reference/commands/claude-ui.html">claude-ui - build and test the shared NEXUS Desktop interface</a></li><li><a href="../../reference/commands/p2p-runtime-parity-gate.html">Command Reference</a></li><li><a href="../../reference/commands/benchmark-http.html">Command reference: local HTTP inference measurements</a></li><li><a href="../../reference/commands/benchmark-native.html">Command reference: native CPU measurements</a></li><li><a href="../../reference/commands/nexus.html" aria-current="page">Command reference: nexus (terminal coding agent)</a></li><li><a href="../../reference/commands/baseline-runner.html">Command Reference: nexus-benchmark (baseline-runner)</a></li><li><a href="../../reference/commands/nexus-cli.html">Command Reference: nexus-cli</a></li><li><a href="../../reference/commands/nexus-develop.html">Command reference: nexus-develop</a></li><li><a href="../../reference/commands/nexus-ir.html">Command Reference: nexus-ir</a></li><li><a href="../../reference/commands/nexus-proxy.html">Command Reference: nexus-proxy</a></li><li><a href="../../reference/commands/nexus-ternary.html">Command Reference: nexus-ternary</a></li><li><a href="../../reference/commands/cube-bench-report.html">Command reference: Rubik's Cube benchmark matrix</a></li><li><a href="../../reference/commands/conformance-suite.html">conformance-suite.py</a></li><li><a href="../../reference/commands/external-signing.html">external-signing.mjs - check installers signed by SignPath</a></li><li><a href="../../reference/commands/latency-lab.html">latencylab (test tooling)</a></li><li><a href="../../reference/commands/nexus-artex.html">nexus-artex</a></li><li><a href="../../reference/commands/nexus-catdb.html">nexus-catdb</a></li><li><a href="../../reference/commands/nexus-fit.html">nexus-fit (experimental)</a></li><li><a href="../../reference/commands/nexus-gpu-bench.html">nexus-gpu-bench</a></li><li><a href="../../reference/commands/nexus-mesh.html">nexus-mesh command</a></li><li><a href="../../reference/commands/nexus-ollama-compile.html">nexus-ollama compile</a></li><li><a href="../../reference/commands/nexus-ollama-dbrt.html">nexus-ollama dbrt-pack, dbrt-unpack, dbrt-verify</a></li><li><a href="../../reference/commands/nexus-ollama-big-model.html">nexus-ollama slice-plan, slice-run, slice-fuse and --root</a></li><li><a href="../../reference/commands/nexus-router9.html">nexus-router9 (Experimental)</a></li><li><a href="../../reference/commands/diag-collect.html">nexus-runtime diag-collect</a></li><li><a href="../../reference/commands/elastic.html">nexus-runtime elastic</a></li><li><a href="../../reference/commands/generations.html">nexus-runtime generations: stored adapter generations</a></li><li><a href="../../reference/commands/grow.html">nexus-runtime grow and nexus-runtime grow-scan</a></li><li><a href="../../reference/commands/growth-limits.html">nexus-runtime growth-limits</a></li><li><a href="../../reference/commands/licence-detect.html">nexus-runtime licence-detect</a></li><li><a href="../../reference/commands/licence-pool.html">nexus-runtime licence-pool</a></li><li><a href="../../reference/commands/network-training.html">nexus-runtime network-training</a></li><li><a href="../../reference/commands/nxn.html">nexus-runtime nxn</a></li><li><a href="../../reference/commands/passive.html">nexus-runtime passive: passive (background) training</a></li><li><a href="../../reference/commands/retrieval-defaults.html">nexus-runtime retrieval-defaults</a></li><li><a href="../../reference/commands/retrieval-settings.html">nexus-runtime retrieval-settings</a></li><li><a href="../../reference/commands/stage.html">nexus-runtime stage (worker, head, print-public-key)</a></li><li><a href="../../reference/commands/swarm.html">nexus-runtime swarm</a></li><li><a href="../../reference/commands/sweep.html">nexus-runtime sweep</a></li><li><a href="../../reference/commands/telemetry-tail.html">nexus-runtime telemetry tail</a></li><li><a href="../../reference/commands/train-lora.html">nexus-runtime train-lora and run --adapter</a></li><li><a href="../../reference/commands/update.html">nexus-runtime update</a></li><li><a href="../../reference/commands/nexus-settings.html">nexus-settings</a></li><li><a href="../../reference/commands/nexus-stuns.html">nexus-stuns</a></li><li><a href="../../reference/commands/nexus-weightpack.html">nexus-weightpack</a></li><li><a href="../../reference/commands/real-measurement-scripts.html">Real measurement scripts (2026-12-07)</a></li><li><a href="../../reference/commands/desktop-scripts.html">Root desktop commands - npm run desktop:test, make desktop and …</a></li><li><a href="../../reference/commands/bench-archive.html">scripts/bencharchive.py: the benchmark archive</a></li><li><a href="../../reference/commands/build-all.html">scripts/build-all.py - build every binary and the desktop insta…</a></li><li><a href="../../reference/commands/dbrt-store-bench.html">scripts/dbrtstorebench.py</a></li><li><a href="../../reference/commands/desktop-sbom.html">scripts/desktop-sbom.mjs - SBOM for a NEXUS Desktop installer</a></li><li><a href="../../reference/commands/docs-tests.html">scripts/docs-tests.py - run the documentation tests directly</a></li><li><a href="../../reference/commands/gen-container-token.html">scripts/gen-container-token.sh</a></li><li><a href="../../reference/commands/gen-provider-catalog.html">scripts/gen-provider-catalog.py</a></li><li><a href="../../reference/commands/history-test.html">scripts/historytest.py - record and check test runs in HistoryT…</a></li><li><a href="../../reference/commands/fetch-models.html">scripts/real/fetchmodels.py</a></li><li><a href="../../reference/commands/fetch-wikitext-eval.html">scripts/real/fetchwikitexteval.py</a></li><li><a href="../../reference/commands/ogec-sd-decode-check.html">scripts/real/ogecsddecodecheck.sh</a></li><li><a href="../../reference/commands/script-sweep.html">scripts/script-sweep.py - run every offline-safe script and che…</a></li><li><a href="../../reference/commands/sync-p2p-core.html">scripts/sync-p2p-core.py</a></li><li><a href="../../reference/commands/sync-project-memory.html">scripts/syncprojectmemory.py</a></li><li><a href="../../reference/commands/unx-fetch-headers.html">scripts/unx-fetch-headers.py - header-only fixtures for the str…</a></li><li><a href="../../reference/commands/unx-plan-check.html">scripts/unx-plan-check.py - consistency check for the unified .…</a></li><li><a href="../../reference/commands/unx-qa02-evaluate.html">scripts/unx-qa02-evaluate.py - tagger accuracy report over the …</a></li><li><a href="../../reference/commands/verify-registry-attestations.html">scripts/verify-registry-attestations.py - cryptographic attesta…</a></li><li><a href="../../reference/commands/win-real-run.html">scripts/win/: Windows real-run test commands</a></li><li><a href="../../reference/commands/site-tools.html">Site tools</a></li><li><a href="../../reference/commands/tensor-dedup.html">tensordedup (example tool, RTM-12)</a></li><li><a href="../../reference/commands/real-run-production-tests.html">tests/real/production/.py - real-run checks for production, med…</a></li><li><a href="../../reference/commands/verify-api15-decision.html">verify-api15-decision.py</a></li><li><a href="../../reference/commands/verify-con08-matrix.html">verify-con08-matrix.py</a></li><li><a href="../../reference/commands/verify-dsk08-requirements.html">verify-dsk08-requirements</a></li><li><a href="../../reference/commands/verify-qa01-corpus.html">verify-qa01-corpus.py</a></li><li><a href="../../reference/commands/voice-clone-worker.html">Voice-cloning worker scripts (scripts/workers/voiceclone/)</a></li></ul></details>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (40)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (20)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/commands/index.html">Commands</a><span class="sep">/</span><span>Command reference: nexus (terminal coding agent)</span></p>
+<article class="content prose">
+<h1 id="command-reference-nexus-terminal-coding-agent">Command reference: <code>nexus</code> (terminal coding agent)</h1>
+<p>Status: CLI-2 of <a href="../roadmap/develop-tab-and-nexus-cli-plan.html">DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md</a>, added 2026-12-07.
+Source: <code>claude-rust/core/src/bin/nexus.rs</code> (flags) and <code>claude-rust/core/src/agent_cli.rs</code> (the loop).
+Build: <code>cargo build -p claude-rust-core --release --bin nexus</code>.</p>
+<h2 id="purpose">Purpose</h2>
+<p><code>nexus</code> is a coding agent in the terminal that runs on your own local models. You give it one task and a project
+folder. A model then works in small steps. It reads, lists and searches files, changes them, and runs commands you
+approve, until it says it is done. It works like Claude Code or Kimi Code CLI, with a local model behind it.</p>
+<p>The model can be any OpenAI-compatible <code>/v1/chat/completions</code> server:</p>
+<ul>
+<li>the native runtime (<code>nexus-runtime serve</code>);</li>
+<li>the NEXUS proxy, which also serves your Ollama models;</li>
+<li>any other local server.</li>
+</ul>
+<h2 id="synopsis">Synopsis</h2>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus --endpoint URL --model NAME [--mode ask|auto-edit|plan] [--root DIR] [--check 'JSON']
+      [--project ID] [--max-steps N] [--max-tokens N] [--command-timeout S] [--sandbox auto|on|off] [--allow-net] [--live] [--tools URL] [--auto | --auto-refresh] [--warm] [--show-answers]
+      [--nexus-data-dir=PATH] "TASK"</code></pre></div>
+<p>Privileges: an ordinary user. Never run it as root or administrator. The model's commands run with your
+rights, so a non-admin account limits what an approved command can do.</p>
+<p>Sessions (CLI-8):</p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus --resume ID [options] ["MORE INSTRUCTIONS"]
+nexus sessions [list | show ID | compact ID | rm ID] [--nexus-data-dir=PATH]</code></pre></div>
+<p>Every run is saved as a session, unless you pass <code>--no-save</code>. It is saved after each step, in
+<code>&lt;NEXUS data folder&gt;/cli/sessions/&lt;id&gt;.json</code>. The folder is owner-only (0700) and the files are 0600. The session id
+is printed when the run starts and is also in the JSON report.</p>
+<ul>
+<li><code>--resume ID</code> continues a stopped run, for example after a step limit, Ctrl-C, or a restart of the computer or
+runtime. The task, folder, endpoint, model, mode and check come from the session unless you give them again. Text
+you add goes into the task as &quot;MORE FROM THE PERSON&quot;. Approvals are never saved, so commands ask again.</li>
+<li><code>sessions list</code> shows id, steps, done/open, mode and the start of the task, newest first. <code>sessions show ID</code>
+prints the session's settings, summary and report as JSON. <code>sessions rm ID</code> deletes it.</li>
+<li><code>sessions compact ID</code> is <code>/compact</code>: the model summarizes all but the last 2 steps and the summary replaces
+them. Runs also compact automatically when the steps fill three quarters of the 24 K-character window, keeping
+the last 3 steps whole.</li>
+</ul>
+<h2 id="options">Options</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Default</th>
+<th>Allowed</th>
+<th>What it does</th>
+<th>Security</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--endpoint URL</code></td>
+<td>URL</td>
+<td>required</td>
+<td><code>https://…</code>, or <code>http://</code> to 127.0.0.1 / localhost / ::1 only</td>
+<td>The model server.</td>
+<td>Plain http to another computer is refused (CWE-319). Loopback is reached without a proxy.</td>
+</tr>
+<tr>
+<td><code>--model NAME</code></td>
+<td>text</td>
+<td>required</td>
+<td>1–200 characters</td>
+<td>The model name the server knows.</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>--mode</code></td>
+<td>word</td>
+<td><code>ask</code></td>
+<td><code>ask</code>, <code>auto-edit</code>, <code>plan</code></td>
+<td><code>ask</code>: every file change and every command asks you. <code>auto-edit</code>: file changes inside the folder are applied and commands ask. <code>plan</code>: read-only, so no changes and no commands; the model may add plan items (<code>TODO:</code>).</td>
+<td><code>auto-edit</code> lets the model change any file in the folder except secret files and your check's files. Use it on a git working tree, so <code>git diff</code> and <code>git checkout</code> can review and undo.</td>
+</tr>
+<tr>
+<td><code>--root DIR</code></td>
+<td>path</td>
+<td>the current folder</td>
+<td>an existing folder</td>
+<td>The project folder. Every path the model names stays inside it.</td>
+<td>Links are never followed.</td>
+</tr>
+<tr>
+<td><code>--check 'JSON'</code></td>
+<td>JSON array</td>
+<td>none</td>
+<td>1–64 arguments</td>
+<td>Your own check, such as <code>'[&quot;python3&quot;,&quot;-m&quot;,&quot;pytest&quot;,&quot;-q&quot;]'</code>. It runs when the model says <code>DONE</code>. If it fails, its output goes back to the model and the run continues. The files named in it cannot be changed by the model.</td>
+<td>You typed it, so it needs no further yes. It still runs without a shell, with a cleared environment and a time limit.</td>
+</tr>
+<tr>
+<td><code>--project ID</code></td>
+<td>board id</td>
+<td>none</td>
+<td>a Develop board project id</td>
+<td><code>TODO:</code> items in plan mode go on this board project, added as the model actor (state <code>triage</code>).</td>
+<td>The model actor cannot take person-only board actions.</td>
+</tr>
+<tr>
+<td><code>--max-steps N</code></td>
+<td>integer</td>
+<td>30</td>
+<td>1–60</td>
+<td>The most model steps.</td>
+<td>Bounds the run (CWE-400).</td>
+</tr>
+<tr>
+<td><code>--max-tokens N</code></td>
+<td>integer</td>
+<td>2048</td>
+<td>64–8192</td>
+<td>The answer length per step.</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>--command-timeout S</code></td>
+<td>integer</td>
+<td>300</td>
+<td>1–3600</td>
+<td>Seconds per command, including the check.</td>
+<td>The command is stopped at the limit.</td>
+</tr>
+<tr>
+<td><code>--sandbox</code></td>
+<td>word</td>
+<td><code>auto</code></td>
+<td><code>auto</code>, <code>on</code>, <code>off</code></td>
+<td>Isolates every command and the check (CLI-3). Linux: bubblewrap (read-only system, empty home except toolchain folders, fresh <code>/tmp</code>, own namespaces, project folder writable but its <code>.git</code> read-only). macOS: Seatbelt (home unreadable, writes only in the project folder). Windows: a capped Job Object. <code>on</code> refuses commands when no sandbox exists; <code>auto</code> runs them unisolated and every result says so.</td>
+<td><code>off</code> gives commands your full rights; every result line names the sandbox used. Windows jobs do not limit file access.</td>
+</tr>
+<tr>
+<td><code>--allow-net</code></td>
+<td>flag</td>
+<td>off</td>
+<td>—</td>
+<td>Lets sandboxed commands use the network (e.g. <code>pip install</code>).</td>
+<td>Off by default (NIST SC-7).</td>
+</tr>
+<tr>
+<td><code>--resume ID</code></td>
+<td>session id</td>
+<td>none</td>
+<td>16 hex</td>
+<td>Continues a saved session (see above).</td>
+<td>The id is checked before it becomes a file name (CWE-22).</td>
+</tr>
+<tr>
+<td><code>--no-save</code></td>
+<td>flag</td>
+<td>off</td>
+<td>—</td>
+<td>Does not save this run as a session.</td>
+<td>Use it when the task touches data you do not want kept on disk.</td>
+</tr>
+<tr>
+<td><code>--live</code></td>
+<td>flag</td>
+<td>off</td>
+<td>—</td>
+<td>CLI-4: the answer streams to the terminal, and lines you type go into the running answer. Plain text adds context and the model keeps going (MPX-3 <code>as: context</code>). <code>!text</code> interrupts now with a new user turn. <code>&gt;text</code> is sent after this answer (MPX-1). Uses <code>POST /api/chat</code> with <code>nexus_inject</code> on nexus-runtime or the NEXUS proxy (Ollama models through the proxy use cancel-and-resume). What you typed is added to that step's record.</td>
+<td>Needs a terminal. One reader serves typed lines and yes/no questions; lines typed before a question are dropped, so an early <code>y</code> cannot approve it. Lines are capped at 32 KiB. The stream session id is never printed.</td>
+</tr>
+<tr>
+<td><code>--tools URL</code></td>
+<td>URL</td>
+<td>off</td>
+<td>https, or http to 127.0.0.1/localhost</td>
+<td>CLI-6: MCP tools through a NEXUS proxy. The task is sent to the proxy's tool router (<code>GET /nexus/tools/route</code>) once at the start, and the 8 best-matching tools are listed in the prompt (id, side effect, compact signature, purpose). The model calls one with <code>TOOL:</code> and asks for others with <code>TOOLS:</code>. Calls go to <code>POST /nexus/tools/execute</code>, which applies the proxy's own policy and forwards to the MCP gateway.</td>
+<td>You approve every call; plan mode calls readonly tools only; only tools a route returned can be called. A call the gateway holds for owner approval is sent again with its approval id only after you approve it in NEXUS Desktop and answer yes.</td>
+</tr>
+<tr>
+<td><code>--auto</code></td>
+<td>flag</td>
+<td>off</td>
+<td>—</td>
+<td>CLI-7: picks the model from the endpoint's <code>/api/tags</code>. Only chat models whose file size plus a fifth plus 512 MiB fits in free memory are kept; coder models come first, then the largest. It measures tokens per second once, and if the speed is under 1.5 tokens/s it tries the next model (up to 3). It sets <code>--max-tokens</code> (1024 under 3 GiB, else 2048) and <code>--warm</code> on nexus-runtime. The pick is cached in <code>&lt;data&gt;/cli/auto.json</code> per endpoint and model list.</td>
+<td>The model list is bounded untrusted JSON; the cache file is owner-only.</td>
+</tr>
+<tr>
+<td><code>--auto-refresh</code></td>
+<td>flag</td>
+<td>off</td>
+<td>—</td>
+<td>Like <code>--auto</code>, but measures again.</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>--warm</code></td>
+<td>flag</td>
+<td>off</td>
+<td>—</td>
+<td>Asks <code>nexus-runtime</code> to keep the conversation's KV cache between steps. The answers are the same, with less prefill.</td>
+<td>It uses single-use ids issued by the runtime.</td>
+</tr>
+<tr>
+<td><code>--show-answers</code></td>
+<td>flag</td>
+<td>off</td>
+<td>—</td>
+<td>Prints each model answer to stderr.</td>
+<td>Control characters are removed first (CWE-150).</td>
+</tr>
+<tr>
+<td><code>--nexus-data-dir=PATH</code></td>
+<td>path</td>
+<td>this user's NEXUS Desktop data folder</td>
+<td>absolute</td>
+<td>Where the Develop board lives. It is only used with <code>--project</code>.</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>--version</code></td>
+<td>flag</td>
+<td>—</td>
+<td>—</td>
+<td>Prints <code>nexus &lt;version&gt;</code> and exits 0. The installer packaging (<code>package.mjs --cli</code>) runs it to check the program before bundling it (CLI-9).</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>-h</code>, <code>--help</code></td>
+<td>flag</td>
+<td>—</td>
+<td>—</td>
+<td>Prints the usage.</td>
+<td>—</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="environment">Environment</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NEXUS_API_KEY</code></td>
+<td>A bearer key for the endpoint, if it needs one. It is read only from the environment, never from a flag, so it does not appear in shell history or process lists (CWE-214). It is never printed.</td>
+</tr>
+<tr>
+<td><code>NEXUS_TOOLS_KEY</code></td>
+<td>A bearer key for the <code>--tools</code> proxy, if it needs one. Same rules as <code>NEXUS_API_KEY</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="exit-codes">Exit codes</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>The model said <code>DONE</code>, and the <code>--check</code>, if one was given, passed.</td>
+</tr>
+<tr>
+<td>1</td>
+<td>The run stopped at <code>--max-steps</code> without a passing <code>DONE</code>.</td>
+</tr>
+<tr>
+<td>2</td>
+<td>A usage or setup error: a bad flag, the endpoint refused, or a missing folder.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="output">Output</h3>
+<p>Progress goes to stderr, one line per step plus result lines. The last line on stdout is a JSON report:</p>
+<div class="code" data-lang="json" data-title="json"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;finished&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;summary&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;...&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;steps&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">5</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;filesWritten&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;stats.py&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;editsApplied&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0</span><span class="hljs-punctuation">,</span>
+ <span class="hljs-attr">&quot;commandsRun&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;commandsPassed&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;refused&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;todos&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;checksRun&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;toolCalls&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0</span><span class="hljs-punctuation">,</span>
+ <span class="hljs-attr">&quot;receipt&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;modelCalls&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">5</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;promptChars&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">21000</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;answerChars&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">900</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;promptTokens&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">6100</span><span class="hljs-punctuation">,</span>
+             <span class="hljs-attr">&quot;completionTokens&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">260</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;seconds&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">173.0</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;compactions&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0</span><span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+ <span class="hljs-attr">&quot;session&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;4e0279d46bbc077d&quot;</span><span class="hljs-punctuation">}</span></code></pre></div>
+<p>The <code>receipt</code> covers the whole session, including resumed parts. <code>promptTokens</code> and <code>completionTokens</code> are what
+the endpoint reported in <code>usage</code>, or 0 if it reports nothing. Local models cost nothing, so there is no price field.</p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"></code></pre></div>
+<h2 id="what-the-model-can-do">What the model can do</h2>
+<p>The model answers with one action line per step. It may put change blocks before that line.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Line</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>READ: path [first-last]</code></td>
+<td>Shows a file, or a range of its lines. A whole short file is shown as a <code>FILE:</code> block.</td>
+</tr>
+<tr>
+<td><code>LIST: folder</code></td>
+<td>Lists a folder.</td>
+</tr>
+<tr>
+<td><code>SEARCH: text</code></td>
+<td>Finds lines containing the text. It is a literal, case-insensitive match (no regex), with at most 40 hits.</td>
+</tr>
+<tr>
+<td><code>RUN: [&quot;prog&quot;, &quot;arg&quot;]</code></td>
+<td>Runs a command after your yes. It never goes through a shell.</td>
+</tr>
+<tr>
+<td><code>TODO: title</code></td>
+<td>Plan mode only: adds a plan item.</td>
+</tr>
+<tr>
+<td><code>TOOL: id {json}</code></td>
+<td>With <code>--tools</code>: calls one listed MCP tool after your yes. The result (summary and up to 20 facts, 8 KiB) comes back as untrusted data.</td>
+</tr>
+<tr>
+<td><code>TOOLS: words</code></td>
+<td>With <code>--tools</code>: asks the router for other tools and adds them to the list.</td>
+</tr>
+<tr>
+<td><code>DONE: summary</code></td>
+<td>Ends the run. With <code>--check</code>, your check must pass first.</td>
+</tr>
+<tr>
+<td><code>FILE: path</code> + fenced block</td>
+<td>Writes the whole new content of a new or short file.</td>
+</tr>
+<tr>
+<td><code>EDIT: path</code> + fenced <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt; SEARCH</code> / <code>=======</code> / <code>&gt;&gt;&gt;&gt;&gt;&gt;&gt; REPLACE</code></td>
+<td>Changes part of a file. The SEARCH part must match exactly once. Files over 12 KiB can only be changed this way.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Write <code>@path</code> in the task to attach a file to the first step, at most 4 files. Small models then start with the
+file they must change.</p>
+<h2 id="examples">Examples</h2>
+<p>Basic: fix a failing test, asking before each change and command.</p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-runtime serve --models-dir ~/models --port 11536 &amp;
+cd ~/src/myproject
+nexus --endpoint http://127.0.0.1:11536 --model qwen2.5-coder-7b-instruct-q4_k_m \
+  "The test @test_stats.py fails for an even-length median. Fix @stats.py."</code></pre></div>
+<p>Common: apply changes without asking, and let your test decide when the work is done.</p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus --endpoint http://127.0.0.1:11536 --model qwen2.5-coder-7b-instruct-q4_k_m --mode auto-edit --warm \
+  --check '["python3","-m","pytest","-q"]' "Make the parser accept empty lines; see @parser.py"</code></pre></div>
+<p>Advanced: plan only, with the steps going on the Develop board, through Ollama via the proxy.</p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus --endpoint http://127.0.0.1:PROXY_PORT --model qwen2.5-coder:7b --mode plan --project pr_0123456789abcdef \
+  "Plan how to split @server.rs into modules"</code></pre></div>
+<h2 id="media-commands-cli-5">Media commands (CLI-5)</h2>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus image|music|voice|video "PROMPT" [--out FILE] [--endpoint URL] [--size WxH] [--steps N] [--seconds S]
+      [--seed N] [--voice NAME] [--consent ID]</code></pre></div>
+<p>Makes one file from a prompt on the native NEXUS runtime, then asks the runtime to verify the file's AI-generated
+mark and signature (<code>POST /v1/nexus/production/verify-file</code>) and writes <code>FILE.provenance.json</code> beside it.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Runtime route</th>
+<th>Model the runtime needs</th>
+<th>File</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>image</code></td>
+<td><code>POST /v1/nexus/image/generate</code></td>
+<td><code>sd-turbo</code> (1-8 steps) or <code>sd21-base</code> (more than 8 steps) in the models folder</td>
+<td>PNG</td>
+</tr>
+<tr>
+<td><code>music</code></td>
+<td><code>POST /v1/nexus/audio/generate</code> (<code>text-to-audio</code>)</td>
+<td><code>musicgen-small</code> (CC-BY-NC 4.0)</td>
+<td>WAV, 32 kHz</td>
+</tr>
+<tr>
+<td><code>voice</code></td>
+<td><code>POST /v1/audio/speech</code> (<code>wav</code>)</td>
+<td>a Piper worker and voice, or native <code>vits-ljs</code> / <code>parler-tts-tiny</code></td>
+<td>WAV</td>
+</tr>
+<tr>
+<td><code>video</code></td>
+<td><code>POST /v1/nexus/video/generate</code></td>
+<td>none yet: the runtime answers with its honest refusal</td>
+<td>—</td>
+</tr>
+</tbody>
+</table></div>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Default</th>
+<th>Allowed</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--out FILE</code></td>
+<td>path</td>
+<td><code>nexus-&lt;kind&gt;-&lt;8 hex&gt;.&lt;ext&gt;</code> in the current folder</td>
+<td>ends in <code>.png</code> (image) or <code>.wav</code></td>
+<td>Where to write. An existing file is never overwritten.</td>
+</tr>
+<tr>
+<td><code>--endpoint URL</code></td>
+<td>URL</td>
+<td><code>http://127.0.0.1:11436</code></td>
+<td>https, or http to loopback</td>
+<td>The runtime.</td>
+</tr>
+<tr>
+<td><code>--size WxH</code></td>
+<td>text</td>
+<td><code>512x512</code></td>
+<td>multiples of 64, 64..768</td>
+<td>Image size.</td>
+</tr>
+<tr>
+<td><code>--steps N</code></td>
+<td>number</td>
+<td>the runtime's (1 for SD-Turbo, 25 for SD 2.1)</td>
+<td>1..100</td>
+<td>Image steps; above 8 uses SD 2.1.</td>
+</tr>
+<tr>
+<td><code>--seconds S</code></td>
+<td>number</td>
+<td>10</td>
+<td>1..30</td>
+<td>Music length.</td>
+</tr>
+<tr>
+<td><code>--seed N</code></td>
+<td>number</td>
+<td>random</td>
+<td>whole number</td>
+<td>Repeatable output.</td>
+</tr>
+<tr>
+<td><code>--voice NAME</code></td>
+<td>text</td>
+<td><code>default</code></td>
+<td>letters, digits, <code>-_.</code></td>
+<td>Voice for <code>voice</code>.</td>
+</tr>
+<tr>
+<td><code>--consent ID</code></td>
+<td>text</td>
+<td>none</td>
+<td>a consent record id</td>
+<td>For outputs that need recorded consent (likeness).</td>
+</tr>
+</tbody>
+</table></div>
+<p>Security: the runtime's own gates run first (prompt and output content gate with the locked child-safety rule,
+consent). The client writes only PNG or WAV bytes, checked by their first bytes, into a new file. The token comes
+from <code>NEXUS_MANAGEMENT_TOKEN</code> only. Output: one JSON line, for example
+<code>{&quot;file&quot;:&quot;nexus-image-1a2b3c4d.png&quot;,&quot;bytes&quot;:208113,&quot;signature&quot;:&quot;valid&quot;,&quot;madeByThisInstallation&quot;:true,&quot;outputId&quot;:&quot;out_…&quot;,&quot;seconds&quot;:95.2}</code>.
+Exit codes: 0 made, 1 the runtime refused or failed, 2 usage error. A signature other than <code>valid</code> is shown as a note.</p>
+<h2 id="how-it-is-secured">How it is secured</h2>
+<p>See <a href="../features/nexus-agent-cli.html#how-it-is-secure">features/nexus-agent-cli.md</a>.</p>
+<h2 id="test-evidence">Test evidence</h2>
+<p>One run (or more) per CLI piece (CLI-10). Feature-level notes are in
+<a href="../features/nexus-agent-cli.html#test-evidence">features/nexus-agent-cli.md</a>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Piece</th>
+<th>What the run shows</th>
+<th>Run</th>
+<th>Verdict</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CLI-1 <code>nexus-develop</code></td>
+<td>The board over MCP (DEV-6)</td>
+<td><code>HistoryTest/runs/2026-12-05_143439Z_nexus-develop-mcp_721c61d</code></td>
+<td>pass</td>
+</tr>
+<tr>
+<td>CLI-2 agent loop</td>
+<td>Qwen2.5-Coder 7B fixes a bug in ask, auto-edit and plan modes</td>
+<td><code>HistoryTest/runs/2026-12-07_122936Z_nexus-cli-agent_2de97f9</code> (1.5B attempts: <code>..._122000Z_..._2de97f9</code>, fail)</td>
+<td>pass</td>
+</tr>
+<tr>
+<td>CLI-3 sandbox</td>
+<td>Real bubblewrap: writes outside the folder, into <code>.git</code> and network refused</td>
+<td><code>HistoryTest/runs/2026-12-07_205241Z_nexus-cli-agent_6c67b3b</code></td>
+<td>pass</td>
+</tr>
+<tr>
+<td>CLI-4 <code>--live</code> and CLI-7 <code>--auto</code></td>
+<td>A typed line changes the file the model writes; auto pick + cache</td>
+<td><code>HistoryTest/runs/2026-12-07_211000Z_nexus-cli-agent_8be56f9</code></td>
+<td>pass</td>
+</tr>
+<tr>
+<td>CLI-8 sessions</td>
+<td>Stopped after 2 steps, runtime restarted, <code>--resume</code> to DONE</td>
+<td><code>HistoryTest/runs/2026-12-07_210100Z_nexus-cli-agent_8be56f9</code></td>
+<td>pass</td>
+</tr>
+<tr>
+<td>CLI-2..8 unit tests</td>
+<td>agent_* and work_loop tests</td>
+<td><code>HistoryTest/runs/2026-12-07_211723Z_nexus-cli-agent_8be56f9</code></td>
+<td>pass</td>
+</tr>
+<tr>
+<td>CLI-6 <code>--tools</code></td>
+<td>Unit tests; real read + held write through nexus-proxy and the MCP gateway</td>
+<td><code>HistoryTest/runs/2026-12-07_214941Z_nexus-cli-agent_8b0f7b1</code>, <code>..._8b0f7b1-2</code></td>
+<td>pass</td>
+</tr>
+<tr>
+<td>CLI-5 media</td>
+<td>Unit tests; real SD 2.1 image and VITS voice with valid provenance</td>
+<td><code>HistoryTest/runs/2026-12-07_220622Z_nexus-cli-agent_ce38533</code>, <code>..._ce38533-2</code></td>
+<td>pass</td>
+</tr>
+<tr>
+<td>CLI-9 packaging</td>
+<td>deb installs <code>/usr/bin/nexus</code> + <code>/usr/bin/nexus-develop</code>, <code>--version</code> from PATH, removed on uninstall</td>
+<td><code>HistoryTest/runs/2026-12-07_223020Z_claude-rust-package_6a3c510</code></td>
+<td>pass</td>
+</tr>
+</tbody>
+</table></div>
+<p>Still for the PC pass: NSIS/MSI install of the programs, CLI-3 Windows Job and macOS Seatbelt, CLI-5 music (MusicGen
+licence must be accepted by the owner), CLI-7 pick from the owner's model list.</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/commands/nexus.md"><code>docs/commands/nexus.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/commands/benchmark-native.html"><span>Previous</span>Command reference: native CPU measurements</a><a class="pager-next" href="../../reference/commands/baseline-runner.html"><span>Next</span>Command Reference: nexus-benchmark (baseline-runner)</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#purpose">Purpose</a></li><li class="toc-l2"><a href="#synopsis">Synopsis</a></li><li class="toc-l2"><a href="#options">Options</a></li><li class="toc-l3"><a href="#environment">Environment</a></li><li class="toc-l3"><a href="#exit-codes">Exit codes</a></li><li class="toc-l3"><a href="#output">Output</a></li><li class="toc-l2"><a href="#what-the-model-can-do">What the model can do</a></li><li class="toc-l2"><a href="#examples">Examples</a></li><li class="toc-l2"><a href="#media-commands-cli-5">Media commands (CLI-5)</a></li><li class="toc-l2"><a href="#how-it-is-secured">How it is secured</a></li><li class="toc-l2"><a href="#test-evidence">Test evidence</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

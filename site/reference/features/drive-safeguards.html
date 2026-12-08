@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drive safeguards for sliced and larger-than-RAM models · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Drive safeguards for sliced and larger-than-RAM models">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<details class="side-group" open><summary>Features <span class="count">144</span></summary><ul><li><a href="../../reference/features/index.html">Features: overview</a></li><li><a href="../../reference/features/dbrt-container.html">.dbrt model container in the native engine</a></li><li><a href="../../reference/features/nxm-segment-encryption.html">.nxm v2 per-segment encryption (fourth mode CAP-028)</a></li><li><a href="../../reference/features/unx-composite-and-production.html">.nxm v2.1 Composite Containers, Isolated Helper Backends &amp; Mode…</a></li><li><a href="../../reference/features/nxrepro-capsule.html">.nxrepro replay capsule (fourth mode CAP-426, HTTP route CAP-553)</a></li><li><a href="../../reference/features/nxu-updates.html">.nxu model updates: signed, data-only LoRA deltas</a></li><li><a href="../../reference/features/router9.html">9router routing in NEXUS</a></li><li><a href="../../reference/features/adapter-generations.html">Adapter generations</a></li><li><a href="../../reference/features/agent-guardrail.html">Agent guardrail (mcpnx::guardrail) and the ARTEX adapter</a></li><li><a href="../../reference/features/answer-confidence.html">Answer confidence</a></li><li><a href="../../reference/features/peer-swarm.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/features/benchmark-archive.html">Benchmark archive (HistoryTest/benchmarks/)</a></li><li><a href="../../reference/features/big-model-slicing.html">Big-model slicing, dynamic slicing and sliced fusing</a></li><li><a href="../../reference/features/c2pa-content-credentials.html">C2PA Content Credentials on generated media</a></li><li><a href="../../reference/features/catdb-context.html">Category database (catdb) for .dbrt and NEXUS models</a></li><li><a href="../../reference/features/nexus-cogentic.html">Cogentic-Style Proof-Discovery Harness</a></li><li><a href="../../reference/features/cognitive-workspace.html">Cognitive workspace</a></li><li><a href="../../reference/features/baseline-runner.html">Comparative Benchmark Runner</a></li><li><a href="../../reference/features/compressed-updates.html">Compressed .nxu transport and round deltas</a></li><li><a href="../../reference/features/kv-store.html">Compressed KV pages: FP16 and int8 with centered keys</a></li><li><a href="../../reference/features/nexus-packer.html">Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber</a></li><li><a href="../../reference/features/coordinator-workflows.html">Coordinator workflows (Experimental)</a></li><li><a href="../../reference/features/cpu-kernel-modes.html">CPU kernel modes</a></li><li><a href="../../reference/features/cpu-topology-and-bandwidth.html">CPU topology and measured memory bandwidth in the hardware profile</a></li><li><a href="../../reference/features/divergence-scoring.html">Cross-slice uncertainty and divergence scoring (fourth mode "di…</a></li><li><a href="../../reference/features/nexus-airlock.html">Data Airlock Interceptor &amp; Query Engine</a></li><li><a href="../../reference/features/desktop-app.html">Desktop Command Center (deprecated/)</a></li><li><a href="../../reference/features/develop-tab.html">Develop tab</a></li><li><a href="../../reference/features/nexus-cli.html">Developer CLI</a></li><li><a href="../../reference/features/differential-privacy.html">Differential privacy for training</a></li><li><a href="../../reference/features/direct-model-loading.html">Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a></li><li><a href="../../reference/features/document-embedding.html">Document embedding and re-index</a></li><li><a href="../../reference/features/documenter.html">Documenter and project summaries (Experimental)</a></li><li><a href="../../reference/features/draft-model-speculation.html">Draft-model speculative decoding</a></li><li><a href="../../reference/features/drive-safeguards.html" aria-current="page">Drive safeguards for sliced and larger-than-RAM models</a></li><li><a href="../../reference/features/neuro-synaptic-elastic.html">Elastic precision for MoE experts</a></li><li><a href="../../reference/features/nexus-agent-cli.html">Feature: nexus terminal coding agent</a></li><li><a href="../../reference/features/federation.html">Federated virtual tables and Arrow/DuckDB analytics</a></li><li><a href="../../reference/features/fit-predictor.html">Fit predictor, recommender and Q8 kernel lab (experimental, RTM…</a></li><li><a href="../../reference/features/fourth-mode-swarm-sweeps.html">Fourth mode</a></li><li><a href="../../reference/features/fourth-mode-verification.html">Fourth mode capability verification</a></li><li><a href="../../reference/features/fourth-mode-deep-i-ii.html">Fourth mode deep grids, Domains 1-2</a></li><li><a href="../../reference/features/fourth-mode-deep-grid-harness.html">Fourth mode deep-grid harness</a></li><li><a href="../../reference/features/fourth-mode-domain-xi-base.html">Fourth mode Domain XI base capabilities (2026-12-08 batches)</a></li><li><a href="../../reference/features/fourth-mode-xi-deep.html">Fourth mode Domain XI deep grid</a></li><li><a href="../../reference/features/fourth-mode-domain-xi-profiles.html">Fourth mode Domain XI profile rows</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-quality-layer.html">Fourth mode Domain XIV</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-api.html">Fourth mode Domain XIV developer API services (2026-12-08)</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-endpoints.html">Fourth mode Domain XIV endpoints</a></li><li><a href="../../reference/features/fourth-mode-backbones-growth-assimilation.html">Fourth mode Domains III–V</a></li><li><a href="../../reference/features/fourth-mode-typed-output-provenance.html">Fourth mode Domains IX–X</a></li><li><a href="../../reference/features/fourth-mode-world-state-and-software-agents.html">Fourth mode Domains XII–XIII</a></li><li><a href="../../reference/features/fourth-mode-hw-primitives.html">Fourth mode hardware primitives and remaining Domain I-II rows</a></li><li><a href="../../reference/features/gpu-safety.html">GPU safety</a></li><li><a href="../../reference/features/growth-limits.html">Growth limits (maximum model size)</a></li><li><a href="../../reference/features/proprioception-vector.html">Hardware proprioception vector phw (fourth mode CAP-407)</a></li><li><a href="../../reference/features/idle-suspension.html">Idle suspension of model weights (fourth mode CAP-421)</a></li><li><a href="../../reference/features/kernel-mount-probe.html">Kernel mount probe (fourth mode CAP-436)</a></li><li><a href="../../reference/features/latency-fast-paths.html">Latency fast paths</a></li><li><a href="../../reference/features/latent-thought-bus.html">Latent thought bus (fourth mode CAP-543)</a></li><li><a href="../../reference/features/licence-detection-and-pools.html">Licence detection across formats, licence inheritance and runti…</a></li><li><a href="../../reference/features/neural-firing-view.html">Live neural firing view (fourth mode CAP-114)</a></li><li><a href="../../reference/features/telemetry-stream.html">Live telemetry stream (fourth mode "telemetry" quality)</a></li><li><a href="../../reference/features/local-diagnostics.html">Local diagnostics log</a></li><li><a href="../../reference/features/stagnation-escape.html">Loop and stagnation escape for tool agents (fourth mode CAP-430)</a></li><li><a href="../../reference/features/mcp-nx.html">MCP-NX: fourth-mode MCP tool layer (Domain VIII)</a></li><li><a href="../../reference/features/fourth-mode-ring-ipc.html">Memory-mapped ring IPC: proxy, runtime and mcp-gateway</a></li><li><a href="../../reference/features/mesh-egress.html">Mesh egress check (one secret check for every outbound peer tex…</a></li><li><a href="../../reference/features/mid-prompt-extensions.html">Mid-prompt extensions</a></li><li><a href="../../reference/features/mid-prompt-injection.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/features/model-growth.html">Model growth</a></li><li><a href="../../reference/features/model-load-singleflight.html">Model-load singleflight</a></li><li><a href="../../reference/features/agent-coordination.html">Multi-agent coordination on the task graph (fourth mode CAP-418…</a></li><li><a href="../../reference/features/tenant-isolation.html">Multi-tenant namespace and key isolation (fourth mode "tenant" …</a></li><li><a href="../../reference/features/nexus-runtime.html">Native .nexus Inference Runtime</a></li><li><a href="../../reference/features/native-audio-input.html">Native audio input: Voxtral listens inside NEXUS</a></li><li><a href="../../reference/features/native-clip-vision.html">Native CLIP vision encoder</a></li><li><a href="../../reference/features/native-deepseek.html">Native DeepSeek</a></li><li><a href="../../reference/features/native-embeddings.html">Native embeddings: real embedding models inside NEXUS</a></li><li><a href="../../reference/features/native-gemma4.html">Native Gemma 4 E2B/E4B and 26B-A4B</a></li><li><a href="../../reference/features/native-image-editing-and-adapters.html">Native image editing and LoRA adapters</a></li><li><a href="../../reference/features/native-kquant-kernels.html">Native K-quant and BF16 kernels</a></li><li><a href="../../reference/features/native-lfm2.html">Native LFM2: gated short convolutions</a></li><li><a href="../../reference/features/native-multistep-diffusion.html">Native multi-step diffusion</a></li><li><a href="../../reference/features/nexus-ollama.html">Native Ollama / GGUF / SafeTensors Ingestion and Compiler</a></li><li><a href="../../reference/features/native-production-backends.html">Native production backends</a></li><li><a href="../../reference/features/native-qwen35.html">Native Qwen3.5 / Qwen3.6: Gated DeltaNet</a></li><li><a href="../../reference/features/native-ocr.html">Native text recognition for image-only pages (nx:ocr, UNX-RUN-14)</a></li><li><a href="../../reference/features/native-tool-calls.html">Native tool calls per model family</a></li><li><a href="../../reference/features/native-training.html">Native training: LoRA adapters trained inside NEXUS</a></li><li><a href="../../reference/features/native-video-generation.html">Native video generation</a></li><li><a href="../../reference/features/native-vision.html">Native vision: Gemma 3 sees pictures inside NEXUS</a></li><li><a href="../../reference/features/network-training.html">Network training</a></li><li><a href="../../reference/features/neuro-synaptic-nxn.html">Neuro-Synaptic .nxn profiles</a></li><li><a href="../../reference/features/neuro-synaptic-gate.html">Neuro-Synaptic activation gate</a></li><li><a href="../../reference/features/neuro-synaptic-step-cache.html">Neuro-Synaptic diffusion step cache</a></li><li><a href="../../reference/features/neuro-synaptic-reuse-cache.html">Neuro-Synaptic exact reuse caches</a></li><li><a href="../../reference/features/desktop-command-line-tools.html">NEXUS Desktop</a></li><li><a href="../../reference/features/desktop-model-intake.html">NEXUS Desktop</a></li><li><a href="../../reference/features/claude-desktop.html">NEXUS Desktop (redesign): the Tauri app and its interface</a></li><li><a href="../../reference/features/desktop-native-runtime.html">NEXUS Desktop on the native NEXUS runtime</a></li><li><a href="../../reference/features/p2pg-stage-worker.html">NEXUS stage worker for P2P-AI split sessions</a></li><li><a href="../../reference/features/nexus-detect.html">nexus-detect</a></li><li><a href="../../reference/features/weightpack.html">NXWP exact weight packing</a></li><li><a href="../../reference/features/nexus-proxy.html">Ollama HTTP/SSE Reverse Proxy &amp; Verifier</a></li><li><a href="../../reference/features/omnimodal-generative-cortex.html">Omnimodal generative cortex</a></li><li><a href="../../reference/features/model-residency-budget.html">One memory budget across loaded models</a></li><li><a href="../../reference/features/p2p-flows-and-tool-calling.html">P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling …</a></li><li><a href="../../reference/features/p2p-ai-profile.html">P2P-AI profile of nexus-proxy and nexus-runtime</a></li><li><a href="../../reference/features/passive-training.html">Passive (background) training</a></li><li><a href="../../reference/features/auto-tuning.html">Per-model automatic training settings</a></li><li><a href="../../reference/features/sla-contract-envelope.html">Per-request SLA contract envelope (fourth mode CAP-545)</a></li><li><a href="../../reference/features/nexus-ternary-kernels.html">Portable CPU SIMD &amp; WGPU Ternary Kernels</a></li><li><a href="../../reference/features/power-budget.html">Power-budget scaling from live hardware headroom (fourth mode "…</a></li><li><a href="../../reference/features/qos-lanes.html">Priority QoS lanes (fourth mode CAP-424)</a></li><li><a href="../../reference/features/knowledge-mesh.html">Private knowledge mesh (fourth mode, Domain VI)</a></li><li><a href="../../reference/features/project-memory-snapshot.html">Project memory snapshot (docs/project-memory/)</a></li><li><a href="../../reference/features/public-diagnostics.html">Public diagnostics summaries</a></li><li><a href="../../reference/features/public-website.html">Public website (site/)</a></li><li><a href="../../reference/features/quality-hub.html">Quality hub</a></li><li><a href="../../reference/features/ram-ceiling.html">RAM ceiling for slice plans (fourth mode CAP-423)</a></li><li><a href="../../reference/features/real-media-production.html">Real media production, content gate, provenance mark and output…</a></li><li><a href="../../reference/features/realtime-voice.html">Realtime voice channel</a></li><li><a href="../../reference/features/robust-aggregation.html">Robust local aggregation of .nxu updates</a></li><li><a href="../../reference/features/rubiks-cube-runtime.html">Rubik's Cube runtime: layer-slice lattice</a></li><li><a href="../../reference/features/gpu-backends.html">Selectable GPU backends</a></li><li><a href="../../reference/features/serving-runtime.html">Serving runtime</a></li><li><a href="../../reference/features/settings-export-and-share.html">Settings export, import and share codes</a></li><li><a href="../../reference/features/nexus-p2p-core.html">Shared P2P-AI desktop core and owner-local P2P control routes</a></li><li><a href="../../reference/features/signpath-signing.html">SignPath signing of the Windows installer</a></li><li><a href="../../reference/features/sleep-cycle-dreaming.html">Sleep-cycle counterfactual dreaming (fourth mode CAP-410)</a></li><li><a href="../../reference/features/sqlite-nx.html">SQLite-NX: fourth-mode embedded database engine (Domain VII)</a></li><li><a href="../../reference/features/structured-output.html">Structured output (responseformat)</a></li><li><a href="../../reference/features/swarm-grants.html">Swarm grants (P2P-AI ADR-038 E10 / E9d)</a></li><li><a href="../../reference/features/sweep-modes.html">Sweep modes and configurable retrieval</a></li><li><a href="../../reference/features/unx-tag-routes.html">Tag routes of the runtime</a></li><li><a href="../../reference/features/neuro-synaptic-thalamus.html">ThalamusMux: wake-on-packet intake for live sessions</a></li><li><a href="../../reference/features/mcp-gateway.html">TypeScript MCP Gateway</a></li><li><a href="../../reference/features/unified-container-loader.html">Unified container loader (.nexus v1 and .nxm v2)</a></li><li><a href="../../reference/features/nexus-store.html">Unified State &amp; Hybrid Retrieval Store</a></li><li><a href="../../reference/features/user-interrupt.html">User interrupt that keeps the model state (fourth mode CAP-411)</a></li><li><a href="../../reference/features/video-input.html">Video input for vision models</a></li><li><a href="../../reference/features/nexus-ir.html">Zero-Copy Universal IR Inspector</a></li><li><a href="../../reference/features/zk-audit-disclosure.html">Zero-knowledge audit disclosure (fourth mode CAP-396)</a></li></ul></details>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (15)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (79)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (40)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (20)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/features/index.html">Features</a><span class="sep">/</span><span>Drive safeguards for sliced and larger-than-RAM models</span></p>
+<article class="content prose">
+<h1 id="drive-safeguards-for-sliced-and-larger-than-ram-models">Drive safeguards for sliced and larger-than-RAM models</h1>
+<h2 id="1-overview-the-problem-and-why-it-is-a-big-one">1. Overview: the problem, and why it is a big one</h2>
+<p>NEXUS runs models far larger than RAM (the 603B grown MoE, the 671B DeepSeek runs) by reading their weights from
+disk in slices, again and again: every sweep of a slice run, and every token when the native runtime memory-maps a
+model that does not fit. The owner noticed that this makes hard drives and NVMe drives slower and less effective
+over time. The project's own measurements on the owner's PC (2026-11-29 to 2026-12-01) agree that disk behaviour,
+not compute, now limits the largest models, and that the drive gets worse the longer it is driven this way:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>What was measured</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>671B prefill read the NVMe at about 0.9 GB/s with CPU at 6 to 8 % of 24 cores; the drive is rated several times faster</td>
+<td><code>HistoryTest/runs/2026-12-01_101500Z_runtime-deepseek-671b_ebd4065</code></td>
+</tr>
+<tr>
+<td>The same drive read about 1.3x slower on a later day (387 to 423 MB/s)</td>
+<td><code>2026-12-01_144858Z_runtime-deepseek-671b_169dfa6</code></td>
+</tr>
+<tr>
+<td>After about 1.3 TB of writes the disk slowed to about 0.07 GiB/s</td>
+<td><code>2026-11-29_200000Z_ollama_df7b3cf</code></td>
+</tr>
+<tr>
+<td>A fuse stopped on a full disk after 8 of 9 shards</td>
+<td><code>2026-11-30_033000Z_ollama_df7b3cf</code></td>
+</tr>
+<tr>
+<td>One model file on A: had a single flipped bit with no write to it (refused by the SHA-256 check)</td>
+<td><code>2026-12-01_153100Z_runtime-cube_a179ac3</code></td>
+</tr>
+<tr>
+<td>Extra parallel readers (page-in prefetch) made a disk-bound run slower: 471.8 s vs 346.3 s to the first token</td>
+<td><code>2026-12-01_144858Z_runtime-deepseek-671b_169dfa6</code></td>
+</tr>
+<tr>
+<td>Windows could not commit memory for a thread (page file too small) during a 30B run</td>
+<td><code>2026-12-01_101500Z_runtime-nns-moe-pc_babcc61</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>What actually wears or slows a drive, so the safeguards aim at the right thing:</p>
+<ul>
+<li><strong>Heat (NVMe).</strong> Sustained reads at full speed heat the controller; past its limit it throttles, often to a
+fraction of its rated speed. This is the most likely cause of speed falling within a long run, and it recovers
+when the drive cools. Reads at a lower, steady rate stay cooler.</li>
+<li><strong>Writes (SSD wear and slow-down).</strong> NAND endurance is spent by writes, not reads. Converting, fusing and growing
+models writes hundreds of GB; when an SSD's fast write cache fills, writes collapse to the native NAND speed
+(the 0.07 GiB/s collapse above). A nearly full drive makes both worse. Paging to the system drive when RAM runs
+short also turns a read workload into a write workload.</li>
+<li><strong>Seeks (HDD).</strong> Several readers pulling different slices make the heads jump; that is slow and wears the
+actuator. HDD workload ratings (TB per year) count reads as well as writes.</li>
+<li><strong>Read disturb (SSD).</strong> Very heavy re-reading of the same blocks makes the controller refresh them in the
+background, which costs some writes and some speed. Minor next to the above, but it grows with read volume.</li>
+<li><strong>Silent corruption.</strong> Flipped bits happen on long-running, hot or ageing hardware. The SHA-256 checks at load
+already refuse damaged files; the safeguards here add early warning, not repair.</li>
+</ul>
+<p>Pure reads do not use up an SSD the way writes do. The real risks of sliced loading are heat throttling, write
+spill (paging, temporary files, re-conversion), seek thrash on HDDs, and sheer read volume. The safeguards below
+address those that the sliced loader controls; the rest are planned in
+<a href="../roadmap/storage-and-diagnostics-plan.html">roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md</a>.</p>
+<h2 id="2-how-it-works">2. How it works</h2>
+<p><code>crates/nexus-ollama/src/storage_guard.rs</code> holds one <code>StorageGuard</code> per run, shared by all reader threads. Before
+each slice is read the reader asks the guard how long to wait; after the read it reports the bytes and the time it
+waited. The guard never sleeps itself: the reader sleeps in 100 ms steps and stops at once when the run is
+cancelled.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Safeguard (Safeguards page title)</th>
+<th>Default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DRV-1</td>
+<td>Drive Read-Rate Cap for Sliced Models (<code>storage_read_rate_cap</code>)</td>
+<td>off</td>
+<td>Token bucket with one second of credit: sustained reads stay at or below the cap (1 GiB/s from the desktop, any 1..=65536 MiB/s from the request or CLI). Each wait is at most 30 s</td>
+</tr>
+<tr>
+<td>DRV-2</td>
+<td>Drive Slowdown Cool-Down for Sliced Models (<code>storage_slowdown_cooldown</code>)</td>
+<td>on</td>
+<td>Read speed of all readers together is measured in 2-second windows (at least 64 MiB). The median of the first 15 windows (about 30 s) is the baseline (a median since 2026-12-06: a model partly still in RAM made a best-of baseline far too high on the owner's PC). Two windows in a row under half the baseline record a <code>slowdown</code> event and pause reads 3 s. At most 20 cool-downs per run; after that the guard records <code>slowdown-persistent</code> and only reports. Time the guard itself paused is not counted as drive time</td>
+</tr>
+<tr>
+<td>DRV-3</td>
+<td>Drive Read-Volume Budget Warning (<code>storage_read_volume_budget</code>)</td>
+<td>on</td>
+<td>Counts every byte read; one <code>volume-warning</code> event when a run passes 2 TiB (CLI: any GiB). Never stops the run</td>
+</tr>
+<tr>
+<td>DRV-7a</td>
+<td>Free-Space Floor for Model Writes (<code>storage_write_free_floor</code>)</td>
+<td>on</td>
+<td>Every model write (slice fuse; since DRV-15 also conversion to <code>.nexus</code>/<code>.nxm</code>, growth and native merge). Before each output shard, and every 4 GiB written, the free space of the output drive must cover what is still to be written plus 16 GiB (CLI: any GiB). Otherwise the fuse stops with <code>disk-floor</code>; the shards already written stay for <code>--resume</code></td>
+</tr>
+<tr>
+<td>DRV-7b</td>
+<td>Pause Model Writes When the Drive Slows (<code>storage_write_slowdown_pause</code>)</td>
+<td>on</td>
+<td>Every model write, as DRV-7a. Write speed is measured over the time spent inside write calls (not the merge maths), in windows of 256 MiB. The best of the first three is the baseline; two windows in a row under half of it record <code>write-slowdown</code> and pause writes 5 s, at most 20 times</td>
+</tr>
+<tr>
+<td>DRV-13</td>
+<td>Automatic Drive Throttle for Long Runs (<code>storage_auto_throttle</code>)</td>
+<td>off</td>
+<td>Sliced reads and every model write (fuse, conversion, growth, merge). A built-in monitor learns the drive's top speed (the 90th percentile of full-speed windows over the last 30 minutes, so a cached start does not inflate it) and how busy the run kept the drive over the last two minutes (for writes: the share of wall time spent inside write calls, so a compute-bound fuse is never slowed). After 5 minutes of constant work it throttles to 80 % of the top speed for 2 minutes, then runs 30 s at full speed, and repeats. A burst that no longer reaches 75 % of the top speed lowers the next level by 10 points (down to 50 %); a burst at 90 % or more raises it again (up to 80 %). When the run stops keeping the drive busy, the throttle lets go. The report's <code>throttle</code> object holds the learned peak, levels, cycles, time throttled and a timeline of up to 720 samples (speed, cap, phase). CLI levels: <code>--throttle-high-pct</code>, <code>--throttle-low-pct</code></td>
+</tr>
+<tr>
+<td>DRV-15</td>
+<td>Same write safeguards for conversions, growth and merges (no new switch)</td>
+<td>follows DRV-7a, DRV-7b, DRV-13</td>
+<td>The job that converts, grows or merges a model builds one write guard from the three write switches above and enters it on its worker thread; the writers underneath (<code>.nexus</code> staging file and its final copy, the <code>.nxm</code> v2 file, the grown or merged GGUF) wrap their output file in <code>GuardedWrite</code>, which applies it. A conversion checks the floor before it creates anything and again before the final copy, which needs the whole payload a second time on the same drive. Native merge and growth jobs record the guard's report in their result (<code>storage_write</code>); conversions print one log line when the guard acted. CLI: <code>nexus-ollama compile ... --min-free-gib N --write-slowdown-pause --auto-throttle</code></td>
+</tr>
+<tr>
+<td>DRV-14</td>
+<td>Pause Long Runs When RAM or CPU Runs Short (<code>resource_guard</code>)</td>
+<td>off</td>
+<td>Sliced reads and every guarded model write. A monitor (<code>resource_monitor.rs</code>) reads the machine's free RAM and CPU busy share at most once a second (Linux <code>/proc/meminfo</code> and <code>/proc/stat</code>; Windows <code>GlobalMemoryStatusEx</code> and <code>GetSystemTimes</code>). When free RAM stays under 10 % of installed RAM, or the CPU stays over 95 % busy, for 3 readings in a row, the run pauses 2 s between reads or writes (at most 200 pauses, each at most 30 s). Reports gain <code>resource</code> (lowest free RAM, highest CPU, pauses, a timeline of up to 720 readings, events <code>ram-low</code>, <code>cpu-high</code>, <code>pause</code>). CLI: <code>--resource-guard</code>, <code>--min-free-ram-pct</code> on <code>slice-run</code>, <code>slice-fuse</code> and <code>compile</code></td>
+</tr>
+<tr>
+<td>DRV-8</td>
+<td>Read Drive Temperature During Long Reads (<code>storage_drive_health</code>)</td>
+<td>off</td>
+<td>Sliced reads (<code>slice-run</code>, desktop slice run). Every 30 s the model drive's temperature is read with normal-user rights (Windows: <code>IOCTL_STORAGE_QUERY_PROPERTY</code> temperature property and the NVMe health log on the volume opened with no data access; Linux: hwmon <code>temp1_input</code>). At or above the limit (the drive's warning level minus 5 °C, else 70 °C; CLI <code>--drive-hot-c</code>) the run pauses 10 s, then reads again at once (at most 120 pauses). Reports gain <code>drive_health</code> (readings, highest, pauses, first full reading incl. NVMe wear and media errors) and <code>drive-hot</code> events. Readings the OS refuses say <code>not_permitted</code>. CLI: <code>--drive-health</code>; one-off reading: <code>nexus-ollama drive-health &lt;path&gt;</code></td>
+</tr>
+<tr>
+<td>DRV-9</td>
+<td>Paging guard (<code>NEXUS_PAGING_GUARD</code>)</td>
+<td>on</td>
+<td>Optional private weight copies in the native runtime: the NNS input-major copies and DRV-5 hot expert copies. Before each copy NEXUS reads free RAM and the memory the OS can still commit (Windows commit left = RAM plus page file, Linux <code>MemAvailable + SwapFree</code>; read at most every 0.5 s). If the copy plus 2 GiB headroom would not fit in free RAM, or would pass the commit limit (the 30B <code>os error 1455</code> case), the copy is skipped and the run uses the plain path with the same output; one stderr line with sizes only. <code>NEXUS_PAGING_GUARD=0</code> turns it off</td>
+</tr>
+<tr>
+<td>DRV-10</td>
+<td>Re-Check Model Files Before Long Reads (<code>storage_integrity_watch</code>)</td>
+<td>off</td>
+<td>Desktop slice runs. Before reading, each model file whose last check is older than 7 days is hashed (SHA-256) and compared with the ledger <code>integrity-ledger.json</code> next to the runtime's state. Same size and time but different bytes, confirmed by a second read: the run stops (&quot;changed on the drive without being written&quot;). A read that differs once but matches on the second read: warning only (memory or read path, the DRV-16 pattern). A rewrite (new size or time) gets a new baseline. Outcomes show on the Drive health card by file name. CLI: <code>nexus-ollama integrity-check --ledger F [--max-age-days 7] FILES...</code></td>
+</tr>
+<tr>
+<td>DRV-5</td>
+<td>RAM copies of hot MoE experts (<code>NEXUS_HOT_EXPERT_CACHE=&lt;GiB&gt;</code>, not a Safeguards switch yet)</td>
+<td>off</td>
+<td>Native runtime, MoE models run from their memory map. Each routed-expert tensor read at least 3 times (<code>NEXUS_HOT_EXPERT_CACHE_MIN_HITS</code>, at least 2) is copied once into RAM, until the budget (clamped to half the installed RAM) is used; later reads come from the copy, so the drive is not asked again when the page cache has dropped those pages. Copies stay until the model unloads (no eviction). Logits are bit-identical. Cannot be on together with NNS-9 elastic precision. Counters: <code>NexusEngine::hot_expert_cache_stats()</code> (hits, hit bytes, mapping reads, refused for budget)</td>
+</tr>
+<tr>
+<td>DRV-6</td>
+<td>One ordered reader for memory-mapped models larger than RAM (<code>NEXUS_ORDERED_READER</code>, not a Safeguards switch yet)</td>
+<td>off</td>
+<td>Native runtime (<code>nexus-runtime</code>), any <code>.nexus</code> model run from its memory map. One background thread (<code>ordered_reader.rs</code>) pages in, while a layer runs, the NEXT layer's non-expert weights and the experts the router just chose, sorted by file offset and merged, one load per 4 KiB page (Linux adds <code>madvise(MADV_WILLNEED)</code> per 4 MiB piece). Queue of 2 jobs; a full queue drops the job instead of making the compute wait; jobs 4 or more submissions old are skipped. <code>NEXUS_ORDERED_READER_MAX_MIBS=N</code> caps its read rate. When on it replaces the 32-thread <code>NEXUS_EXPERT_PREFETCH</code>, which measured slower on the 671B. Logits are bit-identical (reads only). Counters: <code>NexusEngine::ordered_reader_stats()</code></td>
+</tr>
+<tr>
+<td>DRV-4</td>
+<td>One Ordered Reader on Spinning Disks (<code>storage_hdd_single_reader</code>)</td>
+<td>on</td>
+<td>Reads the drive type of the model's first file (Linux: <code>/sys/dev/block/&lt;major&gt;:&lt;minor&gt;/queue/rotational</code>; Windows since 2026-12-05: the volume's seek penalty, DRV-4b). On an HDD, the run uses one reader in plan order instead of several</td>
+</tr>
+</tbody>
+</table></div>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/6411e66b3cb2c88d-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/6411e66b3cb2c88d-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/6411e66b3cb2c88d-light.svg" title="Open the diagram at full size"><img src="../../diagrams/6411e66b3cb2c88d-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<p>Where it applies today:</p>
+<ul>
+<li><strong>Desktop:</strong> Model Workshop › Big models › &quot;Load every slice&quot; (<code>POST /v1/nexus/tasks/slice-run</code>). The runtime reads
+the four <code>storage_*</code> switches from its safeguard registry (Runtime › Safeguards, category &quot;storage health&quot;); the
+request can only choose the cap's rate (<code>read_rate_mib</code>, 1..=65536, default 1024). The run summary shows a
+&quot;Drive safeguards&quot; line, and the full report has a <code>storage</code> object.</li>
+<li><strong>Desktop, fuse:</strong> Model Workshop › Big models › fuse (<code>POST /v1/nexus/tasks/slice-fuse</code>) reads the two
+<code>storage_write_*</code> switches and <code>storage_auto_throttle</code>; the fuse summary has a &quot;Drive safeguards&quot; line and the report a <code>storage_write</code> object.</li>
+<li><strong>Desktop, drive-health card (DRV-11):</strong> Runtime › Safeguards shows a &quot;Drive health&quot; card above the switches: the
+drive safeguards' summary of the last slice run (reads) and the last slice fuse (writes) since the runtime started,
+and, only while &quot;Read Drive Temperature During Long Reads&quot; is on, the models drive's temperature, warning level and
+NVMe wear, spare and media errors (or &quot;needs administrator rights&quot; / &quot;not offered by this drive&quot;). It reads
+<code>GET /v1/nexus/storage/reports</code> (management read: token + local origin). With the switch off the runtime does not
+touch the drive. Reports are kept in memory only, one per kind.</li>
+<li><strong>Integrity watch (DRV-10):</strong> with &quot;Re-Check Model Files Before Long Reads&quot; on, a desktop slice run first checks
+the model's files against the local ledger (re-hashing those not checked for 7 days, about 3 minutes per 400 GB on a
+fast NVMe). A damaged file stops the run before the model is used; the Drive health card says which file and what
+to do (copy again, <code>chkdsk</code>, the maker's tool; for a one-off wrong read, a RAM test). From a terminal:
+<code>nexus-ollama integrity-check --ledger A:\nexus-tests\integrity-ledger.json A:\models\big\*.gguf</code>.</li>
+<li><strong>CLI, fuse:</strong> <code>nexus-ollama slice-fuse ... --min-free-gib N --write-slowdown-pause --auto-throttle</code> (off unless given).</li>
+<li><strong>CLI, automatic throttle on reads:</strong> <code>nexus-ollama slice-run ... --auto-throttle [--throttle-high-pct 80] [--throttle-low-pct 50]</code>.</li>
+<li><strong>CLI:</strong> <code>nexus-ollama slice-run --read-rate-mib N --slowdown-cooldown --read-volume-warn-gib N --hdd-single-reader</code>
+(all off unless given), see <a href="../commands/nexus-ollama-big-model.html">commands/nexus-ollama-big-model.md</a>.</li>
+<li><strong>Profiles:</strong> &quot;Enterprise Air-Gapped Strict&quot; turns every safeguard on, including the rate cap; &quot;Standard Safe&quot;
+and the others use the defaults above.</li>
+</ul>
+<p>Not covered yet (planned, see the plan's DRV rows): the native runtime's memory-mapped per-token reads of models
+larger than RAM (the operating system pages them in, so there is no read call to pace; DRV-5 and DRV-6 add a RAM
+cache for hot experts and one ordered reader per drive), conversion and growth writes (the
+rest of DRV-7: so far only the fuse writer has the write safeguards), macOS drive-type detection (rest of DRV-4b), and drive temperature and health readings (DRV-8, through the
+opt-in diagnostics).</p>
+<h2 id="3-how-it-is-secure">3. How it is secure</h2>
+<p>Threat model: the safeguards protect the person's hardware and the rest of their computer from a long run (a
+denial of service against their own machine), and must never become a way to hang or crash the runtime.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Control</th>
+<th>Standard</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Every wait is capped (30 s), slept in 100 ms steps that honour Cancel; cool-downs and events are bounded (20, 256)</td>
+<td>CWE-400, NIST SC-5, SC-6</td>
+</tr>
+<tr>
+<td>All settings range-checked (<code>StorageGuardConfig::validate</code>); out-of-range values are refused, never clamped silently; the HTTP route checks <code>read_rate_mib</code> first</td>
+<td>CWE-20, ASVS V5.1</td>
+</tr>
+<tr>
+<td>The on/off state comes only from the runtime's registry, never from a request; switching one off is audited like every safeguard (<code>nxguard_</code> receipts)</td>
+<td>NIST AC-3, AU-2, CM-5</td>
+</tr>
+<tr>
+<td>Saturating byte counters</td>
+<td>CWE-190</td>
+</tr>
+<tr>
+<td>The automatic throttle only lowers a rate, never stops a run; its floor is a share of the drive's own measured speed; every wait is capped at 30 s and honours Cancel; its timeline (720) and events (128) are bounded; its levels and times are range-checked</td>
+<td>CWE-400, CWE-20, NIST SC-5</td>
+</tr>
+<tr>
+<td>Fuse, conversion, growth and merge check free space before they write and stop before the drive fills (fail closed), leaving no partial or staging file; an unreadable free-space figure is recorded, not trusted</td>
+<td>CWE-400, CWE-459, NIST SC-5</td>
+</tr>
+<tr>
+<td>The resource guard only delays work, never stops it or changes data; its pauses (200), timeline (720) and events (128) are bounded; an unreadable counter counts as unknown and never pauses; its settings are range-checked</td>
+<td>CWE-400, CWE-20, NIST SC-5, SC-6</td>
+</tr>
+<tr>
+<td>The conversion/growth guard is scoped to the job's own thread and ends when the job does (a value that cannot leave the thread restores the previous state on drop), so one job's settings never leak into another's; outside a scope writes pass straight through</td>
+<td>CWE-664, NIST SC-4</td>
+</tr>
+<tr>
+<td>Drive detection reads fixed sysfs paths built from two integers (Linux), or opens <code>\\.\&lt;letter&gt;:</code> built from an allow-listed drive root the OS returns, with no read or write access, for one property query (Windows); never a path from input</td>
+<td>CWE-22, CWE-73, NIST AC-6</td>
+</tr>
+<tr>
+<td>A poisoned lock or an unreadable sysfs entry turns the safeguard into a no-op for that call (fail-safe for availability; the run's own checks are unchanged)</td>
+<td>NIST SI-17</td>
+</tr>
+<tr>
+<td>The safeguards change when bytes are read, never what is read: digests, coverage and determinism checks are untouched</td>
+<td>CWE-345</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="4-how-to-use-it">4. How to use it</h2>
+<ol>
+<li>Open NEXUS Desktop › Runtime › Safeguards, filter &quot;storage health&quot;. The cool-down, volume warning and HDD
+single-reader switches are on; the read-rate cap is off.</li>
+<li>On a laptop, a drive without a heatsink, a shared drive or an HDD, turn on &quot;Drive Read-Rate Cap for Sliced
+Models&quot;.</li>
+<li>Model Workshop › Big models: choose the model and press &quot;Load every slice&quot;. After the run, the summary line
+&quot;Drive safeguards&quot; shows the drive type, bytes read, slow windows, cool-downs and time waited.</li>
+</ol>
+<p>CLI example (owner's PC, a model on A:, rate-capped at 800 MiB/s with cool-downs):</p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-ollama slice-run --model A:\models\deepseek\DeepSeek-V3-Q4_0-00001-of-00009.gguf --sweeps 2 \
+    --read-rate-mib 800 --slowdown-cooldown --read-volume-warn-gib 1024 --out A:\nexus-tests\drv\report.json</code></pre></div>
+<p>HTTP example (management token required):</p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl -s -H "Authorization: Bearer $NEXUS_MANAGEMENT_TOKEN" -H 'content-type: application/json' \
+  -d '{"model":"/models/qwen.gguf","sweeps":2,"read_rate_mib":512}' http://127.0.0.1:11436/v1/nexus/tasks/slice-run</code></pre></div>
+<p>CLI example (DRV-15, a conversion on A: that keeps 50 GiB free and throttles itself on a long write):</p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-ollama compile A:\models\qwen3-30b.gguf -o A:\nexus-tests\drv15\qwen3-30b.nexus \
+    --min-free-gib 50 --write-slowdown-pause --auto-throttle</code></pre></div>
+<p>The JSON summary gains <code>storage_write</code> (bytes, write speed, cool-downs, throttle report) when a flag is given.</p>
+<h2 id="5-dependencies">5. Dependencies</h2>
+<p><code>windows-sys</code> <code>=0.61.2</code> (Windows builds only; features <code>Win32_Foundation</code>, <code>Win32_Security</code>, <code>Win32_Storage_FileSystem</code>,
+<code>Win32_System_IO</code>, <code>Win32_System_Ioctl</code>) for the drive-type query. It was already in <code>Cargo.lock</code> (through tokio, mio
+and nexus-runtime), so no new crate enters the build. Everything else in <code>storage_guard.rs</code> is the Rust standard
+library; the runtime route uses crates it already had.</p>
+<h2 id="6-limitations-and-known-risks">6. Limitations and known risks</h2>
+<ul>
+<li>
+<p>Slowdown detection is a heuristic. A drive shared with another heavy program also reads as &quot;slow&quot;; the guard
+then pauses, which is harmless but costs time. Turn the switch off for controlled benchmarks.</p>
+</li>
+<li>
+<p>The cool-down baseline is the median of the first 15 windows. If the page cache serves more than half of the
+first 30 seconds from RAM, the baseline is still too high and later windows look slow; the cap of 20 cool-downs
+bounds the cost. The automatic throttle uses a rolling 30-minute percentile instead, which recovers on its own.</p>
+</li>
+<li>
+<p>The PC soak of 2026-12-05 showed that once an NVMe drive slows over a long read (2.6 GB/s falling to about
+0.3 GB/s on average), fixed 3 s cool-downs do not bring it back. The automatic throttle (DRV-13) is meant to act
+before that; whether it does is measured by the next PC run.</p>
+</li>
+<li>
+<p>The automatic throttle is off by default because it lengthens long runs (by up to about a third at the 50 %
+level). Turn it on for long conversions, fuses and sweeps on a drive you want to spare, not for benchmarks.</p>
+</li>
+<li>
+<p>The resource guard sees the whole machine, so a run's own use counts too: a run that needs most of the RAM by
+itself pauses repeatedly with the guard on (at most 200 times). Its CPU ceiling (95 %) is deliberately high, since
+long runs keep cores busy on purpose. GPU load is not read yet (GPU work needs the GPU safety rules first).</p>
+</li>
+<li>
+<p>No temperature reading: the guard infers heat from speed. Reading NVMe temperature and SMART data needs
+privileged OS interfaces and is planned behind opt-in diagnostics (DRV-8).</p>
+</li>
+<li>
+<p>Memory-mapped per-token reads in the native runtime are not paced yet (see section 2).</p>
+</li>
+<li>
+<p>In conversions and growth the guard's waits (each at most 30 s) are plain sleeps: Cancel is seen between tensors,
+so it can take up to about 30 s longer to take effect while the guard is pausing. Since the second DRV-15 step
+(2026-12-06) copies into the composite component store (ingest, file sets, unpack, compaction) and <code>.nxu</code> update
+files (sign, pack, unpack tasks) are guarded too. Still not covered: LoRA training checkpoints and small JSON
+side files (sizes in MB).</p>
+</li>
+<li>
+<p>On macOS, and on Windows for mount folders, network shares and volumes without a drive letter, the drive type
+reads as unknown, so DRV-4 keeps the requested readers there.</p>
+</li>
+<li>
+<p>A Windows volume spanning several disks (Storage Spaces, RAID) reports the seek penalty the volume driver gives,
+which may not match every member disk.</p>
+</li>
+<li>
+<p>DRV-6 ordered reader: not yet measured on a model larger than RAM (the cloud has no such model or a cold real disk). It is off by default until the PC pass shows time to first token no worse than plain demand paging. The reader's look-ahead may evict pages of the running layer on a machine with almost no free RAM; the 2-job queue keeps the look-ahead to about one layer.</p>
+</li>
+<li>
+<p>DRV-5 hot expert copies: not yet measured on a model larger than RAM. Copies are anonymous memory, so they take RAM away from the page cache; a budget near the free RAM can make things slower or push the machine to swap. Copies are never evicted: the first experts to reach the read threshold keep their place even if routing later shifts. Use <code>NEXUS_HOT_EXPERT_CACHE</code> with a budget well under free RAM until the PC pass gives a recommended size.</p>
+</li>
+<li>
+<p>DRV-8 drive readings: many drives and drivers expose no temperature to a normal user (USB enclosures, some RAID and virtual disks, Linux without the NVMe hwmon or <code>drivetemp</code>); then nothing pauses and the report says why. The NVMe health log may need administrator rights on Windows and always does on Linux; NEXUS reports <code>not_permitted</code> and never elevates. Only reads are watched, not writes.</p>
+</li>
+</ul>
+<h2 id="7-troubleshooting">7. Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Cause and fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Run slower than before</td>
+<td>The read-rate cap is on, or cool-downs fired: check the <code>storage</code> events in the report. Turn the cap off for a fast, well-cooled drive</td>
+</tr>
+<tr>
+<td><code>read_rate_mib must be 1 to 65536</code></td>
+<td>The request's rate is out of range</td>
+</tr>
+<tr>
+<td><code>slowdown-persistent</code> event</td>
+<td>20 cool-downs did not restore the speed: check the drive's temperature, free space and health (SMART), and whether another program is using it</td>
+</tr>
+<tr>
+<td>Drive type &quot;unknown&quot;</td>
+<td>macOS, a network or virtual drive, or on Windows a path on a mount folder or a volume without a drive letter; DRV-4 does nothing there</td>
+</tr>
+<tr>
+<td><code>disk-floor: ... GiB free, ... still to write plus a ... floor</code></td>
+<td>The fuse stopped before the drive filled. Free space (or choose another drive), then run the same fuse with <code>--resume</code>; or switch &quot;Free-Space Floor for Model Writes&quot; off</td>
+</tr>
+<tr>
+<td><code>write-slowdown</code> events in a fuse</td>
+<td>The drive's fast write cache filled or it got hot. Expected on long fuses; a drive that stays slow (<code>write-slowdown-persistent</code>) may be nearly full or worn</td>
+</tr>
+<tr>
+<td>Long run slower than expected with <code>throttle-on</code> / <code>level-down</code> events</td>
+<td>The automatic throttle is on and the bursts showed the drive slowing. That is its purpose; switch &quot;Automatic Drive Throttle for Long Runs&quot; off for full speed</td>
+</tr>
+<tr>
+<td><code>throttle</code> never engaged</td>
+<td>The run was shorter than 5 minutes, or it did not keep the drive busy (compute-bound)</td>
+</tr>
+<tr>
+<td>Conversion or growth fails with <code>disk-floor:</code></td>
+<td>The output drive would drop under the free-space floor (16 GiB from the desktop). A conversion needs about twice the output size free while it runs (staging file plus final copy). Free space or convert to another drive</td>
+</tr>
+<tr>
+<td><code>volume-warning</code></td>
+<td>The run read more than the budget; consider fewer sweeps, a RAM cache, or moving the model to a drive meant for heavy reads</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="8-test-evidence">8. Test evidence</h2>
+<p>Unit tests in <code>storage_guard.rs</code> (11) and <code>fourth_mode_safeguards.rs</code> (<code>storage_safeguards_have_their_defaults_and_toggle</code>),
+archived in <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-02_063138Z_drive-safeguards_5f4d4bd/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-02_063138Z_drive-safeguards_5f4d4bd</code></a>
+(22 passed) and <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-02_063211Z_drive-safeguards_5f4d4bd/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-02_063211Z_drive-safeguards_5f4d4bd</code></a>
+(9 passed). DRV-7 and DRV-4b (2026-12-05): <code>write_guard.rs</code> (9 tests), the fuse test
+<code>fuse_write_guard_reports_and_stops_at_the_floor</code> and the two new registry switches in
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-05_195640Z_drive-safeguards_e8d0c2b/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-05_195640Z_drive-safeguards_e8d0c2b</code></a> (32 passed) and
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-05_195643Z_drive-safeguards_e8d0c2b/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-05_195643Z_drive-safeguards_e8d0c2b</code></a> (9 passed);
+desktop summary lines in <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-05_195656Z_desktop-ui_e8d0c2b/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-05_195656Z_desktop-ui_e8d0c2b</code></a>
+(260 of 261 passed, 1 skipped). The Windows drive-type query was type-checked for Windows in the cloud, not yet run
+on Windows. DRV-13 (2026-12-06): <code>auto_throttle.rs</code> tests and the median baseline test in
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_084325Z_drive-safeguards_52e7bed/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-06_084325Z_drive-safeguards_52e7bed</code></a> (43 passed),
+full runtime lib in <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_084238Z_drive-safeguards_52e7bed/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-06_084238Z_drive-safeguards_52e7bed</code></a> (928 passed).
+PC run 2026-12-05 (<code>DRV-12</code>, two 1.9 TB reads; see the plan row): drive types right on Windows; the safeguards
+behaved as designed; results still on the PC, not yet archived here. The throttle has not run on the PC yet.
+DRV-15 (2026-12-06): <code>tests/convert_write_guard.rs</code> (4: identical guarded output, floor stop with no leftovers for
+<code>.nexus</code> and <code>.nxm</code>, scope nesting) with the nexus-ollama lib and compile suites in
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_085743Z_drive-safeguards_1faf6b4/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-06_085743Z_drive-safeguards_1faf6b4</code></a> (120 + 11 + 4 + 3 passed);
+<code>growth_writes_go_through_the_drive_write_guard</code> and <code>drive_write_config_follows_the_switches</code> in
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_085754Z_drive-safeguards_1faf6b4/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-06_085754Z_drive-safeguards_1faf6b4</code></a> (runtime lib 929 passed) and
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_090031Z_drive-safeguards_1faf6b4/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-06_090031Z_drive-safeguards_1faf6b4</code></a> (grow 10, runtime integration 62, desktop routes 3 passed;
+<code>desktop_tasks_server</code> fails the same way on clean main: a pre-existing hard-link check in this container);
+composite store and <code>.nxu</code> writers (part 2) in <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_201449Z_drive-safeguards_3146d2b/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-06_201449Z_drive-safeguards_3146d2b</code></a> (nexus-ollama 121 + 5 + 2 + 4, runtime lib 934, nxu_cli 1, desktop routes 3 passed);
+DRV-14 (2026-12-07): <code>resource_monitor.rs</code> (8 tests) and wiring in <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_033032Z_drive-safeguards_1524579/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-07_033032Z_drive-safeguards_1524579</code></a> (nexus-ollama 130 + 5, runtime lib 949, grow 10, desktop routes 3 passed); Windows type-check in <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_033253Z_drive-safeguards_1524579/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-07_033253Z_drive-safeguards_1524579</code></a>;
+Windows type-check in <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_090337Z_drive-safeguards_1faf6b4/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-06_090337Z_drive-safeguards_1faf6b4</code></a>.</p>
+<p>DRV-6 (2026-12-07): <code>ordered_reader.rs</code> (5 unit tests), <code>tests/ordered_reader.rs</code> (off by default, bit-identical logits with the reader on, 24 read-ahead jobs on the synthetic MoE, drop joins the reader) and the <code>nns_moe</code> regression (9) in <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_070305Z_drive-safeguards_f0504e3/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-07_070305Z_drive-safeguards_f0504e3</code></a>, 15 passed. Speed on a model larger than RAM is not measured yet: it needs the owner's PC (671B, cold cache) in the later full PC pass.</p>
+<p>DRV-5 (2026-12-07): <code>hot_cache.rs</code> (3 unit tests) and <code>tests/hot_expert_cache.rs</code> (3: bit-identical logits, second run served from RAM, tiny budget caches nothing, exclusive with elastic precision) plus regression (nexus-ollama lib 133, runtime lib 959, <code>nns_moe</code> 9, <code>ordered_reader</code> 1) in <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_071150Z_drive-safeguards_2c71a1f/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-07_071150Z_drive-safeguards_2c71a1f</code></a>, 1,105 passed. The bytes saved per token on the 671B are measured in the later full PC pass.</p>
+<p>DRV-8 (2026-12-07): <code>drive_health.rs</code> (6 tests: NVMe health log and Windows temperature descriptor parsing with bad buffers, Linux NVMe and drivetemp sysfs layouts, heat-pause watcher with limits) and the guard's <code>drive-hot</code> pause and report, plus regression (nexus-ollama lib 140, runtime lib 959 incl. the 22-entry registry) in <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_072332Z_drive-safeguards_ed7bb10/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-07_072332Z_drive-safeguards_ed7bb10</code></a>, 1,099 passed; Windows type-check clean. Real readings on the owner's PC wait for the full PC pass.</p>
+<p>DRV-9 (2026-12-07): <code>paging_guard.rs</code> decision tests (headroom, commit limit first, unknown readings never refuse, no overflow) and regression (nexus-ollama lib 142, runtime lib 968, <code>nns_moe</code> 3, <code>hot_expert_cache</code> 9) in <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_075359Z_drive-safeguards_9f0ba74/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-07_075359Z_drive-safeguards_9f0ba74</code></a>, 1,122 passed. The real low-page-file case waits for the full PC pass (PC-DRV-9).</p>
+<p>DRV-11 (2026-12-07): drive-health card (<code>claude-ui/src/lib/driveHealth.ts</code>, <code>views/RuntimeDriveHealth.tsx</code>, 6 tests incl. hostile and malformed answers) and the runtime route (<code>storage_reports.rs</code>, route test: token required, no drive read while the switch is off) in <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_080503Z_claude-ui_082076f/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-07_080503Z_claude-ui_082076f</code></a>: claude-ui 351, desktop core 337, runtime 2 passed.</p>
+<p>DRV-10 (2026-12-07): <code>integrity_watch.rs</code> (3 tests: every verdict incl. a silent change with the time kept, ledger round trip and damaged ledgers, non-files and stop), the desktop slice-run gate end to end (<code>integrity_watch_task</code>: off = nothing hashed; on = baseline, then a silent change stops the run and the report says <code>changed</code> by file name only), CLI smoke and the card in <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_083114Z_drive-safeguards_956790c/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-07_083114Z_drive-safeguards_956790c</code></a>: nexus-ollama lib 152, runtime lib 969, 2 route/task tests, claude-ui 353 passed. The first attempt <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_082845Z_drive-safeguards_956790c/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-07_082845Z_drive-safeguards_956790c</code></a> failed on a second hard-coded safeguard count (fixed).</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/drive-safeguards.md"><code>docs/features/drive-safeguards.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/features/draft-model-speculation.html"><span>Previous</span>Draft-model speculative decoding</a><a class="pager-next" href="../../reference/features/neuro-synaptic-elastic.html"><span>Next</span>Elastic precision for MoE experts</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-overview-the-problem-and-why-it-is-a-big-one">1. Overview: the problem, and why it is a big one</a></li><li class="toc-l2"><a href="#2-how-it-works">2. How it works</a></li><li class="toc-l2"><a href="#3-how-it-is-secure">3. How it is secure</a></li><li class="toc-l2"><a href="#4-how-to-use-it">4. How to use it</a></li><li class="toc-l2"><a href="#5-dependencies">5. Dependencies</a></li><li class="toc-l2"><a href="#6-limitations-and-known-risks">6. Limitations and known risks</a></li><li class="toc-l2"><a href="#7-troubleshooting">7. Troubleshooting</a></li><li class="toc-l2"><a href="#8-test-evidence">8. Test evidence</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

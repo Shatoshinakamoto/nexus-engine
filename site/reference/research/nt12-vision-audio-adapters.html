@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NT-12 research: network-training adapters for vision and audio models (measured, 2026-12-07) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="NT-12 research: network-training adapters for vision and audio models (measured, 2026-12-07)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (143)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (15)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (79)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (40)</a>
+<details class="side-group" open><summary>Research <span class="count">21</span></summary><ul><li><a href="../../reference/research/index.html">Research: overview</a></li><li><a href="../../reference/research/dbrt-store-benchmark.html">.dbrt store benchmark</a></li><li><a href="../../reference/research/arena-ideas-catalog.html">Arena ideas catalogue</a></li><li><a href="../../reference/research/arena-suggestions-audit.html">Arena research suggestions</a></li><li><a href="../../reference/research/runtime-methods-brainstorm.html">Faster, more parallel runtimes with no hardware or model changes</a></li><li><a href="../../reference/research/go-no-go-by-component-kind.html">Go or no-go, per component kind</a></li><li><a href="../../reference/research/latency-candidates.html">Latency candidates (round 2 list, LAT-16b)</a></li><li><a href="../../reference/research/n10-feasibility-notebook.html">N10 / M10 Living Feasibility Notebook</a></li><li><a href="../../reference/research/nt12-diloco.html">NT-12 research</a></li><li><a href="../../reference/research/nt12-secure-aggregation.html">NT-12 research</a></li><li><a href="../../reference/research/nt12-verifiable-training.html">NT-12 research</a></li><li><a href="../../reference/research/nt12-vision-audio-adapters.html" aria-current="page">NT-12 research</a></li><li><a href="../../reference/research/nxllm-n1-fidelity-report.html">NXLLM N1 fidelity report</a></li><li><a href="../../reference/research/nxllm-n5-structural-studies.html">NXLLM N5 report</a></li><li><a href="../../reference/research/selective-retrieval-plan.html">Research plan</a></li><li><a href="../../reference/research/lowbit-ffn-tiling-study.html">Study: cell tiling and sliced execution on feed-forward blocks …</a></li><li><a href="../../reference/research/lowbit-outside-engine-comparison.html">Study: comparison with an outside low-bit engine on the same model</a></li><li><a href="../../reference/research/lowbit-asr-study.html">Study: low-bit quantisation of a speech recogniser</a></li><li><a href="../../reference/research/lowbit-dit-study.html">Study: low-bit quantisation of diffusion transformer blocks</a></li><li><a href="../../reference/research/qat-ternary-study.html">Study: quantisation-aware training and distillation into the Ne…</a></li><li><a href="../../reference/research/ggml-ternary-bridge-study.html">Study: the lossless bridge between the GGML ternary types and t…</a></li></ul></details>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/research/index.html">Research</a><span class="sep">/</span><span>NT-12 research: network-training adapters for vision and audio models (measured, 2026-12-07)</span></p>
+<article class="content prose">
+<h1 id="nt-12-research-network-training-adapters-for-vision-and-audio-models-measured-2026-12-07">NT-12 research: network-training adapters for vision and audio models (measured, 2026-12-07)</h1>
+<p>Roadmap row: <code>NT-12</code> in <a href="../roadmap/network-training-roadmap.html"><code>roadmap/NETWORK-TRAINING-ROADMAP.md</code></a>.
+Status: <strong>research; no new feature.</strong> Two small trainer fixes came out of it (section 5).</p>
+<h2 id="1-question">1. Question</h2>
+<p>Can the <code>.nxu</code> adapters that NEXUS trains and shares be used with the native vision and audio models (NRT-5,
+NRT-8), and what would full vision/audio adapters need?</p>
+<h2 id="2-how-it-was-tested">2. How it was tested</h2>
+<p>Real models (pinned in <code>scripts/real/models.lock.json</code>), cloud box (4 cores, 15 GB), release build:</p>
+<ul>
+<li><strong>SmolVLM-256M-Instruct</strong> (SigLIP + idefics3 projector, SmolLM2 text decoder), GGUF Q8_0 + f16 <code>mmproj</code>.</li>
+<li><strong>Voxtral Mini 3B</strong> (Whisper-style audio encoder + projector, Mistral text decoder), GGUF Q4_K_M + Q8_0 <code>mmproj</code>.</li>
+</ul>
+<p>Each model got a rank-8 LoRA trained with plain <code>nexus-runtime train-lora</code> on two text-only rows teaching one
+invented fact (&quot;The NEXUS mascot is Nexa the arctic fox.&quot;). The model was then run with a picture (<code>--image</code>, a
+synthetic 4-colour PNG) or the public JFK speech clip (<code>--audio</code>), with and without <code>--adapter</code>.</p>
+<p>Run: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_065611Z_nt12-vision-audio-adapters_5957343/RUN.md" rel="noopener noreferrer" class="src-link"><code>HistoryTest/runs/2026-12-07_065611Z_nt12-vision-audio-adapters_5957343</code></a>.</p>
+<h2 id="3-results">3. Results</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Model</th>
+<th>Adapter</th>
+<th>Size (BF16 <code>.nxu</code>)</th>
+<th>Train</th>
+<th>Fact asked with picture/clip attached</th>
+<th>Picture/clip task</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SmolVLM 256M</td>
+<td>none</td>
+<td></td>
+<td></td>
+<td>&quot;a purple and blue dog&quot; (made up)</td>
+<td>names the colours</td>
+</tr>
+<tr>
+<td>SmolVLM 256M</td>
+<td>210 decoder targets</td>
+<td>4.9 MB</td>
+<td>20 steps, 23 s, 1.2 GB peak</td>
+<td><strong>&quot;Nexa the arctic fox.&quot;</strong></td>
+<td>still names the colours</td>
+</tr>
+<tr>
+<td>Voxtral Mini 3B</td>
+<td>none</td>
+<td></td>
+<td></td>
+<td>&quot;The audio does not mention a mascot...&quot;</td>
+<td>exact JFK transcript</td>
+</tr>
+<tr>
+<td>Voxtral Mini 3B</td>
+<td>210 decoder targets</td>
+<td>27.1 MB</td>
+<td>12 swept steps, 534 s, 8.6 GB peak</td>
+<td><strong>&quot;Nexa the arctic fox.&quot;</strong></td>
+<td>exact JFK transcript (one comma dropped)</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>An adapter trained on <strong>text only</strong> applies to the language decoder during picture and audio prompts, teaches the
+fact, and leaves seeing and listening intact on these probes.</li>
+<li>The verifier's norm cap works on these models too: a first SmolVLM try at lr 2e-3 x 30 steps was refused
+<code>norm_too_large</code>.</li>
+</ul>
+<h2 id="4-what-this-means-for-network-training">4. What this means for network training</h2>
+<ul>
+<li><strong>Works today:</strong> passive and network training of vision/audio models' text decoders, shared as ordinary <code>.nxu</code>
+updates (decoder target names, the same verifier and aggregator). Nothing new is needed for that.</li>
+<li><strong>Not there yet (would each need its own roadmap row):</strong>
+<ol>
+<li><em>Training on picture/audio examples.</em> The trainer only takes token sequences; it would need the encoder's
+embeddings spliced into the training sequence (the inference engine already does this splice) so the loss
+can depend on the picture or clip.</li>
+<li><em>Adapters on the vision/audio encoder or projector.</em> Their tensor names (<code>v.blk.*</code>, <code>a.blk.*</code>, <code>mm.*</code>) are not on
+the <code>.nxu</code> target allow-list, and the trainer does not differentiate through the encoders. Allowing them would
+widen what a stranger's update can change, so it needs its own threat review.</li>
+</ol>
+</li>
+<li>Recommendation: next build step (if wanted) is item 1 for the decoder only, which keeps the allow-list unchanged.</li>
+</ul>
+<h2 id="5-fixes-found-on-the-way-on-main">5. Fixes found on the way (on main)</h2>
+<ul>
+<li><strong>Out-of-memory with no budget:</strong> without <code>--max-resident-mb</code>, <code>train-lora</code> always chose resident mode; Voxtral's
+17.8 GB estimate on a 15 GB box was killed by the kernel. It now picks slice-swept mode when the estimate is above
+3/4 of the memory available (<code>lora_train::auto_resident_budget_bytes</code>, CLI and desktop job). Checked: Voxtral then
+ran swept at 8.6 GB.</li>
+<li><strong>Signing key path:</strong> a bare file name (<code>--key k.pk8</code>) failed with &quot;signing key could not be loaded or created&quot;,
+and an existing parent folder (for example the current working folder) was changed to mode 0700. A bare name now
+means the current folder, and only folders the command creates are made owner-only; the key file is 0600 as before.
+Tests: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_065615Z_train-fixes_5957343/RUN.md" rel="noopener noreferrer" class="src-link"><code>HistoryTest/runs/2026-12-07_065615Z_train-fixes_5957343</code></a>.</li>
+</ul>
+<h2 id="6a-follow-up-training-on-picture-and-audio-rows-nt-17-c-2026-12-07">6a. Follow-up: training on picture and audio rows (NT-17 c, 2026-12-07)</h2>
+<p>Training rows can now carry one <code>&quot;image&quot;</code> or <code>&quot;audio&quot;</code> file; the frozen encoder's soft tokens are spliced into the
+decoder input and only decoder projections train. Test: invented code words per picture colour (red ALPHA, blue
+BRAVO) and per tone pitch (300 Hz LIMA, 1200 Hz HOTEL), so only reading the soft tokens gives the right word.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Model</th>
+<th>Rows</th>
+<th>Training</th>
+<th>Unseen inputs right</th>
+<th>Side effects</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SmolVLM 256M</td>
+<td>8 pictures</td>
+<td>20 steps, 142 s, 2.5 GB</td>
+<td><strong>4 of 4</strong></td>
+<td>colour question still answered</td>
+</tr>
+<tr>
+<td>Voxtral Mini 3B</td>
+<td>6 tones</td>
+<td>12 steps swept, 1,428 s, 11.3 GB</td>
+<td>1 of 2 (LIMA for both)</td>
+<td>JFK transcription broke (repeats code words)</td>
+</tr>
+<tr>
+<td>Voxtral Mini 3B</td>
+<td>6 tones + 1 speech row</td>
+<td>30 steps swept, 4,069 s, 11.4 GB</td>
+<td><strong>2 of 2</strong></td>
+<td>JFK transcribed correctly (but it was a training row)</td>
+</tr>
+</tbody>
+</table></div>
+<p>The SmolVLM update replayed bit-for-bit from the data alone with its signed receipt, and a one-pixel change to a
+training picture was refused before training. Voxtral needed more steps and a normal row mixed in: with 30 steps and one transcription row it got both unseen
+tones right (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_100905Z_nt17-voxtral-tones-real_7fb7f1e/RUN.md" rel="noopener noreferrer" class="src-link">run</a>). Speech outside
+the training data was not checked after training; mix normal rows into media training to keep old skills. Evidence:
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_085015Z_nt17-media-training-real_f219991/RUN.md" rel="noopener noreferrer" class="src-link"><code>HistoryTest/runs/2026-12-07_085015Z_nt17-media-training-real_f219991</code></a>.</p>
+<h2 id="6-limits">6. Limits</h2>
+<ul>
+<li>One prompt per probe, greedy decoding, tiny data; this shows the mechanism works, not quality at scale.</li>
+<li>Qwen2-VL and Gemma 3 vision were not tried here (same decoder path; larger downloads).</li>
+<li>PC check for the later full pass: rerun this lab on the PC with Qwen2-VL 2B and Gemma 3 4B.</li>
+</ul>
+<h2 id="7-reproduce">7. Reproduce</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">python3 -I scripts/real/fetch_models.py fetch smolvlm-256m-gguf voxtral-mini-3b-gguf --allow-large
+nexus-runtime train-lora SmolVLM-256M-Instruct-Q8_0.gguf --data rows.jsonl --out smol.nxu --steps 20 --batch 2 --rank 8 --lr 5e-4
+nexus-runtime run SmolVLM-256M-Instruct-Q8_0.gguf --image pic.png --prompt <span class="hljs-string">&quot;Who is the NEXUS mascot?&quot;</span> --adapter smol.nxu --temp 0</code></pre></div>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/research/nt12-vision-audio-adapters.md"><code>docs/research/nt12-vision-audio-adapters.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/research/nt12-verifiable-training.html"><span>Previous</span>NT-12 research</a><a class="pager-next" href="../../reference/research/nxllm-n1-fidelity-report.html"><span>Next</span>NXLLM N1 fidelity report</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-question">1. Question</a></li><li class="toc-l2"><a href="#2-how-it-was-tested">2. How it was tested</a></li><li class="toc-l2"><a href="#3-results">3. Results</a></li><li class="toc-l2"><a href="#4-what-this-means-for-network-training">4. What this means for network training</a></li><li class="toc-l2"><a href="#5-fixes-found-on-the-way-on-main">5. Fixes found on the way (on main)</a></li><li class="toc-l2"><a href="#6a-follow-up-training-on-picture-and-audio-rows-nt-17-c-2026-12-07">6a. Follow-up: training on picture and audio rows (NT-17 c, 2026-12-07)</a></li><li class="toc-l2"><a href="#6-limits">6. Limits</a></li><li class="toc-l2"><a href="#7-reproduce">7. Reproduce</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

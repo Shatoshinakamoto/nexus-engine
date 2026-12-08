@@ -1,0 +1,458 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alternative language runtimes and engines beside the Rust engine: plan and tasks · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Alternative language runtimes and engines beside the Rust engine: plan and tasks">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (143)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (15)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (79)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
+<details class="side-group" open><summary>Roadmap and plans <span class="count">28</span></summary><ul><li><a href="../../reference/roadmap/index.html">Roadmap and plans: overview</a></li><li><a href="../../reference/roadmap/dbrt-architecture-plan.html">.dbrt as its own architecture and runtime</a></li><li><a href="../../reference/roadmap/alternative-runtimes-plan.html" aria-current="page">Alternative language runtimes and engines beside the Rust engine</a></li><li><a href="../../reference/roadmap/artex-integration-plan.html">ARTEX integration + native agent-safety hardening (ARX)</a></li><li><a href="../../reference/roadmap/peer-swarm-plan.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/roadmap/coordinator-workflows-plan.html">Coordinator workflows plan</a></li><li><a href="../../reference/roadmap/diagnostics-upload-design.html">Decentralized public diagnostics</a></li><li><a href="../../reference/roadmap/develop-tab-and-nexus-cli-plan.html">Develop tab and NEXUS terminal CLI plan</a></li><li><a href="../../reference/roadmap/documenter-and-summaries-plan.html">Documenter, summaries and roadmap view plan</a></li><li><a href="../../reference/roadmap/storage-and-diagnostics-plan.html">Drive health, benchmark archive and opt-in diagnostics</a></li><li><a href="../../reference/roadmap/latency-ideas.html">Latency ideas</a></li><li><a href="../../reference/roadmap/latency-plan.html">Latency plan</a></li><li><a href="../../reference/roadmap/mid-prompt-injection-plan.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/roadmap/mid-prompt-extensions-plan.html">Mid-prompt injection, next modes</a></li><li><a href="../../reference/roadmap/multi-device-compute-plan.html">Multi-GPU, GPU farms, multi-socket CPUs, large RAM and GPU back…</a></li><li><a href="../../reference/roadmap/native-format-loading-plan.html">Native loading of other model formats</a></li><li><a href="../../reference/roadmap/native-runtime-plan.html">Native NEXUS runtime: coverage audit and staged plan</a></li><li><a href="../../reference/roadmap/desktop-ui-port-goals.html">NEXUS Desktop UI — Legacy Feature Parity &amp; Porting Goals</a></li><li><a href="../../reference/roadmap/verification-and-debug-goals.html">NEXUS Engine — Live Build, Debug, Verification &amp; UI Goals</a></li><li><a href="../../reference/roadmap/nxllm-roadmap.html">NEXUS Engine → NEXUSEngineLLM</a></li><li><a href="../../reference/roadmap/master-unified-roadmap.html">NEXUS Master Unified Roadmap</a></li><li><a href="../../reference/roadmap/neuro-synaptic-plan.html">Nexus Neuro-Synaptic Runtime (NNSR) and .nxn container</a></li><li><a href="../../reference/roadmap/omnimodal-generative-cortex-plan.html">Omnimodal Generative Efferent Cortex (OGEC)</a></li><li><a href="../../reference/roadmap/network-training-roadmap.html">Passive and network training roadmap (NT)</a></li><li><a href="../../reference/roadmap/quality-hub-plan.html">Quality hub plan</a></li><li><a href="../../reference/roadmap/rubiks-cube-runtime-plan.html">Rubik's Cube runtime</a></li><li><a href="../../reference/roadmap/runtime-methods-plan.html">Runtime methods plan</a></li><li><a href="../../reference/roadmap/sweep-modes-roadmap.html">Sweep modes and selective retrieval — roadmap and TODO</a></li></ul></details>
+<details class="side-group" open><summary>Roadmap and plans / universal nxm <span class="count">13</span></summary><ul><li><a href="../../reference/roadmap/universal-nxm/01-current-state-and-gaps.html">01. Current state and gaps</a></li><li><a href="../../reference/roadmap/universal-nxm/02-model-format-landscape.html">02. Model format landscape and support plan</a></li><li><a href="../../reference/roadmap/universal-nxm/03-capability-and-tag-taxonomy.html">03. Capability and tag taxonomy</a></li><li><a href="../../reference/roadmap/universal-nxm/04-automatic-detection-and-tagging.html">04. Automatic detection and tagging</a></li><li><a href="../../reference/roadmap/universal-nxm/05-composite-nxm-container.html">05. The composite .nxm: many models in one container</a></li><li><a href="../../reference/roadmap/universal-nxm/06-ecosystem-software-catalog.html">06. Reference catalog of popular AI software</a></li><li><a href="../../reference/roadmap/universal-nxm/07-nexus-parity-map.html">07. Parity map: what NEXUS needs to match the field</a></li><li><a href="../../reference/roadmap/universal-nxm/07-parity-status.html">07a. Parity map status (generated)</a></li><li><a href="../../reference/roadmap/universal-nxm/08-security-and-supply-chain.html">08. Security and supply chain</a></li><li><a href="../../reference/roadmap/universal-nxm/09-roadmap-goals-and-tasks.html">09. Roadmap: goals, phases, tasks and decisions</a></li><li><a href="../../reference/roadmap/universal-nxm/10-handoff-and-next-steps.html">10. Handoff: where the plan stands and what to do next</a></li><li><a href="../../reference/roadmap/universal-nxm/readme.html">Unified multi-modal .nxm</a></li><li><a href="../../reference/roadmap/universal-nxm/09-unx-con-13.html">UNX-CON-13</a></li></ul></details>
+<a class="side-link" href="../../reference/research/index.html">Research (20)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/roadmap/index.html">Roadmap and plans</a><span class="sep">/</span><span>Alternative language runtimes and engines beside the Rust engine: plan and tasks</span></p>
+<article class="content prose">
+<h1 id="alternative-language-runtimes-and-engines-beside-the-rust-engine-plan-and-tasks">Alternative language runtimes and engines beside the Rust engine: plan and tasks</h1>
+<blockquote>
+<p><strong>Deferred by the owner on 2026-12-02:</strong> &quot;Don't need to start alternative language runtimes yet if there is
+something else we can utilize in rust to alleviate this issue.&quot; The hardware-reach problem is now planned in Rust in
+<a href="multi-device-compute-plan.html"><code>MULTI-DEVICE-COMPUTE-PLAN.md</code></a> section 3.5 (CubeCL for CUDA, ROCm, Vulkan and Metal;
+<code>cudarc</code>; candle's <code>cuda</code>/<code>metal</code> features). Nothing below starts until the owner restarts this plan. It is kept so
+the design is ready if Rust options fall short (for example for NPUs) or contributors ask for Python.</p>
+</blockquote>
+<p>Started 2026-12-02 at the owner's request: &quot;I'm not saying fully dropping rust entirely just saying maybe having
+alternative language runtimes and engine/proxy to be able to compare and see results in the long run and maybe even
+plan to maintain and keep that for added developer support [...] So we can retain the rust desktop application
+language design framework but allow different language designs for alternatives here for faster debugging better
+support and more versatility here to the open source community.&quot;</p>
+<p>Companion plan: <a href="multi-device-compute-plan.html">multi-GPU, GPU farms, CPUs, RAM and GPU backends</a> (<code>MDC-*</code>). Several
+backends there (ROCm, SYCL, NPUs) arrive through the pieces planned here.</p>
+<p>Ids in this plan: tasks <code>ALR-&lt;n&gt;</code> (<code>ALR-0</code>..<code>ALR-12</code>), goals <code>ALR-G&lt;n&gt;</code>, decisions <code>ALR-D&lt;n&gt;</code>, security rules
+<code>ALR-SR-&lt;n&gt;</code>. They never contain <code>F-NN</code>.</p>
+<p>A row is <strong>done</strong> only when its acceptance has been executed and the run is archived in <code>HistoryTest/</code>. Benchmark
+results also go to the benchmark archive the sibling thread &quot;Archive benchmarks and protect drives&quot; is building.</p>
+<hr>
+<h2 id="1-what-the-request-means">1. What the request means</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Phrase</th>
+<th>Reading used in this plan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>&quot;alternative language runtimes and engine/proxy&quot;</td>
+<td>Model engines written in other languages (Python first, C++ next) that NEXUS can start, talk to and route chats to, exactly like it routes to its own Rust runtime today.</td>
+</tr>
+<tr>
+<td>&quot;compare and see results in the long run&quot;</td>
+<td>The same prompts on the same model and hardware through every engine, with the numbers archived, so we learn which engine is fastest or most compatible per model format and device.</td>
+</tr>
+<tr>
+<td>&quot;maintain and keep that for added developer support&quot;</td>
+<td>The alternative engines are first-class, documented and tested, not throwaway experiments; contributors who know Python or C++ can work on NEXUS without learning Rust first.</td>
+</tr>
+<tr>
+<td>&quot;retain the rust desktop application&quot;</td>
+<td>The desktop app (<code>claude-rust/</code>, <code>claude-ui/</code>), the proxy, the supervisor, the file formats and the security checks stay in Rust. Only engines and kernels get other languages.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="11-how-this-fits-the-owners-earlier-rule-about-mocks">1.1 How this fits the owner's earlier rule about mocks</h3>
+<p>On 2026-11-30 the owner said testing through Ollama or llama.cpp counts as a mock and the priority is a fully native
+NEXUS runtime. This plan keeps that rule: <strong>results from an alternative engine never count as evidence that the native
+runtime can do something.</strong> Alternative engines are labelled as such in every benchmark, every chat answer header and
+every <code>HistoryTest/</code> run, and they are a comparison baseline and a contributor path, not a replacement for native
+work.</p>
+<hr>
+<h2 id="2-what-exists-today">2. What exists today</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Piece</th>
+<th>Where</th>
+<th>Use here</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Proxy with two upstreams</td>
+<td><code>crates/nexus-proxy/src/upstream.rs</code></td>
+<td>Routes a chat by model name to Ollama or to the native runtime; the client never chooses a URL (SSRF control). Generalise to N registered engines (<code>ALR-2</code>).</td>
+</tr>
+<tr>
+<td>Supervisor with process isolation</td>
+<td><code>serving-runtime.md</code> section 9; <code>isolation</code> on the start route; orphan sweep</td>
+<td>Starts helper processes sandboxed (Linux x86_64 now), identity-checked sweep. Reuse to start alternative engines (<code>ALR-3</code>).</td>
+</tr>
+<tr>
+<td>Python already in the repository</td>
+<td><code>research/weight-compiler/</code> (Python, PyTorch-based research), <code>tests/real/</code> (Python real-model tests), <code>scripts/history_test.py</code></td>
+<td>Python is already a development language here; there is no Python <em>engine</em>.</td>
+</tr>
+<tr>
+<td>Benchmark harness</td>
+<td><code>crates/nexus-runtime/src/sweep_exec.rs</code>, <code>benchmarks/</code></td>
+<td>Drives the same prompts through any OpenAI-compatible endpoint once <code>ALR-8</code> adds the engine label.</td>
+</tr>
+<tr>
+<td>Outside-engine comparison</td>
+<td><a href="../research/lowbit-outside-engine-comparison.html"><code>research/lowbit-outside-engine-comparison.md</code></a></td>
+<td>Earlier one-off comparison; this plan makes it repeatable.</td>
+</tr>
+<tr>
+<td>Mid-prompt injection on every runtime</td>
+<td><a href="mid-prompt-injection-plan.html"><code>MID-PROMPT-INJECTION-PLAN.md</code></a></td>
+<td>Defines what &quot;adapted&quot; support looks like for an outside engine; reused for the engine capability list.</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="3-two-ways-to-add-another-language">3. Two ways to add another language</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Level</th>
+<th>What it is</th>
+<th>Best for</th>
+<th>Cost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Engine</strong> (out of process)</td>
+<td>A separate program in any language that speaks the NEXUS engine protocol over loopback HTTP. The proxy routes to it; the supervisor starts and stops it.</td>
+<td>Whole frameworks that already reach hardware we cannot: PyTorch (CUDA, ROCm, Apple MPS, Intel XPU), ONNX Runtime (DirectML, OpenVINO, QNN, Core ML), vLLM / SGLang (multi-GPU serving). Python contributors.</td>
+<td>A process per engine; data crosses a socket; each engine brings its own supply chain.</td>
+</tr>
+<tr>
+<td><strong>Kernel plugin</strong> (in process)</td>
+<td>A shared library with a small, versioned C ABI that the Rust runtime calls for matmul, attention and copies. Written in C++, CUDA, HIP or SYCL.</td>
+<td>Using vendor libraries (rocBLAS, oneDNN, cuBLAS) and hand-tuned kernels inside the native engine, so the <em>native</em> runtime gets faster on more hardware.</td>
+<td>Native code in our process: memory safety depends on the plugin. Signed plugins only, Rust keeps all file parsing.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Recommendation (<code>ALR-D1</code>, taken): <strong>build both, engine level first.</strong> The engine level gives broad hardware reach and
+benchmark comparisons quickly; the kernel level is how those lessons flow back into the native runtime.</p>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/9190a859bb4feb7a-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/9190a859bb4feb7a-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/9190a859bb4feb7a-light.svg" title="Open the diagram at full size"><img src="../../diagrams/9190a859bb4feb7a-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<hr>
+<h2 id="4-goals">4. Goals</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Goal</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ALR-G1</code></td>
+<td>One documented, versioned engine protocol that any language can implement in a day for a minimal chat engine.</td>
+</tr>
+<tr>
+<td><code>ALR-G2</code></td>
+<td>At least one alternative engine (Python) runs real models on CUDA, ROCm or Apple GPUs that the native runtime cannot use yet.</td>
+</tr>
+<tr>
+<td><code>ALR-G3</code></td>
+<td>Every engine is benchmarked on the same prompts, models and hardware, with results archived and labelled by engine.</td>
+</tr>
+<tr>
+<td><code>ALR-G4</code></td>
+<td>Contributors can write a kernel in C++/CUDA/HIP/SYCL and have the native Rust runtime use it without touching Rust internals.</td>
+</tr>
+<tr>
+<td><code>ALR-G5</code></td>
+<td>Python users can drive the native Rust runtime from Python (bindings), for research and debugging.</td>
+</tr>
+<tr>
+<td><code>ALR-G6</code></td>
+<td>No alternative engine weakens NEXUS security: loopback only, sandboxed, pinned dependencies, no unsafe model formats.</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="5-decisions-auto-decided-on-the-recommended-option-owner-preference-2026-11-28">5. Decisions (auto-decided on the recommended option, owner preference 2026-11-28)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Question</th>
+<th>Decision</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ALR-D1</code></td>
+<td>Engine level, kernel level, or both</td>
+<td><strong>Both, engine level first.</strong></td>
+<td>Fast reach and comparisons first; kernels bring the gains back to the native runtime.</td>
+</tr>
+<tr>
+<td><code>ALR-D2</code></td>
+<td>First alternative engine</td>
+<td><strong>Python with PyTorch + Hugging Face transformers.</strong></td>
+<td>One framework covers CUDA, ROCm, Apple MPS and Intel XPU; most model authors publish PyTorch code; largest contributor pool.</td>
+</tr>
+<tr>
+<td><code>ALR-D3</code></td>
+<td>Second engine</td>
+<td><strong>ONNX Runtime</strong> (Python or C++ host), for NPUs and DirectML.</td>
+<td>Only practical route to NPUs on Windows and phones-class hardware.</td>
+</tr>
+<tr>
+<td><code>ALR-D4</code></td>
+<td>Wrap vLLM / SGLang / TensorRT-LLM?</td>
+<td><strong>As optional adapters, Linux + supported GPUs only, after <code>ALR-4</code>.</strong></td>
+<td>They lead on multi-GPU serving; wrapping is cheap through the protocol; they are large dependencies, so optional.</td>
+</tr>
+<tr>
+<td><code>ALR-D5</code></td>
+<td>Ship alternative engines in the installer?</td>
+<td><strong>No.</strong> Optional download or &quot;bring your own environment&quot; with a pinned lockfile.</td>
+<td>Keeps the default install small and its supply chain reviewable.</td>
+</tr>
+<tr>
+<td><code>ALR-D6</code></td>
+<td>Kernel plugin ABI language</td>
+<td><strong>Plain C ABI</strong> (header in the repo), not C++ or Rust ABI.</td>
+<td>Stable across compilers; every language can implement it.</td>
+</tr>
+<tr>
+<td><code>ALR-D7</code></td>
+<td>Do alternative-engine results count as native evidence?</td>
+<td><strong>Never</strong> (owner rule 2026-11-30).</td>
+<td>Keeps the native-runtime goal honest.</td>
+</tr>
+<tr>
+<td><code>ALR-D8</code></td>
+<td>Who may register an engine</td>
+<td><strong>Only the operator, in the proxy's config file or the desktop Settings, never a request.</strong></td>
+<td>SSRF and code-execution control.</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="6-security-rules">6. Security rules</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Rule</th>
+<th>Standard</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ALR-SR-1</code></td>
+<td>Engines listen on loopback only, on a port the supervisor chooses, and require a per-start random bearer token from the supervisor (CSPRNG, never logged).</td>
+<td>NIST SC-7, IA-9, CWE-306</td>
+</tr>
+<tr>
+<td><code>ALR-SR-2</code></td>
+<td>Engines run as the normal user under the supervisor's isolation (no admin, no network except loopback where the OS allows it; Linux namespaces / seccomp, Windows job objects / AppContainer when available).</td>
+<td>NIST AC-6, CM-7, CIS least privilege</td>
+</tr>
+<tr>
+<td><code>ALR-SR-3</code></td>
+<td>Python engines install from a lockfile with hashes (<code>pip install --require-hashes</code>), in their own virtual environment, scanned with <code>pip-audit</code>; C++ plugins build with the hardening flags in CLAUDE.md and are scanned with <code>osv-scanner</code>.</td>
+<td>SSDF PW.4, SLSA, NIST SP 800-161</td>
+</tr>
+<tr>
+<td><code>ALR-SR-4</code></td>
+<td>No pickle: Python engines load safetensors or GGUF only; any <code>torch.load</code> uses <code>weights_only=True</code>; <code>trust_remote_code</code> stays off unless the person turns it on per model with a warning.</td>
+<td>CWE-502, OWASP A08</td>
+</tr>
+<tr>
+<td><code>ALR-SR-5</code></td>
+<td>Model files are opened and verified (hash, format checks) by the Rust side first; engines receive a verified path read-only. Kernel plugins never parse files; they get validated buffers.</td>
+<td>CWE-20, CWE-125, CWE-787</td>
+</tr>
+<tr>
+<td><code>ALR-SR-6</code></td>
+<td>Kernel plugins load only from signed files in the install directory, by absolute path, with an ABI version and capability check; a mismatched or unsigned plugin is refused.</td>
+<td>CWE-427, CWE-114, SSDF PS.2</td>
+</tr>
+<tr>
+<td><code>ALR-SR-7</code></td>
+<td>Engine answers are untrusted input to the proxy: size caps, timeouts, schema checks, the same output handling as Ollama answers today.</td>
+<td>CWE-400, CWE-20, OWASP API8</td>
+</tr>
+<tr>
+<td><code>ALR-SR-8</code></td>
+<td>Any engine that uses a GPU follows the <a href="../security/gpu-safety-rules.html">GPU safety rules</a> through its own settings (memory fraction caps, no start without consent, display GPU excluded by default); the supervisor refuses to start a GPU engine without the person's yes.</td>
+<td>Owner rule 2026-12-01, NIST AC-3</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="7-tasks">7. Tasks</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Task</th>
+<th>Acceptance</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ALR-0</code></td>
+<td>This plan, index links, changelog (with <code>MDC-0</code>).</td>
+<td>Docs checks pass.</td>
+<td><code>[x]</code> this PR</td>
+</tr>
+<tr>
+<td><code>ALR-1</code></td>
+<td><strong>Engine protocol v1</strong> spec in <code>docs/specs/</code>: OpenAI-compatible <code>/v1/chat/completions</code>, <code>/v1/completions</code>, <code>/v1/embeddings</code>; <code>/v1/nexus/engine/info</code> (name, language, version, devices, model formats, capabilities such as streaming, mid-prompt injection, images, audio); <code>/health</code>; error shape; JSON Schemas.</td>
+<td>Schema files plus a conformance test suite (<code>ALR-4</code>) that the native runtime passes first.</td>
+<td><code>[ ]</code> deferred (owner 2026-12-02)</td>
+</tr>
+<tr>
+<td><code>ALR-2</code></td>
+<td><strong>Proxy: N registered engines</strong> instead of two upstreams, from config (<code>ALR-D8</code>), each with label, URL (loopback only), token and model list; routing by model name keeps today's behaviour for Ollama and the native runtime.</td>
+<td>Unit tests including SSRF attempts and a misbehaving engine; existing proxy tests still pass.</td>
+<td><code>[ ]</code> deferred (owner 2026-12-02)</td>
+</tr>
+<tr>
+<td><code>ALR-3</code></td>
+<td><strong>Supervisor starts engines</strong>: command allow-list in config, sandbox, port and token hand-off, health probe, restart limits, identity-checked sweep.</td>
+<td>Real start/stop of a stub engine on Linux and on the owner's PC; orphan sweep test.</td>
+<td><code>[ ]</code> deferred (owner 2026-12-02)</td>
+</tr>
+<tr>
+<td><code>ALR-4</code></td>
+<td><strong>Conformance suite</strong> (Python, in <code>tests/engines/</code>): runs against any engine URL; checks protocol, streaming, cancellation, limits, error shapes and parity of greedy output with a reference within tolerance.</td>
+<td>Native runtime passes; results archived.</td>
+<td><code>[ ]</code> deferred (owner 2026-12-02)</td>
+</tr>
+<tr>
+<td><code>ALR-5</code></td>
+<td><strong>Python reference engine</strong> in <code>engines/python/</code>: FastAPI or standard-library HTTP, PyTorch + transformers, safetensors/GGUF loading, device choice CUDA / ROCm / MPS / XPU / CPU, lockfile with hashes, file headers and docstrings per CLAUDE.md.</td>
+<td>Passes <code>ALR-4</code> on CPU in the cloud and on a GPU on the owner's PC (ROCm or the DirectML path, whichever works on Windows; verify); archived.</td>
+<td><code>[ ]</code> deferred (owner 2026-12-02)</td>
+</tr>
+<tr>
+<td><code>ALR-6</code></td>
+<td><strong>Kernel plugin C ABI</strong> (<code>include/nexus_kernels.h</code>): version, capability query, buffer alloc/free, matvec/matmul for Q8_0 / Q4 / F16, attention, copies, sync with deadline; Rust loader in <code>nexus-ternary-kernels</code> behind the compute interface of <a href="multi-device-compute-plan.html"><code>MDC-4</code></a>. Reference plugin in C++ (CPU) so CI can test without a GPU.</td>
+<td>Reference plugin bit-identical to the Rust CPU kernels; fuzzed ABI inputs; sanitizer (ASan/UBSan) run archived.</td>
+<td><code>[ ]</code> deferred (owner 2026-12-02)</td>
+</tr>
+<tr>
+<td><code>ALR-7</code></td>
+<td><strong>First GPU kernel plugins</strong>: HIP (rocBLAS) and SYCL (oneDNN) for <code>MDC-11</code>; CUDA only if <code>MDC-10</code>'s Rust path proves slower.</td>
+<td>Parity and speed vs <code>wgpu</code> on the same GPU, archived.</td>
+<td><code>[ ]</code> deferred (owner 2026-12-02)</td>
+</tr>
+<tr>
+<td><code>ALR-8</code></td>
+<td><strong>Benchmark across engines</strong>: sweep harness gains an engine label and runs one matrix (engine x model format x device) with the same prompts; results labelled &quot;native&quot; or &quot;alternative&quot; (<code>ALR-D7</code>) and written to the benchmark archive of the sibling thread.</td>
+<td>First matrix: native vs Python engine vs Ollama on CPU and one GPU, archived.</td>
+<td><code>[ ]</code> deferred (owner 2026-12-02)</td>
+</tr>
+<tr>
+<td><code>ALR-9</code></td>
+<td><strong>ONNX Runtime engine</strong> (<code>ALR-D3</code>) for embeddings, classifiers and Whisper with DirectML / OpenVINO / QNN / Core ML providers; feeds <code>MDC-13</code>.</td>
+<td>Passes <code>ALR-4</code> for embeddings; one NPU or DirectML run archived.</td>
+<td><code>[ ]</code> deferred (owner 2026-12-02)</td>
+</tr>
+<tr>
+<td><code>ALR-10</code></td>
+<td><strong>vLLM / SGLang adapters</strong> (<code>ALR-D4</code>): launch and register them as engines for multi-GPU serving comparisons.</td>
+<td>Two-GPU Linux run vs native <code>MDC-9</code>, archived (needs hardware, <code>MDC-18</code>).</td>
+<td><code>[ ]</code> deferred (owner 2026-12-02)</td>
+</tr>
+<tr>
+<td><code>ALR-11</code></td>
+<td><strong>Python bindings for the native runtime</strong> (PyO3, <code>nexus</code> Python package): load, generate, embed, inspect slices; wheels built in CI with pinned toolchain.</td>
+<td>Bindings pass a subset of <code>ALR-4</code> in-process; wheel SBOM produced.</td>
+<td><code>[ ]</code> deferred (owner 2026-12-02)</td>
+</tr>
+<tr>
+<td><code>ALR-12</code></td>
+<td><strong>Contributor guide</strong>: how to write an engine, a kernel plugin, run conformance and benchmarks; desktop Settings › Engines page to register, start and label engines (Rust UI, no other language in the app).</td>
+<td>Guide reviewed; real-window click-through registering the Python engine on the owner's PC.</td>
+<td><code>[ ]</code> deferred (owner 2026-12-02)</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="8-limitations-and-known-risks">8. Limitations and known risks</h2>
+<ul>
+<li>Every engine is a maintenance commitment. An engine that fails conformance for 30 days is marked &quot;unmaintained&quot; in
+the desktop and the docs rather than silently kept.</li>
+<li>Python and its ML stacks are large supply chains (PyTorch alone pulls vendor runtimes). Pinned lockfiles, scans and
+an SBOM per engine are required; they are still a bigger surface than the Rust runtime.</li>
+<li>Benchmarks across engines are fair only with identical model bytes, prompts, sampling and hardware state; the
+harness must record all of them or the comparison is marked invalid.</li>
+<li>Kernel plugins run native code in the runtime process. Signed plugins and a narrow C ABI limit the risk; they do not
+remove it.</li>
+<li>ROCm and SYCL support on Windows is narrower than on Linux; the owner's PC may need the Python engine's DirectML or
+Vulkan paths instead. This is checked, not assumed, in <code>ALR-5</code> and <code>ALR-7</code>.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md"><code>docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/roadmap/dbrt-architecture-plan.html"><span>Previous</span>.dbrt as its own architecture and runtime</a><a class="pager-next" href="../../reference/roadmap/artex-integration-plan.html"><span>Next</span>ARTEX integration + native agent-safety hardening (ARX)</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-what-the-request-means">1. What the request means</a></li><li class="toc-l3"><a href="#11-how-this-fits-the-owners-earlier-rule-about-mocks">1.1 How this fits the owner's earlier rule about mocks</a></li><li class="toc-l2"><a href="#2-what-exists-today">2. What exists today</a></li><li class="toc-l2"><a href="#3-two-ways-to-add-another-language">3. Two ways to add another language</a></li><li class="toc-l2"><a href="#4-goals">4. Goals</a></li><li class="toc-l2"><a href="#5-decisions-auto-decided-on-the-recommended-option-owner-preference-2026-11-28">5. Decisions (auto-decided on the recommended option, owner preference 2026-11-28)</a></li><li class="toc-l2"><a href="#6-security-rules">6. Security rules</a></li><li class="toc-l2"><a href="#7-tasks">7. Tasks</a></li><li class="toc-l2"><a href="#8-limitations-and-known-risks">8. Limitations and known risks</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

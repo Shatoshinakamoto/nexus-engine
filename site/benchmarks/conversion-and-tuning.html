@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conversion Fidelity, Structural Studies &amp; Measured Tuning (N1 / N5 / N9) · NEXUS Engine</title>
+<meta name="description" content="Measured cost of converting a GGUF to Q8_0, Q4_0 and ternary (N1), dense-to-MoE and attention-to-SSM distillation against a fixed budget (N5), and measured &quot;tune for my device&quot; trials (N9).">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Conversion Fidelity, Structural Studies &amp; Measured Tuning (N1 / N5 / N9)">
+<meta property="og:description" content="Measured cost of converting a GGUF to Q8_0, Q4_0 and ternary (N1), dense-to-MoE and attention-to-SSM distillation against a fixed budget (N5), and measured &quot;tune for my device&quot; trials (N9).">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="benchmarks">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html">Learn</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html">Visual Lab</a><a href="../api/index.html">API</a><a href="../benchmarks/index.html" aria-current="true">Benchmarks</a><a href="../test-history/index.html">TestHistory</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a><a href="../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Benchmarks <span class="count">1</span></summary><ul><li><a href="../benchmarks/index.html">Overview</a></li></ul></details>
+<details class="side-group" open><summary>Measurements <span class="count">4</span></summary><ul><li><a href="../benchmarks/runtime-and-slicing.html">Runtime, Rubik's Cube &amp; Slicing Benchmarks</a></li><li><a href="../benchmarks/middleware-and-airlock.html">Middleware, Native CPU &amp; Conformance Benchmarks</a></li><li><a href="../benchmarks/omnimodal-elastic-and-fusion.html">Omnimodal TTS, Cube JSONL, Elastic Precision &amp; Model Fusion</a></li><li><a href="../benchmarks/conversion-and-tuning.html" aria-current="page">Conversion Fidelity, Structural Studies &amp; Measured Tuning (N1 / N5 / N9)</a></li></ul></details>
+<details class="side-group" open><summary>Hardware &amp; Roofline <span class="count">1</span></summary><ul><li><a href="../benchmarks/roofline-and-hardware.html">Hardware Roofline &amp; Feasibility Bounds (N9 / N10)</a></li></ul></details></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../benchmarks/index.html">Benchmarks</a><span class="sep">/</span><span>Measurements</span><span class="sep">/</span><span>Conversion Fidelity, Structural Studies &amp; Measured Tuning (N1 / N5 / N9)</span></p>
+<article class="content prose">
+<h1 id="conversion-fidelity-structural-studies--measured-tuning-n1--n5--n9">Conversion Fidelity, Structural Studies &amp; Measured Tuning (<code>N1</code> / <code>N5</code> / <code>N9</code>)</h1>
+<div class="page-meta"><p class="meta-links"><a class="pill" href="../reference/research/nxllm-n1-fidelity-report.html">Full reference: NXLLM N1 fidelity report</a><a class="pill" href="../reference/research/nxllm-n5-structural-studies.html">Full reference: NXLLM N5 report</a><a class="pill" href="../reference/roadmap/nxllm-roadmap.html">Full reference: NEXUS Engine → NEXUSEngineLLM</a></p></div>
+
+<p>Three measured answers from the NXLLM roadmap. Each one names its model, its machine and the archived run in
+<code>HistoryTest/runs/</code> that holds every number.</p>
+<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
+<p>Making a model smaller or faster usually costs quality. These pages show how much, on real models: which
+conversions are free, which are expensive, which do not work at all, and how NEXUS picks a setting by measuring
+your machine instead of trusting a formula.</p>
+</div></aside>
+<h2 id="n1-one-gguf-converted-four-ways">N1: one GGUF converted four ways</h2>
+<p>Qwen2.5-0.5B-Instruct Q8_0 GGUF on the cloud box (4 vCPU). Perplexity over 512 tokens of a public-domain text;
+decode tok/s is the median of 3 greedy runs. Run <code>2026-12-07_222303Z_nxllm-n1-fidelity_a8cfb94</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Variant</th>
+<th class="ta-right">Size (MB)</th>
+<th class="ta-right">Mean weight cosine</th>
+<th class="ta-right">Perplexity</th>
+<th class="ta-right">Delta vs source</th>
+<th class="ta-right">Decode tok/s</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>source GGUF</td>
+<td class="ta-right">676</td>
+<td class="ta-right">-</td>
+<td class="ta-right">22.43</td>
+<td class="ta-right">+0.00%</td>
+<td class="ta-right">33.9</td>
+</tr>
+<tr>
+<td>q8_0</td>
+<td class="ta-right">674</td>
+<td class="ta-right">1.0000</td>
+<td class="ta-right">22.43</td>
+<td class="ta-right">+0.00%</td>
+<td class="ta-right">34.9</td>
+</tr>
+<tr>
+<td>q4_0</td>
+<td class="ta-right">750</td>
+<td class="ta-right">0.9972</td>
+<td class="ta-right">25.03</td>
+<td class="ta-right">+11.62%</td>
+<td class="ta-right">32.2</td>
+</tr>
+<tr>
+<td>ternary-hybrid</td>
+<td class="ta-right">649</td>
+<td class="ta-right">0.9128</td>
+<td class="ta-right">1,085,088</td>
+<td class="ta-right">unusable</td>
+<td class="ta-right">35.8</td>
+</tr>
+<tr>
+<td>ternary-all</td>
+<td class="ta-right">181</td>
+<td class="ta-right">0.9120</td>
+<td class="ta-right">22,567</td>
+<td class="ta-right">unusable</td>
+<td class="ta-right">40.3</td>
+</tr>
+</tbody>
+</table></div>
+<aside class="callout honest"><p class="callout-title">What it shows</p><div class="callout-body">
+<p>Q8_0 is lossless and Q4_0 costs about 12%. Ternary conversion of a model trained in full precision destroys it:
+post-training ternary does not meet a useful budget. Ternary needs models trained for it.</p>
+</div></aside>
+<h2 id="n5-dense-to-moe-and-attention-to-ssm-by-distillation">N5: dense to MoE and attention to SSM, by distillation</h2>
+<p>SmolLM2-135M-Instruct, WikiText-2 (40 x 256 test tokens), CPU, 200 training steps per stage. Budget fixed
+before the run: at most <strong>+5%</strong> perplexity over dense (33.97). Run <code>2026-12-08_110502Z_nxllm-n5-studies_1fe26f0</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Setting</th>
+<th class="ta-right">Best perplexity</th>
+<th class="ta-right">vs dense</th>
+<th>Verdict</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FFN clustered into 8 experts, routers + FFN distilled</td>
+<td>4 of 8 active (50% FFN)</td>
+<td class="ta-right">107.5</td>
+<td class="ta-right">3.17x</td>
+<td>does not meet budget</td>
+</tr>
+<tr>
+<td>same</td>
+<td>2 of 8 active (25% FFN)</td>
+<td class="ta-right">718.8</td>
+<td class="ta-right">21.2x</td>
+<td>does not meet budget</td>
+</tr>
+<tr>
+<td>Attention -&gt; gated linear recurrence, distilled</td>
+<td>1 of 30 layers</td>
+<td class="ta-right">34.26</td>
+<td class="ta-right">+0.87%</td>
+<td>meets budget</td>
+</tr>
+<tr>
+<td>same</td>
+<td>3 of 30 layers</td>
+<td class="ta-right">34.79</td>
+<td class="ta-right">+2.42%</td>
+<td>meets budget</td>
+</tr>
+<tr>
+<td>same</td>
+<td>10 of 30 layers</td>
+<td class="ta-right">37.83</td>
+<td class="ta-right">+11.4%</td>
+<td>does not meet budget</td>
+</tr>
+</tbody>
+</table></div>
+<aside class="callout honest"><p class="callout-title">Research, not a feature</p><div class="callout-body">
+<p>No converter ships from these studies. Clustering a SwiGLU FFN into experts after training loses too much
+quality. Replacing a few attention layers with a recurrence works within budget, but only short windows were
+tested and the runtime has no recurrent decode path for it yet. Full report:
+<code>docs/research/nxllm-n5-structural-studies.md</code>.</p>
+</div></aside>
+<h2 id="n9-measured-tune-for-my-device">N9: measured &quot;tune for my device&quot;</h2>
+<p>Qwen3-0.6B Q8_0 on the cloud box. Target 15 tok/s, quality budget +5% perplexity, memory budget 4 GiB. The
+analytic roofline (<code>/v1/nexus/tune-for-device</code>) runs first as a preflight. Then every runnable candidate is
+measured: the source GGUF, q8_0, q4_0 and ternary-hybrid, each on 2 and 4 threads. Run
+<code>2026-12-08_123341Z_nxllm-n9-measured-tune_76c9f24</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Trial</th>
+<th>Chosen</th>
+<th class="ta-right">Confirmation run</th>
+<th>1000 tok/s target</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>source GGUF, 4 threads</td>
+<td class="ta-right">23.1 tok/s</td>
+<td>rejected: best measured 24.2 tok/s</td>
+</tr>
+<tr>
+<td>2</td>
+<td>source GGUF, 4 threads</td>
+<td class="ta-right">23.4 tok/s</td>
+<td>rejected: best measured 24.2 tok/s</td>
+</tr>
+<tr>
+<td>3</td>
+<td>source GGUF, 4 threads</td>
+<td class="ta-right">25.3 tok/s</td>
+<td>rejected: best measured 25.4 tok/s</td>
+</tr>
+</tbody>
+</table></div>
+<p>The quality budget rejected q4_0 (+14% perplexity) and ternary-hybrid (perplexity in the millions). The analytic
+plan rejected <code>600B @ 100 tok/s</code> as <code>NOT_FEASIBLE_ON_THIS_PROFILE</code>, giving the weight size against the RAM budget
+as the reason.</p>
+<aside class="callout honest"><p class="callout-title">Why measuring matters</p><div class="callout-body">
+<p>On its own, the analytic plan recommended a <code>mamba_hybrid</code> profile at about 143 tok/s for this model. That mode
+cannot run on a plain transformer, and the speed is about 6x what the machine actually did. The roofline is an
+upper bound for rejecting impossible targets, never a promise. The choice comes from measurements.</p>
+</div></aside>
+
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../benchmarks/omnimodal-elastic-and-fusion.html"><span>Previous</span>Omnimodal TTS, Cube JSONL, Elastic Precision &amp; Model Fusion</a><a class="pager-next" href="../benchmarks/roofline-and-hardware.html"><span>Next</span>Hardware Roofline &amp; Feasibility Bounds (N9 / N10)</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#n1-one-gguf-converted-four-ways">N1: one GGUF converted four ways</a></li><li class="toc-l2"><a href="#n5-dense-to-moe-and-attention-to-ssm-by-distillation">N5: dense to MoE and attention to SSM, by distillation</a></li><li class="toc-l2"><a href="#n9-measured-tune-for-my-device">N9: measured "tune for my device"</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Example apps</a><a href="../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../api/index.html">HTTP API</a><a href="../reference/index.html">Documentation</a><a href="../reference/configuration/environment-variables.html">Environment variables</a><a href="../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory archive</a><a href="../roadmap/index.html">Roadmap and status</a><a href="../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+</body>
+</html>

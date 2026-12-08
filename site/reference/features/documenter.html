@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Documenter and project summaries (Experimental) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Documenter and project summaries (Experimental)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<details class="side-group" open><summary>Features <span class="count">144</span></summary><ul><li><a href="../../reference/features/index.html">Features: overview</a></li><li><a href="../../reference/features/dbrt-container.html">.dbrt model container in the native engine</a></li><li><a href="../../reference/features/nxm-segment-encryption.html">.nxm v2 per-segment encryption (fourth mode CAP-028)</a></li><li><a href="../../reference/features/unx-composite-and-production.html">.nxm v2.1 Composite Containers, Isolated Helper Backends &amp; Mode…</a></li><li><a href="../../reference/features/nxrepro-capsule.html">.nxrepro replay capsule (fourth mode CAP-426, HTTP route CAP-553)</a></li><li><a href="../../reference/features/nxu-updates.html">.nxu model updates: signed, data-only LoRA deltas</a></li><li><a href="../../reference/features/router9.html">9router routing in NEXUS</a></li><li><a href="../../reference/features/adapter-generations.html">Adapter generations</a></li><li><a href="../../reference/features/agent-guardrail.html">Agent guardrail (mcpnx::guardrail) and the ARTEX adapter</a></li><li><a href="../../reference/features/answer-confidence.html">Answer confidence</a></li><li><a href="../../reference/features/peer-swarm.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/features/benchmark-archive.html">Benchmark archive (HistoryTest/benchmarks/)</a></li><li><a href="../../reference/features/big-model-slicing.html">Big-model slicing, dynamic slicing and sliced fusing</a></li><li><a href="../../reference/features/c2pa-content-credentials.html">C2PA Content Credentials on generated media</a></li><li><a href="../../reference/features/catdb-context.html">Category database (catdb) for .dbrt and NEXUS models</a></li><li><a href="../../reference/features/nexus-cogentic.html">Cogentic-Style Proof-Discovery Harness</a></li><li><a href="../../reference/features/cognitive-workspace.html">Cognitive workspace</a></li><li><a href="../../reference/features/baseline-runner.html">Comparative Benchmark Runner</a></li><li><a href="../../reference/features/compressed-updates.html">Compressed .nxu transport and round deltas</a></li><li><a href="../../reference/features/kv-store.html">Compressed KV pages: FP16 and int8 with centered keys</a></li><li><a href="../../reference/features/nexus-packer.html">Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber</a></li><li><a href="../../reference/features/coordinator-workflows.html">Coordinator workflows (Experimental)</a></li><li><a href="../../reference/features/cpu-kernel-modes.html">CPU kernel modes</a></li><li><a href="../../reference/features/cpu-topology-and-bandwidth.html">CPU topology and measured memory bandwidth in the hardware profile</a></li><li><a href="../../reference/features/divergence-scoring.html">Cross-slice uncertainty and divergence scoring (fourth mode "di…</a></li><li><a href="../../reference/features/nexus-airlock.html">Data Airlock Interceptor &amp; Query Engine</a></li><li><a href="../../reference/features/desktop-app.html">Desktop Command Center (deprecated/)</a></li><li><a href="../../reference/features/develop-tab.html">Develop tab</a></li><li><a href="../../reference/features/nexus-cli.html">Developer CLI</a></li><li><a href="../../reference/features/differential-privacy.html">Differential privacy for training</a></li><li><a href="../../reference/features/direct-model-loading.html">Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a></li><li><a href="../../reference/features/document-embedding.html">Document embedding and re-index</a></li><li><a href="../../reference/features/documenter.html" aria-current="page">Documenter and project summaries (Experimental)</a></li><li><a href="../../reference/features/draft-model-speculation.html">Draft-model speculative decoding</a></li><li><a href="../../reference/features/drive-safeguards.html">Drive safeguards for sliced and larger-than-RAM models</a></li><li><a href="../../reference/features/neuro-synaptic-elastic.html">Elastic precision for MoE experts</a></li><li><a href="../../reference/features/nexus-agent-cli.html">Feature: nexus terminal coding agent</a></li><li><a href="../../reference/features/federation.html">Federated virtual tables and Arrow/DuckDB analytics</a></li><li><a href="../../reference/features/fit-predictor.html">Fit predictor, recommender and Q8 kernel lab (experimental, RTM…</a></li><li><a href="../../reference/features/fourth-mode-swarm-sweeps.html">Fourth mode</a></li><li><a href="../../reference/features/fourth-mode-verification.html">Fourth mode capability verification</a></li><li><a href="../../reference/features/fourth-mode-deep-i-ii.html">Fourth mode deep grids, Domains 1-2</a></li><li><a href="../../reference/features/fourth-mode-deep-grid-harness.html">Fourth mode deep-grid harness</a></li><li><a href="../../reference/features/fourth-mode-domain-xi-base.html">Fourth mode Domain XI base capabilities (2026-12-08 batches)</a></li><li><a href="../../reference/features/fourth-mode-xi-deep.html">Fourth mode Domain XI deep grid</a></li><li><a href="../../reference/features/fourth-mode-domain-xi-profiles.html">Fourth mode Domain XI profile rows</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-quality-layer.html">Fourth mode Domain XIV</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-api.html">Fourth mode Domain XIV developer API services (2026-12-08)</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-endpoints.html">Fourth mode Domain XIV endpoints</a></li><li><a href="../../reference/features/fourth-mode-backbones-growth-assimilation.html">Fourth mode Domains III–V</a></li><li><a href="../../reference/features/fourth-mode-typed-output-provenance.html">Fourth mode Domains IX–X</a></li><li><a href="../../reference/features/fourth-mode-world-state-and-software-agents.html">Fourth mode Domains XII–XIII</a></li><li><a href="../../reference/features/fourth-mode-hw-primitives.html">Fourth mode hardware primitives and remaining Domain I-II rows</a></li><li><a href="../../reference/features/gpu-safety.html">GPU safety</a></li><li><a href="../../reference/features/growth-limits.html">Growth limits (maximum model size)</a></li><li><a href="../../reference/features/proprioception-vector.html">Hardware proprioception vector phw (fourth mode CAP-407)</a></li><li><a href="../../reference/features/idle-suspension.html">Idle suspension of model weights (fourth mode CAP-421)</a></li><li><a href="../../reference/features/kernel-mount-probe.html">Kernel mount probe (fourth mode CAP-436)</a></li><li><a href="../../reference/features/latency-fast-paths.html">Latency fast paths</a></li><li><a href="../../reference/features/latent-thought-bus.html">Latent thought bus (fourth mode CAP-543)</a></li><li><a href="../../reference/features/licence-detection-and-pools.html">Licence detection across formats, licence inheritance and runti…</a></li><li><a href="../../reference/features/neural-firing-view.html">Live neural firing view (fourth mode CAP-114)</a></li><li><a href="../../reference/features/telemetry-stream.html">Live telemetry stream (fourth mode "telemetry" quality)</a></li><li><a href="../../reference/features/local-diagnostics.html">Local diagnostics log</a></li><li><a href="../../reference/features/stagnation-escape.html">Loop and stagnation escape for tool agents (fourth mode CAP-430)</a></li><li><a href="../../reference/features/mcp-nx.html">MCP-NX: fourth-mode MCP tool layer (Domain VIII)</a></li><li><a href="../../reference/features/fourth-mode-ring-ipc.html">Memory-mapped ring IPC: proxy, runtime and mcp-gateway</a></li><li><a href="../../reference/features/mesh-egress.html">Mesh egress check (one secret check for every outbound peer tex…</a></li><li><a href="../../reference/features/mid-prompt-extensions.html">Mid-prompt extensions</a></li><li><a href="../../reference/features/mid-prompt-injection.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/features/model-growth.html">Model growth</a></li><li><a href="../../reference/features/model-load-singleflight.html">Model-load singleflight</a></li><li><a href="../../reference/features/agent-coordination.html">Multi-agent coordination on the task graph (fourth mode CAP-418…</a></li><li><a href="../../reference/features/tenant-isolation.html">Multi-tenant namespace and key isolation (fourth mode "tenant" …</a></li><li><a href="../../reference/features/nexus-runtime.html">Native .nexus Inference Runtime</a></li><li><a href="../../reference/features/native-audio-input.html">Native audio input: Voxtral listens inside NEXUS</a></li><li><a href="../../reference/features/native-clip-vision.html">Native CLIP vision encoder</a></li><li><a href="../../reference/features/native-deepseek.html">Native DeepSeek</a></li><li><a href="../../reference/features/native-embeddings.html">Native embeddings: real embedding models inside NEXUS</a></li><li><a href="../../reference/features/native-gemma4.html">Native Gemma 4 E2B/E4B and 26B-A4B</a></li><li><a href="../../reference/features/native-image-editing-and-adapters.html">Native image editing and LoRA adapters</a></li><li><a href="../../reference/features/native-kquant-kernels.html">Native K-quant and BF16 kernels</a></li><li><a href="../../reference/features/native-lfm2.html">Native LFM2: gated short convolutions</a></li><li><a href="../../reference/features/native-multistep-diffusion.html">Native multi-step diffusion</a></li><li><a href="../../reference/features/nexus-ollama.html">Native Ollama / GGUF / SafeTensors Ingestion and Compiler</a></li><li><a href="../../reference/features/native-production-backends.html">Native production backends</a></li><li><a href="../../reference/features/native-qwen35.html">Native Qwen3.5 / Qwen3.6: Gated DeltaNet</a></li><li><a href="../../reference/features/native-ocr.html">Native text recognition for image-only pages (nx:ocr, UNX-RUN-14)</a></li><li><a href="../../reference/features/native-tool-calls.html">Native tool calls per model family</a></li><li><a href="../../reference/features/native-training.html">Native training: LoRA adapters trained inside NEXUS</a></li><li><a href="../../reference/features/native-video-generation.html">Native video generation</a></li><li><a href="../../reference/features/native-vision.html">Native vision: Gemma 3 sees pictures inside NEXUS</a></li><li><a href="../../reference/features/network-training.html">Network training</a></li><li><a href="../../reference/features/neuro-synaptic-nxn.html">Neuro-Synaptic .nxn profiles</a></li><li><a href="../../reference/features/neuro-synaptic-gate.html">Neuro-Synaptic activation gate</a></li><li><a href="../../reference/features/neuro-synaptic-step-cache.html">Neuro-Synaptic diffusion step cache</a></li><li><a href="../../reference/features/neuro-synaptic-reuse-cache.html">Neuro-Synaptic exact reuse caches</a></li><li><a href="../../reference/features/desktop-command-line-tools.html">NEXUS Desktop</a></li><li><a href="../../reference/features/desktop-model-intake.html">NEXUS Desktop</a></li><li><a href="../../reference/features/claude-desktop.html">NEXUS Desktop (redesign): the Tauri app and its interface</a></li><li><a href="../../reference/features/desktop-native-runtime.html">NEXUS Desktop on the native NEXUS runtime</a></li><li><a href="../../reference/features/p2pg-stage-worker.html">NEXUS stage worker for P2P-AI split sessions</a></li><li><a href="../../reference/features/nexus-detect.html">nexus-detect</a></li><li><a href="../../reference/features/weightpack.html">NXWP exact weight packing</a></li><li><a href="../../reference/features/nexus-proxy.html">Ollama HTTP/SSE Reverse Proxy &amp; Verifier</a></li><li><a href="../../reference/features/omnimodal-generative-cortex.html">Omnimodal generative cortex</a></li><li><a href="../../reference/features/model-residency-budget.html">One memory budget across loaded models</a></li><li><a href="../../reference/features/p2p-flows-and-tool-calling.html">P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling …</a></li><li><a href="../../reference/features/p2p-ai-profile.html">P2P-AI profile of nexus-proxy and nexus-runtime</a></li><li><a href="../../reference/features/passive-training.html">Passive (background) training</a></li><li><a href="../../reference/features/auto-tuning.html">Per-model automatic training settings</a></li><li><a href="../../reference/features/sla-contract-envelope.html">Per-request SLA contract envelope (fourth mode CAP-545)</a></li><li><a href="../../reference/features/nexus-ternary-kernels.html">Portable CPU SIMD &amp; WGPU Ternary Kernels</a></li><li><a href="../../reference/features/power-budget.html">Power-budget scaling from live hardware headroom (fourth mode "…</a></li><li><a href="../../reference/features/qos-lanes.html">Priority QoS lanes (fourth mode CAP-424)</a></li><li><a href="../../reference/features/knowledge-mesh.html">Private knowledge mesh (fourth mode, Domain VI)</a></li><li><a href="../../reference/features/project-memory-snapshot.html">Project memory snapshot (docs/project-memory/)</a></li><li><a href="../../reference/features/public-diagnostics.html">Public diagnostics summaries</a></li><li><a href="../../reference/features/public-website.html">Public website (site/)</a></li><li><a href="../../reference/features/quality-hub.html">Quality hub</a></li><li><a href="../../reference/features/ram-ceiling.html">RAM ceiling for slice plans (fourth mode CAP-423)</a></li><li><a href="../../reference/features/real-media-production.html">Real media production, content gate, provenance mark and output…</a></li><li><a href="../../reference/features/realtime-voice.html">Realtime voice channel</a></li><li><a href="../../reference/features/robust-aggregation.html">Robust local aggregation of .nxu updates</a></li><li><a href="../../reference/features/rubiks-cube-runtime.html">Rubik's Cube runtime: layer-slice lattice</a></li><li><a href="../../reference/features/gpu-backends.html">Selectable GPU backends</a></li><li><a href="../../reference/features/serving-runtime.html">Serving runtime</a></li><li><a href="../../reference/features/settings-export-and-share.html">Settings export, import and share codes</a></li><li><a href="../../reference/features/nexus-p2p-core.html">Shared P2P-AI desktop core and owner-local P2P control routes</a></li><li><a href="../../reference/features/signpath-signing.html">SignPath signing of the Windows installer</a></li><li><a href="../../reference/features/sleep-cycle-dreaming.html">Sleep-cycle counterfactual dreaming (fourth mode CAP-410)</a></li><li><a href="../../reference/features/sqlite-nx.html">SQLite-NX: fourth-mode embedded database engine (Domain VII)</a></li><li><a href="../../reference/features/structured-output.html">Structured output (responseformat)</a></li><li><a href="../../reference/features/swarm-grants.html">Swarm grants (P2P-AI ADR-038 E10 / E9d)</a></li><li><a href="../../reference/features/sweep-modes.html">Sweep modes and configurable retrieval</a></li><li><a href="../../reference/features/unx-tag-routes.html">Tag routes of the runtime</a></li><li><a href="../../reference/features/neuro-synaptic-thalamus.html">ThalamusMux: wake-on-packet intake for live sessions</a></li><li><a href="../../reference/features/mcp-gateway.html">TypeScript MCP Gateway</a></li><li><a href="../../reference/features/unified-container-loader.html">Unified container loader (.nexus v1 and .nxm v2)</a></li><li><a href="../../reference/features/nexus-store.html">Unified State &amp; Hybrid Retrieval Store</a></li><li><a href="../../reference/features/user-interrupt.html">User interrupt that keeps the model state (fourth mode CAP-411)</a></li><li><a href="../../reference/features/video-input.html">Video input for vision models</a></li><li><a href="../../reference/features/nexus-ir.html">Zero-Copy Universal IR Inspector</a></li><li><a href="../../reference/features/zk-audit-disclosure.html">Zero-knowledge audit disclosure (fourth mode CAP-396)</a></li></ul></details>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (15)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (79)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (40)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (20)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/features/index.html">Features</a><span class="sep">/</span><span>Documenter and project summaries (Experimental)</span></p>
+<article class="content prose">
+<h1 id="documenter-and-project-summaries-experimental">Documenter and project summaries (Experimental)</h1>
+<p><strong>Added:</strong> 2026-12-07. <strong>Plan:</strong> <a href="../roadmap/documenter-and-summaries-plan.html"><code>roadmap/DOCUMENTER-AND-SUMMARIES-PLAN.md</code></a>
+(ids <code>DOC-*</code>). <strong>Command:</strong> <a href="../commands/nexus-develop.html#docs-the-documenter-and-summaries"><code>nexus-develop docs</code></a>.
+<strong>Source:</strong> <code>claude-rust/core/src/docs_kit.rs</code>, <code>claude-rust/core/src/docs_cli.rs</code>.</p>
+<h2 id="1-overview">1. Overview</h2>
+<p>The NEXUS repositories keep a fixed documentation layout: a <code>docs/README.md</code> index, a dated newest-first
+<code>CHANGELOG.md</code>, a <code>SECURITY-LOG.md</code> with a seven-field entry template, one page per feature, command, configuration
+file and supporting file, roadmap id tables with a status column, an append-only <code>HistoryTest/</code> run archive and a
+<code>docs/project-memory/</code> copy of the project's memory and standing rules. It lets a person or a model find anything in
+one hop, ties every &quot;done&quot; to archived evidence and keeps security decisions with their reasons.</p>
+<p>Until now that layout was kept by hand and by prompting, so it was uneven: two of the six project repositories
+(TandemForge, arena-nexus-engine) have almost none of it. The documenter makes the layout a built-in NEXUS feature
+for <strong>any</strong> project:</p>
+<ul>
+<li><strong>check</strong> what is missing or out of date (findings <code>DK-C01</code>..<code>DK-C09</code>),</li>
+<li><strong>scaffold</strong> the layout in a new project,</li>
+<li><strong>index</strong> pages the docs index does not link yet,</li>
+<li><strong>draft</strong> the changelog section, page stubs and a security-log draft from git changes,</li>
+<li><strong>summarise</strong> the project, its changelog, its test runs and its roadmap (goals and task ids), with no model,</li>
+<li><strong>verify</strong> a <code>docs/project-memory/</code> copy before another project learns from it.</li>
+</ul>
+<h2 id="2-how-it-works">2. How it works</h2>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/be7241663455c679-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/be7241663455c679-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/be7241663455c679-light.svg" title="Open the diagram at full size"><img src="../../diagrams/be7241663455c679-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<ul>
+<li><strong>Check</strong> walks <code>docs/</code> (at most 20,000 files, 12 levels, 8 MiB per page, no links) and reports:
+<code>DK-C01</code> index/changelog/security log missing (error), <code>DK-C02</code> page-kind folder missing, <code>DK-C03</code> page not linked
+from the index, <code>DK-C04</code> broken index link, <code>DK-C05</code> feature page missing one of the eight sections, <code>DK-C06</code>
+changelog heading undated or out of order, <code>DK-C07</code> security-log entry missing a field or still a draft, <code>DK-C08</code>
+link to a HistoryTest run that does not exist (project-memory notes are skipped: they name runs of other repos),
+<code>DK-C09</code> top-level script with no command page.</li>
+<li><strong>Index</strong> writes a &quot;generated by NEXUS&quot; table between <code>&lt;!-- nexus-docs:index:start --&gt;</code> and <code>:end --&gt;</code> in
+<code>docs/README.md</code>, listing only pages not linked elsewhere in the index, with a one-line description (front-matter
+<code>description:</code> or the first plain line).</li>
+<li><strong>Changes</strong> runs <code>git log --no-merges --format=%h%x09%s BASE..HEAD</code> and <code>git diff --name-status --no-renames</code>,
+groups files into Added/Changed/Removed, lists commits, proposes stub pages (new <code>scripts/*</code>, <code>src/bin/*.rs</code>,
+<code>.toml/.yaml/.ini/.conf/.cfg</code> files) and, when security-relevant paths changed (auth, crypto, secrets, tokens,
+sandbox, policies, TLS, Dockerfiles, CI workflows, lockfiles), a security-log entry marked <code>DRAFT</code> with
+<code>TODO(security)</code> fields. With <code>--write</code> the sections are inserted above the newest dated section.</li>
+<li><strong>Summaries</strong> are extractive: the README title and first paragraph, page counts, roadmap totals, changelog
+sections in the window with item counts and evidence links, <code>HistoryTest/INDEX.csv</code> verdicts and latest failures,
+security-log totals (entries, accepted risks, drafts) and the finding counts.</li>
+<li><strong>Roadmap census</strong> follows the rules of P2P-AI <code>scripts/universal_roadmap_inventory.py</code> (checkbox items, tables
+with a Status/State column, the same status words and emoji, code fences skipped, HTTP status tables skipped). It
+reads the <code>## Sources</code> table of <code>docs/roadmap/UNIVERSAL-ROADMAP.md</code> when there is one, else every page under
+<code>docs/roadmap/</code>. It also returns task ids (<code>DOC-3</code>, <code>NR-10a</code>, <code>SWP-C2</code>) and goal rows (<code>G-01</code>..), which is what the
+Develop tab's plan view and the owner goal map use.</li>
+<li><strong>Memory verify</strong> reads <code>manifest.json</code> (<code>nexus-project-memory/v1</code>, written by <code>scripts/sync_project_memory.py</code>
+and <code>nexus-develop coord export</code>), hashes every listed file, flags unlisted files, links and bad names, and lists
+the topic notes (name, description) for an import preview.</li>
+<li><strong>Thread summary</strong> (<code>docs threads</code>, <code>docs_kit::thread_summary</code>) folds a project's coordinator store into one
+summary: each thread once with its latest status (ten status changes give one line per thread), hand-offs, turns,
+expired leases, open decisions with the recommended option, and resource queues. It is the read-only helper for
+the coordinator digest (CWF-12).</li>
+<li><strong>Settings</strong> (<code>enabled</code>, <code>docsDir</code>, <code>historyDir</code>, <code>privacy</code>, <code>autoDraft</code>, <code>summaryDays</code>) are stored per Develop
+project in <a href="../files/docs-settings-store.html"><code>develop/docs.json</code></a> and travel in nexus-settings/1 bundles as
+<code>nexus-docs-settings/1</code>.</li>
+</ul>
+<h3 id="desktop-develop--docs--summaries">Desktop: Develop › Docs &amp; summaries</h3>
+<p>Since 2026-12-07 this panel is a sub-panel of Develop › <strong>Quality · Security · Speed</strong> (<a href="quality-hub.html">quality hub</a>); the old route opens the hub on it.</p>
+<p>The Develop tab has a <strong>Docs &amp; summaries</strong> section (bridge <code>docs.get</code> / <code>docs.act</code>,
+<code>claude-rust/core/src/docs_bridge.rs</code>, <code>claude-ui/src/components/develop/DevelopDocs.tsx</code>). For an attached folder it
+shows the summary (coverage, changes in the window, test runs with the latest failures, security-log totals and the
+Markdown summary to copy), the roadmap totals, goals and task ids with an <strong>Add to plan</strong> button that puts the row on
+the Develop plan board (kind <code>goal</code> or <code>roadmap</code>, title <code>[ID] text</code>, once per id), and the layout findings. A switch
+turns the documenter on for the project; only then do <strong>Set up the docs layout</strong>, <strong>Refresh the docs index</strong> and
+<strong>Insert drafts</strong> work. <strong>Draft changelog</strong> (preview from a git revision) and <strong>Verify project memory</strong> are read-only.
+Screenshots: project files <code>develop-tab/2026-12-07-docs/</code>.</p>
+<h2 id="3-how-it-is-secure">3. How it is secure</h2>
+<p>Threat model (STRIDE): a cloned repository is untrusted. It can hold huge or deeply nested files (DoS), symlinks out
+of the folder (information disclosure, tampering when writing), crafted link targets and manifest paths (traversal),
+control/bidi characters (spoofed output), text that tries to instruct a model (prompt injection), and git config that
+starts programs. A model must not be able to steer writes.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Control</th>
+<th>Where</th>
+<th>Standard</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Paths built from validated relative parts, normalised, must stay in the project; no component may be a link</td>
+<td><code>confined</code>, <code>walk</code>, <code>resolve_link</code></td>
+<td>CWE-22, CWE-59, ASVS V12.3</td>
+</tr>
+<tr>
+<td>Caps on files walked, depth, page size, findings, git output, memory files</td>
+<td>constants in <code>docs_kit.rs</code></td>
+<td>CWE-400, NIST SC-5</td>
+</tr>
+<tr>
+<td>Never overwrite: new files with <code>create_new</code> (O_EXCL, refuses a planted link); existing logs/index changed only by inserting a section or replacing the marked region, written atomically</td>
+<td><code>create_new</code>, <code>replace_text</code></td>
+<td>CWE-367, CWE-59, NIST CM-3</td>
+</tr>
+<tr>
+<td>Dry run by default; <code>--write</code> needed; settings person-only</td>
+<td><code>docs_cli.rs</code>, <code>DocsStore::set_as_person</code></td>
+<td>NIST AC-3, AC-6</td>
+</tr>
+<tr>
+<td>git: fixed argv, no shell, revision allow-list (no leading <code>-</code>, no <code>..</code>), <code>core.fsmonitor=false</code>, no pager, no prompts, <code>--no-ext-diff</code></td>
+<td><code>git</code>, <code>valid_rev</code></td>
+<td>CWE-78, CWE-88</td>
+</tr>
+<tr>
+<td>Document text cleaned of control, format and bidi characters and truncated; table cells escape <code>|</code></td>
+<td><code>clean_max</code>, <code>cell</code></td>
+<td>CWE-117, CWE-150, CWE-74, CVE-2021-42574 style</td>
+</tr>
+<tr>
+<td>Document text is data: summaries are extractive, no instruction in a page is followed</td>
+<td>whole module</td>
+<td>OWASP LLM01</td>
+</tr>
+<tr>
+<td>Memory copies: SHA-256 of every file, unlisted files and links flagged, names allow-listed</td>
+<td><code>verify_memory_folder</code></td>
+<td>NIST SI-7, AU-10</td>
+</tr>
+<tr>
+<td>Linear-time anchored regexes</td>
+<td><code>regex</code> crate</td>
+<td>CWE-1333</td>
+</tr>
+<tr>
+<td>Desktop reads only folders attached through the native dialog (<code>workspace.attach</code>), never a path typed into the panel; writes need the project's switch</td>
+<td><code>docs_bridge.rs</code></td>
+<td>CWE-862, NIST AC-3, CM-7</td>
+</tr>
+<tr>
+<td>Panel renders every value as React text</td>
+<td><code>DevelopDocs.tsx</code></td>
+<td>CWE-79</td>
+</tr>
+<tr>
+<td>DOC-12 prompt: summary fenced (inner fences neutralised) and named as data, each line cleaned, capped at 24,000 characters; sent only when the person presses the button; reply shown as a model-written chat, never written to the project</td>
+<td><code>model_summary_prompt</code>, <code>DevelopDocs.tsx</code></td>
+<td>OWASP LLM01, LLM09, CWE-117, CWE-400</td>
+</tr>
+</tbody>
+</table></div>
+<p>Following these controls does not by itself make a project compliant with any standard; that needs an assessment.</p>
+<h2 id="4-how-to-use-it">4. How to use it</h2>
+<ol>
+<li>Build: <code>cd claude-rust &amp;&amp; cargo build -p claude-rust-core --bin nexus-develop</code>.</li>
+<li>In a project folder: <code>nexus-develop docs check</code> to see what is missing.</li>
+<li>New project: <code>nexus-develop docs scaffold --name=&quot;My app&quot;</code> (dry run), then add <code>--write</code>.</li>
+<li>After work: <code>nexus-develop docs changes --base=&lt;last release or commit&gt;</code> to see the drafts, <code>--write</code> to insert
+them, then finish the <code>TODO(docs)</code> / <code>TODO(security)</code> parts and link the test run.</li>
+<li>Keep the index complete: <code>nexus-develop docs index --write</code>.</li>
+<li>Status for a person or a model: <code>nexus-develop docs summary --days=7</code> (Markdown) or <code>--json</code>.</li>
+<li>Before learning from another project: <code>nexus-develop docs memory-verify /path/to/docs/project-memory</code>.</li>
+<li>Optional model-written overview (<code>DOC-12</code>): Develop › Docs › &quot;Ask a model for an overview&quot; opens a chat with the
+prompt, or <code>nexus-develop docs summary --model-prompt</code> prints it for any model. Treat the answer as a draft.</li>
+</ol>
+<h2 id="5-dependencies">5. Dependencies</h2>
+<p>No new dependencies. Uses crates already in <code>claude-rust-core</code>: <code>serde</code>/<code>serde_json</code> (JSON), <code>regex =1.13.2</code>
+(linear-time matching), <code>sha2</code> (SHA-256), and the system <code>git</code> for <code>changes</code> only. <code>cargo audit</code> was not run in this
+change (no dependency changed); the crate versions are those of the workspace lockfile, checked by the project's
+existing advisory scan (<a href="../commands/advisory-scan.html"><code>commands/advisory-scan.md</code></a>).</p>
+<h2 id="6-limitations-and-known-risks">6. Limitations and known risks</h2>
+<ul>
+<li>The Docs panel is checked in the browser preview only; the real desktop window check waits for a PC slot
+(<code>DOC-10</code>, with DEV-11).</li>
+<li>Summaries are extractive. The model-written overview (<code>DOC-12</code>) is opt-in: the Docs panel button &quot;Ask a model for an overview&quot; (or <code>docs summary --model-prompt</code>) starts a Develop chat titled &quot;Docs · Project summary (model-written)&quot;. Its answer is model text, can be wrong, and is never written into the project; the extractive summary stays the checked one.</li>
+<li><code>changes</code> groups files by git status, not by meaning; the person still writes the final words.</li>
+<li><code>DK-C09</code> matches a script's file name anywhere in <code>docs/commands/</code>; a script documented elsewhere is reported.
+Numbered families (3 or more names that differ only in parts with digits, such as <code>verify-cmp01-requirements.py</code>)
+are reported once as <code>verify-*-requirements.py</code>, and a command page naming that pattern covers them (DOC-14;
+on nexus-engine 108 reports became 13).</li>
+<li>The census follows the P2P-AI rules; nexus-engine's own master census (<code>scripts/master-roadmap-inventory.py</code>)
+counts differently (it reads the master roadmap and feature-plan rows), so its totals differ from <code>docs roadmap</code>.</li>
+<li>A changelog with two dated sections in one day in non-chronological order is reported (<code>DK-C06</code>) even when the
+order inside the day was intended.</li>
+</ul>
+<h2 id="7-troubleshooting">7. Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Message</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>The project folder does not exist.</code></td>
+<td>Pass <code>--root</code> with an existing folder.</td>
+</tr>
+<tr>
+<td><code>The base revision is not a plain revision name.</code></td>
+<td>Use a tag, branch or hash such as <code>v1.2.0</code>, <code>origin/main</code>, <code>HEAD~5</code>.</td>
+</tr>
+<tr>
+<td><code>git refused the request</code></td>
+<td>The folder is not a git repository or the revision is unknown (<code>git fetch</code> first).</td>
+</tr>
+<tr>
+<td><code>The changelog is missing; run scaffold first.</code></td>
+<td><code>docs scaffold --write</code>, or create <code>docs/CHANGELOG.md</code>.</td>
+</tr>
+<tr>
+<td><code>DK-C08</code> for a run you know exists</td>
+<td>The run is in another repository; link it with a full URL instead.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="8-test-evidence">8. Test evidence</h2>
+<ul>
+<li>Unit and CLI tests (14 new, <code>docs_kit</code> + <code>docs_cli</code>) and the whole <code>claude-rust-core</code> suite, 276 passed:
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_050623Z_claude-rust-docs-kit_4e89154/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-07_050623Z_claude-rust-docs-kit_4e89154</code></a>.</li>
+<li>Docs panel click-through in the browser preview, 17/17: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_051356Z_claude-ui-develop-preview_9f8d6d6/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-07_051356Z_claude-ui-develop-preview_9f8d6d6</code></a>; UI suite
+320 passed: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_051407Z_claude-ui_9f8d6d6/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-07_051407Z_claude-ui_9f8d6d6</code></a>; core suite with the bridge test, 277 passed:
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_051420Z_claude-rust_9f8d6d6/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-07_051420Z_claude-rust_9f8d6d6</code></a>.</li>
+<li>Six-repository run (check, summary, roadmap parity with the Python census, memory verify), 15/15:
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_050638Z_docs-kit-six-repos_4e89154/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-07_050638Z_docs-kit-six-repos_4e89154</code></a>.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/documenter.md"><code>docs/features/documenter.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/features/document-embedding.html"><span>Previous</span>Document embedding and re-index</a><a class="pager-next" href="../../reference/features/draft-model-speculation.html"><span>Next</span>Draft-model speculative decoding</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-overview">1. Overview</a></li><li class="toc-l2"><a href="#2-how-it-works">2. How it works</a></li><li class="toc-l3"><a href="#desktop-develop--docs--summaries">Desktop: Develop › Docs &amp; summaries</a></li><li class="toc-l2"><a href="#3-how-it-is-secure">3. How it is secure</a></li><li class="toc-l2"><a href="#4-how-to-use-it">4. How to use it</a></li><li class="toc-l2"><a href="#5-dependencies">5. Dependencies</a></li><li class="toc-l2"><a href="#6-limitations-and-known-risks">6. Limitations and known risks</a></li><li class="toc-l2"><a href="#7-troubleshooting">7. Troubleshooting</a></li><li class="toc-l2"><a href="#8-test-evidence">8. Test evidence</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

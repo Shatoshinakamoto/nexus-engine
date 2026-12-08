@@ -1,0 +1,494 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fourth mode Domain XIV endpoints: state patches, debugger, tuner, atlas, NEXUS-Wire, polyglot gateway · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Fourth mode Domain XIV endpoints: state patches, debugger, tuner, atlas, NEXUS-Wire, polyglot gateway">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<details class="side-group" open><summary>Features <span class="count">144</span></summary><ul><li><a href="../../reference/features/index.html">Features: overview</a></li><li><a href="../../reference/features/dbrt-container.html">.dbrt model container in the native engine</a></li><li><a href="../../reference/features/nxm-segment-encryption.html">.nxm v2 per-segment encryption (fourth mode CAP-028)</a></li><li><a href="../../reference/features/unx-composite-and-production.html">.nxm v2.1 Composite Containers, Isolated Helper Backends &amp; Mode…</a></li><li><a href="../../reference/features/nxrepro-capsule.html">.nxrepro replay capsule (fourth mode CAP-426, HTTP route CAP-553)</a></li><li><a href="../../reference/features/nxu-updates.html">.nxu model updates: signed, data-only LoRA deltas</a></li><li><a href="../../reference/features/router9.html">9router routing in NEXUS</a></li><li><a href="../../reference/features/adapter-generations.html">Adapter generations</a></li><li><a href="../../reference/features/agent-guardrail.html">Agent guardrail (mcpnx::guardrail) and the ARTEX adapter</a></li><li><a href="../../reference/features/answer-confidence.html">Answer confidence</a></li><li><a href="../../reference/features/peer-swarm.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/features/benchmark-archive.html">Benchmark archive (HistoryTest/benchmarks/)</a></li><li><a href="../../reference/features/big-model-slicing.html">Big-model slicing, dynamic slicing and sliced fusing</a></li><li><a href="../../reference/features/c2pa-content-credentials.html">C2PA Content Credentials on generated media</a></li><li><a href="../../reference/features/catdb-context.html">Category database (catdb) for .dbrt and NEXUS models</a></li><li><a href="../../reference/features/nexus-cogentic.html">Cogentic-Style Proof-Discovery Harness</a></li><li><a href="../../reference/features/cognitive-workspace.html">Cognitive workspace</a></li><li><a href="../../reference/features/baseline-runner.html">Comparative Benchmark Runner</a></li><li><a href="../../reference/features/compressed-updates.html">Compressed .nxu transport and round deltas</a></li><li><a href="../../reference/features/kv-store.html">Compressed KV pages: FP16 and int8 with centered keys</a></li><li><a href="../../reference/features/nexus-packer.html">Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber</a></li><li><a href="../../reference/features/coordinator-workflows.html">Coordinator workflows (Experimental)</a></li><li><a href="../../reference/features/cpu-kernel-modes.html">CPU kernel modes</a></li><li><a href="../../reference/features/cpu-topology-and-bandwidth.html">CPU topology and measured memory bandwidth in the hardware profile</a></li><li><a href="../../reference/features/divergence-scoring.html">Cross-slice uncertainty and divergence scoring (fourth mode "di…</a></li><li><a href="../../reference/features/nexus-airlock.html">Data Airlock Interceptor &amp; Query Engine</a></li><li><a href="../../reference/features/desktop-app.html">Desktop Command Center (deprecated/)</a></li><li><a href="../../reference/features/develop-tab.html">Develop tab</a></li><li><a href="../../reference/features/nexus-cli.html">Developer CLI</a></li><li><a href="../../reference/features/differential-privacy.html">Differential privacy for training</a></li><li><a href="../../reference/features/direct-model-loading.html">Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a></li><li><a href="../../reference/features/document-embedding.html">Document embedding and re-index</a></li><li><a href="../../reference/features/documenter.html">Documenter and project summaries (Experimental)</a></li><li><a href="../../reference/features/draft-model-speculation.html">Draft-model speculative decoding</a></li><li><a href="../../reference/features/drive-safeguards.html">Drive safeguards for sliced and larger-than-RAM models</a></li><li><a href="../../reference/features/neuro-synaptic-elastic.html">Elastic precision for MoE experts</a></li><li><a href="../../reference/features/nexus-agent-cli.html">Feature: nexus terminal coding agent</a></li><li><a href="../../reference/features/federation.html">Federated virtual tables and Arrow/DuckDB analytics</a></li><li><a href="../../reference/features/fit-predictor.html">Fit predictor, recommender and Q8 kernel lab (experimental, RTM…</a></li><li><a href="../../reference/features/fourth-mode-swarm-sweeps.html">Fourth mode</a></li><li><a href="../../reference/features/fourth-mode-verification.html">Fourth mode capability verification</a></li><li><a href="../../reference/features/fourth-mode-deep-i-ii.html">Fourth mode deep grids, Domains 1-2</a></li><li><a href="../../reference/features/fourth-mode-deep-grid-harness.html">Fourth mode deep-grid harness</a></li><li><a href="../../reference/features/fourth-mode-domain-xi-base.html">Fourth mode Domain XI base capabilities (2026-12-08 batches)</a></li><li><a href="../../reference/features/fourth-mode-xi-deep.html">Fourth mode Domain XI deep grid</a></li><li><a href="../../reference/features/fourth-mode-domain-xi-profiles.html">Fourth mode Domain XI profile rows</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-quality-layer.html">Fourth mode Domain XIV</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-api.html">Fourth mode Domain XIV developer API services (2026-12-08)</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-endpoints.html" aria-current="page">Fourth mode Domain XIV endpoints</a></li><li><a href="../../reference/features/fourth-mode-backbones-growth-assimilation.html">Fourth mode Domains III–V</a></li><li><a href="../../reference/features/fourth-mode-typed-output-provenance.html">Fourth mode Domains IX–X</a></li><li><a href="../../reference/features/fourth-mode-world-state-and-software-agents.html">Fourth mode Domains XII–XIII</a></li><li><a href="../../reference/features/fourth-mode-hw-primitives.html">Fourth mode hardware primitives and remaining Domain I-II rows</a></li><li><a href="../../reference/features/gpu-safety.html">GPU safety</a></li><li><a href="../../reference/features/growth-limits.html">Growth limits (maximum model size)</a></li><li><a href="../../reference/features/proprioception-vector.html">Hardware proprioception vector phw (fourth mode CAP-407)</a></li><li><a href="../../reference/features/idle-suspension.html">Idle suspension of model weights (fourth mode CAP-421)</a></li><li><a href="../../reference/features/kernel-mount-probe.html">Kernel mount probe (fourth mode CAP-436)</a></li><li><a href="../../reference/features/latency-fast-paths.html">Latency fast paths</a></li><li><a href="../../reference/features/latent-thought-bus.html">Latent thought bus (fourth mode CAP-543)</a></li><li><a href="../../reference/features/licence-detection-and-pools.html">Licence detection across formats, licence inheritance and runti…</a></li><li><a href="../../reference/features/neural-firing-view.html">Live neural firing view (fourth mode CAP-114)</a></li><li><a href="../../reference/features/telemetry-stream.html">Live telemetry stream (fourth mode "telemetry" quality)</a></li><li><a href="../../reference/features/local-diagnostics.html">Local diagnostics log</a></li><li><a href="../../reference/features/stagnation-escape.html">Loop and stagnation escape for tool agents (fourth mode CAP-430)</a></li><li><a href="../../reference/features/mcp-nx.html">MCP-NX: fourth-mode MCP tool layer (Domain VIII)</a></li><li><a href="../../reference/features/fourth-mode-ring-ipc.html">Memory-mapped ring IPC: proxy, runtime and mcp-gateway</a></li><li><a href="../../reference/features/mesh-egress.html">Mesh egress check (one secret check for every outbound peer tex…</a></li><li><a href="../../reference/features/mid-prompt-extensions.html">Mid-prompt extensions</a></li><li><a href="../../reference/features/mid-prompt-injection.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/features/model-growth.html">Model growth</a></li><li><a href="../../reference/features/model-load-singleflight.html">Model-load singleflight</a></li><li><a href="../../reference/features/agent-coordination.html">Multi-agent coordination on the task graph (fourth mode CAP-418…</a></li><li><a href="../../reference/features/tenant-isolation.html">Multi-tenant namespace and key isolation (fourth mode "tenant" …</a></li><li><a href="../../reference/features/nexus-runtime.html">Native .nexus Inference Runtime</a></li><li><a href="../../reference/features/native-audio-input.html">Native audio input: Voxtral listens inside NEXUS</a></li><li><a href="../../reference/features/native-clip-vision.html">Native CLIP vision encoder</a></li><li><a href="../../reference/features/native-deepseek.html">Native DeepSeek</a></li><li><a href="../../reference/features/native-embeddings.html">Native embeddings: real embedding models inside NEXUS</a></li><li><a href="../../reference/features/native-gemma4.html">Native Gemma 4 E2B/E4B and 26B-A4B</a></li><li><a href="../../reference/features/native-image-editing-and-adapters.html">Native image editing and LoRA adapters</a></li><li><a href="../../reference/features/native-kquant-kernels.html">Native K-quant and BF16 kernels</a></li><li><a href="../../reference/features/native-lfm2.html">Native LFM2: gated short convolutions</a></li><li><a href="../../reference/features/native-multistep-diffusion.html">Native multi-step diffusion</a></li><li><a href="../../reference/features/nexus-ollama.html">Native Ollama / GGUF / SafeTensors Ingestion and Compiler</a></li><li><a href="../../reference/features/native-production-backends.html">Native production backends</a></li><li><a href="../../reference/features/native-qwen35.html">Native Qwen3.5 / Qwen3.6: Gated DeltaNet</a></li><li><a href="../../reference/features/native-ocr.html">Native text recognition for image-only pages (nx:ocr, UNX-RUN-14)</a></li><li><a href="../../reference/features/native-tool-calls.html">Native tool calls per model family</a></li><li><a href="../../reference/features/native-training.html">Native training: LoRA adapters trained inside NEXUS</a></li><li><a href="../../reference/features/native-video-generation.html">Native video generation</a></li><li><a href="../../reference/features/native-vision.html">Native vision: Gemma 3 sees pictures inside NEXUS</a></li><li><a href="../../reference/features/network-training.html">Network training</a></li><li><a href="../../reference/features/neuro-synaptic-nxn.html">Neuro-Synaptic .nxn profiles</a></li><li><a href="../../reference/features/neuro-synaptic-gate.html">Neuro-Synaptic activation gate</a></li><li><a href="../../reference/features/neuro-synaptic-step-cache.html">Neuro-Synaptic diffusion step cache</a></li><li><a href="../../reference/features/neuro-synaptic-reuse-cache.html">Neuro-Synaptic exact reuse caches</a></li><li><a href="../../reference/features/desktop-command-line-tools.html">NEXUS Desktop</a></li><li><a href="../../reference/features/desktop-model-intake.html">NEXUS Desktop</a></li><li><a href="../../reference/features/claude-desktop.html">NEXUS Desktop (redesign): the Tauri app and its interface</a></li><li><a href="../../reference/features/desktop-native-runtime.html">NEXUS Desktop on the native NEXUS runtime</a></li><li><a href="../../reference/features/p2pg-stage-worker.html">NEXUS stage worker for P2P-AI split sessions</a></li><li><a href="../../reference/features/nexus-detect.html">nexus-detect</a></li><li><a href="../../reference/features/weightpack.html">NXWP exact weight packing</a></li><li><a href="../../reference/features/nexus-proxy.html">Ollama HTTP/SSE Reverse Proxy &amp; Verifier</a></li><li><a href="../../reference/features/omnimodal-generative-cortex.html">Omnimodal generative cortex</a></li><li><a href="../../reference/features/model-residency-budget.html">One memory budget across loaded models</a></li><li><a href="../../reference/features/p2p-flows-and-tool-calling.html">P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling …</a></li><li><a href="../../reference/features/p2p-ai-profile.html">P2P-AI profile of nexus-proxy and nexus-runtime</a></li><li><a href="../../reference/features/passive-training.html">Passive (background) training</a></li><li><a href="../../reference/features/auto-tuning.html">Per-model automatic training settings</a></li><li><a href="../../reference/features/sla-contract-envelope.html">Per-request SLA contract envelope (fourth mode CAP-545)</a></li><li><a href="../../reference/features/nexus-ternary-kernels.html">Portable CPU SIMD &amp; WGPU Ternary Kernels</a></li><li><a href="../../reference/features/power-budget.html">Power-budget scaling from live hardware headroom (fourth mode "…</a></li><li><a href="../../reference/features/qos-lanes.html">Priority QoS lanes (fourth mode CAP-424)</a></li><li><a href="../../reference/features/knowledge-mesh.html">Private knowledge mesh (fourth mode, Domain VI)</a></li><li><a href="../../reference/features/project-memory-snapshot.html">Project memory snapshot (docs/project-memory/)</a></li><li><a href="../../reference/features/public-diagnostics.html">Public diagnostics summaries</a></li><li><a href="../../reference/features/public-website.html">Public website (site/)</a></li><li><a href="../../reference/features/quality-hub.html">Quality hub</a></li><li><a href="../../reference/features/ram-ceiling.html">RAM ceiling for slice plans (fourth mode CAP-423)</a></li><li><a href="../../reference/features/real-media-production.html">Real media production, content gate, provenance mark and output…</a></li><li><a href="../../reference/features/realtime-voice.html">Realtime voice channel</a></li><li><a href="../../reference/features/robust-aggregation.html">Robust local aggregation of .nxu updates</a></li><li><a href="../../reference/features/rubiks-cube-runtime.html">Rubik's Cube runtime: layer-slice lattice</a></li><li><a href="../../reference/features/gpu-backends.html">Selectable GPU backends</a></li><li><a href="../../reference/features/serving-runtime.html">Serving runtime</a></li><li><a href="../../reference/features/settings-export-and-share.html">Settings export, import and share codes</a></li><li><a href="../../reference/features/nexus-p2p-core.html">Shared P2P-AI desktop core and owner-local P2P control routes</a></li><li><a href="../../reference/features/signpath-signing.html">SignPath signing of the Windows installer</a></li><li><a href="../../reference/features/sleep-cycle-dreaming.html">Sleep-cycle counterfactual dreaming (fourth mode CAP-410)</a></li><li><a href="../../reference/features/sqlite-nx.html">SQLite-NX: fourth-mode embedded database engine (Domain VII)</a></li><li><a href="../../reference/features/structured-output.html">Structured output (responseformat)</a></li><li><a href="../../reference/features/swarm-grants.html">Swarm grants (P2P-AI ADR-038 E10 / E9d)</a></li><li><a href="../../reference/features/sweep-modes.html">Sweep modes and configurable retrieval</a></li><li><a href="../../reference/features/unx-tag-routes.html">Tag routes of the runtime</a></li><li><a href="../../reference/features/neuro-synaptic-thalamus.html">ThalamusMux: wake-on-packet intake for live sessions</a></li><li><a href="../../reference/features/mcp-gateway.html">TypeScript MCP Gateway</a></li><li><a href="../../reference/features/unified-container-loader.html">Unified container loader (.nexus v1 and .nxm v2)</a></li><li><a href="../../reference/features/nexus-store.html">Unified State &amp; Hybrid Retrieval Store</a></li><li><a href="../../reference/features/user-interrupt.html">User interrupt that keeps the model state (fourth mode CAP-411)</a></li><li><a href="../../reference/features/video-input.html">Video input for vision models</a></li><li><a href="../../reference/features/nexus-ir.html">Zero-Copy Universal IR Inspector</a></li><li><a href="../../reference/features/zk-audit-disclosure.html">Zero-knowledge audit disclosure (fourth mode CAP-396)</a></li></ul></details>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (15)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (79)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (40)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (20)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/features/index.html">Features</a><span class="sep">/</span><span>Fourth mode Domain XIV endpoints: state patches, debugger, tuner, atlas, NEXUS-Wire, polyglot gateway</span></p>
+<article class="content prose">
+<h1 id="fourth-mode-domain-xiv-endpoints-state-patches-debugger-tuner-atlas-nexus-wire-polyglot-gateway">Fourth mode Domain XIV endpoints: state patches, debugger, tuner, atlas, NEXUS-Wire, polyglot gateway</h1>
+<p>Status: built 2026-12-08 in the cloud (<code>crates/nexus-runtime/src/fourth_mode_xiv_api.rs</code>), tests in
+<code>crates/nexus-runtime/tests/fourth_mode_xiv_api.rs</code> (in the fourth mode evidence <code>TEST_FILES</code>).
+CAP ids: <strong>CAP-544, CAP-550, CAP-552, CAP-554, CAP-559, CAP-560</strong>.</p>
+<h2 id="1-overview">1. Overview</h2>
+<p>Six Domain XIV API capabilities of the fourth mode encyclopedia, served by <code>nexus-runtime</code>:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>CAP</th>
+<th>Route</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>544</td>
+<td><code>POST /v1/nexus/stream/state-patch</code></td>
+<td>Streams RFC 6902 JSON-Patch batches against a schema-checked state document; NDJSON answer; every accepted batch is committed to SQLite with its citations and a SHA-256 of the new state.</td>
+</tr>
+<tr>
+<td>550</td>
+<td><code>POST /v1/nexus/debug/breakpoint</code>, <code>GET /v1/nexus/debug/breakpoint/ws?session=</code></td>
+<td>Breakpoint debugger for a real generation: watch conditions pause it, then step, edit working memory (injected into the live KV context), change sampler parameters, continue or abort. The WebSocket pushes the session view whenever it changes and accepts the same actions.</td>
+</tr>
+<tr>
+<td>552</td>
+<td><code>POST /v1/nexus/tuner/profile</code></td>
+<td>Hardware-aware tuner: paired, interleaved local trials over matvec threads, speculation (off / prompt lookup / early exit) and prefill chunking; picks the fastest configuration inside a RAM cap and quality floor, or reports infeasibility with the measured memory-bandwidth bound.</td>
+</tr>
+<tr>
+<td>554</td>
+<td><code>GET /v1/nexus/atlas/map?model=&amp;centroids=</code></td>
+<td>Slice atlas: every slice (layer x role) with parameters, bytes, dtype tags, tensor names, a 64-D weight centroid and the growth history from a verified <code>&lt;model&gt;.nxdelta</code> sidecar.</td>
+</tr>
+<tr>
+<td>559</td>
+<td><code>GET /v1/nexus/wire</code></td>
+<td>NEXUS-Wire v1: a 16-byte framed binary protocol over a WebSocket that multiplexes up to 8 concurrent generations per socket with typed channels, plus state patches and latent-bus packets.</td>
+</tr>
+<tr>
+<td>560</td>
+<td><code>POST /v1/assistants</code>, <code>/v1/threads/*</code>, <code>POST /mcp</code></td>
+<td>Polyglot gateway: OpenAI Assistants (assistants, threads, messages, runs) and an MCP server (JSON-RPC 2.0) as dialect adapters, both off by default, decoding through the same neutral chat handler as <code>/v1/chat/completions</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="2-how-it-works">2. How it works</h2>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/b8fff109c652cd83-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/b8fff109c652cd83-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/b8fff109c652cd83-light.svg" title="Open the diagram at full size"><img src="../../diagrams/b8fff109c652cd83-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<h3 id="cap-544-state-patches">CAP-544 state patches</h3>
+<ul>
+<li><code>pointer_tokens</code> implements RFC 6901 (<code>~0</code>, <code>~1</code>, <code>-</code> for append); <code>apply_op</code> implements all six RFC 6902
+operations; <code>apply_patch</code> applies a batch to a copy, so a failing op (including <code>test</code>) leaves the state
+unchanged (atomic batch). <code>diff_patch</code> turns a whole next state into a patch (<code>next</code> instead of <code>batches</code>).</li>
+<li><code>validate_schema</code> checks a JSON Schema subset (<code>type</code>, <code>properties</code>, <code>required</code>, <code>additionalProperties: false</code>,
+<code>items</code>, <code>enum</code>, <code>minimum</code>, <code>maximum</code>, <code>minLength</code>, <code>maxLength</code>, <code>maxItems</code>). Unknown keywords are refused so a
+schema never silently means less than it says.</li>
+<li>Data lives in <code>&lt;models&gt;/.nexus-xiv/state_patch.db</code> (or <code>NEXUS_XIV_DATA_DIR</code>): <code>state_streams(stream_id, schema)</code>
+and <code>state_patches(stream_id, seq, ops, citations, state, state_sha256, created_ms)</code>, one transaction per batch.</li>
+<li>Answer: one NDJSON line per batch (<code>seq</code>, <code>ops</code>, <code>citations</code>, <code>state_sha256</code>, or <code>rejected</code> + <code>error</code>), then a
+<code>done</code> line with the final state and its hash.</li>
+</ul>
+<h3 id="cap-550-breakpoint-debugger">CAP-550 breakpoint debugger</h3>
+<ul>
+<li><code>start</code> loads the model, prefills the prompt and steps a <code>GenSession</code> on its own thread. Watches:
+<code>every_n_tokens</code>, <code>token_ids</code>, <code>text_contains</code>, <code>compute_trap</code> (<code>&lt;COMPUTE_TRAP</code> in the output),
+<code>entropy_above</code> (nats), <code>logit_delta_above</code> (L2 change of the logits between steps, the &quot;state delta&quot;) and
+<code>cell_logit_above</code> (<code>[[vocab id, logit]]</code>, the &quot;cell activation&quot; watch on output logits).</li>
+<li>The view holds every token with its entropy and top probability, the top-5 logits, hits, the memory slots,
+<code>context_tokens</code> and <code>injected_tokens</code> (the engine's own count of tokens fed through the KV cache).</li>
+<li><code>edit {slot, value}</code> queues <code>\n[slot] value\n</code> through <code>GenSession::inject_text</code>; the engine feeds it at the next
+positions before the next token. <code>set_params</code> calls <code>GenSession::set_live_params</code> (temperature, top-p, ...).</li>
+<li>At most 8 sessions; a paused session that gets no command for 10 minutes is aborted.</li>
+</ul>
+<h3 id="cap-552-tuner">CAP-552 tuner</h3>
+<ul>
+<li>Configurations: matvec threads {default, 1} x speculation {off, prompt_lookup, early_exit at 3/4 depth} x
+prefill chunk {all, 16}. A greedy reference run sets the expected token sequence; quality is the agreed
+prefix fraction (1.0 = identical output). Every round runs every configuration once (paired, interleaved), so
+drift hits all of them alike; the median is reported.</li>
+<li>RAM = model file size + KV bytes held. <code>max_ram_gb</code> and <code>min_quality_floor</code> (default 0.95) filter configs.</li>
+<li><code>evidence.memory_bandwidth_gb_s</code> is a measured streaming-read rate over a 64 MiB buffer; <code>bandwidth_bound_tok_per_sec</code> =
+bandwidth / weight bytes. When nothing reaches the target, <code>infeasibility</code> gives the shortfall and names the
+bandwidth bound when the target is above it.</li>
+</ul>
+<h3 id="cap-554-atlas">CAP-554 atlas</h3>
+<ul>
+<li>Tensors are grouped by slice key <code>L{n}.{role}</code> (<code>blk.N.</code> GGUF and <code>model.layers.N.</code> HF names) or <code>global.{role}</code>.</li>
+<li>The centroid is a fixed +-1 random projection (SHA-256 of the sample index) of up to 64 tensors' weights (at most 65 536 sampled values per tensor) onto 64 dimensions, normalised to unit length.</li>
+<li>Growth: <code>&lt;models&gt;/&lt;model&gt;.nxdelta</code> is parsed with <code>NxDeltaOverlay::from_sidecar_bytes</code>, which re-checks the hash
+chain and the binding to the model file's SHA-256; a tampered sidecar fails the request.</li>
+</ul>
+<h3 id="cap-559-nexus-wire-v1">CAP-559 NEXUS-Wire v1</h3>
+<p>Frame: <code>NXW1</code> | version 1 | channel u8 | flags u8 (1 = END, 2 = ERROR) | reserved 0 | stream u32 LE | seq u32 LE |
+payload (rest of the binary WebSocket message, at most 1 MiB).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Channel</th>
+<th>Direction</th>
+<th>Payload</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0 control</td>
+<td>both</td>
+<td>client JSON <code>{&quot;op&quot;:&quot;generate&quot;,&quot;model&quot;,&quot;prompt&quot;,&quot;max_tokens&quot;,&quot;temperature&quot;,&quot;seed&quot;}</code>, <code>{&quot;op&quot;:&quot;state_patch&quot;,...}</code>, <code>{&quot;op&quot;:&quot;cancel&quot;}</code>; server error frames (ERROR + END)</td>
+</tr>
+<tr>
+<td>1 text</td>
+<td>server</td>
+<td>UTF-8 token text</td>
+</tr>
+<tr>
+<td>2 epistemic</td>
+<td>server</td>
+<td><code>{&quot;token_index&quot;,&quot;token_id&quot;,&quot;entropy&quot;,&quot;top_prob&quot;}</code> per token</td>
+</tr>
+<tr>
+<td>3 compute trap</td>
+<td>server</td>
+<td><code>{&quot;token_index&quot;}</code> when <code>&lt;COMPUTE_TRAP</code> appears</td>
+</tr>
+<tr>
+<td>4 state delta</td>
+<td>server</td>
+<td>state-patch NDJSON lines, END on the last</td>
+</tr>
+<tr>
+<td>5 halt</td>
+<td>server</td>
+<td><code>{&quot;finish_reason&quot;,&quot;tokens&quot;}</code>, always END</td>
+</tr>
+<tr>
+<td>6 pointer</td>
+<td>server</td>
+<td><code>{&quot;token_index&quot;}</code> when <code>&lt;COPY_SPAN</code> appears</td>
+</tr>
+<tr>
+<td>7 latent</td>
+<td>both</td>
+<td>latent-bus packets (<code>latent_bus::LatentPacket</code>), answered <code>{&quot;delivered&quot;,&quot;sender_backlog&quot;,&quot;reply_hex&quot;}</code></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="cap-560-polyglot-gateway">CAP-560 polyglot gateway</h3>
+<ul>
+<li>Enable with <code>POST /v1/nexus/dialects {&quot;adapter&quot;:&quot;openai-assistants&quot;,&quot;enable&quot;:true}</code> or <code>&quot;mcp-server&quot;</code>.</li>
+<li>Assistants: <code>POST /v1/assistants</code>, <code>GET /v1/assistants/{id}</code>, <code>POST /v1/threads</code>, <code>POST|GET /v1/threads/{id}/messages</code>, <code>POST /v1/threads/{id}/runs</code> (synchronous; the run returns <code>completed</code> and the
+answer is appended), <code>GET /v1/threads/{id}/runs/{run_id}</code>. In-memory stores, 1024 threads x 256 messages.</li>
+<li>MCP (protocol <code>2025-06-18</code>, Streamable HTTP with JSON answers): <code>initialize</code>, <code>ping</code>, <code>tools/list</code>, <code>tools/call</code>
+for <code>nexus_chat</code> and <code>nexus_models</code>; notifications get <code>202</code>.</li>
+<li>Existing dialects already on the runtime: OpenAI chat/completions, Responses (<code>/v1/responses</code>), Anthropic
+Messages (<code>/v1/messages</code>), Ollama <code>/api/*</code>.</li>
+</ul>
+<h2 id="3-how-it-is-secure">3. How it is secure</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Threat</th>
+<th>Control</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A web page or another local user drives debugging, tuning, state writes or the wire</td>
+<td>Every CAP-544/550/552/554/559 route is in <code>MANAGEMENT_PREFIXES</code> / <code>MANAGEMENT_READ_PREFIXES</code>: management token (constant-time compare) and local Origin/Host checks; WebSocket upgrades are GETs and pass the same check</td>
+<td>CWE-306, CWE-346, NIST AC-3</td>
+</tr>
+<tr>
+<td>SQL injection through stream ids, keys or citations</td>
+<td>Only bound parameters; stream ids allow-listed <code>[A-Za-z0-9-_.:]{1,128}</code></td>
+<td>CWE-89, ASVS V5.3.4</td>
+</tr>
+<tr>
+<td>Log / stream injection through citations</td>
+<td>Citations &lt;= 512 chars, control characters refused</td>
+<td>CWE-117</td>
+</tr>
+<tr>
+<td>Oversized input</td>
+<td>api_surface rows (1 MiB control bodies), &lt;= 1024 ops per batch, state &lt;= 1 MiB, wire payload &lt;= 1 MiB, WS debugger messages &lt;= 64 KiB, prompt &lt;= 128 KiB</td>
+<td>CWE-400, CWE-770</td>
+</tr>
+<tr>
+<td>Resource exhaustion</td>
+<td>&lt;= 8 debugger sessions (10 min pause idle), &lt;= 8 wire streams per socket, one tuner run at a time, bounded Assistants stores</td>
+<td>CWE-400</td>
+</tr>
+<tr>
+<td>Malformed frames</td>
+<td>Strict decode: magic, version, reserved byte, channel and size checked; errors answered on the control channel</td>
+<td>CWE-20</td>
+</tr>
+<tr>
+<td>Path traversal through model names</td>
+<td><code>validate_model_name</code> before any file access</td>
+<td>CWE-22</td>
+</tr>
+<tr>
+<td>Tampered growth history</td>
+<td><code>.nxdelta</code> hash chain and base-file SHA-256 verified; failure refuses the request</td>
+<td>CWE-345, NIST SI-7</td>
+</tr>
+<tr>
+<td>Unexpected exposure of new dialects</td>
+<td>Assistants and MCP are off until enabled (dialect adapters)</td>
+<td>NIST CM-7</td>
+</tr>
+<tr>
+<td>DNS rebinding on MCP</td>
+<td>Non-local <code>Origin</code> refused with 403 (MCP transport rule)</td>
+<td>CWE-350</td>
+</tr>
+<tr>
+<td>Guessable ids</td>
+<td>Session / assistant / thread / run ids are 128-bit values from <code>ring::rand::SystemRandom</code></td>
+<td>CWE-330</td>
+</tr>
+<tr>
+<td>Leaking internals</td>
+<td>Errors return a short code and message, no paths or stack traces</td>
+<td>CWE-209</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="4-how-to-use-it">4. How to use it</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-built_in">export</span> T=<span class="hljs-string">&quot;<span class="hljs-variable">$NEXUS_MANAGEMENT_TOKEN</span>&quot;</span>   <span class="hljs-comment"># placeholder: your own management token</span>
+<span class="hljs-comment"># CAP-544: new stream, then continue it with a whole next state</span>
+curl -s -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$T</span>&quot;</span> -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;stream_id&quot;:&quot;agent-1&quot;,&quot;schema&quot;:{&quot;type&quot;:&quot;object&quot;,&quot;required&quot;:[&quot;step&quot;]},&quot;base&quot;:{&quot;step&quot;:0},
+       &quot;batches&quot;:[{&quot;ops&quot;:[{&quot;op&quot;:&quot;replace&quot;,&quot;path&quot;:&quot;/step&quot;,&quot;value&quot;:1}],&quot;citations&quot;:[&quot;doc:README.md&quot;]}]}&#x27;</span> \
+  http://127.0.0.1:11435/v1/nexus/stream/state-patch
+<span class="hljs-comment"># CAP-550: pause every 8 tokens, then step and edit memory</span>
+curl -s -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$T</span>&quot;</span> -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;action&quot;:&quot;start&quot;,&quot;model&quot;:&quot;qwen2.5-0.5b&quot;,&quot;prompt&quot;:&quot;Plan a refactor&quot;,&quot;watch&quot;:{&quot;every_n_tokens&quot;:8}}&#x27;</span> \
+  http://127.0.0.1:11435/v1/nexus/debug/breakpoint
+<span class="hljs-comment"># -&gt; {&quot;session&quot;:&quot;dbg_...&quot;,&quot;state&quot;:&quot;paused&quot;,...}; then {&quot;action&quot;:&quot;edit&quot;,&quot;session&quot;:&quot;dbg_...&quot;,&quot;slot&quot;:&quot;goal&quot;,&quot;value&quot;:&quot;keep the API&quot;}</span>
+<span class="hljs-comment"># CAP-552</span>
+curl -s -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$T</span>&quot;</span> -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;model&quot;:&quot;qwen2.5-0.5b&quot;,&quot;target_tok_per_sec&quot;:20,&quot;max_ram_gb&quot;:4,&quot;min_quality_floor&quot;:0.95}&#x27;</span> \
+  http://127.0.0.1:11435/v1/nexus/tuner/profile
+<span class="hljs-comment"># CAP-554</span>
+curl -s -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$T</span>&quot;</span> <span class="hljs-string">&#x27;http://127.0.0.1:11435/v1/nexus/atlas/map?model=qwen2.5-0.5b&#x27;</span>
+<span class="hljs-comment"># CAP-560</span>
+curl -s -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$T</span>&quot;</span> -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;adapter&quot;:&quot;mcp-server&quot;,&quot;enable&quot;:true}&#x27;</span> http://127.0.0.1:11435/v1/nexus/dialects
+curl -s -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> -d <span class="hljs-string">&#x27;{&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:1,&quot;method&quot;:&quot;tools/list&quot;}&#x27;</span> http://127.0.0.1:11435/mcp</code></pre></div>
+<p>NEXUS-Wire (CAP-559) needs a WebSocket client that sends binary frames with the <code>Authorization</code> header; the
+test file has a complete client (<code>frame()</code> and the loop in <code>cap559_nexus_wire_multiplexes_typed_channels</code>).</p>
+<p>Request keys (all JSON):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Route</th>
+<th>Key</th>
+<th>Type</th>
+<th>Default</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>state-patch</td>
+<td><code>stream_id</code></td>
+<td>string</td>
+<td>required</td>
+<td><code>[A-Za-z0-9-_.:]{1,128}</code></td>
+</tr>
+<tr>
+<td></td>
+<td><code>schema</code>, <code>base</code></td>
+<td>object</td>
+<td>required for a new stream</td>
+<td>schema subset above</td>
+</tr>
+<tr>
+<td></td>
+<td><code>batches</code> / <code>next</code></td>
+<td>list / value</td>
+<td>exactly one</td>
+<td><code>batches[].ops</code>, <code>batches[].citations</code></td>
+</tr>
+<tr>
+<td></td>
+<td><code>citations</code></td>
+<td>list</td>
+<td><code>[]</code></td>
+<td>used with <code>next</code></td>
+</tr>
+<tr>
+<td>debug</td>
+<td><code>action</code></td>
+<td>string</td>
+<td>required</td>
+<td><code>start</code>, <code>status</code>, <code>continue</code>, <code>step</code>, <code>edit</code>, <code>set_params</code>, <code>abort</code></td>
+</tr>
+<tr>
+<td></td>
+<td><code>model</code>, <code>prompt</code>, <code>max_tokens</code> (64), <code>temperature</code> (0), <code>seed</code> (0), <code>watch</code></td>
+<td></td>
+<td></td>
+<td><code>start</code> only</td>
+</tr>
+<tr>
+<td></td>
+<td><code>session</code>, <code>steps</code> (1, max 4096), <code>slot</code>, <code>value</code> (&lt;= 4096 bytes), <code>params</code>, <code>wait_ms</code> (10000, max 30000)</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>tuner</td>
+<td><code>model</code>, <code>target_tok_per_sec</code></td>
+<td>string, number &gt; 0</td>
+<td>required</td>
+<td></td>
+</tr>
+<tr>
+<td></td>
+<td><code>max_ram_gb</code>, <code>min_quality_floor</code> (0.95), <code>max_tokens</code> (32, 4..256), <code>prompt</code>, <code>repeats</code> (2, 1..5)</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>atlas</td>
+<td><code>model</code></td>
+<td>query string</td>
+<td>required</td>
+<td><code>centroids</code> (true)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Environment: <code>NEXUS_XIV_DATA_DIR</code> moves the state-patch database (default <code>&lt;models&gt;/.nexus-xiv</code>).</p>
+<h2 id="5-dependencies">5. Dependencies</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Version</th>
+<th>Purpose</th>
+<th>CVE check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>axum <code>ws</code> feature</td>
+<td>axum 0.7 (workspace)</td>
+<td>WebSocket upgrade for CAP-550 / CAP-559</td>
+<td>pulls tokio-tungstenite 0.24.0, tungstenite 0.24.0, utf-8 0.7.6, sha1 0.10.7, data-encoding 2.11.1: OSV queried 2026-12-08, no advisories</td>
+</tr>
+<tr>
+<td>tokio-tungstenite</td>
+<td>=0.24.0 (dev-dependency)</td>
+<td>WebSocket client in the tests only</td>
+<td>same lock entry, OSV 2026-12-08 clean</td>
+</tr>
+<tr>
+<td>rusqlite, ring, sha2, serde_json, futures-util</td>
+<td>workspace</td>
+<td>state store, ids, hashes</td>
+<td>already in the workspace audit</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>sha1</code> is used only by the WebSocket handshake (RFC 6455 <code>Sec-WebSocket-Accept</code>), not for security.</p>
+<h2 id="6-limitations-and-known-risks">6. Limitations and known risks</h2>
+<ul>
+<li>Tuner trials are CPU only; WGPU trials are not run (GPU work needs the owner's opt-in; PC pass). The answer says
+<code>&quot;wgpu&quot;: &quot;not tried&quot;</code>.</li>
+<li>The &quot;state delta&quot; watch is the L2 change of the output logits, and &quot;cell activation&quot; watches output-vocab logits,
+not hidden activations.</li>
+<li>NEXUS-Wire carries the six text-model heads, state patches and latent packets; no audio or image ROI channels.</li>
+<li>Assistants runs are synchronous, without file search or code-interpreter tools; stores are in memory and lost on
+restart. MCP has no SSE session stream (JSON answers only).</li>
+<li>Cancel on the wire is checked between tokens, so a token in flight finishes first.</li>
+</ul>
+<h2 id="7-troubleshooting">7. Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Cause / fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>401 unauthorized</code></td>
+<td>Send <code>Authorization: Bearer &lt;management token&gt;</code> (also on the WebSocket upgrade).</td>
+</tr>
+<tr>
+<td><code>404 dialect-disabled:...</code></td>
+<td>Enable the adapter with <code>POST /v1/nexus/dialects</code>.</td>
+</tr>
+<tr>
+<td><code>409 not_paused</code></td>
+<td>Debugger commands apply to a paused session; read <code>status</code> first.</td>
+</tr>
+<tr>
+<td><code>429 busy</code></td>
+<td>One tuner run at a time / 8 debugger sessions; abort one.</td>
+</tr>
+<tr>
+<td><code>schema keyword ... is not supported</code></td>
+<td>Remove keywords outside the subset.</td>
+</tr>
+<tr>
+<td><code>nxdelta: chain broken</code> / <code>different base file</code></td>
+<td>The sidecar was edited or belongs to another model file.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="8-test-evidence">8. Test evidence</h2>
+<p><code>cargo test -p nexus-runtime --test fourth_mode_xiv_api</code>: 6 tests, one per CAP id, all on the real router with a
+real (synthetic tiny) model. The archived run is listed in
+<a href="fourth-mode-verification.html">fourth-mode-verification.md</a> and <code>docs/track2/fourth-mode-cap-evidence.json</code>.</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/fourth-mode-domain-xiv-endpoints.md"><code>docs/features/fourth-mode-domain-xiv-endpoints.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/features/fourth-mode-domain-xiv-api.html"><span>Previous</span>Fourth mode Domain XIV developer API services (2026-12-08)</a><a class="pager-next" href="../../reference/features/fourth-mode-backbones-growth-assimilation.html"><span>Next</span>Fourth mode Domains III–V</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-overview">1. Overview</a></li><li class="toc-l2"><a href="#2-how-it-works">2. How it works</a></li><li class="toc-l3"><a href="#cap-544-state-patches">CAP-544 state patches</a></li><li class="toc-l3"><a href="#cap-550-breakpoint-debugger">CAP-550 breakpoint debugger</a></li><li class="toc-l3"><a href="#cap-552-tuner">CAP-552 tuner</a></li><li class="toc-l3"><a href="#cap-554-atlas">CAP-554 atlas</a></li><li class="toc-l3"><a href="#cap-559-nexus-wire-v1">CAP-559 NEXUS-Wire v1</a></li><li class="toc-l3"><a href="#cap-560-polyglot-gateway">CAP-560 polyglot gateway</a></li><li class="toc-l2"><a href="#3-how-it-is-secure">3. How it is secure</a></li><li class="toc-l2"><a href="#4-how-to-use-it">4. How to use it</a></li><li class="toc-l2"><a href="#5-dependencies">5. Dependencies</a></li><li class="toc-l2"><a href="#6-limitations-and-known-risks">6. Limitations and known risks</a></li><li class="toc-l2"><a href="#7-troubleshooting">7. Troubleshooting</a></li><li class="toc-l2"><a href="#8-test-evidence">8. Test evidence</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

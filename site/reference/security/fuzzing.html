@@ -30,17 +30,17 @@
 </header>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (60)</a>
-<a class="side-link" href="../../reference/configuration/index.html">Configuration (12)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (54)</a>
-<a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (143)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (15)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (79)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
-<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
-<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (26)</a>
-<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (40)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (20)</a>
 <a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
-<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
-<details class="side-group" open><summary>Security <span class="count">3</span></summary><ul><li><a href="../../reference/security/index.html">Security: overview</a></li><li><a href="../../reference/security/fuzzing.html" aria-current="page">Fuzz Targets and the Hostile-File Corpus</a></li><li><a href="../../reference/security/gpu-safety-rules.html">GPU safety rules (standing, for all GPU code)</a></li></ul></details>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<details class="side-group" open><summary>Security <span class="count">4</span></summary><ul><li><a href="../../reference/security/index.html">Security: overview</a></li><li><a href="../../reference/security/fuzzing.html" aria-current="page">Fuzz Targets and the Hostile-File Corpus</a></li><li><a href="../../reference/security/gpu-safety-rules.html">GPU safety rules (standing, for all GPU code)</a></li><li><a href="../../reference/security/audit-2026-12-05.html">Security and source audit — 2026-12-05</a></li></ul></details>
 <a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
 <a class="side-link" href="../../reference/release/index.html">Release (2)</a>
 <a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
@@ -114,6 +114,11 @@ artifact.</p>
 <td>The classic 8-byte length-prefix attack surface: <code>u64</code>-max/zero/lying lengths, reversed and beyond-file <code>data_offsets</code>, duplicate keys, wrong types.</td>
 </tr>
 <tr>
+<td><code>fuzz_dbrt_header</code></td>
+<td><code>nexus_ollama::dbrt::parse_dbrt_header</code></td>
+<td><code>.dbrt</code> header (<code>DBRT-NX-1</code>): header-length lies, dtype outside the allow-list, shape products that overflow, misaligned / in-header / past-the-end / overlapping extents, malformed digests. Stable-Rust stand-in: <code>cargo test -p nexus-ollama --lib dbrt</code> (20,000 deterministic mutations).</td>
+</tr>
+<tr>
 <td><code>fuzz_onnx</code></td>
 <td><code>onnx::read_onnx_reader</code> + <code>onnx::sniff_onnx_prefix</code></td>
 <td>Protobuf wire chaos: 10-byte overflow varints, reserved wire types, huge length-delimited fields, unbalanced/deep groups, field numbers past the wire limit.</td>
@@ -169,6 +174,11 @@ artifact.</p>
 <td><code>fuzz_nxz</code></td>
 <td><code>nxu_wire::read_header</code>, <code>unpack</code> (1 MiB cap, a fixed previous update for round deltas), then <code>pack</code> + <code>unpack</code> of the input with both codecs</td>
 <td>Every byte of a peer's <code>.nxz</code>: bad magic, unknown codec, bad stride, reserved bits, <code>u64</code>-max and too-small lengths, wrong hash, truncated stream, trailing bytes, a 1 MiB bomb declared as 64 bytes, unknown previous update, header only, empty (14 seeds). The round trip must give the input back exactly.</td>
+</tr>
+<tr>
+<td><code>fuzz_nxn</code></td>
+<td><code>nxn::parse_and_verify</code>, <code>nxn::parse_efferent</code> (raw bytes; and fuzzer-chosen flags and sections signed with a throwaway key via <code>nxn::build_sections</code>)</td>
+<td><code>.nxn</code> profiles (NNS-6 gate, OGEC-13 efferent): truncated header, bad magic, <code>u32</code>-max section count, layer-count lie, NaN keep, reserved bytes set, flag without its section, short efferent record, unknown section kind, empty (12 seeds). On stable, <code>tests/nns_nxn.rs</code> replays this corpus plus 20,000 deterministic mutations.</td>
 </tr>
 <tr>
 <td><code>fuzz_stun</code></td>

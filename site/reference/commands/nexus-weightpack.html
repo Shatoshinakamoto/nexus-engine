@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>nexus-weightpack — exact (lossless) model-weight packer, opt-in · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="nexus-weightpack — exact (lossless) model-weight packer, opt-in">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (143)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (15)</a>
+<details class="side-group" open><summary>Commands <span class="count">80</span></summary><ul><li><a href="../../reference/commands/index.html">Commands: overview</a></li><li><a href="../../reference/commands/advisory-scan.html">advisory-scan.py — lockfile advisory, KEV and secret scan</a></li><li><a href="../../reference/commands/build-gateway-bundle.html">build-gateway-bundle - bundle the MCP gateway for the desktop apps</a></li><li><a href="../../reference/commands/claude-rust.html">claude-rust - build, test and start NEXUS Desktop (Rust and Tau…</a></li><li><a href="../../reference/commands/fido-signing-key.html">claude-rust/scripts/fido-signing-key.py</a></li><li><a href="../../reference/commands/claude-rust-package.html">claude-rust/scripts/package.mjs - make the Tauri variant's inst…</a></li><li><a href="../../reference/commands/claude-ui.html">claude-ui - build and test the shared NEXUS Desktop interface</a></li><li><a href="../../reference/commands/p2p-runtime-parity-gate.html">Command Reference</a></li><li><a href="../../reference/commands/benchmark-http.html">Command reference: local HTTP inference measurements</a></li><li><a href="../../reference/commands/benchmark-native.html">Command reference: native CPU measurements</a></li><li><a href="../../reference/commands/nexus.html">Command reference: nexus (terminal coding agent)</a></li><li><a href="../../reference/commands/baseline-runner.html">Command Reference: nexus-benchmark (baseline-runner)</a></li><li><a href="../../reference/commands/nexus-cli.html">Command Reference: nexus-cli</a></li><li><a href="../../reference/commands/nexus-develop.html">Command reference: nexus-develop</a></li><li><a href="../../reference/commands/nexus-ir.html">Command Reference: nexus-ir</a></li><li><a href="../../reference/commands/nexus-proxy.html">Command Reference: nexus-proxy</a></li><li><a href="../../reference/commands/nexus-ternary.html">Command Reference: nexus-ternary</a></li><li><a href="../../reference/commands/cube-bench-report.html">Command reference: Rubik's Cube benchmark matrix</a></li><li><a href="../../reference/commands/conformance-suite.html">conformance-suite.py</a></li><li><a href="../../reference/commands/external-signing.html">external-signing.mjs - check installers signed by SignPath</a></li><li><a href="../../reference/commands/latency-lab.html">latencylab (test tooling)</a></li><li><a href="../../reference/commands/nexus-artex.html">nexus-artex</a></li><li><a href="../../reference/commands/nexus-catdb.html">nexus-catdb</a></li><li><a href="../../reference/commands/nexus-fit.html">nexus-fit (experimental)</a></li><li><a href="../../reference/commands/nexus-gpu-bench.html">nexus-gpu-bench</a></li><li><a href="../../reference/commands/nexus-mesh.html">nexus-mesh command</a></li><li><a href="../../reference/commands/nexus-ollama-compile.html">nexus-ollama compile</a></li><li><a href="../../reference/commands/nexus-ollama-dbrt.html">nexus-ollama dbrt-pack, dbrt-unpack, dbrt-verify</a></li><li><a href="../../reference/commands/nexus-ollama-big-model.html">nexus-ollama slice-plan, slice-run, slice-fuse and --root</a></li><li><a href="../../reference/commands/nexus-router9.html">nexus-router9 (Experimental)</a></li><li><a href="../../reference/commands/diag-collect.html">nexus-runtime diag-collect</a></li><li><a href="../../reference/commands/elastic.html">nexus-runtime elastic</a></li><li><a href="../../reference/commands/generations.html">nexus-runtime generations: stored adapter generations</a></li><li><a href="../../reference/commands/grow.html">nexus-runtime grow and nexus-runtime grow-scan</a></li><li><a href="../../reference/commands/growth-limits.html">nexus-runtime growth-limits</a></li><li><a href="../../reference/commands/licence-detect.html">nexus-runtime licence-detect</a></li><li><a href="../../reference/commands/licence-pool.html">nexus-runtime licence-pool</a></li><li><a href="../../reference/commands/network-training.html">nexus-runtime network-training</a></li><li><a href="../../reference/commands/nxn.html">nexus-runtime nxn</a></li><li><a href="../../reference/commands/passive.html">nexus-runtime passive: passive (background) training</a></li><li><a href="../../reference/commands/retrieval-defaults.html">nexus-runtime retrieval-defaults</a></li><li><a href="../../reference/commands/retrieval-settings.html">nexus-runtime retrieval-settings</a></li><li><a href="../../reference/commands/stage.html">nexus-runtime stage (worker, head, print-public-key)</a></li><li><a href="../../reference/commands/swarm.html">nexus-runtime swarm</a></li><li><a href="../../reference/commands/sweep.html">nexus-runtime sweep</a></li><li><a href="../../reference/commands/telemetry-tail.html">nexus-runtime telemetry tail</a></li><li><a href="../../reference/commands/train-lora.html">nexus-runtime train-lora and run --adapter</a></li><li><a href="../../reference/commands/update.html">nexus-runtime update</a></li><li><a href="../../reference/commands/nexus-settings.html">nexus-settings</a></li><li><a href="../../reference/commands/nexus-stuns.html">nexus-stuns</a></li><li><a href="../../reference/commands/nexus-weightpack.html" aria-current="page">nexus-weightpack</a></li><li><a href="../../reference/commands/real-measurement-scripts.html">Real measurement scripts (2026-12-07)</a></li><li><a href="../../reference/commands/desktop-scripts.html">Root desktop commands - npm run desktop:test, make desktop and …</a></li><li><a href="../../reference/commands/bench-archive.html">scripts/bencharchive.py: the benchmark archive</a></li><li><a href="../../reference/commands/build-all.html">scripts/build-all.py - build every binary and the desktop insta…</a></li><li><a href="../../reference/commands/dbrt-store-bench.html">scripts/dbrtstorebench.py</a></li><li><a href="../../reference/commands/desktop-sbom.html">scripts/desktop-sbom.mjs - SBOM for a NEXUS Desktop installer</a></li><li><a href="../../reference/commands/docs-tests.html">scripts/docs-tests.py - run the documentation tests directly</a></li><li><a href="../../reference/commands/gen-container-token.html">scripts/gen-container-token.sh</a></li><li><a href="../../reference/commands/gen-provider-catalog.html">scripts/gen-provider-catalog.py</a></li><li><a href="../../reference/commands/history-test.html">scripts/historytest.py - record and check test runs in HistoryT…</a></li><li><a href="../../reference/commands/fetch-models.html">scripts/real/fetchmodels.py</a></li><li><a href="../../reference/commands/fetch-wikitext-eval.html">scripts/real/fetchwikitexteval.py</a></li><li><a href="../../reference/commands/ogec-sd-decode-check.html">scripts/real/ogecsddecodecheck.sh</a></li><li><a href="../../reference/commands/script-sweep.html">scripts/script-sweep.py - run every offline-safe script and che…</a></li><li><a href="../../reference/commands/sync-p2p-core.html">scripts/sync-p2p-core.py</a></li><li><a href="../../reference/commands/sync-project-memory.html">scripts/syncprojectmemory.py</a></li><li><a href="../../reference/commands/unx-fetch-headers.html">scripts/unx-fetch-headers.py - header-only fixtures for the str…</a></li><li><a href="../../reference/commands/unx-plan-check.html">scripts/unx-plan-check.py - consistency check for the unified .…</a></li><li><a href="../../reference/commands/unx-qa02-evaluate.html">scripts/unx-qa02-evaluate.py - tagger accuracy report over the …</a></li><li><a href="../../reference/commands/verify-registry-attestations.html">scripts/verify-registry-attestations.py - cryptographic attesta…</a></li><li><a href="../../reference/commands/win-real-run.html">scripts/win/: Windows real-run test commands</a></li><li><a href="../../reference/commands/site-tools.html">Site tools</a></li><li><a href="../../reference/commands/tensor-dedup.html">tensordedup (example tool, RTM-12)</a></li><li><a href="../../reference/commands/real-run-production-tests.html">tests/real/production/.py - real-run checks for production, med…</a></li><li><a href="../../reference/commands/verify-api15-decision.html">verify-api15-decision.py</a></li><li><a href="../../reference/commands/verify-con08-matrix.html">verify-con08-matrix.py</a></li><li><a href="../../reference/commands/verify-dsk08-requirements.html">verify-dsk08-requirements</a></li><li><a href="../../reference/commands/verify-qa01-corpus.html">verify-qa01-corpus.py</a></li><li><a href="../../reference/commands/voice-clone-worker.html">Voice-cloning worker scripts (scripts/workers/voiceclone/)</a></li></ul></details>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (40)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (20)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/commands/index.html">Commands</a><span class="sep">/</span><span>nexus-weightpack — exact (lossless) model-weight packer, opt-in</span></p>
+<article class="content prose">
+<h1 id="nexus-weightpack--exact-lossless-model-weight-packer-opt-in"><code>nexus-weightpack</code> — exact (lossless) model-weight packer, opt-in</h1>
+<p><strong>Purpose.</strong> Packs a model file (safetensors, GGUF, or any bytes) into an <code>.nxwp</code> container that is smaller on
+disk and restores <strong>bit for bit</strong>. Restores check a SHA-256 for every 1 MiB tile and for the whole file. It is a
+storage and transfer tool; the runtime does not load <code>.nxwp</code> files (see <a href="../features/weightpack.html">weightpack</a>
+for when it pays off). Built from the Arena <code>arena-nexus-engine</code> compression research (AR-C2).</p>
+<p><strong>Synopsis.</strong></p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-weightpack pack   &lt;src&gt; &lt;dst.nxwp&gt; [--base FILE] [--tile BYTES] [--threads N] [--min-gain PCT] [--no-self-check]
+nexus-weightpack unpack &lt;src.nxwp&gt; &lt;dst&gt; [--base FILE] [--max-output BYTES] [--threads N]
+nexus-weightpack verify &lt;src.nxwp&gt; [--base FILE] [--expect-sha256 HEX] [--max-output BYTES] [--threads N]
+nexus-weightpack range  &lt;src.nxwp&gt; &lt;offset&gt; &lt;length&gt; &lt;dst&gt; [--base FILE] [--max-output BYTES]
+nexus-weightpack bench  &lt;src&gt; [--threads N] [--tile BYTES] [--repeat N] [--min-gain PCT]</code></pre></div>
+<p>Build: <code>cargo build --release -p nexus-weightpack</code> (binary <code>target/release/nexus-weightpack</code>).</p>
+<p><strong>Privileges.</strong> An ordinary user. It reads the files you name and writes only the destination you name. No root,
+no network, no services.</p>
+<h2 id="subcommands">Subcommands</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pack</code></td>
+<td>Detects BF16/F16/F32/Q8_0/Q4_0 tensors from the safetensors or GGUF header (a hint only), splits each 1 MiB tile into fields, codes them with rANS (or stores them raw), writes payloads, index and footer. Every tile is decoded again and compared before it is written (self-check).</td>
+<td>JSON: sizes, ratio, tiles, per-codec sizes, seconds, MB/s</td>
+</tr>
+<tr>
+<td><code>unpack</code></td>
+<td>Restores the original. Each tile's SHA-256 is checked before its bytes are written; the whole-file SHA-256 is checked at the end; the destination appears only if every check passed.</td>
+<td>JSON: sizes, tiles, seconds, MB/s</td>
+</tr>
+<tr>
+<td><code>verify</code></td>
+<td>Same checks as <code>unpack</code> without writing anything. With <code>--expect-sha256</code> the restored digest must also equal the one you give (for example the SHA-256 the model hub publishes).</td>
+<td>JSON incl. <code>restored_sha256</code></td>
+</tr>
+<tr>
+<td><code>range</code></td>
+<td>Restores only bytes <code>[offset, offset+length)</code> (at most 256 MiB), decoding and verifying just the tiles that overlap.</td>
+<td>JSON: offset, length, SHA-256 of the bytes written</td>
+</tr>
+<tr>
+<td><code>bench</code></td>
+<td>Reads the file into memory, packs and unpacks it <code>--repeat</code> times in memory, compares bytes, reports median encode/decode throughput (no disk in the timing).</td>
+<td>JSON: ratio, saved %, encode/decode MB/s, per-codec sizes</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="options">Options</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Default</th>
+<th>Allowed</th>
+<th>Used by</th>
+<th>Effect and security notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--tile BYTES</code></td>
+<td>integer</td>
+<td><code>1048576</code></td>
+<td>1..16777216</td>
+<td><code>pack</code>, <code>bench</code></td>
+<td>Original bytes per tile (rounded down to whole elements/quant blocks). Smaller tiles = finer random access, more index overhead (57 bytes per tile). Values above 16 MiB are refused (CWE-400).</td>
+</tr>
+<tr>
+<td><code>--threads N</code></td>
+<td>integer</td>
+<td>CPU count</td>
+<td>1..64</td>
+<td>all but <code>range</code></td>
+<td>Worker threads. Memory use is about <code>threads x 8 x tile</code> per batch.</td>
+</tr>
+<tr>
+<td><code>--min-gain PCT</code></td>
+<td>integer</td>
+<td><code>1</code></td>
+<td>0..50</td>
+<td><code>pack</code>, <code>bench</code></td>
+<td>A stream is rANS-coded only when that saves at least PCT percent, otherwise stored raw (faster decode). <code>0</code> is <strong>archival mode</strong>: every saving is kept and BF16 uses the <code>bf16c</code> codec (mantissa coded per exponent, about 0.5% smaller, about 25% slower decode). No security effect; output is verified the same way.</td>
+</tr>
+<tr>
+<td><code>--base FILE</code></td>
+<td>path</td>
+<td>none</td>
+<td>an existing file</td>
+<td><code>pack</code>, <code>unpack</code>, <code>verify</code>, <code>range</code></td>
+<td><code>pack</code>: store the source as a delta (<code>source XOR FILE</code>) against this base, about 21% smaller for a fine-tune of it; writes a version-2 container that records the base's length and SHA-256. Restoring commands: the base the delta was packed against; it is hashed first and a different one is refused (no output written). Not allowed for a plain file. No other security effect: tile and file hashes still check the restored bytes.</td>
+</tr>
+<tr>
+<td><code>--no-self-check</code></td>
+<td>flag</td>
+<td>off</td>
+<td>—</td>
+<td><code>pack</code></td>
+<td>Skips decoding each tile after encoding. Faster, but a codec bug would only be found at restore time. <strong>Leave it off</strong> for anything you will delete the original of.</td>
+</tr>
+<tr>
+<td><code>--max-output BYTES</code></td>
+<td>integer</td>
+<td><code>1099511627776</code> (1 TiB)</td>
+<td>any</td>
+<td><code>unpack</code>, <code>verify</code>, <code>range</code></td>
+<td>Refuses a container that declares a larger original before reading any tile (decompression-bomb guard, CWE-400/CWE-409). Lower it when restoring untrusted files.</td>
+</tr>
+<tr>
+<td><code>--expect-sha256 HEX</code></td>
+<td>64 hex chars</td>
+<td>none</td>
+<td><code>[0-9a-fA-F]{64}</code></td>
+<td><code>verify</code></td>
+<td>Fails unless the restored file has this digest. Validated by allow-list (CWE-20).</td>
+</tr>
+<tr>
+<td><code>--repeat N</code></td>
+<td>integer</td>
+<td><code>3</code></td>
+<td>1..20</td>
+<td><code>bench</code></td>
+<td>Repetitions; medians are reported.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="exit-codes-output-environment">Exit codes, output, environment</h2>
+<ul>
+<li><code>0</code> success; <code>1</code> any failure (I/O, invalid container, integrity mismatch, destination exists); <code>2</code> usage error.</li>
+<li>Results are one JSON object on stdout; errors one line on stderr. Reports carry the file <strong>name</strong> only, never the
+absolute path, and no file contents (CWE-200, CWE-209).</li>
+<li>Reads no environment variables.</li>
+</ul>
+<h2 id="safety-behaviour">Safety behaviour</h2>
+<ul>
+<li>Destinations are never overwritten: the tool writes <code>&lt;dst&gt;.partial</code> with <code>create_new</code> and renames it only after
+all checks pass; on failure the partial file is removed (CWE-73). The existence check before the rename is a
+best-effort guard, not an atomic no-overwrite on every filesystem.</li>
+<li>SHA-256 detects corruption. It is <strong>not</strong> proof of who made the file: keep model signatures or the hub's published
+digest and check them with <code>verify --expect-sha256</code>.</li>
+<li>The source must not change while <code>pack</code> runs; a source that grows is detected and the pack fails.</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Basic: pack a safetensors model and restore it.</span>
+nexus-weightpack pack model.safetensors model.nxwp
+nexus-weightpack unpack model.nxwp model.restored.safetensors
+
+<span class="hljs-comment"># Common: check an archived pack against the hub&#x27;s published SHA-256 without writing anything.</span>
+nexus-weightpack verify model.nxwp --expect-sha256 &lt;64-hex-digest&gt; --max-output 2000000000
+
+<span class="hljs-comment"># Advanced: read one tensor&#x27;s bytes (offset/length from the safetensors header) without restoring the file.</span>
+nexus-weightpack range model.nxwp 1048584 2097152 tensor.bin
+
+<span class="hljs-comment"># Measure ratio and throughput on this machine (in memory, 4 threads, 5 repeats).</span>
+nexus-weightpack bench model.safetensors --threads 4 --repeat 5</code></pre></div>
+<p>Windows (owner PC, keep test data on <code>A:</code>): the same commands with <code>nexus-weightpack.exe</code> and <code>A:\...</code> paths.</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/commands/nexus-weightpack.md"><code>docs/commands/nexus-weightpack.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/commands/nexus-stuns.html"><span>Previous</span>nexus-stuns</a><a class="pager-next" href="../../reference/commands/real-measurement-scripts.html"><span>Next</span>Real measurement scripts (2026-12-07)</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#subcommands">Subcommands</a></li><li class="toc-l2"><a href="#options">Options</a></li><li class="toc-l2"><a href="#exit-codes-output-environment">Exit codes, output, environment</a></li><li class="toc-l2"><a href="#safety-behaviour">Safety behaviour</a></li><li class="toc-l2"><a href="#examples">Examples</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

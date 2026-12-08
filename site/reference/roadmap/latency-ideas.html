@@ -1,0 +1,1468 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Latency ideas: source-wide audit list (LAT follow-up, 2026-12-06) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Latency ideas: source-wide audit list (LAT follow-up, 2026-12-06)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (143)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (15)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (79)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
+<details class="side-group" open><summary>Roadmap and plans <span class="count">28</span></summary><ul><li><a href="../../reference/roadmap/index.html">Roadmap and plans: overview</a></li><li><a href="../../reference/roadmap/dbrt-architecture-plan.html">.dbrt as its own architecture and runtime</a></li><li><a href="../../reference/roadmap/alternative-runtimes-plan.html">Alternative language runtimes and engines beside the Rust engine</a></li><li><a href="../../reference/roadmap/artex-integration-plan.html">ARTEX integration + native agent-safety hardening (ARX)</a></li><li><a href="../../reference/roadmap/peer-swarm-plan.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/roadmap/coordinator-workflows-plan.html">Coordinator workflows plan</a></li><li><a href="../../reference/roadmap/diagnostics-upload-design.html">Decentralized public diagnostics</a></li><li><a href="../../reference/roadmap/develop-tab-and-nexus-cli-plan.html">Develop tab and NEXUS terminal CLI plan</a></li><li><a href="../../reference/roadmap/documenter-and-summaries-plan.html">Documenter, summaries and roadmap view plan</a></li><li><a href="../../reference/roadmap/storage-and-diagnostics-plan.html">Drive health, benchmark archive and opt-in diagnostics</a></li><li><a href="../../reference/roadmap/latency-ideas.html" aria-current="page">Latency ideas</a></li><li><a href="../../reference/roadmap/latency-plan.html">Latency plan</a></li><li><a href="../../reference/roadmap/mid-prompt-injection-plan.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/roadmap/mid-prompt-extensions-plan.html">Mid-prompt injection, next modes</a></li><li><a href="../../reference/roadmap/multi-device-compute-plan.html">Multi-GPU, GPU farms, multi-socket CPUs, large RAM and GPU back…</a></li><li><a href="../../reference/roadmap/native-format-loading-plan.html">Native loading of other model formats</a></li><li><a href="../../reference/roadmap/native-runtime-plan.html">Native NEXUS runtime: coverage audit and staged plan</a></li><li><a href="../../reference/roadmap/desktop-ui-port-goals.html">NEXUS Desktop UI — Legacy Feature Parity &amp; Porting Goals</a></li><li><a href="../../reference/roadmap/verification-and-debug-goals.html">NEXUS Engine — Live Build, Debug, Verification &amp; UI Goals</a></li><li><a href="../../reference/roadmap/nxllm-roadmap.html">NEXUS Engine → NEXUSEngineLLM</a></li><li><a href="../../reference/roadmap/master-unified-roadmap.html">NEXUS Master Unified Roadmap</a></li><li><a href="../../reference/roadmap/neuro-synaptic-plan.html">Nexus Neuro-Synaptic Runtime (NNSR) and .nxn container</a></li><li><a href="../../reference/roadmap/omnimodal-generative-cortex-plan.html">Omnimodal Generative Efferent Cortex (OGEC)</a></li><li><a href="../../reference/roadmap/network-training-roadmap.html">Passive and network training roadmap (NT)</a></li><li><a href="../../reference/roadmap/quality-hub-plan.html">Quality hub plan</a></li><li><a href="../../reference/roadmap/rubiks-cube-runtime-plan.html">Rubik's Cube runtime</a></li><li><a href="../../reference/roadmap/runtime-methods-plan.html">Runtime methods plan</a></li><li><a href="../../reference/roadmap/sweep-modes-roadmap.html">Sweep modes and selective retrieval — roadmap and TODO</a></li></ul></details>
+<details class="side-group" open><summary>Roadmap and plans / universal nxm <span class="count">13</span></summary><ul><li><a href="../../reference/roadmap/universal-nxm/01-current-state-and-gaps.html">01. Current state and gaps</a></li><li><a href="../../reference/roadmap/universal-nxm/02-model-format-landscape.html">02. Model format landscape and support plan</a></li><li><a href="../../reference/roadmap/universal-nxm/03-capability-and-tag-taxonomy.html">03. Capability and tag taxonomy</a></li><li><a href="../../reference/roadmap/universal-nxm/04-automatic-detection-and-tagging.html">04. Automatic detection and tagging</a></li><li><a href="../../reference/roadmap/universal-nxm/05-composite-nxm-container.html">05. The composite .nxm: many models in one container</a></li><li><a href="../../reference/roadmap/universal-nxm/06-ecosystem-software-catalog.html">06. Reference catalog of popular AI software</a></li><li><a href="../../reference/roadmap/universal-nxm/07-nexus-parity-map.html">07. Parity map: what NEXUS needs to match the field</a></li><li><a href="../../reference/roadmap/universal-nxm/07-parity-status.html">07a. Parity map status (generated)</a></li><li><a href="../../reference/roadmap/universal-nxm/08-security-and-supply-chain.html">08. Security and supply chain</a></li><li><a href="../../reference/roadmap/universal-nxm/09-roadmap-goals-and-tasks.html">09. Roadmap: goals, phases, tasks and decisions</a></li><li><a href="../../reference/roadmap/universal-nxm/10-handoff-and-next-steps.html">10. Handoff: where the plan stands and what to do next</a></li><li><a href="../../reference/roadmap/universal-nxm/readme.html">Unified multi-modal .nxm</a></li><li><a href="../../reference/roadmap/universal-nxm/09-unx-con-13.html">UNX-CON-13</a></li></ul></details>
+<a class="side-link" href="../../reference/research/index.html">Research (20)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/roadmap/index.html">Roadmap and plans</a><span class="sep">/</span><span>Latency ideas: source-wide audit list (LAT follow-up, 2026-12-06)</span></p>
+<article class="content prose">
+<h1 id="latency-ideas-source-wide-audit-list-lat-follow-up-2026-12-06">Latency ideas: source-wide audit list (<code>LAT</code> follow-up, 2026-12-06)</h1>
+<p>The owner asked for a deep pass over the whole source for latency improvements: a list of 50 to 100 or more
+ideas first, then prototypes, then only the changes that measure faster. This page is that list. It extends
+<a href="latency-plan.html">LATENCY-PLAN.md</a> (<code>LAT-0</code>..<code>LAT-15</code>, <code>LAT-D1</code>, <code>LAT-D2</code>) and repeats none of its rows.</p>
+<p>How it was made: five read-only audits of the source at <code>fc5528c6</code> (runtime hot path; runtime server, tokenizer
+and gates; kernel and support crates; proxy, router, swarm and detect crates; desktop, packages and scripts).
+Each item cites the code it is about. Nothing here is measured unless the <strong>Status</strong> column says so.</p>
+<p><strong>Columns.</strong> <em>Exact</em>: <code>yes</code> = bit-identical output or identical behaviour; <code>order</code> = same maths in another
+summation order (last bits may change, so opt-in under <code>NEXUS_CPU_KERNELS=fast</code>); <code>no</code> = behaviour changes
+(listed with what changes). <em>Impact</em>: H / M / L, with the phase (P = prefill / TTFT, D = decode, L = load,
+S = server or request overhead, U = desktop UI). <em>Effort</em>: S / M / L.</p>
+<p><strong>Rules kept.</strong> No item weakens a safety gate, licence gate, consent step or integrity check (<code>LAT-SR-4</code>).
+Items that would change a safety control's cadence are marked <em>owner decision</em> (<code>LAT-DEC4</code>). GPU items are
+listed only; running them needs the owner's yes (GPU safety rules).</p>
+<h2 id="a-runtime-hot-path-cratesnexus-runtime-nexus-ternary-kernels-math">A. Runtime hot path (<code>crates/nexus-runtime</code>, <code>nexus-ternary-kernels</code> math)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Idea</th>
+<th>Where</th>
+<th>Exact</th>
+<th>Impact</th>
+<th>Effort</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LAT-A1</td>
+<td>Skip the LM head on prompt tokens whose logits are thrown away (token-by-token path: hybrids, models over RAM/2, <code>NEXUS_BATCHED_FORWARD=0</code>)</td>
+<td>engine.rs <code>forward_chain</code>, <code>forward_batch</code> fallback</td>
+<td>yes</td>
+<td>H P</td>
+<td>S</td>
+<td><strong>done</strong>: token-path prefill 1.18x SmolLM2 135M, 1.37x Qwen2.5 0.5B (PC, 512-token prompt)</td>
+</tr>
+<tr>
+<td>LAT-A2</td>
+<td>Compute logits only at the end of the whole prompt, not at the end of every 64-token sub-chunk</td>
+<td>engine.rs <code>GenSession::prefill</code></td>
+<td>yes</td>
+<td>M P</td>
+<td>S</td>
+<td><strong>done</strong>: within noise on the batched path (one LM head per 64 tokens is small there)</td>
+</tr>
+<tr>
+<td>LAT-A3</td>
+<td>Cache the RoPE sin/cos table per position instead of f64 <code>powf</code> + <code>sin_cos</code> per layer, for q and k</td>
+<td>ops.rs <code>rope_apply</code></td>
+<td>yes</td>
+<td>M D</td>
+<td>S</td>
+<td><strong>done</strong>: bit-identity test; the gain is below run-to-run noise on these two models</td>
+</tr>
+<tr>
+<td>LAT-A4</td>
+<td>MLA <code>kv_b_proj</code>: work on Q8 rows directly instead of dequantising 67 MB per layer per token on the 671B</td>
+<td>engine.rs MLA cache miss path</td>
+<td>yes</td>
+<td>H D (671B)</td>
+<td>M</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-A5</td>
+<td>Page the weights in with <code>PrefetchVirtualMemory</code> / <code>madvise(WILLNEED)</code> at load when the model fits in RAM</td>
+<td>load path, nexus_format digest</td>
+<td>yes</td>
+<td>H L/P cold</td>
+<td>S-M</td>
+<td>todo (cold-cache test needs a standby-list flush)</td>
+</tr>
+<tr>
+<td>LAT-A6</td>
+<td>Batched prefill for hybrid layers (ShortConv, Gated DeltaNet, Mamba-2): batch projections, run the recurrence per item in order</td>
+<td>engine.rs <code>batched_forward_supported</code></td>
+<td>yes</td>
+<td>H P (LFM2, Qwen3.5, Granite-H)</td>
+<td>M-L</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-A7</td>
+<td>Gated DeltaNet: fuse the four state sweeps into two; split heads over the pool; same for Mamba-2 heads</td>
+<td>gated_delta.rs, ssm.rs</td>
+<td>yes</td>
+<td>M-H D</td>
+<td>S-M</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-A8</td>
+<td>Spin pool: put the spun-on and the contended atomics on separate cache lines</td>
+<td>spin_pool.rs <code>Shared</code></td>
+<td>yes</td>
+<td>M D</td>
+<td>S</td>
+<td><strong>done</strong>: pool dispatch 1.75 -&gt; 0.95 µs (PC, two runs)</td>
+</tr>
+<tr>
+<td>LAT-A9</td>
+<td>Read <code>NEXUS_EXPERT_PREFETCH</code> / <code>NEXUS_BATCHED_FORWARD</code> and the model size once, not per layer / per token</td>
+<td>engine.rs <code>prefetch_on</code>, <code>batched_prefill_fits_ram</code></td>
+<td>yes</td>
+<td>L-M D</td>
+<td>S</td>
+<td><strong>done</strong> (matters on large MoE manifests; not measurable on small models)</td>
+</tr>
+<tr>
+<td>LAT-A10</td>
+<td>Sampler: keep scratch buffers; exp over the vocabulary on the pool with the f64 sum kept serial</td>
+<td>sampler.rs</td>
+<td>yes</td>
+<td>M D sampled</td>
+<td>S-M</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-A11</td>
+<td>MoE: resolve expert tensor names once at load (no <code>format!</code> + map lookups per expert per token)</td>
+<td>engine.rs MoE loop</td>
+<td>yes</td>
+<td>M D MoE</td>
+<td>S-M</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-A12</td>
+<td>Plan 2-4 shards per thread, aligned to 16 rows, so the spin pool can balance uneven cores</td>
+<td>engine.rs matvec sharding, sharding.rs</td>
+<td>yes</td>
+<td>M D</td>
+<td>S</td>
+<td><strong>done</strong>, default 2 (<code>NEXUS_MATVEC_SHARDS_PER_THREAD</code>): Qwen 0.5B long decode 43.3 -&gt; 49.2 tok/s, sampled 48.4 -&gt; 54.0; SmolLM2 within noise; 16-row alignment not done</td>
+</tr>
+<tr>
+<td>LAT-A13</td>
+<td>Gemma 2 soft-cap / Granite logit scale inside the LM-head row shards instead of one serial vocabulary pass</td>
+<td>engine.rs <code>logits_from_hidden</code></td>
+<td>yes</td>
+<td>M D (Gemma 2)</td>
+<td>S-M</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-A14</td>
+<td>GGUF direct load: transcode K-quants in parallel row blocks, not one tensor at a time through a full f32 copy</td>
+<td>nexus-ollama compiler.rs</td>
+<td>yes</td>
+<td>H L</td>
+<td>M</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-A15</td>
+<td>Prefill sub-chunk 128 instead of 64 (the batch limit is already 128)</td>
+<td>engine.rs <code>PREFILL_SUBCHUNK</code></td>
+<td>yes</td>
+<td>M P</td>
+<td>S</td>
+<td><strong>measured, not adopted</strong>: 1.00x SmolLM2, 0.98x Qwen (1,536-token prompt)</td>
+</tr>
+<tr>
+<td>LAT-A16</td>
+<td>Compressed KV (f16/int8): read pages in the attention kernel instead of rebuilding f32 copies every layer</td>
+<td>engine.rs <code>page_views</code></td>
+<td>yes</td>
+<td>H D long ctx (with <code>LAT-13</code>)</td>
+<td>M</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-A17</td>
+<td>Reuse page-pointer lists across tokens (4 Vecs per attention layer per token today)</td>
+<td>engine.rs <code>page_views</code></td>
+<td>yes</td>
+<td>L-M D long ctx</td>
+<td>S</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-A18</td>
+<td>Larger KV pages (64-256 tokens)</td>
+<td>engine.rs <code>KV_PAGE_TOKENS</code>, kv_store.rs</td>
+<td>yes</td>
+<td>M D long ctx</td>
+<td>S-M</td>
+<td>todo (coarser prefix reuse)</td>
+</tr>
+<tr>
+<td>LAT-A19</td>
+<td><code>run_shards</code>: claim-once slots instead of two <code>Vec&lt;Mutex&lt;Option&gt;&gt;</code> per dispatch</td>
+<td>matvec_pool.rs</td>
+<td>yes</td>
+<td>L-M D</td>
+<td>S-M</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-A20</td>
+<td>Router top-k: <code>select_nth_unstable</code> + sort k, group bitmask, reused buffers</td>
+<td>ops.rs <code>moe_topk_select</code>, engine.rs <code>route_experts_with</code></td>
+<td>yes</td>
+<td>L-M D MoE</td>
+<td>S</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-A21</td>
+<td>Per-layer plan with resolved tensor entries; no string hashing per projection</td>
+<td>engine.rs <code>matvec_tensor</code>, <code>get_norm</code>, <code>require_role</code></td>
+<td>yes</td>
+<td>L-M D</td>
+<td>M</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-A22</td>
+<td>Snapshot adapter / gate / mass once per token instead of RwLock per projection</td>
+<td>engine.rs <code>linear</code>, <code>activation_gate</code></td>
+<td>yes</td>
+<td>L D</td>
+<td>S</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-A23</td>
+<td>Repetition penalty: incremental distinct-token set, no vocabulary-sized Vec per token</td>
+<td>sampler.rs</td>
+<td>yes</td>
+<td>L-M D</td>
+<td>S</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-A24</td>
+<td>MLA: store the latent once (K only); V is never read</td>
+<td>engine.rs <code>kv_cache.append</code></td>
+<td>yes</td>
+<td>L D, H memory</td>
+<td>S</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-A25</td>
+<td>Fuse residual add with the next RMSNorm's sum of squares; fuse Gemma post-norm</td>
+<td>engine.rs, ops.rs</td>
+<td>yes</td>
+<td>L D</td>
+<td>S-M</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-A26</td>
+<td>RMSNorm / softmax sums with several f64 lanes</td>
+<td>ops.rs</td>
+<td>order</td>
+<td>L-M D</td>
+<td>S</td>
+<td>todo (opt-in)</td>
+</tr>
+<tr>
+<td>LAT-A27</td>
+<td>In-place per-head Q/K norm; static ones slice for the Gemma 4 V-norm</td>
+<td>engine.rs</td>
+<td>yes</td>
+<td>L D</td>
+<td>S</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-A28</td>
+<td>Batched prefill scratch arenas (no <code>Vec&lt;Vec&gt;</code> per layer, no <code>dsts</code> Vec per row chunk)</td>
+<td>engine.rs</td>
+<td>yes</td>
+<td>L P</td>
+<td>S-M</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-A29</td>
+<td>Tokenizer build: borrow the vocabulary, intern merge pairs as ids</td>
+<td>tokenizer.rs</td>
+<td>yes</td>
+<td>L L</td>
+<td>S</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-A30</td>
+<td>LFM2 short-conv: channel-major state or ring index; reused buffers</td>
+<td>engine.rs</td>
+<td>yes</td>
+<td>L D (LFM2)</td>
+<td>S</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-A31</td>
+<td>Default matvec threads: physical cores instead of <code>min(cpus, 8)</code></td>
+<td>lib.rs <code>matvec_threads</code></td>
+<td>yes</td>
+<td>M D</td>
+<td>S</td>
+<td><strong>measured, not adopted</strong>: 12 threads on the 12-core PC was slower than 8 (Qwen 0.5B decode 0.85-0.90x, prefill 0.78x)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="b-runtime-server-tokenizer-and-gates-cratesnexus-runtime">B. Runtime server, tokenizer and gates (<code>crates/nexus-runtime</code>)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Idea</th>
+<th>Where</th>
+<th>Exact</th>
+<th>Impact</th>
+<th>Effort</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LAT-B1</td>
+<td>Prompt-prefix KV cache on by default (4-8 entries)</td>
+<td>engine.rs <code>PrefixCache::from_env</code></td>
+<td>yes (more memory)</td>
+<td>H P multi-turn</td>
+<td>S</td>
+<td>todo (memory decision)</td>
+</tr>
+<tr>
+<td>LAT-B2</td>
+<td>Stream gate checks on every push and releases up to <code>checked - HOLD_BACK</code>, so the first frame comes after ~97 bytes, not 160</td>
+<td>media_stream_gate.rs</td>
+<td>no: cadence only, more checks, never fewer</td>
+<td>H client TTFT</td>
+<td>M</td>
+<td><em>owner decision</em> (<code>LAT-DEC4</code>)</td>
+</tr>
+<tr>
+<td>LAT-B3</td>
+<td>Run the DistilBERT stream check on a checker thread; release only checked text</td>
+<td>media_stream_gate.rs, media_safety_models.rs</td>
+<td>yes (nothing unchecked is sent)</td>
+<td>H D when installed</td>
+<td>M</td>
+<td><em>owner decision</em> (<code>LAT-DEC4</code>)</td>
+</tr>
+<tr>
+<td>LAT-B4</td>
+<td>Tool-enabled streams: stream plain text, buffer only after a <code>&lt;tool_call&gt;</code> opener</td>
+<td>server.rs</td>
+<td>no: chunk layout</td>
+<td>H TTFT (tool clients)</td>
+<td>M</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-B5</td>
+<td>Offer prompt + reply to the prefix cache when a session ends</td>
+<td>engine.rs <code>GenSession::finish</code></td>
+<td>yes</td>
+<td>H P chat loops</td>
+<td>M</td>
+<td>todo (needs B1)</td>
+</tr>
+<tr>
+<td>LAT-B6</td>
+<td>Weight digest at load: read-ahead in front of the hasher; hash in parallel with the rest of the load</td>
+<td>engine.rs, nexus_format.rs</td>
+<td>yes (check kept)</td>
+<td>H L</td>
+<td>M</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-B7</td>
+<td><code>TCP_NODELAY</code> on the runtime listener</td>
+<td>server.rs <code>axum::serve</code></td>
+<td>yes</td>
+<td>M S</td>
+<td>S</td>
+<td><strong>done</strong> (not measured: loopback has no Nagle delay worth seeing)</td>
+</tr>
+<tr>
+<td>LAT-B8</td>
+<td>Prompt gate: one blocking hop for all messages; optional allow-only verdict cache</td>
+<td>server.rs, media_produce.rs</td>
+<td>yes</td>
+<td>M-H P</td>
+<td>S-M</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-B9</td>
+<td>Picture and audio decoding off tokio workers</td>
+<td>server.rs</td>
+<td>yes</td>
+<td>M S</td>
+<td>S</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-B10</td>
+<td>Seed the cached hardware profile with the startup probe (one wgpu probe, not two)</td>
+<td>server.rs, hardware.rs</td>
+<td>yes</td>
+<td>M L</td>
+<td>S</td>
+<td>todo (touches GPU adapter listing only)</td>
+</tr>
+<tr>
+<td>LAT-B11</td>
+<td>Cache <code>SpecOptions</code> and the batched-forward decision at load</td>
+<td>engine.rs</td>
+<td>yes</td>
+<td>M D MoE</td>
+<td>S</td>
+<td>batched-forward decision done with A9; <code>SpecOptions</code> todo</td>
+</tr>
+<tr>
+<td>LAT-B12</td>
+<td>Vision chats: size-check without tokenising the whole prompt twice</td>
+<td>engine.rs <code>chat_prompt_with_images</code></td>
+<td>yes</td>
+<td>M P</td>
+<td>S</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-B13</td>
+<td>DistilBERT windows scored in parallel (fail-closed on error)</td>
+<td>media_safety_models.rs</td>
+<td>yes</td>
+<td>M P</td>
+<td>S</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-B14</td>
+<td><code>/health</code>, <code>/v1/models</code> directory scans in <code>spawn_blocking</code></td>
+<td>server.rs, direct_load.rs</td>
+<td>yes</td>
+<td>M S</td>
+<td>S</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-B15</td>
+<td>Adapter generation: whole-file and payload digests in one pass</td>
+<td>server.rs <code>apply_enabled_generation</code></td>
+<td>yes</td>
+<td>M L</td>
+<td>S-M</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-B16</td>
+<td>Content classifiers: build the normalised views once per check; no <code>format!</code> per word pair</td>
+<td>media_content_gate.rs, media_minor_detector.rs</td>
+<td>yes</td>
+<td>M P/D</td>
+<td>S-M</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-B17</td>
+<td>Cache encoded history messages (renderer, role, content hash) and the default system turn</td>
+<td>tokenizer.rs</td>
+<td>yes</td>
+<td>M P long chats</td>
+<td>M</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-B18</td>
+<td>Bind the listener first and build the gate in the background (requests wait, gate stays fail-closed); opt-in preload</td>
+<td>server.rs</td>
+<td>no: startup order</td>
+<td>M startup</td>
+<td>M</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-B19</td>
+<td>SSE chunk: pre-serialised prefix/suffix, escape only the content</td>
+<td>server.rs <code>chat_chunk</code></td>
+<td>yes (byte-identical)</td>
+<td>L-M S</td>
+<td>S</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-B20</td>
+<td>No <code>format_chat</code> string just for a length check</td>
+<td>engine.rs</td>
+<td>yes</td>
+<td>L P</td>
+<td>S</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-B21</td>
+<td>Stop-token ids precomputed (no ~10 string hashes per token, twice)</td>
+<td>tokenizer.rs <code>is_stop_token</code></td>
+<td>yes</td>
+<td>L D</td>
+<td>S</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-B22</td>
+<td>Precomputed per-token output bytes for the stream decoder</td>
+<td>tokenizer.rs</td>
+<td>yes</td>
+<td>L D</td>
+<td>S</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-B23</td>
+<td>Stream gate: running character count; window start from the end</td>
+<td>media_stream_gate.rs</td>
+<td>yes</td>
+<td>L D</td>
+<td>S</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-B24</td>
+<td>Partial-stop check: only suffixes shorter than the longest stop</td>
+<td>stream.rs</td>
+<td>yes</td>
+<td>L D</td>
+<td>S</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-B25</td>
+<td>Middleware: no per-request uppercase / path Strings; prefix map for routes; header values cached</td>
+<td>server.rs, api_surface.rs</td>
+<td>yes</td>
+<td>L S</td>
+<td>S</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-B26</td>
+<td>Request parsing without serde's flatten/untagged buffering of multi-MB bodies</td>
+<td>server.rs</td>
+<td>yes</td>
+<td>L-M P (images)</td>
+<td>M</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-B27</td>
+<td>Batching mode: the scheduler calls the request sink directly (one less thread hop per token)</td>
+<td>serving.rs</td>
+<td>yes</td>
+<td>L-M D (batching)</td>
+<td>M</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-B28</td>
+<td>Security-event log: keep the file open or write from a background writer (same records)</td>
+<td>security_events.rs</td>
+<td>yes</td>
+<td>L S</td>
+<td>S</td>
+<td>todo</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="c-kernels-and-support-crates-nexus-ternary-kernels--ir--weightpack--packer--store-build">C. Kernels and support crates (<code>nexus-ternary-kernels</code>, <code>-ir</code>, <code>-weightpack</code>, <code>-packer</code>, <code>-store</code>, build)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Idea</th>
+<th>Where</th>
+<th>Exact</th>
+<th>Impact</th>
+<th>Effort</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LAT-C1</td>
+<td>Ternary AVX2 kernel: split +/- accumulators, 2-4x unroll, 16 codes per load</td>
+<td>simd.rs <code>matmul_grouped_ternary_avx2</code></td>
+<td>order (exact variant: wider load only)</td>
+<td>H P/D ternary</td>
+<td>S</td>
+<td>todo (kernel, tell <code>RTM</code>)</td>
+</tr>
+<tr>
+<td>LAT-C2</td>
+<td>Q4_0 fast path: F16C scale (exact); FMA vector accumulator (fast mode)</td>
+<td>simd.rs <code>matvec_q4_0_avx2</code></td>
+<td>yes / order</td>
+<td>H D Q4_0</td>
+<td>S-M</td>
+<td>todo (kernel, tell <code>RTM</code>)</td>
+</tr>
+<tr>
+<td>LAT-C3</td>
+<td>F32 matvec: dispatch once per matrix, not per row; 4-accumulator FMA kernel in fast mode</td>
+<td>ops.rs, simd.rs</td>
+<td>yes / order</td>
+<td>H D F32</td>
+<td>S</td>
+<td>todo (kernel, tell <code>RTM</code>)</td>
+</tr>
+<tr>
+<td>LAT-C4</td>
+<td>Multi-input kernels for ternary and Q4_0 (decode each row once for up to 8 inputs)</td>
+<td>engine.rs batch path</td>
+<td>yes</td>
+<td>H P</td>
+<td>M</td>
+<td>todo (kernel, tell <code>RTM</code>)</td>
+</tr>
+<tr>
+<td>LAT-C5</td>
+<td>Mamba-1: precompute <code>-exp(A_log)</code> at load</td>
+<td>ssm.rs <code>ssm_step</code></td>
+<td>yes</td>
+<td>H D (Mamba-1)</td>
+<td>S</td>
+<td>todo (needs a Mamba-1 model to measure)</td>
+</tr>
+<tr>
+<td>LAT-C6</td>
+<td>Shard threshold in weight bytes per shard, not elements</td>
+<td>lib.rs <code>MATVEC_PARALLEL_MIN_ELEMS</code></td>
+<td>yes</td>
+<td>M D small models</td>
+<td>S</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-C7</td>
+<td>Vectorised exp / sigmoid for SwiGLU, GeGLU, softmax</td>
+<td>ops.rs</td>
+<td>no (1-2 ULP)</td>
+<td>M D</td>
+<td>M</td>
+<td>todo (= <code>LAT-13</code>, opt-in)</td>
+</tr>
+<tr>
+<td>LAT-C8</td>
+<td>GQA: one K/V row read per KV head for all its query heads; caller-provided score scratch</td>
+<td>ops.rs classic attention</td>
+<td>yes</td>
+<td>M D long ctx</td>
+<td>M</td>
+<td>todo (= <code>LAT-10</code>)</td>
+</tr>
+<tr>
+<td>LAT-C9</td>
+<td>Opt-in <code>x86-64-v3</code> build profile</td>
+<td>Cargo.toml / config</td>
+<td>yes</td>
+<td>M all</td>
+<td>S</td>
+<td>todo (needs A/B like <code>LAT-7</code>)</td>
+</tr>
+<tr>
+<td>LAT-C10</td>
+<td>Per-token <code>vec!</code> scratch out of the decode path (77 sites) or a faster allocator</td>
+<td>engine.rs, ssm.rs, ops.rs</td>
+<td>yes</td>
+<td>M D</td>
+<td>M</td>
+<td>todo (= <code>LAT-8</code>; allocator needs supply-chain review)</td>
+</tr>
+<tr>
+<td>LAT-C11</td>
+<td>Store recall: borrow embeddings, backfill missing ones once, fetch schemas only for top-k</td>
+<td>nexus-store</td>
+<td>yes</td>
+<td>M S</td>
+<td>S</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-C12</td>
+<td>Packer: one scoring pass for all intents, one <code>IN (...)</code> query, cached virtual-tools schema</td>
+<td>nexus-packer</td>
+<td>yes</td>
+<td>M S</td>
+<td>S</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-C13</td>
+<td>Index on <code>episodic_memories.source_artifact_id</code> (FK scan on prune)</td>
+<td>nexus-store schema</td>
+<td>yes</td>
+<td>M S</td>
+<td>S</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-C14</td>
+<td><code>prepare_cached</code> for store queries; optional WAL read pool</td>
+<td>nexus-store</td>
+<td>yes</td>
+<td>L-M S</td>
+<td>S</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-C15</td>
+<td>Weightpack: overlap read/hash with encode/decode; persistent workers</td>
+<td>nexus-weightpack</td>
+<td>yes (all digests kept)</td>
+<td>M pack</td>
+<td>M</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-C16</td>
+<td>Weightpack tile decode: borrow raw streams, fill pre-sized buffers, hoist codec branch</td>
+<td>nexus-weightpack</td>
+<td>yes</td>
+<td>M unpack</td>
+<td>S</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-C17</td>
+<td>rANS encoder: reciprocal instead of divide per symbol</td>
+<td>rans.rs</td>
+<td>yes</td>
+<td>L-M pack</td>
+<td>S</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-C18</td>
+<td>Weightpack fallback DEFLATE level 9 -&gt; 6</td>
+<td>weightpack lib.rs</td>
+<td>no (size may grow a little)</td>
+<td>L pack</td>
+<td>S</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-C19</td>
+<td>Aligned scale / F32 weights at load instead of copies per call</td>
+<td>grouped.rs, engine.rs</td>
+<td>yes</td>
+<td>L D</td>
+<td>S</td>
+<td>todo (count hits first)</td>
+</tr>
+<tr>
+<td>LAT-C20</td>
+<td><code>moe_topk_select</code> with <code>select_nth_unstable</code></td>
+<td>ops.rs</td>
+<td>yes</td>
+<td>L D MoE</td>
+<td>S</td>
+<td>same as A20</td>
+</tr>
+<tr>
+<td>LAT-C21</td>
+<td><code>TernaryMatrix::matmul_simd</code> really SIMD (route to the grouped kernel)</td>
+<td>ternary-kernels lib.rs</td>
+<td>yes / order</td>
+<td>L</td>
+<td>S</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-C22</td>
+<td>nexus-ir: layer-&gt;tensor map built once (no O(layers x tensors) scan)</td>
+<td>nexus-ir lib.rs</td>
+<td>yes</td>
+<td>L inspect</td>
+<td>S</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-C23</td>
+<td>CubeCL matvec: persistent input buffer, sync only before readback</td>
+<td>nexus-gpu-backends</td>
+<td>yes</td>
+<td>GPU</td>
+<td>M</td>
+<td>GPU, needs owner yes</td>
+</tr>
+<tr>
+<td>LAT-C24</td>
+<td>Prepared ternary GPU executor (no device per call)</td>
+<td>ternary-kernels <code>matmul_wgpu</code></td>
+<td>yes</td>
+<td>GPU</td>
+<td>M</td>
+<td>GPU, needs owner yes</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="p-proxy-router-swarm-detect-airlock-cratesnexus-proxy-and-neighbours">P. Proxy, router, swarm, detect, airlock (<code>crates/nexus-proxy</code> and neighbours)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Idea</th>
+<th>Where</th>
+<th>Exact</th>
+<th>Impact</th>
+<th>Effort</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LAT-P1</td>
+<td>SQLite calls (airlock intercept, <code>pack_prompt</code>) in <code>spawn_blocking</code></td>
+<td>proxy routes/chat.rs</td>
+<td>yes</td>
+<td>H S concurrent</td>
+<td>M</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-P2</td>
+<td><code>TCP_NODELAY</code> on the proxy and router9 listeners</td>
+<td>proxy server.rs, router9 bin</td>
+<td>yes</td>
+<td>M-H S</td>
+<td>S</td>
+<td><strong>done</strong> (not measured: loopback)</td>
+</tr>
+<tr>
+<td>LAT-P3</td>
+<td>Build the forwarded body without deep-cloning the whole request (images)</td>
+<td>proxy chat.rs</td>
+<td>yes</td>
+<td>H S vision</td>
+<td>S</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-P4</td>
+<td>Swarm: skip DEFLATE for chunks that do not compress (sample first) or level 1, off the async thread</td>
+<td>swarm frame.rs</td>
+<td>no (wire bytes; decoder accepts both)</td>
+<td>H swarm</td>
+<td>S-M</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-P5</td>
+<td>Buffered reads in the GGUF / ONNX header parsers (hundreds of thousands of syscalls today)</td>
+<td>detect gguf.rs, onnx.rs</td>
+<td>yes</td>
+<td>H scan</td>
+<td>S-M</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-P6</td>
+<td>Swarm slice download: 2-4 chunks in flight, hash still in order</td>
+<td>swarm exchange.rs</td>
+<td>yes</td>
+<td>H WAN</td>
+<td>M</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-P7</td>
+<td>Router9: gather facts concurrently; reuse the <code>/api/ps</code> result</td>
+<td>router9 server.rs</td>
+<td>yes</td>
+<td>M-H TTFT</td>
+<td>S-M</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-P8</td>
+<td>Proxy: connect timeout 5 s; streamed chats bounded by max + idle time, not the 30 s total</td>
+<td>proxy server.rs</td>
+<td>no: long streams finish</td>
+<td>M</td>
+<td>S</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-P9</td>
+<td><code>gate_upstream</code>: read lock on the normal path</td>
+<td>proxy server.rs</td>
+<td>yes</td>
+<td>M S</td>
+<td>S</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-P10</td>
+<td><code>runtime_models</code>: shared <code>Arc</code> list + name set; one refresher</td>
+<td>proxy upstream.rs</td>
+<td>yes</td>
+<td>M S</td>
+<td>S-M</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-P11</td>
+<td>Tool list: no clone + <code>to_string</code> just to count tokens; move instead of clone</td>
+<td>proxy chat.rs, p2p-profile</td>
+<td>yes</td>
+<td>M S</td>
+<td>S</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-P12</td>
+<td>Base64 images shared (<code>Arc&lt;str&gt;</code>) instead of copied 3-4 times</td>
+<td>proxy chat.rs</td>
+<td>yes</td>
+<td>M S</td>
+<td>M</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-P13</td>
+<td>Line splitters keep a scan offset (no rescan + shift per chunk)</td>
+<td>proxy inject.rs, router9 upstream.rs</td>
+<td>yes</td>
+<td>M S</td>
+<td>S</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-P14</td>
+<td>Router9: one timeout per chunk, heartbeat timer outside the loop, lazy label</td>
+<td>router9 server.rs</td>
+<td>yes</td>
+<td>M S</td>
+<td>S</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-P15</td>
+<td>Swarm have-bitmap write off the lock and off the async thread</td>
+<td>swarm exchange.rs</td>
+<td>yes</td>
+<td>M</td>
+<td>S</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-P16</td>
+<td><code>get_blob</code>: pipeline 2-3 chunks; exponential Busy back-off from 25 ms</td>
+<td>swarm topic.rs</td>
+<td>yes</td>
+<td>M</td>
+<td>S-M</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-P17</td>
+<td>Native inject: forward lines with no possible proxy keys as-is</td>
+<td>proxy inject.rs</td>
+<td>near (formatting)</td>
+<td>M S</td>
+<td>M</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-P18</td>
+<td>Non-streaming OpenAI: validate, then forward the upstream bytes</td>
+<td>proxy chat.rs</td>
+<td>yes (semantics)</td>
+<td>L-M S</td>
+<td>S</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-P19</td>
+<td>Airlock intercept: one pass for NUL + token estimate; key extraction without a DOM; borrowed payload</td>
+<td>airlock lib.rs</td>
+<td>yes</td>
+<td>M S</td>
+<td>M</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-P20</td>
+<td>Detect rules: one <code>RegexSet</code> pass over tensor names</td>
+<td>detect rules.rs</td>
+<td>yes</td>
+<td>M scan</td>
+<td>M</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-P21</td>
+<td>Router9 config behind <code>Arc</code> (no deep clone per request)</td>
+<td>router9 server.rs</td>
+<td>yes</td>
+<td>L-M S</td>
+<td>M</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-P22</td>
+<td>Router9 token estimate with a counting writer</td>
+<td>router9 ollama.rs</td>
+<td>yes</td>
+<td>L-M S</td>
+<td>S</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-P23</td>
+<td>Router9: move the OpenAI body instead of cloning</td>
+<td>router9 server.rs</td>
+<td>yes</td>
+<td>L S</td>
+<td>S</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-P24</td>
+<td>Proxy <code>/api/tags</code>: Ollama and runtime catalog concurrently</td>
+<td>proxy tags.rs</td>
+<td>yes</td>
+<td>L-M S</td>
+<td>S</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-P25</td>
+<td>Inject: <code>watch</code> channel instead of 50 ms polling</td>
+<td>proxy inject.rs</td>
+<td>yes</td>
+<td>L-M</td>
+<td>S</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-P26</td>
+<td>Exchange workers: <code>Notify</code> instead of 20 ms polling</td>
+<td>swarm exchange.rs</td>
+<td>yes</td>
+<td>L-M</td>
+<td>S</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-P27</td>
+<td>Relay writer: drain queued records, flush once</td>
+<td>swarm relay.rs</td>
+<td>yes</td>
+<td>L-M</td>
+<td>S</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-P28</td>
+<td>Tool policies parsed once (fail closed kept); schemas cached by hash</td>
+<td>proxy verifier.rs</td>
+<td>yes</td>
+<td>L S</td>
+<td>S</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-P29</td>
+<td>Licence fingerprints with one Aho-Corasick pass</td>
+<td>detect licence_detect.rs</td>
+<td>yes</td>
+<td>L scan</td>
+<td>S</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-P30</td>
+<td><code>compile_nxm_v2</code>: mmap + streaming hash, no whole-model copies (digest check kept)</td>
+<td>nexus-ollama compile_nxm_v2.rs</td>
+<td>yes</td>
+<td>H compile</td>
+<td>M</td>
+<td>todo</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="d-desktop-bridge-packages-site">D. Desktop, bridge, packages, site</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Idea</th>
+<th>Where</th>
+<th>Exact</th>
+<th>Impact</th>
+<th>Effort</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LAT-DX1</td>
+<td>Short loopback connect timeout (refused connects take ~1-2 s on Windows)</td>
+<td>claude-rust core http.rs</td>
+<td>near</td>
+<td>H U</td>
+<td>S</td>
+<td>todo (PC timing check)</td>
+</tr>
+<tr>
+<td>LAT-DX2</td>
+<td>Bridge: answer &quot;unavailable&quot; at once for services the supervisor knows are down</td>
+<td>core bridge.rs</td>
+<td>no (External/Unhealthy still dial)</td>
+<td>H U</td>
+<td>S</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-DX3</td>
+<td>Coalesce chat deltas in Rust (~16 ms or 4 KiB) before the Tauri emit</td>
+<td>core chat.rs</td>
+<td>yes (text)</td>
+<td>H U</td>
+<td>M</td>
+<td>todo (pairs with <code>LAT-D1</code>)</td>
+</tr>
+<tr>
+<td>LAT-DX4</td>
+<td>Log lines batched per frame into a ring buffer</td>
+<td>claude-ui store.ts</td>
+<td>yes</td>
+<td>H U</td>
+<td>S</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-DX5</td>
+<td>Log views: incremental merge, stable keys, visible rows only</td>
+<td>claude-ui Activity.tsx, Home.tsx</td>
+<td>yes</td>
+<td>H U</td>
+<td>M</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-DX6</td>
+<td>Skip the conversation vault write when nothing changed</td>
+<td>claude-ui chat.ts, core vault.rs</td>
+<td>yes</td>
+<td>H U</td>
+<td>M</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-DX7</td>
+<td>Command palette mounts only when open</td>
+<td>claude-ui CommandPalette.tsx</td>
+<td>yes</td>
+<td>M U</td>
+<td>S</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-DX8</td>
+<td>Delta handler: no full-string slice and no map over all conversations per token</td>
+<td>claude-ui chat.ts</td>
+<td>yes</td>
+<td>M U</td>
+<td>S</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-DX9</td>
+<td>Cheaper store selectors (audit count memoised, <code>showReceipts</code> passed down)</td>
+<td>claude-ui store.ts, Shell.tsx, Chat.tsx</td>
+<td>yes</td>
+<td>M U</td>
+<td>S</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-DX10</td>
+<td>Apply startup results as they arrive, not after the slowest vault read</td>
+<td>claude-ui App.tsx</td>
+<td>near</td>
+<td>M U</td>
+<td>S</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-DX11</td>
+<td>Bridge: measure size without serialising; move values; encode the body once</td>
+<td>core bridge.rs, http.rs</td>
+<td>yes</td>
+<td>M U</td>
+<td>S</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-DX12</td>
+<td>Develop: return the view from <code>act</code>; cache the parsed board</td>
+<td>claude-ui Develop.tsx, core develop.rs</td>
+<td>yes</td>
+<td>M U</td>
+<td>M</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-DX13</td>
+<td>Streaming Markdown: re-parse only the tail after the last closed block</td>
+<td>claude-ui markdown.tsx</td>
+<td>yes</td>
+<td>M U</td>
+<td>M</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-DX14</td>
+<td>Composer in its own component (typing does not re-render the chat)</td>
+<td>claude-ui Chat.tsx</td>
+<td>yes</td>
+<td>M U</td>
+<td>S</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-DX15</td>
+<td>MCP gateway connects its servers concurrently</td>
+<td>packages/mcp-gateway service.ts</td>
+<td>near (error order)</td>
+<td>M startup</td>
+<td>S</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-DX16</td>
+<td>Supervisor probes the services concurrently at start</td>
+<td>core supervisor.rs</td>
+<td>yes</td>
+<td>M startup</td>
+<td>S</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-DX17</td>
+<td>Auto-scroll only when near the bottom, once per frame</td>
+<td>claude-ui Chat.tsx</td>
+<td>no (UX fix)</td>
+<td>L U</td>
+<td>S</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-DX18</td>
+<td>Audit log: read only the last entry at startup</td>
+<td>core audit_log.rs</td>
+<td>yes</td>
+<td>L startup</td>
+<td>M</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-DX19</td>
+<td>Keep-alive pool for bridge calls</td>
+<td>core http.rs</td>
+<td>no (reverses a documented choice)</td>
+<td>L U</td>
+<td>M</td>
+<td>todo (security review)</td>
+</tr>
+<tr>
+<td>LAT-DX20</td>
+<td>Debounce the token-savings ledger write</td>
+<td>claude-ui store.ts</td>
+<td>near</td>
+<td>L U</td>
+<td>S</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-DX21</td>
+<td>Load the two Tauri modules together</td>
+<td>claude-ui transport.ts</td>
+<td>yes</td>
+<td>L startup</td>
+<td>S</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-DX22</td>
+<td>Site history explorer: 90 ms input debounce</td>
+<td>site history-explorer.js</td>
+<td>yes</td>
+<td>L</td>
+<td>S</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-DX23</td>
+<td><code>nexus-cli tools route</code>: scoring columns only, prepared once, embeddings saved</td>
+<td>packages mcp-gateway sqlite-store.ts</td>
+<td>yes</td>
+<td>L</td>
+<td>S</td>
+<td>todo</td>
+</tr>
+<tr>
+<td>LAT-DX24</td>
+<td>Bypass countdown in its own small component</td>
+<td>claude-ui DevelopThreads.tsx</td>
+<td>yes</td>
+<td>L U</td>
+<td>S</td>
+<td>todo</td>
+</tr>
+</tbody>
+</table></div>
+<p>137 ideas in total (A 31, B 28, C 24, P 30, D 24).</p>
+<h2 id="measured-on-the-owners-pc-2026-12-06-round-1">Measured on the owner's PC (2026-12-06, round 1)</h2>
+<p>Machine: Ryzen 9 5900X (12 cores / 24 threads), 96 GB RAM, Windows 11, rustc 1.99.1, CPU only. Harness
+<a href="../commands/latency-lab.html"><code>latency_lab</code></a>, models Qwen2.5 0.5B Instruct Q8_0 and SmolLM2 135M Instruct Q8_0,
+3 repetitions per run, medians; one benchmark at a time, never during a build. Baseline <code>fc5528c6</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Change</th>
+<th>Result</th>
+<th>Decision</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>LAT-A1</code> + <code>LAT-A2</code> LM head only where logits are read</td>
+<td>Token-by-token prefill of 512 tokens: SmolLM2 3,753 -&gt; 3,175 ms (1.18x), Qwen 8,774 -&gt; 6,393 ms (1.37x). Batched path within noise.</td>
+<td>on (exact)</td>
+</tr>
+<tr>
+<td><code>LAT-A8</code> pool atomics on separate cache lines</td>
+<td>Dispatch of 4 tiny tasks: 1.75 -&gt; 0.95 µs (two runs each)</td>
+<td>on (exact)</td>
+</tr>
+<tr>
+<td><code>LAT-A12</code> 2 shards per thread</td>
+<td>Qwen long-context decode 43.3 -&gt; 49.2 tok/s (+14 %, all 3 rounds), sampled 48.4 -&gt; 54.0 (+12 %), short 54.7 -&gt; 56.5; SmolLM2 within noise; 4 per thread no better than 2</td>
+<td>on, default 2 (exact)</td>
+</tr>
+<tr>
+<td><code>LAT-A3</code> RoPE angle cache, <code>LAT-A9</code> cached env / model size</td>
+<td>Below the run-to-run noise on these two small dense models</td>
+<td>on (exact, tested)</td>
+</tr>
+<tr>
+<td><code>LAT-B7</code>, <code>LAT-P2</code> <code>TCP_NODELAY</code></td>
+<td>Not measured (loopback)</td>
+<td>on (same bytes)</td>
+</tr>
+<tr>
+<td><code>LAT-A15</code> 128-token prefill chunks</td>
+<td>1.00x / 0.98x</td>
+<td>not adopted</td>
+</tr>
+<tr>
+<td><code>LAT-A31</code> 12 matvec threads</td>
+<td>0.78x to 0.90x</td>
+<td>not adopted</td>
+</tr>
+</tbody>
+</table></div>
+<p>Token ids were identical in every greedy and sampled row of every run (base, work, and each setting).
+Evidence: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_092000Z_runtime-latency_b986b1f/RUN.md" rel="noopener noreferrer" class="src-link">round 1 A/B and test suites</a>,
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_080904Z_runtime-latency_fc5528c/RUN.md" rel="noopener noreferrer" class="src-link">LAT-12 PC run</a>.</p>
+<p>Test suites on the round-1 commit: runtime + kernels 1,284 passed, 4 failed; proxy + router9 96 passed. None of the
+four failures comes from this change: two fail identically on <code>main</code> on this PC (<code>lora_native</code> bf16 tolerance,
+<code>runtime_integration</code> counting 68 local models where it expects 2), one is flaky (<code>test_run33_production_limits_http</code>)
+and one failed once under load and passes alone (swarm socket in <code>network_training_lab</code>).</p>
+<h2 id="next-round-proposed-order">Next round (proposed order)</h2>
+<p>Exact, cheap and measurable with the same harness first: <code>LAT-A10</code> (sampler scratch + parallel exp), <code>LAT-A7</code>
+(Gated DeltaNet sweeps fused, heads on the pool), <code>LAT-A11</code>/<code>A21</code> (resolved tensor plans), <code>LAT-B21</code> (stop ids),
+<code>LAT-C6</code> (shard threshold in bytes), <code>LAT-B1</code>/<code>B5</code> (prefix cache on by default, needs a memory decision). Larger
+wins that need a model or an owner decision: <code>LAT-A6</code> (batched prefill for hybrids: LFM2 / Qwen3.5), <code>LAT-A4</code>
+(MLA on Q8 rows, 671B), <code>LAT-A5</code>/<code>B6</code> (page-in prefetch and parallel digest at load), <code>LAT-B2</code>/<code>B3</code> (stream-gate
+cadence, owner decision under <code>LAT-DEC4</code>), <code>LAT-DX1</code>..<code>DX6</code> (desktop).</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/LATENCY-IDEAS.md"><code>docs/roadmap/LATENCY-IDEAS.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/roadmap/storage-and-diagnostics-plan.html"><span>Previous</span>Drive health, benchmark archive and opt-in diagnostics</a><a class="pager-next" href="../../reference/roadmap/latency-plan.html"><span>Next</span>Latency plan</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#a-runtime-hot-path-cratesnexus-runtime-nexus-ternary-kernels-math">A. Runtime hot path (crates/nexus-runtime, nexus-ternary-kernels math)</a></li><li class="toc-l2"><a href="#b-runtime-server-tokenizer-and-gates-cratesnexus-runtime">B. Runtime server, tokenizer and gates (crates/nexus-runtime)</a></li><li class="toc-l2"><a href="#c-kernels-and-support-crates-nexus-ternary-kernels--ir--weightpack--packer--store-build">C. Kernels and support crates (nexus-ternary-kernels, -ir, -weightpack, -packer, -store, build)</a></li><li class="toc-l2"><a href="#p-proxy-router-swarm-detect-airlock-cratesnexus-proxy-and-neighbours">P. Proxy, router, swarm, detect, airlock (crates/nexus-proxy and neighbours)</a></li><li class="toc-l2"><a href="#d-desktop-bridge-packages-site">D. Desktop, bridge, packages, site</a></li><li class="toc-l2"><a href="#measured-on-the-owners-pc-2026-12-06-round-1">Measured on the owner's PC (2026-12-06, round 1)</a></li><li class="toc-l2"><a href="#next-round-proposed-order">Next round (proposed order)</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

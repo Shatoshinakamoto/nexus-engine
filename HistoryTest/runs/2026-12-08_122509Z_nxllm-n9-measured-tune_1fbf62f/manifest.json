@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "68830ede2ae50681d75261fb8a1a5ab5a31e2480c37e95a4e1cb63f5f7b96c17",
+   "size": 2569
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "4762f3ea51f870f12557e0005d7791ded944b06d44e224225be93f35797e4e2f",
+   "size": 141
+  },
+  "logs/run.log": {
+   "sha256": "60c4a4f15e510d4194b2b8a9a8d1154b57cf2c0bf22b38dece48282bfcb173af",
+   "size": 490
+  },
+  "results/n9-measured-tune.json": {
+   "sha256": "54b9ed9f225dab1844c8e90bb6bed749db27dcfb114bbcc38d4d4c0782266b41",
+   "size": 12230
+  },
+  "results/n9-measured-tune.md": {
+   "sha256": "9ab5b29138f3ccad42519c58759d0063e9201d584a98d381369d718db7083acf",
+   "size": 1865
+  },
+  "results/summary.txt": {
+   "sha256": "a1cb0a6adae707c0ec0b0ea90c55a7a92c7b0c7b85c9bc02aa57da98a217e459",
+   "size": 269
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7436e07bafc06db6ccf862dfaacfee4a172e26c3038f5c4aa8be914b85651cb4",
+  "run_id": "2026-12-08_114500Z_nxllm-n4-graph-swarm_38c4ad2"
+ },
+ "run": {
+  "area": "nxllm-n9-measured-tune",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-08T12:33:30Z",
+  "commit": "1fbf62ffdab156ca7ee22a1b7625f3dec8c1f7b1",
+  "count_unit": "",
+  "date_utc": "2026-12-08T12:25:09Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_122509Z_nxllm-n9-measured-tune_1fbf62f",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "universal .nxm + NXLLM roadmap thread",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NXLLM N9 measured tune trials on Qwen3-0.6B (run 1: tie-break unstable)",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

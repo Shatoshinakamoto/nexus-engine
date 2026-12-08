@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>nexus-mesh.toml (private knowledge mesh) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="nexus-mesh.toml (private knowledge mesh)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference" data-notoc>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (143)</a>
+<details class="side-group" open><summary>Configuration <span class="count">16</span></summary><ul><li><a href="../../reference/configuration/index.html">Configuration: overview</a></li><li><a href="../../reference/configuration/ci-workflow.html">.github/workflows/ci.yml - continuous integration for the engin…</a></li><li><a href="../../reference/configuration/claude-desktop-workflow.html">.github/workflows/claude-desktop.yml - installer builds of the …</a></li><li><a href="../../reference/configuration/catdb-json.html">catdb.json (category database switch)</a></li><li><a href="../../reference/configuration/claude-desktop-json.html">claude-desktop.json: NEXUS Desktop (redesign) settings</a></li><li><a href="../../reference/configuration/mcp-servers.html">Configuration Reference</a></li><li><a href="../../reference/configuration/environment-variables.html">Configuration Reference: Environment Variables</a></li><li><a href="../../reference/configuration/direct-load-json.html">direct-load.json (direct model loading setting)</a></li><li><a href="../../reference/configuration/growth-limits.html">growth-limits.json</a></li><li><a href="../../reference/configuration/network-training.html">network-training.json: network training policy</a></li><li><a href="../../reference/configuration/nexus-mesh-toml.html" aria-current="page">nexus-mesh.toml (private knowledge mesh)</a></li><li><a href="../../reference/configuration/passive-training.html">passive-training.json</a></li><li><a href="../../reference/configuration/retrieval-settings.html">retrieval-settings.json</a></li><li><a href="../../reference/configuration/router9-json.html">router9.json — 9router routing configuration</a></li><li><a href="../../reference/configuration/swarm-json.html">swarm.json</a></li><li><a href="../../reference/configuration/claude-rust-tauri-conf.html">tauri.conf.json: claude-rust window and security settings</a></li></ul></details>
+<a class="side-link" href="../../reference/commands/index.html">Commands (79)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (40)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (20)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/configuration/index.html">Configuration</a><span class="sep">/</span><span>nexus-mesh.toml (private knowledge mesh)</span></p>
+<article class="content prose">
+<h1 id="nexus-meshtoml-private-knowledge-mesh"><code>nexus-mesh.toml</code> (private knowledge mesh)</h1>
+<p>Read by <code>crates/nexus-mesh/src/config.rs</code> (<code>MeshConfig::load</code>). Feature page:
+<a href="../features/knowledge-mesh.html">features/knowledge-mesh.md</a>. CAP-201, 203, 207, 208, 209, 220, 221, 224.</p>
+<ul>
+<li><strong>Location:</strong> <code>&lt;models_dir&gt;/.nexus-mesh/nexus-mesh.toml</code> for the runtime (the CLI takes <code>--dir</code>).</li>
+<li><strong>Format:</strong> TOML, max 256 KiB. Unknown keys are errors (strict parsing, CWE-20).</li>
+<li><strong>Load order:</strong> one file, no layering. Read fresh on every CLI command and every HTTP request, so
+edits apply at once (no restart). <code>POST /v1/nexus/mesh/config</code> validates and writes it atomically.</li>
+<li><strong>Secrets:</strong> none in this file. The namespace master key comes from <code>NEXUS_MESH_MASTER_KEY</code> (64 hex)
+or the 0600 file <code>master.key</code>; the node key is <code>identity.pk8</code>.</li>
+</ul>
+<h2 id="keys">Keys</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Default</th>
+<th>Allowed</th>
+<th>Req.</th>
+<th>Description</th>
+<th>Security impact / recommended</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>enabled</code></td>
+<td>bool</td>
+<td><code>false</code></td>
+<td></td>
+<td>no</td>
+<td>master switch</td>
+<td>keep false until peers and namespaces are set (NIST CM-7)</td>
+</tr>
+<tr>
+<td><code>node.label</code></td>
+<td>string</td>
+<td><code>nexus-node</code></td>
+<td>&lt;= 64 chars</td>
+<td>no</td>
+<td>display name</td>
+<td>not used for trust</td>
+</tr>
+<tr>
+<td><code>node.trusted_cluster_ca_pubkey</code></td>
+<td>hex</td>
+<td></td>
+<td>64 lower-case hex</td>
+<td><strong>yes</strong></td>
+<td>the team's offline CA key</td>
+<td>pinning: only certificates from this key are accepted (IA-5(2)); keep the CA key offline</td>
+</tr>
+<tr>
+<td><code>node.max_guest_hours</code></td>
+<td>int</td>
+<td>8</td>
+<td>1..=168</td>
+<td>no</td>
+<td>longest guest grant</td>
+<td>short is safer (CAP-228)</td>
+</tr>
+<tr>
+<td><code>node.key_protection</code></td>
+<td>string</td>
+<td><code>file</code></td>
+<td><code>file</code>, <code>tpm</code></td>
+<td>no</td>
+<td>where the mesh master key is kept (CAP-236)</td>
+<td><code>tpm</code>: master key sealed by the TPM 2.0 (Windows Platform Crypto Provider, RSA-3072 OAEP-SHA256) in <code>master.key.tpm</code>; needs a build with <code>--features tpm</code> on Windows, otherwise the node refuses to open (<code>hardware_key_unavailable</code>, fail closed). Recommended <code>tpm</code> where available (NIST SC-12, SC-28)</td>
+</tr>
+<tr>
+<td><code>transport.kind</code></td>
+<td>string</td>
+<td><code>quic_tls13</code></td>
+<td><code>quic_tls13</code>, <code>noise_ik</code></td>
+<td>no</td>
+<td>transport</td>
+<td><code>noise_ik</code> = Noise_IK_25519_ChaChaPoly_SHA256 with Ed25519 certificate binding (live sync, consultation, sweeps). Other values refused (<code>bad_transport</code>)</td>
+</tr>
+<tr>
+<td><code>transport.bind_addr</code></td>
+<td>socket addr</td>
+<td><code>127.0.0.1:19443</code></td>
+<td></td>
+<td>no</td>
+<td>listen address</td>
+<td>loopback by default; LAN only on trusted networks</td>
+</tr>
+<tr>
+<td><code>peers[].node_pubkey</code></td>
+<td>hex</td>
+<td></td>
+<td>64 hex, unique</td>
+<td>yes per entry</td>
+<td>peer key</td>
+<td>only listed keys can be named in namespaces (AC-3)</td>
+</tr>
+<tr>
+<td><code>peers[].addr</code></td>
+<td>socket addr</td>
+<td>none</td>
+<td></td>
+<td>no</td>
+<td>where to reach the peer</td>
+<td>use RFC 1918 / VPN addresses only</td>
+</tr>
+<tr>
+<td><code>peers[].label</code></td>
+<td>string</td>
+<td>none</td>
+<td></td>
+<td>no</td>
+<td>display</td>
+<td></td>
+</tr>
+<tr>
+<td><code>peers[].noise_pubkey</code></td>
+<td>hex</td>
+<td>none</td>
+<td>64 hex</td>
+<td>no (yes to dial it over <code>noise_ik</code>)</td>
+<td>the peer's static X25519 key (<code>noise.key</code> public half)</td>
+<td>pinned out of band like the Ed25519 key; a wrong key makes the handshake fail (<code>bad_peer_noise_pubkey</code> when malformed)</td>
+</tr>
+<tr>
+<td><code>namespaces.&lt;name&gt;</code></td>
+<td>table</td>
+<td></td>
+<td>name <code>[a-z0-9][a-z0-9-]{0,62}</code>, &lt;= 64</td>
+<td>no</td>
+<td>one namespace</td>
+<td>each has its own AES-256-GCM key</td>
+</tr>
+<tr>
+<td><code>namespaces.&lt;name&gt;.peers</code></td>
+<td>hex list</td>
+<td><code>[]</code></td>
+<td>listed peers</td>
+<td>no</td>
+<td>allow-list</td>
+<td>deny by default (AC-3)</td>
+</tr>
+<tr>
+<td><code>namespaces.&lt;name&gt;.subscribe_tags</code></td>
+<td>list</td>
+<td><code>[]</code> (all)</td>
+<td>tags <code>[a-z0-9][a-z0-9_.+-]{0,31}</code>, &lt;= 64</td>
+<td>no</td>
+<td>pull only these tags (CAP-224)</td>
+<td>narrow lists reduce exposure and disk use</td>
+</tr>
+<tr>
+<td><code>namespaces.&lt;name&gt;.allow_export</code></td>
+<td>bool</td>
+<td><code>false</code></td>
+<td></td>
+<td>no</td>
+<td>may this node publish capsules from it</td>
+<td>false for sensitive namespaces (AC-4)</td>
+</tr>
+<tr>
+<td><code>namespaces.&lt;name&gt;.cross_tenant</code></td>
+<td>bool</td>
+<td><code>false</code></td>
+<td></td>
+<td>no</td>
+<td>exports leave the tenant</td>
+<td>then capsules with cells need a DP receipt</td>
+</tr>
+<tr>
+<td><code>airlock.require_pii_scrub</code></td>
+<td>bool</td>
+<td><code>true</code></td>
+<td>must be true</td>
+<td>no</td>
+<td>mandatory scrubber</td>
+<td>false is refused</td>
+</tr>
+<tr>
+<td><code>airlock.require_secret_entropy_scan</code></td>
+<td>bool</td>
+<td><code>true</code></td>
+<td>must be true</td>
+<td>no</td>
+<td>mandatory secret scan</td>
+<td>false is refused</td>
+</tr>
+<tr>
+<td><code>airlock.entropy_threshold_bits</code></td>
+<td>float</td>
+<td>4.0</td>
+<td>3.0..=5.5</td>
+<td>no</td>
+<td>entropy cut-off</td>
+<td>lower catches more, with more false positives</td>
+</tr>
+<tr>
+<td><code>airlock.block_raw_conversation_logs</code></td>
+<td>bool</td>
+<td><code>true</code></td>
+<td>must be true</td>
+<td>no</td>
+<td>CAP-208</td>
+<td>false is refused</td>
+</tr>
+<tr>
+<td><code>airlock.strip_code_literals</code></td>
+<td>bool</td>
+<td><code>true</code></td>
+<td></td>
+<td>no</td>
+<td>replace string literals &gt;= 8 chars in code</td>
+<td>keep true</td>
+</tr>
+<tr>
+<td><code>airlock.workspace_roots</code></td>
+<td>list</td>
+<td><code>[]</code></td>
+<td>&lt;= 32, each &lt;= 512 chars</td>
+<td>no</td>
+<td>rewritten to <code>&lt;workspace&gt;</code></td>
+<td>list every project root</td>
+</tr>
+<tr>
+<td><code>quarantine.min_heldout_benchmark_delta</code></td>
+<td>float</td>
+<td>0.0</td>
+<td>finite</td>
+<td>no</td>
+<td>capsule gate</td>
+<td>&gt;= 0 means no regression allowed</td>
+</tr>
+<tr>
+<td><code>quarantine.max_perplexity_regression</code></td>
+<td>float</td>
+<td>0.002</td>
+<td>&gt;= 0</td>
+<td>no</td>
+<td>capsule gate</td>
+<td></td>
+</tr>
+<tr>
+<td><code>quarantine.min_peer_trust</code></td>
+<td>float</td>
+<td>0.2</td>
+<td>0..=1</td>
+<td>no</td>
+<td>reputation floor (CAP-221)</td>
+<td></td>
+</tr>
+<tr>
+<td><code>sync.windows</code></td>
+<td>list</td>
+<td><code>[]</code> (always)</td>
+<td><code>HH:MM-HH:MM</code>, &lt;= 16, may wrap midnight</td>
+<td>no</td>
+<td>when replication may run</td>
+<td></td>
+</tr>
+<tr>
+<td><code>sync.max_kbps</code></td>
+<td>int</td>
+<td>0 (unlimited)</td>
+<td></td>
+<td>no</td>
+<td>bandwidth cap</td>
+<td></td>
+</tr>
+<tr>
+<td><code>sync.interfaces</code></td>
+<td>list</td>
+<td><code>[]</code> (= lan)</td>
+<td><code>lan</code>, <code>vpn</code>, <code>any</code></td>
+<td>no</td>
+<td>allowed interface kinds</td>
+<td>avoid <code>any</code></td>
+</tr>
+<tr>
+<td><code>sync.max_delta_rows</code></td>
+<td>int</td>
+<td>10000</td>
+<td>1..=1000000</td>
+<td>no</td>
+<td>items per delta</td>
+<td>bounds memory (CWE-400)</td>
+</tr>
+<tr>
+<td><code>privacy.max_epsilon</code></td>
+<td>float</td>
+<td>8.0</td>
+<td>(0, 16]</td>
+<td>no</td>
+<td>DP budget for cross-tenant capsules</td>
+<td>lower is more private</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="example-placeholders-only">Example (placeholders only)</h2>
+<div class="code" data-lang="toml" data-title="toml"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-attr">enabled</span> = <span class="hljs-literal">true</span>                       <span class="hljs-comment"># opt in</span>
+
+<span class="hljs-section">[node]</span>
+<span class="hljs-attr">label</span> = <span class="hljs-string">&quot;workstation&quot;</span>
+<span class="hljs-attr">trusted_cluster_ca_pubkey</span> = <span class="hljs-string">&quot;&lt;64 hex of the team CA public key&gt;&quot;</span>
+<span class="hljs-attr">max_guest_hours</span> = <span class="hljs-number">8</span>
+<span class="hljs-attr">key_protection</span> = <span class="hljs-string">&quot;file&quot;</span>              <span class="hljs-comment"># &quot;tpm&quot; on a Windows build with --features tpm</span>
+
+<span class="hljs-section">[transport]</span>
+<span class="hljs-attr">kind</span> = <span class="hljs-string">&quot;noise_ik&quot;</span>                    <span class="hljs-comment"># live mesh link; &quot;quic_tls13&quot; = bundles / HTTP only</span>
+<span class="hljs-attr">bind_addr</span> = <span class="hljs-string">&quot;127.0.0.1:19443&quot;</span>        <span class="hljs-comment"># loopback until a LAN link is wanted</span>
+
+<span class="hljs-section">[[peers]]</span>
+<span class="hljs-attr">node_pubkey</span> = <span class="hljs-string">&quot;&lt;64 hex&gt;&quot;</span>
+<span class="hljs-attr">addr</span> = <span class="hljs-string">&quot;192.0.2.20:19443&quot;</span>            <span class="hljs-comment"># documentation address</span>
+<span class="hljs-attr">noise_pubkey</span> = <span class="hljs-string">&quot;&lt;64 hex of the peer&#x27;s noise.key public half&gt;&quot;</span>
+<span class="hljs-attr">label</span> = <span class="hljs-string">&quot;nas&quot;</span>
+
+<span class="hljs-section">[namespaces.team-security-core]</span>
+<span class="hljs-attr">peers</span> = [<span class="hljs-string">&quot;&lt;64 hex&gt;&quot;</span>]
+<span class="hljs-attr">subscribe_tags</span> = [<span class="hljs-string">&quot;rust&quot;</span>, <span class="hljs-string">&quot;cwe&quot;</span>]
+<span class="hljs-attr">allow_export</span> = <span class="hljs-literal">true</span>
+
+<span class="hljs-section">[namespaces.personal-homelab]</span>
+<span class="hljs-attr">peers</span> = []                           <span class="hljs-comment"># nobody else</span>
+
+<span class="hljs-section">[airlock]</span>
+<span class="hljs-attr">entropy_threshold_bits</span> = <span class="hljs-number">4.0</span>
+<span class="hljs-attr">workspace_roots</span> = [<span class="hljs-string">&quot;/srv/projects&quot;</span>]
+
+<span class="hljs-section">[quarantine]</span>
+<span class="hljs-attr">min_heldout_benchmark_delta</span> = <span class="hljs-number">0.0</span>
+<span class="hljs-attr">max_perplexity_regression</span> = <span class="hljs-number">0.002</span>
+<span class="hljs-attr">min_peer_trust</span> = <span class="hljs-number">0.2</span>
+
+<span class="hljs-section">[sync]</span>
+<span class="hljs-attr">windows</span> = [<span class="hljs-string">&quot;02:00-06:00&quot;</span>]
+<span class="hljs-attr">max_kbps</span> = <span class="hljs-number">2048</span>
+<span class="hljs-attr">interfaces</span> = [<span class="hljs-string">&quot;lan&quot;</span>]
+
+<span class="hljs-section">[privacy]</span>
+<span class="hljs-attr">max_epsilon</span> = <span class="hljs-number">8.0</span></code></pre></div>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/configuration/nexus-mesh-toml.md"><code>docs/configuration/nexus-mesh-toml.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/configuration/network-training.html"><span>Previous</span>network-training.json: network training policy</a><a class="pager-next" href="../../reference/configuration/passive-training.html"><span>Next</span>passive-training.json</a></nav>
+</main>
+
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

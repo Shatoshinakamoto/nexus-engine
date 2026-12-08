@@ -1,0 +1,4 @@
+{"trial": 1, "chosen": "source threads=4", "confirm_meets_target": true, "infeasible_rejected": true}
+{"trial": 2, "chosen": "source threads=4", "confirm_meets_target": true, "infeasible_rejected": true}
+{"trial": 3, "chosen": "q8_0 threads=4", "confirm_meets_target": true, "infeasible_rejected": true}
+{"every_trial_chose": true, "every_confirmation_met_target": true, "same_choice_every_trial": false, "measured_infeasible_rejected": true, "analytic_600b_rejected": true, "pass": false}

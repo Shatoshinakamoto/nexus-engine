@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NT-12 research: secure aggregation for network training (measured, 2026-12-06) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="NT-12 research: secure aggregation for network training (measured, 2026-12-06)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (143)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (15)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (79)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (40)</a>
+<details class="side-group" open><summary>Research <span class="count">21</span></summary><ul><li><a href="../../reference/research/index.html">Research: overview</a></li><li><a href="../../reference/research/dbrt-store-benchmark.html">.dbrt store benchmark</a></li><li><a href="../../reference/research/arena-ideas-catalog.html">Arena ideas catalogue</a></li><li><a href="../../reference/research/arena-suggestions-audit.html">Arena research suggestions</a></li><li><a href="../../reference/research/runtime-methods-brainstorm.html">Faster, more parallel runtimes with no hardware or model changes</a></li><li><a href="../../reference/research/go-no-go-by-component-kind.html">Go or no-go, per component kind</a></li><li><a href="../../reference/research/latency-candidates.html">Latency candidates (round 2 list, LAT-16b)</a></li><li><a href="../../reference/research/n10-feasibility-notebook.html">N10 / M10 Living Feasibility Notebook</a></li><li><a href="../../reference/research/nt12-diloco.html">NT-12 research</a></li><li><a href="../../reference/research/nt12-secure-aggregation.html" aria-current="page">NT-12 research</a></li><li><a href="../../reference/research/nt12-verifiable-training.html">NT-12 research</a></li><li><a href="../../reference/research/nt12-vision-audio-adapters.html">NT-12 research</a></li><li><a href="../../reference/research/nxllm-n1-fidelity-report.html">NXLLM N1 fidelity report</a></li><li><a href="../../reference/research/nxllm-n5-structural-studies.html">NXLLM N5 report</a></li><li><a href="../../reference/research/selective-retrieval-plan.html">Research plan</a></li><li><a href="../../reference/research/lowbit-ffn-tiling-study.html">Study: cell tiling and sliced execution on feed-forward blocks …</a></li><li><a href="../../reference/research/lowbit-outside-engine-comparison.html">Study: comparison with an outside low-bit engine on the same model</a></li><li><a href="../../reference/research/lowbit-asr-study.html">Study: low-bit quantisation of a speech recogniser</a></li><li><a href="../../reference/research/lowbit-dit-study.html">Study: low-bit quantisation of diffusion transformer blocks</a></li><li><a href="../../reference/research/qat-ternary-study.html">Study: quantisation-aware training and distillation into the Ne…</a></li><li><a href="../../reference/research/ggml-ternary-bridge-study.html">Study: the lossless bridge between the GGML ternary types and t…</a></li></ul></details>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/research/index.html">Research</a><span class="sep">/</span><span>NT-12 research: secure aggregation for network training (measured, 2026-12-06)</span></p>
+<article class="content prose">
+<h1 id="nt-12-research-secure-aggregation-for-network-training-measured-2026-12-06">NT-12 research: secure aggregation for network training (measured, 2026-12-06)</h1>
+<p>Roadmap row: <code>NT-12</code> in <a href="../roadmap/network-training-roadmap.html"><code>roadmap/NETWORK-TRAINING-ROADMAP.md</code></a>.
+Design context: <a href="../architecture/network-training-design.html"><code>architecture/network-training-design.md</code></a> sections 7.2 (robust aggregation) and 9 (privacy).
+Status: <strong>research only. Nothing ships from this page.</strong> A shipped feature would need its own roadmap row.</p>
+<h2 id="1-question">1. Question</h2>
+<p>Secure aggregation (Bonawitz et al., 2017, <em>Practical Secure Aggregation for Privacy-Preserving Machine Learning</em>)
+lets a group of peers publish only the <strong>sum</strong> of their updates, so nobody sees any one peer's adapter. Would it fit
+NEXUS network training, what would it cost at the adapter sizes we really train, and what would it break?</p>
+<h2 id="2-how-it-was-measured">2. How it was measured</h2>
+<p>Lab: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/examples/nt12_secure_agg_lab.rs" rel="noopener noreferrer" class="src-link"><code>crates/nexus-runtime/examples/nt12_secure_agg_lab.rs</code></a>
+(test tooling only, one file from removal; no new dependency: <code>ring</code> 0.17.14 already in the tree).</p>
+<ul>
+<li><strong>Masking:</strong> each pair of clients agrees a fresh X25519 secret, HKDF-SHA256 turns it into a one-round ChaCha20 key,
+and its keystream is the pair's mask. Client <code>i</code> adds the masks it shares with higher ids and subtracts the ones
+with lower ids, in wrapping <code>u32</code> fixed point (values clipped to [-1, 1], scale 2^27 for 10 clients so the sum
+cannot overflow the signed range). The server adds the masked vectors and the masks cancel.</li>
+<li><strong>Robustness:</strong> the same honest and poisoned updates go to the shipped <code>aggregate::aggregate</code> (trimmed mean,
+median, Multi-Krum) and to a plain mean, which is all a secure-aggregation server can compute. Error is measured
+against the mean of the honest updates only. 10 clients, 32 x 32 dense target, honest = shared direction + noise.</li>
+</ul>
+<p>Run: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_201204Z_nt12-secure-agg_3146d2b/RUN.md" rel="noopener noreferrer" class="src-link"><code>HistoryTest/runs/2026-12-06_201204Z_nt12-secure-agg_3146d2b</code></a>
+(cloud box, 4 cores, release build).</p>
+<h2 id="3-results">3. Results</h2>
+<h3 id="31-exactness-10-clients-1048576-values-each">3.1 Exactness (10 clients, 1,048,576 values each)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Unmasked sum equals the plain fixed-point sum, bit for bit</td>
+<td><strong>yes</strong></td>
+</tr>
+<tr>
+<td>Largest error against the <code>f64</code> sum</td>
+<td>3.2e-8 (fixed-point rounding only)</td>
+</tr>
+<tr>
+<td>One masked vector's mean word / 2^31 (uniform = 1.0)</td>
+<td>0.9998</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="32-cost-per-round-10-clients">3.2 Cost per round (10 clients)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Adapter</th>
+<th>Params</th>
+<th>Client masking time</th>
+<th>Server add per client</th>
+<th>Wire per client (masked <code>u32</code>)</th>
+<th>Wire today (BF16 <code>.nxu</code> payload)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DeepSeek-Coder-V2-Lite, rank 8 (measured adapter)</td>
+<td>6.9 M</td>
+<td>0.61 s</td>
+<td>21 ms</td>
+<td>27.6 MB</td>
+<td>13.8 MB</td>
+</tr>
+<tr>
+<td>DeepSeek-V3 671B, full roles, rank 8 (NT-14)</td>
+<td>63.2 M</td>
+<td>5.8 s</td>
+<td>223 ms</td>
+<td>252.7 MB</td>
+<td>126.4 MB</td>
+</tr>
+</tbody>
+</table></div>
+<p>Client masking grows with <code>(clients - 1) x params</code> (2.27 GB of keystream per client for the 671B adapter at 10
+clients), so 50 clients would be about 30 s per client per round: still small next to a training step that takes
+about 46 minutes on the PC (NT-14 step 1: 2,745 s). The real costs are elsewhere:</p>
+<ul>
+<li><strong>Wire size doubles.</strong> Masked values must be fixed-point integers (32 bits here) and cannot be compressed, because
+they look uniformly random. Today's <code>.nxu</code> is BF16 and <code>.nxz</code> shuffle + deflate saves another 1.44x and round deltas
+much more (NT-13). Masking loses all of that: about 2.9x more bytes than a compressed update.</li>
+<li><strong>Every round needs a fixed cohort online at once.</strong> Each client needs every other client's key advert before it
+can mask, and any client that drops after masking leaves masks that do not cancel. The full protocol fixes that
+with Shamir shares of each pair seed and a second online round (not built here). That fits a data-centre
+federation, not a swarm of desktops that come and go.</li>
+</ul>
+<h3 id="33-robustness-relative-error-against-the-honest-mean-10-clients">3.3 Robustness: relative error against the honest mean (10 clients)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Attack</th>
+<th>Plain mean (all secure aggregation can do)</th>
+<th>Trimmed mean 20 %</th>
+<th>Median</th>
+<th>Multi-Krum (f = poisoned)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2 poisoned, 20x scaled sign flip</td>
+<td><strong>4.13</strong></td>
+<td>0.18</td>
+<td>0.19</td>
+<td>0.003</td>
+</tr>
+<tr>
+<td>2 poisoned, same-norm sign flip</td>
+<td>0.40</td>
+<td>0.18</td>
+<td>0.19</td>
+<td>0.009</td>
+</tr>
+<tr>
+<td>3 poisoned, same-norm sign flip</td>
+<td>0.59</td>
+<td>0.43</td>
+<td>0.28</td>
+<td>0.011</td>
+</tr>
+</tbody>
+</table></div>
+<p>Two poisoned peers out of ten push the plain mean 4x further from the honest mean than the size of the honest mean
+itself. The shipped combiners, which need to see each update, hold it to 0.3 % to 18 %.</p>
+<h2 id="4-conclusion-and-recommendation">4. Conclusion and recommendation</h2>
+<p><strong>Do not add secure aggregation to public network training.</strong> In NEXUS's open swarm it would:</p>
+<ol>
+<li>Remove every defence in design section 7.2 (median-norm clipping, trust weights, Multi-Krum, trimmed mean) because
+the server sees only the sum. The lab shows that is the difference between 0.3 % and 413 % error under a
+two-peer attack. Restoring per-update checks under masking needs zero-knowledge range or norm proofs per update,
+which is far heavier research and not in any audited Rust crate we use.</li>
+<li>Clash with the signed <code>.nxu</code> model: each update is signed, verified against the local base, quarantined and
+given strikes for provable faults (NT-08). A masked share cannot be verified on its own.</li>
+<li>Double the bytes and remove compression.</li>
+<li>Need fixed online cohorts and a dropout-recovery round.</li>
+</ol>
+<p>Privacy of each peer's data is already handled by <strong>differential privacy</strong> (NT-06: DP-SGD with an RDP accountant
+and the per-data privacy ledger), which works on each update before it leaves the machine and keeps every server-side
+defence. That stays the recommended route.</p>
+<p>Where secure aggregation could still fit later: a <strong>closed group</strong> of known, always-online nodes (for example one
+person's own machines or a lab) that trust each other not to poison and want to hide individual updates from an
+outside aggregator. That would be a separate opt-in mode with its own roadmap row, and would still need dropout
+recovery and authenticated key adverts.</p>
+<h2 id="5-how-it-is-secure-the-lab-itself">5. How it is secure (the lab itself)</h2>
+<ul>
+<li>Keys from <code>ring::rand::SystemRandom</code> (CSPRNG, NIST SC-13); X25519 + HKDF-SHA256 + ChaCha20 from <code>ring</code> 0.17.14.</li>
+<li>Each ChaCha20 key is derived per pair per round and used for one mask only, so its fixed nonce is never reused
+under a key (CWE-323).</li>
+<li>Values are clipped before fixed-point scaling and the scale keeps the sum inside 31 bits (CWE-190).</li>
+<li>Client counts and sizes from the command line are clamped (CWE-400). No network, no files written.</li>
+<li>Test data comes from a non-cryptographic generator that is never used for keys.</li>
+</ul>
+<h2 id="6-limits-of-this-study">6. Limits of this study</h2>
+<ul>
+<li>Dense 32 x 32 target and synthetic updates for Part B; real adapters were not poisoned here.</li>
+<li>Dropout recovery, key authentication and range proofs were not built, so the costs above are lower bounds.</li>
+<li>One cloud machine; masking time scales with CPU speed and with the number of clients.</li>
+</ul>
+<h2 id="7-remaining-nt-12-items">7. Remaining NT-12 items</h2>
+<p>Verifiable training, DiLoCo-style larger deltas, and vision / audio adapters are still open research items on the
+roadmap row.</p>
+<h2 id="8-reproduce">8. Reproduce</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">cargo run --release -p nexus-runtime --example nt12_secure_agg_lab -- 10</code></pre></div>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/research/nt12-secure-aggregation.md"><code>docs/research/nt12-secure-aggregation.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/research/nt12-diloco.html"><span>Previous</span>NT-12 research</a><a class="pager-next" href="../../reference/research/nt12-verifiable-training.html"><span>Next</span>NT-12 research</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-question">1. Question</a></li><li class="toc-l2"><a href="#2-how-it-was-measured">2. How it was measured</a></li><li class="toc-l2"><a href="#3-results">3. Results</a></li><li class="toc-l3"><a href="#31-exactness-10-clients-1048576-values-each">3.1 Exactness (10 clients, 1,048,576 values each)</a></li><li class="toc-l3"><a href="#32-cost-per-round-10-clients">3.2 Cost per round (10 clients)</a></li><li class="toc-l3"><a href="#33-robustness-relative-error-against-the-honest-mean-10-clients">3.3 Robustness: relative error against the honest mean (10 clients)</a></li><li class="toc-l2"><a href="#4-conclusion-and-recommendation">4. Conclusion and recommendation</a></li><li class="toc-l2"><a href="#5-how-it-is-secure-the-lab-itself">5. How it is secure (the lab itself)</a></li><li class="toc-l2"><a href="#6-limits-of-this-study">6. Limits of this study</a></li><li class="toc-l2"><a href="#7-remaining-nt-12-items">7. Remaining NT-12 items</a></li><li class="toc-l2"><a href="#8-reproduce">8. Reproduce</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

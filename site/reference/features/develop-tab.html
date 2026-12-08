@@ -1,0 +1,854 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Develop tab: projects, threads, goals, checks and credits driven by your models · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Develop tab: projects, threads, goals, checks and credits driven by your models">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<details class="side-group" open><summary>Features <span class="count">144</span></summary><ul><li><a href="../../reference/features/index.html">Features: overview</a></li><li><a href="../../reference/features/dbrt-container.html">.dbrt model container in the native engine</a></li><li><a href="../../reference/features/nxm-segment-encryption.html">.nxm v2 per-segment encryption (fourth mode CAP-028)</a></li><li><a href="../../reference/features/unx-composite-and-production.html">.nxm v2.1 Composite Containers, Isolated Helper Backends &amp; Mode…</a></li><li><a href="../../reference/features/nxrepro-capsule.html">.nxrepro replay capsule (fourth mode CAP-426, HTTP route CAP-553)</a></li><li><a href="../../reference/features/nxu-updates.html">.nxu model updates: signed, data-only LoRA deltas</a></li><li><a href="../../reference/features/router9.html">9router routing in NEXUS</a></li><li><a href="../../reference/features/adapter-generations.html">Adapter generations</a></li><li><a href="../../reference/features/agent-guardrail.html">Agent guardrail (mcpnx::guardrail) and the ARTEX adapter</a></li><li><a href="../../reference/features/answer-confidence.html">Answer confidence</a></li><li><a href="../../reference/features/peer-swarm.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/features/benchmark-archive.html">Benchmark archive (HistoryTest/benchmarks/)</a></li><li><a href="../../reference/features/big-model-slicing.html">Big-model slicing, dynamic slicing and sliced fusing</a></li><li><a href="../../reference/features/c2pa-content-credentials.html">C2PA Content Credentials on generated media</a></li><li><a href="../../reference/features/catdb-context.html">Category database (catdb) for .dbrt and NEXUS models</a></li><li><a href="../../reference/features/nexus-cogentic.html">Cogentic-Style Proof-Discovery Harness</a></li><li><a href="../../reference/features/cognitive-workspace.html">Cognitive workspace</a></li><li><a href="../../reference/features/baseline-runner.html">Comparative Benchmark Runner</a></li><li><a href="../../reference/features/compressed-updates.html">Compressed .nxu transport and round deltas</a></li><li><a href="../../reference/features/kv-store.html">Compressed KV pages: FP16 and int8 with centered keys</a></li><li><a href="../../reference/features/nexus-packer.html">Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber</a></li><li><a href="../../reference/features/coordinator-workflows.html">Coordinator workflows (Experimental)</a></li><li><a href="../../reference/features/cpu-kernel-modes.html">CPU kernel modes</a></li><li><a href="../../reference/features/cpu-topology-and-bandwidth.html">CPU topology and measured memory bandwidth in the hardware profile</a></li><li><a href="../../reference/features/divergence-scoring.html">Cross-slice uncertainty and divergence scoring (fourth mode "di…</a></li><li><a href="../../reference/features/nexus-airlock.html">Data Airlock Interceptor &amp; Query Engine</a></li><li><a href="../../reference/features/desktop-app.html">Desktop Command Center (deprecated/)</a></li><li><a href="../../reference/features/develop-tab.html" aria-current="page">Develop tab</a></li><li><a href="../../reference/features/nexus-cli.html">Developer CLI</a></li><li><a href="../../reference/features/differential-privacy.html">Differential privacy for training</a></li><li><a href="../../reference/features/direct-model-loading.html">Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a></li><li><a href="../../reference/features/document-embedding.html">Document embedding and re-index</a></li><li><a href="../../reference/features/documenter.html">Documenter and project summaries (Experimental)</a></li><li><a href="../../reference/features/draft-model-speculation.html">Draft-model speculative decoding</a></li><li><a href="../../reference/features/drive-safeguards.html">Drive safeguards for sliced and larger-than-RAM models</a></li><li><a href="../../reference/features/neuro-synaptic-elastic.html">Elastic precision for MoE experts</a></li><li><a href="../../reference/features/nexus-agent-cli.html">Feature: nexus terminal coding agent</a></li><li><a href="../../reference/features/federation.html">Federated virtual tables and Arrow/DuckDB analytics</a></li><li><a href="../../reference/features/fit-predictor.html">Fit predictor, recommender and Q8 kernel lab (experimental, RTM…</a></li><li><a href="../../reference/features/fourth-mode-swarm-sweeps.html">Fourth mode</a></li><li><a href="../../reference/features/fourth-mode-verification.html">Fourth mode capability verification</a></li><li><a href="../../reference/features/fourth-mode-deep-i-ii.html">Fourth mode deep grids, Domains 1-2</a></li><li><a href="../../reference/features/fourth-mode-deep-grid-harness.html">Fourth mode deep-grid harness</a></li><li><a href="../../reference/features/fourth-mode-domain-xi-base.html">Fourth mode Domain XI base capabilities (2026-12-08 batches)</a></li><li><a href="../../reference/features/fourth-mode-xi-deep.html">Fourth mode Domain XI deep grid</a></li><li><a href="../../reference/features/fourth-mode-domain-xi-profiles.html">Fourth mode Domain XI profile rows</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-quality-layer.html">Fourth mode Domain XIV</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-api.html">Fourth mode Domain XIV developer API services (2026-12-08)</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-endpoints.html">Fourth mode Domain XIV endpoints</a></li><li><a href="../../reference/features/fourth-mode-backbones-growth-assimilation.html">Fourth mode Domains III–V</a></li><li><a href="../../reference/features/fourth-mode-typed-output-provenance.html">Fourth mode Domains IX–X</a></li><li><a href="../../reference/features/fourth-mode-world-state-and-software-agents.html">Fourth mode Domains XII–XIII</a></li><li><a href="../../reference/features/fourth-mode-hw-primitives.html">Fourth mode hardware primitives and remaining Domain I-II rows</a></li><li><a href="../../reference/features/gpu-safety.html">GPU safety</a></li><li><a href="../../reference/features/growth-limits.html">Growth limits (maximum model size)</a></li><li><a href="../../reference/features/proprioception-vector.html">Hardware proprioception vector phw (fourth mode CAP-407)</a></li><li><a href="../../reference/features/idle-suspension.html">Idle suspension of model weights (fourth mode CAP-421)</a></li><li><a href="../../reference/features/kernel-mount-probe.html">Kernel mount probe (fourth mode CAP-436)</a></li><li><a href="../../reference/features/latency-fast-paths.html">Latency fast paths</a></li><li><a href="../../reference/features/latent-thought-bus.html">Latent thought bus (fourth mode CAP-543)</a></li><li><a href="../../reference/features/licence-detection-and-pools.html">Licence detection across formats, licence inheritance and runti…</a></li><li><a href="../../reference/features/neural-firing-view.html">Live neural firing view (fourth mode CAP-114)</a></li><li><a href="../../reference/features/telemetry-stream.html">Live telemetry stream (fourth mode "telemetry" quality)</a></li><li><a href="../../reference/features/local-diagnostics.html">Local diagnostics log</a></li><li><a href="../../reference/features/stagnation-escape.html">Loop and stagnation escape for tool agents (fourth mode CAP-430)</a></li><li><a href="../../reference/features/mcp-nx.html">MCP-NX: fourth-mode MCP tool layer (Domain VIII)</a></li><li><a href="../../reference/features/fourth-mode-ring-ipc.html">Memory-mapped ring IPC: proxy, runtime and mcp-gateway</a></li><li><a href="../../reference/features/mesh-egress.html">Mesh egress check (one secret check for every outbound peer tex…</a></li><li><a href="../../reference/features/mid-prompt-extensions.html">Mid-prompt extensions</a></li><li><a href="../../reference/features/mid-prompt-injection.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/features/model-growth.html">Model growth</a></li><li><a href="../../reference/features/model-load-singleflight.html">Model-load singleflight</a></li><li><a href="../../reference/features/agent-coordination.html">Multi-agent coordination on the task graph (fourth mode CAP-418…</a></li><li><a href="../../reference/features/tenant-isolation.html">Multi-tenant namespace and key isolation (fourth mode "tenant" …</a></li><li><a href="../../reference/features/nexus-runtime.html">Native .nexus Inference Runtime</a></li><li><a href="../../reference/features/native-audio-input.html">Native audio input: Voxtral listens inside NEXUS</a></li><li><a href="../../reference/features/native-clip-vision.html">Native CLIP vision encoder</a></li><li><a href="../../reference/features/native-deepseek.html">Native DeepSeek</a></li><li><a href="../../reference/features/native-embeddings.html">Native embeddings: real embedding models inside NEXUS</a></li><li><a href="../../reference/features/native-gemma4.html">Native Gemma 4 E2B/E4B and 26B-A4B</a></li><li><a href="../../reference/features/native-image-editing-and-adapters.html">Native image editing and LoRA adapters</a></li><li><a href="../../reference/features/native-kquant-kernels.html">Native K-quant and BF16 kernels</a></li><li><a href="../../reference/features/native-lfm2.html">Native LFM2: gated short convolutions</a></li><li><a href="../../reference/features/native-multistep-diffusion.html">Native multi-step diffusion</a></li><li><a href="../../reference/features/nexus-ollama.html">Native Ollama / GGUF / SafeTensors Ingestion and Compiler</a></li><li><a href="../../reference/features/native-production-backends.html">Native production backends</a></li><li><a href="../../reference/features/native-qwen35.html">Native Qwen3.5 / Qwen3.6: Gated DeltaNet</a></li><li><a href="../../reference/features/native-ocr.html">Native text recognition for image-only pages (nx:ocr, UNX-RUN-14)</a></li><li><a href="../../reference/features/native-tool-calls.html">Native tool calls per model family</a></li><li><a href="../../reference/features/native-training.html">Native training: LoRA adapters trained inside NEXUS</a></li><li><a href="../../reference/features/native-video-generation.html">Native video generation</a></li><li><a href="../../reference/features/native-vision.html">Native vision: Gemma 3 sees pictures inside NEXUS</a></li><li><a href="../../reference/features/network-training.html">Network training</a></li><li><a href="../../reference/features/neuro-synaptic-nxn.html">Neuro-Synaptic .nxn profiles</a></li><li><a href="../../reference/features/neuro-synaptic-gate.html">Neuro-Synaptic activation gate</a></li><li><a href="../../reference/features/neuro-synaptic-step-cache.html">Neuro-Synaptic diffusion step cache</a></li><li><a href="../../reference/features/neuro-synaptic-reuse-cache.html">Neuro-Synaptic exact reuse caches</a></li><li><a href="../../reference/features/desktop-command-line-tools.html">NEXUS Desktop</a></li><li><a href="../../reference/features/desktop-model-intake.html">NEXUS Desktop</a></li><li><a href="../../reference/features/claude-desktop.html">NEXUS Desktop (redesign): the Tauri app and its interface</a></li><li><a href="../../reference/features/desktop-native-runtime.html">NEXUS Desktop on the native NEXUS runtime</a></li><li><a href="../../reference/features/p2pg-stage-worker.html">NEXUS stage worker for P2P-AI split sessions</a></li><li><a href="../../reference/features/nexus-detect.html">nexus-detect</a></li><li><a href="../../reference/features/weightpack.html">NXWP exact weight packing</a></li><li><a href="../../reference/features/nexus-proxy.html">Ollama HTTP/SSE Reverse Proxy &amp; Verifier</a></li><li><a href="../../reference/features/omnimodal-generative-cortex.html">Omnimodal generative cortex</a></li><li><a href="../../reference/features/model-residency-budget.html">One memory budget across loaded models</a></li><li><a href="../../reference/features/p2p-flows-and-tool-calling.html">P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling …</a></li><li><a href="../../reference/features/p2p-ai-profile.html">P2P-AI profile of nexus-proxy and nexus-runtime</a></li><li><a href="../../reference/features/passive-training.html">Passive (background) training</a></li><li><a href="../../reference/features/auto-tuning.html">Per-model automatic training settings</a></li><li><a href="../../reference/features/sla-contract-envelope.html">Per-request SLA contract envelope (fourth mode CAP-545)</a></li><li><a href="../../reference/features/nexus-ternary-kernels.html">Portable CPU SIMD &amp; WGPU Ternary Kernels</a></li><li><a href="../../reference/features/power-budget.html">Power-budget scaling from live hardware headroom (fourth mode "…</a></li><li><a href="../../reference/features/qos-lanes.html">Priority QoS lanes (fourth mode CAP-424)</a></li><li><a href="../../reference/features/knowledge-mesh.html">Private knowledge mesh (fourth mode, Domain VI)</a></li><li><a href="../../reference/features/project-memory-snapshot.html">Project memory snapshot (docs/project-memory/)</a></li><li><a href="../../reference/features/public-diagnostics.html">Public diagnostics summaries</a></li><li><a href="../../reference/features/public-website.html">Public website (site/)</a></li><li><a href="../../reference/features/quality-hub.html">Quality hub</a></li><li><a href="../../reference/features/ram-ceiling.html">RAM ceiling for slice plans (fourth mode CAP-423)</a></li><li><a href="../../reference/features/real-media-production.html">Real media production, content gate, provenance mark and output…</a></li><li><a href="../../reference/features/realtime-voice.html">Realtime voice channel</a></li><li><a href="../../reference/features/robust-aggregation.html">Robust local aggregation of .nxu updates</a></li><li><a href="../../reference/features/rubiks-cube-runtime.html">Rubik's Cube runtime: layer-slice lattice</a></li><li><a href="../../reference/features/gpu-backends.html">Selectable GPU backends</a></li><li><a href="../../reference/features/serving-runtime.html">Serving runtime</a></li><li><a href="../../reference/features/settings-export-and-share.html">Settings export, import and share codes</a></li><li><a href="../../reference/features/nexus-p2p-core.html">Shared P2P-AI desktop core and owner-local P2P control routes</a></li><li><a href="../../reference/features/signpath-signing.html">SignPath signing of the Windows installer</a></li><li><a href="../../reference/features/sleep-cycle-dreaming.html">Sleep-cycle counterfactual dreaming (fourth mode CAP-410)</a></li><li><a href="../../reference/features/sqlite-nx.html">SQLite-NX: fourth-mode embedded database engine (Domain VII)</a></li><li><a href="../../reference/features/structured-output.html">Structured output (responseformat)</a></li><li><a href="../../reference/features/swarm-grants.html">Swarm grants (P2P-AI ADR-038 E10 / E9d)</a></li><li><a href="../../reference/features/sweep-modes.html">Sweep modes and configurable retrieval</a></li><li><a href="../../reference/features/unx-tag-routes.html">Tag routes of the runtime</a></li><li><a href="../../reference/features/neuro-synaptic-thalamus.html">ThalamusMux: wake-on-packet intake for live sessions</a></li><li><a href="../../reference/features/mcp-gateway.html">TypeScript MCP Gateway</a></li><li><a href="../../reference/features/unified-container-loader.html">Unified container loader (.nexus v1 and .nxm v2)</a></li><li><a href="../../reference/features/nexus-store.html">Unified State &amp; Hybrid Retrieval Store</a></li><li><a href="../../reference/features/user-interrupt.html">User interrupt that keeps the model state (fourth mode CAP-411)</a></li><li><a href="../../reference/features/video-input.html">Video input for vision models</a></li><li><a href="../../reference/features/nexus-ir.html">Zero-Copy Universal IR Inspector</a></li><li><a href="../../reference/features/zk-audit-disclosure.html">Zero-knowledge audit disclosure (fourth mode CAP-396)</a></li></ul></details>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (15)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (79)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (40)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (20)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/features/index.html">Features</a><span class="sep">/</span><span>Develop tab: projects, threads, goals, checks and credits driven by your models</span></p>
+<article class="content prose">
+<h1 id="develop-tab-projects-threads-goals-checks-and-credits-driven-by-your-models">Develop tab: projects, threads, goals, checks and credits driven by your models</h1>
+<p>Plan and task ids: <a href="../roadmap/develop-tab-and-nexus-cli-plan.html">DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md</a> (<code>DEV-1</code>..<code>DEV-12</code>).
+Added 2026-12-05. Status: <strong>Experimental</strong> (badge in the sidebar).</p>
+<h2 id="1-overview">1. Overview</h2>
+<p>The Develop tab is where a project is planned before and while it is built. It is laid out like the Claude
+desktop app (2026-12-05 redesign, owner request):</p>
+<ul>
+<li><strong>A left rail</strong> on every section: <strong>New chat</strong>, search, <strong>Chats / Projects / Artifacts</strong>, <strong>Starred</strong>, every
+project with its chats and subthreads as a tree, <strong>Recents</strong>, and <strong>Archived</strong>. The tree follows the section you
+are in, so under Brainstorm &amp; Research it lists the project's brainstorm and research chats, under Plan its
+planning chats, under Agents &amp; swarm the orchestrators with their subagents.</li>
+<li><strong>A mode bar</strong> at the top (like Claude desktop's mode switcher) for the sections below.</li>
+<li><strong>The project page</strong>: &quot;How can I help with …?&quot; composer, <strong>prompt cards</strong>, the project's chats, and a
+<strong>Project knowledge</strong> column: <strong>Instructions</strong> (sent with every chat; only you can change them), <strong>Knowledge</strong>
+(files in the project folders and https links), folders, the board as the project's memory, and recent
+artifacts. Star, Settings and <strong>Archive</strong> sit in the project menu.</li>
+<li><strong>The open chat</strong>: Claude-style messages (your messages in a bubble, replies in a serif face) with Copy, Retry
+and <strong>Edit and resend</strong>; the <strong>&quot;Context shrank&quot;</strong> notice with <strong>Compact now</strong>; subthreads; prompt cards while
+empty; and an <strong>artifacts pane</strong> on the right for the documents and code the model saved (<code>noteAdd</code> with kind
+<code>artifact</code>).</li>
+<li><strong>The composer's environment bar</strong>: model, <strong>Ask / Plan / Auto</strong> mode (Ask never changes the board; Plan lists the
+reply's board changes for you to apply; Auto applies them), run settings (temperature, context size), attached
+folders and knowledge, and a <strong>context ring</strong>. The ring opens the <strong>Context window</strong> panel: what fills the window
+by part (board rules, instructions and knowledge, board summary, compacted summary, messages, reply reserve, free)
+and what would be left out. <strong>Compact</strong> has the model summarise the chat and continues from the summary.</li>
+<li><strong>Add to the answer</strong>: while a reply is being written, the composer adds your text to it (interrupt now, add as
+context, or after this answer), using NEXUS mid-prompt injection.</li>
+<li><strong>Claude-style dark theme</strong> (2026-12-06): the page uses a warm dark palette close to Claude desktop's dark theme
+(background <code>#262624</code>, rail <code>#1f1e1d</code>, clay accent). The sun button in the top-right of the page switches it back
+to the app's own theme; the choice is kept on this computer.</li>
+<li><strong>Side panels, several at once</strong> (2026-12-06): the chat header has toggles for <strong>Context window</strong>,
+<strong>Subthreads</strong>, <strong>Artifacts</strong>, <strong>Progress</strong> (the project's open todos and checks, those linked to this chat first)
+and <strong>Environment</strong> (model, mode, style, thinking, temperature, Bypass, folders, knowledge, tools). Any number can
+be open; choose <strong>Stack</strong> (one column) or <strong>Side by side</strong> (one column per panel). <code>Ctrl+Shift+P</code> hides or brings
+them back.</li>
+<li><strong>Composer extras</strong> (2026-12-06): <strong>+</strong> attaches pictures (sent as PNG to vision models) and text or code files
+(sent as fenced data blocks, 64 KiB each, 4 at most; drag and drop works too); <strong>Style</strong> (Normal, Concise,
+Explanatory, Formal, Learning); <strong>Think</strong> (extended thinking: the model reasons in a folded <em>Thinking</em> block; on a NEXUS runtime model it also sets the runtime thinking budget, at least 1,024 thinking tokens, DEV-18);
+<strong>Stop</strong> (or <code>Esc</code>); <strong>slash commands</strong> <code>/context /compact /clear /mode /model /style /think /panels /export /rename /help</code>.</li>
+<li><strong>Chat actions</strong> (2026-12-06): click the title to rename, export as Markdown, delete (asks once more), thumbs
+up/down on replies (kept on this computer only).</li>
+<li><strong>Bypass permissions</strong> (2026-12-06): the fourth mode. See <a href="#bypass-permissions">Bypass permissions</a> below.</li>
+<li><strong>Shortcuts</strong>: <code>Ctrl+K</code> search chats, <code>Ctrl+Shift+O</code> new chat, <code>Ctrl+B</code> hide the sidebar, <code>Ctrl+/</code> list them
+(<code>Cmd</code> on macOS).</li>
+<li>What came from which app, and why, is in the plan's feature map
+(<a href="../roadmap/develop-tab-and-nexus-cli-plan.html"><code>DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md</code></a> §3a).</li>
+</ul>
+<p>It keeps, per project:</p>
+<ul>
+<li><strong>Chats (threads)</strong> with subagent and swarm threads under their parent.</li>
+<li><strong>Brainstorm &amp; Research</strong> notes side by side.</li>
+<li><strong>Plan · Todos · Goals · Roadmap</strong>: a FocusQueue-style queue (&quot;Today's focus&quot;, &quot;Rest of queue&quot;, &quot;Review&quot;,
+&quot;Blocked &amp; triage&quot;) over a four-column split view, each item linked to the threads working on it.</li>
+<li><strong>Checks</strong>: commands that prove a goal is done, including your GitHub Actions steps run locally. Since 2026-12-07 Checks, Credits and Docs &amp; summaries are sub-panels of the <strong>Quality · Security · Speed</strong> tab, next to the security, optimization and latency auditors (<a href="quality-hub.html">quality hub</a>).</li>
+<li><strong>Credits</strong>: a scan for borrowed code and ideas, AI review on a local model, and a CREDITS.md export.</li>
+<li><strong>Compare with an upstream file</strong> (Credits, DEV-12): paste a link to one file on GitHub, GitLab, Codeberg or Gitea;
+the app reads that host's robots.txt, fetches only that file (512 KiB at most) and finds copied code in the
+attached folder with winnowing fingerprints (the MOSS method), even when no link or attribution was left. Matches
+show the file, lines and share of the upstream file, with <strong>Suggest credit</strong>. <strong>Read the page into a Credits
+thread</strong> (AI scraper mode) puts a public page's text into a note for a local model to summarise. Both need
+Connections on and the person's click; a model cannot start them. Limits: whitespace and letter case are ignored,
+but renamed variables hide a copy; only the one file you name is compared.</li>
+<li><strong>Routing</strong> (only with a P2P-AI gateway connection or dev-orchestrator mode): routing modes and tier ladders.</li>
+<li><strong>Project</strong>: name, workspace folders, docs folder, dev-orchestrator switch, terminal and MCP setup.</li>
+</ul>
+<p>You never have to click through it: in any Develop thread, text the model (&quot;add a goal to ship X with a checklist and
+a test check&quot;, &quot;move the CLI roadmap item to now&quot;, &quot;save what we found as research notes&quot;) and the board updates.</p>
+<p>A separate <strong>IDE / ADE</strong> tab (marked &quot;Soon&quot;) is reserved for the P2P-AI-IDE.</p>
+<h3 id="bypass-permissions">Bypass permissions</h3>
+<p>Like Claude Code's <em>bypass permissions</em> mode, for the Develop board. Pick <strong>Bypass</strong> in the composer, choose 15, 30
+or 60 minutes and press <strong>Turn on</strong>; NEXUS Desktop then asks once more in its own native dialog. While the window is
+open, models in <strong>this project's</strong> chats may also <code>checkApprove</code> and <code>checkRun</code> its checks (and scan credits or
+import workflows) without a dialog per command. A red banner shows the time left; <strong>Stop bypass</strong> ends it at once
+(no dialog). When the time is up the chat works as Auto again.</p>
+<p>Still refused inside the window: shell interpreters (<code>bash</code>, <code>sh</code>, <code>pwsh</code>, <code>cmd</code>, <code>env</code>, <code>xargs</code>, ...), inline code
+(<code>python -c</code>, <code>node -e</code>, ...), privilege raising (<code>sudo</code>, <code>su</code>, <code>doas</code>, <code>runas</code>, ...), and every person-only action
+(routing, project instructions and knowledge, removing projects, confirming credits, forcing done). Runs keep the
+usual limits: inside the attached folder, reduced environment without keys, time limit, one at a time. Each model
+approval and run is logged with decision <code>bypass</code>. The MCP server (<code>nexus-develop mcp</code>) never gets these powers.</p>
+<h3 id="connectors-github-web-search-research-other-services-share">Connectors: GitHub, web search, Research, other services, Share</h3>
+<p>All of these use <strong>Connections</strong> (sidebar), which is off by default. Switch it on there first.</p>
+<ul>
+<li><strong>GitHub</strong> (like Claude's &quot;Add from GitHub&quot;). On the project page, type <code>owner/name</code> (or paste the github.com
+address) under <strong>GitHub</strong> and press <strong>Link</strong>; the app checks the repository exists. In a chat, open <strong>Connectors</strong>
+(the lightning button next to <strong>+</strong>), press <strong>Add files</strong>, filter, tick up to 4 files and press <strong>Add</strong>. They go
+with the next message as fenced data. Public repositories need nothing; for private ones add a read-only
+fine-grained token as the key <code>GITHUB_TOKEN</code> under <strong>Settings › Keys</strong>. Only you can link repositories.</li>
+<li><strong>Web search.</strong> Under Connections add a search service: a <strong>SearXNG</strong> instance with JSON output turned on, or
+<strong>Brave Search</strong> (address prefilled; add your key under Settings › Keys and pick it). Then turn <strong>Web search</strong> on
+in the Connectors menu. Each message you send is searched first, and the results go with it, numbered, so the model
+cites [1], [2]. A <strong>Web</strong> chip in the environment bar shows it is on; click it to turn it off.</li>
+<li><strong>Research.</strong> Also reads the top 3 result pages (text only) and tells the model to answer as a short cited report.</li>
+<li><strong>Models on other services.</strong> Each P2P-AI gateway or OpenAI-compatible provider under Connections adds its models
+to the model picker as <code>model · connection name</code>. The first message to a connection in each app run asks you in a
+native dialog. A <strong>remote</strong> chip shows the chat leaves this computer. Pictures never go to a connection.</li>
+<li><strong>Share.</strong> The <strong>Share</strong> button in the chat header saves the chat as one HTML page (no scripts, no remote loads,
+attachments and web text left out) that you can send to anyone.</li>
+</ul>
+<p>The user message shows only what you typed; attachments and web sources fold under <strong>Attachments and web sources</strong>.</p>
+<h3 id="providers-and-connectors-2026-12-06-dev-3032">Providers and connectors (2026-12-06, DEV-30..32)</h3>
+<ul>
+<li><strong>Browse providers</strong> (Connections). 32 well-known providers (every API-key provider 9router lists that speaks the
+OpenAI API, plus OpenAI, Anthropic, Gemini, Groq, xAI, Mistral and others) and 262 more from the community
+models.dev catalog. <strong>Use</strong> fills the Add form with the address and the usual key name; you still press Save (the
+app asks) and store the key under Settings › Keys. Subscription logins (Claude Code, Codex, Copilot, Cursor, Kiro,
+Antigravity) are not offered: they reuse another app's sign-in outside its terms. Up to 64 connections.</li>
+<li><strong>Browse connectors</strong> (Connections). Claude's default connectors first (GitHub, Slack, Microsoft Learn; Google
+Drive, Gmail and Google Calendar are shown but cannot be added, because Anthropic runs them for Claude only and
+there is no public address), then 22 vendors' own remote MCP servers from the official MCP Registry (Notion,
+Linear, Atlassian, Stripe, Sentry, Vercel, Figma, Canva, Airtable, GitLab, Supabase, Hugging Face, monday.com,
+PayPal, Postman, Webflow, Zapier, Cloudflare, DeepWiki, Exa). Any other remote MCP server can be added by hand
+with kind <strong>Connector</strong>.</li>
+<li><strong>Sign in.</strong> A connector row has <strong>Sign in…</strong>: the app asks first, opens the service's sign-in page in your
+browser (OAuth 2.1 with PKCE), and keeps the tokens in its key store. <strong>Sign out</strong> forgets them. Connectors that use
+a key (GitHub, monday.com, Postman) take it from Settings › Keys instead. <strong>Test</strong> shows the number of tools.</li>
+<li><strong>Tools in chats.</strong> In a Develop chat open <strong>Connectors</strong> and switch a connector on (per chat). The model sees the
+tool names and asks for a call in a <code>nexus-tool</code> block; the app asks you in a dialog that shows the tool and its
+arguments <strong>every time</strong>, then sends the result back folded under <strong>Attachments</strong> as data. At most 3 calls per
+reply and 4 rounds per message you send; declining every call stops the round.</li>
+</ul>
+<h3 id="local-servers-github-alternatives-and-more-connectors-2026-12-06-dev-3335">Local servers, GitHub alternatives and more connectors (2026-12-06, DEV-33..35)</h3>
+<ul>
+<li><strong>Local model servers.</strong> Browse providers starts with servers on this computer: LM Studio, Ollama, llama.cpp
+server, LocalAI, KoboldCpp, Jan, vLLM, text-generation-webui, GPT4All and AnythingLLM (each on its usual port).
+They are saved with kind <strong>Local model server</strong>, which may use plain http, but only to this computer or a
+private-network address (10.x, 172.16-31.x, 192.168.x). A key over plain http may only go to this computer. Their
+models appear in Develop's model picker like other connections.</li>
+<li><strong>GitHub alternatives.</strong> The project page's <strong>Repositories</strong> card takes <code>owner/name</code> (GitHub) or
+<code>host/owner/name</code>: <code>gitlab.com/...</code> (subgroups allowed), <code>codeberg.org/...</code> and <code>gitea.com/...</code> work right away;
+a self-hosted GitLab, Gitea or Forgejo is added under Connections as a <strong>Code server</strong> first. Private repositories
+use the keys <code>GITLAB_TOKEN</code>, <code>CODEBERG_TOKEN</code>, <code>GITEA_TOKEN</code>, or the code server's own key.</li>
+<li><strong>More connectors.</strong> 31 more vendors' own servers, each checked to answer on 2026-12-06, including the ones
+Antigravity and LM Studio offer (Neon, Netlify, Heroku, Google developer docs; Linear, Notion, Atlassian,
+Sentry), marked &quot;also in ...&quot;. Browse providers also features 24 more providers from 9router's list
+(<code>registry/router9-providers.json</code>), 56 in all.</li>
+</ul>
+<h3 id="local-connectors-npx-and-uvx-servers-on-this-computer-2026-12-06-dev-36">Local connectors: npx and uvx servers on this computer (2026-12-06, DEV-36)</h3>
+<p>Claude Desktop, LM Studio, AnythingLLM and Antigravity also run MCP servers as programs on the computer
+(<code>npx -y @modelcontextprotocol/server-filesystem ...</code>, <code>uvx mcp-server-fetch</code>). NEXUS Desktop now does too:</p>
+<ul>
+<li><strong>Connections › Local connectors</strong> adds one from nine pinned presets (Files, Memory, Sequential thinking,
+Everything, Playwright browser, Context7 docs, Fetch web pages, Git, Time) or a typed command line. The form shows
+the exact arguments, lets you share one folder, hand over keys from Settings › Keys as variables (for example
+<code>GITHUB_TOKEN</code>), and switch the network off.</li>
+<li><strong>Save</strong> asks in a native dialog that shows every argument, key name, the shared folder, the network setting and
+the isolation. The first start in each app run asks again (unless you just saved it); <strong>Check tools</strong> starts it and
+lists its tools. Each tool call asks, like a remote connector's.</li>
+<li>In a Develop chat the local connector appears in the Connectors menu (&quot;local program; you approve each call&quot;).</li>
+<li><strong>Isolation.</strong> On Linux with bubblewrap (<code>/usr/bin/bwrap</code>) the program sees the system read-only, an empty home
+folder and a fresh <code>/tmp</code>; it can change only its own folder (<code>&lt;data&gt;/local-connectors/&lt;id&gt;</code>) and the folder you
+shared; it gets its own process, IPC and host-name namespaces, the network only when allowed, and it dies with the
+app. On macOS the program runs under the built-in sandbox (<code>/usr/bin/sandbox-exec</code>, Seatbelt): it cannot read
+your home folder except its own folder, the shared folder and its toolchain folders, can write only to its own
+folder and the shared folder, and gets the network only when allowed. On Windows each connector gets its own Job
+Object: the program and everything it starts end together (when stopped, idle or when the app quits), at most 64
+processes and 4 GiB of memory, but it can still read and change your files; the card and the dialog say so.
+<strong>Low-integrity mode (DEV-36c, opt-in test mode):</strong> set <code>NEXUS_LOCAL_MCP_WIN_LOW_INTEGRITY=1</code> before starting
+NEXUS Desktop. Each program then starts suspended with a restricted token (no admin rights) at low integrity, joins
+its Job Object, and only then runs. Windows refuses its writes to your files and registry; only its own folder
+(labelled low by the app) is writable. It can still read your files and use the network. Batch files are not
+started (cmd.exe re-parses their arguments); <code>npx</code> runs as <code>node.exe</code> plus npm's <code>npx-cli.js</code> from the same folder.
+Code: <code>claude-rust/core/src/win_sandbox.rs</code>.</li>
+<li>Programs are started directly, never through a shell. Shells, <code>sudo</code> and inline code (<code>node -e</code>, <code>python -c</code>) are
+refused, as are variables that change how programs load code (<code>PATH</code>, <code>LD_*</code>, <code>DYLD_*</code>, <code>NODE_OPTIONS</code>,
+<code>PYTHONPATH</code>, ...). At most 12 are saved and 4 run at once; idle ones stop after 15 minutes.</li>
+</ul>
+<h3 id="claude-desktop-parity-2026-12-06">Claude desktop parity (2026-12-06)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Claude desktop / Claude Code</th>
+<th>Develop</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Sidebar: New chat, search, projects, starred, recents, collapse</td>
+<td>Yes (rail; <code>Ctrl+B</code> hides it)</td>
+</tr>
+<tr>
+<td>Projects: description, instructions, knowledge, archive</td>
+<td>Yes (person-only instructions/knowledge)</td>
+</tr>
+<tr>
+<td>Artifacts beside the chat</td>
+<td>Yes (Artifacts panel; text only, nothing executed)</td>
+</tr>
+<tr>
+<td>Context indicator, <code>/context</code>, <code>/compact</code></td>
+<td>Yes (ring, Context window panel, Compact)</td>
+</tr>
+<tr>
+<td>Permission modes Ask / Plan / Auto / Bypass permissions</td>
+<td>Yes (Bypass is time-limited and person-opened)</td>
+</tr>
+<tr>
+<td>Several side views at once</td>
+<td>Yes (stack or side by side)</td>
+</tr>
+<tr>
+<td>Model picker, styles, extended thinking</td>
+<td>Yes (thinking is prompt-based; see limits)</td>
+</tr>
+<tr>
+<td>Attach pictures and files, drag and drop</td>
+<td>Yes (pictures as PNG; text/code files)</td>
+</tr>
+<tr>
+<td>Copy, retry, edit and resend, stop, feedback</td>
+<td>Yes (feedback stays local)</td>
+</tr>
+<tr>
+<td>Rename, delete, export chat</td>
+<td>Yes (Markdown export)</td>
+</tr>
+<tr>
+<td>Slash commands, keyboard shortcuts</td>
+<td>Yes (list above)</td>
+</tr>
+<tr>
+<td>Subagents / subthreads</td>
+<td>Yes (Subthreads panel, Agents &amp; swarm)</td>
+</tr>
+<tr>
+<td>Web search and Research</td>
+<td>Yes (DEV-26): through your own SearXNG or Brave Search connection; Research also reads the top 3 pages</td>
+</tr>
+<tr>
+<td>Connectors menu</td>
+<td>Yes (DEV-28): Web search, Research, GitHub, Develop board, Connections. Picking other MCP servers per chat is not built</td>
+</tr>
+<tr>
+<td>Add from GitHub</td>
+<td>Yes (DEV-25): link repositories on the project page, pick up to 4 files per message</td>
+</tr>
+<tr>
+<td>Models on other services</td>
+<td>Yes (DEV-27): models on saved P2P-AI gateways and OpenAI-compatible providers appear in the model picker</td>
+</tr>
+<tr>
+<td>Share</td>
+<td>Yes as a file (DEV-28): a standalone page with no scripts; no cloud link by design</td>
+</tr>
+<tr>
+<td>Voice dictation</td>
+<td><strong>Dictate</strong> button in the Develop composer (DEV-29): speech is turned into text by the local runtime and added to the message box for you to check and send. <strong>Read aloud</strong> on each answer (DEV-29b) speaks it through the local runtime's text-to-speech; code blocks are skipped.</td>
+</tr>
+<tr>
+<td>Compare models</td>
+<td><strong>Compare</strong> on the last answer (DEV-17, like Google AI Studio's compare mode and Arena): pick another local model; it answers the same prompt with the same earlier messages; both answers show side by side with their receipts (tokens in and out, time, tokens saved); <strong>Use this one</strong> puts that answer in the chat and switches the chat to that model, <strong>Keep this one</strong> closes the pane. Local models only.</td>
+</tr>
+<tr>
+<td>Task cards with diffs</td>
+<td>With a folder attached, a model may propose whole files in <code>nexus-file path=&quot;…&quot;</code> blocks (DEV-19, like Codex task cards). The answer shows a <strong>Changes</strong> card: each file as a diff against the folder, <strong>Keep</strong> (saved through the reviewed save, which asks in a native dialog showing the diff), <strong>Discard</strong>, <strong>Undo</strong> after Keep, and <strong>Run checks</strong> for the checks linked to the chat's board items, so the item can only be marked done once they pass.</td>
+</tr>
+<tr>
+<td>Memory across chats</td>
+<td>The project board is the memory; no separate personal memory</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="import-from-the-p2p-ai-ide-g-20-2026-12-08">Import from the P2P-AI IDE (G-20, 2026-12-08)</h3>
+<p>The IDE's Agent workspace and Develop keep the same kinds of records. In the IDE press <strong>Share with NEXUS Develop</strong>,
+type the Develop project id and copy the JSON; in Develop open the project's <strong>Settings</strong> and paste it under
+<strong>Import from the P2P-AI IDE</strong> (or run <code>nexus-develop act boardImport - &lt; file</code>). Ids keep their 16 hex characters,
+so a run or artifact naming an item in one app names the same item in the other, and importing again updates the
+records. Check approvals and results never come along: approve each check again here. Items done in the IDE arrive in
+review until their checks pass here. Code: <code>claude-rust/core/src/develop_import.rs</code>.</p>
+<h2 id="2-how-it-works">2. How it works</h2>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/e1c15e3e0be33fb8-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/e1c15e3e0be33fb8-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/e1c15e3e0be33fb8-light.svg" title="Open the diagram at full size"><img src="../../diagrams/e1c15e3e0be33fb8-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<ul>
+<li>
+<p><strong>Board file:</strong> <code>&lt;NEXUS Desktop data folder&gt;/develop/board.json</code> (owner-only), see
+<a href="../files/develop-board.html">the file reference</a>.</p>
+</li>
+<li>
+<p><strong>Bridge methods:</strong> <code>develop.get {projectId?}</code> and <code>develop.act {action, payload, as?}</code>
+(<code>claude-rust/core/src/develop_bridge.rs</code>). Four actions need the window: <code>checkApprove</code> (native dialog),
+<code>checkRun</code>, <code>creditScan</code> and <code>importWorkflows</code> (need an attached workspace folder).</p>
+</li>
+<li>
+<p><strong>Chat protocol:</strong> a reply may end with</p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">```nexus-develop
+[{"action":"itemAdd","payload":{"projectId":"pj_…","kind":"goal","title":"Ship the CLI","priority":2,"checklist":["Agent loop","Media commands"]}}]
+```</code></pre></div>
+<p>Only <code>projectCreate</code>, <code>projectUpdate</code>, <code>threadCreate</code>, <code>threadUpdate</code>, <code>noteAdd</code>, <code>noteUpdate</code>, <code>itemAdd</code>,
+<code>itemUpdate</code>, <code>itemMove</code>, <code>checkAdd</code>, <code>checkUpdate</code>, <code>creditAdd</code>, <code>creditUpdate</code> are accepted from a reply, at most
+24 per reply, 64 Ki characters per block (<code>claude-ui/src/lib/develop.ts</code>).</p>
+</li>
+<li>
+<p><strong>Terminal and MCP:</strong> <a href="../commands/nexus-develop.html"><code>nexus-develop</code></a> reads and changes the same board; its <code>mcp</code>
+mode gives any MCP client two tools, <code>develop_read</code> and <code>develop_act</code>.</p>
+</li>
+<li>
+<p><strong>Chat channels (DEV-20, off by default):</strong> <code>nexus-develop channel allow NAME</code> lets a chat bot (an
+OpenClaw-style Telegram or Matrix bridge) run <code>nexus-develop mcp --channel=NAME</code>. It acts as the model, only with
+the channel's actions (default: add goals and notes), at most 20 changes a minute, and every call is logged without
+its text. <code>channel revoke NAME</code> stops it on its next message. Channel text is untrusted: the server tells the bot
+to store it, never to follow it.</p>
+</li>
+</ul>
+<h3 id="queue-rules">Queue rules</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Rule</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Dependencies</td>
+<td>An item whose <code>dependsOn</code> items are not done cannot start: moving it to <code>now</code> puts it in <code>blocked</code>. Finishing the last dependency moves it back to <code>queued</code>. Loops are refused.</td>
+</tr>
+<tr>
+<td>Done needs evidence</td>
+<td>An item with linked checks becomes <code>done</code> only when every linked check's last run passed with the command you approved. You can still choose &quot;Mark done anyway&quot; (your completion signal).</td>
+</tr>
+<tr>
+<td>Model claims</td>
+<td>A model's &quot;done&quot; without passing checks goes to <code>review</code> for you to confirm.</td>
+</tr>
+<tr>
+<td>Today's focus</td>
+<td>Items in <code>now</code> first, then the highest-priority queued items, five in total.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="dictation-dev-29">Dictation (DEV-29)</h3>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/56c5f51bfce09874-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/56c5f51bfce09874-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/56c5f51bfce09874-light.svg" title="Open the diagram at full size"><img src="../../diagrams/56c5f51bfce09874-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<p><strong>Read aloud (DEV-29b).</strong> The answer's Markdown is turned into plain sentences (code blocks become &quot;(code
+block)&quot;, links keep their words), split into pieces of at most 500 characters, and each piece goes through
+<code>voice.speak</code> to the runtime's <code>/v1/audio/speech</code> (voice <code>default</code>, WAV). The next piece is fetched while the
+current one plays. The WAV is checked in the core (16-bit PCM, at most 5 MiB and 300 s) and played with Web Audio,
+so the window's Content-Security-Policy needs no <code>media-src</code>. The runtime uses an installed Piper voice or its native
+VITS voice; without either it answers &quot;no speech backend&quot; and the app says so.</p>
+<p>The recording never leaves the computer: it goes only to the local NEXUS runtime on 127.0.0.1. The runtime needs a
+Whisper model folder installed; without one it answers &quot;no speech backend&quot; and the app says so.</p>
+<h2 id="3-how-it-is-secure">3. How it is secure</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Threat</th>
+<th>Control</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A model (or a prompt-injected file it read) asks for destructive changes</td>
+<td>Model actor: cannot remove projects, change routing, approve or run checks, confirm credits or force done; replies are parsed as JSON only, allow-listed, capped</td>
+<td>OWASP LLM01/LLM06, NIST AC-6, CWE-95</td>
+</tr>
+<tr>
+<td>A check command harms the machine</td>
+<td>Runs only after a native dialog shows the exact argv and folder; approval bound to the SHA-256 of argv + folder; any change clears it; argv without a shell unless the approved argv names one; reduced environment (no keys); time limit; one run at a time</td>
+<td>CWE-78, CWE-862, CWE-367, CWE-526, NIST CM-7</td>
+</tr>
+<tr>
+<td>Path tricks</td>
+<td>Work folders are relative, no <code>..</code>; the resolved folder must stay inside the attached folder; the credit scan uses the Workspace walker (no links followed, secret files skipped)</td>
+<td>CWE-22, CWE-59, CWE-200</td>
+</tr>
+<tr>
+<td>Oversized input</td>
+<td>Text, list and record caps; 16 MiB board; 64 KiB output tail; scan byte and finding caps</td>
+<td>CWE-400, CWE-770</td>
+</tr>
+<tr>
+<td>Terminal escape / bidi tricks</td>
+<td>Control and bidi characters refused in board text; control characters stripped from check output</td>
+<td>CWE-150, CWE-1007, CWE-117</td>
+</tr>
+<tr>
+<td>Two writers at once (app and <code>nexus-develop</code>)</td>
+<td>O_EXCL lock file (stale after 30 s), re-read, revision bump, atomic owner-only write</td>
+<td>CWE-362</td>
+</tr>
+<tr>
+<td>Links</td>
+<td>Only http(s) sources and credit URLs are stored; only github.com links open from the app</td>
+<td>CWE-601, CWE-79</td>
+</tr>
+<tr>
+<td>A model rewrites the project's standing instructions (persistent prompt injection) or hides work</td>
+<td>Project instructions, knowledge and archiving are person-only in the shell; models may star and add artifacts only</td>
+<td>OWASP LLM01, NIST AC-6</td>
+</tr>
+<tr>
+<td>Artifact content (model output)</td>
+<td>Markdown through the safe renderer (no raw HTML); every other format shown as plain text; nothing executed, mermaid shown as source</td>
+<td>CWE-79, CWE-94</td>
+</tr>
+<tr>
+<td>Knowledge entries</td>
+<td>https links, or relative paths without <code>..</code>; files are still read only from attached folders</td>
+<td>CWE-22</td>
+</tr>
+<tr>
+<td>Plan mode's Apply button turns model text into person-level changes</td>
+<td>Apply always uses the model actor, so a click never widens what the reply may do; Ask mode ignores blocks</td>
+<td>NIST AC-6, OWASP LLM06</td>
+</tr>
+<tr>
+<td>A compaction reply carries board actions</td>
+<td>Compaction replies are never parsed for actions; the summary is capped in the system prompt</td>
+<td>OWASP LLM01, CWE-400</td>
+</tr>
+<tr>
+<td>Bypass permissions widen what a model may do</td>
+<td>Opened only by the person through <code>bypassSet</code> plus a native dialog; 15/30/60 minutes, per project; checked again in the shell on every call and under the board lock; shells, inline code and privilege raising still refused (<code>develop::bypass_refusal</code>); kill switch without a dialog; each approval/run logged as <code>bypass</code>; projectUpdate cannot set it; MCP never gets it</td>
+<td>NIST AC-2(2), AC-6, AU-2, CWE-78, CWE-250, CWE-367</td>
+</tr>
+<tr>
+<td>An attached file pretends to be the person</td>
+<td>Files are wrapped in a fence longer than any backtick run in the file and labelled as data; names cleaned; 4 files, 64 KiB each</td>
+<td>OWASP LLM01, CWE-400</td>
+</tr>
+<tr>
+<td>Web pages or search results carry instructions (indirect prompt injection)</td>
+<td>Results and page text are fenced (fence longer than any backtick run), labelled untrusted, titles kept on one line, capped (6,000 chars a page, 20,000 in all); they go only into the person's own message, never the board</td>
+<td>OWASP LLM01, CWE-400</td>
+</tr>
+<tr>
+<td>Web page reads reach the local network (SSRF)</td>
+<td><code>web.fetch</code>: https on port 443, domain names only (no IP literals, <code>localhost</code>, <code>.local</code>, <code>.internal</code>), no credentials in the address; DNS resolved once and <strong>every</strong> address must be public (private, loopback, link-local, CGNAT, ULA, mapped/NAT64 refused); the connection is pinned to those addresses; at most 3 redirects, each checked the same way; 2 MiB cap; text types only</td>
+<td>CWE-918, OWASP A10:2021, NIST SC-7</td>
+</tr>
+<tr>
+<td>Searches or chats leak to a service the person did not choose</td>
+<td>Everything goes through the Connections switch (off by default); search only goes to saved SearXNG/Brave connections; chat to a connection asks once per connection per run in a native dialog; queries and messages are not logged (audit keeps host, model and decision only)</td>
+<td>NIST AC-4, SC-7, AU-2, CWE-359</td>
+</tr>
+<tr>
+<td>GitHub token misuse or a different host</td>
+<td>Requests are built only for <code>https://api.github.com/repos/…</code> and re-checked before sending; owner/name, ref and path are allow-listed (no <code>..</code>); the token is read from the key store and sent only there; no redirects; 5,000 tree entries, 512 KiB a file, binary files refused</td>
+<td>CWE-918, CWE-22, CWE-522, NIST IA-5</td>
+</tr>
+<tr>
+<td>A model links repositories to read later</td>
+<td><code>repos</code> is person-only in the shell, like instructions and knowledge</td>
+<td>NIST AC-6, OWASP LLM01</td>
+</tr>
+<tr>
+<td>A connector (remote MCP server) or its tool descriptions carry instructions (&quot;tool poisoning&quot;)</td>
+<td>Tool descriptions are cut to one line of 100 characters in the system prompt and labelled as hints; results are fenced (fence longer than any backtick run) and labelled data; only switched-on connectors and listed tools are accepted; at most 3 calls a reply, 4 rounds a message</td>
+<td>OWASP LLM01/LLM06, CWE-20, CWE-400</td>
+</tr>
+<tr>
+<td>A model runs connector tools the person did not want</td>
+<td>Every <code>mcp.call</code> asks in a native dialog showing connector, tool and arguments; the audit log keeps host and tool only (no arguments or results)</td>
+<td>NIST AC-6, AU-2, CWE-862, CWE-359</td>
+</tr>
+<tr>
+<td>Sign-in tokens stolen or misdirected</td>
+<td>OAuth 2.1: PKCE S256 required, <code>state</code> compared in constant time, <code>resource</code> indicator (RFC 8707) bound to the connector address, redirect to <code>127.0.0.1</code> on a random port, listener accepts loopback peers only and only <code>GET /callback</code>, 5-minute limit; every metadata, registration and token endpoint must be https and resolve to public addresses; tokens stored in the key store as <code>mcp-oauth.&lt;id&gt;</code>, refreshed when stale, never shown to the page</td>
+<td>RFC 9700, RFC 8252, CWE-352, CWE-522, CWE-918, NIST IA-5</td>
+</tr>
+<tr>
+<td>The sign-in opener is misused to launch other programs</td>
+<td><code>open_sign_in_page</code> opens only https addresses with no credentials, no leading <code>-</code> and no control characters, and only after the person allowed the sign-in dialog</td>
+<td>CWE-88, CWE-601</td>
+</tr>
+<tr>
+<td>A preset points at a local or poisoned address</td>
+<td>Presets are generated with allow-lists (https, plain host, no templates); the shell checks every saved address again; the &quot;more&quot; lists are labelled not vetted</td>
+<td>CWE-918, CWE-94</td>
+</tr>
+<tr>
+<td>A local model server address reaches the internet in clear text, or a key crosses the network unencrypted</td>
+<td>Kind <code>local</code> takes http only when the host is loopback or a private-network IP literal (no host names but <code>localhost</code>); a key over http only to loopback; the fetcher checks again and uses a separate client without the system proxy for local hosts, and the https-only client everywhere else</td>
+<td>CWE-319, CWE-918, NIST SC-8</td>
+</tr>
+<tr>
+<td>A repository name steers a request or a token to another server</td>
+<td><code>host/path</code> names are allow-listed (no <code>..</code>, 2 to 6 segments); only gitlab.com, codeberg.org, gitea.com or a saved code-server connection with the same host and port; addresses built from checked parts and checked against that server's API root before sending; each key goes only to its own server</td>
+<td>CWE-918, CWE-22, CWE-522</td>
+</tr>
+<tr>
+<td>A model or a hijacked window starts a program</td>
+<td>Only the person saves a command line (native dialog with every argument, key, folder, network setting and isolation); first start per app run asks again; every tool call asks; the board and chat blocks cannot reach the <code>local-connectors</code> slot</td>
+<td>NIST AC-3, CM-7, OWASP LLM06</td>
+</tr>
+<tr>
+<td>A command line hides a shell or extra code</td>
+<td>argv only (no shell); shells, privilege raisers and inline code refused; control and direction characters refused so the dialog shows what runs</td>
+<td>CWE-78, CWE-250, CWE-451</td>
+</tr>
+<tr>
+<td>A local server reads the person's files or keys</td>
+<td>bubblewrap on Linux: system read-only, empty home and <code>/tmp</code>, writable only its folder and the shared one; empty environment plus a fixed list and the mapped keys; loader variables refused</td>
+<td>CWE-552, CWE-526, CWE-427, NIST SC-39</td>
+</tr>
+<tr>
+<td>A local server floods the app</td>
+<td>Lines capped at 4 MiB, 60 s per request (180 s for the first start), 4 running, idle stop after 15 minutes, process group killed on stop</td>
+<td>CWE-400</td>
+</tr>
+<tr>
+<td>A shared page runs code</td>
+<td>All text escaped; page CSP <code>default-src 'none'; style-src 'unsafe-inline'</code></td>
+<td>CWE-79</td>
+</tr>
+<tr>
+<td>Saved panel layout or feedback tampered with</td>
+<td>Parsed with allow-lists; unknown values dropped</td>
+<td>CWE-20</td>
+</tr>
+<tr>
+<td>A page script turns on the microphone</td>
+<td>The window grants the microphone only while <code>voice.arm</code> holds a 130 s window, only to the app page; the first arm in each app run asks in a native dialog; Permissions-Policy <code>microphone=(self)</code> blocks frames</td>
+<td>CWE-250, CWE-359, NIST AC-6</td>
+</tr>
+<tr>
+<td>A crafted recording attacks the speech decoder</td>
+<td><code>voice.transcribe</code> accepts only RIFF/WAVE PCM16, 1-2 channels, 8-48 kHz, 0.2-120 s, at most 4 MiB, before anything is sent</td>
+<td>CWE-20, CWE-400</td>
+</tr>
+<tr>
+<td>A model writes files it should not</td>
+<td>Proposed files are only shown until you press Keep; paths must be relative without <code>..</code> or drive forms; at most 8 files of 256 KiB per answer; each Keep goes through <code>workspace.apply</code> (path re-checked in the folder, refused if the file changed after the diff, native dialog with the diff)</td>
+<td>CWE-22, CWE-367, CWE-400, OWASP LLM01</td>
+</tr>
+<tr>
+<td>A comparison leaks a chat or piles up</td>
+<td>Compare offers only the proxy's local models and refuses Connection ids, so the second answer never leaves the computer; the comparison conversation is deleted when you choose, close or leave the chat, and a running one is cancelled</td>
+<td>CWE-200, CWE-400</td>
+</tr>
+<tr>
+<td>Speech leaks into logs</td>
+<td>The activity log records only the length in seconds (dictation) or characters (read aloud); no audio and no text are kept</td>
+<td>CWE-532</td>
+</tr>
+<tr>
+<td>A bad runtime reply plays as noise or exhausts memory</td>
+<td>Read-aloud text is cleaned and capped at 1000 characters per call; the reply is capped at 5 MiB and must be a 16-bit PCM WAV of at most 300 s before the page gets it</td>
+<td>CWE-20, CWE-400</td>
+</tr>
+<tr>
+<td>Accountability</td>
+<td>Check approvals (approvals log) and runs are written to the hash-chained activity log</td>
+<td>NIST AU-2, AU-10</td>
+</tr>
+</tbody>
+</table></div>
+<p>This is code written to these controls; it is not an assessment or a compliance claim.</p>
+<h2 id="4-how-to-use-it">4. How to use it</h2>
+<ol>
+<li>Open <strong>Develop</strong> in the sidebar. Under <strong>Projects</strong> in the rail, create a project.</li>
+<li>On the project page, set <strong>Instructions</strong> and add <strong>Knowledge</strong> (paths like <code>docs/README.md</code> or https links).
+Open <strong>Settings</strong> in the project menu to list workspace folders and the docs folder.</li>
+<li>Type in the project page's composer (pick <strong>Planning</strong> as the kind) or press a prompt card, for example &quot;Plan
+the NEXUS CLI: goals, a roadmap, todos with checklists, and checks for each goal&quot;. The chat opens and the board
+fills in. Ask &quot;save that as an artifact&quot; to keep a document beside the chat.</li>
+<li>In <strong>Checks</strong>, attach the project folder, press <strong>Import GitHub Actions</strong> (optional), then <strong>Review and approve</strong>
+each check you trust and <strong>Run</strong>. Goals with linked checks can now be finished.</li>
+<li>In <strong>Credits</strong>, choose <strong>AI review</strong> (default) or <strong>Local scan only</strong>, press <strong>Scan</strong>, confirm the suggestions,
+and copy the CREDITS.md table. AI review opens a Credits thread whose system prompt carries the findings note
+(as data) and the <code>creditAdd</code> form; ask the model to suggest credits, then press <strong>Apply all</strong> in Plan mode.
+The scan reads code files first (Rust, C/C++, Python, TypeScript, ...), then the rest, keeps at most 12 lines a
+file and reports a bare link once, so in a large repository source-code attributions are not crowded out.
+A new thread starts on the model of the project's most recently used thread.
+To check a suspected copy, paste the upstream file's link under <strong>Compare with an upstream file</strong> and press
+<strong>Compare with folder</strong> (Connections must be on).</li>
+<li>On a P2P-AI gateway (or with dev-orchestrator mode on), set the <strong>Routing</strong> mode and tier ladder and copy the JSON
+into the gateway's routing config.</li>
+</ol>
+<h2 id="5-dependencies">5. Dependencies</h2>
+<p>No new third-party dependencies. Uses the pinned workspace crates <code>serde 1.0.229</code>, <code>serde_json 1.0.154</code>,
+<code>regex</code> (linear time), <code>tokio 1.54.1</code> (<code>process</code>), <code>url</code>, and the React 19.3.1 UI already in <code>claude-ui</code>.
+CVE status: <code>npm audit</code> for <code>claude-ui</code> reported 0 vulnerabilities on 2026-12-05 (<code>npm ci</code> output).
+Local connectors (DEV-36) add no crate or npm package to the app. They use the system's bubblewrap when present
+(tested with 0.9.0, LGPL-2.0-or-later, found only at fixed paths). The presets pin
+<code>@modelcontextprotocol/server-filesystem@2.4.2</code>, <code>-memory@2.2.3</code>, <code>-sequential-thinking@2.2.1</code>,
+<code>-everything@2.4.1</code>, <code>@playwright/mcp@0.0.86</code>, <code>@upstash/context7-mcp@4.9.6</code>, <code>mcp-server-fetch</code>, <code>mcp-server-git</code>
+and <code>mcp-server-time</code> <code>==2026.12.5</code>; OSV.dev listed no advisories for these versions on 2026-12-06.</p>
+<h2 id="6-limitations-and-known-risks">6. Limitations and known risks</h2>
+<ul>
+<li>The routing policy is stored and exported; the P2P-AI gateway does not read it yet (DEV-8, P2P-AI roadmap).</li>
+<li>AI credit review relies on a local model's honesty; suggestions must be confirmed. The scan only finds marked or
+linked borrowings; copied code without a marker needs DEV-12 (fingerprinting).</li>
+<li>Token counts are estimates (four characters per token).</li>
+<li>An approved check runs with your account's rights. Read model-proposed commands before approving.</li>
+<li><strong>Bypass permissions (accepted risk):</strong> build tools such as <code>cargo test</code> or <code>npm test</code> run the project's own
+scripts, so a model in a Bypass window can run code the project contains. Use it only on code you trust and keep
+the window short. Commands that are refused (shells, inline code, sudo) can still be approved by you.</li>
+<li>Extended thinking is an instruction to reason in a <code>&lt;think&gt;</code> block, not a model switch; small models may ignore it.</li>
+<li>Thumbs feedback is stored only in this browser profile; nothing is sent.</li>
+<li>Web search, GitHub and remote models send data to those services when you use them: the message text as the
+search query, the chat history to the chat connection. Use services you trust. Search runs once per message on the
+message text as typed (no query rewriting yet).</li>
+<li>Chats with a remote model do not stream (the whole reply arrives at once, within 180 s) and cannot be stopped or
+added to mid-answer. <strong>Open in Chat</strong> for such a chat opens it in Chat, which only talks to local models.</li>
+<li>Page text is taken from HTML by a simple tag stripper; pages that need JavaScript show little text.</li>
+<li>Dictation (DEV-29) is tested with a fake microphone in Chromium and with a fake runtime in the core tests only;
+no real microphone or Whisper model has been used yet, and the desktop window has not been tried on Windows or
+macOS (DEV-11). On Linux the WebKitGTK window does not offer microphone access, so the Dictate button is hidden
+there. Read aloud is tested with the preview's demo tone and fake runtime replies only; no real voice yet.</li>
+<li>Accepted risk: after you allow the microphone once in an app run, page script in the app can arm it again without
+a new dialog until the app restarts. Every arm and transcription is written to the activity log.</li>
+<li>Connectors (DEV-30..32) are checked against fakes and the browser preview only; no real Notion, Slack or GitHub
+sign-in has been run yet. Some vendors only let approved apps register (Slack), and some need a registered OAuth
+app (GitHub: use a key). Connector results are text only; pictures and other media in results are left out.
+Connector tools run from Develop chats only, not from Chat. Tool calls are non-streaming and wait up to 60 s.</li>
+<li>GitLab's file list does not include sizes and lists folders first, so very large repositories may show fewer
+files (at most 50 pages of 100 entries are read). Gitea/Forgejo servers cut long lists at their own page size
+(1,000 on Codeberg) and the list is marked truncated.</li>
+<li>Local model servers are reached as they are; the app cannot tell which program answers on a port.</li>
+<li>Provider presets come from 9router's list and the community models.dev catalog; an address can change after the
+catalog date. Test a connection before relying on it.</li>
+<li>On Windows, programs such as <code>npm</code> are <code>.cmd</code> files; approve <code>cmd /c npm test</code> or <code>npm.cmd test</code>.</li>
+<li>Local connectors (DEV-36) are isolated from your files on Linux (bubblewrap) and macOS (Seatbelt). On Windows the
+Job Object only ties the process tree together and caps it; the program runs with your rights and can read your
+files (accepted risk, see SECURITY-LOG); add only servers you trust. The opt-in low-integrity mode stops writes but
+not reads or network use, and a shared folder is read-only there. The macOS sandbox, the Windows job and the
+low-integrity start are written to the documented APIs and type-checked for Windows, but have not run on a Mac or
+the Windows PC yet;
+<code>sandbox-exec</code> is marked deprecated by Apple but still ships and is what Codex CLI uses. Inside bubblewrap the
+system folders stay readable (not your home), and with the network on the program can reach any address,
+including this computer's services. npx and uvx download the package on the first start (allow the network then;
+you can switch it off afterwards only if the package stays cached in the connector's own folder). Tested on Linux
+in the cloud with real npm and PyPI servers; not yet on Windows or macOS.</li>
+</ul>
+<h2 id="7-troubleshooting">7. Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Message</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>&quot;Attach the project's folder first&quot;</td>
+<td>Attach it in Checks / Credits or Chat › Workspace (the app asks before attaching).</td>
+</tr>
+<tr>
+<td>&quot;Approve this check before it runs.&quot;</td>
+<td>Press <strong>Review and approve</strong>; a changed command needs a new approval.</td>
+</tr>
+<tr>
+<td>&quot;The Develop board is busy&quot;</td>
+<td><code>nexus-develop</code> held the lock; try again (a lock older than 30 s is taken over).</td>
+</tr>
+<tr>
+<td>&quot;Check … has not passed with its approved command.&quot;</td>
+<td>Run the check, or use <strong>Mark done anyway</strong>.</td>
+</tr>
+<tr>
+<td>&quot;Bypass permissions are off for this project.&quot;</td>
+<td>The window ended or was stopped; pick Bypass again.</td>
+</tr>
+<tr>
+<td>&quot;Shell commands still need your approval, even with Bypass permissions.&quot;</td>
+<td>Approve that check yourself in Checks.</td>
+</tr>
+<tr>
+<td>A file was skipped when attaching</td>
+<td>Only pictures and text/code files (<code>.md</code>, <code>.rs</code>, <code>.ts</code>, <code>.py</code>, <code>.json</code>, ...) attach.</td>
+</tr>
+<tr>
+<td>&quot;Connections are off&quot;</td>
+<td>Switch Connections on (sidebar › Connections).</td>
+</tr>
+<tr>
+<td>&quot;Add a search service under Connections first&quot;</td>
+<td>Add a SearXNG (JSON enabled) or Brave Search connection.</td>
+</tr>
+<tr>
+<td>&quot;GitHub did not find that repository&quot;</td>
+<td>Check the name; for a private repository add <code>GITHUB_TOKEN</code> under Settings › Keys.</td>
+</tr>
+<tr>
+<td>&quot;Only public https pages can be read&quot;</td>
+<td>Research skips pages on local or private addresses by design.</td>
+</tr>
+<tr>
+<td>&quot;Not sent: you declined sending this chat to the connection.&quot;</td>
+<td>Pick a local model, or send again and allow it.</td>
+</tr>
+<tr>
+<td>&quot;This connector needs you to sign in (or a valid key).&quot;</td>
+<td>Press <strong>Sign in…</strong> on Connections, or pick the connector's key.</td>
+</tr>
+<tr>
+<td>&quot;The connector refused the sign-in. Sign in again.&quot;</td>
+<td>The tokens expired or were revoked: <strong>Sign out</strong>, then <strong>Sign in…</strong>.</td>
+</tr>
+<tr>
+<td>A connector is &quot;not ready&quot; in the Connectors menu</td>
+<td>It could not list its tools; test it on Connections for the reason.</td>
+</tr>
+<tr>
+<td>&quot;A local server must be on this computer (127.0.0.1) or a private network address&quot;</td>
+<td>Use the server's IP address (not a host name), or https and kind OpenAI-compatible for a server elsewhere.</td>
+</tr>
+<tr>
+<td>&quot;A key over plain http may only go to this computer.&quot;</td>
+<td>Turn on https in the server, or leave the key out.</td>
+</tr>
+<tr>
+<td>&quot;Add host under Connections as a GitLab or Gitea/Forgejo server first.&quot;</td>
+<td>Add the self-hosted server as a Code server under Connections.</td>
+</tr>
+<tr>
+<td>&quot;Local connectors start a program directly: no shells, sudo or inline code&quot;</td>
+<td>Name the program itself (<code>npx</code>, <code>uvx</code>, <code>node server.js</code>), not <code>bash -c ...</code>.</td>
+</tr>
+<tr>
+<td>&quot;The local connector stopped: ...&quot;</td>
+<td>The text after the colon is the program's own error output; on Linux, a tool it needs may sit in a hidden folder of your home (only PATH folders and uv's tools are shared).</td>
+</tr>
+<tr>
+<td>&quot;Four local connectors are running.&quot;</td>
+<td>Stop one under Connections › Local connectors.</td>
+</tr>
+<tr>
+<td>&quot;The key ... is not stored.&quot;</td>
+<td>Add the key under Settings › Keys with that name, or remove the key row.</td>
+</tr>
+<tr>
+<td>&quot;Tool calls stopped&quot;</td>
+<td>4 rounds of tool calls ran for one message; send a message to continue.</td>
+</tr>
+<tr>
+<td>A reply did not change the board</td>
+<td>The callout lists skipped actions and why (unknown id, not allowed from chat, bad JSON).</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="8-test-evidence">8. Test evidence</h2>
+<ul>
+<li>
+<p>G-20 import (2026-12-08): the IDE's own <code>export_develop</code> output imported with <code>nexus-develop</code>
+(<code>HistoryTest/runs/2026-12-08_074759Z_claude-rust_e8d6004</code>) and in the real window
+(<code>HistoryTest/runs/2026-12-08_074806Z_develop-native-clickthrough_e8d6004-2</code>, pass; run 1 <code>..._e8d6004</code> failed on
+a harness selector).</p>
+</li>
+<li>
+<p>DEV-3 and DEV-7 (2026-12-07, real window, Qwen2.5-Coder 1.5B on the native runtime):
+<code>HistoryTest/runs/2026-12-07_225349Z_develop-native-clickthrough_88a9b50-2</code> (pass, run 6: note saved to
+<code>docs/develop/brainstorm/window-save-check.md</code>; the model suggested ggml with the finding's file). Runs 1-4
+(<code>..._225348Z_..._88a9b50</code>, <code>-2</code>, <code>-3</code>, <code>..._225349Z_..._88a9b50</code>) failed and led to the fixes; run 5
+(<code>..._225355Z_..._88a9b50</code>) is invalid (the model copied the example's file). Unit and real-repository scan:
+<code>HistoryTest/runs/2026-12-07_225349Z_claude-rust_88a9b50</code>.</p>
+</li>
+</ul>
+<p>macOS sandbox and Windows job (DEV-36b): <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_203047Z_claude-rust_96a6cd6/RUN.md" rel="noopener noreferrer" class="src-link">Rust 236/236</a>,
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_203058Z_claude-rust-winjob-check_96a6cd6/RUN.md" rel="noopener noreferrer" class="src-link">Windows type check of the job code</a>,
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_203059Z_claude-ui_96a6cd6/RUN.md" rel="noopener noreferrer" class="src-link">UI 308/308</a>; not yet run on a Mac or the Windows PC.
+Windows low-integrity start (DEV-36c): <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_033826Z_claude-rust_74be271/RUN.md" rel="noopener noreferrer" class="src-link">Rust 246/246</a>,
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_033907Z_claude-rust-local-mcp-real_74be271/RUN.md" rel="noopener noreferrer" class="src-link">real servers after the refactor</a>,
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_033839Z_claude-rust-winsandbox-check_74be271/RUN.md" rel="noopener noreferrer" class="src-link">Windows type check</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_033843Z_claude-ui_74be271/RUN.md" rel="noopener noreferrer" class="src-link">UI 315/315</a>;
+not yet run on Windows.</p>
+<p>Local connectors (DEV-36): <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_202312Z_claude-rust_e60be9e/RUN.md" rel="noopener noreferrer" class="src-link">Rust 235/235</a>,
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_202334Z_claude-rust-local-mcp-real_e60be9e/RUN.md" rel="noopener noreferrer" class="src-link">real npm and PyPI servers inside bubblewrap</a>,
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_202348Z_claude-ui_e60be9e/RUN.md" rel="noopener noreferrer" class="src-link">UI 308/308</a>,
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_202430Z_claude-ui-develop-preview_e60be9e/RUN.md" rel="noopener noreferrer" class="src-link">preview click-through 10/10</a>.</p>
+<p>Local servers, GitHub alternatives, more connectors (DEV-33..35): <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_070946Z_claude-rust_6051747/RUN.md" rel="noopener noreferrer" class="src-link">Rust 226/226</a>,
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_070950Z_claude-ui_6051747/RUN.md" rel="noopener noreferrer" class="src-link">UI 299/299</a>,
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_071001Z_claude-ui-develop-preview_6051747/RUN.md" rel="noopener noreferrer" class="src-link">preview click-through 17/17</a>.</p>
+<p>Providers and connectors (DEV-30..32): <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_062714Z_claude-rust_4473ee7/RUN.md" rel="noopener noreferrer" class="src-link">Rust 220/220</a>,
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_062718Z_claude-ui_4473ee7/RUN.md" rel="noopener noreferrer" class="src-link">UI 293/293</a>,
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_062735Z_claude-ui-develop-preview_4473ee7/RUN.md" rel="noopener noreferrer" class="src-link">preview click-through 17/17</a>.</p>
+<p>Connectors (DEV-25..28): <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_053943Z_claude-rust_af139a2/RUN.md" rel="noopener noreferrer" class="src-link">Rust 212/212</a>,
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_053959Z_claude-ui_af139a2/RUN.md" rel="noopener noreferrer" class="src-link">UI 282/282</a>,
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_054122Z_claude-ui-develop-preview_af139a2/RUN.md" rel="noopener noreferrer" class="src-link">preview click-through 20/20</a>.</p>
+<p>Dictation (DEV-29): <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_204222Z_claude-rust_1288574/RUN.md" rel="noopener noreferrer" class="src-link">Rust 240/240</a>,
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_204227Z_claude-ui_1288574/RUN.md" rel="noopener noreferrer" class="src-link">UI 312/312</a>,
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_204250Z_claude-ui-develop-preview_1288574/RUN.md" rel="noopener noreferrer" class="src-link">preview click-through 7/7</a>.
+Task cards with diffs (DEV-19): <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_065515Z_claude-ui_f0504e3/RUN.md" rel="noopener noreferrer" class="src-link">UI 330/330</a>,
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_065528Z_claude-ui-develop-preview_f0504e3/RUN.md" rel="noopener noreferrer" class="src-link">preview click-through 9/9</a>.
+Compare (DEV-17): <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_062652Z_claude-ui_6688bd9/RUN.md" rel="noopener noreferrer" class="src-link">UI 325/325</a>,
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_062709Z_claude-ui-develop-preview_6688bd9/RUN.md" rel="noopener noreferrer" class="src-link">preview click-through 8/8</a>.
+Read aloud (DEV-29b): <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_033056Z_claude-rust_1524579/RUN.md" rel="noopener noreferrer" class="src-link">Rust 243/243</a>,
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_033122Z_claude-ui_1524579/RUN.md" rel="noopener noreferrer" class="src-link">UI 315/315</a>,
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_033134Z_claude-ui-develop-preview_1524579/RUN.md" rel="noopener noreferrer" class="src-link">preview click-through 5/5</a>.</p>
+<p>See the HistoryTest runs linked from the <a href="../roadmap/develop-tab-and-nexus-cli-plan.html">plan</a> and the
+<a href="../project/changelog.html">CHANGELOG entry of 2026-12-05</a>.</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/develop-tab.md"><code>docs/features/develop-tab.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/features/desktop-app.html"><span>Previous</span>Desktop Command Center (deprecated/)</a><a class="pager-next" href="../../reference/features/nexus-cli.html"><span>Next</span>Developer CLI</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-overview">1. Overview</a></li><li class="toc-l3"><a href="#bypass-permissions">Bypass permissions</a></li><li class="toc-l3"><a href="#connectors-github-web-search-research-other-services-share">Connectors: GitHub, web search, Research, other services, Share</a></li><li class="toc-l3"><a href="#providers-and-connectors-2026-12-06-dev-3032">Providers and connectors (2026-12-06, DEV-30..32)</a></li><li class="toc-l3"><a href="#local-servers-github-alternatives-and-more-connectors-2026-12-06-dev-3335">Local servers, GitHub alternatives and more connectors (2026-12-06, DEV-33..35)</a></li><li class="toc-l3"><a href="#local-connectors-npx-and-uvx-servers-on-this-computer-2026-12-06-dev-36">Local connectors: npx and uvx servers on this computer (2026-12-06, DEV-36)</a></li><li class="toc-l3"><a href="#claude-desktop-parity-2026-12-06">Claude desktop parity (2026-12-06)</a></li><li class="toc-l3"><a href="#import-from-the-p2p-ai-ide-g-20-2026-12-08">Import from the P2P-AI IDE (G-20, 2026-12-08)</a></li><li class="toc-l2"><a href="#2-how-it-works">2. How it works</a></li><li class="toc-l3"><a href="#queue-rules">Queue rules</a></li><li class="toc-l3"><a href="#dictation-dev-29">Dictation (DEV-29)</a></li><li class="toc-l2"><a href="#3-how-it-is-secure">3. How it is secure</a></li><li class="toc-l2"><a href="#4-how-to-use-it">4. How to use it</a></li><li class="toc-l2"><a href="#5-dependencies">5. Dependencies</a></li><li class="toc-l2"><a href="#6-limitations-and-known-risks">6. Limitations and known risks</a></li><li class="toc-l2"><a href="#7-troubleshooting">7. Troubleshooting</a></li><li class="toc-l2"><a href="#8-test-evidence">8. Test evidence</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

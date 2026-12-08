@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>latencylab (test tooling): measure tokeniser, prefill, decode, sampler and pool-dispatch latency · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="latencylab (test tooling): measure tokeniser, prefill, decode, sampler and pool-dispatch latency">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (143)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (15)</a>
+<details class="side-group" open><summary>Commands <span class="count">80</span></summary><ul><li><a href="../../reference/commands/index.html">Commands: overview</a></li><li><a href="../../reference/commands/advisory-scan.html">advisory-scan.py — lockfile advisory, KEV and secret scan</a></li><li><a href="../../reference/commands/build-gateway-bundle.html">build-gateway-bundle - bundle the MCP gateway for the desktop apps</a></li><li><a href="../../reference/commands/claude-rust.html">claude-rust - build, test and start NEXUS Desktop (Rust and Tau…</a></li><li><a href="../../reference/commands/fido-signing-key.html">claude-rust/scripts/fido-signing-key.py</a></li><li><a href="../../reference/commands/claude-rust-package.html">claude-rust/scripts/package.mjs - make the Tauri variant's inst…</a></li><li><a href="../../reference/commands/claude-ui.html">claude-ui - build and test the shared NEXUS Desktop interface</a></li><li><a href="../../reference/commands/p2p-runtime-parity-gate.html">Command Reference</a></li><li><a href="../../reference/commands/benchmark-http.html">Command reference: local HTTP inference measurements</a></li><li><a href="../../reference/commands/benchmark-native.html">Command reference: native CPU measurements</a></li><li><a href="../../reference/commands/nexus.html">Command reference: nexus (terminal coding agent)</a></li><li><a href="../../reference/commands/baseline-runner.html">Command Reference: nexus-benchmark (baseline-runner)</a></li><li><a href="../../reference/commands/nexus-cli.html">Command Reference: nexus-cli</a></li><li><a href="../../reference/commands/nexus-develop.html">Command reference: nexus-develop</a></li><li><a href="../../reference/commands/nexus-ir.html">Command Reference: nexus-ir</a></li><li><a href="../../reference/commands/nexus-proxy.html">Command Reference: nexus-proxy</a></li><li><a href="../../reference/commands/nexus-ternary.html">Command Reference: nexus-ternary</a></li><li><a href="../../reference/commands/cube-bench-report.html">Command reference: Rubik's Cube benchmark matrix</a></li><li><a href="../../reference/commands/conformance-suite.html">conformance-suite.py</a></li><li><a href="../../reference/commands/external-signing.html">external-signing.mjs - check installers signed by SignPath</a></li><li><a href="../../reference/commands/latency-lab.html" aria-current="page">latencylab (test tooling)</a></li><li><a href="../../reference/commands/nexus-artex.html">nexus-artex</a></li><li><a href="../../reference/commands/nexus-catdb.html">nexus-catdb</a></li><li><a href="../../reference/commands/nexus-fit.html">nexus-fit (experimental)</a></li><li><a href="../../reference/commands/nexus-gpu-bench.html">nexus-gpu-bench</a></li><li><a href="../../reference/commands/nexus-mesh.html">nexus-mesh command</a></li><li><a href="../../reference/commands/nexus-ollama-compile.html">nexus-ollama compile</a></li><li><a href="../../reference/commands/nexus-ollama-dbrt.html">nexus-ollama dbrt-pack, dbrt-unpack, dbrt-verify</a></li><li><a href="../../reference/commands/nexus-ollama-big-model.html">nexus-ollama slice-plan, slice-run, slice-fuse and --root</a></li><li><a href="../../reference/commands/nexus-router9.html">nexus-router9 (Experimental)</a></li><li><a href="../../reference/commands/diag-collect.html">nexus-runtime diag-collect</a></li><li><a href="../../reference/commands/elastic.html">nexus-runtime elastic</a></li><li><a href="../../reference/commands/generations.html">nexus-runtime generations: stored adapter generations</a></li><li><a href="../../reference/commands/grow.html">nexus-runtime grow and nexus-runtime grow-scan</a></li><li><a href="../../reference/commands/growth-limits.html">nexus-runtime growth-limits</a></li><li><a href="../../reference/commands/licence-detect.html">nexus-runtime licence-detect</a></li><li><a href="../../reference/commands/licence-pool.html">nexus-runtime licence-pool</a></li><li><a href="../../reference/commands/network-training.html">nexus-runtime network-training</a></li><li><a href="../../reference/commands/nxn.html">nexus-runtime nxn</a></li><li><a href="../../reference/commands/passive.html">nexus-runtime passive: passive (background) training</a></li><li><a href="../../reference/commands/retrieval-defaults.html">nexus-runtime retrieval-defaults</a></li><li><a href="../../reference/commands/retrieval-settings.html">nexus-runtime retrieval-settings</a></li><li><a href="../../reference/commands/stage.html">nexus-runtime stage (worker, head, print-public-key)</a></li><li><a href="../../reference/commands/swarm.html">nexus-runtime swarm</a></li><li><a href="../../reference/commands/sweep.html">nexus-runtime sweep</a></li><li><a href="../../reference/commands/telemetry-tail.html">nexus-runtime telemetry tail</a></li><li><a href="../../reference/commands/train-lora.html">nexus-runtime train-lora and run --adapter</a></li><li><a href="../../reference/commands/update.html">nexus-runtime update</a></li><li><a href="../../reference/commands/nexus-settings.html">nexus-settings</a></li><li><a href="../../reference/commands/nexus-stuns.html">nexus-stuns</a></li><li><a href="../../reference/commands/nexus-weightpack.html">nexus-weightpack</a></li><li><a href="../../reference/commands/real-measurement-scripts.html">Real measurement scripts (2026-12-07)</a></li><li><a href="../../reference/commands/desktop-scripts.html">Root desktop commands - npm run desktop:test, make desktop and …</a></li><li><a href="../../reference/commands/bench-archive.html">scripts/bencharchive.py: the benchmark archive</a></li><li><a href="../../reference/commands/build-all.html">scripts/build-all.py - build every binary and the desktop insta…</a></li><li><a href="../../reference/commands/dbrt-store-bench.html">scripts/dbrtstorebench.py</a></li><li><a href="../../reference/commands/desktop-sbom.html">scripts/desktop-sbom.mjs - SBOM for a NEXUS Desktop installer</a></li><li><a href="../../reference/commands/docs-tests.html">scripts/docs-tests.py - run the documentation tests directly</a></li><li><a href="../../reference/commands/gen-container-token.html">scripts/gen-container-token.sh</a></li><li><a href="../../reference/commands/gen-provider-catalog.html">scripts/gen-provider-catalog.py</a></li><li><a href="../../reference/commands/history-test.html">scripts/historytest.py - record and check test runs in HistoryT…</a></li><li><a href="../../reference/commands/fetch-models.html">scripts/real/fetchmodels.py</a></li><li><a href="../../reference/commands/fetch-wikitext-eval.html">scripts/real/fetchwikitexteval.py</a></li><li><a href="../../reference/commands/ogec-sd-decode-check.html">scripts/real/ogecsddecodecheck.sh</a></li><li><a href="../../reference/commands/script-sweep.html">scripts/script-sweep.py - run every offline-safe script and che…</a></li><li><a href="../../reference/commands/sync-p2p-core.html">scripts/sync-p2p-core.py</a></li><li><a href="../../reference/commands/sync-project-memory.html">scripts/syncprojectmemory.py</a></li><li><a href="../../reference/commands/unx-fetch-headers.html">scripts/unx-fetch-headers.py - header-only fixtures for the str…</a></li><li><a href="../../reference/commands/unx-plan-check.html">scripts/unx-plan-check.py - consistency check for the unified .…</a></li><li><a href="../../reference/commands/unx-qa02-evaluate.html">scripts/unx-qa02-evaluate.py - tagger accuracy report over the …</a></li><li><a href="../../reference/commands/verify-registry-attestations.html">scripts/verify-registry-attestations.py - cryptographic attesta…</a></li><li><a href="../../reference/commands/win-real-run.html">scripts/win/: Windows real-run test commands</a></li><li><a href="../../reference/commands/site-tools.html">Site tools</a></li><li><a href="../../reference/commands/tensor-dedup.html">tensordedup (example tool, RTM-12)</a></li><li><a href="../../reference/commands/real-run-production-tests.html">tests/real/production/.py - real-run checks for production, med…</a></li><li><a href="../../reference/commands/verify-api15-decision.html">verify-api15-decision.py</a></li><li><a href="../../reference/commands/verify-con08-matrix.html">verify-con08-matrix.py</a></li><li><a href="../../reference/commands/verify-dsk08-requirements.html">verify-dsk08-requirements</a></li><li><a href="../../reference/commands/verify-qa01-corpus.html">verify-qa01-corpus.py</a></li><li><a href="../../reference/commands/voice-clone-worker.html">Voice-cloning worker scripts (scripts/workers/voiceclone/)</a></li></ul></details>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (40)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (20)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/commands/index.html">Commands</a><span class="sep">/</span><span>latencylab (test tooling): measure tokeniser, prefill, decode, sampler and pool-dispatch latency</span></p>
+<article class="content prose">
+<h1 id="latency_lab-test-tooling-measure-tokeniser-prefill-decode-sampler-and-pool-dispatch-latency"><code>latency_lab</code> (test tooling): measure tokeniser, prefill, decode, sampler and pool-dispatch latency</h1>
+<p>Part of the <a href="../roadmap/latency-plan.html">latency plan</a> (<code>LAT-0</code>). A Cargo example in
+<code>crates/nexus-runtime/examples/latency_lab.rs</code>; nothing in the runtime, server or desktop calls it, and deleting that one
+file removes it.</p>
+<h2 id="synopsis">Synopsis</h2>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">cargo run --release -p nexus-runtime --example latency_lab -- MODEL [REPS]
+LAT_ONLY=prefill [LAT_TOKENS=N] cargo run --release -p nexus-runtime --example latency_lab -- MODEL
+cargo run --release -p nexus-runtime --example mla_pool_lab   # LAT-9: synthetic DeepSeek MLA, NEXUS_MLA_POOL=0|1
+LAT_ONLY=sampler cargo run --release -p nexus-runtime --example latency_lab
+LAT_ONLY=sse cargo run --release -p nexus-runtime --example latency_lab       # LAT-14: server hop per streamed token
+cargo run --release -p nexus-runtime --example alloc_lab -- MODEL.gguf [N]      # heap allocations per decoded token
+LAT_ONLY=pool cargo run --release -p nexus-runtime --example latency_lab
+LAT_ONLY=decode cargo run --release -p nexus-runtime --example latency_lab -- MODEL [REPS]
+LAT_ONLY=served [LAT_SESSIONS=N] cargo run --release -p nexus-runtime --example latency_lab -- MODEL [REPS]</code></pre></div>
+<p><strong>Privileges:</strong> an ordinary user. It reads one model file and prints JSON; no network, no writes, no GPU.</p>
+<h2 id="arguments">Arguments</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Type, default</th>
+<th>Allowed</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MODEL</code></td>
+<td>path, required (not for <code>LAT_ONLY=pool</code>)</td>
+<td>any file the engine loads (<code>.gguf</code>, <code>.nexus</code>, <code>.nxm</code>)</td>
+<td>The model to measure. Parsed by the engine's own bounded loaders.</td>
+</tr>
+<tr>
+<td><code>REPS</code></td>
+<td>integer, default 3</td>
+<td>clamped to 1..10</td>
+<td>Repeats per row; the JSON reports the median and every value.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="environment-variables">Environment variables</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Values</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>LAT_ONLY</code></td>
+<td>unset, <code>prefill</code>, <code>pool</code>, <code>decode</code>, <code>served</code>, <code>sampler</code>, <code>sse</code>, <code>chat</code></td>
+<td><code>prefill</code>: one prefill and the layer profile only. <code>pool</code>: dispatch cost of four empty tasks on the matvec pool, after gaps of 0, 20 and 200 µs. <code>decode</code>: 64-token greedy decode after a short prompt, median of REPS, with an FNV-1a hash of the token ids (quick A/B). <code>served</code>: <code>LAT_SESSIONS</code> concurrent 64-token requests through the batching scheduler with a reading caller each (<code>generate_ids_injectable</code>), wall-clock tok/s. <code>sampler</code>: one sampling step over 151,936 logits (no model). <code>sse</code> (<code>LAT-14</code>, no model): median ns per streamed chunk for building the OpenAI chunk JSON as the server does, the same bytes from a prebuilt template (asserted equal), and one SSE event through a bounded tokio channel to an async reader. <code>chat</code> (<code>LC-40</code>): a 5-turn chat after a ~870-token system prompt, the whole history sent each turn; prints each turn's time to first token, prefix-cache counters and a token hash (compare <code>NEXUS_PREFIX_CACHE=0</code> with <code>8</code>).</td>
+</tr>
+<tr>
+<td><code>LAT_SESSIONS</code></td>
+<td>integer, default 4, clamped 1..16</td>
+<td>Concurrent requests for <code>LAT_ONLY=served</code>.</td>
+</tr>
+<tr>
+<td><code>LAT_TOKENS</code></td>
+<td>integer, default 1536, clamped 16..4096</td>
+<td>Prompt length for <code>LAT_ONLY=prefill</code>.</td>
+</tr>
+<tr>
+<td><code>NEXUS_LAYER_PROFILE</code></td>
+<td><code>1</code></td>
+<td>Prints <code>attention_s</code>, <code>attention_kernel_s</code> and the other layer totals to stderr.</td>
+</tr>
+<tr>
+<td><code>NEXUS_MATVEC_POOL</code>, <code>NEXUS_PARALLEL_ATTENTION</code>, <code>NEXUS_CPU_KERNELS</code>, <code>NEXUS_POOL_SPIN_US</code>, <code>NEXUS_MATVEC_SHARDS_PER_THREAD</code>, <code>NEXUS_MATVEC_THREADS</code>, <code>NEXUS_BATCHED_FORWARD</code>, <code>NEXUS_MATVEC_PARALLEL_MIN_ELEMS</code>, <code>NEXUS_ATTN_PARALLEL_MIN_WORK</code>, <code>NEXUS_GROUP_PROJECTIONS</code>, <code>NEXUS_PREFILL_ATTN_ITEMS</code>, <code>NEXUS_PREFILL_SUBCHUNK</code>, <code>NEXUS_SCHED_PACE</code></td>
+<td>see <a href="../features/latency-fast-paths.html">latency fast paths</a> and <a href="../configuration/environment-variables.html">environment variables</a></td>
+<td>Select the paths to compare. <code>NEXUS_BATCHED_FORWARD=0</code> with <code>LAT_ONLY=prefill</code> measures the token-by-token prefill that hybrid and very large models take.</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>alloc_lab</code> takes a GGUF path and an optional N (default 32, clamped 4..4096): it wraps the system allocator with counters (development build only), runs a warm-up, then N and 2N greedy tokens, and prints <code>allocs_per_token</code>, <code>bytes_per_token</code> and <code>by_size</code> (per-token counts by power-of-two size class). It reads only the model file and writes nothing.</p>
+<p>None of these is dangerous; the worst effect of a bad value is a slower run.</p>
+<h2 id="output">Output</h2>
+<p>One JSON object on stdout. Full mode: <code>load_ms</code>; <code>tokenize</code> (<code>chars</code>, <code>tokens</code>, <code>ids_fnv1a</code> hash of the token ids so
+two builds can prove identical tokenisation, <code>ms</code>); <code>prefill</code> (three rows: <code>prompt_tokens</code>, <code>ttft_ms</code>); <code>decode</code> rows
+<code>decode_short</code> (64 tokens after a short prompt), <code>decode_long</code> (32 tokens after ~1,536 prompt tokens), <code>sampled</code>
+(temperature 0.8, top-k 40, top-p 0.9), each with <code>tok_s</code> (decode only, prefill excluded) and the generated
+<code>token_ids</code>. The model is named by file name only (no paths, CWE-200). Exit code 0, or a panic message and 101 when
+the model cannot be loaded.</p>
+<h2 id="examples">Examples</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Basic: one model, three repeats.</span>
+cargo run --release -p nexus-runtime --example latency_lab -- ~/models/qwen2.5-0.5b-instruct-q8_0.gguf
+<span class="hljs-comment"># Common: A/B against the previous pool on the same build.</span>
+NEXUS_MATVEC_POOL=rayon cargo run --release -p nexus-runtime --example latency_lab -- MODEL 3 &gt; rayon.json
+cargo run --release -p nexus-runtime --example latency_lab -- MODEL 3 &gt; spin.json
+<span class="hljs-comment"># Advanced: where prefill time goes at 3,000 tokens.</span>
+LAT_ONLY=prefill LAT_TOKENS=3000 NEXUS_LAYER_PROFILE=1 cargo run --release -p nexus-runtime --example latency_lab -- MODEL</code></pre></div>
+<h2 id="related-lab-ternary_kernel_lab-lc-29">Related lab: <code>ternary_kernel_lab</code> (LC-29)</h2>
+<p><code>crates/nexus-ternary-kernels/examples/ternary_kernel_lab.rs</code> times the shipped grouped 2-bit ternary matvec against
+its previous AVX2 loop on fixed-seed data (group size 128; shapes 4864x896, 896x4864, 1000x1003) and checks the
+outputs are bit-identical. No files, no network, no privileges; x86_64 with AVX2 only.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Type</th>
+<th>Default</th>
+<th>Allowed</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1st (positional)</td>
+<td>integer</td>
+<td>200</td>
+<td>5-10,000 (clamped, CWE-400)</td>
+<td>Interleaved repetitions per kernel; the median is reported</td>
+</tr>
+</tbody>
+</table></div>
+<p>Output: a table (<code>shipped_us</code>, <code>prev_us</code>, <code>speedup</code>, <code>bit_equal</code>) and one JSON line. Exit code 0, or a panic if
+AVX2 is missing.</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">cargo run --release -p nexus-ternary-kernels --example ternary_kernel_lab -- 300</code></pre></div>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/commands/latency-lab.md"><code>docs/commands/latency-lab.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/commands/external-signing.html"><span>Previous</span>external-signing.mjs - check installers signed by SignPath</a><a class="pager-next" href="../../reference/commands/nexus-artex.html"><span>Next</span>nexus-artex</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#synopsis">Synopsis</a></li><li class="toc-l2"><a href="#arguments">Arguments</a></li><li class="toc-l2"><a href="#environment-variables">Environment variables</a></li><li class="toc-l2"><a href="#output">Output</a></li><li class="toc-l2"><a href="#examples">Examples</a></li><li class="toc-l2"><a href="#related-lab-ternary_kernel_lab-lc-29">Related lab: ternary_kernel_lab (LC-29)</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

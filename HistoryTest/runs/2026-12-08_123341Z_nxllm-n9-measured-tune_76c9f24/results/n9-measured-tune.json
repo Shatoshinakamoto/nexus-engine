@@ -1,0 +1,476 @@
+{
+  "model": "Qwen3-0.6B-Q8_0.gguf",
+  "target_tps": 15.0,
+  "max_ppl_delta_pct": 5.0,
+  "max_rss_mib": 4096.0,
+  "threads": [
+    2,
+    4
+  ],
+  "policies": [
+    "q8_0",
+    "q4_0",
+    "ternary-hybrid"
+  ],
+  "analytic_target": {
+    "verdict": "FEASIBLE",
+    "bottlenecks": [],
+    "dram_bandwidth_mb_s": 50000,
+    "dram_bandwidth_source": "assumed",
+    "recommended": {
+      "mode": "mamba_hybrid",
+      "tier": "ultra",
+      "analytic_optimistic_tps_bound": 143.51,
+      "quant_policy": "q8_0"
+    }
+  },
+  "analytic_infeasible_600b_100tps": {
+    "verdict": "NOT_FEASIBLE_ON_THIS_PROFILE",
+    "bottlenecks": [
+      "NOT_FEASIBLE_ON_THIS_PROFILE: 600.0B @ 100.0 tok/s exceeds single-host limits (best analytic bound: 0.00 tok/s; min packed weights: 320435 MiB vs 15559 MiB budget).",
+      "Single-host storage streaming (Hdd ~140 MB/s) bottlenecks full passes; consider ~21 swarm nodes or a smaller model."
+    ],
+    "dram_bandwidth_mb_s": 50000,
+    "dram_bandwidth_source": "assumed",
+    "recommended": {
+      "mode": "fourth_mode",
+      "tier": "low",
+      "analytic_optimistic_tps_bound": 0.0,
+      "quant_policy": "ternary-all"
+    }
+  },
+  "perplexity": {
+    "source": 34.0315,
+    "q8_0": 34.0315,
+    "q4_0": 38.7822,
+    "ternary-hybrid": 24510136.3464
+  },
+  "trials": [
+    {
+      "trial": 1,
+      "candidates": [
+        {
+          "name": "source threads=2",
+          "policy": "source",
+          "threads": 2,
+          "perplexity": 34.0315,
+          "ppl_delta_pct": 0.0,
+          "decode_tok_s": 13.51,
+          "runs": [
+            13.51,
+            12.89,
+            14.78
+          ],
+          "peak_rss_mib": 700.4
+        },
+        {
+          "name": "source threads=4",
+          "policy": "source",
+          "threads": 4,
+          "perplexity": 34.0315,
+          "ppl_delta_pct": 0.0,
+          "decode_tok_s": 24.21,
+          "runs": [
+            25.43,
+            23.71,
+            24.21
+          ],
+          "peak_rss_mib": 700.0
+        },
+        {
+          "name": "q8_0 threads=2",
+          "policy": "q8_0",
+          "threads": 2,
+          "perplexity": 34.0315,
+          "ppl_delta_pct": 0.0,
+          "decode_tok_s": 13.83,
+          "runs": [
+            15.11,
+            13.59,
+            13.83
+          ],
+          "peak_rss_mib": 702.8
+        },
+        {
+          "name": "q8_0 threads=4",
+          "policy": "q8_0",
+          "threads": 4,
+          "perplexity": 34.0315,
+          "ppl_delta_pct": 0.0,
+          "decode_tok_s": 23.2,
+          "runs": [
+            22.53,
+            23.2,
+            23.48
+          ],
+          "peak_rss_mib": 702.7
+        },
+        {
+          "name": "q4_0 threads=2",
+          "policy": "q4_0",
+          "threads": 2,
+          "perplexity": 38.7822,
+          "ppl_delta_pct": 13.96,
+          "decode_tok_s": 12.37,
+          "runs": [
+            12.37,
+            11.93,
+            13.7
+          ],
+          "peak_rss_mib": 632.2
+        },
+        {
+          "name": "q4_0 threads=4",
+          "policy": "q4_0",
+          "threads": 4,
+          "perplexity": 38.7822,
+          "ppl_delta_pct": 13.96,
+          "decode_tok_s": 20.88,
+          "runs": [
+            23.03,
+            20.59,
+            20.88
+          ],
+          "peak_rss_mib": 632.3
+        },
+        {
+          "name": "ternary-hybrid threads=2",
+          "policy": "ternary-hybrid",
+          "threads": 2,
+          "perplexity": 24510136.3464,
+          "ppl_delta_pct": 72021902.63,
+          "decode_tok_s": 13.49,
+          "runs": [
+            13.49,
+            12.77,
+            13.64
+          ],
+          "peak_rss_mib": 513.8
+        },
+        {
+          "name": "ternary-hybrid threads=4",
+          "policy": "ternary-hybrid",
+          "threads": 4,
+          "perplexity": 24510136.3464,
+          "ppl_delta_pct": 72021902.63,
+          "decode_tok_s": 19.46,
+          "runs": [
+            19.46,
+            18.69,
+            20.74
+          ],
+          "peak_rss_mib": 513.7
+        }
+      ],
+      "chosen": "source threads=4",
+      "rejected": [
+        "source threads=2: speed: 13.51 tok/s < 15.0",
+        "q8_0 threads=2: speed: 13.83 tok/s < 15.0",
+        "q4_0 threads=2: quality: ppl +13.96% > +5.0%; speed: 12.37 tok/s < 15.0",
+        "q4_0 threads=4: quality: ppl +13.96% > +5.0%",
+        "ternary-hybrid threads=2: quality: ppl +72021902.63% > +5.0%; speed: 13.49 tok/s < 15.0",
+        "ternary-hybrid threads=4: quality: ppl +72021902.63% > +5.0%"
+      ],
+      "confirm": {
+        "decode_tok_s": 23.12,
+        "runs": [
+          24.02,
+          23.12,
+          22.74
+        ],
+        "peak_rss_mib": 700.0
+      },
+      "confirm_meets_target": true,
+      "infeasible_target_tps": 1000.0,
+      "infeasible_rejected": true,
+      "infeasible_explanation": "NOT_FEASIBLE_ON_THIS_PROFILE: best measured 24.21 tok/s (source threads=4) < 1000.0 tok/s target"
+    },
+    {
+      "trial": 2,
+      "candidates": [
+        {
+          "name": "source threads=2",
+          "policy": "source",
+          "threads": 2,
+          "perplexity": 34.0315,
+          "ppl_delta_pct": 0.0,
+          "decode_tok_s": 13.57,
+          "runs": [
+            13.57,
+            12.85,
+            14.79
+          ],
+          "peak_rss_mib": 700.2
+        },
+        {
+          "name": "source threads=4",
+          "policy": "source",
+          "threads": 4,
+          "perplexity": 34.0315,
+          "ppl_delta_pct": 0.0,
+          "decode_tok_s": 24.0,
+          "runs": [
+            24.0,
+            23.02,
+            24.19
+          ],
+          "peak_rss_mib": 700.4
+        },
+        {
+          "name": "q8_0 threads=2",
+          "policy": "q8_0",
+          "threads": 2,
+          "perplexity": 34.0315,
+          "ppl_delta_pct": 0.0,
+          "decode_tok_s": 13.36,
+          "runs": [
+            14.22,
+            13.36,
+            13.03
+          ],
+          "peak_rss_mib": 702.8
+        },
+        {
+          "name": "q8_0 threads=4",
+          "policy": "q8_0",
+          "threads": 4,
+          "perplexity": 34.0315,
+          "ppl_delta_pct": 0.0,
+          "decode_tok_s": 24.15,
+          "runs": [
+            22.9,
+            24.15,
+            24.88
+          ],
+          "peak_rss_mib": 702.9
+        },
+        {
+          "name": "q4_0 threads=2",
+          "policy": "q4_0",
+          "threads": 2,
+          "perplexity": 38.7822,
+          "ppl_delta_pct": 13.96,
+          "decode_tok_s": 13.67,
+          "runs": [
+            13.99,
+            13.45,
+            13.67
+          ],
+          "peak_rss_mib": 632.3
+        },
+        {
+          "name": "q4_0 threads=4",
+          "policy": "q4_0",
+          "threads": 4,
+          "perplexity": 38.7822,
+          "ppl_delta_pct": 13.96,
+          "decode_tok_s": 20.59,
+          "runs": [
+            20.55,
+            22.82,
+            20.59
+          ],
+          "peak_rss_mib": 631.7
+        },
+        {
+          "name": "ternary-hybrid threads=2",
+          "policy": "ternary-hybrid",
+          "threads": 2,
+          "perplexity": 24510136.3464,
+          "ppl_delta_pct": 72021902.63,
+          "decode_tok_s": 13.02,
+          "runs": [
+            13.51,
+            13.02,
+            11.28
+          ],
+          "peak_rss_mib": 513.8
+        },
+        {
+          "name": "ternary-hybrid threads=4",
+          "policy": "ternary-hybrid",
+          "threads": 4,
+          "perplexity": 24510136.3464,
+          "ppl_delta_pct": 72021902.63,
+          "decode_tok_s": 20.95,
+          "runs": [
+            21.05,
+            20.71,
+            20.95
+          ],
+          "peak_rss_mib": 514.0
+        }
+      ],
+      "chosen": "source threads=4",
+      "rejected": [
+        "source threads=2: speed: 13.57 tok/s < 15.0",
+        "q8_0 threads=2: speed: 13.36 tok/s < 15.0",
+        "q4_0 threads=2: quality: ppl +13.96% > +5.0%; speed: 13.67 tok/s < 15.0",
+        "q4_0 threads=4: quality: ppl +13.96% > +5.0%",
+        "ternary-hybrid threads=2: quality: ppl +72021902.63% > +5.0%; speed: 13.02 tok/s < 15.0",
+        "ternary-hybrid threads=4: quality: ppl +72021902.63% > +5.0%"
+      ],
+      "confirm": {
+        "decode_tok_s": 23.4,
+        "runs": [
+          25.1,
+          23.29,
+          23.4
+        ],
+        "peak_rss_mib": 700.3
+      },
+      "confirm_meets_target": true,
+      "infeasible_target_tps": 1000.0,
+      "infeasible_rejected": true,
+      "infeasible_explanation": "NOT_FEASIBLE_ON_THIS_PROFILE: best measured 24.15 tok/s (q8_0 threads=4) < 1000.0 tok/s target"
+    },
+    {
+      "trial": 3,
+      "candidates": [
+        {
+          "name": "source threads=2",
+          "policy": "source",
+          "threads": 2,
+          "perplexity": 34.0315,
+          "ppl_delta_pct": 0.0,
+          "decode_tok_s": 14.32,
+          "runs": [
+            13.76,
+            14.39,
+            14.32
+          ],
+          "peak_rss_mib": 700.1
+        },
+        {
+          "name": "source threads=4",
+          "policy": "source",
+          "threads": 4,
+          "perplexity": 34.0315,
+          "ppl_delta_pct": 0.0,
+          "decode_tok_s": 25.42,
+          "runs": [
+            24.55,
+            25.42,
+            26.11
+          ],
+          "peak_rss_mib": 700.6
+        },
+        {
+          "name": "q8_0 threads=2",
+          "policy": "q8_0",
+          "threads": 2,
+          "perplexity": 34.0315,
+          "ppl_delta_pct": 0.0,
+          "decode_tok_s": 14.69,
+          "runs": [
+            14.69,
+            14.44,
+            14.9
+          ],
+          "peak_rss_mib": 702.9
+        },
+        {
+          "name": "q8_0 threads=4",
+          "policy": "q8_0",
+          "threads": 4,
+          "perplexity": 34.0315,
+          "ppl_delta_pct": 0.0,
+          "decode_tok_s": 25.06,
+          "runs": [
+            25.11,
+            23.06,
+            25.06
+          ],
+          "peak_rss_mib": 702.9
+        },
+        {
+          "name": "q4_0 threads=2",
+          "policy": "q4_0",
+          "threads": 2,
+          "perplexity": 38.7822,
+          "ppl_delta_pct": 13.96,
+          "decode_tok_s": 12.76,
+          "runs": [
+            12.8,
+            12.76,
+            12.42
+          ],
+          "peak_rss_mib": 631.9
+        },
+        {
+          "name": "q4_0 threads=4",
+          "policy": "q4_0",
+          "threads": 4,
+          "perplexity": 38.7822,
+          "ppl_delta_pct": 13.96,
+          "decode_tok_s": 23.63,
+          "runs": [
+            21.39,
+            23.9,
+            23.63
+          ],
+          "peak_rss_mib": 631.8
+        },
+        {
+          "name": "ternary-hybrid threads=2",
+          "policy": "ternary-hybrid",
+          "threads": 2,
+          "perplexity": 24510136.3464,
+          "ppl_delta_pct": 72021902.63,
+          "decode_tok_s": 13.82,
+          "runs": [
+            13.82,
+            14.3,
+            13.49
+          ],
+          "peak_rss_mib": 513.9
+        },
+        {
+          "name": "ternary-hybrid threads=4",
+          "policy": "ternary-hybrid",
+          "threads": 4,
+          "perplexity": 24510136.3464,
+          "ppl_delta_pct": 72021902.63,
+          "decode_tok_s": 23.52,
+          "runs": [
+            19.29,
+            24.08,
+            23.52
+          ],
+          "peak_rss_mib": 513.8
+        }
+      ],
+      "chosen": "source threads=4",
+      "rejected": [
+        "source threads=2: speed: 14.32 tok/s < 15.0",
+        "q8_0 threads=2: speed: 14.69 tok/s < 15.0",
+        "q4_0 threads=2: quality: ppl +13.96% > +5.0%; speed: 12.76 tok/s < 15.0",
+        "q4_0 threads=4: quality: ppl +13.96% > +5.0%",
+        "ternary-hybrid threads=2: quality: ppl +72021902.63% > +5.0%; speed: 13.82 tok/s < 15.0",
+        "ternary-hybrid threads=4: quality: ppl +72021902.63% > +5.0%"
+      ],
+      "confirm": {
+        "decode_tok_s": 25.31,
+        "runs": [
+          25.31,
+          26.22,
+          24.45
+        ],
+        "peak_rss_mib": 700.3
+      },
+      "confirm_meets_target": true,
+      "infeasible_target_tps": 1000.0,
+      "infeasible_rejected": true,
+      "infeasible_explanation": "NOT_FEASIBLE_ON_THIS_PROFILE: best measured 25.42 tok/s (source threads=4) < 1000.0 tok/s target"
+    }
+  ],
+  "seconds": 433.8,
+  "gate": {
+    "every_trial_chose": true,
+    "every_confirmation_met_target": true,
+    "same_choice_every_trial": true,
+    "measured_infeasible_rejected": true,
+    "analytic_600b_rejected": true,
+    "pass": true
+  }
+}

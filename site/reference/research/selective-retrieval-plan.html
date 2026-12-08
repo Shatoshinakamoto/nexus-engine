@@ -30,17 +30,17 @@
 </header>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (60)</a>
-<a class="side-link" href="../../reference/configuration/index.html">Configuration (12)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (54)</a>
-<a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (143)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (15)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (79)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
-<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
-<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (26)</a>
-<details class="side-group" open><summary>Research <span class="count">10</span></summary><ul><li><a href="../../reference/research/index.html">Research: overview</a></li><li><a href="../../reference/research/go-no-go-by-component-kind.html">Go or no-go, per component kind</a></li><li><a href="../../reference/research/n10-feasibility-notebook.html">N10 / M10 Living Feasibility Notebook</a></li><li><a href="../../reference/research/selective-retrieval-plan.html" aria-current="page">Research plan</a></li><li><a href="../../reference/research/lowbit-ffn-tiling-study.html">Study: cell tiling and sliced execution on feed-forward blocks …</a></li><li><a href="../../reference/research/lowbit-outside-engine-comparison.html">Study: comparison with an outside low-bit engine on the same model</a></li><li><a href="../../reference/research/lowbit-asr-study.html">Study: low-bit quantisation of a speech recogniser</a></li><li><a href="../../reference/research/lowbit-dit-study.html">Study: low-bit quantisation of diffusion transformer blocks</a></li><li><a href="../../reference/research/qat-ternary-study.html">Study: quantisation-aware training and distillation into the Ne…</a></li><li><a href="../../reference/research/ggml-ternary-bridge-study.html">Study: the lossless bridge between the GGML ternary types and t…</a></li></ul></details>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (40)</a>
+<details class="side-group" open><summary>Research <span class="count">21</span></summary><ul><li><a href="../../reference/research/index.html">Research: overview</a></li><li><a href="../../reference/research/dbrt-store-benchmark.html">.dbrt store benchmark</a></li><li><a href="../../reference/research/arena-ideas-catalog.html">Arena ideas catalogue</a></li><li><a href="../../reference/research/arena-suggestions-audit.html">Arena research suggestions</a></li><li><a href="../../reference/research/runtime-methods-brainstorm.html">Faster, more parallel runtimes with no hardware or model changes</a></li><li><a href="../../reference/research/go-no-go-by-component-kind.html">Go or no-go, per component kind</a></li><li><a href="../../reference/research/latency-candidates.html">Latency candidates (round 2 list, LAT-16b)</a></li><li><a href="../../reference/research/n10-feasibility-notebook.html">N10 / M10 Living Feasibility Notebook</a></li><li><a href="../../reference/research/nt12-diloco.html">NT-12 research</a></li><li><a href="../../reference/research/nt12-secure-aggregation.html">NT-12 research</a></li><li><a href="../../reference/research/nt12-verifiable-training.html">NT-12 research</a></li><li><a href="../../reference/research/nt12-vision-audio-adapters.html">NT-12 research</a></li><li><a href="../../reference/research/nxllm-n1-fidelity-report.html">NXLLM N1 fidelity report</a></li><li><a href="../../reference/research/nxllm-n5-structural-studies.html">NXLLM N5 report</a></li><li><a href="../../reference/research/selective-retrieval-plan.html" aria-current="page">Research plan</a></li><li><a href="../../reference/research/lowbit-ffn-tiling-study.html">Study: cell tiling and sliced execution on feed-forward blocks …</a></li><li><a href="../../reference/research/lowbit-outside-engine-comparison.html">Study: comparison with an outside low-bit engine on the same model</a></li><li><a href="../../reference/research/lowbit-asr-study.html">Study: low-bit quantisation of a speech recogniser</a></li><li><a href="../../reference/research/lowbit-dit-study.html">Study: low-bit quantisation of diffusion transformer blocks</a></li><li><a href="../../reference/research/qat-ternary-study.html">Study: quantisation-aware training and distillation into the Ne…</a></li><li><a href="../../reference/research/ggml-ternary-bridge-study.html">Study: the lossless bridge between the GGML ternary types and t…</a></li></ul></details>
 <a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
-<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
-<a class="side-link" href="../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
 <a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
 <a class="side-link" href="../../reference/release/index.html">Release (2)</a>
 <a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
@@ -264,13 +264,13 @@ desktop must say when an answer came from a reduced pass.</p>
 <td><code>EXP-SWP-03</code></td>
 <td>Carried notes let the sweep combine two facts from different cycles</td>
 <td>two-hop accuracy with vs without notes</td>
-<td>notes improve accuracy</td>
+<td>notes improve accuracy (2026-12-07 cloud, 1.5B: 1/2 in every config; early-stopping configs stopped on the bridge fact, SWP-R10)</td>
 </tr>
 <tr>
 <td><code>EXP-SWP-04</code></td>
 <td>HyDE expansion lowers cycles-to-answer when the question and answer share no words</td>
 <td>mean cycles, paraphrased set</td>
-<td>fewer cycles than plain BM25</td>
+<td>fewer cycles than plain BM25 (2026-12-07 cloud, 1.5B: no change, 4.0 vs 4.0 cycles; the model could not quote evidence; retry on P-SWP-1)</td>
 </tr>
 <tr>
 <td><code>EXP-SWP-05</code></td>
@@ -284,14 +284,63 @@ desktop must say when an answer came from a reduced pass.</p>
 <td>prefill tokens vs oracle</td>
 <td>at most 2.2x the oracle</td>
 </tr>
+<tr>
+<td><code>EXP-SWP-07</code></td>
+<td>(2026-12-07) Sampled 3-way votes and a 0.6 confidence floor lower wrong stops without losing correct answers</td>
+<td>wrong stops and correct answers vs <code>until_ranked_k3</code></td>
+<td>fewer wrong stops, correct answers within 1 of the baseline</td>
+</tr>
+<tr>
+<td><code>EXP-SWP-08</code></td>
+<td>(2026-12-07, SWP-R6) Quest-style page selection keeps answers when only the top 25% of KV pages by per-page key bound are attended at decode</td>
+<td>answer agreement with full attention, decode ms</td>
+<td>agreement ≥ 95% on the planted set, decode faster</td>
+</tr>
+<tr>
+<td><code>EXP-SWP-09</code></td>
+<td>(2026-12-07, SWP-W1) A per-layer exit test (top-1 of the intermediate logits equals the last layer's for ≥ 0.9 of tokens at layer L) exists for real models</td>
+<td>share of tokens whose top-1 is final by layer L/2, 2L/3</td>
+<td>any layer below 3/4 of depth reaches 0.9 on real prompts</td>
+</tr>
 </tbody>
 </table></div>
+<h3 id="51-designs-for-the-research-rows-2026-12-07">5.1 Designs for the research rows (2026-12-07)</h3>
+<p>These stay research: each needs a model, an engine hook or a PC run that the cloud pass does not have. They are
+written down so the PC pass (roadmap §F) or the native runtime thread can pick them up without re-deriving them.</p>
+<ul>
+<li><strong>SWP-R5 / EXP-SWP-05 (Mamba state carry).</strong> The engine already keeps <code>ssm_states</code> per session
+(<code>engine.rs</code>, <code>SsmLayerState</code>: conv and SSM state per layer, O(1) in sequence length). Design: after each cycle,
+snapshot the session's SSM states (bytes = <code>ssm_state_bytes()</code>), store them in the sweep state by SHA-256 (never in
+the client-visible state: a state blob is model-internal and large), and start the next cycle from that snapshot
+with only the new window as input, instead of re-sending notes. Compare against notes on the two-hop set
+(<code>sweep_bench.py --set twohop</code>). Blocker: no hybrid Mamba checkpoint is converted in the cloud; attention layers of a
+hybrid still need their KV, so the carry is partial. Security: snapshots bound to model digest + question + corpus
+digest (CWE-345), size capped (CWE-400).</li>
+<li><strong>SWP-R6 / EXP-SWP-08 (Quest).</strong> Paged KV (<code>paged_kv.rs</code>) stores pages of 16 tokens; Quest keeps per page the
+element-wise min and max of the keys, scores a page for the current query by <code>sum(max(q*min, q*max))</code>, and
+attends only the top pages. Needs the per-page bounds written at append time and a top-k page mask in the
+attention kernel; measured on long prompts only (it changes outputs, so it is a quality-gated opt-in).</li>
+<li><strong>SWP-W1 / EXP-SWP-09 (CALM-style exit).</strong> First measure, do not build: run real prompts with the final norm and
+LM head applied to every layer's hidden state (a diagnostic pass), record where the top-1 token stops changing.
+Only if a layer well below full depth agrees ≥ 0.9 is an exit rule worth building, and it must report when an
+answer came from a reduced pass.</li>
+<li><strong>SWP-W2 / W3.</strong> Need checkpoints trained for LayerSkip or Mixture-of-Depths; none is converted. No inference
+trick replaces the training, so these stay research until such a model exists in the catalog.</li>
+<li><strong>SWP-W4.</strong> Covered in part by DRV-5 (hot expert RAM copies) and NNS-9 (elastic precision). True LRU eviction needs
+the engine to stop handing out borrowed slices of cached experts (ref-counted handles), because evicting a copy
+in use would be a use-after-free in safe-Rust terms (the borrow checker forbids it today).</li>
+<li><strong>SWP-W5.</strong> Same-layer expert prefetch (NRT-4) measured a net loss on the 671B PC run (472 s vs 346 s to first
+token). A next-layer guess (reuse this layer's router logits on the next gate) adds more speculative reads; it is
+built only if a cloud trace shows a hit rate high enough to beat the page-fault queue, then A/B'd on the PC (P-SWP-7).</li>
+</ul>
 <h2 id="6-order-of-work">6. Order of work</h2>
 <ol>
 <li>Shipped with this plan: BM25 ranking, grounded stop, notes, doubling schedule, confirm pass (data slices).</li>
-<li>Per-token log-probs in the native session (<code>SWP-R8</code>), then a confidence floor for the stop rule.</li>
-<li>HyDE expansion (<code>SWP-R2</code>) — no new model needed.</li>
-<li>Native embeddings, then a dense slice index fused with BM25 (<code>SWP-R3</code>).</li>
+<li>Per-token log-probs in the native session (<code>SWP-R8</code>), then a confidence floor for the stop rule. <em>Built 2026-12-07
+(opt-in), using the engine's confidence report.</em></li>
+<li>HyDE expansion (<code>SWP-R2</code>) — no new model needed. <em>Built 2026-12-07 (opt-in).</em></li>
+<li>Native embeddings, then a dense slice index fused with BM25 (<code>SWP-R3</code>). <em>Built 2026-12-07 (opt-in); RAPTOR-style
+two-level (<code>SWP-R4</code>), votes (<code>SWP-R7</code>) and the rule router (<code>SWP-C8</code>) too.</em></li>
 <li>SSM state export/import for incremental sweeps on Mamba hybrids (<code>SWP-R5</code>).</li>
 <li>Quest-style KV page selection (<code>SWP-R6</code>), with the native runtime thread.</li>
 <li>Weight-slice modes (<code>SWP-W1</code>..<code>W5</code>), each behind a measured quality gate.</li>
@@ -305,9 +354,9 @@ are bound to the SHA-256 of the slice set so a resumed sweep cannot silently run
 
 </article>
 <p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/research/selective-retrieval-plan.md"><code>docs/research/selective-retrieval-plan.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
-<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/research/n10-feasibility-notebook.html"><span>Previous</span>N10 / M10 Living Feasibility Notebook</a><a class="pager-next" href="../../reference/research/lowbit-ffn-tiling-study.html"><span>Next</span>Study: cell tiling and sliced execution on feed-forward blocks …</a></nav>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/research/nxllm-n5-structural-studies.html"><span>Previous</span>NXLLM N5 report</a><a class="pager-next" href="../../reference/research/lowbit-ffn-tiling-study.html"><span>Next</span>Study: cell tiling and sliced execution on feed-forward blocks …</a></nav>
 </main>
-<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-the-question">1. The question</a></li><li class="toc-l2"><a href="#2-predicting-where-to-look-data-slices">2. Predicting where to look (data slices)</a></li><li class="toc-l3"><a href="#21-lexical-ranking--shipped-first">2.1 Lexical ranking — shipped first</a></li><li class="toc-l3"><a href="#22-query-expansion-with-the-model-itself">2.2 Query expansion with the model itself</a></li><li class="toc-l3"><a href="#23-dense-and-late-interaction-retrievers">2.3 Dense and late-interaction retrievers</a></li><li class="toc-l3"><a href="#24-hierarchical-indexes-for-very-large-corpora">2.4 Hierarchical indexes for very large corpora</a></li><li class="toc-l3"><a href="#25-where-mamba--state-space-models-fit">2.5 Where Mamba / state-space models fit</a></li><li class="toc-l3"><a href="#26-retrieval-inside-the-attention-itself">2.6 Retrieval inside the attention itself</a></li><li class="toc-l2"><a href="#3-deciding-when-to-stop">3. Deciding when to stop</a></li><li class="toc-l3"><a href="#31-grounded-answers--shipped-first">3.1 Grounded answers — shipped first</a></li><li class="toc-l3"><a href="#32-agreement-across-samples">3.2 Agreement across samples</a></li><li class="toc-l3"><a href="#33-deciding-whether-to-retrieve-at-all">3.3 Deciding whether to retrieve at all</a></li><li class="toc-l3"><a href="#34-carrying-partial-answers-across-cycles">3.4 Carrying partial answers across cycles</a></li><li class="toc-l2"><a href="#4-weight-slice-sweeps-depends-on-the-native-runtime">4. Weight-slice sweeps (depends on the native runtime)</a></li><li class="toc-l2"><a href="#5-experiments-falsifiable">5. Experiments (falsifiable)</a></li><li class="toc-l2"><a href="#6-order-of-work">6. Order of work</a></li><li class="toc-l2"><a href="#7-security-notes-for-the-plan">7. Security notes for the plan</a></li></ul></nav>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-the-question">1. The question</a></li><li class="toc-l2"><a href="#2-predicting-where-to-look-data-slices">2. Predicting where to look (data slices)</a></li><li class="toc-l3"><a href="#21-lexical-ranking--shipped-first">2.1 Lexical ranking — shipped first</a></li><li class="toc-l3"><a href="#22-query-expansion-with-the-model-itself">2.2 Query expansion with the model itself</a></li><li class="toc-l3"><a href="#23-dense-and-late-interaction-retrievers">2.3 Dense and late-interaction retrievers</a></li><li class="toc-l3"><a href="#24-hierarchical-indexes-for-very-large-corpora">2.4 Hierarchical indexes for very large corpora</a></li><li class="toc-l3"><a href="#25-where-mamba--state-space-models-fit">2.5 Where Mamba / state-space models fit</a></li><li class="toc-l3"><a href="#26-retrieval-inside-the-attention-itself">2.6 Retrieval inside the attention itself</a></li><li class="toc-l2"><a href="#3-deciding-when-to-stop">3. Deciding when to stop</a></li><li class="toc-l3"><a href="#31-grounded-answers--shipped-first">3.1 Grounded answers — shipped first</a></li><li class="toc-l3"><a href="#32-agreement-across-samples">3.2 Agreement across samples</a></li><li class="toc-l3"><a href="#33-deciding-whether-to-retrieve-at-all">3.3 Deciding whether to retrieve at all</a></li><li class="toc-l3"><a href="#34-carrying-partial-answers-across-cycles">3.4 Carrying partial answers across cycles</a></li><li class="toc-l2"><a href="#4-weight-slice-sweeps-depends-on-the-native-runtime">4. Weight-slice sweeps (depends on the native runtime)</a></li><li class="toc-l2"><a href="#5-experiments-falsifiable">5. Experiments (falsifiable)</a></li><li class="toc-l3"><a href="#51-designs-for-the-research-rows-2026-12-07">5.1 Designs for the research rows (2026-12-07)</a></li><li class="toc-l2"><a href="#6-order-of-work">6. Order of work</a></li><li class="toc-l2"><a href="#7-security-notes-for-the-plan">7. Security notes for the plan</a></li></ul></nav>
 </div>
 <footer class="foot">
   <div class="foot-in">

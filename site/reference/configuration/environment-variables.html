@@ -30,17 +30,17 @@
 </header>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (60)</a>
-<details class="side-group" open><summary>Configuration <span class="count">13</span></summary><ul><li><a href="../../reference/configuration/index.html">Configuration: overview</a></li><li><a href="../../reference/configuration/ci-workflow.html">.github/workflows/ci.yml - continuous integration for the engin…</a></li><li><a href="../../reference/configuration/claude-desktop-workflow.html">.github/workflows/claude-desktop.yml - installer builds of the …</a></li><li><a href="../../reference/configuration/claude-desktop-json.html">claude-desktop.json: NEXUS Desktop (redesign) settings</a></li><li><a href="../../reference/configuration/mcp-servers.html">Configuration Reference</a></li><li><a href="../../reference/configuration/environment-variables.html" aria-current="page">Configuration Reference: Environment Variables</a></li><li><a href="../../reference/configuration/direct-load-json.html">direct-load.json (direct model loading setting)</a></li><li><a href="../../reference/configuration/growth-limits.html">growth-limits.json</a></li><li><a href="../../reference/configuration/network-training.html">network-training.json: network training policy</a></li><li><a href="../../reference/configuration/passive-training.html">passive-training.json</a></li><li><a href="../../reference/configuration/retrieval-settings.html">retrieval-settings.json</a></li><li><a href="../../reference/configuration/swarm-json.html">swarm.json</a></li><li><a href="../../reference/configuration/claude-rust-tauri-conf.html">tauri.conf.json: claude-rust window and security settings</a></li></ul></details>
-<a class="side-link" href="../../reference/commands/index.html">Commands (54)</a>
-<a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (143)</a>
+<details class="side-group" open><summary>Configuration <span class="count">16</span></summary><ul><li><a href="../../reference/configuration/index.html">Configuration: overview</a></li><li><a href="../../reference/configuration/ci-workflow.html">.github/workflows/ci.yml - continuous integration for the engin…</a></li><li><a href="../../reference/configuration/claude-desktop-workflow.html">.github/workflows/claude-desktop.yml - installer builds of the …</a></li><li><a href="../../reference/configuration/catdb-json.html">catdb.json (category database switch)</a></li><li><a href="../../reference/configuration/claude-desktop-json.html">claude-desktop.json: NEXUS Desktop (redesign) settings</a></li><li><a href="../../reference/configuration/mcp-servers.html">Configuration Reference</a></li><li><a href="../../reference/configuration/environment-variables.html" aria-current="page">Configuration Reference: Environment Variables</a></li><li><a href="../../reference/configuration/direct-load-json.html">direct-load.json (direct model loading setting)</a></li><li><a href="../../reference/configuration/growth-limits.html">growth-limits.json</a></li><li><a href="../../reference/configuration/network-training.html">network-training.json: network training policy</a></li><li><a href="../../reference/configuration/nexus-mesh-toml.html">nexus-mesh.toml (private knowledge mesh)</a></li><li><a href="../../reference/configuration/passive-training.html">passive-training.json</a></li><li><a href="../../reference/configuration/retrieval-settings.html">retrieval-settings.json</a></li><li><a href="../../reference/configuration/router9-json.html">router9.json — 9router routing configuration</a></li><li><a href="../../reference/configuration/swarm-json.html">swarm.json</a></li><li><a href="../../reference/configuration/claude-rust-tauri-conf.html">tauri.conf.json: claude-rust window and security settings</a></li></ul></details>
+<a class="side-link" href="../../reference/commands/index.html">Commands (79)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
-<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
-<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (26)</a>
-<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (40)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (20)</a>
 <a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
-<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
-<a class="side-link" href="../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
 <a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
 <a class="side-link" href="../../reference/release/index.html">Release (2)</a>
 <a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
@@ -485,8 +485,8 @@ variables in this version.</p>
 <td><code>NEXUS_NNS_STEP_CACHE</code></td>
 <td>nexus-runtime, on each SD 2 multi-step picture</td>
 <td><code>off</code></td>
-<td><code>off</code>, <code>every=&lt;2..4&gt;</code>, <code>adaptive=&lt;0.01..1&gt;</code> (<a href="../features/neuro-synaptic-step-cache.html">step cache page</a>)</td>
-<td>Reuses the previous noise prediction on some denoising steps: about 2x faster, pictures change in detail. Invalid values leave it off with one warning (fail safe).</td>
+<td><code>off</code>, <code>every=&lt;2..4&gt;</code>, <code>adaptive=&lt;0.01..1&gt;</code>, `deep=&lt;2..5&gt;[:&lt;1</td>
+<td>2&gt;]` (<a href="../features/neuro-synaptic-step-cache.html">step cache page</a>)</td>
 </tr>
 <tr>
 <td><code>NEXUS_NNS_ELASTIC</code></td>
@@ -503,6 +503,13 @@ variables in this version.</p>
 <td>Only with <code>NEXUS_NNS_ELASTIC</code> on: cold experts read their 2-bit copy from this read-only file instead of building it in RAM. The file is checked (index SHA-256, model identity, every range); a refused file prints one warning and is not used.</td>
 </tr>
 <tr>
+<td><code>NEXUS_NNS_ELASTIC_COLD_START</code></td>
+<td>nexus-runtime, at the first cold expert</td>
+<td>unset (off)</td>
+<td><code>1</code>, <code>on</code> or <code>true</code> turn it on; anything else is off</td>
+<td>Only with <code>NEXUS_NNS_ELASTIC</code> and a sidecar: experts the sidecar holds start cold until the first rebalance, so the first tokens skip reading full-precision experts. Costs quality (Granite 2 GiB +14.9 % perplexity instead of +9.9 %); for models far larger than RAM. Secure default: off.</td>
+</tr>
+<tr>
 <td><code>NEXUS_NNS_FRAME_REUSE</code></td>
 <td>nexus-runtime, when a model loads</td>
 <td>unset (off)</td>
@@ -510,11 +517,214 @@ variables in this version.</p>
 <td>Video frames that differ from one of the last 4 encoded frames by less than the tolerance in every 32 px patch reuse its picture tokens: faster, answers can change. Keeps low-resolution thumbnails of recent frames in RAM. Keep it off on a server shared between users (timing reveals a similar picture, CWE-208). Invalid values leave it off with one warning.</td>
 </tr>
 <tr>
+<td><code>NEXUS_NNS_TOKEN_REUSE</code></td>
+<td>nexus-runtime, when the vision encoder is built</td>
+<td>unset (off)</td>
+<td><code>off</code> or a relative tolerance 0.001 to 1</td>
+<td>SigLIP encoders (Gemma 3, SmolVLM): recompute Q/K/V and MLP only for patches that changed since the last frame (<a href="../roadmap/neuro-synaptic-plan.html">plan 7.21</a>). Measured negative (small speed-up, captions change); keeps the last frame's activations in RAM (up to 4 GiB) and leaks by timing that a similar picture came before. Secure default: off.</td>
+</tr>
+<tr>
 <td><code>NEXUS_MATVEC_POOL</code></td>
-<td>nexus-runtime, first sharded matvec</td>
+<td>nexus-runtime, first sharded matvec or long attention step</td>
+<td><code>spin</code> (since 2026-12-06, <code>LAT-5</code>)</td>
+<td><code>spin</code>; <code>rayon</code> (also <code>on</code>/<code>1</code>); <code>off</code>/<code>0</code></td>
+<td>Which worker pool runs row-sharded matvecs and head-split attention. <code>spin</code>: workers spin up to <code>NEXUS_POOL_SPIN_US</code> after each job and the caller takes tasks too (dispatch in 2 to 3 µs); a busy or nested call falls back to <code>rayon</code>. <code>rayon</code>: the NNS-10 pool that parks between jobs (47 to 97 µs per dispatch measured). <code>off</code>: new threads per matvec. Results are identical in every mode; unknown values keep the default with one warning. See <a href="../features/latency-fast-paths.html">latency fast paths</a>.</td>
+</tr>
+<tr>
+<td><code>NEXUS_POOL_SPIN_US</code></td>
+<td>nexus-runtime, spin pool start</td>
+<td>2000</td>
+<td>0..20000 (larger values are clamped)</td>
+<td>Microseconds an idle spin-pool worker keeps polling for the next job before it parks. Lower saves idle CPU on battery; 0 parks at once (dispatch then costs a wake-up again). Security: bounded so a worker can never busy-wait without limit (CWE-400).</td>
+</tr>
+<tr>
+<td><code>NEXUS_MATVEC_PARALLEL_MIN_ELEMS</code></td>
+<td>nexus-runtime, first matvec</td>
+<td>32768 with the <code>spin</code> pool, 524288 otherwise (<code>LAT-21</code>)</td>
+<td>4096..67108864 (clamped)</td>
+<td>Weight-matrix size (rows x columns) from which one matvec is row-sharded over the pool. Smaller matrices run on the calling thread. With the spin pool, matrices under 512 Ki elements run inline when the pool is busy with another request. Results are identical either way. Security: bounded range (CWE-400).</td>
+</tr>
+<tr>
+<td><code>NEXUS_MLA_POOL</code></td>
+<td>nexus-runtime, first DeepSeek MLA attention step</td>
 <td>on</td>
-<td><code>on</code>/<code>1</code>, <code>off</code>/<code>0</code> (plan section 7.13)</td>
-<td>Runs row-sharded matvecs on one persistent worker pool (at most <code>NEXUS_MATVEC_THREADS</code> workers) instead of new threads per matvec. Results are identical either way; other values keep it on with one warning.</td>
+<td><code>0</code>/<code>off</code> turns it off</td>
+<td><code>LAT-9</code>: DeepSeek MLA attention heads run on the persistent matvec pool instead of new scoped OS threads for every layer of every token. <code>0</code> restores the old threads (A/B). Identical results. Security: only chooses between two bit-identical paths.</td>
+</tr>
+<tr>
+<td><code>NEXUS_PREFILL_ATTN_ITEMS</code></td>
+<td>nexus-runtime, first batched prefill</td>
+<td>on</td>
+<td><code>0</code>/<code>off</code> turns it off; anything else is on</td>
+<td><code>LAT-11</code>: prefill attention for all prompt items of a block at once, split over the pool by (KV head group, strided items). <code>0</code> keeps the item-by-item path (A/B). Identical results. Security: only chooses between two bit-identical paths.</td>
+</tr>
+<tr>
+<td><code>NEXUS_PREFIX_CACHE</code></td>
+<td>nexus-runtime, each engine at load</td>
+<td>unset: the server uses 8 for the models it serves (0 with batching or <code>--profile p2p-ai</code>); library engines 0</td>
+<td><code>0</code> (off) to <code>64</code> entries</td>
+<td><code>LC-40</code>: prompt-prefix KV cache; a chat turn reuses the earlier turns' prompt (turns 2-5 of a 5-turn chat: about 15x faster first token). Security: a hit is visible in the time to first token, so a runtime shared by several people keeps it off (CWE-208); identical answers.</td>
+</tr>
+<tr>
+<td><code>NEXUS_PREFIX_CACHE_TOKENS</code></td>
+<td>same</td>
+<td>16384</td>
+<td>16..=1048576</td>
+<td>Cap on all cached prompt tokens (CWE-400).</td>
+</tr>
+<tr>
+<td><code>NEXUS_PREFIX_CACHE_MIB</code></td>
+<td>same</td>
+<td>512</td>
+<td>16..=65536 (clamped)</td>
+<td><code>LC-40</code>: cap on the cached prefixes' bytes, counted as f32 keys and values; a prefix bigger than the cap is not cached (CWE-400, CWE-770).</td>
+</tr>
+<tr>
+<td><code>NEXUS_ATTN_SHARED_TILES</code></td>
+<td>nexus-runtime, first batched attention call</td>
+<td>on</td>
+<td><code>0</code>/<code>off</code> turns it off; anything else is on</td>
+<td>Arena NX-15 shared-prefix tiles in the all-items attention path (items sharing KV pages read them once per 64-token tile). <code>0</code> keeps the per-item loop (A/B). Identical results. Security: chooses between two bit-identical paths; shared pages are checked to be the same slices before tiling.</td>
+</tr>
+<tr>
+<td><code>NEXUS_PREFILL_ATTN_ITEMS_MIN_WORK</code></td>
+<td>nexus-runtime, first batched prefill</td>
+<td>the <code>NEXUS_ATTN_PARALLEL_MIN_WORK</code> value</td>
+<td>0..67108864 (clamped)</td>
+<td><code>LAT-11</code>: smallest estimated block attention work (<code>n*n*q_dim/2</code>) that takes the all-items path. Tests use 0. Security: bounded (CWE-400).</td>
+</tr>
+<tr>
+<td><code>NEXUS_ATTN_PARALLEL_MIN_WORK</code></td>
+<td>nexus-runtime, first long attention step</td>
+<td>16384 (<code>LAT-22</code>; was 262144)</td>
+<td>4096..16777216 (clamped)</td>
+<td>Attended tokens x query width from which one attention step is split by head over the pool. Identical results. Security: bounded (CWE-400).</td>
+</tr>
+<tr>
+<td><code>NEXUS_PREFILL_SUBCHUNK</code></td>
+<td>nexus-runtime, first prefill</td>
+<td>64 (<code>LAT-19</code>)</td>
+<td>8..128 (clamped)</td>
+<td>Prompt tokens per batched prefill pass. Identical results; for A/B timing. Security: bounded by <code>MAX_BATCH_ITEMS</code> (CWE-400).</td>
+</tr>
+<tr>
+<td><code>NEXUS_NEON_ATTENTION</code></td>
+<td>nexus-ternary-kernels attention, aarch64 only, read once</td>
+<td>unset (off)</td>
+<td><code>1</code> turns on; anything else off</td>
+<td>NEON bodies for attention scores and values (<code>LAT-15</code>), bit-identical to the scalar path; opt-in until timed on ARM. <code>NEXUS_CPU_KERNELS=classic</code> still forces scalar. Security: fail closed to the scalar path on any other value.</td>
+</tr>
+<tr>
+<td><code>NEXUS_GROUP_PROJECTIONS</code></td>
+<td>nexus-runtime, first layer</td>
+<td>off (<code>LAT-8</code>)</td>
+<td><code>1</code>/<code>on</code> turns it on</td>
+<td>Runs q/k/v and gate/up projections as one pool dispatch each instead of one per projection. Identical results (tested); off until a many-core run shows a gain.</td>
+</tr>
+<tr>
+<td><code>NEXUS_SCHED_PACE</code></td>
+<td>nexus-runtime, batching scheduler start</td>
+<td>on (<code>LAT-23</code>)</td>
+<td><code>0</code>/<code>off</code> turns it off</td>
+<td>Diagnostic A/B only. On: each scheduler tick waits (at most 20 ms) until every caller reading its request (<code>RunningRequest::wait</code>) has handled the tokens already sent, so an injection, undo or branch asked for from the callback of token n takes effect right after token n. Off: the scheduler may run ahead and such requests land late (or, for branches, are closed unanswered). Measured no throughput cost. Security: the wait is bounded (CWE-400, CWE-833).</td>
+</tr>
+<tr>
+<td><code>NEXUS_MATVEC_SHARDS_PER_THREAD</code></td>
+<td>nexus-runtime, first sharded matvec</td>
+<td>2 (since 2026-12-06, <code>LAT-A12</code>)</td>
+<td>1..64 (raised from 8 on 2026-12-07; other values keep the default)</td>
+<td>Row shards per matvec thread. More, smaller shards let the worker pool even out cores that finish at different times; <code>1</code> is the split used before. Results are identical for every value (each row runs the same kernel). Cloud 4 vCPU 2026-12-07 with the faster exact kernel: 8 gives 1.13-1.21x on Qwen2.5 0.5B, Qwen3.5 0.8B and Granite 4 H 1B but 0.95x on SmolLM2 135M (default unchanged pending the PC check). Measured on a Ryzen 9 5900X: 2 gives +12-14 % sampled and long-context decode on Qwen2.5 0.5B, 4 is no better. Security: bounded shard count (CWE-400).</td>
+</tr>
+<tr>
+<td><code>NEXUS_PARALLEL_ATTENTION</code></td>
+<td>nexus-runtime, first attention step</td>
+<td>on</td>
+<td><code>0</code>/<code>off</code> turns it off</td>
+<td>Splits long attention steps (attended tokens x query width &gt;= 2^18) by query head over the worker pool (<code>LAT-1</code>). Bit-identical; the switch exists for A/B runs.</td>
+</tr>
+<tr>
+<td><code>NEXUS_CPU_KERNELS</code></td>
+<td>nexus-runtime (any program using <code>nexus-ternary-kernels</code>), first Q8_0/F16 matvec</td>
+<td><code>exact</code></td>
+<td><code>classic</code>, <code>exact</code>, <code>fast</code>, <code>int8</code> (<a href="../features/cpu-kernel-modes.html">feature page</a>, plan <code>RTM-5</code>)</td>
+<td>Which CPU kernels run Q8_0 and F16 weights. <code>exact</code> gives bit-identical results to <code>classic</code> but faster (F16C conversions, each Q8_0 block decoded once per batch). <code>fast</code> (reassociated sums) and <code>int8</code> (activations quantised to 8 bits, llama.cpp-style, lossy) are faster opt-ins that can change answers. Needs AVX2+FMA+F16C, else <code>classic</code> is used. Unknown values use <code>exact</code> with one warning. Secure default: <code>exact</code>.</td>
+</tr>
+<tr>
+<td><code>NEXUS_EXACT_TRANSPOSED_HSUM</code></td>
+<td>nexus-runtime (any program using <code>nexus-ternary-kernels</code>), first <code>exact</code> Q8_0 matvec</td>
+<td><code>1</code></td>
+<td><code>1</code> = batched passes sum 8 items at once and decode sums 8 blocks of one row; <code>rows</code> = decode sums 8 rows at once (fastest on the cloud VM, slower on a Ryzen 5900X); <code>0</code> = one sum per block; <code>auto</code> = time all three once at the first matvec (~0.1-0.3 s, 64 MiB) and keep the fastest if it beats <code>1</code> by at least 15 %. Bit-identical in every setting (<a href="../features/cpu-kernel-modes.html">feature page</a>)</td>
+<td>none; matched against an allow-list</td>
+</tr>
+<tr>
+<td><code>NEXUS_KQUANT_NATIVE</code></td>
+<td>nexus-ollama direct loader / <code>.nexus</code> compiler, at each load</td>
+<td>off</td>
+<td><code>1</code> = on; anything else = off</td>
+<td>Keeps GGUF <code>Q4_K</code>, <code>Q6_K</code> and <code>BF16</code> tensors in place and runs them on native kernels instead of transcoding them to Q8_0 at load (<a href="../features/native-kquant-kernels.html">feature page</a>, plan <code>NFL-2</code>). A <code>.nexus</code> written with it on uses dtypes older runtimes refuse.</td>
+</tr>
+<tr>
+<td><code>NEXUS_KQUANT_PORTABLE</code></td>
+<td>nexus-runtime (any program using <code>nexus-ternary-kernels</code>), each K-quant matvec</td>
+<td>off</td>
+<td><code>1</code> = force the portable kernel</td>
+<td>A/B timing switch: the portable and AVX2 K-quant kernels give the same bits.</td>
+</tr>
+<tr>
+<td><code>NEXUS_DIRECT_IDENTITY</code></td>
+<td>nexus-runtime, each direct GGUF / safetensors load</td>
+<td><code>off</code></td>
+<td><code>off</code>, <code>digest</code>, <code>verify</code></td>
+<td>NFL-6: <code>digest</code> records a cached sha256 identity; <code>verify</code> re-reads the model and compares it with <code>&lt;file&gt;.sha256</code>, refusing without a pin or on a mismatch. Same as <code>identity</code> in <code>direct-load.json</code>.</td>
+</tr>
+<tr>
+<td><code>NEXUS_FIT_ROUTE</code></td>
+<td>nexus-runtime server, each <code>GET /v1/nexus/fit</code></td>
+<td>off</td>
+<td><code>1</code>, <code>true</code>, <code>on</code> turn it on; anything else keeps it off</td>
+<td>Read-only fit prediction for one listed model (<code>fits</code> / <code>tight</code> / <code>wont-fit</code> plus header facts) for the IDE context ring (<a href="../features/fit-predictor.html">fit predictor</a>). Off = 404. Names resolve only through the server's listing; the answer holds no paths (CWE-22, CWE-200).</td>
+</tr>
+<tr>
+<td><code>NEXUS_BANDWIDTH_PROBE</code></td>
+<td>nexus-runtime, every <code>HardwareProfile::probe()</code></td>
+<td>off</td>
+<td><code>1</code>/<code>true</code>/<code>on</code> = measure memory read bandwidth once per process (64 MiB, about a second) and store it in the profile; Tune for my device then uses it instead of the formula guess (<a href="../features/cpu-topology-and-bandwidth.html">feature page</a>)</td>
+<td>none; allow-list match; buffer and threads capped (CWE-400)</td>
+</tr>
+<tr>
+<td><code>NEXUS_MATVEC_THREADS</code></td>
+<td>nexus-runtime, first matvec</td>
+<td>min(CPUs, 8)</td>
+<td><code>1</code>..<code>64</code> = row-shard threads per matvec (<code>1</code> = no sharding); <code>topology</code> = physical cores, minus one on machines with more than 4 (MDC-2). Values outside the list fall back to the default. Results are identical for every value; more threads than CPUs is much slower (cloud: 8 threads on 4 vCPUs ran at 0.41-0.45x)</td>
+<td>none; allow-list; capped at 64 (CWE-400)</td>
+</tr>
+<tr>
+<td><code>NEXUS_ECO</code></td>
+<td>nexus-runtime, first matvec</td>
+<td>off</td>
+<td><code>1</code>/<code>true</code>/<code>on</code> = when <code>NEXUS_MATVEC_THREADS</code> is not set, use the measured bandwidth knee as the matvec thread count (fewest threads reaching 90 % of peak read bandwidth; one ~1 s sweep per process) (RTM-14)</td>
+<td>none; allow-list</td>
+</tr>
+<tr>
+<td><code>NEXUS_RESIDENCY_BUDGET_MB</code></td>
+<td>nexus-runtime server, every model load</td>
+<td>unset (no budget)</td>
+<td>64..16777216. Total estimated resident memory of all loaded models. A load that would exceed it first unloads the least recently used idle, unpinned models; if that cannot make room the load is refused with a message naming this variable (RTM-9, <a href="../features/model-residency-budget.html">feature page</a>)</td>
+<td>out-of-range values turn the budget off with a log line; bounds memory (CWE-400)</td>
+</tr>
+<tr>
+<td><code>NEXUS_RESIDENCY_PIN</code></td>
+<td>nexus-runtime server</td>
+<td>empty</td>
+<td>Comma list of model names never unloaded by the budget (at most 64; names outside <code>[A-Za-z0-9._:-]</code> are dropped)</td>
+<td>allow-list (CWE-20)</td>
+</tr>
+<tr>
+<td><code>NEXUS_SPEC_ADAPTIVE</code></td>
+<td>nexus-runtime generation sessions with <code>NEXUS_SPECULATIVE=prompt-lookup</code></td>
+<td>off</td>
+<td><code>1</code>/<code>on</code>/<code>true</code> picks the draft length per round from live acceptance and measured pass time (<code>NEXUS_SPEC_DRAFT</code> is the upper bound); output unchanged (<a href="../features/serving-runtime.html">serving runtime</a>)</td>
+<td>none; compared with an allow-list, bounded table (CWE-20, CWE-129)</td>
 </tr>
 <tr>
 <td><code>NEXUS_ASR_SKIP_SILENT</code></td>
@@ -522,6 +732,34 @@ variables in this version.</p>
 <td>unset</td>
 <td><code>1</code></td>
 <td>Skips 30-second windows with no speech; can drop very quiet speech, so opt-in.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="added-2026-12-05-loader-licence-gate-lic-6">Added 2026-12-05 (loader licence gate, LIC-6)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Read by</th>
+<th>Default</th>
+<th>Values</th>
+<th>Security note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NEXUS_LICENCE_ACCEPTED</code></td>
+<td>nexus-runtime server (<code>serve</code>), once at the first model load</td>
+<td>unset (gate off)</td>
+<td>comma-separated registry licence ids, at most 64 (<code>registry/unx-license-flags.json</code>), SPDX spellings accepted</td>
+<td>When set, a model whose licence is not listed is refused before any weight is read (NIST AC-3, CWE-863). A non-registry id or <code>unknown</code> in the list refuses every load (fail closed). (<a href="../features/licence-detection-and-pools.html">feature page</a> 2.5)</td>
+</tr>
+<tr>
+<td><code>NEXUS_LICENCE_ALLOW_UNKNOWN</code></td>
+<td>same</td>
+<td>off</td>
+<td><code>1</code>, <code>true</code>, <code>yes</code></td>
+<td>Lets models with an unidentified or conflicting licence load while the gate is on. Leave off unless every model in the folder is known to you.</td>
 </tr>
 </tbody>
 </table></div>
@@ -541,8 +779,8 @@ variables in this version.</p>
 <td><code>NEXUS_SD_DECODE</code></td>
 <td>nexus-runtime, when SD-Turbo loads</td>
 <td><code>banded</code></td>
-<td><code>full</code> (candle's VAE decode), anything else = banded</td>
-<td>Both give identical pixels; banded needs 55-59% less memory (CWE-400). Unknown values fall back to banded, never fail open. (<a href="../features/omnimodal-generative-cortex.html">feature page</a>)</td>
+<td><code>full</code> (candle's VAE decode), <code>tiny</code> (TAESD for every picture), anything else = banded</td>
+<td>Both give identical pixels; banded needs 55-59% less memory (CWE-400). Unknown values fall back to banded, never fail open. <code>tiny</code> is lower quality (about 27 dB vs banded); one request can ask for it instead with <code>decode: &quot;preview&quot;</code>. (<a href="../features/omnimodal-generative-cortex.html">feature page</a>)</td>
 </tr>
 <tr>
 <td><code>NEXUS_GEN_IDLE_SECS</code></td>
@@ -573,6 +811,13 @@ variables in this version.</p>
 </thead>
 <tbody>
 <tr>
+<td><code>NEXUS_SWARM_PRIVATE_SERVERS</code></td>
+<td>runtime server (<code>serve</code>) swarm manager</td>
+<td>unset (off)</td>
+<td><code>1</code> = on; anything else = off</td>
+<td><strong>INSECURE — DEV ONLY</strong> (SWM-13, 2026-12-07). Lets the key-pinned <code>rendezvous</code> and <code>relays</code> entries of <code>swarm.json</code> sit at private LAN addresses (RFC 1918, link-local, unique-local; never loopback) so two nodes behind different NATs of one machine or site can meet. Public STUN and peer dials stay public-only. Environment only (a <code>swarm.json</code> or route writer cannot turn it on, CWE-918); each start with it on logs the security event <code>private-servers-on</code> and status shows <code>private_servers: true</code>. Keep it unset in real use.</td>
+</tr>
+<tr>
 <td><code>NEXUS_SWARM_NETWORK</code></td>
 <td>runtime server (<code>serve</code>) swarm manager</td>
 <td>unset (follow <code>swarm.json</code>)</td>
@@ -588,12 +833,82 @@ variables in this version.</p>
 </tr>
 </tbody>
 </table></div>
+<h2 id="added-2026-12-06-compressed-kv-pages-rtm-8--ar-21">Added 2026-12-06 (compressed KV pages, <code>RTM-8</code> / <code>AR-21</code>)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Read by</th>
+<th>Default</th>
+<th>Values</th>
+<th>Security note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NEXUS_KV_DTYPE</code></td>
+<td>nexus-runtime, when an engine loads (new sessions use it; <code>NexusEngine::set_kv_store</code> changes it at run time)</td>
+<td><code>f32</code></td>
+<td><code>f32</code> (exact), <code>f16</code> (half the KV memory), <code>int8c</code> (about 27%, keys centered; <a href="../features/kv-store.html">feature page</a>)</td>
+<td><code>f16</code> and <code>int8c</code> change stored values, so answers can differ from <code>f32</code> (measured: f16 kept every greedy token on 12 real prompts; int8c kept long prompts, drifted on some short ones). Unknown values use <code>f32</code> with one fixed warning (the value is not echoed). Secure default: <code>f32</code>.</td>
+</tr>
+<tr>
+<td><code>NEXUS_PREFIX_FLIGHTS</code></td>
+<td>nexus-runtime serving loop (read once per process)</td>
+<td>on</td>
+<td><code>0</code> = off; anything else on</td>
+<td>AR-20: with the prefix cache on (<code>NEXUS_PREFIX_CACHE</code>), a cold request waits for an earlier request that is computing the same prompt prefix instead of computing it again (bounded wait; output unchanged). Measured 6.3-6.7x faster on an 8-request cold burst. Same single-tenant timing caveat as the prefix cache. <a href="../features/serving-runtime.html">feature page</a></td>
+</tr>
+<tr>
+<td><code>NEXUS_BATCH_ADMIT</code></td>
+<td>nexus-runtime batching scheduler (read when a scheduler is created)</td>
+<td><code>shortest</code></td>
+<td><code>fifo</code> = arrival order; anything else shortest-first</td>
+<td>R9: the next free running slot goes to the waiting request with the shortest prompt; preempted requests and requests passed over 8 times go first (no starvation). Short requests behind long prompts measured 6.5x sooner, long ones unchanged. <a href="../features/serving-runtime.html">feature page</a></td>
+</tr>
+<tr>
+<td><code>NEXUS_KV_SWA_RECLAIM</code></td>
+<td>nexus-runtime, when an engine loads (new sessions; <code>NexusEngine::set_swa_reclaim</code> changes it at run time)</td>
+<td>off</td>
+<td><code>1</code>, <code>on</code>, <code>true</code> = on; anything else off</td>
+<td>AR-07: sliding-window layers free KV pages older than window + 64 tokens (bit-identical output, measured 41% less KV on Gemma 4 E2B at 1.4K tokens). Rewinds deeper than 64 tokens then fail closed and freed sessions are not shared via the prefix cache. Secure default: off. <a href="../features/kv-store.html">feature page</a></td>
+</tr>
+<tr>
+<td><code>NEXUS_SPEC_AUTO_OFF</code></td>
+<td>nexus-runtime, per session when speculation is on</td>
+<td>on</td>
+<td><code>0</code>, <code>off</code>, <code>false</code> turn it off; anything else keeps it on</td>
+<td>When on, a session whose drafts are accepted less than 15% of the time (after 24 proposed) stops drafting; output tokens are unchanged. No security effect. (<a href="../features/serving-runtime.html">serving-runtime</a>)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="added-2026-12-07-sweep-folder-source-swp-c3">Added 2026-12-07 (sweep folder source, <code>SWP-C3</code>)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Read by</th>
+<th>Default</th>
+<th>Values</th>
+<th>Security note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NEXUS_SWEEP_ROOTS</code></td>
+<td>nexus-runtime <code>POST /v1/nexus/sweep/run</code> and <code>/v1/nexus/sweep/stream</code> (<code>source.folder</code>), and CLI <code>sweep --folder</code></td>
+<td>unset (folder sweeps refused)</td>
+<td>Path list in the OS separator (<code>:</code> on Linux, <code>;</code> on Windows) of absolute folders; a request names <code>&lt;folder name&gt;/&lt;relative path&gt;</code></td>
+<td>Only these folders can be read by a folder sweep (NIST AC-3/AC-6, CWE-22). Requests with <code>..</code>, absolute paths or symlinks are refused; files over 512 KiB, more than 2000 files, 50,000 entries or depth 24 stop the walk (CWE-400). Do not list home or system folders: everything under a root can be shown to the model. <a href="../features/sweep-modes.html">feature page</a></td>
+</tr>
+</tbody>
+</table></div>
 
 </article>
 <p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/configuration/environment-variables.md"><code>docs/configuration/environment-variables.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
 <nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/configuration/mcp-servers.html"><span>Previous</span>Configuration Reference</a><a class="pager-next" href="../../reference/configuration/direct-load-json.html"><span>Next</span>direct-load.json (direct model loading setting)</a></nav>
 </main>
-<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#proxy-environment-variables">Proxy environment variables</a></li><li class="toc-l2"><a href="#mcp-gateway-security-options">MCP Gateway security options</a></li><li class="toc-l2"><a href="#added-2026-11-24-desktop-plan-pr-6">Added 2026-11-24 (desktop plan PR 6)</a></li><li class="toc-l2"><a href="#added-2026-11-28-master-roadmap-review">Added 2026-11-28 (master roadmap review)</a></li><li class="toc-l2"><a href="#added-2026-11-29-supervisor-isolation-and-orphan-sweep">Added 2026-11-29 (supervisor isolation and orphan sweep)</a></li><li class="toc-l2"><a href="#added-2026-11-29-voice-cloning">Added 2026-11-29 (voice cloning)</a></li><li class="toc-l2"><a href="#added-2026-11-29-phi-34-longrope-lm-studio-discovery">Added 2026-11-29 (Phi-3/4 LongRoPE, LM Studio discovery)</a></li><li class="toc-l2"><a href="#added-2026-11-30-growth-limits">Added 2026-11-30 (growth limits)</a></li><li class="toc-l2"><a href="#added-2026-11-30-passive-training">Added 2026-11-30 (passive training)</a></li><li class="toc-l2"><a href="#added-2026-11-30-direct-model-loading-nfl-1">Added 2026-11-30 (direct model loading, NFL-1)</a></li><li class="toc-l2"><a href="#added-2026-12-01-neuro-synaptic-runtime-nns-1-and-nns-4">Added 2026-12-01 (Neuro-Synaptic runtime, NNS-1 and NNS-4)</a></li><li class="toc-l2"><a href="#added-2026-12-01-image-decoding-ogec-1b">Added 2026-12-01 (image decoding, OGEC-1b)</a></li><li class="toc-l2"><a href="#added-2026-12-01-peer-swarm">Added 2026-12-01 (peer swarm)</a></li></ul></nav>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#proxy-environment-variables">Proxy environment variables</a></li><li class="toc-l2"><a href="#mcp-gateway-security-options">MCP Gateway security options</a></li><li class="toc-l2"><a href="#added-2026-11-24-desktop-plan-pr-6">Added 2026-11-24 (desktop plan PR 6)</a></li><li class="toc-l2"><a href="#added-2026-11-28-master-roadmap-review">Added 2026-11-28 (master roadmap review)</a></li><li class="toc-l2"><a href="#added-2026-11-29-supervisor-isolation-and-orphan-sweep">Added 2026-11-29 (supervisor isolation and orphan sweep)</a></li><li class="toc-l2"><a href="#added-2026-11-29-voice-cloning">Added 2026-11-29 (voice cloning)</a></li><li class="toc-l2"><a href="#added-2026-11-29-phi-34-longrope-lm-studio-discovery">Added 2026-11-29 (Phi-3/4 LongRoPE, LM Studio discovery)</a></li><li class="toc-l2"><a href="#added-2026-11-30-growth-limits">Added 2026-11-30 (growth limits)</a></li><li class="toc-l2"><a href="#added-2026-11-30-passive-training">Added 2026-11-30 (passive training)</a></li><li class="toc-l2"><a href="#added-2026-11-30-direct-model-loading-nfl-1">Added 2026-11-30 (direct model loading, NFL-1)</a></li><li class="toc-l2"><a href="#added-2026-12-01-neuro-synaptic-runtime-nns-1-and-nns-4">Added 2026-12-01 (Neuro-Synaptic runtime, NNS-1 and NNS-4)</a></li><li class="toc-l2"><a href="#added-2026-12-05-loader-licence-gate-lic-6">Added 2026-12-05 (loader licence gate, LIC-6)</a></li><li class="toc-l2"><a href="#added-2026-12-01-image-decoding-ogec-1b">Added 2026-12-01 (image decoding, OGEC-1b)</a></li><li class="toc-l2"><a href="#added-2026-12-01-peer-swarm">Added 2026-12-01 (peer swarm)</a></li><li class="toc-l2"><a href="#added-2026-12-06-compressed-kv-pages-rtm-8--ar-21">Added 2026-12-06 (compressed KV pages, RTM-8 / AR-21)</a></li><li class="toc-l2"><a href="#added-2026-12-07-sweep-folder-source-swp-c3">Added 2026-12-07 (sweep folder source, SWP-C3)</a></li></ul></nav>
 </div>
 <footer class="foot">
   <div class="foot-in">

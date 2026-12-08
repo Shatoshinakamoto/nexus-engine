@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Native embeddings: real embedding models inside NEXUS (NRT-2) · NEXUS Engine</title>
+<title>Native embeddings: real embedding models inside NEXUS (NRT-2, NRT-2b) · NEXUS Engine</title>
 <meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0b0f17">
-<meta property="og:title" content="Native embeddings: real embedding models inside NEXUS (NRT-2)">
+<meta property="og:title" content="Native embeddings: real embedding models inside NEXUS (NRT-2, NRT-2b)">
 <meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
 <meta property="og:type" content="website">
 <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
@@ -30,33 +30,36 @@
 </header>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<details class="side-group" open><summary>Features <span class="count">61</span></summary><ul><li><a href="../../reference/features/index.html">Features: overview</a></li><li><a href="../../reference/features/unx-composite-and-production.html">.nxm v2.1 Composite Containers, Isolated Helper Backends &amp; Mode…</a></li><li><a href="../../reference/features/nxu-updates.html">.nxu model updates: signed, data-only LoRA deltas</a></li><li><a href="../../reference/features/adapter-generations.html">Adapter generations</a></li><li><a href="../../reference/features/peer-swarm.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/features/big-model-slicing.html">Big-model slicing, dynamic slicing and sliced fusing</a></li><li><a href="../../reference/features/nexus-cogentic.html">Cogentic-Style Proof-Discovery Harness</a></li><li><a href="../../reference/features/baseline-runner.html">Comparative Benchmark Runner</a></li><li><a href="../../reference/features/compressed-updates.html">Compressed .nxu transport and round deltas</a></li><li><a href="../../reference/features/nexus-packer.html">Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber</a></li><li><a href="../../reference/features/nexus-airlock.html">Data Airlock Interceptor &amp; Query Engine</a></li><li><a href="../../reference/features/desktop-app.html">Desktop Command Center (deprecated/)</a></li><li><a href="../../reference/features/nexus-cli.html">Developer CLI</a></li><li><a href="../../reference/features/differential-privacy.html">Differential privacy for training</a></li><li><a href="../../reference/features/direct-model-loading.html">Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a></li><li><a href="../../reference/features/neuro-synaptic-elastic.html">Elastic precision for MoE experts</a></li><li><a href="../../reference/features/gpu-safety.html">GPU safety</a></li><li><a href="../../reference/features/growth-limits.html">Growth limits (maximum model size)</a></li><li><a href="../../reference/features/mid-prompt-extensions.html">Mid-prompt extensions</a></li><li><a href="../../reference/features/mid-prompt-injection.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/features/model-growth.html">Model growth</a></li><li><a href="../../reference/features/nexus-runtime.html">Native .nexus Inference Runtime</a></li><li><a href="../../reference/features/native-audio-input.html">Native audio input: Voxtral listens inside NEXUS</a></li><li><a href="../../reference/features/native-deepseek.html">Native DeepSeek</a></li><li><a href="../../reference/features/native-embeddings.html" aria-current="page">Native embeddings: real embedding models inside NEXUS</a></li><li><a href="../../reference/features/native-multistep-diffusion.html">Native multi-step diffusion</a></li><li><a href="../../reference/features/nexus-ollama.html">Native Ollama / GGUF / SafeTensors Ingestion and Compiler</a></li><li><a href="../../reference/features/native-production-backends.html">Native production backends</a></li><li><a href="../../reference/features/native-qwen35.html">Native Qwen3.5 / Qwen3.6: Gated DeltaNet</a></li><li><a href="../../reference/features/native-training.html">Native training: LoRA adapters trained inside NEXUS</a></li><li><a href="../../reference/features/native-vision.html">Native vision: Gemma 3 sees pictures inside NEXUS</a></li><li><a href="../../reference/features/network-training.html">Network training</a></li><li><a href="../../reference/features/neuro-synaptic-nxn.html">Neuro-Synaptic .nxn profiles</a></li><li><a href="../../reference/features/neuro-synaptic-gate.html">Neuro-Synaptic activation gate</a></li><li><a href="../../reference/features/neuro-synaptic-step-cache.html">Neuro-Synaptic diffusion step cache</a></li><li><a href="../../reference/features/neuro-synaptic-reuse-cache.html">Neuro-Synaptic exact reuse caches</a></li><li><a href="../../reference/features/desktop-command-line-tools.html">NEXUS Desktop</a></li><li><a href="../../reference/features/desktop-model-intake.html">NEXUS Desktop</a></li><li><a href="../../reference/features/claude-desktop.html">NEXUS Desktop (redesign): the Tauri app and its interface</a></li><li><a href="../../reference/features/desktop-native-runtime.html">NEXUS Desktop on the native NEXUS runtime</a></li><li><a href="../../reference/features/nexus-detect.html">nexus-detect</a></li><li><a href="../../reference/features/nexus-proxy.html">Ollama HTTP/SSE Reverse Proxy &amp; Verifier</a></li><li><a href="../../reference/features/omnimodal-generative-cortex.html">Omnimodal generative cortex</a></li><li><a href="../../reference/features/p2p-flows-and-tool-calling.html">P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling …</a></li><li><a href="../../reference/features/p2p-ai-profile.html">P2P-AI profile of nexus-proxy and nexus-runtime</a></li><li><a href="../../reference/features/passive-training.html">Passive (background) training</a></li><li><a href="../../reference/features/auto-tuning.html">Per-model automatic training settings</a></li><li><a href="../../reference/features/nexus-ternary-kernels.html">Portable CPU SIMD &amp; WGPU Ternary Kernels</a></li><li><a href="../../reference/features/public-website.html">Public website (site/)</a></li><li><a href="../../reference/features/real-media-production.html">Real media production, content gate, provenance mark and output…</a></li><li><a href="../../reference/features/robust-aggregation.html">Robust local aggregation of .nxu updates</a></li><li><a href="../../reference/features/rubiks-cube-runtime.html">Rubik's Cube runtime: layer-slice lattice</a></li><li><a href="../../reference/features/serving-runtime.html">Serving runtime</a></li><li><a href="../../reference/features/signpath-signing.html">SignPath signing of the Windows installer</a></li><li><a href="../../reference/features/sweep-modes.html">Sweep modes and configurable retrieval</a></li><li><a href="../../reference/features/unx-tag-routes.html">Tag routes of the runtime</a></li><li><a href="../../reference/features/neuro-synaptic-thalamus.html">ThalamusMux: wake-on-packet intake for live sessions</a></li><li><a href="../../reference/features/mcp-gateway.html">TypeScript MCP Gateway</a></li><li><a href="../../reference/features/unified-container-loader.html">Unified container loader (.nexus v1 and .nxm v2)</a></li><li><a href="../../reference/features/nexus-store.html">Unified State &amp; Hybrid Retrieval Store</a></li><li><a href="../../reference/features/nexus-ir.html">Zero-Copy Universal IR Inspector</a></li></ul></details>
-<a class="side-link" href="../../reference/configuration/index.html">Configuration (12)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (54)</a>
-<a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
+<details class="side-group" open><summary>Features <span class="count">144</span></summary><ul><li><a href="../../reference/features/index.html">Features: overview</a></li><li><a href="../../reference/features/dbrt-container.html">.dbrt model container in the native engine</a></li><li><a href="../../reference/features/nxm-segment-encryption.html">.nxm v2 per-segment encryption (fourth mode CAP-028)</a></li><li><a href="../../reference/features/unx-composite-and-production.html">.nxm v2.1 Composite Containers, Isolated Helper Backends &amp; Mode…</a></li><li><a href="../../reference/features/nxrepro-capsule.html">.nxrepro replay capsule (fourth mode CAP-426, HTTP route CAP-553)</a></li><li><a href="../../reference/features/nxu-updates.html">.nxu model updates: signed, data-only LoRA deltas</a></li><li><a href="../../reference/features/router9.html">9router routing in NEXUS</a></li><li><a href="../../reference/features/adapter-generations.html">Adapter generations</a></li><li><a href="../../reference/features/agent-guardrail.html">Agent guardrail (mcpnx::guardrail) and the ARTEX adapter</a></li><li><a href="../../reference/features/answer-confidence.html">Answer confidence</a></li><li><a href="../../reference/features/peer-swarm.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/features/benchmark-archive.html">Benchmark archive (HistoryTest/benchmarks/)</a></li><li><a href="../../reference/features/big-model-slicing.html">Big-model slicing, dynamic slicing and sliced fusing</a></li><li><a href="../../reference/features/c2pa-content-credentials.html">C2PA Content Credentials on generated media</a></li><li><a href="../../reference/features/catdb-context.html">Category database (catdb) for .dbrt and NEXUS models</a></li><li><a href="../../reference/features/nexus-cogentic.html">Cogentic-Style Proof-Discovery Harness</a></li><li><a href="../../reference/features/cognitive-workspace.html">Cognitive workspace</a></li><li><a href="../../reference/features/baseline-runner.html">Comparative Benchmark Runner</a></li><li><a href="../../reference/features/compressed-updates.html">Compressed .nxu transport and round deltas</a></li><li><a href="../../reference/features/kv-store.html">Compressed KV pages: FP16 and int8 with centered keys</a></li><li><a href="../../reference/features/nexus-packer.html">Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber</a></li><li><a href="../../reference/features/coordinator-workflows.html">Coordinator workflows (Experimental)</a></li><li><a href="../../reference/features/cpu-kernel-modes.html">CPU kernel modes</a></li><li><a href="../../reference/features/cpu-topology-and-bandwidth.html">CPU topology and measured memory bandwidth in the hardware profile</a></li><li><a href="../../reference/features/divergence-scoring.html">Cross-slice uncertainty and divergence scoring (fourth mode "di…</a></li><li><a href="../../reference/features/nexus-airlock.html">Data Airlock Interceptor &amp; Query Engine</a></li><li><a href="../../reference/features/desktop-app.html">Desktop Command Center (deprecated/)</a></li><li><a href="../../reference/features/develop-tab.html">Develop tab</a></li><li><a href="../../reference/features/nexus-cli.html">Developer CLI</a></li><li><a href="../../reference/features/differential-privacy.html">Differential privacy for training</a></li><li><a href="../../reference/features/direct-model-loading.html">Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a></li><li><a href="../../reference/features/document-embedding.html">Document embedding and re-index</a></li><li><a href="../../reference/features/documenter.html">Documenter and project summaries (Experimental)</a></li><li><a href="../../reference/features/draft-model-speculation.html">Draft-model speculative decoding</a></li><li><a href="../../reference/features/drive-safeguards.html">Drive safeguards for sliced and larger-than-RAM models</a></li><li><a href="../../reference/features/neuro-synaptic-elastic.html">Elastic precision for MoE experts</a></li><li><a href="../../reference/features/nexus-agent-cli.html">Feature: nexus terminal coding agent</a></li><li><a href="../../reference/features/federation.html">Federated virtual tables and Arrow/DuckDB analytics</a></li><li><a href="../../reference/features/fit-predictor.html">Fit predictor, recommender and Q8 kernel lab (experimental, RTM…</a></li><li><a href="../../reference/features/fourth-mode-swarm-sweeps.html">Fourth mode</a></li><li><a href="../../reference/features/fourth-mode-verification.html">Fourth mode capability verification</a></li><li><a href="../../reference/features/fourth-mode-deep-i-ii.html">Fourth mode deep grids, Domains 1-2</a></li><li><a href="../../reference/features/fourth-mode-deep-grid-harness.html">Fourth mode deep-grid harness</a></li><li><a href="../../reference/features/fourth-mode-domain-xi-base.html">Fourth mode Domain XI base capabilities (2026-12-08 batches)</a></li><li><a href="../../reference/features/fourth-mode-xi-deep.html">Fourth mode Domain XI deep grid</a></li><li><a href="../../reference/features/fourth-mode-domain-xi-profiles.html">Fourth mode Domain XI profile rows</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-quality-layer.html">Fourth mode Domain XIV</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-api.html">Fourth mode Domain XIV developer API services (2026-12-08)</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-endpoints.html">Fourth mode Domain XIV endpoints</a></li><li><a href="../../reference/features/fourth-mode-backbones-growth-assimilation.html">Fourth mode Domains III–V</a></li><li><a href="../../reference/features/fourth-mode-typed-output-provenance.html">Fourth mode Domains IX–X</a></li><li><a href="../../reference/features/fourth-mode-world-state-and-software-agents.html">Fourth mode Domains XII–XIII</a></li><li><a href="../../reference/features/fourth-mode-hw-primitives.html">Fourth mode hardware primitives and remaining Domain I-II rows</a></li><li><a href="../../reference/features/gpu-safety.html">GPU safety</a></li><li><a href="../../reference/features/growth-limits.html">Growth limits (maximum model size)</a></li><li><a href="../../reference/features/proprioception-vector.html">Hardware proprioception vector phw (fourth mode CAP-407)</a></li><li><a href="../../reference/features/idle-suspension.html">Idle suspension of model weights (fourth mode CAP-421)</a></li><li><a href="../../reference/features/kernel-mount-probe.html">Kernel mount probe (fourth mode CAP-436)</a></li><li><a href="../../reference/features/latency-fast-paths.html">Latency fast paths</a></li><li><a href="../../reference/features/latent-thought-bus.html">Latent thought bus (fourth mode CAP-543)</a></li><li><a href="../../reference/features/licence-detection-and-pools.html">Licence detection across formats, licence inheritance and runti…</a></li><li><a href="../../reference/features/neural-firing-view.html">Live neural firing view (fourth mode CAP-114)</a></li><li><a href="../../reference/features/telemetry-stream.html">Live telemetry stream (fourth mode "telemetry" quality)</a></li><li><a href="../../reference/features/local-diagnostics.html">Local diagnostics log</a></li><li><a href="../../reference/features/stagnation-escape.html">Loop and stagnation escape for tool agents (fourth mode CAP-430)</a></li><li><a href="../../reference/features/mcp-nx.html">MCP-NX: fourth-mode MCP tool layer (Domain VIII)</a></li><li><a href="../../reference/features/fourth-mode-ring-ipc.html">Memory-mapped ring IPC: proxy, runtime and mcp-gateway</a></li><li><a href="../../reference/features/mesh-egress.html">Mesh egress check (one secret check for every outbound peer tex…</a></li><li><a href="../../reference/features/mid-prompt-extensions.html">Mid-prompt extensions</a></li><li><a href="../../reference/features/mid-prompt-injection.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/features/model-growth.html">Model growth</a></li><li><a href="../../reference/features/model-load-singleflight.html">Model-load singleflight</a></li><li><a href="../../reference/features/agent-coordination.html">Multi-agent coordination on the task graph (fourth mode CAP-418…</a></li><li><a href="../../reference/features/tenant-isolation.html">Multi-tenant namespace and key isolation (fourth mode "tenant" …</a></li><li><a href="../../reference/features/nexus-runtime.html">Native .nexus Inference Runtime</a></li><li><a href="../../reference/features/native-audio-input.html">Native audio input: Voxtral listens inside NEXUS</a></li><li><a href="../../reference/features/native-clip-vision.html">Native CLIP vision encoder</a></li><li><a href="../../reference/features/native-deepseek.html">Native DeepSeek</a></li><li><a href="../../reference/features/native-embeddings.html" aria-current="page">Native embeddings: real embedding models inside NEXUS</a></li><li><a href="../../reference/features/native-gemma4.html">Native Gemma 4 E2B/E4B and 26B-A4B</a></li><li><a href="../../reference/features/native-image-editing-and-adapters.html">Native image editing and LoRA adapters</a></li><li><a href="../../reference/features/native-kquant-kernels.html">Native K-quant and BF16 kernels</a></li><li><a href="../../reference/features/native-lfm2.html">Native LFM2: gated short convolutions</a></li><li><a href="../../reference/features/native-multistep-diffusion.html">Native multi-step diffusion</a></li><li><a href="../../reference/features/nexus-ollama.html">Native Ollama / GGUF / SafeTensors Ingestion and Compiler</a></li><li><a href="../../reference/features/native-production-backends.html">Native production backends</a></li><li><a href="../../reference/features/native-qwen35.html">Native Qwen3.5 / Qwen3.6: Gated DeltaNet</a></li><li><a href="../../reference/features/native-ocr.html">Native text recognition for image-only pages (nx:ocr, UNX-RUN-14)</a></li><li><a href="../../reference/features/native-tool-calls.html">Native tool calls per model family</a></li><li><a href="../../reference/features/native-training.html">Native training: LoRA adapters trained inside NEXUS</a></li><li><a href="../../reference/features/native-video-generation.html">Native video generation</a></li><li><a href="../../reference/features/native-vision.html">Native vision: Gemma 3 sees pictures inside NEXUS</a></li><li><a href="../../reference/features/network-training.html">Network training</a></li><li><a href="../../reference/features/neuro-synaptic-nxn.html">Neuro-Synaptic .nxn profiles</a></li><li><a href="../../reference/features/neuro-synaptic-gate.html">Neuro-Synaptic activation gate</a></li><li><a href="../../reference/features/neuro-synaptic-step-cache.html">Neuro-Synaptic diffusion step cache</a></li><li><a href="../../reference/features/neuro-synaptic-reuse-cache.html">Neuro-Synaptic exact reuse caches</a></li><li><a href="../../reference/features/desktop-command-line-tools.html">NEXUS Desktop</a></li><li><a href="../../reference/features/desktop-model-intake.html">NEXUS Desktop</a></li><li><a href="../../reference/features/claude-desktop.html">NEXUS Desktop (redesign): the Tauri app and its interface</a></li><li><a href="../../reference/features/desktop-native-runtime.html">NEXUS Desktop on the native NEXUS runtime</a></li><li><a href="../../reference/features/p2pg-stage-worker.html">NEXUS stage worker for P2P-AI split sessions</a></li><li><a href="../../reference/features/nexus-detect.html">nexus-detect</a></li><li><a href="../../reference/features/weightpack.html">NXWP exact weight packing</a></li><li><a href="../../reference/features/nexus-proxy.html">Ollama HTTP/SSE Reverse Proxy &amp; Verifier</a></li><li><a href="../../reference/features/omnimodal-generative-cortex.html">Omnimodal generative cortex</a></li><li><a href="../../reference/features/model-residency-budget.html">One memory budget across loaded models</a></li><li><a href="../../reference/features/p2p-flows-and-tool-calling.html">P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling …</a></li><li><a href="../../reference/features/p2p-ai-profile.html">P2P-AI profile of nexus-proxy and nexus-runtime</a></li><li><a href="../../reference/features/passive-training.html">Passive (background) training</a></li><li><a href="../../reference/features/auto-tuning.html">Per-model automatic training settings</a></li><li><a href="../../reference/features/sla-contract-envelope.html">Per-request SLA contract envelope (fourth mode CAP-545)</a></li><li><a href="../../reference/features/nexus-ternary-kernels.html">Portable CPU SIMD &amp; WGPU Ternary Kernels</a></li><li><a href="../../reference/features/power-budget.html">Power-budget scaling from live hardware headroom (fourth mode "…</a></li><li><a href="../../reference/features/qos-lanes.html">Priority QoS lanes (fourth mode CAP-424)</a></li><li><a href="../../reference/features/knowledge-mesh.html">Private knowledge mesh (fourth mode, Domain VI)</a></li><li><a href="../../reference/features/project-memory-snapshot.html">Project memory snapshot (docs/project-memory/)</a></li><li><a href="../../reference/features/public-diagnostics.html">Public diagnostics summaries</a></li><li><a href="../../reference/features/public-website.html">Public website (site/)</a></li><li><a href="../../reference/features/quality-hub.html">Quality hub</a></li><li><a href="../../reference/features/ram-ceiling.html">RAM ceiling for slice plans (fourth mode CAP-423)</a></li><li><a href="../../reference/features/real-media-production.html">Real media production, content gate, provenance mark and output…</a></li><li><a href="../../reference/features/realtime-voice.html">Realtime voice channel</a></li><li><a href="../../reference/features/robust-aggregation.html">Robust local aggregation of .nxu updates</a></li><li><a href="../../reference/features/rubiks-cube-runtime.html">Rubik's Cube runtime: layer-slice lattice</a></li><li><a href="../../reference/features/gpu-backends.html">Selectable GPU backends</a></li><li><a href="../../reference/features/serving-runtime.html">Serving runtime</a></li><li><a href="../../reference/features/settings-export-and-share.html">Settings export, import and share codes</a></li><li><a href="../../reference/features/nexus-p2p-core.html">Shared P2P-AI desktop core and owner-local P2P control routes</a></li><li><a href="../../reference/features/signpath-signing.html">SignPath signing of the Windows installer</a></li><li><a href="../../reference/features/sleep-cycle-dreaming.html">Sleep-cycle counterfactual dreaming (fourth mode CAP-410)</a></li><li><a href="../../reference/features/sqlite-nx.html">SQLite-NX: fourth-mode embedded database engine (Domain VII)</a></li><li><a href="../../reference/features/structured-output.html">Structured output (responseformat)</a></li><li><a href="../../reference/features/swarm-grants.html">Swarm grants (P2P-AI ADR-038 E10 / E9d)</a></li><li><a href="../../reference/features/sweep-modes.html">Sweep modes and configurable retrieval</a></li><li><a href="../../reference/features/unx-tag-routes.html">Tag routes of the runtime</a></li><li><a href="../../reference/features/neuro-synaptic-thalamus.html">ThalamusMux: wake-on-packet intake for live sessions</a></li><li><a href="../../reference/features/mcp-gateway.html">TypeScript MCP Gateway</a></li><li><a href="../../reference/features/unified-container-loader.html">Unified container loader (.nexus v1 and .nxm v2)</a></li><li><a href="../../reference/features/nexus-store.html">Unified State &amp; Hybrid Retrieval Store</a></li><li><a href="../../reference/features/user-interrupt.html">User interrupt that keeps the model state (fourth mode CAP-411)</a></li><li><a href="../../reference/features/video-input.html">Video input for vision models</a></li><li><a href="../../reference/features/nexus-ir.html">Zero-Copy Universal IR Inspector</a></li><li><a href="../../reference/features/zk-audit-disclosure.html">Zero-knowledge audit disclosure (fourth mode CAP-396)</a></li></ul></details>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (15)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (79)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
-<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
-<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (26)</a>
-<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (40)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (20)</a>
 <a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
-<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
-<a class="side-link" href="../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
 <a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
 <a class="side-link" href="../../reference/release/index.html">Release (2)</a>
 <a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
 <main id="main" class="main">
 <button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
-<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/features/index.html">Features</a><span class="sep">/</span><span>Native embeddings: real embedding models inside NEXUS (NRT-2)</span></p>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/features/index.html">Features</a><span class="sep">/</span><span>Native embeddings: real embedding models inside NEXUS (NRT-2, NRT-2b)</span></p>
 <article class="content prose">
-<h1 id="native-embeddings-real-embedding-models-inside-nexus-nrt-2">Native embeddings: real embedding models inside NEXUS (NRT-2)</h1>
+<h1 id="native-embeddings-real-embedding-models-inside-nexus-nrt-2-nrt-2b">Native embeddings: real embedding models inside NEXUS (NRT-2, NRT-2b)</h1>
 <h2 id="1-overview">1. Overview</h2>
 <p><code>/v1/embeddings</code> and Ollama <code>/api/embed</code> now run <strong>real embedding models natively in NEXUS</strong>: EmbeddingGemma
 (300M) and Qwen3-Embedding (0.6B, and the larger sizes of the same family) are converted to <code>.nexus</code> and run through
 the native engine's full forward pass, then pooled, projected and normalised the way the model card says. Before this,
 NEXUS answered <code>/v1/embeddings</code> with the mean of the chat model's input-token rows (no layers run at all), and the
 converter refused embedding GGUFs.</p>
-<p>This is stage <code>NRT-2</code> of <a href="../roadmap/native-runtime-plan.html">the native runtime plan</a>. BERT-family embedders
-(nomic-embed-text, bge, all-MiniLM) and cross-encoder rerankers are the next part (<code>NRT-2b</code>).</p>
+<p>This is stage <code>NRT-2</code> of <a href="../roadmap/native-runtime-plan.html">the native runtime plan</a>. Since <code>NRT-2b</code>
+(2026-12-05) the BERT family runs natively too: <code>bert</code> GGUFs (all-MiniLM, BGE and other plain BERT encoders) and
+<code>nomic-bert</code> GGUFs (nomic-embed-text v1 / v1.5, the default Ollama embedding model) load directly or convert, and run
+on their own bidirectional, post-LayerNorm encoder graph with a native WordPiece tokenizer. Cross-encoder rerankers
+are still open.</p>
 <h2 id="2-how-it-works">2. How it works</h2>
 <figure class="diagram"><a class="only-dark" href="../../diagrams/44ef3e08cfaf20a0-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/44ef3e08cfaf20a0-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/44ef3e08cfaf20a0-light.svg" title="Open the diagram at full size"><img src="../../diagrams/44ef3e08cfaf20a0-light.svg" alt="Diagram" loading="lazy"></a></figure>
 <ul>
@@ -73,6 +76,26 @@ input was truncated.</li>
 <li><strong>Prompts</strong> (<code>crates/nexus-runtime/src/embed_rerank.rs</code>, <code>embedding_prompt</code>): EmbeddingGemma uses
 <code>task: search result | query: ...</code> for queries and <code>title: none | text: ...</code> for passages; Qwen3-Embedding uses its
 <code>Instruct: ... Query:</code> form for queries and plain text for passages.</li>
+<li><strong>BERT family</strong> (<code>NRT-2b</code>):
+<ul>
+<li><em>Converter</em> (<code>crates/nexus-ollama/src/encoder.rs</code>): <code>classify_gguf</code> hands a <code>bert</code> / <code>nomic-bert</code> GGUF to
+<code>classify_encoder_gguf</code>, which reads the geometry into an <code>EncoderSpec</code> (<code>architecture.variant.encoder</code>), matches
+<strong>every</strong> tensor against <code>expected_encoder_tensors</code> by name and shape, and writes a manifest with no decoder
+layers. <code>emit_encoder_gguf</code> (in <code>compiler.rs</code>) stores the tensors under their GGUF names (F16 / F32 / Q8_0 / Q4_0
+in place) and names <code>[CLS]</code> / <code>[SEP]</code> as BOS / EOS.</li>
+<li><em>Tokenizer</em> (<code>tokenizer.rs</code>, <code>build_wordpiece</code>): the llama.cpp vocabulary (word starts as <code>\u2581x</code>,
+continuations bare) is mapped back to WordPiece spelling (<code>x</code>, <code>##x</code>) and run through the pinned <code>tokenizers</code>
+crate's <code>BertNormalizer</code> (lowercase, strip accents, clean control characters, space around CJK),
+<code>BertPreTokenizer</code> and <code>WordPiece</code> (<code>[UNK]</code> for words over 100 characters).</li>
+<li><em>Encoder</em> (<code>crates/nexus-runtime/src/encoder_bert.rs</code>, candle, CPU): token rows + segment-0 row (+ learned
+positions for <code>bert</code>), LayerNorm, then per block bidirectional attention (<code>bert</code>: separate Q/K/V with biases;
+<code>nomic-bert</code>: fused QKV, NeoX RoPE base 1000), <code>x = LN(x + attn)</code>, MLP (<code>bert</code>: GELU-erf; <code>nomic-bert</code>:
+<code>silu(gate) * up</code>), <code>x = LN(x + mlp)</code>. The engine mean- or CLS-pools the last block's output and L2-normalises
+(no extra final norm: the last LayerNorm is it).</li>
+<li><em>Prompts</em>: nomic-embed-text gets <code>search_query: </code> / <code>search_document: </code> from <code>prompt_variant</code>, unless the text
+already starts with a nomic task prefix (as Ollama clients send it); plain BERT gets the raw text.</li>
+</ul>
+</li>
 <li><strong>Chat models keep the old path:</strong> a chat model asked for embeddings still uses the token-row mean (tagged in the
 <code>embedding_space</code>), so existing callers are not broken. An embedding model refuses chat.</li>
 </ul>
@@ -102,13 +125,25 @@ input was truncated.</li>
 <td>CWE-754</td>
 </tr>
 <tr>
+<td>Malformed BERT-family file (<code>NRT-2b</code>)</td>
+<td>family allow-list (<code>bert</code>, <code>nomic-bert</code>); geometry bounds (at most 48 layers, width 4096, MLP 16384, 8192 positions, 16 token types; heads divide the width); every tensor matched by name and shape, unknown tensors (reranker heads, ALiBi, MoE experts) refused by name; special token ids must lie inside the vocabulary; the encoder re-validates the manifest at load; non-finite hidden states refused</td>
+<td>CWE-20, CWE-125, CWE-400, CWE-754, NIST SI-10</td>
+</tr>
+<tr>
+<td>Tokenizer work on hostile text (<code>NRT-2b</code>)</td>
+<td>text capped by <code>MAX_PROMPT_BYTES</code>; a word over 100 characters is one <code>[UNK]</code>; every id is checked against the vocabulary size (out of range becomes <code>[UNK]</code>)</td>
+<td>CWE-400, CWE-125</td>
+</tr>
+<tr>
 <td>Information in errors</td>
 <td>fixed refusal strings; no input text or path echoed</td>
 <td>CWE-209, ASVS V7.4</td>
 </tr>
 </tbody>
 </table></div>
-<p>No <code>unsafe</code>, no new crates, weights are data from the digest-verified <code>.nexus</code> file (CWE-502 not reachable).</p>
+<p>No <code>unsafe</code>, no new crates (the BERT path uses the already-pinned <code>candle-core</code> / <code>candle-nn</code> 0.11.1 and
+<code>tokenizers</code> 0.23.2), weights are data from the digest-verified <code>.nexus</code> file or the checked GGUF (CWE-502 not
+reachable).</p>
 <h2 id="4-how-to-use-it">4. How to use it</h2>
 <div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># 1. Convert (Ollama store or a GGUF file).</span>
 nexus-ollama compile embeddinggemma --policy q8_0 -o ~/models/embeddinggemma.nexus
@@ -122,14 +157,51 @@ curl -s localhost:11434/v1/embeddings -H <span class="hljs-string">&#x27;Content
   -d <span class="hljs-string">&#x27;{&quot;model&quot;: &quot;embeddinggemma&quot;, &quot;prompt_variant&quot;: &quot;query&quot;, &quot;input&quot;: &quot;How do cats purr?&quot;}&#x27;</span>
 
 <span class="hljs-comment"># 3. Ollama shape.</span>
-curl -s localhost:11434/api/embed -d <span class="hljs-string">&#x27;{&quot;model&quot;: &quot;qwen3-embedding&quot;, &quot;input&quot;: &quot;How do cats purr?&quot;}&#x27;</span></code></pre></div>
+curl -s localhost:11434/api/embed -d <span class="hljs-string">&#x27;{&quot;model&quot;: &quot;qwen3-embedding&quot;, &quot;input&quot;: &quot;How do cats purr?&quot;}&#x27;</span>
+
+<span class="hljs-comment"># 4. BERT family (NRT-2b): put the GGUF in the models folder as it is (no conversion needed).</span>
+<span class="hljs-built_in">cp</span> ~/.ollama/models/blobs/&lt;nomic-embed-text blob&gt; ~/models/nomic-embed-text.gguf   <span class="hljs-comment"># or any bert / nomic-bert GGUF</span>
+python3 -I scripts/real/fetch_models.py fetch all-minilm-l6-v2-gguf               <span class="hljs-comment"># pinned plain-BERT test model</span>
+curl -s localhost:11434/v1/embeddings -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;model&quot;: &quot;nomic-embed-text&quot;, &quot;prompt_variant&quot;: &quot;query&quot;, &quot;input&quot;: &quot;How do cats purr?&quot;}&#x27;</span></code></pre></div>
 <h2 id="5-dependencies">5. Dependencies</h2>
-<p>No new crates; the engine's own kernels do all the math.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Version</th>
+<th>Purpose</th>
+<th>CVE check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>candle-core, candle-nn</td>
+<td>0.11.1 (already pinned)</td>
+<td>BERT-family encoder math (<code>NRT-2b</code>)</td>
+<td>no new crate; see earlier security log entries</td>
+</tr>
+<tr>
+<td>tokenizers</td>
+<td>0.23.2 (already pinned)</td>
+<td><code>BertNormalizer</code>, <code>BertPreTokenizer</code>, <code>WordPiece</code> (<code>NRT-2b</code>)</td>
+<td>no new crate; see earlier security log entries</td>
+</tr>
+</tbody>
+</table></div>
+<p>The decoder-family path uses the engine's own kernels only.</p>
 <h2 id="6-limitations-and-known-risks">6. Limitations and known risks</h2>
 <ul>
-<li>Decoder-family embedders only (Gemma 3, Qwen 2/3, Llama). BERT, nomic-bert and ModernBERT are still refused at
-convert (<code>NRT-2b</code>); rerank is still cosine over embeddings, not a cross-encoder.</li>
-<li>Inputs longer than <code>max_tokens</code> are truncated (the response reports it); EmbeddingGemma's limit is 512 tokens.</li>
+<li>Supported: decoder-family embedders (Gemma 3, Qwen 2/3, Llama) and, since <code>NRT-2b</code>, <code>bert</code> and <code>nomic-bert</code>.
+Still refused at convert: <code>nomic-bert-moe</code> (nomic-embed-text v2), <code>jina-bert-v2/v3</code> (ALiBi), <code>modern-bert</code>,
+<code>neo-bert</code>, <code>t5encoder</code>. Rerank is still cosine over embeddings, not a cross-encoder.</li>
+<li>BERT-family limits: uncased tokenization only (lowercase + accent stripping, as nomic-embed, MiniLM and BGE were
+trained); a cased BERT would get lowercased input. Mean and CLS pooling only; sentence-transformers <code>Dense</code>
+projections on a BERT are refused. Segment 0 only (no sentence-pair input). Attention runs one head at a time on
+the CPU (MiniLM about 0.03 s, nomic about 0.1 s per short text on 4 vCPU).</li>
+<li>Inputs longer than <code>max_tokens</code> are truncated; the response counts the tokens used in <code>usage.prompt_tokens</code> but
+does not yet flag the truncation itself. EmbeddingGemma's limit is 512 tokens, MiniLM's 512, nomic-embed-text's
+2048.</li>
 <li>Query vs passage prompts: <code>/v1/embeddings</code> takes <code>&quot;prompt_variant&quot;: &quot;query&quot;</code> or <code>&quot;passage&quot;</code> (the default);
 <code>/api/embed</code> always embeds passages; the rerank route embeds its query as a query and its documents as passages.</li>
 <li>CPU speed (4 vCPU): about 0.2 s per short text for EmbeddingGemma q8_0 and about 0.5 s for Qwen3-Embedding 0.6B (32 texts in 5.4 s and 17.2 s in the real run).</li>
@@ -159,6 +231,18 @@ convert (<code>NRT-2b</code>); rerank is still cosine over embeddings, not a cro
 <td><code>embedding input exceeds safety limit</code></td>
 <td>Split the text; one input must stay under the prompt byte cap.</td>
 </tr>
+<tr>
+<td><code>'&lt;family&gt;' embedding model: tensor '...' is not part of the supported encoder graph</code></td>
+<td>The BERT-family file has extra tensors (a reranker head, ALiBi, experts); that variant is not supported yet.</td>
+</tr>
+<tr>
+<td><code>encoder tensor '...' has shape ...</code> / <code>encoder geometry: ...</code></td>
+<td>The file does not match its own metadata; re-download it.</td>
+</tr>
+<tr>
+<td><code>embedding encoder tokenizer 'X' is not supported</code></td>
+<td>Only WordPiece (<code>tokenizer.ggml.model = bert</code>) BERT-family files are supported.</td>
+</tr>
 </tbody>
 </table></div>
 <h2 id="8-test-evidence">8. Test evidence</h2>
@@ -169,11 +253,26 @@ convert (<code>NRT-2b</code>); rerank is still cosine over embeddings, not a cro
 16-question retrieval set: EmbeddingGemma recall@1 1.0 (MRR 1.0), Qwen3-Embedding recall@1 1.0 (MRR 1.0); the old
 token-row mean of Gemma 3 4B scored recall@1 0.6875 (MRR 0.742). Vectors are unit length and deterministic;
 <code>/api/embed</code> gives the same vectors; chat on an embedding model is refused.</li>
+<li><code>NRT-2b</code>, nomic-embed-text v1.5 (F16) against an independent float64 NumPy reference (own GGUF reader, own
+WordPiece): <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-05_201713Z_runtime-embed_8576f21/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-05_201713Z_runtime-embed_8576f21</code></a>,
+token ids identical on 8 texts (accents, CJK, punctuation, an over-long word), worst cosine 0.999999, max |diff|
+below 5e-7; three queries rank their own document first.</li>
+<li><code>NRT-2b</code>, all-MiniLM-L6-v2 against a reference built from the <strong>Hugging Face F32 safetensors and vocab.txt</strong> (no
+GGUF involved): F16 GGUF <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-05_201728Z_runtime-embed_8576f21/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-05_201728Z_runtime-embed_8576f21</code></a>
+worst cosine 0.9999995, max |diff| 9e-5; Q8_0 GGUF <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-05_201729Z_runtime-embed_8576f21/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-05_201729Z_runtime-embed_8576f21</code></a>
+worst cosine 0.99963, max |diff| 0.0047 (quantisation; bounds 0.999 / 0.01 stated before the run).</li>
+<li><code>NRT-2b</code> through <code>nexus-runtime serve</code>: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-05_201737Z_runtime-embed_8576f21/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-05_201737Z_runtime-embed_8576f21</code></a>,
+<code>tests/real/runtime/test_encoder_embeddings_real.py</code> 4 of 4: recall@1 1.0 (MRR 1.0) for nomic-embed-text and
+MiniLM Q8_0 on the 16-pair set, <code>/api/embed</code> equal to <code>/v1/embeddings</code>, no double nomic prefix, chat refused,
+a 2000-word input cut to MiniLM's 512 positions.</li>
+<li>Unit tests: <code>encoder::tests</code> (geometry bounds, expected tensors), <code>encoder_bert::tests::neox_rotation_preserves_norm</code>,
+<code>tokenizer::tests::wordpiece_matches_bert_rules</code>.</li>
+<li>Regression after <code>NRT-2b</code>: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-05_201752Z_runtime_8576f21/RUN.md" rel="noopener noreferrer" class="src-link"><code>201752Z</code></a>: 1047 passed, 1 failed (a stale safeguard count from earlier drive-safeguards work, fixed and rerun in <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-05_202509Z_runtime_8c51869/RUN.md" rel="noopener noreferrer" class="src-link"><code>202509Z</code></a>).</li>
 </ul>
 
 </article>
 <p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/native-embeddings.md"><code>docs/features/native-embeddings.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
-<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/features/native-deepseek.html"><span>Previous</span>Native DeepSeek</a><a class="pager-next" href="../../reference/features/native-multistep-diffusion.html"><span>Next</span>Native multi-step diffusion</a></nav>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/features/native-deepseek.html"><span>Previous</span>Native DeepSeek</a><a class="pager-next" href="../../reference/features/native-gemma4.html"><span>Next</span>Native Gemma 4 E2B/E4B and 26B-A4B</a></nav>
 </main>
 <nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-overview">1. Overview</a></li><li class="toc-l2"><a href="#2-how-it-works">2. How it works</a></li><li class="toc-l2"><a href="#3-how-it-is-secure">3. How it is secure</a></li><li class="toc-l2"><a href="#4-how-to-use-it">4. How to use it</a></li><li class="toc-l2"><a href="#5-dependencies">5. Dependencies</a></li><li class="toc-l2"><a href="#6-limitations-and-known-risks">6. Limitations and known risks</a></li><li class="toc-l2"><a href="#7-troubleshooting">7. Troubleshooting</a></li><li class="toc-l2"><a href="#8-test-evidence">8. Test evidence</a></li></ul></nav>
 </div>

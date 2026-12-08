@@ -30,17 +30,17 @@
 </header>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (60)</a>
-<a class="side-link" href="../../reference/configuration/index.html">Configuration (12)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (54)</a>
-<a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (143)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (15)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (79)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
-<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
-<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (26)</a>
-<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (40)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (20)</a>
 <a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
-<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
-<a class="side-link" href="../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
 <a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
 <a class="side-link" href="../../reference/release/index.html">Release (2)</a>
 <details class="side-group" open><summary>Project <span class="count">17</span></summary><ul><li><a href="../../reference/project/index.html">Project: overview</a></li><li><a href="../../reference/project/changelog.html">Changelog</a></li><li><a href="../../reference/project/code-of-conduct.html">Code of conduct</a></li><li><a href="../../reference/project/contributing.html">Contributing</a></li><li><a href="../../reference/project/coverage.html">Coverage matrix</a></li><li><a href="../../reference/project/credits.html" aria-current="page">Credits</a></li><li><a href="../../reference/project/documentation-index.html">Documentation index</a></li><li><a href="../../reference/project/test-infrastructure.html">End-to-end test infrastructure</a></li><li><a href="../../reference/project/mcp-gateway.html">MCP gateway</a></li><li><a href="../../reference/project/project-definition.html">Project definition and contracts</a></li><li><a href="../../reference/project/release-checklist.html">Release checklist</a></li><li><a href="../../reference/project/release-validation.html">Release validation</a></li><li><a href="../../reference/project/readme.html">Repository readme</a></li><li><a href="../../reference/project/roadmap-status.html">Roadmap status</a></li><li><a href="../../reference/project/security-policy.html">Security policy</a></li><li><a href="../../reference/project/test-history-archive.html">Test history archive rules</a></li><li><a href="../../reference/project/third-party.html">Third-party code</a></li></ul></details></nav>
@@ -92,7 +92,7 @@ reviewed by the project owner.</p>
 <tr>
 <td><strong>Arena</strong> (arena.ai, formerly LMArena / Chatbot Arena)</td>
 <td>Arena</td>
-<td>Used to compare models and to review and diagnose validation runs (the evidence ZIP made by <code>scripts/validate-all.py</code> is meant to be attached to an Arena conversation).</td>
+<td>Used to compare models and to review and diagnose validation runs (the evidence ZIP made by <code>scripts/validate-all.py</code> is meant to be attached to an Arena conversation). Its research workspace <a href="https://github.com/Shatoshinakamoto/arena-nexus-engine" rel="noopener noreferrer" class="ext"><code>arena-nexus-engine</code></a> proposed the model-load singleflight (<code>AR-01</code>), the late prefix-cache lookup (<code>AR-02</code>) and the field-split + rANS exact weight codec that <code>crates/nexus-weightpack</code> implements natively (<code>AR-C2</code>); audit in <code>docs/research/arena-suggestions-audit.md</code>.</td>
 <td><a href="https://arena.ai/" rel="noopener noreferrer" class="ext">https://arena.ai/</a></td>
 </tr>
 </tbody>
@@ -132,7 +132,7 @@ build it were informed by two open-source coding agents:</p>
 <tr>
 <td><strong>OpenAI Codex</strong> (<code>codex-rs</code>)</td>
 <td>Apache-2.0, Copyright 2025 OpenAI</td>
-<td>The Rust sandbox design: a separate helper per platform, <code>PR_SET_NO_NEW_PRIVS</code> plus a seccomp filter on Linux, a dedicated sandbox on Windows, deny-by-default policy, and the Codex agent workflow (plan, act in a sandbox, review).</td>
+<td>The Rust sandbox design: a separate helper per platform, <code>PR_SET_NO_NEW_PRIVS</code> plus a seccomp filter on Linux, a dedicated sandbox on Windows, deny-by-default policy, and the Codex agent workflow (plan, act in a sandbox, review); Codex task cards (changed files as a diff to keep or undo, checks before done) inspired Develop's Changes card (<code>DEV-19</code>, <code>claude-ui/src/lib/fileChanges.ts</code>).</td>
 <td><a href="https://github.com/openai/codex" rel="noopener noreferrer" class="ext">https://github.com/openai/codex</a></td>
 </tr>
 <tr>
@@ -148,6 +148,154 @@ build it were informed by two open-source coding agents:</p>
 Codex Windows sandbox runner and setup programs, with Codex's <code>LICENSE</code> and
 <code>NOTICE</code> beside them (<code>P2P-AI-Nodes/winbox-codex/vendor/codex/</code>, tag
 <code>rust-v0.172.0</code>).</p>
+<h3 id="develop-tab-and-nexus-cli-plan-designs-followed-2026-12-05">Develop tab and NEXUS CLI plan (designs followed, 2026-12-05)</h3>
+<p>The Develop tab of NEXUS Desktop (<code>claude-rust/core/src/develop.rs</code>, <code>claude-ui/src/views/Develop.tsx</code>) and the
+terminal CLI plan (<code>docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md</code>) follow the layout or workflow of these
+projects. Only ideas were taken; no source code was copied (checked 2026-12-05).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Project</th>
+<th>Licence (as stated by the source, 2026-12-05)</th>
+<th>What informed NEXUS</th>
+<th>Link</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Claude desktop</strong> (Projects, sidebar, artifacts) and <strong>Claude Code</strong> (Anthropic)</td>
+<td>Proprietary</td>
+<td>The Develop tab layout: sidebar with New chat, Starred, projects above Recents, Archived; mode switcher at the top; project page with instructions, knowledge (folders and links) and chats; artifacts pane beside the chat; the &quot;context shrank&quot; notice; (2026-12-06) the warm dark colour scheme, several side panes at once, response styles, extended thinking display, attachments, slash commands, keyboard shortcuts, and Claude Code's permission modes including <em>bypass permissions</em> (ours is time-limited and still refuses shells). (2026-12-06, DEV-25..28) the connectors menu, &quot;Add from GitHub&quot;, web search and Research with citations, and share; ours uses the person's own services and saves a file instead of a cloud link. Ideas and look only; no code or assets copied. Also the terminal agent <code>nexus</code> (CLI-2, 2026-12-07): ask / auto-edit / plan permission modes and <code>@file</code> mentions</td>
+<td><a href="https://claude.ai/" rel="noopener noreferrer" class="ext">https://claude.ai/</a>, <a href="https://claude.com/docs/cowork/guide/projects" rel="noopener noreferrer" class="ext">https://claude.com/docs/cowork/guide/projects</a>, <a href="https://claude.com/claude-code" rel="noopener noreferrer" class="ext">https://claude.com/claude-code</a></td>
+</tr>
+<tr>
+<td><strong>SearXNG</strong> (AGPL-3.0 project) and <strong>Brave Search API</strong> (Brave Software)</td>
+<td>Service APIs</td>
+<td>Develop web search calls a SearXNG instance's documented JSON search (<code>/search?format=json</code>) or the Brave Web Search API the person configures; no code from either is included</td>
+<td><a href="https://docs.searxng.org/dev/search_api.html" rel="noopener noreferrer" class="ext">https://docs.searxng.org/dev/search_api.html</a>, <a href="https://api-dashboard.search.brave.com/app/documentation/web-search/get-started" rel="noopener noreferrer" class="ext">https://api-dashboard.search.brave.com/app/documentation/web-search/get-started</a></td>
+</tr>
+<tr>
+<td><strong>GitHub REST API</strong> (GitHub)</td>
+<td>Service API</td>
+<td>Develop reads repositories through the documented <code>repos</code>, <code>git/trees</code> and <code>contents</code> endpoints</td>
+<td><a href="https://docs.github.com/en/rest/repos/contents" rel="noopener noreferrer" class="ext">https://docs.github.com/en/rest/repos/contents</a></td>
+</tr>
+<tr>
+<td><strong>Google Antigravity</strong> (already listed above)</td>
+<td>Proprietary</td>
+<td>Agent manager view of orchestrators with their subagents, reused for the Agents &amp; swarm sub-tab</td>
+<td><a href="https://antigravity.google/" rel="noopener noreferrer" class="ext">https://antigravity.google/</a></td>
+</tr>
+<tr>
+<td><strong>FocusQueue</strong> (haelyra)</td>
+<td>No licence stated on the repository page</td>
+<td>&quot;Today's focus&quot; (first five tasks) and one ordered queue for Plan · Todos</td>
+<td><a href="https://github.com/haelyra/FocusQueue" rel="noopener noreferrer" class="ext">https://github.com/haelyra/FocusQueue</a></td>
+</tr>
+<tr>
+<td><strong>Hermes Agent Kanban</strong> (Nous Research)</td>
+<td>Hermes Agent is MIT</td>
+<td>Model-driven board: item states (triage, todo, ready, running, blocked, review, done) and board tools a model calls, mirrored by <code>develop_read</code> / <code>develop_act</code></td>
+<td><a href="https://hermes-agent.nousresearch.com/docs/user-guide/features/kanban" rel="noopener noreferrer" class="ext">https://hermes-agent.nousresearch.com/docs/user-guide/features/kanban</a></td>
+</tr>
+<tr>
+<td><strong>ChatGPT</strong> (OpenAI)</td>
+<td>Proprietary</td>
+<td>Edit and resend a sent message</td>
+<td><a href="https://chatgpt.com/" rel="noopener noreferrer" class="ext">https://chatgpt.com/</a></td>
+</tr>
+<tr>
+<td><strong>Google AI Studio</strong> (Google)</td>
+<td>Proprietary</td>
+<td>Run settings in the composer; compare mode (<code>DEV-17</code>, <code>claude-ui/src/lib/compare.ts</code>: same prompt to two models side by side, keep one)</td>
+<td><a href="https://aistudio.google.com/" rel="noopener noreferrer" class="ext">https://aistudio.google.com/</a>, <a href="https://developers.googleblog.com/en/compare-mode-in-google-ai-studio/" rel="noopener noreferrer" class="ext">https://developers.googleblog.com/en/compare-mode-in-google-ai-studio/</a></td>
+</tr>
+<tr>
+<td><strong>Grok</strong> (xAI)</td>
+<td>Proprietary</td>
+<td>Think and DeepSearch toggles, planned as Think / Research for <code>DEV-18</code></td>
+<td><a href="https://grok.com/" rel="noopener noreferrer" class="ext">https://grok.com/</a></td>
+</tr>
+<tr>
+<td><strong>OpenClaw</strong> (OpenClaw Foundation)</td>
+<td>MIT</td>
+<td>Reaching an assistant from chat channels, planned for <code>DEV-20</code></td>
+<td><a href="https://openclaw.ai/" rel="noopener noreferrer" class="ext">https://openclaw.ai/</a>, <a href="https://github.com/openclaw/openclaw" rel="noopener noreferrer" class="ext">https://github.com/openclaw/openclaw</a></td>
+</tr>
+<tr>
+<td><strong>Kimi Code CLI</strong> (Moonshot AI)</td>
+<td>MIT</td>
+<td>Terminal coding agent: <code>nexus</code> (CLI-2, 2026-12-07) follows its read / edit / search / run-with-feedback loop; CLI-3..CLI-8 planned</td>
+<td><a href="https://github.com/MoonshotAI/kimi-code" rel="noopener noreferrer" class="ext">https://github.com/MoonshotAI/kimi-code</a></td>
+</tr>
+<tr>
+<td><strong>GitHub Actions</strong> workflow syntax</td>
+<td>GitHub docs</td>
+<td><code>run:</code> steps imported as local checks</td>
+<td><a href="https://docs.github.com/actions/writing-workflows/workflow-syntax-for-github-actions" rel="noopener noreferrer" class="ext">https://docs.github.com/actions/writing-workflows/workflow-syntax-for-github-actions</a></td>
+</tr>
+<tr>
+<td><strong>Model Context Protocol</strong> (already listed below)</td>
+<td>MIT / Apache-2.0</td>
+<td><code>nexus-develop mcp</code> speaks protocol revision 2025-06-18</td>
+<td><a href="https://modelcontextprotocol.io/specification/2025-06-18" rel="noopener noreferrer" class="ext">https://modelcontextprotocol.io/specification/2025-06-18</a></td>
+</tr>
+<tr>
+<td><strong>Claude connectors</strong> (Anthropic)</td>
+<td>Proprietary</td>
+<td>The list of Claude's default connectors offered first in Browse connectors; ideas only</td>
+<td><a href="https://claude.com/connectors" rel="noopener noreferrer" class="ext">https://claude.com/connectors</a></td>
+</tr>
+<tr>
+<td><strong>MCP Registry</strong> (Model Context Protocol)</td>
+<td>MIT / Apache-2.0</td>
+<td>Vendors' own remote MCP server addresses for Browse connectors; Connections speak streamable HTTP and the MCP authorization spec (OAuth 2.1)</td>
+<td><a href="https://registry.modelcontextprotocol.io/" rel="noopener noreferrer" class="ext">https://registry.modelcontextprotocol.io/</a>, <a href="https://modelcontextprotocol.io/specification/2025-06-18/basic/authorization" rel="noopener noreferrer" class="ext">https://modelcontextprotocol.io/specification/2025-06-18/basic/authorization</a></td>
+</tr>
+<tr>
+<td><strong>models.dev</strong> (OpenCode)</td>
+<td>MIT, (c) 2025 models.dev</td>
+<td>Provider names, base URLs and key names for Browse providers (generated by <code>scripts/gen-provider-catalog.py</code>)</td>
+<td><a href="https://models.dev/" rel="noopener noreferrer" class="ext">https://models.dev/</a></td>
+</tr>
+<tr>
+<td><strong>LM Studio, AnythingLLM, Google Antigravity</strong></td>
+<td>Proprietary / MIT (AnythingLLM)</td>
+<td>Which local servers and connectors to offer (their documented provider lists and MCP examples); ideas only</td>
+<td><a href="https://lmstudio.ai/docs/integrations/mcp-remote/popular" rel="noopener noreferrer" class="ext">https://lmstudio.ai/docs/integrations/mcp-remote/popular</a>, <a href="https://docs.anythingllm.com/setup/llm-configuration/overview" rel="noopener noreferrer" class="ext">https://docs.anythingllm.com/setup/llm-configuration/overview</a>, <a href="https://antigravity.google/docs/mcp" rel="noopener noreferrer" class="ext">https://antigravity.google/docs/mcp</a></td>
+</tr>
+<tr>
+<td><strong>GitLab REST API, Gitea / Forgejo REST API</strong></td>
+<td>Service APIs</td>
+<td>Develop reads repositories through their documented project, tree and file routes</td>
+<td><a href="https://docs.gitlab.com/api/repositories/" rel="noopener noreferrer" class="ext">https://docs.gitlab.com/api/repositories/</a>, <a href="https://forgejo.org/docs/latest/user/api-usage/" rel="noopener noreferrer" class="ext">https://forgejo.org/docs/latest/user/api-usage/</a></td>
+</tr>
+<tr>
+<td><strong>MCP reference servers</strong> (Model Context Protocol)</td>
+<td>MIT / Apache-2.0 (licence transition)</td>
+<td>Local connector presets: server-filesystem, -memory, -sequential-thinking, -everything (npm), mcp-server-fetch, -git, -time (PyPI); started by the person, not bundled</td>
+<td><a href="https://github.com/modelcontextprotocol/servers" rel="noopener noreferrer" class="ext">https://github.com/modelcontextprotocol/servers</a></td>
+</tr>
+<tr>
+<td><strong>Playwright MCP</strong> (Microsoft), <strong>Context7</strong> (Upstash)</td>
+<td>Apache-2.0, MIT</td>
+<td>Local connector presets; not bundled</td>
+<td><a href="https://github.com/microsoft/playwright-mcp" rel="noopener noreferrer" class="ext">https://github.com/microsoft/playwright-mcp</a>, <a href="https://github.com/upstash/context7" rel="noopener noreferrer" class="ext">https://github.com/upstash/context7</a></td>
+</tr>
+<tr>
+<td><strong>bubblewrap</strong> (containers project)</td>
+<td>LGPL-2.0-or-later</td>
+<td>Sandbox for local connectors on Linux, used from the system when installed; not bundled</td>
+<td><a href="https://github.com/containers/bubblewrap" rel="noopener noreferrer" class="ext">https://github.com/containers/bubblewrap</a></td>
+</tr>
+<tr>
+<td><strong>9router</strong> (decolua)</td>
+<td>MIT</td>
+<td>Which providers Browse providers features first (its API-key provider list)</td>
+<td><a href="https://github.com/decolua/9router" rel="noopener noreferrer" class="ext">https://github.com/decolua/9router</a></td>
+</tr>
+</tbody>
+</table></div>
 <h2 id="3-algorithms-reimplemented-from-other-code">3. Algorithms reimplemented from other code</h2>
 <div class="table-wrap"><table>
 <thead>
@@ -163,13 +311,31 @@ Codex Windows sandbox runner and setup programs, with Codex's <code>LICENSE</cod
 <td><strong>ggml / llama.cpp</strong> (<code>ggml-org/llama.cpp</code>)</td>
 <td>MIT, Copyright (c) 2023-2026 The ggml authors</td>
 <td>GGML tensor type ids and block layouts; the block dequantizers (<code>dequantize_row_*</code>, incl. k-quants, IQ4, MXFP4, <code>TQ1_0</code>/<code>TQ2_0</code>) and the <code>TQ1_0</code>/<code>TQ2_0</code> reference quantizers; GGUF metadata keys and architecture conventions (for example the Gemma 3 local/global pattern and pre-tokenizer splits).</td>
-<td><code>crates/nexus-ollama/src/quant.rs</code>, <code>ggml_ternary_bridge.rs</code>, <code>arch.rs</code>; <code>crates/nexus-detect/src/gguf.rs</code>; <code>crates/nexus-runtime/src/tokenizer.rs</code></td>
+<td><code>crates/nexus-ollama/src/quant.rs</code>, <code>ggml_ternary_bridge.rs</code>, <code>arch.rs</code>; <code>crates/nexus-detect/src/gguf.rs</code>; <code>crates/nexus-runtime/src/tokenizer.rs</code>; <code>crates/nexus-weightpack/src/layout.rs</code> and the block field tables in <code>crates/nexus-weightpack/src/lib.rs</code> (type ids and block layouts only)</td>
+</tr>
+<tr>
+<td><strong>9router</strong> (<code>decolua/9router</code> v0.5.128)</td>
+<td>MIT, Copyright (c) 2024-2026 decolua and contributors</td>
+<td>Routing behaviour (combos, fallback, round robin with sticky limit, smart switch policies and threshold, fusion with a judge), Anthropic/OpenAI/Ollama format translation, written in Rust from reading the JavaScript, not copied; the provider list behind <code>registry/router9-providers.json</code> (ids, base URLs, formats).</td>
+<td><code>crates/nexus-router9/</code>, <code>registry/router9-providers.json</code>, <code>claude-ui/src/views/Router9.tsx</code> (tab layout ideas)</td>
+</tr>
+<tr>
+<td><strong>Winnowing</strong> (Saul Schleimer, Daniel S. Wilkerson, Alex Aiken, &quot;Winnowing: Local Algorithms for Document Fingerprinting&quot;, SIGMOD 2003; the method behind Stanford MOSS)</td>
+<td>Published algorithm (paper); no code used</td>
+<td>k-gram hashing with robust winnowing (minimum per window, rightmost on ties) to find copied code for credits, written from the paper.</td>
+<td><code>claude-rust/core/src/credit_match.rs</code></td>
+</tr>
+<tr>
+<td><strong>ryg_rans</strong> (Fabian Giesen, <code>rygorous/ryg_rans</code>) after Jarek Duda's ANS paper (arXiv:1311.2540)</td>
+<td>CC0 1.0 public-domain waiver (verified in the repository LICENSE 2026-12-06)</td>
+<td>The 32-bit-state rANS coder with 16-bit renormalization and interleaved states, written from the published description, not copied.</td>
+<td><code>crates/nexus-weightpack/src/rans.rs</code></td>
 </tr>
 </tbody>
 </table></div>
 <p>These were written in Rust from the upstream reference implementations and
 specifications, so the MIT notice is kept in <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/NOTICE" rel="noopener noreferrer" class="src-link"><code>NOTICE</code></a> and the full text
-in <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/third_party/licenses/llama.cpp-ggml-MIT.txt" rel="noopener noreferrer" class="src-link"><code>third_party/licenses/llama.cpp-ggml-MIT.txt</code></a>.</p>
+in <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/third_party/licenses/llama.cpp-ggml-MIT.txt" rel="noopener noreferrer" class="src-link"><code>third_party/licenses/llama.cpp-ggml-MIT.txt</code></a> (9router: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/third_party/licenses/9router-MIT.txt" rel="noopener noreferrer" class="src-link"><code>third_party/licenses/9router-MIT.txt</code></a>).</p>
 <h2 id="4-formats-runtimes-and-ecosystems-nexus-works-with">4. Formats, runtimes and ecosystems NEXUS works with</h2>
 <p>NEXUS reads, converts or talks to these. Unless a row says &quot;dependency&quot;, no code
 from the project is included; NEXUS reads its files or calls its program.</p>
@@ -200,6 +366,18 @@ from the project is included; NEXUS reads its files or calls its program.</p>
 <td>MIT</td>
 <td>Speech-recognition model family run natively through Candle (<code>speech_asr_candle.rs</code>)</td>
 <td><a href="https://github.com/openai/whisper" rel="noopener noreferrer" class="ext">https://github.com/openai/whisper</a></td>
+</tr>
+<tr>
+<td>VITS (Kim, Kong and Son, 2021; <code>kakao-enterprise/vits-ljs</code> weights)</td>
+<td>MIT</td>
+<td>Text-to-speech model run natively through Candle (<code>ogec_vits.rs</code>, OGEC-6c); the architecture follows the Hugging Face <code>transformers</code> port; weights user-installed, never bundled</td>
+<td><a href="https://github.com/jaywalnut310/vits" rel="noopener noreferrer" class="ext">https://github.com/jaywalnut310/vits</a>, <a href="https://huggingface.co/kakao-enterprise/vits-ljs" rel="noopener noreferrer" class="ext">https://huggingface.co/kakao-enterprise/vits-ljs</a></td>
+</tr>
+<tr>
+<td>CMU Pronouncing Dictionary</td>
+<td>BSD-2-Clause, Copyright (C) 1993-2015 Carnegie Mellon University</td>
+<td>Word pronunciations read by <code>ogec_g2p.rs</code> (OGEC-6c); installed next to the VITS model with its licence file, never bundled</td>
+<td><a href="https://github.com/cmusphinx/cmudict" rel="noopener noreferrer" class="ext">https://github.com/cmusphinx/cmudict</a></td>
 </tr>
 <tr>
 <td>Ollama</td>
@@ -298,12 +476,42 @@ npm <span class="hljs-built_in">ls</span> --all --json</code></pre></div>
 <hr>
 <p>Missed someone? Open an issue or a pull request against this file. Credits are
 added, never removed, except to correct a mistake.</p>
+<h3 id="artex-safety-pattern-inspiration-arms-length-runtime-dependency-2026-12-08">ARTEX (safety-pattern inspiration; arm's-length runtime dependency, 2026-12-08)</h3>
+<p>NEXUS's run-level <strong>agent guardrail</strong> (<code>crates/nexus-proxy/src/mcp_nx/guardrail.rs</code>:
+deny-by-default scope, argv-prefix rules, per-run turn/token/side-effect budgets, a
+per-target noise governor, an approval threshold and a hash-chained audit trail)
+independently reimplements the <em>defensive safety pattern</em> of ARTEX's &quot;autonomy with
+brakes&quot;. NEXUS's opt-in <strong>ARTEX adapter</strong> (<code>crates/nexus-proxy/src/artex.rs</code>) lets a
+developer drive their <strong>own, separately installed</strong> ARTEX instance over ARTEX's HTTP
+API at arm's length. <strong>No ARTEX source code is copied or linked into NEXUS</strong> (ARTEX is
+AGPL-3.0; it is a developer-supplied, developer-run program, communicated with as a
+separate work — mere aggregation — so NEXUS keeps its own licence). ARTEX is never
+included in the P2P-AI network. See
+<a href="../roadmap/artex-integration-plan.html"><code>docs/roadmap/ARTEX-INTEGRATION-PLAN.md</code></a>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Project</th>
+<th>Licence (as stated by the source, 2026-12-08)</th>
+<th>What informed NEXUS</th>
+<th>Link</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>ARTEX</strong> (autonomous pentesting console)</td>
+<td>AGPL-3.0</td>
+<td>The <em>pattern</em> only, reimplemented clean-room from observed behaviour (no ARTEX source read, translated or copied): (a) the run-scoped safety envelope — scope/deny gates, approval gates, token/turn/budget caps, a target-noise governor, prompt-injection framing on tool output, evidence/audit trail — in <code>mcp_nx::guardrail</code>; (b) the gated engagement orchestration (plan → intent → worker → findings, human approval on every offensive action, dry-run executor only) in <code>mcp_nx::engagement</code>. The <code>artex</code> module treats a developer-run ARTEX as an external program over its HTTP API and can download/verify the developer's own pinned release; no ARTEX code is included in NEXUS.</td>
+<td><a href="https://github.com/baarai/artex" rel="noopener noreferrer" class="ext">https://github.com/baarai/artex</a>, <a href="https://github.com/RuoJi6/ARTEX" rel="noopener noreferrer" class="ext">https://github.com/RuoJi6/ARTEX</a>, <a href="https://github.com/jiwoochris/artex-global" rel="noopener noreferrer" class="ext">https://github.com/jiwoochris/artex-global</a>, <a href="https://artex.lol/" rel="noopener noreferrer" class="ext">https://artex.lol/</a></td>
+</tr>
+</tbody>
+</table></div>
 
 </article>
 <p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/CREDITS.md"><code>CREDITS.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
 <nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/project/coverage.html"><span>Previous</span>Coverage matrix</a><a class="pager-next" href="../../reference/project/documentation-index.html"><span>Next</span>Documentation index</a></nav>
 </main>
-<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-ai-development-tools">1. AI development tools</a></li><li class="toc-l2"><a href="#2-research-and-designs-followed">2. Research and designs followed</a></li><li class="toc-l3"><a href="#cogentic-google-research">Cogentic (Google Research)</a></li><li class="toc-l3"><a href="#sandbox-design-openai-codex-and-opencode">Sandbox design: OpenAI Codex and OpenCode</a></li><li class="toc-l2"><a href="#3-algorithms-reimplemented-from-other-code">3. Algorithms reimplemented from other code</a></li><li class="toc-l2"><a href="#4-formats-runtimes-and-ecosystems-nexus-works-with">4. Formats, runtimes and ecosystems NEXUS works with</a></li><li class="toc-l2"><a href="#5-software-dependencies">5. Software dependencies</a></li></ul></nav>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-ai-development-tools">1. AI development tools</a></li><li class="toc-l2"><a href="#2-research-and-designs-followed">2. Research and designs followed</a></li><li class="toc-l3"><a href="#cogentic-google-research">Cogentic (Google Research)</a></li><li class="toc-l3"><a href="#sandbox-design-openai-codex-and-opencode">Sandbox design: OpenAI Codex and OpenCode</a></li><li class="toc-l3"><a href="#develop-tab-and-nexus-cli-plan-designs-followed-2026-12-05">Develop tab and NEXUS CLI plan (designs followed, 2026-12-05)</a></li><li class="toc-l2"><a href="#3-algorithms-reimplemented-from-other-code">3. Algorithms reimplemented from other code</a></li><li class="toc-l2"><a href="#4-formats-runtimes-and-ecosystems-nexus-works-with">4. Formats, runtimes and ecosystems NEXUS works with</a></li><li class="toc-l2"><a href="#5-software-dependencies">5. Software dependencies</a></li><li class="toc-l3"><a href="#artex-safety-pattern-inspiration-arms-length-runtime-dependency-2026-12-08">ARTEX (safety-pattern inspiration; arm's-length runtime dependency, 2026-12-08)</a></li></ul></nav>
 </div>
 <footer class="foot">
   <div class="foot-in">

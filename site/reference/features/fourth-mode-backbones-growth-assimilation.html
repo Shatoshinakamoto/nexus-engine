@@ -1,0 +1,476 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fourth mode Domains III–V: new backbones, self-growth and model assimilation · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Fourth mode Domains III–V: new backbones, self-growth and model assimilation">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<details class="side-group" open><summary>Features <span class="count">144</span></summary><ul><li><a href="../../reference/features/index.html">Features: overview</a></li><li><a href="../../reference/features/dbrt-container.html">.dbrt model container in the native engine</a></li><li><a href="../../reference/features/nxm-segment-encryption.html">.nxm v2 per-segment encryption (fourth mode CAP-028)</a></li><li><a href="../../reference/features/unx-composite-and-production.html">.nxm v2.1 Composite Containers, Isolated Helper Backends &amp; Mode…</a></li><li><a href="../../reference/features/nxrepro-capsule.html">.nxrepro replay capsule (fourth mode CAP-426, HTTP route CAP-553)</a></li><li><a href="../../reference/features/nxu-updates.html">.nxu model updates: signed, data-only LoRA deltas</a></li><li><a href="../../reference/features/router9.html">9router routing in NEXUS</a></li><li><a href="../../reference/features/adapter-generations.html">Adapter generations</a></li><li><a href="../../reference/features/agent-guardrail.html">Agent guardrail (mcpnx::guardrail) and the ARTEX adapter</a></li><li><a href="../../reference/features/answer-confidence.html">Answer confidence</a></li><li><a href="../../reference/features/peer-swarm.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/features/benchmark-archive.html">Benchmark archive (HistoryTest/benchmarks/)</a></li><li><a href="../../reference/features/big-model-slicing.html">Big-model slicing, dynamic slicing and sliced fusing</a></li><li><a href="../../reference/features/c2pa-content-credentials.html">C2PA Content Credentials on generated media</a></li><li><a href="../../reference/features/catdb-context.html">Category database (catdb) for .dbrt and NEXUS models</a></li><li><a href="../../reference/features/nexus-cogentic.html">Cogentic-Style Proof-Discovery Harness</a></li><li><a href="../../reference/features/cognitive-workspace.html">Cognitive workspace</a></li><li><a href="../../reference/features/baseline-runner.html">Comparative Benchmark Runner</a></li><li><a href="../../reference/features/compressed-updates.html">Compressed .nxu transport and round deltas</a></li><li><a href="../../reference/features/kv-store.html">Compressed KV pages: FP16 and int8 with centered keys</a></li><li><a href="../../reference/features/nexus-packer.html">Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber</a></li><li><a href="../../reference/features/coordinator-workflows.html">Coordinator workflows (Experimental)</a></li><li><a href="../../reference/features/cpu-kernel-modes.html">CPU kernel modes</a></li><li><a href="../../reference/features/cpu-topology-and-bandwidth.html">CPU topology and measured memory bandwidth in the hardware profile</a></li><li><a href="../../reference/features/divergence-scoring.html">Cross-slice uncertainty and divergence scoring (fourth mode "di…</a></li><li><a href="../../reference/features/nexus-airlock.html">Data Airlock Interceptor &amp; Query Engine</a></li><li><a href="../../reference/features/desktop-app.html">Desktop Command Center (deprecated/)</a></li><li><a href="../../reference/features/develop-tab.html">Develop tab</a></li><li><a href="../../reference/features/nexus-cli.html">Developer CLI</a></li><li><a href="../../reference/features/differential-privacy.html">Differential privacy for training</a></li><li><a href="../../reference/features/direct-model-loading.html">Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a></li><li><a href="../../reference/features/document-embedding.html">Document embedding and re-index</a></li><li><a href="../../reference/features/documenter.html">Documenter and project summaries (Experimental)</a></li><li><a href="../../reference/features/draft-model-speculation.html">Draft-model speculative decoding</a></li><li><a href="../../reference/features/drive-safeguards.html">Drive safeguards for sliced and larger-than-RAM models</a></li><li><a href="../../reference/features/neuro-synaptic-elastic.html">Elastic precision for MoE experts</a></li><li><a href="../../reference/features/nexus-agent-cli.html">Feature: nexus terminal coding agent</a></li><li><a href="../../reference/features/federation.html">Federated virtual tables and Arrow/DuckDB analytics</a></li><li><a href="../../reference/features/fit-predictor.html">Fit predictor, recommender and Q8 kernel lab (experimental, RTM…</a></li><li><a href="../../reference/features/fourth-mode-swarm-sweeps.html">Fourth mode</a></li><li><a href="../../reference/features/fourth-mode-verification.html">Fourth mode capability verification</a></li><li><a href="../../reference/features/fourth-mode-deep-i-ii.html">Fourth mode deep grids, Domains 1-2</a></li><li><a href="../../reference/features/fourth-mode-deep-grid-harness.html">Fourth mode deep-grid harness</a></li><li><a href="../../reference/features/fourth-mode-domain-xi-base.html">Fourth mode Domain XI base capabilities (2026-12-08 batches)</a></li><li><a href="../../reference/features/fourth-mode-xi-deep.html">Fourth mode Domain XI deep grid</a></li><li><a href="../../reference/features/fourth-mode-domain-xi-profiles.html">Fourth mode Domain XI profile rows</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-quality-layer.html">Fourth mode Domain XIV</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-api.html">Fourth mode Domain XIV developer API services (2026-12-08)</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-endpoints.html">Fourth mode Domain XIV endpoints</a></li><li><a href="../../reference/features/fourth-mode-backbones-growth-assimilation.html" aria-current="page">Fourth mode Domains III–V</a></li><li><a href="../../reference/features/fourth-mode-typed-output-provenance.html">Fourth mode Domains IX–X</a></li><li><a href="../../reference/features/fourth-mode-world-state-and-software-agents.html">Fourth mode Domains XII–XIII</a></li><li><a href="../../reference/features/fourth-mode-hw-primitives.html">Fourth mode hardware primitives and remaining Domain I-II rows</a></li><li><a href="../../reference/features/gpu-safety.html">GPU safety</a></li><li><a href="../../reference/features/growth-limits.html">Growth limits (maximum model size)</a></li><li><a href="../../reference/features/proprioception-vector.html">Hardware proprioception vector phw (fourth mode CAP-407)</a></li><li><a href="../../reference/features/idle-suspension.html">Idle suspension of model weights (fourth mode CAP-421)</a></li><li><a href="../../reference/features/kernel-mount-probe.html">Kernel mount probe (fourth mode CAP-436)</a></li><li><a href="../../reference/features/latency-fast-paths.html">Latency fast paths</a></li><li><a href="../../reference/features/latent-thought-bus.html">Latent thought bus (fourth mode CAP-543)</a></li><li><a href="../../reference/features/licence-detection-and-pools.html">Licence detection across formats, licence inheritance and runti…</a></li><li><a href="../../reference/features/neural-firing-view.html">Live neural firing view (fourth mode CAP-114)</a></li><li><a href="../../reference/features/telemetry-stream.html">Live telemetry stream (fourth mode "telemetry" quality)</a></li><li><a href="../../reference/features/local-diagnostics.html">Local diagnostics log</a></li><li><a href="../../reference/features/stagnation-escape.html">Loop and stagnation escape for tool agents (fourth mode CAP-430)</a></li><li><a href="../../reference/features/mcp-nx.html">MCP-NX: fourth-mode MCP tool layer (Domain VIII)</a></li><li><a href="../../reference/features/fourth-mode-ring-ipc.html">Memory-mapped ring IPC: proxy, runtime and mcp-gateway</a></li><li><a href="../../reference/features/mesh-egress.html">Mesh egress check (one secret check for every outbound peer tex…</a></li><li><a href="../../reference/features/mid-prompt-extensions.html">Mid-prompt extensions</a></li><li><a href="../../reference/features/mid-prompt-injection.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/features/model-growth.html">Model growth</a></li><li><a href="../../reference/features/model-load-singleflight.html">Model-load singleflight</a></li><li><a href="../../reference/features/agent-coordination.html">Multi-agent coordination on the task graph (fourth mode CAP-418…</a></li><li><a href="../../reference/features/tenant-isolation.html">Multi-tenant namespace and key isolation (fourth mode "tenant" …</a></li><li><a href="../../reference/features/nexus-runtime.html">Native .nexus Inference Runtime</a></li><li><a href="../../reference/features/native-audio-input.html">Native audio input: Voxtral listens inside NEXUS</a></li><li><a href="../../reference/features/native-clip-vision.html">Native CLIP vision encoder</a></li><li><a href="../../reference/features/native-deepseek.html">Native DeepSeek</a></li><li><a href="../../reference/features/native-embeddings.html">Native embeddings: real embedding models inside NEXUS</a></li><li><a href="../../reference/features/native-gemma4.html">Native Gemma 4 E2B/E4B and 26B-A4B</a></li><li><a href="../../reference/features/native-image-editing-and-adapters.html">Native image editing and LoRA adapters</a></li><li><a href="../../reference/features/native-kquant-kernels.html">Native K-quant and BF16 kernels</a></li><li><a href="../../reference/features/native-lfm2.html">Native LFM2: gated short convolutions</a></li><li><a href="../../reference/features/native-multistep-diffusion.html">Native multi-step diffusion</a></li><li><a href="../../reference/features/nexus-ollama.html">Native Ollama / GGUF / SafeTensors Ingestion and Compiler</a></li><li><a href="../../reference/features/native-production-backends.html">Native production backends</a></li><li><a href="../../reference/features/native-qwen35.html">Native Qwen3.5 / Qwen3.6: Gated DeltaNet</a></li><li><a href="../../reference/features/native-ocr.html">Native text recognition for image-only pages (nx:ocr, UNX-RUN-14)</a></li><li><a href="../../reference/features/native-tool-calls.html">Native tool calls per model family</a></li><li><a href="../../reference/features/native-training.html">Native training: LoRA adapters trained inside NEXUS</a></li><li><a href="../../reference/features/native-video-generation.html">Native video generation</a></li><li><a href="../../reference/features/native-vision.html">Native vision: Gemma 3 sees pictures inside NEXUS</a></li><li><a href="../../reference/features/network-training.html">Network training</a></li><li><a href="../../reference/features/neuro-synaptic-nxn.html">Neuro-Synaptic .nxn profiles</a></li><li><a href="../../reference/features/neuro-synaptic-gate.html">Neuro-Synaptic activation gate</a></li><li><a href="../../reference/features/neuro-synaptic-step-cache.html">Neuro-Synaptic diffusion step cache</a></li><li><a href="../../reference/features/neuro-synaptic-reuse-cache.html">Neuro-Synaptic exact reuse caches</a></li><li><a href="../../reference/features/desktop-command-line-tools.html">NEXUS Desktop</a></li><li><a href="../../reference/features/desktop-model-intake.html">NEXUS Desktop</a></li><li><a href="../../reference/features/claude-desktop.html">NEXUS Desktop (redesign): the Tauri app and its interface</a></li><li><a href="../../reference/features/desktop-native-runtime.html">NEXUS Desktop on the native NEXUS runtime</a></li><li><a href="../../reference/features/p2pg-stage-worker.html">NEXUS stage worker for P2P-AI split sessions</a></li><li><a href="../../reference/features/nexus-detect.html">nexus-detect</a></li><li><a href="../../reference/features/weightpack.html">NXWP exact weight packing</a></li><li><a href="../../reference/features/nexus-proxy.html">Ollama HTTP/SSE Reverse Proxy &amp; Verifier</a></li><li><a href="../../reference/features/omnimodal-generative-cortex.html">Omnimodal generative cortex</a></li><li><a href="../../reference/features/model-residency-budget.html">One memory budget across loaded models</a></li><li><a href="../../reference/features/p2p-flows-and-tool-calling.html">P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling …</a></li><li><a href="../../reference/features/p2p-ai-profile.html">P2P-AI profile of nexus-proxy and nexus-runtime</a></li><li><a href="../../reference/features/passive-training.html">Passive (background) training</a></li><li><a href="../../reference/features/auto-tuning.html">Per-model automatic training settings</a></li><li><a href="../../reference/features/sla-contract-envelope.html">Per-request SLA contract envelope (fourth mode CAP-545)</a></li><li><a href="../../reference/features/nexus-ternary-kernels.html">Portable CPU SIMD &amp; WGPU Ternary Kernels</a></li><li><a href="../../reference/features/power-budget.html">Power-budget scaling from live hardware headroom (fourth mode "…</a></li><li><a href="../../reference/features/qos-lanes.html">Priority QoS lanes (fourth mode CAP-424)</a></li><li><a href="../../reference/features/knowledge-mesh.html">Private knowledge mesh (fourth mode, Domain VI)</a></li><li><a href="../../reference/features/project-memory-snapshot.html">Project memory snapshot (docs/project-memory/)</a></li><li><a href="../../reference/features/public-diagnostics.html">Public diagnostics summaries</a></li><li><a href="../../reference/features/public-website.html">Public website (site/)</a></li><li><a href="../../reference/features/quality-hub.html">Quality hub</a></li><li><a href="../../reference/features/ram-ceiling.html">RAM ceiling for slice plans (fourth mode CAP-423)</a></li><li><a href="../../reference/features/real-media-production.html">Real media production, content gate, provenance mark and output…</a></li><li><a href="../../reference/features/realtime-voice.html">Realtime voice channel</a></li><li><a href="../../reference/features/robust-aggregation.html">Robust local aggregation of .nxu updates</a></li><li><a href="../../reference/features/rubiks-cube-runtime.html">Rubik's Cube runtime: layer-slice lattice</a></li><li><a href="../../reference/features/gpu-backends.html">Selectable GPU backends</a></li><li><a href="../../reference/features/serving-runtime.html">Serving runtime</a></li><li><a href="../../reference/features/settings-export-and-share.html">Settings export, import and share codes</a></li><li><a href="../../reference/features/nexus-p2p-core.html">Shared P2P-AI desktop core and owner-local P2P control routes</a></li><li><a href="../../reference/features/signpath-signing.html">SignPath signing of the Windows installer</a></li><li><a href="../../reference/features/sleep-cycle-dreaming.html">Sleep-cycle counterfactual dreaming (fourth mode CAP-410)</a></li><li><a href="../../reference/features/sqlite-nx.html">SQLite-NX: fourth-mode embedded database engine (Domain VII)</a></li><li><a href="../../reference/features/structured-output.html">Structured output (responseformat)</a></li><li><a href="../../reference/features/swarm-grants.html">Swarm grants (P2P-AI ADR-038 E10 / E9d)</a></li><li><a href="../../reference/features/sweep-modes.html">Sweep modes and configurable retrieval</a></li><li><a href="../../reference/features/unx-tag-routes.html">Tag routes of the runtime</a></li><li><a href="../../reference/features/neuro-synaptic-thalamus.html">ThalamusMux: wake-on-packet intake for live sessions</a></li><li><a href="../../reference/features/mcp-gateway.html">TypeScript MCP Gateway</a></li><li><a href="../../reference/features/unified-container-loader.html">Unified container loader (.nexus v1 and .nxm v2)</a></li><li><a href="../../reference/features/nexus-store.html">Unified State &amp; Hybrid Retrieval Store</a></li><li><a href="../../reference/features/user-interrupt.html">User interrupt that keeps the model state (fourth mode CAP-411)</a></li><li><a href="../../reference/features/video-input.html">Video input for vision models</a></li><li><a href="../../reference/features/nexus-ir.html">Zero-Copy Universal IR Inspector</a></li><li><a href="../../reference/features/zk-audit-disclosure.html">Zero-knowledge audit disclosure (fourth mode CAP-396)</a></li></ul></details>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (15)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (79)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (40)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (20)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/features/index.html">Features</a><span class="sep">/</span><span>Fourth mode Domains III–V: new backbones, self-growth and model assimilation</span></p>
+<article class="content prose">
+<h1 id="fourth-mode-domains-iiiv-new-backbones-self-growth-and-model-assimilation">Fourth mode Domains III–V: new backbones, self-growth and model assimilation</h1>
+<p>Status 2026-12-07: <strong>191 more CAP ids verified at contract level</strong> (Domain III 61, IV 86, V 66 of 1,117 each;
+whole fourth mode 709 / 16,860). Built by the thread &quot;Build fourth-mode new backbones and model growth&quot;.
+Everything here is <strong>opt-in library code</strong>: nothing in the default runtime, CLI, desktop or proxy calls it yet.</p>
+<h2 id="1-overview">1. Overview</h2>
+<p>The fourth mode encyclopedia
+(<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md" rel="noopener noreferrer" class="src-link"><code>docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md</code></a>)
+lists three domains that were barely started:</p>
+<ul>
+<li><strong>Domain III, beyond-transformer backbones</strong> (CAP-081..120): sparse attention, latent attention, fast-weight
+memories, recurrent cells, ternary arithmetic, position schemes, constrained decoding.</li>
+<li><strong>Domain IV, self-growing and self-training models</strong> (CAP-121..160): the verified data ledger, growth and
+pruning of cells, curriculum, training-state compression and the audit trail of every change.</li>
+<li><strong>Domain V, cross-model assimilation</strong> (CAP-161..200): reading other models (Ollama, GGUF, safetensors,
+LoRA), converting them, mixing them, checking fidelity and signing where each output came from.</li>
+</ul>
+<p>This work adds the missing primitives as three new modules, each with a contract test that compares it against an
+independent reference or an adversarial input.</p>
+<h2 id="2-how-it-works">2. How it works</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Module</th>
+<th>Domain</th>
+<th>Main pieces</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/fourth_mode_backbones.rs" rel="noopener noreferrer" class="src-link"><code>fourth_mode_backbones.rs</code></a></td>
+<td>III</td>
+<td>byte-block parallel decode (082), MONETA p-norm memory (086), preconditioned DeltaNet (090), 3-path native sparse attention (091), MLA with weight absorption (092), ternary RWKV-7 cell (095), stabilised mLSTM (096), mixture-of-depths (097), KL-optimal per-cell precision (099), Cayley rotations folded into weights (101), int8 x ternary matvec (103), MTP self-speculation and Jacobi decoding (104/105), YaRN (106), CoPE (107), sink KV cache (108), radix prefix tree (109), reversible blocks (110), forward-forward cells (111), straight-through cell training (112), LOTA ternary adapters (113), entropy-stable length scaling (115), dead-row revival (116), spectral-norm projection (117), YOCO cache sharing (118), DFA token masks and byte-fallback repair (119/120)</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/fourth_mode_growth.rs" rel="noopener noreferrer" class="src-link"><code>fourth_mode_growth.rs</code></a></td>
+<td>IV</td>
+<td>content-addressed ledger with SQLite save/load and multi-modal rows (124/159), contrastive DPO pairs (126), curriculum (127), System-2 to System-1 reflexes (128), apoptosis (129), identity layer insertion (130), Procrustes alignment (132), canary gate (133), rule cells (135), prioritised replay sum-tree (136), edge-case generation (137), byte-bounded cell training (138), licence taint (140), domain router (141), linear distillation (143), scale recalibration (144), task-vector skills (145), Pareto front (146), growth event log and signed evolution certificate (147/160), portable benchmark export (148), temporal cell tiers (149), double-buffer promotion (150), Byzantine-robust aggregation (151), immunity guards (152), feedback to dataset (153), skill inheritance (154), 4-bit Adam / ternary Lion state (156), ablation attribution (157), quota compaction (158)</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/fourth_mode_assimilation.rs" rel="noopener noreferrer" class="src-link"><code>fourth_mode_assimilation.rs</code></a></td>
+<td>V</td>
+<td>Ollama store discovery with digest checks (161), streaming ternary transcoder with a memory ceiling (162), sharded safetensors ingestion through the existing reader (163), Taylor-feature linearised attention (165), GGUF to ternary re-quantisation through the existing dequantisers (167), failure-driven teacher harvesting and multi-teacher consensus (168/169), chimera grafting (171), ShortGPT layer pruning (172), capability extraction (173), synthetic calibration (174), fidelity gate (175), lossless residual archive (176), LoRA/DoRA ingestion (179), self-drafter (180), resumable conversion (182), router distillation (186), background conversion (187), safetensors export (188), row-scale self-distillation (189), prefix anchors (192), selective un-quantisation (194), signed conversion chain (195), glitch-token finder (197), PII scrub and DP aggregation (198), multi-variant tensors (199)</td>
+</tr>
+</tbody>
+</table></div>
+<p>The tests are in <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/tests/fourth_mode_iii_v_caps.rs" rel="noopener noreferrer" class="src-link"><code>tests/fourth_mode_iii_v_caps.rs</code></a>
+(102 tests). Each core test checks one capability against a reference (for example NSA against full attention
+when every block is selected, MLA absorbed attention against the explicit up-projection, mLSTM against an f64
+reference, Byzantine aggregation against the honest mean, the transcoder's peak memory against its ceiling).</p>
+<h3 id="what-a-grid-tick-means">What a grid tick means</h3>
+<p>The encyclopedia also lists each topic crossed with operational qualities (CAP-938..1168). A grid test ticks
+six qualities for one topic, and only when all six pass on that topic's real state:</p>
+<ol>
+<li><strong>wire</strong>: the state round-trips through a binary frame; wrong kind, truncation and a flipped bit are refused;</li>
+<li><strong>gate</strong>: a topic-specific invariant passes, and a corrupted state is refused before it runs;</li>
+<li><strong>provenance</strong>: an Ed25519 binding verifies, and fails for a changed state or a wrong key;</li>
+<li><strong>SLA</strong>: byte, step and deadline limits are enforced;</li>
+<li><strong>savepoint</strong>: rollback returns the exact earlier state, and recovery ignores a torn temp file;</li>
+<li><strong>canary</strong>: a regressed state is rejected and the good one kept.</li>
+</ol>
+<p>The telemetry, multi-tenant/hardware-key, power and divergence columns are <strong>not</strong> ticked: nothing measures them.
+The encyclopedia's deep-expansion rows (CAP-3861+, 4861+, 5861+) are also not ticked.</p>
+<h2 id="3-how-it-is-secure">3. How it is secure</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Threat</th>
+<th>Control</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Oversized or malformed tensors / prompts</td>
+<td>every entry point checks lengths and finiteness; caps <code>MAX_DIM</code>, <code>MAX_TOKENS</code>, <code>MAX_STATES</code>, <code>MAX_LEDGER_ROWS</code>, byte ceilings</td>
+<td>CWE-20, CWE-125, CWE-400, NIST SI-10</td>
+</tr>
+<tr>
+<td>Overflow in exponentials (hostile pre-activations)</td>
+<td>log-sum-exp and mLSTM max-state stabilisers</td>
+<td>CWE-682, CWE-369</td>
+</tr>
+<tr>
+<td>SQL injection in the ledger store</td>
+<td>bound parameters only</td>
+<td>CWE-89, ASVS V5.3</td>
+</tr>
+<tr>
+<td>Tampered data rows, benchmarks, canaries, growth logs</td>
+<td>SHA-256 content addressing and hash chains; import refuses edited, dropped or added rows</td>
+<td>CWE-345, NIST SI-7, AU-9</td>
+</tr>
+<tr>
+<td>Forged growth or conversion history</td>
+<td>Ed25519 (ring) signed evolution certificates and conversion chains checked against trusted keys</td>
+<td>CWE-347, NIST SC-13, AU-10, SR-4</td>
+</tr>
+<tr>
+<td>Path traversal when writing converted files</td>
+<td>single-component names (no separators, <code>..</code>, NUL); temp file + rename</td>
+<td>CWE-22, CWE-367</td>
+</tr>
+<tr>
+<td>Unverified teacher output entering training data</td>
+<td>archived only when an oracle verifies it; budget-limited</td>
+<td>NIST SI-10</td>
+</tr>
+<tr>
+<td>Secrets / PII in harvested data</td>
+<td>scrubbing before archival; DP noise from the OS CSPRNG</td>
+<td>CWE-359, CWE-532, CWE-338</td>
+</tr>
+<tr>
+<td>Poisoned federated updates</td>
+<td>checksums, coordinate-wise median with MAD outlier rejection</td>
+<td>CWE-345</td>
+</tr>
+<tr>
+<td>Model swaps that regress</td>
+<td>canary gate and double-buffer promotion (readers never see a mixed generation)</td>
+<td>CWE-362, NIST CM-3</td>
+</tr>
+<tr>
+<td>ReDoS in scrubbing patterns</td>
+<td><code>regex</code> crate (no backtracking), fixed patterns</td>
+<td>CWE-1333</td>
+</tr>
+</tbody>
+</table></div>
+<p>No GPU code: everything runs on the CPU (owner rule 2026-12-01 not triggered). No network access.</p>
+<h2 id="4-how-to-use-it">4. How to use it</h2>
+<p>The modules are a library API in <code>nexus_runtime::{fourth_mode_backbones, fourth_mode_growth, fourth_mode_assimilation}</code>.</p>
+<div class="code" data-lang="rust" data-title="rust"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-keyword">use</span> nexus_runtime::fourth_mode_backbones <span class="hljs-keyword">as</span> bb;
+<span class="hljs-comment">// 3-path sparse attention over 64 keys, 16-key blocks, top-2 blocks, 8-key window</span>
+<span class="hljs-keyword">let</span> <span class="hljs-variable">cfg</span> = bb::NsaConfig { block: <span class="hljs-number">16</span>, top_blocks: <span class="hljs-number">2</span>, window: <span class="hljs-number">8</span>, gates: [<span class="hljs-number">1.0</span>, <span class="hljs-number">1.0</span>, <span class="hljs-number">1.0</span>] };
+<span class="hljs-keyword">let</span> <span class="hljs-variable">out</span> = bb::<span class="hljs-title function_ invoke__">native_sparse_attention</span>(&amp;q, &amp;keys, &amp;values, &amp;cfg)?;</code></pre></div>
+<p>Run the contract tests:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">cargo <span class="hljs-built_in">test</span> -p nexus-runtime --<span class="hljs-built_in">test</span> fourth_mode_iii_v_caps</code></pre></div>
+<p>Re-run the evidence (all TEST_FILES; see <a href="fourth-mode-verification.html"><code>fourth-mode-verification.md</code></a>):</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">python3 -I scripts/fourth_mode_cap_evidence.py --run &lt;run folder&gt; &amp;&amp; python3 -I scripts/verify-fourth-mode-checklist.py</code></pre></div>
+<h2 id="5-dependencies">5. Dependencies</h2>
+<p>No new crates. Uses crates already in <code>nexus-runtime</code>: <code>ring</code> (Ed25519, CSPRNG), <code>sha2</code>, <code>hex</code>, <code>serde</code>,
+<code>serde_json</code>, <code>rusqlite</code> (bundled SQLite), <code>regex</code>, <code>miniz_oxide</code>, and the workspace crate <code>nexus-ollama</code> (Ollama
+store, GGUF dequantisers, safetensors reader, CAT). CVE status: unchanged lockfile, so no new advisories were
+introduced (checked 2026-12-07 by diffing <code>Cargo.lock</code>: no change).</p>
+<h2 id="6-limitations-and-known-risks">6. Limitations and known risks</h2>
+<ul>
+<li><strong>Contract level only.</strong> Unit-scale tensors on the CPU. None of the encyclopedia's scale claims (70B-600B
+conversion, tokens per second, memory at scale) are verified.</li>
+<li><strong>Not wired in.</strong> No route, CLI command or desktop panel uses these modules yet.</li>
+<li><strong>Closed 2026-12-08 (<code>fourth_mode_iii_v_closure.rs</code>):</strong> CAP-098, 142, 155, 166, 177, 178, 183, 184, 190, 191,
+193 and 196 (see section 9), plus every profile row CAP-938..1168 (section 10). CAP-200 (HTTP projection and a real FUSE
+mount) ticked in run <code>2026-12-08_045228Z_fourth-mode-caps_03ca40c</code> after its <code>#[cfg]</code> was moved above the doc line.</li>
+<li><strong>CAP-114 built 2026-12-08:</strong> live neural firing capture in the engine, <code>/v1/nexus/telemetry/firing</code> routes and the
+desktop Runtime &gt; Neural firing 3D view (<a href="neural-firing-view.html"><code>neural-firing-view.md</code></a>); test
+<code>cap114_live_neural_firing_view</code> runs a real compiled model end to end; ticked by run <code>2026-12-08_052244Z_fourth-mode-caps_7686534</code>.</li>
+<li><strong>Still open:</strong> deep-grid column 16 (GPU co-execution, owner's PC) for all 120 III-V engine copies (section 11).</li>
+<li><code>fourth_mode_domains::linearize_attention_to_ssm_weights</code> (older code) is a placeholder; CAP-165 is ticked by
+the new <code>linearized_attention_parallel</code>, not by it.</li>
+<li>The growth module does not run a background trainer; a future one must use <code>growth_limits.rs</code>.</li>
+</ul>
+<h2 id="7-troubleshooting">7. Troubleshooting</h2>
+<ul>
+<li><code>grammar: step limit before accept</code>: the model keeps choosing tokens that loop inside the grammar; raise
+<code>max_steps</code> or change the logits. <code>grammar deadlock</code>: no whole token fits and byte repair is off.</li>
+<li><code>Micro-Cell N failed SHA-256 Merkle leaf verification</code>: a CAT cell was changed without resealing its digest.</li>
+<li><code>benchmark manifest does not match its rows</code>: the JSONL was edited; re-export it.</li>
+</ul>
+<h2 id="8-test-evidence">8. Test evidence</h2>
+<ul>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/tree/main/HistoryTest/runs/2026-12-07_231323Z_fourth-mode-caps_d721e0b" rel="noopener noreferrer" class="src-link"><code>HistoryTest/runs/2026-12-07_231323Z_fourth-mode-caps_d721e0b</code></a>
+(all 336 tests of every FM-V TEST_FILES file, including the 102 new ones; 708 ids).</li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/tree/main/HistoryTest/runs/2026-12-08_042229Z_fourth-mode-caps_b5ce6e6" rel="noopener noreferrer" class="src-link"><code>HistoryTest/runs/2026-12-08_042229Z_fourth-mode-caps_b5ce6e6</code></a>
+(every TEST_FILES file except the real-model one, 970 tests pass; adds the core closures and all III-V
+profile rows, 221 ids).</li>
+<li>PC checks: FM-PC-III-1, FM-PC-IV-1, FM-PC-V-1 in <a href="../qa/single-pc-pass-2026-12.html"><code>docs/qa/single-pc-pass-2026-12.md</code></a>.</li>
+</ul>
+<h2 id="9-core-closure-2026-12-08-what-each-closed-id-does-and-what-it-does-not">9. Core closure (2026-12-08): what each closed id does and what it does not</h2>
+<p>Module <code>crates/nexus-runtime/src/fourth_mode_iii_v_closure.rs</code> (opt-in). Tests are in
+<code>tests/fourth_mode_iii_v_caps.rs</code>, starting at <code>cap098_concept_level_planning</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Built</th>
+<th>Measured / proved</th>
+<th>Not covered</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>098</td>
+<td>Concept planner (ridge transitions in concept-embedding space) plus verified token expansion with repair</td>
+<td>7-concept plan exact; a failed expansion is replaced by the canonical one; token bigram decoding loses the structure</td>
+<td>No diffusion sampler: the planner is deterministic regression</td>
+</tr>
+<tr>
+<td>142</td>
+<td>Windows <code>GetSystemPowerStatus</code> / <code>GetLastInputInfo</code> and Linux <code>power_supply</code> probes; scheduler that pauses on battery or user input</td>
+<td>Pause within 10 ms of a state flip (test probe)</td>
+<td>Real Windows probe is PC check FM-PC-III-2</td>
+</tr>
+<tr>
+<td>155</td>
+<td>Repo brain: function/call extraction (Rust, Python), masked-call model, test-impact graph, signed <code>.nxskill</code> capsule</td>
+<td>Exact top-1 callee on 1,782 held-out call sites of <code>nexus-proxy/src</code>: <strong>0.231</strong> vs 0.057 for the most-frequent-callee baseline</td>
+<td>Token-level lexer, not a full parser</td>
+</tr>
+<tr>
+<td>166</td>
+<td>Family detection (Mamba, Mamba-2, RWKV-7, Griffin, Zamba, Jamba) and Mamba-1 / Mamba-2 / RG-LRU / RWKV-7 time-mix kernels from HF-named safetensors</td>
+<td>Max relative error against HuggingFace transformers 4.57.1: Mamba-1 2.97e-7, Mamba-2 3.54e-7, RG-LRU 3.66e-8 (fixtures in <code>tests/fixtures/hf_parity/</code>)</td>
+<td>RWKV-7 is checked against an f64 reference, with no HF fixture (transformers has no RWKV-7)</td>
+</tr>
+<tr>
+<td>177</td>
+<td>SEG 6 codec pack (vision patch embed, Whisper conv front end) at absolute 4096-byte offsets in <code>.nxm</code> v2</td>
+<td>Matches im2col and erf-GELU references; tamper refused by both the SEG 6 digests and the container Merkle root</td>
+<td>Full ViT/Whisper encoder stacks</td>
+</tr>
+<tr>
+<td>178</td>
+<td>Jinja chat templates (minijinja, fuel-limited) compiled into a SEG 5 formatter</td>
+<td>Byte-identical to Jinja on 56-64 random conversations each for Qwen2.5, SmolLM2, Phi-3, TinyLlama, Llama-3- and Llama-2-style templates</td>
+<td>Templates with tool-call blocks are refused at compile time when they do not verify</td>
+</tr>
+<tr>
+<td>183</td>
+<td>Role detection from shapes and storage order only</td>
+<td>Exact roles on a real quantised GGUF (GQA) and an MHA layout, including vocab == d_ff</td>
+<td>Assumes GGUF/llama storage order</td>
+</tr>
+<tr>
+<td>184</td>
+<td>Fact-neuron detection by activation entropy, SEG 4 engram index</td>
+<td>16 planted fact neurons of 64 found and pruned; facts reproduced through engrams; general inputs unchanged</td>
+<td>Planted circuits, not a trained model</td>
+</tr>
+<tr>
+<td>190</td>
+<td>Built-in math/JSON/tool/code probes, Ed25519-signed scorecard in SEG 0 bound to the SEG 1..7 digest</td>
+<td>Oracle 100%, non-answering 0%; changed weights, scores or keys refused</td>
+<td>Real-model scores are PC check FM-PC-V-3</td>
+</tr>
+<tr>
+<td>191</td>
+<td>Ledger-filtered distillation of a top-1 MoE teacher into an SSM + NSA student</td>
+<td>Held-out MSE <strong>0.144</strong> (ledger) vs 1.18 (poisoned data kept) vs 0.41 (memory-blind linear)</td>
+<td>Toy scale; the 600B-to-1B scale is hardware</td>
+</tr>
+<tr>
+<td>193</td>
+<td>Per-dimension RoPE frequency factors (LongRoPE form)</td>
+<td>Logits equal the source model to 32,768 tokens of distance (explicit rotations)</td>
+<td></td>
+</tr>
+<tr>
+<td>196</td>
+<td>Push transcoder (safetensors F32/F16/BF16, GGUF all quant types) plus HF/Ollama pull with host allow-list, SHA-256 pin and redirect policy</td>
+<td>Any chunking gives byte-identical output equal to offline decode-then-encode; a wrong digest keeps no file</td>
+<td>A real network pull is PC check FM-PC-V-2</td>
+</tr>
+<tr>
+<td>200</td>
+<td>Virtual <code>.safetensors</code> / <code>.gguf</code> projections of <code>.nxm</code> v2; loopback HTTP Range server; read-only FUSE mount (feature <code>fuse-mount</code>)</td>
+<td>Engine loaders open the mounted files by path with exact tensors; writes refused</td>
+<td>Windows mount (WinFsp) is PC check FM-PC-V-4; on Windows the HTTP projection is the fallback</td>
+</tr>
+</tbody>
+</table></div>
+<p>Evidence: the FM-V run listed in section 8.</p>
+<h2 id="10-profile-rows-2026-12-08-cap-9381168">10. Profile rows (2026-12-08): CAP-938..1168</h2>
+<p>Every III-V topic (8 per domain) is checked against every profile quality in
+<code>tests/fourth_mode_iii_v_caps.rs</code> (<code>grid_*</code> and <code>profile_*</code> tests). Formula: id = domain base (III 938,
+IV 1015, V 1092) + quality offset (wire 0, gate 8, provenance 16, SLA 24, savepoint 32, telemetry 40,
+tenant 48, canary 56, power 64, divergence 72; divergence exists for topics 0..4 only) + topic.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Quality</th>
+<th>What the test proves on the topic's real state</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Telemetry (40)</td>
+<td>Six progress events published on the shared bus reach <code>GET /v1/nexus/telemetry/recent</code> (the route the desktop Live telemetry tab and <code>nexus-runtime telemetry tail</code> read) with the bearer token; 401 without it; the last event is the <code>done</code> one</td>
+</tr>
+<tr>
+<td>Tenant (48)</td>
+<td>Two tenants' states under one logical key are sealed separately; the other tenant cannot open a blob; a flipped byte is refused; the state restores exactly</td>
+</tr>
+<tr>
+<td>Power (64)</td>
+<td>Batch size scales with the fake sysfs budget (full, low memory, hot, on battery) and the scaled run gives the same result as the full one</td>
+</tr>
+<tr>
+<td>Divergence (72)</td>
+<td>Two replicas that apply the same steps score 0 divergence; a diverged replica is detected and named</td>
+</tr>
+</tbody>
+</table></div>
+<p>New code for this pass: <code>balanced_kmeans_decompose</code> (V topic 2: capacity-constrained cosine k-means over
+gate rows, each cluster compiled to page-rounded Cell-Major micro-cells, routed forward over all clusters
+equals the dense FFN) and <code>BackgroundTileCompile</code> (V topic 7: a worker thread compiles tiles while the
+foreground keeps answering through the dense path; resumable state whose digests equal a fresh compile).</p>
+<h2 id="11-deep-grids-2026-12-08-cap-38616860">11. Deep grids (2026-12-08): CAP-3861..6860</h2>
+<p>Module <code>crates/nexus-runtime/src/fourth_mode_iii_v_deep.rs</code> (opt-in) puts each of the 15 deep topics on the
+generic record engine (<code>fourth_mode_deep_record.rs</code>). Tests: <code>tests/fourth_mode_iii_v_deep.rs</code>, one generated
+test per (topic, copy); each asserts the topic primitive ran on four framed records (one output line each, no
+error, every output passes the topic's independent check), then drives 24 harness columns (column 2 through the real io_uring ring arena) and checks that the
+evidence ids equal its doc-line ids. Column 16 (GPU) stays open (120 ids). All 2,880 other ids are ticked by run
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-08_045228Z_fourth-mode-caps_03ca40c/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-08_045228Z_fourth-mode-caps_03ca40c</code></a> (FM-V 10,376).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Topic</th>
+<th>Real primitive per record</th>
+<th>Independent check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>III 0 BLT codec</td>
+<td><code>segment_blt_entropy_patches</code></td>
+<td>Re-implemented patching rule gives the same patch lengths; patches cover the input exactly</td>
+</tr>
+<tr>
+<td>III 1 Coconut BFS</td>
+<td><code>step_coconut_latent_bfs</code> x depth</td>
+<td>Frontier within the beam, sorted, latents in (-1, 1)</td>
+</tr>
+<tr>
+<td>III 2 Titans / MIRAS</td>
+<td><code>TitansMirasMemory</code>, <code>MonetaMemory</code></td>
+<td>Memory stays on the MEMORA simplex; memorising lowers the p-norm loss</td>
+</tr>
+<tr>
+<td>III 3 TTT-MLP + GDN-2</td>
+<td><code>TttMlp</code> (new: two-layer MLP fast weights, one inner SGD step per token), <code>GatedDeltaNet2State</code></td>
+<td>Second-pass loss below first-pass loss; finite-difference gradient check; unit-gate delta rule recalls the last value</td>
+</tr>
+<tr>
+<td>III 4 NSA / MLA / Diff</td>
+<td><code>native_sparse_attention</code>, <code>MlaLayer::attend_absorbed</code>, <code>differential_attention_step</code></td>
+<td>Full-coverage NSA equals full attention; absorbed MLA equals the expanded form; A1 - lambda A2</td>
+</tr>
+<tr>
+<td>IV 0 CAT grower</td>
+<td><code>CellAllocationTable</code> + mitosis</td>
+<td>Base cell digests unchanged (append-only), generation and ids consistent</td>
+</tr>
+<tr>
+<td>IV 1 Mitosis + null-space</td>
+<td><code>null_space_split</code> (new)</td>
+<td>Children are unit vectors orthogonal to all earlier rows; splits only above the surprise threshold; output unchanged at birth</td>
+</tr>
+<tr>
+<td>IV 2 Ledger</td>
+<td><code>ContentLedger</code> behind an arithmetic verifier</td>
+<td>Exactly the wrong claims are refused; chain verifies</td>
+</tr>
+<tr>
+<td>IV 3 Reflex</td>
+<td><code>ReflexCompiler</code></td>
+<td>Fast path exactly where an independent count reaches <code>min_repeats</code></td>
+</tr>
+<tr>
+<td>IV 4 Lion-4bit</td>
+<td><code>Lion4BitTrainer</code> (new: 4-bit momentum codes, 64 MiB ceiling)</td>
+<td>Loss falls; momentum bytes = ceil(n/2) + 4 ceil(n/32); an 8 Mi-weight cell is refused</td>
+</tr>
+<tr>
+<td>V 0 Ollama + GGUF</td>
+<td>Real Ollama store on disk, <code>discover_and_verify_ollama</code>, <code>PushTranscoder</code> (GGUF v2/v3)</td>
+<td>Tampered blob refused before transcoding; report matches a rebuilt blob (bytes, SHA-256, shapes, cells, bounded buffering)</td>
+</tr>
+<tr>
+<td>V 1 k-means FFN</td>
+<td><code>balanced_kmeans_decompose</code></td>
+<td>Balanced clusters; all-cluster forward equals dense; planted experts recovered</td>
+</tr>
+<tr>
+<td>V 2 Linearizer</td>
+<td><code>LinearizedAttentionState</code></td>
+<td>Recurrent output equals the parallel form; constant state size</td>
+</tr>
+<tr>
+<td>V 3 Harvester</td>
+<td><code>harvest_on_gap</code>, <code>teacher_consensus</code></td>
+<td>Decisions re-derived from entropy and budget; untied plurality of verified answers</td>
+</tr>
+<tr>
+<td>V 4 Subspace grafter</td>
+<td><code>subspace_graft</code> (new: least-squares bridge between hidden sizes) + <code>graft_chimera</code></td>
+<td>Grafted tensor reproduces the donor's outputs on the receiver's hidden states; unbridged graft refused; provenance names the bridged donor</td>
+</tr>
+</tbody>
+</table></div>
+<p>Measured at contract scale only (dimensions 3..64). The 64 MiB Lion ceiling is enforced, not measured on a real
+device.</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/fourth-mode-backbones-growth-assimilation.md"><code>docs/features/fourth-mode-backbones-growth-assimilation.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/features/fourth-mode-domain-xiv-endpoints.html"><span>Previous</span>Fourth mode Domain XIV endpoints</a><a class="pager-next" href="../../reference/features/fourth-mode-typed-output-provenance.html"><span>Next</span>Fourth mode Domains IX–X</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-overview">1. Overview</a></li><li class="toc-l2"><a href="#2-how-it-works">2. How it works</a></li><li class="toc-l3"><a href="#what-a-grid-tick-means">What a grid tick means</a></li><li class="toc-l2"><a href="#3-how-it-is-secure">3. How it is secure</a></li><li class="toc-l2"><a href="#4-how-to-use-it">4. How to use it</a></li><li class="toc-l2"><a href="#5-dependencies">5. Dependencies</a></li><li class="toc-l2"><a href="#6-limitations-and-known-risks">6. Limitations and known risks</a></li><li class="toc-l2"><a href="#7-troubleshooting">7. Troubleshooting</a></li><li class="toc-l2"><a href="#8-test-evidence">8. Test evidence</a></li><li class="toc-l2"><a href="#9-core-closure-2026-12-08-what-each-closed-id-does-and-what-it-does-not">9. Core closure (2026-12-08): what each closed id does and what it does not</a></li><li class="toc-l2"><a href="#10-profile-rows-2026-12-08-cap-9381168">10. Profile rows (2026-12-08): CAP-938..1168</a></li><li class="toc-l2"><a href="#11-deep-grids-2026-12-08-cap-38616860">11. Deep grids (2026-12-08): CAP-3861..6860</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

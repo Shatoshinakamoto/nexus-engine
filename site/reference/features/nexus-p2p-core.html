@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shared P2P-AI desktop core and owner-local P2P control routes · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Shared P2P-AI desktop core and owner-local P2P control routes">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<details class="side-group" open><summary>Features <span class="count">144</span></summary><ul><li><a href="../../reference/features/index.html">Features: overview</a></li><li><a href="../../reference/features/dbrt-container.html">.dbrt model container in the native engine</a></li><li><a href="../../reference/features/nxm-segment-encryption.html">.nxm v2 per-segment encryption (fourth mode CAP-028)</a></li><li><a href="../../reference/features/unx-composite-and-production.html">.nxm v2.1 Composite Containers, Isolated Helper Backends &amp; Mode…</a></li><li><a href="../../reference/features/nxrepro-capsule.html">.nxrepro replay capsule (fourth mode CAP-426, HTTP route CAP-553)</a></li><li><a href="../../reference/features/nxu-updates.html">.nxu model updates: signed, data-only LoRA deltas</a></li><li><a href="../../reference/features/router9.html">9router routing in NEXUS</a></li><li><a href="../../reference/features/adapter-generations.html">Adapter generations</a></li><li><a href="../../reference/features/agent-guardrail.html">Agent guardrail (mcpnx::guardrail) and the ARTEX adapter</a></li><li><a href="../../reference/features/answer-confidence.html">Answer confidence</a></li><li><a href="../../reference/features/peer-swarm.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/features/benchmark-archive.html">Benchmark archive (HistoryTest/benchmarks/)</a></li><li><a href="../../reference/features/big-model-slicing.html">Big-model slicing, dynamic slicing and sliced fusing</a></li><li><a href="../../reference/features/c2pa-content-credentials.html">C2PA Content Credentials on generated media</a></li><li><a href="../../reference/features/catdb-context.html">Category database (catdb) for .dbrt and NEXUS models</a></li><li><a href="../../reference/features/nexus-cogentic.html">Cogentic-Style Proof-Discovery Harness</a></li><li><a href="../../reference/features/cognitive-workspace.html">Cognitive workspace</a></li><li><a href="../../reference/features/baseline-runner.html">Comparative Benchmark Runner</a></li><li><a href="../../reference/features/compressed-updates.html">Compressed .nxu transport and round deltas</a></li><li><a href="../../reference/features/kv-store.html">Compressed KV pages: FP16 and int8 with centered keys</a></li><li><a href="../../reference/features/nexus-packer.html">Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber</a></li><li><a href="../../reference/features/coordinator-workflows.html">Coordinator workflows (Experimental)</a></li><li><a href="../../reference/features/cpu-kernel-modes.html">CPU kernel modes</a></li><li><a href="../../reference/features/cpu-topology-and-bandwidth.html">CPU topology and measured memory bandwidth in the hardware profile</a></li><li><a href="../../reference/features/divergence-scoring.html">Cross-slice uncertainty and divergence scoring (fourth mode "di…</a></li><li><a href="../../reference/features/nexus-airlock.html">Data Airlock Interceptor &amp; Query Engine</a></li><li><a href="../../reference/features/desktop-app.html">Desktop Command Center (deprecated/)</a></li><li><a href="../../reference/features/develop-tab.html">Develop tab</a></li><li><a href="../../reference/features/nexus-cli.html">Developer CLI</a></li><li><a href="../../reference/features/differential-privacy.html">Differential privacy for training</a></li><li><a href="../../reference/features/direct-model-loading.html">Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a></li><li><a href="../../reference/features/document-embedding.html">Document embedding and re-index</a></li><li><a href="../../reference/features/documenter.html">Documenter and project summaries (Experimental)</a></li><li><a href="../../reference/features/draft-model-speculation.html">Draft-model speculative decoding</a></li><li><a href="../../reference/features/drive-safeguards.html">Drive safeguards for sliced and larger-than-RAM models</a></li><li><a href="../../reference/features/neuro-synaptic-elastic.html">Elastic precision for MoE experts</a></li><li><a href="../../reference/features/nexus-agent-cli.html">Feature: nexus terminal coding agent</a></li><li><a href="../../reference/features/federation.html">Federated virtual tables and Arrow/DuckDB analytics</a></li><li><a href="../../reference/features/fit-predictor.html">Fit predictor, recommender and Q8 kernel lab (experimental, RTM…</a></li><li><a href="../../reference/features/fourth-mode-swarm-sweeps.html">Fourth mode</a></li><li><a href="../../reference/features/fourth-mode-verification.html">Fourth mode capability verification</a></li><li><a href="../../reference/features/fourth-mode-deep-i-ii.html">Fourth mode deep grids, Domains 1-2</a></li><li><a href="../../reference/features/fourth-mode-deep-grid-harness.html">Fourth mode deep-grid harness</a></li><li><a href="../../reference/features/fourth-mode-domain-xi-base.html">Fourth mode Domain XI base capabilities (2026-12-08 batches)</a></li><li><a href="../../reference/features/fourth-mode-xi-deep.html">Fourth mode Domain XI deep grid</a></li><li><a href="../../reference/features/fourth-mode-domain-xi-profiles.html">Fourth mode Domain XI profile rows</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-quality-layer.html">Fourth mode Domain XIV</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-api.html">Fourth mode Domain XIV developer API services (2026-12-08)</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-endpoints.html">Fourth mode Domain XIV endpoints</a></li><li><a href="../../reference/features/fourth-mode-backbones-growth-assimilation.html">Fourth mode Domains III–V</a></li><li><a href="../../reference/features/fourth-mode-typed-output-provenance.html">Fourth mode Domains IX–X</a></li><li><a href="../../reference/features/fourth-mode-world-state-and-software-agents.html">Fourth mode Domains XII–XIII</a></li><li><a href="../../reference/features/fourth-mode-hw-primitives.html">Fourth mode hardware primitives and remaining Domain I-II rows</a></li><li><a href="../../reference/features/gpu-safety.html">GPU safety</a></li><li><a href="../../reference/features/growth-limits.html">Growth limits (maximum model size)</a></li><li><a href="../../reference/features/proprioception-vector.html">Hardware proprioception vector phw (fourth mode CAP-407)</a></li><li><a href="../../reference/features/idle-suspension.html">Idle suspension of model weights (fourth mode CAP-421)</a></li><li><a href="../../reference/features/kernel-mount-probe.html">Kernel mount probe (fourth mode CAP-436)</a></li><li><a href="../../reference/features/latency-fast-paths.html">Latency fast paths</a></li><li><a href="../../reference/features/latent-thought-bus.html">Latent thought bus (fourth mode CAP-543)</a></li><li><a href="../../reference/features/licence-detection-and-pools.html">Licence detection across formats, licence inheritance and runti…</a></li><li><a href="../../reference/features/neural-firing-view.html">Live neural firing view (fourth mode CAP-114)</a></li><li><a href="../../reference/features/telemetry-stream.html">Live telemetry stream (fourth mode "telemetry" quality)</a></li><li><a href="../../reference/features/local-diagnostics.html">Local diagnostics log</a></li><li><a href="../../reference/features/stagnation-escape.html">Loop and stagnation escape for tool agents (fourth mode CAP-430)</a></li><li><a href="../../reference/features/mcp-nx.html">MCP-NX: fourth-mode MCP tool layer (Domain VIII)</a></li><li><a href="../../reference/features/fourth-mode-ring-ipc.html">Memory-mapped ring IPC: proxy, runtime and mcp-gateway</a></li><li><a href="../../reference/features/mesh-egress.html">Mesh egress check (one secret check for every outbound peer tex…</a></li><li><a href="../../reference/features/mid-prompt-extensions.html">Mid-prompt extensions</a></li><li><a href="../../reference/features/mid-prompt-injection.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/features/model-growth.html">Model growth</a></li><li><a href="../../reference/features/model-load-singleflight.html">Model-load singleflight</a></li><li><a href="../../reference/features/agent-coordination.html">Multi-agent coordination on the task graph (fourth mode CAP-418…</a></li><li><a href="../../reference/features/tenant-isolation.html">Multi-tenant namespace and key isolation (fourth mode "tenant" …</a></li><li><a href="../../reference/features/nexus-runtime.html">Native .nexus Inference Runtime</a></li><li><a href="../../reference/features/native-audio-input.html">Native audio input: Voxtral listens inside NEXUS</a></li><li><a href="../../reference/features/native-clip-vision.html">Native CLIP vision encoder</a></li><li><a href="../../reference/features/native-deepseek.html">Native DeepSeek</a></li><li><a href="../../reference/features/native-embeddings.html">Native embeddings: real embedding models inside NEXUS</a></li><li><a href="../../reference/features/native-gemma4.html">Native Gemma 4 E2B/E4B and 26B-A4B</a></li><li><a href="../../reference/features/native-image-editing-and-adapters.html">Native image editing and LoRA adapters</a></li><li><a href="../../reference/features/native-kquant-kernels.html">Native K-quant and BF16 kernels</a></li><li><a href="../../reference/features/native-lfm2.html">Native LFM2: gated short convolutions</a></li><li><a href="../../reference/features/native-multistep-diffusion.html">Native multi-step diffusion</a></li><li><a href="../../reference/features/nexus-ollama.html">Native Ollama / GGUF / SafeTensors Ingestion and Compiler</a></li><li><a href="../../reference/features/native-production-backends.html">Native production backends</a></li><li><a href="../../reference/features/native-qwen35.html">Native Qwen3.5 / Qwen3.6: Gated DeltaNet</a></li><li><a href="../../reference/features/native-ocr.html">Native text recognition for image-only pages (nx:ocr, UNX-RUN-14)</a></li><li><a href="../../reference/features/native-tool-calls.html">Native tool calls per model family</a></li><li><a href="../../reference/features/native-training.html">Native training: LoRA adapters trained inside NEXUS</a></li><li><a href="../../reference/features/native-video-generation.html">Native video generation</a></li><li><a href="../../reference/features/native-vision.html">Native vision: Gemma 3 sees pictures inside NEXUS</a></li><li><a href="../../reference/features/network-training.html">Network training</a></li><li><a href="../../reference/features/neuro-synaptic-nxn.html">Neuro-Synaptic .nxn profiles</a></li><li><a href="../../reference/features/neuro-synaptic-gate.html">Neuro-Synaptic activation gate</a></li><li><a href="../../reference/features/neuro-synaptic-step-cache.html">Neuro-Synaptic diffusion step cache</a></li><li><a href="../../reference/features/neuro-synaptic-reuse-cache.html">Neuro-Synaptic exact reuse caches</a></li><li><a href="../../reference/features/desktop-command-line-tools.html">NEXUS Desktop</a></li><li><a href="../../reference/features/desktop-model-intake.html">NEXUS Desktop</a></li><li><a href="../../reference/features/claude-desktop.html">NEXUS Desktop (redesign): the Tauri app and its interface</a></li><li><a href="../../reference/features/desktop-native-runtime.html">NEXUS Desktop on the native NEXUS runtime</a></li><li><a href="../../reference/features/p2pg-stage-worker.html">NEXUS stage worker for P2P-AI split sessions</a></li><li><a href="../../reference/features/nexus-detect.html">nexus-detect</a></li><li><a href="../../reference/features/weightpack.html">NXWP exact weight packing</a></li><li><a href="../../reference/features/nexus-proxy.html">Ollama HTTP/SSE Reverse Proxy &amp; Verifier</a></li><li><a href="../../reference/features/omnimodal-generative-cortex.html">Omnimodal generative cortex</a></li><li><a href="../../reference/features/model-residency-budget.html">One memory budget across loaded models</a></li><li><a href="../../reference/features/p2p-flows-and-tool-calling.html">P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling …</a></li><li><a href="../../reference/features/p2p-ai-profile.html">P2P-AI profile of nexus-proxy and nexus-runtime</a></li><li><a href="../../reference/features/passive-training.html">Passive (background) training</a></li><li><a href="../../reference/features/auto-tuning.html">Per-model automatic training settings</a></li><li><a href="../../reference/features/sla-contract-envelope.html">Per-request SLA contract envelope (fourth mode CAP-545)</a></li><li><a href="../../reference/features/nexus-ternary-kernels.html">Portable CPU SIMD &amp; WGPU Ternary Kernels</a></li><li><a href="../../reference/features/power-budget.html">Power-budget scaling from live hardware headroom (fourth mode "…</a></li><li><a href="../../reference/features/qos-lanes.html">Priority QoS lanes (fourth mode CAP-424)</a></li><li><a href="../../reference/features/knowledge-mesh.html">Private knowledge mesh (fourth mode, Domain VI)</a></li><li><a href="../../reference/features/project-memory-snapshot.html">Project memory snapshot (docs/project-memory/)</a></li><li><a href="../../reference/features/public-diagnostics.html">Public diagnostics summaries</a></li><li><a href="../../reference/features/public-website.html">Public website (site/)</a></li><li><a href="../../reference/features/quality-hub.html">Quality hub</a></li><li><a href="../../reference/features/ram-ceiling.html">RAM ceiling for slice plans (fourth mode CAP-423)</a></li><li><a href="../../reference/features/real-media-production.html">Real media production, content gate, provenance mark and output…</a></li><li><a href="../../reference/features/realtime-voice.html">Realtime voice channel</a></li><li><a href="../../reference/features/robust-aggregation.html">Robust local aggregation of .nxu updates</a></li><li><a href="../../reference/features/rubiks-cube-runtime.html">Rubik's Cube runtime: layer-slice lattice</a></li><li><a href="../../reference/features/gpu-backends.html">Selectable GPU backends</a></li><li><a href="../../reference/features/serving-runtime.html">Serving runtime</a></li><li><a href="../../reference/features/settings-export-and-share.html">Settings export, import and share codes</a></li><li><a href="../../reference/features/nexus-p2p-core.html" aria-current="page">Shared P2P-AI desktop core and owner-local P2P control routes</a></li><li><a href="../../reference/features/signpath-signing.html">SignPath signing of the Windows installer</a></li><li><a href="../../reference/features/sleep-cycle-dreaming.html">Sleep-cycle counterfactual dreaming (fourth mode CAP-410)</a></li><li><a href="../../reference/features/sqlite-nx.html">SQLite-NX: fourth-mode embedded database engine (Domain VII)</a></li><li><a href="../../reference/features/structured-output.html">Structured output (responseformat)</a></li><li><a href="../../reference/features/swarm-grants.html">Swarm grants (P2P-AI ADR-038 E10 / E9d)</a></li><li><a href="../../reference/features/sweep-modes.html">Sweep modes and configurable retrieval</a></li><li><a href="../../reference/features/unx-tag-routes.html">Tag routes of the runtime</a></li><li><a href="../../reference/features/neuro-synaptic-thalamus.html">ThalamusMux: wake-on-packet intake for live sessions</a></li><li><a href="../../reference/features/mcp-gateway.html">TypeScript MCP Gateway</a></li><li><a href="../../reference/features/unified-container-loader.html">Unified container loader (.nexus v1 and .nxm v2)</a></li><li><a href="../../reference/features/nexus-store.html">Unified State &amp; Hybrid Retrieval Store</a></li><li><a href="../../reference/features/user-interrupt.html">User interrupt that keeps the model state (fourth mode CAP-411)</a></li><li><a href="../../reference/features/video-input.html">Video input for vision models</a></li><li><a href="../../reference/features/nexus-ir.html">Zero-Copy Universal IR Inspector</a></li><li><a href="../../reference/features/zk-audit-disclosure.html">Zero-knowledge audit disclosure (fourth mode CAP-396)</a></li></ul></details>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (15)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (79)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (40)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (20)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/features/index.html">Features</a><span class="sep">/</span><span>Shared P2P-AI desktop core and owner-local P2P control routes</span></p>
+<article class="content prose">
+<h1 id="shared-p2p-ai-desktop-core-and-owner-local-p2p-control-routes">Shared P2P-AI desktop core and owner-local P2P control routes</h1>
+<p>Status: <strong>built 2026-12-07</strong> (p2p porting plan, Phase A:
+<a href="../architecture/p2p-ai-porting-and-orchestration-plan.html"><code>architecture/p2p-ai-porting-and-orchestration-plan.md</code></a>).
+Code: <code>crates/nexus-p2p-core/</code> (a recorded copy of P2P-AI <code>P2P-AI-Desktop/core</code>), <code>scripts/sync-p2p-core.py</code>,
+<code>crates/nexus-runtime/src/p2p_control.rs</code>, <code>deploy/volunteer/options.json</code>.</p>
+<h2 id="1-overview">1. Overview</h2>
+<p>The P2P-AI desktop app has a GUI-free Rust core that reads the volunteer options list, turns a person's choices into
+the argument array for <code>deploy/volunteer/setup.sh</code>, checks <code>.p2pjoin</code> files, issues API keys, approves nodes, talks
+to the federation hub and verifies the master's signed lists. NEXUS Desktop needs exactly the same rules, so a join
+file or a choice that P2P-AI refuses is refused here too. Instead of writing a second version, NEXUS keeps a
+<strong>recorded copy</strong> of those modules in the workspace crate <code>nexus-p2p-core</code> and serves the read-only and checking
+parts to the desktop through owner-local runtime routes.</p>
+<h2 id="2-how-it-works">2. How it works</h2>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/6ae4c97b87863f60-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/6ae4c97b87863f60-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/6ae4c97b87863f60-light.svg" title="Open the diagram at full size"><img src="../../diagrams/6ae4c97b87863f60-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<ul>
+<li><strong>The copy</strong>: <code>scripts/sync-p2p-core.py --p2p-ai &lt;checkout&gt;</code> copies the eleven modules the plan names (<code>options</code>,
+<code>args</code>, <code>issue</code>, <code>join</code>, <code>admin</code>, <code>keys</code>, <code>control</code>, <code>federation</code>, <code>network</code>, <code>master_list</code>, <code>security</code>), plus
+every module they reach (<code>account</code>, <code>current</code>, <code>hardware</code>, <code>observe</code>, <code>operator</code>) and <code>orch</code> (covered by the
+upstream <code>gateway_admin</code> test). It copies six offline upstream test files and their data, renames the library
+path in the tests (<code>p2p_desktop_core</code> to <code>nexus_p2p_core</code>), generates <code>src/lib.rs</code>, and writes <code>UPSTREAM.json</code>
+with the P2P-AI commit and the SHA-256 of every upstream file and every written file. The <code>bundle</code> module (it
+embeds the whole Go source tree) and the <code>*_live</code> tests (they build Go programs and use the network) are left out.</li>
+<li><strong>Routes</strong> (<code>nexus-runtime serve --enable-p2p-control</code>, or <code>NEXUS_P2P_CONTROL=1</code>):</li>
+</ul>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Method and path</th>
+<th>Body</th>
+<th>Answer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /v1/nexus/p2p/control</code></td>
+<td>none</td>
+<td><code>enabled</code>, <code>options_sha256</code>, number of options and groups</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/p2p/control/options</code></td>
+<td>none</td>
+<td>each option's id, kind, group, label, hint, roles, default, recommended, choice values, <code>experimental</code>, <code>opens</code></td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/p2p/control/args</code></td>
+<td><code>{role, values?, confirmed?, force?}</code></td>
+<td><code>{args: [...], program: &quot;deploy/volunteer/setup.sh&quot;}</code></td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/p2p/control/join</code></td>
+<td><code>{text}</code> (a <code>.p2pjoin</code> file)</td>
+<td>gateway id, URL, public key, TLS pins, <code>has_ca</code>, relays, rendezvous, <code>expires_unix</code>, role</td>
+</tr>
+</tbody>
+</table></div>
+<p>Errors are JSON <code>{error, code}</code> with these codes: <code>p2p_control_off</code> (404), <code>bad_json</code> and <code>bad_role</code> (400),
+<code>choice_refused</code> (400, names the option id only), <code>join_refused</code> (400, names the field only), <code>body_too_large</code> (413),
+<code>options_list_invalid</code> (500).</p>
+<h2 id="3-how-it-is-secure">3. How it is secure</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Threat</th>
+<th>Control</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Remote people reach owner controls</td>
+<td>Off by default; refused while the P2P-AI volunteer profile is active; management routes (token, Origin and Host checks)</td>
+<td>NIST AC-3, CM-7, UNX-API-06, AUD-NEX-01, CWE-346</td>
+</tr>
+<tr>
+<td>Shell or argument injection</td>
+<td>Arguments come only from the allow-listed options list (type, choices, range, linear-time regex, role, <code>requires</code>, double confirmation of <code>opens</code>); the routes return the array and never run it</td>
+<td>CWE-78, CWE-88, CWE-1333</td>
+</tr>
+<tr>
+<td>Join token leaks</td>
+<td><code>JoinFile</code> keeps the token private; the route returns public fields only; a test checks the token never appears</td>
+<td>CWE-532, CWE-200</td>
+</tr>
+<tr>
+<td>Expired, oversized or forged join files</td>
+<td><code>JoinFile::parse</code> checks size, format, expiry, URL, pins and CA; the route caps bodies at 64 KiB</td>
+<td>CWE-20, CWE-295, CWE-400</td>
+</tr>
+<tr>
+<td>Two diverging copies of the rules</td>
+<td><code>sync-p2p-core.py --check</code> (against a checkout) and <code>--verify</code> (against <code>UPSTREAM.json</code>) fail on any hand edit; a runtime test pins the compiled-in options list to the recorded hash</td>
+<td>NIST SI-7, SP 800-161, SLSA provenance</td>
+</tr>
+<tr>
+<td>Error detail leaks</td>
+<td>Fixed codes and messages; ids and field names only</td>
+<td>CWE-209</td>
+</tr>
+</tbody>
+</table></div>
+<p>This follows the standards named; it is not a formal compliance assessment.</p>
+<h2 id="4-how-to-use-it">4. How to use it</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Refresh the copy after a P2P-AI change (then run the tests and commit):</span>
+python3 -I scripts/sync-p2p-core.py --p2p-ai ../P2P-AI
+python3 -I scripts/sync-p2p-core.py --verify
+
+<span class="hljs-comment"># Serve the routes (loopback only) and ask for the setup arguments of a node:</span>
+nexus-runtime serve --enable-p2p-control
+curl -s http://127.0.0.1:11436/v1/nexus/p2p/control
+curl -s -X POST http://127.0.0.1:11436/v1/nexus/p2p/control/args \
+  -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> -d <span class="hljs-string">&#x27;{&quot;role&quot;:&quot;node&quot;}&#x27;</span>
+curl -s -X POST http://127.0.0.1:11436/v1/nexus/p2p/control/join \
+  -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> --data-binary @&lt;(jq -Rs <span class="hljs-string">&#x27;{text: .}&#x27;</span> my-gateway.p2pjoin)</code></pre></div>
+<p>With <code>NEXUS_MANAGEMENT_TOKEN</code> set, add <code>-H &quot;Authorization: Bearer $NEXUS_MANAGEMENT_TOKEN&quot;</code>.</p>
+<h2 id="5-dependencies">5. Dependencies</h2>
+<p><code>nexus-p2p-core</code> uses serde 1, serde_json 1 (1.0.157), regex 1.13.2, sha2 0.10.9, base64 0.23.1, ureq 3.5.2
+(rustls only), getrandom 0.2.17 and ring 0.17.14. All were already locked in this workspace, so the crate adds no
+new third-party crate. <code>cargo audit</code> on 2026-12-07 (after the serde_json 1.0.157 update): 0 vulnerabilities.</p>
+<h2 id="5a-installer-sidecars-and-the-share-compute-card">5a. Installer sidecars and the Share compute card</h2>
+<ul>
+<li><code>node claude-rust/scripts/package.mjs --out &lt;dir&gt; --services target/release --p2p &lt;folder&gt;</code> packs <code>bin/p2p-node</code>,
+<code>bin/p2p-gateway</code> and <code>share/p2p/options.json</code> with their SHA-256 in <code>package-manifest.json</code> (key <code>p2p</code>); the checks
+are in <code>claude-rust/scripts/p2p-sidecars.mjs</code> (<a href="../commands/claude-rust-package.html">command page</a>).</li>
+<li>Swarm › <strong>Share compute</strong> (<code>claude-ui/src/components/ShareCompute.tsx</code>): Off / Join a team sweep (paste a join file;
+the runtime checks it with P2P-AI's parser and shows coordinator, address, pins, relays and expiry, never the token)
+/ Host a team coordinator (shows the exact <code>setup.sh</code> command for a gateway). Bridge actions <code>p2pControlStatus</code>,
+<code>p2pControlOptions</code>, <code>p2pControlArgs</code>, <code>p2pControlJoin</code> (read and check only, so no native confirmation).</li>
+</ul>
+<h2 id="5b-running-the-p2p-ai-node-from-nexus-plan-phase-b-step-2">5b. Running the P2P-AI node from NEXUS (plan Phase B step 2)</h2>
+<p><code>crates/nexus-runtime/src/p2p_node_setup.rs</code> adds, under the same <code>--enable-p2p-control</code> switch and management guard:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Route</th>
+<th>Body</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /v1/nexus/p2p/control/node</code></td>
+<td>none</td>
+<td>prepared?, gateway id and address, node name, models, role, public-network flag, the supervisor entry</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/p2p/control/node/prepare</code></td>
+<td><code>join_text</code>, <code>node_name</code>, <code>models[]</code>, <code>role?</code>, <code>serve_public_network?</code>, <code>status_port?</code></td>
+<td>checks the join file and choices, writes the node folder</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/p2p/control/node/start</code></td>
+<td><code>{}</code></td>
+<td>starts <code>p2p-node --config &lt;folder&gt;/node.json</code> through the supervisor</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/p2p/control/node/stop</code></td>
+<td><code>{}</code></td>
+<td>stops it</td>
+</tr>
+</tbody>
+</table></div>
+<p>The node folder is <code>NEXUS_P2P_NODE_DIR</code> (absolute) or <code>&lt;models&gt;/.nexus-p2p-node</code>: folder 0700, <code>node.json</code>,
+<code>enroll_token</code> and <code>gateway-ca.pem</code> 0600 (created new and renamed in; a symlinked folder is refused). <code>node.json</code>
+has the keys P2P-AI's <code>deploy/node-native-entrypoint.sh</code> writes, built as JSON: loopback host Ollama
+(<code>http://127.0.0.1:11434</code>, no second model store), <code>allow_pull: false</code>, <code>serve_master: false</code>,
+<code>serve_public_network</code> false unless ticked, status server on <code>127.0.0.1:&lt;status_port&gt;</code> (default 8081), certificate
+pins and CA from the join file. The program must sit in <code>NEXUS_SUPERVISOR_DIR</code> as <code>p2p-node</code> (<code>p2p-node.exe</code> on
+Windows), which is where <code>package.mjs --p2p</code> puts it in an install. Start, prepare and stop are
+<code>SENSITIVE_RUNTIME_ACTIONS</code> in the desktop (native confirmation + audit); the Share compute card's
+<strong>Join with this computer</strong> button runs prepare then start.</p>
+<p>Checked against the real Go node: <code>p2pnode --config &lt;ours&gt; --print-capabilities</code> loads it (token, identity key,
+pins), and the node runs and stops under the supervisor (<code>HistoryTest/runs/2026-12-07_224615Z_p2p-node_732daff</code>).</p>
+<h2 id="6-limitations-and-known-risks">6. Limitations and known risks</h2>
+<ul>
+<li>Gateways behind NAT (join files with relays or rendezvous) are refused (<code>reach_unsupported</code>): the reach settings are
+not written yet. Hosting (<code>p2p-gateway</code>) still uses the P2P-AI setup.</li>
+<li>The node serves through the host's Ollama only; a NEXUS volunteer runtime as the backend (<code>model_engine: nexus</code>,
+needs the profile token) is not wired yet.</li>
+<li>The Connections view's older join helper reads the <code>version: 1</code> format, not P2P-AI's <code>p2p-join/1</code> (plan section 3a).</li>
+<li>The routes read and check only. Writing join files to disk, issuing keys and approving nodes stay in the P2P-AI
+desktop app and the gateway's admin API until the desktop gains its P2P page (Phase D).</li>
+<li>The copy is as current as its last sync. Run <code>--check</code> against a fresh P2P-AI checkout before a release.</li>
+<li>Live upstream tests (<code>*_live</code>) are not copied; they run in P2P-AI.</li>
+</ul>
+<h2 id="7-troubleshooting">7. Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>404 <code>p2p_control_off</code></td>
+<td>Start with <code>--enable-p2p-control</code> (or <code>NEXUS_P2P_CONTROL=1</code>), and not with <code>--profile p2p-ai</code></td>
+</tr>
+<tr>
+<td>403 <code>cross_origin_refused</code> / <code>foreign_host_refused</code></td>
+<td>Call from 127.0.0.1 or the desktop; set the management token on shared machines</td>
+</tr>
+<tr>
+<td><code>DRIFT:</code> from <code>--verify</code></td>
+<td>Someone edited the copy; re-run the sync from P2P-AI and fix upstream instead</td>
+</tr>
+<tr>
+<td><code>choice_refused: &lt;id&gt;: confirm this choice first</code></td>
+<td>The option opens something to others; send its id in <code>confirmed</code> after asking the person twice</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="8-test-evidence">8. Test evidence</h2>
+<ul>
+<li><code>cargo test -p nexus-p2p-core</code>: 88 tests (49 unit, 39 upstream integration).</li>
+<li><code>cargo test -p nexus-runtime --test p2p_control_routes</code>, <code>--lib p2p_control</code>.</li>
+<li>Archived runs: <code>HistoryTest/runs/2026-12-07_210933Z_p2p-core_d794d28</code> (pass) and
+<code>HistoryTest/runs/2026-12-07_211205Z_security-scan_d794d28</code> (cargo-audit, pass).</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/nexus-p2p-core.md"><code>docs/features/nexus-p2p-core.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/features/settings-export-and-share.html"><span>Previous</span>Settings export, import and share codes</a><a class="pager-next" href="../../reference/features/signpath-signing.html"><span>Next</span>SignPath signing of the Windows installer</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-overview">1. Overview</a></li><li class="toc-l2"><a href="#2-how-it-works">2. How it works</a></li><li class="toc-l2"><a href="#3-how-it-is-secure">3. How it is secure</a></li><li class="toc-l2"><a href="#4-how-to-use-it">4. How to use it</a></li><li class="toc-l2"><a href="#5-dependencies">5. Dependencies</a></li><li class="toc-l2"><a href="#5a-installer-sidecars-and-the-share-compute-card">5a. Installer sidecars and the Share compute card</a></li><li class="toc-l2"><a href="#5b-running-the-p2p-ai-node-from-nexus-plan-phase-b-step-2">5b. Running the P2P-AI node from NEXUS (plan Phase B step 2)</a></li><li class="toc-l2"><a href="#6-limitations-and-known-risks">6. Limitations and known risks</a></li><li class="toc-l2"><a href="#7-troubleshooting">7. Troubleshooting</a></li><li class="toc-l2"><a href="#8-test-evidence">8. Test evidence</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Native Gemma 4 E2B/E4B and 26B-A4B (NRT-3) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Native Gemma 4 E2B/E4B and 26B-A4B (NRT-3)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<details class="side-group" open><summary>Features <span class="count">144</span></summary><ul><li><a href="../../reference/features/index.html">Features: overview</a></li><li><a href="../../reference/features/dbrt-container.html">.dbrt model container in the native engine</a></li><li><a href="../../reference/features/nxm-segment-encryption.html">.nxm v2 per-segment encryption (fourth mode CAP-028)</a></li><li><a href="../../reference/features/unx-composite-and-production.html">.nxm v2.1 Composite Containers, Isolated Helper Backends &amp; Mode…</a></li><li><a href="../../reference/features/nxrepro-capsule.html">.nxrepro replay capsule (fourth mode CAP-426, HTTP route CAP-553)</a></li><li><a href="../../reference/features/nxu-updates.html">.nxu model updates: signed, data-only LoRA deltas</a></li><li><a href="../../reference/features/router9.html">9router routing in NEXUS</a></li><li><a href="../../reference/features/adapter-generations.html">Adapter generations</a></li><li><a href="../../reference/features/agent-guardrail.html">Agent guardrail (mcpnx::guardrail) and the ARTEX adapter</a></li><li><a href="../../reference/features/answer-confidence.html">Answer confidence</a></li><li><a href="../../reference/features/peer-swarm.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/features/benchmark-archive.html">Benchmark archive (HistoryTest/benchmarks/)</a></li><li><a href="../../reference/features/big-model-slicing.html">Big-model slicing, dynamic slicing and sliced fusing</a></li><li><a href="../../reference/features/c2pa-content-credentials.html">C2PA Content Credentials on generated media</a></li><li><a href="../../reference/features/catdb-context.html">Category database (catdb) for .dbrt and NEXUS models</a></li><li><a href="../../reference/features/nexus-cogentic.html">Cogentic-Style Proof-Discovery Harness</a></li><li><a href="../../reference/features/cognitive-workspace.html">Cognitive workspace</a></li><li><a href="../../reference/features/baseline-runner.html">Comparative Benchmark Runner</a></li><li><a href="../../reference/features/compressed-updates.html">Compressed .nxu transport and round deltas</a></li><li><a href="../../reference/features/kv-store.html">Compressed KV pages: FP16 and int8 with centered keys</a></li><li><a href="../../reference/features/nexus-packer.html">Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber</a></li><li><a href="../../reference/features/coordinator-workflows.html">Coordinator workflows (Experimental)</a></li><li><a href="../../reference/features/cpu-kernel-modes.html">CPU kernel modes</a></li><li><a href="../../reference/features/cpu-topology-and-bandwidth.html">CPU topology and measured memory bandwidth in the hardware profile</a></li><li><a href="../../reference/features/divergence-scoring.html">Cross-slice uncertainty and divergence scoring (fourth mode "di…</a></li><li><a href="../../reference/features/nexus-airlock.html">Data Airlock Interceptor &amp; Query Engine</a></li><li><a href="../../reference/features/desktop-app.html">Desktop Command Center (deprecated/)</a></li><li><a href="../../reference/features/develop-tab.html">Develop tab</a></li><li><a href="../../reference/features/nexus-cli.html">Developer CLI</a></li><li><a href="../../reference/features/differential-privacy.html">Differential privacy for training</a></li><li><a href="../../reference/features/direct-model-loading.html">Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a></li><li><a href="../../reference/features/document-embedding.html">Document embedding and re-index</a></li><li><a href="../../reference/features/documenter.html">Documenter and project summaries (Experimental)</a></li><li><a href="../../reference/features/draft-model-speculation.html">Draft-model speculative decoding</a></li><li><a href="../../reference/features/drive-safeguards.html">Drive safeguards for sliced and larger-than-RAM models</a></li><li><a href="../../reference/features/neuro-synaptic-elastic.html">Elastic precision for MoE experts</a></li><li><a href="../../reference/features/nexus-agent-cli.html">Feature: nexus terminal coding agent</a></li><li><a href="../../reference/features/federation.html">Federated virtual tables and Arrow/DuckDB analytics</a></li><li><a href="../../reference/features/fit-predictor.html">Fit predictor, recommender and Q8 kernel lab (experimental, RTM…</a></li><li><a href="../../reference/features/fourth-mode-swarm-sweeps.html">Fourth mode</a></li><li><a href="../../reference/features/fourth-mode-verification.html">Fourth mode capability verification</a></li><li><a href="../../reference/features/fourth-mode-deep-i-ii.html">Fourth mode deep grids, Domains 1-2</a></li><li><a href="../../reference/features/fourth-mode-deep-grid-harness.html">Fourth mode deep-grid harness</a></li><li><a href="../../reference/features/fourth-mode-domain-xi-base.html">Fourth mode Domain XI base capabilities (2026-12-08 batches)</a></li><li><a href="../../reference/features/fourth-mode-xi-deep.html">Fourth mode Domain XI deep grid</a></li><li><a href="../../reference/features/fourth-mode-domain-xi-profiles.html">Fourth mode Domain XI profile rows</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-quality-layer.html">Fourth mode Domain XIV</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-api.html">Fourth mode Domain XIV developer API services (2026-12-08)</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-endpoints.html">Fourth mode Domain XIV endpoints</a></li><li><a href="../../reference/features/fourth-mode-backbones-growth-assimilation.html">Fourth mode Domains III–V</a></li><li><a href="../../reference/features/fourth-mode-typed-output-provenance.html">Fourth mode Domains IX–X</a></li><li><a href="../../reference/features/fourth-mode-world-state-and-software-agents.html">Fourth mode Domains XII–XIII</a></li><li><a href="../../reference/features/fourth-mode-hw-primitives.html">Fourth mode hardware primitives and remaining Domain I-II rows</a></li><li><a href="../../reference/features/gpu-safety.html">GPU safety</a></li><li><a href="../../reference/features/growth-limits.html">Growth limits (maximum model size)</a></li><li><a href="../../reference/features/proprioception-vector.html">Hardware proprioception vector phw (fourth mode CAP-407)</a></li><li><a href="../../reference/features/idle-suspension.html">Idle suspension of model weights (fourth mode CAP-421)</a></li><li><a href="../../reference/features/kernel-mount-probe.html">Kernel mount probe (fourth mode CAP-436)</a></li><li><a href="../../reference/features/latency-fast-paths.html">Latency fast paths</a></li><li><a href="../../reference/features/latent-thought-bus.html">Latent thought bus (fourth mode CAP-543)</a></li><li><a href="../../reference/features/licence-detection-and-pools.html">Licence detection across formats, licence inheritance and runti…</a></li><li><a href="../../reference/features/neural-firing-view.html">Live neural firing view (fourth mode CAP-114)</a></li><li><a href="../../reference/features/telemetry-stream.html">Live telemetry stream (fourth mode "telemetry" quality)</a></li><li><a href="../../reference/features/local-diagnostics.html">Local diagnostics log</a></li><li><a href="../../reference/features/stagnation-escape.html">Loop and stagnation escape for tool agents (fourth mode CAP-430)</a></li><li><a href="../../reference/features/mcp-nx.html">MCP-NX: fourth-mode MCP tool layer (Domain VIII)</a></li><li><a href="../../reference/features/fourth-mode-ring-ipc.html">Memory-mapped ring IPC: proxy, runtime and mcp-gateway</a></li><li><a href="../../reference/features/mesh-egress.html">Mesh egress check (one secret check for every outbound peer tex…</a></li><li><a href="../../reference/features/mid-prompt-extensions.html">Mid-prompt extensions</a></li><li><a href="../../reference/features/mid-prompt-injection.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/features/model-growth.html">Model growth</a></li><li><a href="../../reference/features/model-load-singleflight.html">Model-load singleflight</a></li><li><a href="../../reference/features/agent-coordination.html">Multi-agent coordination on the task graph (fourth mode CAP-418…</a></li><li><a href="../../reference/features/tenant-isolation.html">Multi-tenant namespace and key isolation (fourth mode "tenant" …</a></li><li><a href="../../reference/features/nexus-runtime.html">Native .nexus Inference Runtime</a></li><li><a href="../../reference/features/native-audio-input.html">Native audio input: Voxtral listens inside NEXUS</a></li><li><a href="../../reference/features/native-clip-vision.html">Native CLIP vision encoder</a></li><li><a href="../../reference/features/native-deepseek.html">Native DeepSeek</a></li><li><a href="../../reference/features/native-embeddings.html">Native embeddings: real embedding models inside NEXUS</a></li><li><a href="../../reference/features/native-gemma4.html" aria-current="page">Native Gemma 4 E2B/E4B and 26B-A4B</a></li><li><a href="../../reference/features/native-image-editing-and-adapters.html">Native image editing and LoRA adapters</a></li><li><a href="../../reference/features/native-kquant-kernels.html">Native K-quant and BF16 kernels</a></li><li><a href="../../reference/features/native-lfm2.html">Native LFM2: gated short convolutions</a></li><li><a href="../../reference/features/native-multistep-diffusion.html">Native multi-step diffusion</a></li><li><a href="../../reference/features/nexus-ollama.html">Native Ollama / GGUF / SafeTensors Ingestion and Compiler</a></li><li><a href="../../reference/features/native-production-backends.html">Native production backends</a></li><li><a href="../../reference/features/native-qwen35.html">Native Qwen3.5 / Qwen3.6: Gated DeltaNet</a></li><li><a href="../../reference/features/native-ocr.html">Native text recognition for image-only pages (nx:ocr, UNX-RUN-14)</a></li><li><a href="../../reference/features/native-tool-calls.html">Native tool calls per model family</a></li><li><a href="../../reference/features/native-training.html">Native training: LoRA adapters trained inside NEXUS</a></li><li><a href="../../reference/features/native-video-generation.html">Native video generation</a></li><li><a href="../../reference/features/native-vision.html">Native vision: Gemma 3 sees pictures inside NEXUS</a></li><li><a href="../../reference/features/network-training.html">Network training</a></li><li><a href="../../reference/features/neuro-synaptic-nxn.html">Neuro-Synaptic .nxn profiles</a></li><li><a href="../../reference/features/neuro-synaptic-gate.html">Neuro-Synaptic activation gate</a></li><li><a href="../../reference/features/neuro-synaptic-step-cache.html">Neuro-Synaptic diffusion step cache</a></li><li><a href="../../reference/features/neuro-synaptic-reuse-cache.html">Neuro-Synaptic exact reuse caches</a></li><li><a href="../../reference/features/desktop-command-line-tools.html">NEXUS Desktop</a></li><li><a href="../../reference/features/desktop-model-intake.html">NEXUS Desktop</a></li><li><a href="../../reference/features/claude-desktop.html">NEXUS Desktop (redesign): the Tauri app and its interface</a></li><li><a href="../../reference/features/desktop-native-runtime.html">NEXUS Desktop on the native NEXUS runtime</a></li><li><a href="../../reference/features/p2pg-stage-worker.html">NEXUS stage worker for P2P-AI split sessions</a></li><li><a href="../../reference/features/nexus-detect.html">nexus-detect</a></li><li><a href="../../reference/features/weightpack.html">NXWP exact weight packing</a></li><li><a href="../../reference/features/nexus-proxy.html">Ollama HTTP/SSE Reverse Proxy &amp; Verifier</a></li><li><a href="../../reference/features/omnimodal-generative-cortex.html">Omnimodal generative cortex</a></li><li><a href="../../reference/features/model-residency-budget.html">One memory budget across loaded models</a></li><li><a href="../../reference/features/p2p-flows-and-tool-calling.html">P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling …</a></li><li><a href="../../reference/features/p2p-ai-profile.html">P2P-AI profile of nexus-proxy and nexus-runtime</a></li><li><a href="../../reference/features/passive-training.html">Passive (background) training</a></li><li><a href="../../reference/features/auto-tuning.html">Per-model automatic training settings</a></li><li><a href="../../reference/features/sla-contract-envelope.html">Per-request SLA contract envelope (fourth mode CAP-545)</a></li><li><a href="../../reference/features/nexus-ternary-kernels.html">Portable CPU SIMD &amp; WGPU Ternary Kernels</a></li><li><a href="../../reference/features/power-budget.html">Power-budget scaling from live hardware headroom (fourth mode "…</a></li><li><a href="../../reference/features/qos-lanes.html">Priority QoS lanes (fourth mode CAP-424)</a></li><li><a href="../../reference/features/knowledge-mesh.html">Private knowledge mesh (fourth mode, Domain VI)</a></li><li><a href="../../reference/features/project-memory-snapshot.html">Project memory snapshot (docs/project-memory/)</a></li><li><a href="../../reference/features/public-diagnostics.html">Public diagnostics summaries</a></li><li><a href="../../reference/features/public-website.html">Public website (site/)</a></li><li><a href="../../reference/features/quality-hub.html">Quality hub</a></li><li><a href="../../reference/features/ram-ceiling.html">RAM ceiling for slice plans (fourth mode CAP-423)</a></li><li><a href="../../reference/features/real-media-production.html">Real media production, content gate, provenance mark and output…</a></li><li><a href="../../reference/features/realtime-voice.html">Realtime voice channel</a></li><li><a href="../../reference/features/robust-aggregation.html">Robust local aggregation of .nxu updates</a></li><li><a href="../../reference/features/rubiks-cube-runtime.html">Rubik's Cube runtime: layer-slice lattice</a></li><li><a href="../../reference/features/gpu-backends.html">Selectable GPU backends</a></li><li><a href="../../reference/features/serving-runtime.html">Serving runtime</a></li><li><a href="../../reference/features/settings-export-and-share.html">Settings export, import and share codes</a></li><li><a href="../../reference/features/nexus-p2p-core.html">Shared P2P-AI desktop core and owner-local P2P control routes</a></li><li><a href="../../reference/features/signpath-signing.html">SignPath signing of the Windows installer</a></li><li><a href="../../reference/features/sleep-cycle-dreaming.html">Sleep-cycle counterfactual dreaming (fourth mode CAP-410)</a></li><li><a href="../../reference/features/sqlite-nx.html">SQLite-NX: fourth-mode embedded database engine (Domain VII)</a></li><li><a href="../../reference/features/structured-output.html">Structured output (responseformat)</a></li><li><a href="../../reference/features/swarm-grants.html">Swarm grants (P2P-AI ADR-038 E10 / E9d)</a></li><li><a href="../../reference/features/sweep-modes.html">Sweep modes and configurable retrieval</a></li><li><a href="../../reference/features/unx-tag-routes.html">Tag routes of the runtime</a></li><li><a href="../../reference/features/neuro-synaptic-thalamus.html">ThalamusMux: wake-on-packet intake for live sessions</a></li><li><a href="../../reference/features/mcp-gateway.html">TypeScript MCP Gateway</a></li><li><a href="../../reference/features/unified-container-loader.html">Unified container loader (.nexus v1 and .nxm v2)</a></li><li><a href="../../reference/features/nexus-store.html">Unified State &amp; Hybrid Retrieval Store</a></li><li><a href="../../reference/features/user-interrupt.html">User interrupt that keeps the model state (fourth mode CAP-411)</a></li><li><a href="../../reference/features/video-input.html">Video input for vision models</a></li><li><a href="../../reference/features/nexus-ir.html">Zero-Copy Universal IR Inspector</a></li><li><a href="../../reference/features/zk-audit-disclosure.html">Zero-knowledge audit disclosure (fourth mode CAP-396)</a></li></ul></details>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (15)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (79)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (40)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (20)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/features/index.html">Features</a><span class="sep">/</span><span>Native Gemma 4 E2B/E4B and 26B-A4B (NRT-3)</span></p>
+<article class="content prose">
+<h1 id="native-gemma-4-e2be4b-and-26b-a4b-nrt-3">Native Gemma 4 E2B/E4B and 26B-A4B (NRT-3)</h1>
+<p><em>Added 2026-12-06 (thread &quot;Build full native NEXUS runtime&quot;).</em></p>
+<p>Code:</p>
+<ul>
+<li><code>crates/nexus-runtime/src/engine.rs</code>: per-layer embeddings (<code>prepare_ple</code>, <code>apply_ple</code>), KV-shared layers
+(<code>attn_prepare</code>, <code>attn_attend</code>), the 26B-A4B feed-forward (<code>run_gemma4_moe_ffn</code>) and the load-time checks.</li>
+<li><code>crates/nexus-ollama/src/arch.rs</code>: <code>ArchVariant::ple_dim</code>, <code>kv_shared_from</code>, <code>kv_source_layer</code>, the tensor-name
+mappings and the fused <code>ffn_gate_up_exps</code> slab (<code>PackedExperts::gate_up</code>).</li>
+<li><code>crates/nexus-ollama/src/compiler.rs</code>: splits each expert of a fused slab into <code>gate_proj</code> and <code>up_proj</code>.</li>
+<li><code>crates/nexus-ollama/src/synth.rs</code>: <code>build_synthetic_gemma4_moe_gguf</code>, a tiny model with the 26B-A4B layout.</li>
+</ul>
+<h2 id="1-overview">1. Overview</h2>
+<p>The dense Gemma 4 models (12B, 31B) already ran natively. The other Gemma 4 releases were refused by name:</p>
+<ul>
+<li><strong>E2B / E4B</strong> add <em>per-layer embeddings</em> (PLE) and <em>KV-shared layers</em>.</li>
+<li><strong>26B-A4B</strong> adds a routed expert block (128 experts, 8 used per token) beside the dense MLP of every layer.</li>
+</ul>
+<p>All three now load from a GGUF directly (or a compiled <code>.nexus</code>) and run in the native engine.</p>
+<h2 id="2-how-it-works">2. How it works</h2>
+<h3 id="per-layer-embeddings-e2b--e4b">Per-layer embeddings (E2B / E4B)</h3>
+<p>For token <code>t</code> at layer <code>l</code> (width <code>P</code> = 256, <code>L</code> layers, hidden <code>H</code>):</p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">ple_l = ( RMSNorm(W_model_proj . (emb_t * sqrt(H)) / sqrt(H))_l * w_proj_norm  +  E_ple[t]_l * sqrt(P) ) / sqrt(2)</code></pre></div>
+<p>After each layer's FFN residual: <code>x += RMSNorm_post(W_proj (gelu_tanh(W_gate x) * ple_l))</code>, then the layer output
+scale. The per-layer inputs are built once per token (<code>prepare_ple</code>) and kept with the token's position in the state;
+<code>apply_ple</code> refuses a stored position that does not match (fail closed).</p>
+<h3 id="kv-shared-layers-e2b--e4b">KV-shared layers (E2B / E4B)</h3>
+<p>With <code>attention.shared_kv_layers = S</code>, the last <code>S</code> layers have no K/V projections. A shared sliding layer reads the
+cache of the last sliding layer with its own K/V; a shared global layer reads the last global one
+(<code>ArchVariant::kv_source_layer</code>). Shared layers keep no cache of their own, so the KV memory of E2B drops from 35
+layers to 15.</p>
+<h3 id="26b-a4b-feed-forward">26B-A4B feed-forward</h3>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/0f4e0334ac6f72be-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/0f4e0334ac6f72be-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/0f4e0334ac6f72be-light.svg" title="Open the diagram at full size"><img src="../../diagrams/0f4e0334ac6f72be-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<p>This matches llama.cpp <code>llm_build_gemma4</code> and Hugging Face <code>Gemma4TextDecoderLayer</code>. The GGUF stores each layer's
+experts as one fused slab <code>ffn_gate_up_exps</code> <code>[experts, 2 x 704, 2816]</code>, gate rows first; the converter borrows each
+expert's two halves in place as separate <code>gate_proj</code> / <code>up_proj</code> tensors (they fall on quantisation-block boundaries,
+which is checked). The router scale, per-expert output scale and the three extra norms map to the roles <code>router_scale</code>,
+<code>expert_scale</code>, <code>post_ffn_norm_1</code>, <code>pre_ffn_norm_2</code> and <code>post_ffn_norm_2</code>.</p>
+<h2 id="3-how-it-is-secure">3. How it is secure</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Threat</th>
+<th>Control</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Malformed PLE geometry sizing allocations or indexing</td>
+<td>PLE width bounded to 4096 and checked against the three model-level tensors at conversion; every PLE tensor shape checked at load before any token runs</td>
+<td>CWE-20, CWE-125, CWE-190</td>
+</tr>
+<tr>
+<td>A shared layer reading the wrong or a missing cache</td>
+<td>at load, a shared layer must have no K projection and its source must be an earlier layer of the same kind with its own K/V; at run time the source must not be after the current layer</td>
+<td>CWE-125, CWE-664</td>
+</tr>
+<tr>
+<td>Half-converted or malicious MoE files</td>
+<td>every MoE vector checked against the hidden size or the router's expert count, and every expert's three projections required, at load; router choices checked again before indexing</td>
+<td>CWE-125, CWE-129, CWE-754, NIST SI-10</td>
+</tr>
+<tr>
+<td>A fused slab that does not split cleanly</td>
+<td>odd row counts refused; the two halves must tile each expert exactly on block boundaries; duplicate roles refused</td>
+<td>CWE-20, CWE-190, CWE-694</td>
+</tr>
+<tr>
+<td>Paths not built for these models</td>
+<td>sliced (cube) passes are off for PLE models (cube refuses them with a clear error); a compressed KV store keeps E2B / E4B on the token path; the batched pass checks every per-item vector length and the router's choices before indexing</td>
+<td>CWE-754, CWE-125, CWE-129</td>
+</tr>
+<tr>
+<td>Supply chain</td>
+<td>test models pinned by Hub revision and SHA-256 in <code>scripts/real/models.lock.json</code>; the 26B is <code>large</code> (fetched only with <code>--allow-large</code>)</td>
+<td>CWE-494, NIST SI-7</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="4-how-to-use-it">4. How to use it</h2>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">python3 -I scripts/real/fetch_models.py fetch gemma-4-e2b-it-gguf
+nexus-runtime run "$NEXUS_REAL_MODELS/gemma-4-e2b-it-gguf/gemma-4-E2B-it-Q4_0.gguf" --chat --prompt "What is the capital of France?" --temp 0
+
+# 26B-A4B (15.8 GiB download):
+python3 -I scripts/real/fetch_models.py fetch --allow-large gemma-4-26b-a4b-it-gguf</code></pre></div>
+<p>Tests: <code>crates/nexus-runtime/tests/gemma4_e2b_native.rs</code> (<code>NEXUS_REAL_GEMMA4_GGUF</code>, optional <code>NEXUS_GEMMA4_REF</code>,
+<code>NEXUS_GEMMA4_TRANSCODE=f16</code>, <code>NEXUS_GEMMA4_MAX_REL</code>) and <code>gemma4_moe_synthetic.rs</code> (always runs; optional
+<code>NEXUS_GEMMA4_MOE_OUT</code>, <code>NEXUS_GEMMA4_MOE_REF</code>). The float64 reference is <code>artifacts/gemma4_ref.py</code> in the runs below:
+<code>python3 -I gemma4_ref.py MODEL.gguf &quot;1,5,17&quot; out.json</code> (F32, F16, BF16, Q8_0, Q4_0 tensors).</p>
+<h2 id="5-dependencies">5. Dependencies</h2>
+<p>No new dependency. Test models: <code>ggml-org/gemma-4-E2B-it-GGUF</code> Q4_0 at revision <code>2a8538c2</code> (2.65 GiB) and
+<code>unsloth/gemma-4-26B-A4B-it-GGUF</code> UD-Q4_K_M at revision <code>c099eb48</code> (15.8 GiB), both Apache-2.0.</p>
+<h2 id="6-limitations-and-known-risks">6. Limitations and known risks</h2>
+<ul>
+<li><strong>Default transcoding rounds the E2B PLE projection.</strong> The BF16 <code>per_layer_model_proj</code> is transcoded to Q8_0 by
+default, which moves the logits by about 1.8e-3 of their range (same argmax everywhere); <code>QuantPolicy::F16</code> keeps it
+at F16 (6.5e-7).</li>
+<li><strong>Batched prefill for E2B / E4B since 2026-12-07; no cube passes.</strong> The prompt runs through the batched pass: the
+per-layer inputs are built for the whole batch, and KV-shared layers attend with the cache length each token saw in
+its source layer, so no token sees a later one. Logits are bit-identical to the token path at every position
+(<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_080505Z_runtime-gemma4-batched_4a76a44/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-07_080505Z_runtime-gemma4-batched_4a76a44</code></a>). With the <code>Q4_0</code> multi-input kernel, a 146-token prompt runs in
+10.3 s instead of 19.3 s, and a 1,999-token sweep cycle in 144 s instead of 361 s (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_085654Z_runtime-gemma4-batched_cfd17d0/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-07_085654Z_runtime-gemma4-batched_cfd17d0</code></a>) (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_083516Z_runtime-q4-multi_1e5f2d5/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-07_083516Z_runtime-q4-multi_1e5f2d5</code></a>). A compressed KV store (<code>NEXUS_KV_STORE</code>
+other than f32) keeps these models on the token path. Since the same day the 26B-A4B layer (dense + experts) batches
+too: the dense branch and router read their weights once for the whole prompt, and each chosen expert once for all
+tokens routed to it; logits are bit-identical on the synthetic 26B layout
+(<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_205929Z_runtime-gemma4-batched_d763703/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-07_205929Z_runtime-gemma4-batched_d763703</code></a>). Its real-model speed is still to be measured on the PC. Cube
+refuses PLE models.</li>
+<li><strong>The real 26B-A4B has run on CPU only so far</strong> (owner's PC, 2026-12-06): about 2 s per token after a 3-minute load,
+36 GiB peak working set (K-quant tensors are widened to Q8_0 in RAM). There is no float64 reference for it, because
+the reference does not read K-quants. It is compared with llama.cpp on the same file instead, and the tokens matched.</li>
+<li><strong>Vision and audio towers are not used.</strong> Text only.</li>
+<li><strong>Chat prompt follows the file's template (2026-12-07).</strong> The reply opens right after <code>&lt;|turn&gt;model\n</code>, as the
+canonical Gemma 4 template (2026-07-09) writes it; an empty thought channel (<code>&lt;|channel&gt;thought\n&lt;channel|&gt;</code>) is added
+only when the file's template writes that literal. Before this, the runtime always added it, and E2B then wrote its
+reasoning as plain text and used up the reply budget before answering (sweep runs
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_055305Z_runtime-sweep-http_80f9480/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-07_055305Z_runtime-sweep-http_80f9480</code></a>). After: E2B answers &quot;Paris&quot; directly
+(<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_070150Z_runtime-gemma4-template_e158430/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-07_070150Z_runtime-gemma4-template_e158430</code></a>). The 26B's own template is still to be checked on the PC.</li>
+</ul>
+<h2 id="7-troubleshooting">7. Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Gemma 4 per-layer embeddings without '...'</code></td>
+<td>The file lacks a PLE tensor; re-convert with a current llama.cpp.</td>
+</tr>
+<tr>
+<td><code>shared_kv_layers leaves fewer than two layers with their own K/V</code></td>
+<td>The metadata is damaged.</td>
+</tr>
+<tr>
+<td><code>Gemma 4 MoE layer N: ...</code></td>
+<td>A MoE tensor is missing or the wrong size; the file is damaged or from an unknown converter.</td>
+</tr>
+<tr>
+<td><code>fused expert slab ... does not split on block boundaries</code></td>
+<td>The expert width is not a multiple of the quantisation block; not a llama.cpp layout.</td>
+</tr>
+<tr>
+<td><code>sliced passes do not support per-layer-embedding models</code></td>
+<td>Use the normal (unsliced) run for E2B / E4B.</td>
+</tr>
+<tr>
+<td>Replies start with reasoning in plain text and `&lt;channel</td>
+<td>&gt;`</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="8-test-evidence">8. Test evidence</h2>
+<ul>
+<li><strong>Real E2B, float64 reference, F16 transcode:</strong>
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_104651Z_runtime-gemma4-e2b_3d6de58/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-06_104651Z_runtime-gemma4-e2b_3d6de58</code></a>
+(6 positions, worst 6.48e-7 of the logit range, same argmax, &quot;Paris&quot; completion and chat answer, repeatable);
+chat prompt <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_104958Z_runtime-gemma4-e2b_3d6de58/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-06_104958Z_runtime-gemma4-e2b_3d6de58</code></a>
+(25 positions, 2.38e-6).</li>
+<li><strong>Real E2B, default Q8_0 transcode:</strong>
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_105016Z_runtime-gemma4-e2b_3d6de58/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-06_105016Z_runtime-gemma4-e2b_3d6de58</code></a>
+(1.78e-3, bound 5e-3 stated before the run).</li>
+<li><strong>Synthetic 26B-A4B layout vs float64 reference:</strong>
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_110649Z_runtime-gemma4-moe_533da8d/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-06_110649Z_runtime-gemma4-moe_533da8d</code></a>
+(10 positions across the sliding window, worst 3.49e-6, same argmax).</li>
+<li><strong>Real 26B-A4B on the owner's PC (CPU, UD-Q4_K_M, SHA-256 checked before and after):</strong>
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_203606Z_runtime-gemma4-26b-pc_3146d2b/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-06_203606Z_runtime-gemma4-26b-pc_3146d2b</code></a>. &quot;Paris&quot;, &quot;42&quot; and &quot;Jupiter&quot; answered on three chat prompts, with top-token
+margins of 14.5 to 19.7 logits. llama.cpp on the same file chose identical token ids every time.</li>
+<li><strong>After merging the grouped q/k/v latency change:</strong> real E2B again 6.48e-7,
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_111942Z_runtime-gemma4-e2b_555e0bb/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-06_111942Z_runtime-gemma4-e2b_555e0bb</code></a>.</li>
+<li><strong>Regression</strong> (<code>nexus-runtime</code> + <code>nexus-ollama</code>, <code>--no-fail-fast</code>):
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_111727Z_runtime_555e0bb/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-06_111727Z_runtime_555e0bb</code></a>, 1425 passed,
+14 failed: 12 are training / convert jobs refused by the free-space checks on the cloud box (3 GiB free under a
+16 GiB write floor), 2 are the known hard-link and symlink-as-root tests; none touch Gemma 4 (see the run's note).</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/native-gemma4.md"><code>docs/features/native-gemma4.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/features/native-embeddings.html"><span>Previous</span>Native embeddings: real embedding models inside NEXUS</a><a class="pager-next" href="../../reference/features/native-image-editing-and-adapters.html"><span>Next</span>Native image editing and LoRA adapters</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-overview">1. Overview</a></li><li class="toc-l2"><a href="#2-how-it-works">2. How it works</a></li><li class="toc-l3"><a href="#per-layer-embeddings-e2b--e4b">Per-layer embeddings (E2B / E4B)</a></li><li class="toc-l3"><a href="#kv-shared-layers-e2b--e4b">KV-shared layers (E2B / E4B)</a></li><li class="toc-l3"><a href="#26b-a4b-feed-forward">26B-A4B feed-forward</a></li><li class="toc-l2"><a href="#3-how-it-is-secure">3. How it is secure</a></li><li class="toc-l2"><a href="#4-how-to-use-it">4. How to use it</a></li><li class="toc-l2"><a href="#5-dependencies">5. Dependencies</a></li><li class="toc-l2"><a href="#6-limitations-and-known-risks">6. Limitations and known risks</a></li><li class="toc-l2"><a href="#7-troubleshooting">7. Troubleshooting</a></li><li class="toc-l2"><a href="#8-test-evidence">8. Test evidence</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

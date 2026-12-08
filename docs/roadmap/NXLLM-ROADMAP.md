@@ -171,8 +171,10 @@ benefits must not be confused with model-generation speedups.
   reproducible artefact.
   *(2026-12-07: published in the repository as
   [`nxllm-n1-fidelity-report.md`](../research/nxllm-n1-fidelity-report.md) with its archived run; there is no
-  `docs/benchmarks/` folder (benchmarks live in `HistoryTest/benchmarks/`), and the public site is not updated
-  yet - it deploys by hand, so that part stays open.)*
+  `docs/benchmarks/` folder (benchmarks live in `HistoryTest/benchmarks/`). 2026-12-08: the site page
+  `site/benchmarks/conversion-and-tuning.html` (source `site/content/benchmarks/conversion-and-tuning.page`) now
+  carries the N1, N5 and N9 numbers and is built into `site/` on main; the public deployment is a manual,
+  outward-facing step waiting for the owner's go, so this row stays partial until it is live.)*
 - [x] **Exit gate:** one GGUF → ternary conversion with a committed report.
   *(2026-12-07: Qwen2.5-0.5B-Instruct Q8_0 GGUF converted to ternary-hybrid and ternary-all with the committed
   report above. Verdict: post-training ternary does not meet a useful budget on this model (perplexity
@@ -553,10 +555,18 @@ multi-GPU inference.
   `RCR-14`, `NNS-9`, and `W8` archived runs; `600B @ 100 tok/s` remains honestly
   classified `NOT_FEASIBLE_ON_THIS_PROFILE`.)*
 
-- [ ] **Exit gate:** repeated end-to-end trials choose a configuration that meets an
+- [x] **Exit gate:** repeated end-to-end trials choose a configuration that meets an
   explicit throughput target and quality/resource budgets on a supported test
   machine, and a deliberately infeasible target is rejected with an evidence-based
-  explanation. Real-checkpoint repeated hardware trials remain open on target machines.
+  explanation.
+  *(Met 2026-12-08 on the cloud box (4 vCPU) with Qwen3-0.6B Q8_0: `scripts/real/nxllm_n9_measured_tune.py`
+  keeps the analytic plan as a preflight, then measures every runnable candidate (source GGUF, q8_0, q4_0,
+  ternary-hybrid x 2/4 threads: perplexity, decode tok/s, peak RSS). Target 15 tok/s, +5% perplexity, 4 GiB:
+  all 3 trials chose the source GGUF on 4 threads and confirmed 23.1-25.3 tok/s; 1000 tok/s was rejected with
+  the best measured speed, and 600B @ 100 tok/s was rejected by the analytic plan with its bottlenecks. Run
+  `2026-12-08_123341Z_nxllm-n9-measured-tune_76c9f24`; an earlier run `2026-12-08_122509Z_nxllm-n9-measured-tune_1fbf62f` met the target too but its tie-break flipped on noise (fixed). Finding: the
+  analytic recommendation alone (mamba_hybrid, ~143 tok/s) is not runnable for this model and ~6x the
+  measured speed, so measured choice is required. A PC repeat on 12 cores is on the PC-pass list.)*
 
 ### N10 / M10 — Persistent feasibility research loop (north-star goal)
 

@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CPU kernel modes (RTM-5, RTM-6, RTM-7) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="CPU kernel modes (RTM-5, RTM-6, RTM-7)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<details class="side-group" open><summary>Features <span class="count">144</span></summary><ul><li><a href="../../reference/features/index.html">Features: overview</a></li><li><a href="../../reference/features/dbrt-container.html">.dbrt model container in the native engine</a></li><li><a href="../../reference/features/nxm-segment-encryption.html">.nxm v2 per-segment encryption (fourth mode CAP-028)</a></li><li><a href="../../reference/features/unx-composite-and-production.html">.nxm v2.1 Composite Containers, Isolated Helper Backends &amp; Mode…</a></li><li><a href="../../reference/features/nxrepro-capsule.html">.nxrepro replay capsule (fourth mode CAP-426, HTTP route CAP-553)</a></li><li><a href="../../reference/features/nxu-updates.html">.nxu model updates: signed, data-only LoRA deltas</a></li><li><a href="../../reference/features/router9.html">9router routing in NEXUS</a></li><li><a href="../../reference/features/adapter-generations.html">Adapter generations</a></li><li><a href="../../reference/features/agent-guardrail.html">Agent guardrail (mcpnx::guardrail) and the ARTEX adapter</a></li><li><a href="../../reference/features/answer-confidence.html">Answer confidence</a></li><li><a href="../../reference/features/peer-swarm.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/features/benchmark-archive.html">Benchmark archive (HistoryTest/benchmarks/)</a></li><li><a href="../../reference/features/big-model-slicing.html">Big-model slicing, dynamic slicing and sliced fusing</a></li><li><a href="../../reference/features/c2pa-content-credentials.html">C2PA Content Credentials on generated media</a></li><li><a href="../../reference/features/catdb-context.html">Category database (catdb) for .dbrt and NEXUS models</a></li><li><a href="../../reference/features/nexus-cogentic.html">Cogentic-Style Proof-Discovery Harness</a></li><li><a href="../../reference/features/cognitive-workspace.html">Cognitive workspace</a></li><li><a href="../../reference/features/baseline-runner.html">Comparative Benchmark Runner</a></li><li><a href="../../reference/features/compressed-updates.html">Compressed .nxu transport and round deltas</a></li><li><a href="../../reference/features/kv-store.html">Compressed KV pages: FP16 and int8 with centered keys</a></li><li><a href="../../reference/features/nexus-packer.html">Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber</a></li><li><a href="../../reference/features/coordinator-workflows.html">Coordinator workflows (Experimental)</a></li><li><a href="../../reference/features/cpu-kernel-modes.html" aria-current="page">CPU kernel modes</a></li><li><a href="../../reference/features/cpu-topology-and-bandwidth.html">CPU topology and measured memory bandwidth in the hardware profile</a></li><li><a href="../../reference/features/divergence-scoring.html">Cross-slice uncertainty and divergence scoring (fourth mode "di…</a></li><li><a href="../../reference/features/nexus-airlock.html">Data Airlock Interceptor &amp; Query Engine</a></li><li><a href="../../reference/features/desktop-app.html">Desktop Command Center (deprecated/)</a></li><li><a href="../../reference/features/develop-tab.html">Develop tab</a></li><li><a href="../../reference/features/nexus-cli.html">Developer CLI</a></li><li><a href="../../reference/features/differential-privacy.html">Differential privacy for training</a></li><li><a href="../../reference/features/direct-model-loading.html">Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a></li><li><a href="../../reference/features/document-embedding.html">Document embedding and re-index</a></li><li><a href="../../reference/features/documenter.html">Documenter and project summaries (Experimental)</a></li><li><a href="../../reference/features/draft-model-speculation.html">Draft-model speculative decoding</a></li><li><a href="../../reference/features/drive-safeguards.html">Drive safeguards for sliced and larger-than-RAM models</a></li><li><a href="../../reference/features/neuro-synaptic-elastic.html">Elastic precision for MoE experts</a></li><li><a href="../../reference/features/nexus-agent-cli.html">Feature: nexus terminal coding agent</a></li><li><a href="../../reference/features/federation.html">Federated virtual tables and Arrow/DuckDB analytics</a></li><li><a href="../../reference/features/fit-predictor.html">Fit predictor, recommender and Q8 kernel lab (experimental, RTM…</a></li><li><a href="../../reference/features/fourth-mode-swarm-sweeps.html">Fourth mode</a></li><li><a href="../../reference/features/fourth-mode-verification.html">Fourth mode capability verification</a></li><li><a href="../../reference/features/fourth-mode-deep-i-ii.html">Fourth mode deep grids, Domains 1-2</a></li><li><a href="../../reference/features/fourth-mode-deep-grid-harness.html">Fourth mode deep-grid harness</a></li><li><a href="../../reference/features/fourth-mode-domain-xi-base.html">Fourth mode Domain XI base capabilities (2026-12-08 batches)</a></li><li><a href="../../reference/features/fourth-mode-xi-deep.html">Fourth mode Domain XI deep grid</a></li><li><a href="../../reference/features/fourth-mode-domain-xi-profiles.html">Fourth mode Domain XI profile rows</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-quality-layer.html">Fourth mode Domain XIV</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-api.html">Fourth mode Domain XIV developer API services (2026-12-08)</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-endpoints.html">Fourth mode Domain XIV endpoints</a></li><li><a href="../../reference/features/fourth-mode-backbones-growth-assimilation.html">Fourth mode Domains III–V</a></li><li><a href="../../reference/features/fourth-mode-typed-output-provenance.html">Fourth mode Domains IX–X</a></li><li><a href="../../reference/features/fourth-mode-world-state-and-software-agents.html">Fourth mode Domains XII–XIII</a></li><li><a href="../../reference/features/fourth-mode-hw-primitives.html">Fourth mode hardware primitives and remaining Domain I-II rows</a></li><li><a href="../../reference/features/gpu-safety.html">GPU safety</a></li><li><a href="../../reference/features/growth-limits.html">Growth limits (maximum model size)</a></li><li><a href="../../reference/features/proprioception-vector.html">Hardware proprioception vector phw (fourth mode CAP-407)</a></li><li><a href="../../reference/features/idle-suspension.html">Idle suspension of model weights (fourth mode CAP-421)</a></li><li><a href="../../reference/features/kernel-mount-probe.html">Kernel mount probe (fourth mode CAP-436)</a></li><li><a href="../../reference/features/latency-fast-paths.html">Latency fast paths</a></li><li><a href="../../reference/features/latent-thought-bus.html">Latent thought bus (fourth mode CAP-543)</a></li><li><a href="../../reference/features/licence-detection-and-pools.html">Licence detection across formats, licence inheritance and runti…</a></li><li><a href="../../reference/features/neural-firing-view.html">Live neural firing view (fourth mode CAP-114)</a></li><li><a href="../../reference/features/telemetry-stream.html">Live telemetry stream (fourth mode "telemetry" quality)</a></li><li><a href="../../reference/features/local-diagnostics.html">Local diagnostics log</a></li><li><a href="../../reference/features/stagnation-escape.html">Loop and stagnation escape for tool agents (fourth mode CAP-430)</a></li><li><a href="../../reference/features/mcp-nx.html">MCP-NX: fourth-mode MCP tool layer (Domain VIII)</a></li><li><a href="../../reference/features/fourth-mode-ring-ipc.html">Memory-mapped ring IPC: proxy, runtime and mcp-gateway</a></li><li><a href="../../reference/features/mesh-egress.html">Mesh egress check (one secret check for every outbound peer tex…</a></li><li><a href="../../reference/features/mid-prompt-extensions.html">Mid-prompt extensions</a></li><li><a href="../../reference/features/mid-prompt-injection.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/features/model-growth.html">Model growth</a></li><li><a href="../../reference/features/model-load-singleflight.html">Model-load singleflight</a></li><li><a href="../../reference/features/agent-coordination.html">Multi-agent coordination on the task graph (fourth mode CAP-418…</a></li><li><a href="../../reference/features/tenant-isolation.html">Multi-tenant namespace and key isolation (fourth mode "tenant" …</a></li><li><a href="../../reference/features/nexus-runtime.html">Native .nexus Inference Runtime</a></li><li><a href="../../reference/features/native-audio-input.html">Native audio input: Voxtral listens inside NEXUS</a></li><li><a href="../../reference/features/native-clip-vision.html">Native CLIP vision encoder</a></li><li><a href="../../reference/features/native-deepseek.html">Native DeepSeek</a></li><li><a href="../../reference/features/native-embeddings.html">Native embeddings: real embedding models inside NEXUS</a></li><li><a href="../../reference/features/native-gemma4.html">Native Gemma 4 E2B/E4B and 26B-A4B</a></li><li><a href="../../reference/features/native-image-editing-and-adapters.html">Native image editing and LoRA adapters</a></li><li><a href="../../reference/features/native-kquant-kernels.html">Native K-quant and BF16 kernels</a></li><li><a href="../../reference/features/native-lfm2.html">Native LFM2: gated short convolutions</a></li><li><a href="../../reference/features/native-multistep-diffusion.html">Native multi-step diffusion</a></li><li><a href="../../reference/features/nexus-ollama.html">Native Ollama / GGUF / SafeTensors Ingestion and Compiler</a></li><li><a href="../../reference/features/native-production-backends.html">Native production backends</a></li><li><a href="../../reference/features/native-qwen35.html">Native Qwen3.5 / Qwen3.6: Gated DeltaNet</a></li><li><a href="../../reference/features/native-ocr.html">Native text recognition for image-only pages (nx:ocr, UNX-RUN-14)</a></li><li><a href="../../reference/features/native-tool-calls.html">Native tool calls per model family</a></li><li><a href="../../reference/features/native-training.html">Native training: LoRA adapters trained inside NEXUS</a></li><li><a href="../../reference/features/native-video-generation.html">Native video generation</a></li><li><a href="../../reference/features/native-vision.html">Native vision: Gemma 3 sees pictures inside NEXUS</a></li><li><a href="../../reference/features/network-training.html">Network training</a></li><li><a href="../../reference/features/neuro-synaptic-nxn.html">Neuro-Synaptic .nxn profiles</a></li><li><a href="../../reference/features/neuro-synaptic-gate.html">Neuro-Synaptic activation gate</a></li><li><a href="../../reference/features/neuro-synaptic-step-cache.html">Neuro-Synaptic diffusion step cache</a></li><li><a href="../../reference/features/neuro-synaptic-reuse-cache.html">Neuro-Synaptic exact reuse caches</a></li><li><a href="../../reference/features/desktop-command-line-tools.html">NEXUS Desktop</a></li><li><a href="../../reference/features/desktop-model-intake.html">NEXUS Desktop</a></li><li><a href="../../reference/features/claude-desktop.html">NEXUS Desktop (redesign): the Tauri app and its interface</a></li><li><a href="../../reference/features/desktop-native-runtime.html">NEXUS Desktop on the native NEXUS runtime</a></li><li><a href="../../reference/features/p2pg-stage-worker.html">NEXUS stage worker for P2P-AI split sessions</a></li><li><a href="../../reference/features/nexus-detect.html">nexus-detect</a></li><li><a href="../../reference/features/weightpack.html">NXWP exact weight packing</a></li><li><a href="../../reference/features/nexus-proxy.html">Ollama HTTP/SSE Reverse Proxy &amp; Verifier</a></li><li><a href="../../reference/features/omnimodal-generative-cortex.html">Omnimodal generative cortex</a></li><li><a href="../../reference/features/model-residency-budget.html">One memory budget across loaded models</a></li><li><a href="../../reference/features/p2p-flows-and-tool-calling.html">P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling …</a></li><li><a href="../../reference/features/p2p-ai-profile.html">P2P-AI profile of nexus-proxy and nexus-runtime</a></li><li><a href="../../reference/features/passive-training.html">Passive (background) training</a></li><li><a href="../../reference/features/auto-tuning.html">Per-model automatic training settings</a></li><li><a href="../../reference/features/sla-contract-envelope.html">Per-request SLA contract envelope (fourth mode CAP-545)</a></li><li><a href="../../reference/features/nexus-ternary-kernels.html">Portable CPU SIMD &amp; WGPU Ternary Kernels</a></li><li><a href="../../reference/features/power-budget.html">Power-budget scaling from live hardware headroom (fourth mode "…</a></li><li><a href="../../reference/features/qos-lanes.html">Priority QoS lanes (fourth mode CAP-424)</a></li><li><a href="../../reference/features/knowledge-mesh.html">Private knowledge mesh (fourth mode, Domain VI)</a></li><li><a href="../../reference/features/project-memory-snapshot.html">Project memory snapshot (docs/project-memory/)</a></li><li><a href="../../reference/features/public-diagnostics.html">Public diagnostics summaries</a></li><li><a href="../../reference/features/public-website.html">Public website (site/)</a></li><li><a href="../../reference/features/quality-hub.html">Quality hub</a></li><li><a href="../../reference/features/ram-ceiling.html">RAM ceiling for slice plans (fourth mode CAP-423)</a></li><li><a href="../../reference/features/real-media-production.html">Real media production, content gate, provenance mark and output…</a></li><li><a href="../../reference/features/realtime-voice.html">Realtime voice channel</a></li><li><a href="../../reference/features/robust-aggregation.html">Robust local aggregation of .nxu updates</a></li><li><a href="../../reference/features/rubiks-cube-runtime.html">Rubik's Cube runtime: layer-slice lattice</a></li><li><a href="../../reference/features/gpu-backends.html">Selectable GPU backends</a></li><li><a href="../../reference/features/serving-runtime.html">Serving runtime</a></li><li><a href="../../reference/features/settings-export-and-share.html">Settings export, import and share codes</a></li><li><a href="../../reference/features/nexus-p2p-core.html">Shared P2P-AI desktop core and owner-local P2P control routes</a></li><li><a href="../../reference/features/signpath-signing.html">SignPath signing of the Windows installer</a></li><li><a href="../../reference/features/sleep-cycle-dreaming.html">Sleep-cycle counterfactual dreaming (fourth mode CAP-410)</a></li><li><a href="../../reference/features/sqlite-nx.html">SQLite-NX: fourth-mode embedded database engine (Domain VII)</a></li><li><a href="../../reference/features/structured-output.html">Structured output (responseformat)</a></li><li><a href="../../reference/features/swarm-grants.html">Swarm grants (P2P-AI ADR-038 E10 / E9d)</a></li><li><a href="../../reference/features/sweep-modes.html">Sweep modes and configurable retrieval</a></li><li><a href="../../reference/features/unx-tag-routes.html">Tag routes of the runtime</a></li><li><a href="../../reference/features/neuro-synaptic-thalamus.html">ThalamusMux: wake-on-packet intake for live sessions</a></li><li><a href="../../reference/features/mcp-gateway.html">TypeScript MCP Gateway</a></li><li><a href="../../reference/features/unified-container-loader.html">Unified container loader (.nexus v1 and .nxm v2)</a></li><li><a href="../../reference/features/nexus-store.html">Unified State &amp; Hybrid Retrieval Store</a></li><li><a href="../../reference/features/user-interrupt.html">User interrupt that keeps the model state (fourth mode CAP-411)</a></li><li><a href="../../reference/features/video-input.html">Video input for vision models</a></li><li><a href="../../reference/features/nexus-ir.html">Zero-Copy Universal IR Inspector</a></li><li><a href="../../reference/features/zk-audit-disclosure.html">Zero-knowledge audit disclosure (fourth mode CAP-396)</a></li></ul></details>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (15)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (79)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (40)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (20)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/features/index.html">Features</a><span class="sep">/</span><span>CPU kernel modes (RTM-5, RTM-6, RTM-7)</span></p>
+<article class="content prose">
+<h1 id="cpu-kernel-modes-rtm-5-rtm-6-rtm-7">CPU kernel modes (<code>RTM-5</code>, <code>RTM-6</code>, <code>RTM-7</code>)</h1>
+<h2 id="1-overview">1. Overview</h2>
+<p>On a CPU the native runtime spends almost all of a decode step in two matrix-vector kernels: Q8_0 (also used for
+every K-quant, which the engine transcodes to Q8_0) and F16. The measured decode rate was about 21 % of what the
+machine's memory bandwidth allows (<a href="../roadmap/runtime-methods-plan.html">runtime methods plan</a>), so the kernels,
+not memory, were the limit. This feature adds faster kernels chosen by one environment variable,
+<code>NEXUS_CPU_KERNELS</code>, and a batched Q8_0 kernel that decodes each weight block once for up to 8 prompt items.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>Default</th>
+<th>Output vs <code>classic</code></th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>classic</code></td>
+<td>no</td>
+<td>itself</td>
+<td>the previous kernels (<code>simd.rs</code> dispatch)</td>
+</tr>
+<tr>
+<td><code>exact</code></td>
+<td><strong>yes</strong></td>
+<td><strong>bit-identical</strong></td>
+<td>same arithmetic order; F16C hardware half-to-float for scales and F16 weights</td>
+</tr>
+<tr>
+<td><code>fast</code></td>
+<td>no</td>
+<td>tiny f32 rounding differences</td>
+<td>fused multiply-add, one horizontal sum per row instead of one per block</td>
+</tr>
+<tr>
+<td><code>int8</code></td>
+<td>no</td>
+<td>activations quantised to int8 (llama.cpp style)</td>
+<td><code>maddubs</code>/<code>madd</code> integer dot products</td>
+</tr>
+</tbody>
+</table></div>
+<p>The code lives in one file, <code>crates/nexus-ternary-kernels/src/fast_kernels.rs</code>. Removing it means deleting that file,
+the <code>pub mod fast_kernels;</code> line in <code>lib.rs</code>, the two hook blocks in <code>ops.rs</code> and the <code>RTM-6</code> block in
+<code>crates/nexus-runtime/src/engine.rs</code> (<code>matvec_tensor_batch</code>).</p>
+<h2 id="2-how-it-works">2. How it works</h2>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/f513b495e766ec25-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/f513b495e766ec25-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/f513b495e766ec25-light.svg" title="Open the diagram at full size"><img src="../../diagrams/f513b495e766ec25-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<ul>
+<li><strong>Mode choice.</strong> Read once per process (<code>OnceLock</code>). Unknown values print one warning and use <code>exact</code>. If the CPU
+lacks AVX2, FMA or F16C, every mode falls back to <code>classic</code>.</li>
+<li><strong><code>exact</code>.</strong> Keeps the classic order of operations (multiply, then add, one horizontal sum per 32-weight block), so
+results match bit for bit. The gain comes from converting the f16 block scale with the F16C instruction instead
+of a scalar software routine, and for F16 weights from converting 8 halves per instruction.</li>
+<li><strong>Transposed horizontal sums (<code>exact</code>, 2026-12-06).</strong> A horizontal sum per block per row was the
+main cost of <code>exact</code>. The kernel now sums 8 rows (single vector) or 8 items (batched) at once with one
+<code>permute2f128</code> + add and two <code>hadd</code> rounds, which forms exactly the same add tree as the old per-row sum,
+then multiplies by the scale and adds (no FMA). Results are bit-identical; <code>NEXUS_EXACT_TRANSPOSED_HSUM=0</code>
+switches back for timing. For decode the default (<code>1</code>) sums 8 blocks of the same row and adds the 8 products
+in block order, so each row is read front to back; <code>rows</code> sums 8 rows at once instead. <code>rows</code> was fastest on
+the cloud VM but 6-8 % slower on a Ryzen 5900X, where <code>1</code> matched <code>0</code> within noise. So <code>1</code> is the default
+on every machine and <code>rows</code> is a per-machine opt-in. <code>NEXUS_EXACT_TRANSPOSED_HSUM=auto</code> (opt-in, <code>RTM-2</code>)
+times the three variants once per process on a 64 MiB synthetic matrix with the engine's thread width
+(about 0.1-0.3 s, at the first matvec) and keeps the fastest; it keeps <code>1</code> unless another variant is at
+least 15 % faster (the PC pass found all three within 6 % on the memory-bound 5900X, which is noise). <code>nexus-fit --kernel-pick</code> runs the same timing and prints the value to set.</li>
+<li><strong><code>fast</code>.</strong> Accumulates all blocks of a row in vector registers with fused multiply-add and sums once per row.
+Rounding differs from classic in the last bits.</li>
+<li><strong><code>int8</code>.</strong> Quantises the input vector to int8 per block once per call (thread-local buffer), then uses integer
+dot products. Largest speedup, measurable token differences.</li>
+<li><strong>Batched (<code>RTM-6</code>).</strong> When a prompt or a group of chats sends <code>B &gt; 1</code> vectors through the same Q8_0 matrix, the
+multi kernel loads and decodes each weight block once and applies it to up to 8 vectors. Each item's result is
+bit-identical to the single-vector kernel of the same mode (unit-tested).</li>
+</ul>
+<h2 id="3-how-it-is-secure">3. How it is secure</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Threat</th>
+<th>Control</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Out-of-bounds read or write in <code>unsafe</code> SIMD code from a malformed model (wrong tensor size)</td>
+<td>Every entry point checks <code>data.len() == rows * blocks * 34</code> (Q8_0) or <code>rows * cols * 2</code> (F16), <code>x.len() == cols</code>, <code>out.len() == rows</code>, <code>cols % 32 == 0</code>; on any mismatch it returns <code>None</code> and the safe classic path reports the error</td>
+<td>CWE-125, CWE-787, ASVS V5.1</td>
+</tr>
+<tr>
+<td>Illegal instruction on older CPUs</td>
+<td>Runtime feature detection (<code>is_x86_feature_detected!</code>) for AVX2, FMA and F16C before any <code>#[target_feature]</code> call</td>
+<td>CWE-758</td>
+</tr>
+<tr>
+<td>Silent change of model answers</td>
+<td>Default <code>exact</code> is bit-identical (unit tests compare every non-NaN half value and random matrices; the real run checks greedy tokens on 6 models and fails if they differ); <code>fast</code> and <code>int8</code> are opt-in</td>
+<td>NIST SSDF PW.8</td>
+</tr>
+<tr>
+<td>Memory or thread exhaustion from <code>auto</code> calibration</td>
+<td><code>calibrate_exact_hsum</code> clamps the buffer to 8-256 MiB (64 used) and threads to 1-64; it runs once per process</td>
+<td>CWE-400, CWE-770</td>
+</tr>
+<tr>
+<td>Resource exhaustion through the variables</td>
+<td><code>NEXUS_CPU_KERNELS</code> is matched against an allow-list and <code>NEXUS_EXACT_TRANSPOSED_HSUM</code> is only compared with <code>0</code>; no allocation depends on it</td>
+<td>CWE-20</td>
+</tr>
+<tr>
+<td>Cross-thread data races in scratch buffers</td>
+<td>Scratch buffers are <code>thread_local!</code>, never shared</td>
+<td>CWE-362</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="4-how-to-use-it">4. How to use it</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Default: exact (same answers as before, faster).</span>
+nexus-runtime run --model model.gguf --prompt <span class="hljs-string">&quot;Hello&quot;</span>
+
+<span class="hljs-comment"># Opt in to the faster modes.</span>
+NEXUS_CPU_KERNELS=fast nexus-runtime run --model model.gguf --prompt <span class="hljs-string">&quot;Hello&quot;</span>
+NEXUS_CPU_KERNELS=int8 nexus-runtime run --model model.gguf --prompt <span class="hljs-string">&quot;Hello&quot;</span>
+
+<span class="hljs-comment"># Go back to the old kernels.</span>
+NEXUS_CPU_KERNELS=classic nexus-runtime run --model model.gguf --prompt <span class="hljs-string">&quot;Hello&quot;</span>
+
+<span class="hljs-comment"># Let this machine pick its fastest exact decode variant (same answers either way).</span>
+nexus-fit --kernel-pick
+NEXUS_EXACT_TRANSPOSED_HSUM=auto nexus-runtime run --model model.gguf --prompt <span class="hljs-string">&quot;Hello&quot;</span>
+
+<span class="hljs-comment"># Time exact with and without the transposed horizontal sums (same answers either way).</span>
+NEXUS_EXACT_TRANSPOSED_HSUM=0 nexus-runtime run --model model.gguf --prompt <span class="hljs-string">&quot;Hello&quot;</span>
+python3 -I tests/real/runtime/exact_hsum_ab.py --models /path/to/models --runtime target/release/nexus-runtime --out ab.json
+
+<span class="hljs-comment"># Compare all four on your models (prints tok/s, token equality, width curve).</span>
+python3 tests/real/runtime/cpu_kernels_real.py --models /path/to/models</code></pre></div>
+<p>The variable is listed in <a href="../configuration/environment-variables.html">environment variables</a>.</p>
+<h2 id="5-dependencies">5. Dependencies</h2>
+<p>No new crates. Uses <code>std::arch::x86_64</code> intrinsics from the Rust standard library. Nothing to CVE-check beyond the
+toolchain.</p>
+<h2 id="6-limitations-and-known-risks">6. Limitations and known risks</h2>
+<ul>
+<li>x86-64 only. ARM (NEON <code>sdot</code>) and AVX-512 VNNI paths are not written yet; those machines use <code>classic</code>.</li>
+<li><code>fast</code> gave the same greedy tokens on all 6 test models over 64 tokens, but that is not a guarantee; long
+sampled outputs can drift. It stays opt-in until a perplexity check on more models (<code>RTM-D2</code>).</li>
+<li><code>int8</code> changed greedy tokens on 4 of 6 models. Use it only where speed matters more than exact answers.</li>
+<li>Q4_0 still uses the classic kernel.</li>
+<li>Measured on the 4-vCPU cloud VM only; the owner's PC run is still to do.</li>
+</ul>
+<h2 id="7-troubleshooting">7. Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Cause</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>[nexus-kernels] unknown NEXUS_CPU_KERNELS value</code> on stderr</td>
+<td>typo</td>
+<td>use <code>classic</code>, <code>exact</code>, <code>fast</code> or <code>int8</code></td>
+</tr>
+<tr>
+<td>No speedup</td>
+<td>CPU lacks AVX2/FMA/F16C, so <code>classic</code> runs</td>
+<td>check <code>grep -o 'avx2|fma|f16c' /proc/cpuinfo</code></td>
+</tr>
+<tr>
+<td>Answers differ from an older build</td>
+<td><code>fast</code> or <code>int8</code> set in the environment</td>
+<td>unset it or set <code>exact</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="8-test-evidence">8. Test evidence</h2>
+<ul>
+<li>Real models, 4 modes, cloud: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-05_201459Z_runtime-cpu-kernels_03f4022/RUN.md" rel="noopener noreferrer" class="src-link">2026-12-05_201459Z_runtime-cpu-kernels_03f4022</a>.
+Decode tok/s (classic → exact / fast / int8): Qwen2.5 0.5B Q8_0 12.9 → 15.3 / 20.0 / 21.9; Phi-4-mini
+(Q4_K_M, runs as Q8_0) 1.88 → 2.19 / 2.99 / 3.66; Granite 4 1B 4.0 → 4.4 / 6.1 / 7.3; Qwen3.5 0.8B
+8.4 → 10.4 / 14.1 / 15.1; SmolLM2 135M Q8_0 27.3 → 28.1 / 40.6 / 45.2; SmolLM2 135M <strong>F16 7.5 → 30.6</strong> / 31.8 / 33.7.
+Batched pass over 8 / 32 prompt tokens on Qwen2.5 0.5B: classic 227 / 629 ms, exact 126 / 360 ms, fast 113 / 251 ms.</li>
+<li>Transposed horizontal sums, A/B on 5 models, same tokens:
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_201938Z_runtime-cpu-kernels_c2d67a3/RUN.md" rel="noopener noreferrer" class="src-link">2026-12-06_201938Z_runtime-cpu-kernels_c2d67a3</a>.
+Decode 1.22-1.48x (Qwen2.5 0.5B 26.5 → 36.8 tok/s, Phi-4-mini 3.9 → 5.8), 256-word prompt 1.19-1.30x
+(Qwen2.5 0.5B 2.65 → 2.05 s). Suite: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_204815Z_runtime_c2d67a3/RUN.md" rel="noopener noreferrer" class="src-link">2026-12-06_204815Z_runtime_c2d67a3</a>
+(1328 passed, 2 pre-existing failures).</li>
+<li>Decode variants <code>0</code> / <code>1</code> / <code>rows</code>, cloud, same tokens:
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_214614Z_runtime-cpu-kernels_1b28e76/RUN.md" rel="noopener noreferrer" class="src-link">2026-12-06_214614Z_runtime-cpu-kernels_1b28e76</a>
+(Qwen2.5 0.5B 29.9 / 33.0 / 37.0 tok/s). A first attempt crashed in the harness and is marked invalid.
+PC (Ryzen 5900X), same tokens: Qwen 69.9 / 70.5 / 66.1, SmolLM2 235.1 / 222.6 / 216.1 tok/s
+(run <code>2026-12-06_221000Z_runtime-latency_7cf0781</code>, archived by the latency thread).</li>
+<li>Auto pick, cloud: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_032857Z_runtime-cpu-kernels_fbda864/RUN.md" rel="noopener noreferrer" class="src-link">2026-12-07_032857Z_runtime-cpu-kernels_fbda864</a>
+(picks <code>rows</code> 3 of 3; Qwen2.5 0.5B 1 / rows / auto 29.5 / 35.9 / 34.2 tok/s, same tokens). PC check pending.</li>
+<li>PC pass (Ryzen 9 5900X, main 975f1bbe): <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_193650Z_runtime-pc-pass_975f1bb/RUN.md" rel="noopener noreferrer" class="src-link">2026-12-07_193650Z_runtime-pc-pass_975f1bb</a>.
+<code>exact</code> and <code>fast</code> gave the same tokens as <code>classic</code> on all 3 models. Decode is memory-bound there, so <code>exact</code> is
+about equal to <code>classic</code> for Q8_0 (Qwen2.5 0.5B 66.6 vs 65.9 tok/s), F16 is 3.5x faster (36.0 → 127.6), <code>fast</code>
+adds 6-17 %, and batched passes gain most (8 tokens 85 vs 135 ms, 32 tokens 155 vs 227 ms). <code>int8</code> changed tokens
+on 2 of 3 models and was slower than <code>classic</code> on SmolLM2 Q8_0. The <code>auto</code> pick was unstable (1, 0, rows in
+three runs within 6 %), which led to the 15 % tie guard.</li>
+<li>Unit and regression tests: see the runtime test-suite run linked from the plan's progress log.</li>
+<li>Earlier lab measurement: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-05_143156Z_kernels-q8lab_66f341b/RUN.md" rel="noopener noreferrer" class="src-link">2026-12-05_143156Z_kernels-q8lab_66f341b</a>.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/cpu-kernel-modes.md"><code>docs/features/cpu-kernel-modes.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/features/coordinator-workflows.html"><span>Previous</span>Coordinator workflows (Experimental)</a><a class="pager-next" href="../../reference/features/cpu-topology-and-bandwidth.html"><span>Next</span>CPU topology and measured memory bandwidth in the hardware profile</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-overview">1. Overview</a></li><li class="toc-l2"><a href="#2-how-it-works">2. How it works</a></li><li class="toc-l2"><a href="#3-how-it-is-secure">3. How it is secure</a></li><li class="toc-l2"><a href="#4-how-to-use-it">4. How to use it</a></li><li class="toc-l2"><a href="#5-dependencies">5. Dependencies</a></li><li class="toc-l2"><a href="#6-limitations-and-known-risks">6. Limitations and known risks</a></li><li class="toc-l2"><a href="#7-troubleshooting">7. Troubleshooting</a></li><li class="toc-l2"><a href="#8-test-evidence">8. Test evidence</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coordinator workflows plan (CWF-) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Coordinator workflows plan (CWF-)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (143)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (15)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (79)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
+<details class="side-group" open><summary>Roadmap and plans <span class="count">28</span></summary><ul><li><a href="../../reference/roadmap/index.html">Roadmap and plans: overview</a></li><li><a href="../../reference/roadmap/dbrt-architecture-plan.html">.dbrt as its own architecture and runtime</a></li><li><a href="../../reference/roadmap/alternative-runtimes-plan.html">Alternative language runtimes and engines beside the Rust engine</a></li><li><a href="../../reference/roadmap/artex-integration-plan.html">ARTEX integration + native agent-safety hardening (ARX)</a></li><li><a href="../../reference/roadmap/peer-swarm-plan.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/roadmap/coordinator-workflows-plan.html" aria-current="page">Coordinator workflows plan</a></li><li><a href="../../reference/roadmap/diagnostics-upload-design.html">Decentralized public diagnostics</a></li><li><a href="../../reference/roadmap/develop-tab-and-nexus-cli-plan.html">Develop tab and NEXUS terminal CLI plan</a></li><li><a href="../../reference/roadmap/documenter-and-summaries-plan.html">Documenter, summaries and roadmap view plan</a></li><li><a href="../../reference/roadmap/storage-and-diagnostics-plan.html">Drive health, benchmark archive and opt-in diagnostics</a></li><li><a href="../../reference/roadmap/latency-ideas.html">Latency ideas</a></li><li><a href="../../reference/roadmap/latency-plan.html">Latency plan</a></li><li><a href="../../reference/roadmap/mid-prompt-injection-plan.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/roadmap/mid-prompt-extensions-plan.html">Mid-prompt injection, next modes</a></li><li><a href="../../reference/roadmap/multi-device-compute-plan.html">Multi-GPU, GPU farms, multi-socket CPUs, large RAM and GPU back…</a></li><li><a href="../../reference/roadmap/native-format-loading-plan.html">Native loading of other model formats</a></li><li><a href="../../reference/roadmap/native-runtime-plan.html">Native NEXUS runtime: coverage audit and staged plan</a></li><li><a href="../../reference/roadmap/desktop-ui-port-goals.html">NEXUS Desktop UI — Legacy Feature Parity &amp; Porting Goals</a></li><li><a href="../../reference/roadmap/verification-and-debug-goals.html">NEXUS Engine — Live Build, Debug, Verification &amp; UI Goals</a></li><li><a href="../../reference/roadmap/nxllm-roadmap.html">NEXUS Engine → NEXUSEngineLLM</a></li><li><a href="../../reference/roadmap/master-unified-roadmap.html">NEXUS Master Unified Roadmap</a></li><li><a href="../../reference/roadmap/neuro-synaptic-plan.html">Nexus Neuro-Synaptic Runtime (NNSR) and .nxn container</a></li><li><a href="../../reference/roadmap/omnimodal-generative-cortex-plan.html">Omnimodal Generative Efferent Cortex (OGEC)</a></li><li><a href="../../reference/roadmap/network-training-roadmap.html">Passive and network training roadmap (NT)</a></li><li><a href="../../reference/roadmap/quality-hub-plan.html">Quality hub plan</a></li><li><a href="../../reference/roadmap/rubiks-cube-runtime-plan.html">Rubik's Cube runtime</a></li><li><a href="../../reference/roadmap/runtime-methods-plan.html">Runtime methods plan</a></li><li><a href="../../reference/roadmap/sweep-modes-roadmap.html">Sweep modes and selective retrieval — roadmap and TODO</a></li></ul></details>
+<details class="side-group" open><summary>Roadmap and plans / universal nxm <span class="count">13</span></summary><ul><li><a href="../../reference/roadmap/universal-nxm/01-current-state-and-gaps.html">01. Current state and gaps</a></li><li><a href="../../reference/roadmap/universal-nxm/02-model-format-landscape.html">02. Model format landscape and support plan</a></li><li><a href="../../reference/roadmap/universal-nxm/03-capability-and-tag-taxonomy.html">03. Capability and tag taxonomy</a></li><li><a href="../../reference/roadmap/universal-nxm/04-automatic-detection-and-tagging.html">04. Automatic detection and tagging</a></li><li><a href="../../reference/roadmap/universal-nxm/05-composite-nxm-container.html">05. The composite .nxm: many models in one container</a></li><li><a href="../../reference/roadmap/universal-nxm/06-ecosystem-software-catalog.html">06. Reference catalog of popular AI software</a></li><li><a href="../../reference/roadmap/universal-nxm/07-nexus-parity-map.html">07. Parity map: what NEXUS needs to match the field</a></li><li><a href="../../reference/roadmap/universal-nxm/07-parity-status.html">07a. Parity map status (generated)</a></li><li><a href="../../reference/roadmap/universal-nxm/08-security-and-supply-chain.html">08. Security and supply chain</a></li><li><a href="../../reference/roadmap/universal-nxm/09-roadmap-goals-and-tasks.html">09. Roadmap: goals, phases, tasks and decisions</a></li><li><a href="../../reference/roadmap/universal-nxm/10-handoff-and-next-steps.html">10. Handoff: where the plan stands and what to do next</a></li><li><a href="../../reference/roadmap/universal-nxm/readme.html">Unified multi-modal .nxm</a></li><li><a href="../../reference/roadmap/universal-nxm/09-unx-con-13.html">UNX-CON-13</a></li></ul></details>
+<a class="side-link" href="../../reference/research/index.html">Research (20)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/roadmap/index.html">Roadmap and plans</a><span class="sep">/</span><span>Coordinator workflows plan (CWF-)</span></p>
+<article class="content prose">
+<h1 id="coordinator-workflows-plan-cwf-">Coordinator workflows plan (<code>CWF-*</code>)</h1>
+<p><strong>Asked by:</strong> the project owner, 2026-12-07 (project thread &quot;Build coordinator workflows into NEXUS&quot;).
+<strong>Status of this file:</strong> plan plus what was built on 2026-12-07. A status cell is this plan author's claim; &quot;verified&quot;
+needs the done-when text to run on a real build.</p>
+<h2 id="1-what-the-owner-asked-for">1. What the owner asked for</h2>
+<p>The owner runs the NexusEngine project as one Claude coordinator (&quot;main thread&quot;) plus many worker threads. Over
+weeks they shaped how that works by telling Claude in plain words, and they asked (2026-12-07) for all of it to be
+<strong>built into NEXUS Engine</strong> (and P2P-AI where it fits), some parts native, others as switches, so nobody has to
+prompt for it again. They also want project memory and per-project instructions stored where another model or
+project can read and learn from them.</p>
+<p>The habits below come from the owner's own messages and the project memory. Each one maps to a task.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>What the owner does today (in their words, shortened)</th>
+<th>Date</th>
+<th>Built-in feature</th>
+<th>Task</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>O1</td>
+<td>A coordinator starts threads with instructions and the owner's own messages attached</td>
+<td>2026-11-23 on</td>
+<td>Coordinator and worker roles; person words copied into messages by id, never retyped</td>
+<td>CWF-1</td>
+</tr>
+<tr>
+<td>O2</td>
+<td>&quot;Threads notify each other ... rather than background checks ... with give ups, this causes stall outs&quot;</td>
+<td>2026-12-06</td>
+<td>Thread messages delivered with every tool result (the &quot;wake&quot;); no polling, no give-up timers</td>
+<td>CWF-1, CWF-6</td>
+</tr>
+<tr>
+<td>O3</td>
+<td>&quot;Let the coordinator decide the order ... equal run time and PC access ... what can test at the same time&quot;</td>
+<td>2026-12-07</td>
+<td>Shared-resource queue: coordinator orders, fair order, capacity units for light jobs in parallel, automatic &quot;your turn&quot; to the next thread, leases that expire</td>
+<td>CWF-2</td>
+</tr>
+<tr>
+<td>O4</td>
+<td>&quot;Continue forward on things it can do in the cloud while it waits so it doesn't just idle&quot;</td>
+<td>2026-12-07</td>
+<td>Waiting is a status (<code>waitingOn</code>), not a stop; join reply tells the thread to keep working</td>
+<td>CWF-1, CWF-2</td>
+</tr>
+<tr>
+<td>O5</td>
+<td>Standing rules said once (GPU safety, A: drive, commit to main, merge lowest first, build only measured wins)</td>
+<td>2026-11-28 on</td>
+<td>Standing rules with the owner's verbatim quote and date, sent to every thread; models may only suggest</td>
+<td>CWF-3</td>
+</tr>
+<tr>
+<td>O6</td>
+<td>&quot;Go with the recommended option, auto-decide, keep moving&quot;; but irreversible steps need the owner's own words, and a relayed rule is not approval</td>
+<td>2026-11-28</td>
+<td>Decisions with a recommended option; auto-decide switch for reversible steps only; answers only from the person</td>
+<td>CWF-4</td>
+</tr>
+<tr>
+<td>O7</td>
+<td>&quot;Move forward and continue on all open threads&quot;; change focus or workflow by just saying so</td>
+<td>2026-12-05 on</td>
+<td>Directives: one plain-words message to every open thread, optionally kept as a rule</td>
+<td>CWF-5</td>
+</tr>
+<tr>
+<td>O8</td>
+<td>Project memory: index + one file per topic, saved as you learn; copy it into each repo so other models learn from it</td>
+<td>2026-12-07</td>
+<td>Memory documents (4 KB each) and export in the shared <code>docs/project-memory/</code> layout with a hashed manifest</td>
+<td>CWF-7</td>
+</tr>
+<tr>
+<td>O9</td>
+<td>Per-project instructions (the secure-development standards) apply to every thread</td>
+<td>2026-11-23</td>
+<td>Board project instructions sent first in every thread's coordinator context</td>
+<td>CWF-6</td>
+</tr>
+<tr>
+<td>O10</td>
+<td>Progress checklists, few replies, outcome first</td>
+<td>ongoing</td>
+<td>Per-thread progress lines and a coordinator digest</td>
+<td>CWF-12</td>
+</tr>
+<tr>
+<td>O11</td>
+<td>Test evidence archived (HistoryTest), dual verification cloud + PC</td>
+<td>2026-11-23 on</td>
+<td>Already in the repo tooling; the queue gives PC turns</td>
+<td>(existing)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="2-design-in-one-picture">2. Design in one picture</h2>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/8561f83effc2aab3-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/8561f83effc2aab3-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/8561f83effc2aab3-light.svg" title="Open the diagram at full size"><img src="../../diagrams/8561f83effc2aab3-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<ul>
+<li>One store per data folder, next to the Develop board: <code>&lt;data&gt;/develop/coord.json</code>, shared lock scheme with the board.</li>
+<li>A model is bound to exactly one thread (<code>nexus-develop mcp --thread=ID</code>); it acts only as that thread.</li>
+<li>No background loops: delivery happens when a thread makes any tool call, and leases are checked at the same time.</li>
+</ul>
+<h2 id="3-tasks">3. Tasks</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Task</th>
+<th>Done when</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CWF-0</code></td>
+<td>This plan: owner habits O1..O11 mapped to tasks; registered in the master roadmap inventory.</td>
+<td>Plan on main.</td>
+<td>done 2026-12-07</td>
+</tr>
+<tr>
+<td><code>CWF-1</code></td>
+<td>Core store <code>claude-rust/core/src/coord.rs</code>: roles (one coordinator per project, person-assigned), statuses with <code>waitingOn</code> and progress lines, messages (direct, to &quot;coordinator&quot;, to &quot;person&quot;), relays that keep the original sender and copy cited person words, trust set by the store (person/model/system), delivery once, rate limit 30/min, caps and pruning.</td>
+<td>Unit tests: impersonation refused, person-only actions refused for models, cites only from person messages, model relay never becomes person trust, delivery once.</td>
+<td>done: 15 unit tests (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_043253Z_claude-rust_f682042/RUN.md" rel="noopener noreferrer" class="src-link">run</a>)</td>
+</tr>
+<tr>
+<td><code>CWF-2</code></td>
+<td>Shared-resource queues: capacity units (heavy job takes all, light jobs share), order fifo / fair (least held time) / manual, coordinator or person orders, backfill with at most 3 skips of a heavy head, leases (default 1 h, renew), expiry releases and notifies, release grants the next waiters and posts &quot;your turn&quot; plus a handoff note to the coordinator.</td>
+<td>Unit tests for hand-off, ordering, fair order, backfill bound, expiry; end-to-end: the waiting thread learns of its turn on its next call with zero polling calls.</td>
+<td>done (cloud): queues, leases, backfill and hand-off tested in the store and e2e; use by real threads on the PC is check PC-CWF-7 in the PC pass list</td>
+</tr>
+<tr>
+<td><code>CWF-3</code></td>
+<td>Standing rules: person adds with verbatim quote and date (project or all projects), models only suggest, person accepts or retires; active rules go into every thread's context.</td>
+<td>Unit test: suggested rule does not reach context; e2e: rule text in context.</td>
+<td>done</td>
+</tr>
+<tr>
+<td><code>CWF-4</code></td>
+<td>Decisions: 2-4 options, recommended index, reason, <code>reversible</code> (default false); project switch <code>autoDecide</code> (off by default) auto-picks the recommended option for reversible ones only; answers only from the person, delivered as person words to the asking thread.</td>
+<td>Unit + e2e: open while off, auto when on and reversible, never auto when irreversible, model cannot answer.</td>
+<td>done</td>
+</tr>
+<tr>
+<td><code>CWF-5</code></td>
+<td>Directives: the person's plain-words change of workflow or focus goes to every thread that is not done, as person words, and can be saved as a rule at once.</td>
+<td>e2e: all three threads receive it as person words.</td>
+<td>done</td>
+</tr>
+<tr>
+<td><code>CWF-6</code></td>
+<td><code>nexus-develop</code> integration: <code>mcp --thread=ID</code> adds <code>coord_read</code> (context, inbox, memory, full) and <code>coord_act</code>; every tool result carries the thread's new messages, rendered with trust first; context starts with the board's project instructions; terminal <code>coord show/act/context/export</code>.</td>
+<td>Two-process e2e with real binaries (17 checks).</td>
+<td>done: 17/17 (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_043256Z_claude-rust-coord-e2e_f682042/RUN.md" rel="noopener noreferrer" class="src-link">run</a>)</td>
+</tr>
+<tr>
+<td><code>CWF-7</code></td>
+<td>Project memory documents (slug names, 80-character descriptions, 4 KB bodies; written by models as notes, rendered as data) and export to <code>docs/project-memory/</code> (README, PROJECT-INSTRUCTIONS, STANDING-RULES with quotes, memory/MEMORY.md index + topic files, manifest.json <code>nexus-project-memory/v1</code> with SHA-256), the layout agreed with the &quot;Copy project memory into each repo&quot; thread.</td>
+<td>Unit + e2e: hashes match, rules quoted, symlink and traversal refused.</td>
+<td>done: export (<code>coord export</code>, desktop button from CWF-9) and import, built as CWF-13 (<code>coord import</code>, read-only, untrusted, layout verified)</td>
+</tr>
+<tr>
+<td><code>CWF-8</code></td>
+<td>Wake into running answers: deliver a message to a thread that is mid-answer on the native runtime through mid-prompt injection (<code>as: &quot;context&quot;</code>, MPX-3), and start an idle local-model thread's next turn when a message arrives (desktop runner).</td>
+<td>A local model mid-answer receives a &quot;your turn&quot; message and changes course.</td>
+<td><strong>done 2026-12-07</strong> for the thread shown in the window: <code>coord.get</code> <code>unread</code> counts, <code>inbox</code> returns trust-labelled <code>rendered</code> text, claude-ui <code>lib/coordWake.ts</code> + Develop &quot;Wake on messages&quot; switch. Measured on Qwen2.5 0.5B (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_065848Z_coord-wake-real_f5e5140/RUN.md" rel="noopener noreferrer" class="src-link">run</a>): injected as a <strong>user turn</strong> the model stopped counting and answered; as an MPX-3 context update it ended with no text, so the desktop uses the user turn. Threads not shown in the window: the background runner, built as CWF-14 (<code>nexus-develop runner</code>)</td>
+</tr>
+<tr>
+<td><code>CWF-9</code></td>
+<td>Desktop: bridge <code>coord.get</code> / <code>coord.act</code> and a Coordinator panel in the Develop tab (threads with roles and status, inbox, resource queues with drag order, rules, decisions as cards with the recommended option marked, directives box, memory notes, export button).</td>
+<td>Browser-preview click-through, then the PC window (DEV-11 slot).</td>
+<td><strong>done 2026-12-07</strong>: bridge <code>coord.get</code>/<code>coord.act</code> (window = person) and Develop › Coordinator (threads, queues with Up/Down and &quot;Free it now&quot;, decisions with the recommended option marked, rules add/accept/retire, directive box, message to the coordinator, message feed with trust, switches, memory notes); preview click-through 15/15 (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_044527Z_claude-ui-develop-preview_eeabca5/RUN.md" rel="noopener noreferrer" class="src-link">run</a>), UI suite (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_044237Z_claude-ui_2ec35a1/RUN.md" rel="noopener noreferrer" class="src-link">run</a> 1 failure fixed in <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_044350Z_claude-ui_2ec35a1/RUN.md" rel="noopener noreferrer" class="src-link">run</a>), core + parity 262 passed (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_044251Z_claude-rust_2ec35a1/RUN.md" rel="noopener noreferrer" class="src-link">run</a>); real Windows window passed 2026-12-07 in the DEV-11 PC slot (tab opens, seeded resource + rules show, &quot;Send to all threads&quot; and &quot;Add rule&quot; work; <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_112506Z_develop-native-clickthrough_ec2e41a/RUN.md" rel="noopener noreferrer" class="src-link">run</a>, -2, -3), export button added 2026-12-07 (bridge <code>coord.export</code>, native dialog, writes <code>&lt;first folder&gt;/docs/project-memory/</code>; <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_205418Z_claude-rust_4614edb/RUN.md" rel="noopener noreferrer" class="src-link">core</a> 341 + parity 13, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_205522Z_claude-ui_4614edb/RUN.md" rel="noopener noreferrer" class="src-link">UI</a> 357/357); the button in the real window is PC-CWF-8</td>
+</tr>
+<tr>
+<td><code>CWF-10</code></td>
+<td>Local-model work loop (with DEV-10): the coordinator role played by a local model splits work into board items, starts worker threads, orders the PC queue, and relays; workers run one item per fresh context.</td>
+<td>A 3-thread run on local models finishes a small multi-file task with checks passing.</td>
+<td><strong>done 2026-12-07</strong>: <code>claude-rust/core/src/work_loop.rs</code>, <code>nexus-develop work</code> (any OpenAI-compatible endpoint, e.g. <code>nexus-runtime serve</code>). The coordinator model plans board items; workers (coordinator threads) get the coordinator's message, their item and only its files in a fresh context, with the check's files read-only; the person-approved check (digest-gated, no shell) decides; failures go back for up to 5 rounds; writes outside the item or folder, through links, or to the check's own files are refused. Scripted e2e 9/9 (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_071936Z_work-loop_5e82751/RUN.md" rel="noopener noreferrer" class="src-link">run</a>); real (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_072332Z_work-loop-real_b1f13d3/RUN.md" rel="noopener noreferrer" class="src-link">run</a>): Qwen2.5-Coder 1.5B as all three threads passed a two-file task in round 1 (3 calls), Qwen2.5 0.5B produced no usable plan. Not built: model-ordered PC queue, MPI feedback mid-answer (DEV-10)</td>
+</tr>
+<tr>
+<td><code>CWF-11</code></td>
+<td>P2P-AI: the same queue across nodes on the gateway (opt-in <code>GATEWAY_COORD_QUEUES</code>), reusing foreman grants (NR-10) and shared boards (NR-11) so one node's GPU or PC is a resource with leases and &quot;your turn&quot; messages.</td>
+<td>Gateway test: two nodes, one resource, hand-off message on release.</td>
+<td><strong>done 2026-12-07</strong> (P2P-AI <code>2cd9ef87</code>): <code>coord_queues.go</code>, admin resources, owner-only tickets, <code>.../wait</code> long poll woke 1 ms after the release, foreman grants tied to a held <code>coord_ticket</code> (capped at the lease, revoked with it); P2P-AI <code>docs/features/coordinator-queues.md</code>, <code>HistoryTest/runs/2026-12-07_063440Z_coord-queues_b2cb323</code>. Shared across federation members and persisted queues followed as CWF-17 and CWF-16</td>
+</tr>
+<tr>
+<td><code>CWF-12</code></td>
+<td>Batched status: a coordinator digest that folds unread status changes and handoffs into one summary per turn, and a reply budget (after two replies with nothing needed from the person, progress goes to the checklist only).</td>
+<td>Digest test with 10 status changes gives one summary.</td>
+<td><strong>done 2026-12-07</strong>: digest (coordinator's <code>coord_read</code> context carries one digest of the last 2 hours from <code>docs_kit::thread_summary</code>, DOC-13; e2e 19/19, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_052032Z_claude-rust-coord-e2e_bc123cc/RUN.md" rel="noopener noreferrer" class="src-link">run</a>) and reply budget (setting <code>replyBudget</code>, default 2; <code>send</code> to the person takes <code>reason</code> progress|result|blocker|question, only progress counts until the person writes; context shows what is left; Develop › Coordinator switch; unit test + e2e 20/20, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_064339Z_claude-rust-coord-e2e_4d9966d/RUN.md" rel="noopener noreferrer" class="src-link">run</a>)</td>
+</tr>
+<tr>
+<td><code>CWF-13</code></td>
+<td>Import another project's <code>docs/project-memory/</code> as read-only, untrusted notes (verify the manifest hashes first) so a new project can learn from an existing one.</td>
+<td>Import of this repo's export lists its notes, flags tampered files.</td>
+<td>done 2026-12-07: <code>nexus-develop coord import --project ID --from DIR</code> (<code>coord::import_memory</code>), layout check by <code>docs_kit::verify_memory_folder</code> (documenter thread, DOC ids), whole folder refused on any problem, hash re-checked per note, notes become <code>imp-&lt;name&gt;</code> marked as imported; unit test + e2e check 18/18 (see CHANGELOG)</td>
+</tr>
+<tr>
+<td><code>CWF-14</code></td>
+<td>Background thread runner: <code>nexus-develop runner</code> keeps named coordinator threads alive without a window; when mail arrives for one it runs that thread's next turn on a local model (coordination context + new messages), and the model acts only as that thread through <code>nexus-coord</code> JSON blocks (reply, send, statusSet, queueJoin, release, renew, decisionAsk, ruleSuggest, memoryWrite).</td>
+<td>A thread nobody has open answers a &quot;your turn&quot; message, and its reply reaches the coordinator, with no polling model calls.</td>
+<td>done in the cloud (f776a54e): scripted 7/7 + unit tests (run 2026-12-07_074446Z); real 0.5B/1.5B models wake and reply but miss part of the ask (run 074455Z, partial); larger model = PC-CWF-5</td>
+</tr>
+<tr>
+<td><code>CWF-15</code></td>
+<td>Mid-answer check feedback in the work loop (DEV-10 MPI part): while a worker is still answering on <code>nexus-runtime</code>, each finished file block is written and checked, and a failure is injected into the running answer instead of waiting for the next round. Kept only if it measurably saves model calls or time.</td>
+<td>Measured against round-based feedback on the same task and model.</td>
+<td>done (fb095908), measured: <strong>mid-answer injection not built</strong>: the model ends its answer right after the file block, so the check result always arrived too late (refused 4/4, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_082848Z_cwf15-feedback_fb09590/RUN.md" rel="noopener noreferrer" class="src-link">run</a>). <strong>Built instead: <code>work --warm</code></strong>, each worker resumes its previous KV (MPX-10) with a stable-first prompt: 14.6 to 9.7 s per model call (-34%) on Qwen2.5-Coder 1.5B (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_083528Z_cwf15-warm-work-loop_fb09590/RUN.md" rel="noopener noreferrer" class="src-link">run</a>); planner merges items that share a file</td>
+</tr>
+<tr>
+<td><code>CWF-16</code></td>
+<td>Gateway queues survive a restart: optional <code>GATEWAY_COORD_QUEUES_FILE</code> (mode 0600, atomic) keeps resources, tickets, leases and fair-order history.</td>
+<td>Restart test: a holder keeps its turn, a waiter keeps its place.</td>
+<td>done P2P-AI aa6f9472 (+docs d49d4759): restart, deleted-key, expired-lease and fail-closed tests; run 2026-12-07_075618Z_gateway-coord-file_aa6f947</td>
+</tr>
+<tr>
+<td><code>CWF-17</code></td>
+<td>Gateway queues across federation members: a resource on a hub can be joined from member gateways' keys (trusted members only), so one PC is shared across sites.</td>
+<td>Two-gateway test: member key joins hub resource, wakes on release.</td>
+<td>done P2P-AI f8bce26a (+docs 905cf08a): <code>GATEWAY_COORD_QUEUES_FEDERATION</code>, <code>/v1/coord/hub/...</code>; hub + 2 members test; run 2026-12-07_080426Z_gateway-coord-federation_f8bce26</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="4-decisions-taken-owner-rule-go-with-the-recommended-option">4. Decisions taken (owner rule: go with the recommended option)</h2>
+<ul>
+<li><strong>Own store file, not the board</strong>: coordination traffic (many small messages) would bloat and churn <code>board.json</code>;
+<code>coord.json</code> keeps the board readable and lets the feature be removed by deleting one module and one subcommand.</li>
+<li><strong>Delivery with tool results, not a background poller</strong>: matches the owner's &quot;notify, don't poll&quot; rule and costs no
+tokens when nothing is new (the inbox check only reads the file; it writes only when something is delivered).</li>
+<li><strong>Auto-decide off by default</strong> even though the owner prefers it: it is a per-project switch the person turns on, so
+the safe default holds for other users; irreversible decisions are never auto-decided.</li>
+<li><strong>Memory notes may be written by models, rules may not</strong>: memory is working notes (rendered as data); rules steer
+every thread and are person-only (persistent prompt-injection risk, OWASP LLM01).</li>
+<li><strong>Shared export layout</strong> with the &quot;Copy project memory into each repo&quot; thread (2026-12-07): <code>docs/project-memory/</code>,
+schema <code>nexus-project-memory/v1</code>, so Claude's copy and NEXUS's export are read the same way.</li>
+<li><strong>Direct commits to <code>main</code></strong>, new code in its own files (<code>coord.rs</code>, <code>scripts/coord_e2e.py</code>).</li>
+</ul>
+<h2 id="5-security-summary">5. Security summary</h2>
+<p>Threats: a worker model speaks for another thread or for the person; a prompt-injected message pretends to be an
+approval; a model rewrites standing rules to steer every thread; a looping model floods others; a hand-edited
+store bypasses caps; an export writes outside its folder.
+Controls: actor binding (<code>Who::Model { thread }</code>, NIST AC-3/AC-6, CWE-639), trust set by the store and person
+quotes copied by id (OWASP LLM01), person-only rules/decisions/directives/settings/resources, irreversible
+decisions never automatic, rate limit and caps (CWE-400/770/799), text checks (CWE-117/150/1007), shared O_EXCL
+lock and atomic writes (CWE-362/367), export name allow-list, symlink refusal and SHA-256 manifest (CWE-22/59,
+NIST SI-7). Details: <a href="../features/coordinator-workflows.html">feature page</a>, <a href="../files/coord-store.html">store file</a>,
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/SECURITY-LOG.md" rel="noopener noreferrer" class="src-link">security log</a>.</p>
+<h2 id="6-checks-for-the-later-full-pc-pass-owner-2026-12-07-pc-runs-paused-one-full-local-pass-later">6. Checks for the later full PC pass (owner 2026-12-07: PC runs paused, one full local pass later)</h2>
+<p>Run these on the owner's Windows PC (A: drive) in the real desktop window during the one full pass:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Check</th>
+<th>Pass when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PC-CWF-1</td>
+<td>Develop › Coordinator tab (CWF-9): seed with <code>nexus-develop coord act roleSet</code> + <code>resourceCreate &quot;Owner PC&quot;</code>; reorder, free the PC, answer a decision, post a directive, add a rule</td>
+<td>the 15 preview checks of <code>HistoryTest/runs/2026-12-07_044527Z_claude-ui-develop-preview_eeabca5</code> pass in the real window. <strong>Done 2026-12-07</strong> (Develop thread's DEV-11 run 112506Z_develop-native-clickthrough_ec2e41a)</td>
+</tr>
+<tr>
+<td>PC-CWF-2</td>
+<td>Reply budget (CWF-12): switch shows 2; a worker MCP thread's third progress reply is refused, a result goes through</td>
+<td>e2e checks hold with the window's data folder</td>
+</tr>
+<tr>
+<td>PC-CWF-3</td>
+<td>Desktop wake (CWF-8): open a Develop thread on a native local model, give it a coordinator role, send <code>personSay</code> &quot;Your turn on Owner PC&quot; from a terminal while it answers; then with &quot;Wake on messages&quot; on while idle</td>
+<td>the answer changes course mid-reply; the idle thread starts a turn; with the switch off mail stays unread</td>
+</tr>
+<tr>
+<td>PC-CWF-5</td>
+<td>Background runner (CWF-14) with a 7B+ model on the PC: <code>python3 scripts/coord_runner_real.py &lt;nexus-develop&gt; &lt;endpoint&gt; &lt;model&gt;</code></td>
+<td><code>pass: true</code> (reply addressed to the coordinator in the model's own words, status working)</td>
+</tr>
+<tr>
+<td>PC-CWF-6</td>
+<td>DEV-10 delta repair with a 7B+ coder model on the PC: <code>python3 scripts/dev10_edit_measure.py &lt;nexus-develop&gt; &lt;endpoint&gt; &lt;model&gt; 2</code> (both modes; whole-file mode is too slow for the cloud machine)</td>
+<td>edits mode passes and keeps big.py's size; compare seconds with whole-files mode</td>
+</tr>
+<tr>
+<td>PC-CWF-7</td>
+<td>Shared-resource queue used by real threads (CWF-2): two Develop threads on the PC join &quot;Owner PC&quot;, the first releases, the second gets its turn message</td>
+<td>the hand-off message reaches the second thread and the queue shows it as holder</td>
+</tr>
+<tr>
+<td>PC-CWF-8</td>
+<td>Export button in the real window (CWF-9): Develop project with a folder, Coordinator tab, <strong>Export to the project folder</strong>, Allow in the dialog</td>
+<td><code>docs/project-memory/</code> appears in the folder with <code>manifest.json</code>; Cancel writes nothing</td>
+</tr>
+<tr>
+<td>PC-CWF-4</td>
+<td>Gateway queues (CWF-11, P2P-AI): <code>GATEWAY_COORD_QUEUES=on</code>, two machines (PC + cloud) join &quot;Owner PC&quot;, one releases</td>
+<td>the other's <code>/wait</code> answers at once; a foreman grant tied to the ticket is revoked on release</td>
+</tr>
+</tbody>
+</table></div>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/COORDINATOR-WORKFLOWS-PLAN.md"><code>docs/roadmap/COORDINATOR-WORKFLOWS-PLAN.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/roadmap/peer-swarm-plan.html"><span>Previous</span>Automatic peering and model slice swarms</a><a class="pager-next" href="../../reference/roadmap/diagnostics-upload-design.html"><span>Next</span>Decentralized public diagnostics</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-what-the-owner-asked-for">1. What the owner asked for</a></li><li class="toc-l2"><a href="#2-design-in-one-picture">2. Design in one picture</a></li><li class="toc-l2"><a href="#3-tasks">3. Tasks</a></li><li class="toc-l2"><a href="#4-decisions-taken-owner-rule-go-with-the-recommended-option">4. Decisions taken (owner rule: go with the recommended option)</a></li><li class="toc-l2"><a href="#5-security-summary">5. Security summary</a></li><li class="toc-l2"><a href="#6-checks-for-the-later-full-pc-pass-owner-2026-12-07-pc-runs-paused-one-full-local-pass-later">6. Checks for the later full PC pass (owner 2026-12-07: PC runs paused, one full local pass later)</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

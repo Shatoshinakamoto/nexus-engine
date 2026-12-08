@@ -1,0 +1,603 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Command reference: nexus-develop · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Command reference: nexus-develop">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (143)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (15)</a>
+<details class="side-group" open><summary>Commands <span class="count">80</span></summary><ul><li><a href="../../reference/commands/index.html">Commands: overview</a></li><li><a href="../../reference/commands/advisory-scan.html">advisory-scan.py — lockfile advisory, KEV and secret scan</a></li><li><a href="../../reference/commands/build-gateway-bundle.html">build-gateway-bundle - bundle the MCP gateway for the desktop apps</a></li><li><a href="../../reference/commands/claude-rust.html">claude-rust - build, test and start NEXUS Desktop (Rust and Tau…</a></li><li><a href="../../reference/commands/fido-signing-key.html">claude-rust/scripts/fido-signing-key.py</a></li><li><a href="../../reference/commands/claude-rust-package.html">claude-rust/scripts/package.mjs - make the Tauri variant's inst…</a></li><li><a href="../../reference/commands/claude-ui.html">claude-ui - build and test the shared NEXUS Desktop interface</a></li><li><a href="../../reference/commands/p2p-runtime-parity-gate.html">Command Reference</a></li><li><a href="../../reference/commands/benchmark-http.html">Command reference: local HTTP inference measurements</a></li><li><a href="../../reference/commands/benchmark-native.html">Command reference: native CPU measurements</a></li><li><a href="../../reference/commands/nexus.html">Command reference: nexus (terminal coding agent)</a></li><li><a href="../../reference/commands/baseline-runner.html">Command Reference: nexus-benchmark (baseline-runner)</a></li><li><a href="../../reference/commands/nexus-cli.html">Command Reference: nexus-cli</a></li><li><a href="../../reference/commands/nexus-develop.html" aria-current="page">Command reference: nexus-develop</a></li><li><a href="../../reference/commands/nexus-ir.html">Command Reference: nexus-ir</a></li><li><a href="../../reference/commands/nexus-proxy.html">Command Reference: nexus-proxy</a></li><li><a href="../../reference/commands/nexus-ternary.html">Command Reference: nexus-ternary</a></li><li><a href="../../reference/commands/cube-bench-report.html">Command reference: Rubik's Cube benchmark matrix</a></li><li><a href="../../reference/commands/conformance-suite.html">conformance-suite.py</a></li><li><a href="../../reference/commands/external-signing.html">external-signing.mjs - check installers signed by SignPath</a></li><li><a href="../../reference/commands/latency-lab.html">latencylab (test tooling)</a></li><li><a href="../../reference/commands/nexus-artex.html">nexus-artex</a></li><li><a href="../../reference/commands/nexus-catdb.html">nexus-catdb</a></li><li><a href="../../reference/commands/nexus-fit.html">nexus-fit (experimental)</a></li><li><a href="../../reference/commands/nexus-gpu-bench.html">nexus-gpu-bench</a></li><li><a href="../../reference/commands/nexus-mesh.html">nexus-mesh command</a></li><li><a href="../../reference/commands/nexus-ollama-compile.html">nexus-ollama compile</a></li><li><a href="../../reference/commands/nexus-ollama-dbrt.html">nexus-ollama dbrt-pack, dbrt-unpack, dbrt-verify</a></li><li><a href="../../reference/commands/nexus-ollama-big-model.html">nexus-ollama slice-plan, slice-run, slice-fuse and --root</a></li><li><a href="../../reference/commands/nexus-router9.html">nexus-router9 (Experimental)</a></li><li><a href="../../reference/commands/diag-collect.html">nexus-runtime diag-collect</a></li><li><a href="../../reference/commands/elastic.html">nexus-runtime elastic</a></li><li><a href="../../reference/commands/generations.html">nexus-runtime generations: stored adapter generations</a></li><li><a href="../../reference/commands/grow.html">nexus-runtime grow and nexus-runtime grow-scan</a></li><li><a href="../../reference/commands/growth-limits.html">nexus-runtime growth-limits</a></li><li><a href="../../reference/commands/licence-detect.html">nexus-runtime licence-detect</a></li><li><a href="../../reference/commands/licence-pool.html">nexus-runtime licence-pool</a></li><li><a href="../../reference/commands/network-training.html">nexus-runtime network-training</a></li><li><a href="../../reference/commands/nxn.html">nexus-runtime nxn</a></li><li><a href="../../reference/commands/passive.html">nexus-runtime passive: passive (background) training</a></li><li><a href="../../reference/commands/retrieval-defaults.html">nexus-runtime retrieval-defaults</a></li><li><a href="../../reference/commands/retrieval-settings.html">nexus-runtime retrieval-settings</a></li><li><a href="../../reference/commands/stage.html">nexus-runtime stage (worker, head, print-public-key)</a></li><li><a href="../../reference/commands/swarm.html">nexus-runtime swarm</a></li><li><a href="../../reference/commands/sweep.html">nexus-runtime sweep</a></li><li><a href="../../reference/commands/telemetry-tail.html">nexus-runtime telemetry tail</a></li><li><a href="../../reference/commands/train-lora.html">nexus-runtime train-lora and run --adapter</a></li><li><a href="../../reference/commands/update.html">nexus-runtime update</a></li><li><a href="../../reference/commands/nexus-settings.html">nexus-settings</a></li><li><a href="../../reference/commands/nexus-stuns.html">nexus-stuns</a></li><li><a href="../../reference/commands/nexus-weightpack.html">nexus-weightpack</a></li><li><a href="../../reference/commands/real-measurement-scripts.html">Real measurement scripts (2026-12-07)</a></li><li><a href="../../reference/commands/desktop-scripts.html">Root desktop commands - npm run desktop:test, make desktop and …</a></li><li><a href="../../reference/commands/bench-archive.html">scripts/bencharchive.py: the benchmark archive</a></li><li><a href="../../reference/commands/build-all.html">scripts/build-all.py - build every binary and the desktop insta…</a></li><li><a href="../../reference/commands/dbrt-store-bench.html">scripts/dbrtstorebench.py</a></li><li><a href="../../reference/commands/desktop-sbom.html">scripts/desktop-sbom.mjs - SBOM for a NEXUS Desktop installer</a></li><li><a href="../../reference/commands/docs-tests.html">scripts/docs-tests.py - run the documentation tests directly</a></li><li><a href="../../reference/commands/gen-container-token.html">scripts/gen-container-token.sh</a></li><li><a href="../../reference/commands/gen-provider-catalog.html">scripts/gen-provider-catalog.py</a></li><li><a href="../../reference/commands/history-test.html">scripts/historytest.py - record and check test runs in HistoryT…</a></li><li><a href="../../reference/commands/fetch-models.html">scripts/real/fetchmodels.py</a></li><li><a href="../../reference/commands/fetch-wikitext-eval.html">scripts/real/fetchwikitexteval.py</a></li><li><a href="../../reference/commands/ogec-sd-decode-check.html">scripts/real/ogecsddecodecheck.sh</a></li><li><a href="../../reference/commands/script-sweep.html">scripts/script-sweep.py - run every offline-safe script and che…</a></li><li><a href="../../reference/commands/sync-p2p-core.html">scripts/sync-p2p-core.py</a></li><li><a href="../../reference/commands/sync-project-memory.html">scripts/syncprojectmemory.py</a></li><li><a href="../../reference/commands/unx-fetch-headers.html">scripts/unx-fetch-headers.py - header-only fixtures for the str…</a></li><li><a href="../../reference/commands/unx-plan-check.html">scripts/unx-plan-check.py - consistency check for the unified .…</a></li><li><a href="../../reference/commands/unx-qa02-evaluate.html">scripts/unx-qa02-evaluate.py - tagger accuracy report over the …</a></li><li><a href="../../reference/commands/verify-registry-attestations.html">scripts/verify-registry-attestations.py - cryptographic attesta…</a></li><li><a href="../../reference/commands/win-real-run.html">scripts/win/: Windows real-run test commands</a></li><li><a href="../../reference/commands/site-tools.html">Site tools</a></li><li><a href="../../reference/commands/tensor-dedup.html">tensordedup (example tool, RTM-12)</a></li><li><a href="../../reference/commands/real-run-production-tests.html">tests/real/production/.py - real-run checks for production, med…</a></li><li><a href="../../reference/commands/verify-api15-decision.html">verify-api15-decision.py</a></li><li><a href="../../reference/commands/verify-con08-matrix.html">verify-con08-matrix.py</a></li><li><a href="../../reference/commands/verify-dsk08-requirements.html">verify-dsk08-requirements</a></li><li><a href="../../reference/commands/verify-qa01-corpus.html">verify-qa01-corpus.py</a></li><li><a href="../../reference/commands/voice-clone-worker.html">Voice-cloning worker scripts (scripts/workers/voiceclone/)</a></li></ul></details>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (40)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (20)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/commands/index.html">Commands</a><span class="sep">/</span><span>Command reference: nexus-develop</span></p>
+<article class="content prose">
+<h1 id="command-reference-nexus-develop">Command reference: <code>nexus-develop</code></h1>
+<p>The Develop board from a terminal or an MCP client. First piece (<code>CLI-1</code>) of the planned <code>nexus</code> terminal CLI; see
+<a href="../roadmap/develop-tab-and-nexus-cli-plan.html">the plan</a> and <a href="../features/develop-tab.html">the Develop tab</a>.</p>
+<p>Source: <code>claude-rust/core/src/bin/nexus-develop.rs</code>. Build: <code>cargo build -p claude-rust-core --bin nexus-develop</code>
+(from <code>claude-rust/</code>).</p>
+<h2 id="synopsis">Synopsis</h2>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-develop [--nexus-data-dir=PATH] show [--project ID] [--json]
+nexus-develop [--nexus-data-dir=PATH] act ACTION 'JSON' | -
+nexus-develop [--nexus-data-dir=PATH] mcp [--thread=ID]
+nexus-develop [--nexus-data-dir=PATH] mcp --channel=NAME
+nexus-develop [--nexus-data-dir=PATH] channel list | allow NAME [--actions=a,b] | revoke NAME
+nexus-develop [--nexus-data-dir=PATH] actions
+nexus-develop [--nexus-data-dir=PATH] coord show [--project ID] [--json]
+nexus-develop [--nexus-data-dir=PATH] coord act ACTION 'JSON'
+nexus-develop [--nexus-data-dir=PATH] --thread=ID coord context
+nexus-develop [--nexus-data-dir=PATH] coord export --project ID --to DIR [--privacy public|private]
+nexus-develop [--nexus-data-dir=PATH] coord import --project ID --from DIR
+nexus-develop docs check|scaffold|index|changes|summary|changelog|runs|roadmap [--root=DIR] [--docs=NAME] [--history=NAME] [--json] [--write]
+nexus-develop docs changes --base=REV [--write] [--json]
+nexus-develop docs memory-verify DIR
+nexus-develop [--nexus-data-dir=PATH] docs threads --project=ID [--hours=N] [--json]
+nexus-develop [--nexus-data-dir=PATH] docs settings show|set --project=ID ['JSON']
+nexus-develop -h | --help</code></pre></div>
+<p><strong>Privileges:</strong> none; run as your normal user. Root or Administrator is never needed and not recommended, because
+the board lives in your own data folder.</p>
+<h2 id="subcommands-and-options">Subcommands and options</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Argument</th>
+<th>Default</th>
+<th>What it does</th>
+<th>Security notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>show</code></td>
+<td>–</td>
+<td>–</td>
+<td>Prints a short summary per project (states, priorities, checks).</td>
+<td>Read-only.</td>
+</tr>
+<tr>
+<td><code>show --project ID</code></td>
+<td><code>pj_</code> + 16 hex</td>
+<td>all projects</td>
+<td>One project only.</td>
+<td>Id format checked.</td>
+</tr>
+<tr>
+<td><code>show --json</code></td>
+<td>–</td>
+<td>off</td>
+<td>The whole board (or project) as JSON.</td>
+<td>Includes check output tails; do not paste into public places without reading.</td>
+</tr>
+<tr>
+<td><code>act ACTION JSON</code></td>
+<td>an action name and a JSON object, or <code>-</code> to read the JSON (1 MiB max) from stdin</td>
+<td>–</td>
+<td>Applies one action <strong>as the person</strong> (same validation as the app).</td>
+<td><code>checkApprove</code> / <code>checkRun</code> are not available here: approval needs the app's native dialog.</td>
+</tr>
+<tr>
+<td><code>mcp</code></td>
+<td>–</td>
+<td>–</td>
+<td>Serves MCP over stdin/stdout (JSON-RPC 2.0, one message per line, protocol <code>2025-06-18</code>). Tools: <code>develop_read {projectId?, full?}</code>, <code>develop_act {action, payload}</code>.</td>
+<td>Every MCP call runs <strong>as the model</strong>: cannot remove projects, change routing, approve/run checks, confirm credits or force done. Messages over 1 MiB are refused.</td>
+</tr>
+<tr>
+<td><code>mcp --thread=ID</code></td>
+<td><code>th_</code> + 16 hex</td>
+<td>off</td>
+<td>Binds the model to one thread and adds the <a href="../features/coordinator-workflows.html">coordinator</a> tools <code>coord_read {what: context|inbox|memory|full, name?}</code> and <code>coord_act {action, payload}</code>. New messages for the thread are appended to <strong>every</strong> tool result (no polling).</td>
+<td>The model acts only as that thread (cannot speak for another, order queues unless it is the coordinator, or take person-only actions). Messages are shown with <code>trust</code> first; only <code>trust=&quot;person&quot;</code> is the person.</td>
+</tr>
+<tr>
+<td><code>actions</code></td>
+<td>–</td>
+<td>–</td>
+<td>Lists the action names.</td>
+<td>–</td>
+</tr>
+<tr>
+<td><code>mcp --channel=NAME</code></td>
+<td>channel name: 1-32 of <code>a-z 0-9 _ -</code>, starting with a letter or digit</td>
+<td>off</td>
+<td>Serves MCP to a <strong>chat channel bot</strong> (Telegram, Matrix, Signal bridge, …) (<code>DEV-20</code>). Same framing as <code>mcp</code>; tools <code>develop_read {projectId?}</code> (summary only) and <code>develop_act {action, payload}</code> limited to the channel's actions.</td>
+<td>Refused (exit 1) unless the person ran <code>channel allow NAME</code>; the allowance is re-read on <strong>every</strong> message, so <code>revoke</code> takes effect at once. Runs as the model actor, at most 20 changes a minute, every call logged (name, action, ok; never the text). Cannot be combined with <code>--thread</code>.</td>
+</tr>
+<tr>
+<td><code>channel list</code></td>
+<td>–</td>
+<td>–</td>
+<td>Lists allowed channels and their actions.</td>
+<td>Read-only.</td>
+</tr>
+<tr>
+<td><code>channel allow NAME [--actions=a,b]</code></td>
+<td>name; actions from <code>itemAdd,itemUpdate,itemMove,noteAdd,noteUpdate</code></td>
+<td><code>itemAdd,noteAdd</code></td>
+<td>Allows a channel (at most 16). Running it again replaces the action list.</td>
+<td>Person right: run it yourself. Any other action name is refused; remove/approve/routing are never possible from a channel.</td>
+</tr>
+<tr>
+<td><code>channel revoke NAME</code></td>
+<td>name</td>
+<td>–</td>
+<td>Turns the channel off.</td>
+<td>Takes effect on the bot's next message.</td>
+</tr>
+<tr>
+<td><code>coord show</code></td>
+<td><code>--project ID</code>, <code>--json</code></td>
+<td>all, text</td>
+<td>Roles, statuses and resource queues; <code>--json</code> prints the whole coordinator store.</td>
+<td>Read-only. JSON holds message texts.</td>
+</tr>
+<tr>
+<td><code>coord act ACTION JSON</code></td>
+<td>coordinator action + JSON object</td>
+<td>–</td>
+<td>One <a href="../files/coord-store.html#actions">coordinator action</a> <strong>as the person</strong> (e.g. <code>resourceCreate</code>, <code>ruleAdd</code>, <code>directivePost</code>, <code>decisionAnswer</code>, <code>settingsSet</code>).</td>
+<td>Person rights: use it yourself, do not hand it to a model.</td>
+</tr>
+<tr>
+<td><code>coord context</code></td>
+<td>needs <code>--thread=ID</code></td>
+<td>–</td>
+<td>Prints what that thread is told each turn (role, procedure, standing rules, queues, memory index).</td>
+<td>Read-only.</td>
+</tr>
+<tr>
+<td><code>coord import</code></td>
+<td><code>--project ID --from DIR</code></td>
+<td>–</td>
+<td>Learns from another project's export: verifies the folder first, then adds each topic note as a read-only <code>imp-&lt;name&gt;</code> memory note.</td>
+<td>Any verification problem refuses the whole folder; notes are another project's data, shown as imported.</td>
+</tr>
+<tr>
+<td><code>coord export</code></td>
+<td><code>--project ID --to DIR [--privacy public|private]</code></td>
+<td>privacy <code>private</code></td>
+<td>Writes the project's memory to <code>DIR</code> in the shared <code>docs/project-memory/</code> layout plus <code>manifest.json</code> (SHA-256 per file).</td>
+<td><code>DIR</code> must exist, be absolute and not a link; only generated file names are written; a link in place of a file is refused. Review before committing a <code>public</code> export.</td>
+</tr>
+<tr>
+<td><code>work</code></td>
+<td><code>--project ID --check ID --root DIR --goal TEXT --endpoint URL --model NAME</code></td>
+<td>–</td>
+<td>The local-model work loop (<code>CWF-10</code>, <code>crate::work_loop</code>): the model plans up to 6 board items as coordinator, worker threads (1-4) write one item each in a fresh context, the approved check decides, failures go back. When no project file changed since a round the check already judged (SHA-256 over every file, skipping .git/target/node_modules/<strong>pycache</strong>/.venv), that result is replayed instead of running the check again and the workers are told nothing changed (arena AR-15). <code>PYTHONDONTWRITEBYTECODE=1</code> is set for the check so stale bytecode never judges a rewritten file. Prints a JSON report (<code>editsApplied</code>, <code>checksReplayed</code> among the counts); exit 0 when the check passed.</td>
+<td>Runs <strong>only</strong> the check you approved in Develop (its argv + work folder digest must match), without a shell, environment cleared except PATH/HOME/LANG. Model files are written only to the item's paths inside <code>DIR</code>, never to the check's own files, never through links. <code>--endpoint</code> must be https or http on 127.0.0.1/localhost; a key comes only from <code>NEXUS_WORK_API_KEY</code>.</td>
+</tr>
+<tr>
+<td><code>work --workers N</code></td>
+<td>1-4</td>
+<td>2</td>
+<td>Worker threads (items are handed out in turn).</td>
+<td>Bounded.</td>
+</tr>
+<tr>
+<td><code>work --rounds N</code></td>
+<td>1-5</td>
+<td>3</td>
+<td>Check rounds; after a failure the check output (as data) goes to every worker.</td>
+<td>Bounded.</td>
+</tr>
+<tr>
+<td><code>work --max-tokens N</code></td>
+<td>64-8192</td>
+<td>1024</td>
+<td>Answer length per model call.</td>
+<td>Bounded.</td>
+</tr>
+<tr>
+<td><code>work --map-chars N</code></td>
+<td>0-32768</td>
+<td>0 (off)</td>
+<td>DEV-10, projects larger than the model's context: a &quot;project map&quot; of up to N characters (function/class signatures of the other source files with their first doc line, the most relevant files and lines first) goes to the planner and to each worker, so a worker can use code it does not see in full. Recommended 4000-8000.</td>
+<td>Bounded walk (4,000 files, depth 8, 512 KiB per file), no links followed (CWE-59, CWE-400); file text is shown as data.</td>
+</tr>
+<tr>
+<td><code>work --warm</code></td>
+<td>flag</td>
+<td>off</td>
+<td><code>CWF-15</code>: on <code>nexus-runtime</code>, each worker keeps its KV after an answer (<code>nexus_linger_secs</code> 300) and resumes it on its next round (<code>nexus_resume</code>), so the shared prompt prefix is not prefilled again; prints <code>warm: N prompt tokens resumed</code> to stderr. Answers are the same as without it (the runtime reuses only identical prefixes). Use only with <code>nexus-runtime</code>: other OpenAI-compatible servers may refuse the extra fields. Measured -34% seconds per model call on Qwen2.5-Coder 1.5B.</td>
+<td>Linger ids are single-use 128-bit ids issued to this client only; only a 32-hex id is kept and sent back (CWE-20).</td>
+</tr>
+<tr>
+<td><code>work --whole-files</code></td>
+<td>flag</td>
+<td>off</td>
+<td>DEV-10 comparison switch: show every item file whole and accept only whole-file <code>FILE:</code> answers, as before delta repair. Without it, a file longer than 12 KiB is shown as an outline (its top-level <code>def</code>/<code>class</code>/<code>fn</code> lines with line numbers) plus the blocks that mention the item's words, and the worker changes it with <code>EDIT: &lt;path&gt;</code> blocks (<code>&lt;&lt;&lt;&lt;&lt;&lt;&lt; SEARCH</code> exact lines <code>=======</code> new lines <code>&gt;&gt;&gt;&gt;&gt;&gt;&gt; REPLACE</code>, at most 16 per answer); a SEARCH that matches zero or several times is refused and the reason goes back to the worker next round.</td>
+<td>EDIT paths pass the same checks as <code>FILE:</code> writes (safe relative path, item's own files only, check files protected, no links followed, 2 MiB cap; CWE-22, CWE-59).</td>
+</tr>
+<tr>
+<td><code>runner</code></td>
+<td><code>--project ID --threads ID[,ID..] --endpoint URL --model NAME</code></td>
+<td>–</td>
+<td>Background thread runner (<code>CWF-14</code>, <code>crate::coord_runner</code>): keeps 1-16 coordinator threads alive without a window. It watches the coordinator file and, only when one of its threads has unread mail, runs that thread's next turn on the model (coordination context + trust-labelled new messages). The model acts through <code>```nexus-coord</code> JSON blocks: <code>reply {to, text, status?}</code>, <code>send</code>, <code>statusSet</code>, <code>queueJoin</code>, <code>queueLeave</code>, <code>release</code>, <code>renew</code>, <code>decisionAsk</code>, <code>ruleSuggest</code>, <code>memoryWrite</code>, <code>relay</code>. Text outside blocks goes to the coordinator as a note. Threads without a role get a worker role. Prints <code>{&quot;turns&quot;, &quot;modelCalls&quot;}</code> at the end.</td>
+<td>Each block is applied as <code>Who::Model{thread}</code>: no speaking for other threads, no person-only actions (rules, directives, resources, settings, decision answers), store send limits apply. Allow-list first (CWE-20); 8 blocks per answer, 6 turns per thread per minute (CWE-400). Runs no commands. Endpoint and key rules as for <code>work</code>.</td>
+</tr>
+<tr>
+<td><code>runner --max-turns N</code></td>
+<td>whole number</td>
+<td>0 (forever)</td>
+<td>Stop after N turns in total.</td>
+<td>–</td>
+</tr>
+<tr>
+<td><code>runner --once</code></td>
+<td>flag</td>
+<td>off</td>
+<td>One pass over the threads' unread mail, then exit (for scripts and cron-free tests).</td>
+<td>–</td>
+</tr>
+<tr>
+<td><code>runner --max-tokens N</code></td>
+<td>64-8192</td>
+<td>1024</td>
+<td>Answer length per model call.</td>
+<td>Bounded.</td>
+</tr>
+<tr>
+<td><code>runner --show-answer</code></td>
+<td>flag</td>
+<td>off</td>
+<td>Writes each raw model answer to stderr (debugging).</td>
+<td>The answer may repeat message text: keep such logs local. Control characters are escaped (CWE-117).</td>
+</tr>
+<tr>
+<td><code>--nexus-data-dir=PATH</code></td>
+<td>absolute path</td>
+<td>Linux <code>$XDG_DATA_HOME</code> or <code>~/.local/share</code> + <code>/dev.nexusengine.nexus-desktop</code>; macOS <code>~/Library/Application Support/dev.nexusengine.nexus-desktop</code>; Windows <code>%APPDATA%\dev.nexusengine.nexus-desktop</code></td>
+<td>The NEXUS Desktop data folder (Develop › Project shows the exact path).</td>
+<td>Relative paths are refused (CWE-427).</td>
+</tr>
+<tr>
+<td><code>--version</code></td>
+<td>–</td>
+<td>–</td>
+<td>Prints <code>nexus-develop &lt;version&gt;</code> and exits 0 (used by the installer packaging, CLI-9).</td>
+<td>–</td>
+</tr>
+<tr>
+<td><code>-h</code>, <code>--help</code></td>
+<td>–</td>
+<td>–</td>
+<td>Usage.</td>
+<td>–</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Coordinator actions:</strong> <code>roleSet</code>, <code>statusSet</code>, <code>send</code>, <code>relay</code>, <code>personSay</code>, <code>inbox</code>, <code>resourceCreate</code>,
+<code>resourceRemove</code>, <code>queueJoin</code>, <code>queueLeave</code>, <code>queueOrder</code>, <code>release</code>, <code>renew</code>, <code>ruleAdd</code>, <code>ruleSuggest</code>, <code>ruleAccept</code>,
+<code>ruleRetire</code>, <code>decisionAsk</code>, <code>decisionAnswer</code>, <code>decisionWithdraw</code>, <code>directivePost</code>, <code>settingsSet</code>, <code>memoryWrite</code>,
+<code>memoryRemove</code> (fields in <a href="../files/coord-store.html">the coordinator store reference</a>).</p>
+<p><strong>Environment variables read:</strong> <code>HOME</code>, <code>XDG_DATA_HOME</code> (Linux), <code>APPDATA</code> (Windows), only to find the default data
+folder. <strong>Exit codes:</strong> <code>0</code> ok, <code>1</code> refused or failed (message on stderr), <code>2</code> usage error.
+<strong>Output:</strong> <code>show</code> prints text or JSON; <code>act</code> prints <code>{&quot;ok&quot;:true,&quot;value&quot;:…,&quot;rev&quot;:N}</code>; <code>mcp</code> prints JSON-RPC lines.</p>
+<h2 id="docs-the-documenter-and-summaries"><code>docs</code>: the documenter and summaries</h2>
+<p>Added 2026-12-07 (plan <a href="../roadmap/documenter-and-summaries-plan.html"><code>DOC-8</code></a>, feature page
+<a href="../features/documenter.html">documenter</a>). Works on any project folder; the data folder is only used by <code>settings</code>.
+Nothing is written unless <code>--write</code> is given, and nothing is ever overwritten (new files only, a dated section at the
+top of the changelog / security log, or the region between <code>nexus-docs:index</code> markers).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Argument</th>
+<th>Default</th>
+<th>What it does</th>
+<th>Security notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>docs check</code></td>
+<td>–</td>
+<td>–</td>
+<td>Layout findings <code>DK-C01</code>..<code>DK-C09</code> (missing index/changelog/security log, missing page folders, pages not in the index, broken index links, feature pages missing sections, changelog not newest first, security-log entries missing fields or still drafts, links to missing HistoryTest runs, scripts without a command page). Exit <code>1</code> when an <code>error</code> finding exists.</td>
+<td>Read-only. Document text is cleaned of control/bidi characters before it is printed (CWE-117).</td>
+</tr>
+<tr>
+<td><code>docs scaffold</code></td>
+<td><code>--name=TEXT</code></td>
+<td>folder name</td>
+<td>Lists (or with <code>--write</code> creates) the layout: <code>docs/README.md</code> with index markers, <code>CHANGELOG.md</code>, <code>SECURITY-LOG.md</code>, <code>_TEMPLATE.md</code> pages for features/commands/configuration/files, <code>roadmap/ROADMAP.md</code>, <code>HistoryTest/README.md</code>.</td>
+<td>New files only (<code>O_EXCL</code>); an existing file is never touched.</td>
+</tr>
+<tr>
+<td><code>docs index</code></td>
+<td>–</td>
+<td>–</td>
+<td>Prints (or with <code>--write</code> saves) a generated table of the layout's pages that the index does not link yet, between <code>&lt;!-- nexus-docs:index:start --&gt;</code> and <code>:end --&gt;</code> in <code>docs/README.md</code> (appended once when the markers are missing).</td>
+<td>Only the marked region is replaced; <code>|</code> escaped in cells (CWE-74).</td>
+</tr>
+<tr>
+<td><code>docs changes</code></td>
+<td><code>--base=REV</code> (required)</td>
+<td>–</td>
+<td>Drafts from <code>git log</code>/<code>git diff BASE..HEAD</code>: a dated changelog section (Added/Changed/Removed/Areas/Commits/Evidence; Areas counts the files per code area, e.g. <code>crates/nexus-runtime</code>: 3 added, 2 changed, DOC-15), stub pages for new top-level scripts, <code>src/bin/*.rs</code> and config files, and a security-log DRAFT when security-relevant paths changed. <code>--write</code> inserts them; <code>--json</code> prints them.</td>
+<td><code>REV</code> must be a plain revision (no leading <code>-</code>, no <code>..</code>), git runs with a fixed argument list and <code>core.fsmonitor=false</code> (CWE-78, CWE-88). Drafts are marked <code>TODO(docs)</code> / <code>TODO(security)</code> and <code>docs check</code> reports them until a person finishes them.</td>
+</tr>
+<tr>
+<td><code>docs summary</code></td>
+<td><code>--days=N</code>, <code>--model-prompt</code></td>
+<td>7, off</td>
+<td>Project summary in Markdown (or <code>--json</code>): what it is (README), docs coverage, roadmap totals, changelog sections and HistoryTest runs in the window, security-log totals, layout findings. Extractive: no model writes it. <code>--model-prompt</code> prints instead the DOC-12 prompt that asks a model for a short overview from this summary (nothing is sent; paste it into a chat or use the Docs panel button).</td>
+<td>Read-only. The prompt fences the summary and names it as data, not instructions (OWASP LLM01); lines are cleaned (CWE-117) and the digest is capped at 24,000 characters (CWE-400).</td>
+</tr>
+<tr>
+<td><code>docs changelog</code></td>
+<td><code>--since=YYYY-MM-DD</code>, <code>--limit=N</code></td>
+<td>all, 20</td>
+<td>Changelog digest as JSON (sections with item counts per kind and evidence links).</td>
+<td>Read-only.</td>
+</tr>
+<tr>
+<td><code>docs runs</code></td>
+<td><code>--since=YYYY-MM-DD</code></td>
+<td>all</td>
+<td>Run digest from <code>HistoryTest/INDEX.csv</code> as JSON (verdicts, top areas, latest failed or partial runs).</td>
+<td>Read-only; CSV parsed with quotes (RFC 4180).</td>
+</tr>
+<tr>
+<td><code>docs roadmap</code></td>
+<td><code>--json</code>, <code>--totals</code></td>
+<td>text</td>
+<td>Roadmap census with the same rules as P2P-AI <code>scripts/universal_roadmap_inventory.py</code> (Sources table of <code>docs/roadmap/UNIVERSAL-ROADMAP.md</code>, else every page in <code>docs/roadmap/</code>), task ids and goal rows (<code>G-nn</code>).</td>
+<td>Source links that leave the project or pass a link are refused (CWE-22/59).</td>
+</tr>
+<tr>
+<td><code>docs memory-verify DIR</code></td>
+<td>a <code>docs/project-memory/</code> folder</td>
+<td>–</td>
+<td>Checks a project-memory copy (<code>nexus-project-memory/v1</code>): allow-listed names, SHA-256 of every listed file, unlisted files, links, caps; lists the topic notes as data. Exit <code>1</code> on any problem.</td>
+<td>Integrity check (NIST SI-7); notes are untrusted text from another project.</td>
+</tr>
+<tr>
+<td><code>docs threads</code></td>
+<td><code>--project=ID</code>, <code>--hours=N</code>, <code>--json</code></td>
+<td>24 h</td>
+<td>One folded summary of the project's coordinated threads (DOC-13): each thread once with its latest status and progress, hand-offs/turns/expired leases and open decisions since then, resource holders and queues. Reads the coordinator store in the data folder.</td>
+<td>Read-only. Model-written message texts are cleaned, truncated and shown with their trust level (OWASP LLM01).</td>
+</tr>
+<tr>
+<td><code>docs settings show</code></td>
+<td><code>--project=ID</code></td>
+<td>–</td>
+<td>Prints the project's documenter settings (<code>nexus-docs-settings/1</code>).</td>
+<td>Read-only.</td>
+</tr>
+<tr>
+<td><code>docs settings set</code></td>
+<td><code>--project=ID 'JSON'</code></td>
+<td>–</td>
+<td>Saves settings <strong>as the person</strong> (<a href="../files/docs-settings-store.html">docs settings store</a>).</td>
+<td>Person-only; not reachable from <code>mcp</code> (NIST AC-6).</td>
+</tr>
+<tr>
+<td><code>--root=DIR</code></td>
+<td>folder</td>
+<td>current folder</td>
+<td>The project folder. Canonicalised once; must be a folder.</td>
+<td>Links below it are never followed.</td>
+</tr>
+<tr>
+<td><code>--docs=NAME</code>, <code>--history=NAME</code></td>
+<td>relative name</td>
+<td><code>docs</code>, <code>HistoryTest</code></td>
+<td>Layout folder names.</td>
+<td>1..4 parts of <code>[A-Za-z0-9._-]</code>, no <code>..</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Examples:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># What is missing in this repository&#x27;s docs?</span>
+nexus-develop docs check --root=<span class="hljs-string">&quot;<span class="hljs-variable">$PWD</span>&quot;</span>
+<span class="hljs-comment"># Start the layout in a new project (dry run first, then create)</span>
+nexus-develop docs scaffold --root=<span class="hljs-string">&quot;<span class="hljs-variable">$HOME</span>/src/my-app&quot;</span> --name=<span class="hljs-string">&quot;My app&quot;</span>
+nexus-develop docs scaffold --root=<span class="hljs-string">&quot;<span class="hljs-variable">$HOME</span>/src/my-app&quot;</span> --name=<span class="hljs-string">&quot;My app&quot;</span> --write
+<span class="hljs-comment"># Draft the changelog for everything since the last release tag, then insert it</span>
+nexus-develop docs changes --base=v1.2.0
+nexus-develop docs changes --base=v1.2.0 --write
+<span class="hljs-comment"># One-page project summary for the last two weeks</span>
+nexus-develop docs summary --days=14
+nexus-develop docs summary --model-prompt &gt; overview-prompt.txt   <span class="hljs-comment"># DOC-12: prompt for a model-written overview</span>
+<span class="hljs-comment"># Roadmap totals in the census format, and a project-memory integrity check</span>
+nexus-develop docs roadmap --totals
+nexus-develop docs memory-verify <span class="hljs-string">&quot;<span class="hljs-variable">$PWD</span>/docs/project-memory&quot;</span></code></pre></div>
+<h2 id="audit-security-optimization-and-latency-plans"><code>audit</code>: security, optimization and latency plans</h2>
+<p>Added 2026-12-07 (plan <a href="../roadmap/quality-hub-plan.html"><code>QAH-2</code></a>, feature page <a href="../features/quality-hub.html">quality hub</a>).
+Read-only: lists the project folder (no file content is read), looks up tools on <code>PATH</code> without running them, and
+prints. Needs no data folder.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Argument</th>
+<th>Default</th>
+<th>What it does</th>
+<th>Security notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>audit plan</code></td>
+<td><code>--json</code></td>
+<td>text</td>
+<td>Stacks found (with their shallowest folders), and per kind (security, optimize, latency) the catalog tools that fit, with the exact command, work folder, installed or missing, network use; reference counts. <code>--json</code> prints schema <code>nexus-audit-plan/1</code> including the three review prompts.</td>
+<td>Commands are catalog constants; folder names only become work folders after <code>check_rel</code> (CWE-22, CWE-78/88). Links skipped (CWE-59); walk capped at 30,000 entries, depth 6 (CWE-400).</td>
+</tr>
+<tr>
+<td><code>audit prompt</code></td>
+<td><code>--kind=security|optimize|latency</code> (required)</td>
+<td>–</td>
+<td>Prints the AI review prompt for that kind (paste it into any model, or use Develop › Quality which adds check results).</td>
+<td>The prompt names repository text as data (OWASP LLM01).</td>
+</tr>
+<tr>
+<td><code>audit findings</code></td>
+<td><code>--json</code></td>
+<td>text</td>
+<td>Reads the SARIF reports (<code>nexus-audit-&lt;tool&gt;.sarif</code>) that the catalog tools wrote in their work folders and prints each finding: level, CWE ids, file:line, rule, message (<code>--json</code>: schema <code>nexus-audit-findings/1</code>).</td>
+<td>Only fixed report names under planned folders, no links, 8 MiB cap, JSON only (CWE-22/59/400/502).</td>
+</tr>
+<tr>
+<td><code>audit links</code></td>
+<td><code>--kind=K</code></td>
+<td>all kinds</td>
+<td>Tab-separated references that apply to the stacks: kind, stack, title, URL.</td>
+<td>Constant https URLs.</td>
+</tr>
+<tr>
+<td><code>audit head</code></td>
+<td>–</td>
+<td>–</td>
+<td>Prints the commit the folder's current branch points at (QAH-15; what the after-commit re-audit compares). Exit 1 when the folder is not a plain git checkout or has no commit.</td>
+<td>Reads <code>.git/HEAD</code>, the ref file or <code>packed-refs</code> only; git is not run (no hooks or config, CWE-78); ref names allow-listed before they become paths (CWE-22); links on the way refused (CWE-59); reads capped (CWE-400).</td>
+</tr>
+<tr>
+<td><code>audit gitignore</code></td>
+<td><code>--write</code></td>
+<td>dry run</td>
+<td>Says whether <code>.gitignore</code> ignores the audit reports; with <code>--write</code> appends <code># NEXUS audit reports</code> + <code>nexus-audit-*.sarif</code> (QAH-16).</td>
+<td>The only <code>audit</code> command that writes: append only, a constant line, a linked <code>.gitignore</code> is refused (CWE-59), a missing one is created with O_EXCL (CWE-367).</td>
+</tr>
+<tr>
+<td><code>--root=DIR</code></td>
+<td>folder</td>
+<td>current folder</td>
+<td>The project folder; canonicalised once.</td>
+<td>Must be a folder.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Exit codes: <code>0</code> ok, <code>1</code> folder missing, <code>2</code> usage (unknown subcommand or kind).</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Which scanners fit this repository, and are they installed?</span>
+nexus-develop audit plan --root=<span class="hljs-string">&quot;<span class="hljs-variable">$PWD</span>&quot;</span>
+<span class="hljs-comment"># The security review prompt for a model of your choice</span>
+nexus-develop audit prompt --kind=security --root=<span class="hljs-string">&quot;<span class="hljs-variable">$HOME</span>/src/my-app&quot;</span>
+<span class="hljs-comment"># Language-specific references for latency work, as TSV</span>
+nexus-develop audit links --kind=latency
+<span class="hljs-comment"># Keep the scanners&#x27; SARIF reports out of git (dry run first)</span>
+nexus-develop audit gitignore --root=<span class="hljs-string">&quot;<span class="hljs-variable">$PWD</span>&quot;</span> &amp;&amp; nexus-develop audit gitignore --root=<span class="hljs-string">&quot;<span class="hljs-variable">$PWD</span>&quot;</span> --write</code></pre></div>
+<h2 id="actions">Actions</h2>
+<p><code>projectCreate</code>, <code>projectUpdate</code>, <code>projectRemove</code>, <code>threadCreate</code>, <code>threadUpdate</code>, <code>threadRemove</code>, <code>noteAdd</code>,
+<code>noteUpdate</code>, <code>noteRemove</code>, <code>itemAdd</code>, <code>itemUpdate</code>, <code>itemMove</code>, <code>itemRemove</code>, <code>checkAdd</code>, <code>checkUpdate</code>,
+<code>checkRemove</code>, <code>checkRevoke</code>, <code>creditAdd</code>, <code>creditUpdate</code>, <code>creditRemove</code>, <code>routingSet</code>, <code>activityClear</code>.
+Fields of each are in <a href="../files/develop-board.html">the board file reference</a>.</p>
+<p><code>boardImport</code> (G-20, 2026-12-08, person only, not offered over MCP) reads the P2P-AI IDE Agent workspace's export
+(<code>develop-export/v1</code>, &quot;Share with NEXUS Develop&quot;) into a project. Pass the export as the JSON, optionally with a
+top-level <code>&quot;projectId&quot;</code> to import into another project than the one the records name:</p>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-develop act boardImport - &lt; ide-export.json</code></pre></div>
+<p>Records keep their ids (<code>it_</code>/<code>ck_</code>/<code>nt_</code> + the IDE's 16 hex), so importing again updates them. Check approvals and
+results are never imported (approve again here; a changed command loses an approval made here); an item marked done
+arrives in <code>review</code>; any invalid record refuses the whole import. Output: <code>{projectId, from, added, updated, approvalsCleared, doneToReview}</code>. Contract: P2P-AI-IDE <code>docs/features/develop-parity-contract.md</code>.</p>
+<h2 id="examples">Examples</h2>
+<p>Basic:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-develop show</code></pre></div>
+<p>Common (add a goal with a checklist, then start it):</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-develop act itemAdd <span class="hljs-string">&#x27;{&quot;projectId&quot;:&quot;pj_0123456789abcdef&quot;,&quot;kind&quot;:&quot;goal&quot;,&quot;title&quot;:&quot;Ship the CLI&quot;,&quot;priority&quot;:2,&quot;checklist&quot;:[&quot;Agent loop&quot;,&quot;Media commands&quot;]}&#x27;</span>
+nexus-develop act itemMove <span class="hljs-string">&#x27;{&quot;id&quot;:&quot;it_0123456789abcdef&quot;,&quot;state&quot;:&quot;now&quot;}&#x27;</span></code></pre></div>
+<p>Advanced (let Claude Code, Kimi Code, Hermes or any MCP client plan on the board):</p>
+<div class="code" data-lang="json" data-title="json"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;mcpServers&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;nexus-develop&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;command&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;nexus-develop&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;args&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;--nexus-data-dir=/home/you/.local/share/dev.nexusengine.nexus-desktop&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-string">&quot;mcp&quot;</span><span class="hljs-punctuation">]</span> <span class="hljs-punctuation">}</span> <span class="hljs-punctuation">}</span> <span class="hljs-punctuation">}</span></code></pre></div>
+<p>Piping a large note from a file:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">jq -n --rawfile b notes.md <span class="hljs-string">&#x27;{projectId:&quot;pj_0123456789abcdef&quot;,kind:&quot;research&quot;,title:&quot;Findings&quot;,body:$b}&#x27;</span> | nexus-develop act noteAdd -</code></pre></div>
+<p>Chat channel (advanced, <code>DEV-20</code>): let a local Telegram/Matrix bridge add goals texted from a phone.</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-develop channel allow phone            <span class="hljs-comment"># itemAdd + noteAdd only</span>
+nexus-develop channel allow phone --actions=itemAdd,noteAdd,itemMove
+<span class="hljs-comment"># in the bot&#x27;s MCP client config:</span>
+nexus-develop --nexus-data-dir=/home/me/.local/share/dev.nexusengine.nexus-desktop mcp --channel=phone
+nexus-develop channel revoke phone            <span class="hljs-comment"># off again, at once</span></code></pre></div>
+<p>Coordinator workflows (advanced): a coordinator and two workers share the owner's PC.</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">D=--nexus-data-dir=/home/me/.local/share/dev.nexusengine.nexus-desktop
+nexus-develop <span class="hljs-variable">$D</span> coord act roleSet <span class="hljs-string">&#x27;{&quot;projectId&quot;:&quot;pj_0123456789abcdef&quot;,&quot;threadId&quot;:&quot;th_00000000000000c0&quot;,&quot;role&quot;:&quot;coordinator&quot;}&#x27;</span>
+nexus-develop <span class="hljs-variable">$D</span> coord act resourceCreate <span class="hljs-string">&#x27;{&quot;projectId&quot;:&quot;pj_0123456789abcdef&quot;,&quot;name&quot;:&quot;Owner PC&quot;,&quot;capacity&quot;:4,&quot;order&quot;:&quot;fair&quot;}&#x27;</span>
+nexus-develop <span class="hljs-variable">$D</span> coord act ruleAdd <span class="hljs-string">&#x27;{&quot;projectId&quot;:&quot;pj_0123456789abcdef&quot;,&quot;text&quot;:&quot;Threads notify each other; never poll.&quot;,&quot;quote&quot;:&quot;threads notify each other rather than background checks&quot;}&#x27;</span>
+<span class="hljs-comment"># each model&#x27;s MCP client config starts its own server, bound to its thread:</span>
+nexus-develop <span class="hljs-variable">$D</span> --thread=th_0000000000000001 mcp
+nexus-develop <span class="hljs-variable">$D</span> coord <span class="hljs-built_in">export</span> --project pj_0123456789abcdef --to /home/me/repo/docs/project-memory --privacy private</code></pre></div>
+<h3 id="local-model-work-loop-work-cwf-10">Local-model work loop (<code>work</code>, CWF-10)</h3>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># 1. the person adds and approves the check in Develop (or: act checkAdd, then approve in the window)</span>
+<span class="hljs-comment"># 2. serve a local model on this computer</span>
+nexus-runtime serve --models-dir ~/models --port 11500 &amp;
+<span class="hljs-comment"># 3. run the loop: coordinator + 2 workers, up to 3 check rounds</span>
+nexus-develop work --project pj_0123456789abcdef --check ck_0123456789abcdef --root /abs/path/to/project \
+  --goal <span class="hljs-string">&quot;Write calc.py and strutil.py so check.py passes.&quot;</span> --endpoint http://127.0.0.1:11500 --model coder15</code></pre></div>
+<h3 id="background-thread-runner-runner-cwf-14">Background thread runner (<code>runner</code>, CWF-14)</h3>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># keep the desktop-check thread alive while nobody has it open; it answers when mail arrives</span>
+nexus-develop runner --project pj_0123456789abcdef --threads th_00000000000000d1 \
+  --endpoint http://127.0.0.1:11500 --model qwen2.5-7b-instruct
+<span class="hljs-comment"># one pass only (scripts): answer whatever is waiting, then exit</span>
+nexus-develop runner --project pj_0123456789abcdef --threads th_00000000000000d1,th_00000000000000d2 \
+  --endpoint http://127.0.0.1:11500 --model coder15 --once --show-answer</code></pre></div>
+<p>Exit codes for <code>runner</code>: 0 stopped normally (<code>--once</code> done or <code>--max-turns</code> reached), 1 store or endpoint error, 2
+usage. Measured 2026-12-07 on CPU: the runner wakes and applies a turn in about 20 s with Qwen2.5-Coder 1.5B, but
+0.5B-1.5B models carry out only part of a two-step ask (one block per answer; wrong addressee or echoed text), so
+use a 7B or larger model for real threads (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_074455Z_coord-runner-real_f776a54/RUN.md" rel="noopener noreferrer" class="src-link">run</a>,
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_074446Z_coord-runner_f776a54/RUN.md" rel="noopener noreferrer" class="src-link">scripted checks</a>).</p>
+<p>Exit codes for <code>work</code>: 0 the check passed, 1 refused (unapproved check, no usable plan, endpoint error) or the check
+still failed after the last round, 2 usage. Measured 2026-12-07 on CPU: Qwen2.5-Coder 1.5B Q8_0 passed a two-file
+task in round 1 with 3 model calls (about 1-2 minutes); Qwen2.5 0.5B did not produce a usable plan
+(<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_072332Z_work-loop-real_b1f13d3/RUN.md" rel="noopener noreferrer" class="src-link">run</a>).</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/commands/nexus-develop.md"><code>docs/commands/nexus-develop.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/commands/nexus-cli.html"><span>Previous</span>Command Reference: nexus-cli</a><a class="pager-next" href="../../reference/commands/nexus-ir.html"><span>Next</span>Command Reference: nexus-ir</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#synopsis">Synopsis</a></li><li class="toc-l2"><a href="#subcommands-and-options">Subcommands and options</a></li><li class="toc-l2"><a href="#docs-the-documenter-and-summaries">docs: the documenter and summaries</a></li><li class="toc-l2"><a href="#audit-security-optimization-and-latency-plans">audit: security, optimization and latency plans</a></li><li class="toc-l2"><a href="#actions">Actions</a></li><li class="toc-l2"><a href="#examples">Examples</a></li><li class="toc-l3"><a href="#local-model-work-loop-work-cwf-10">Local-model work loop (work, CWF-10)</a></li><li class="toc-l3"><a href="#background-thread-runner-runner-cwf-14">Background thread runner (runner, CWF-14)</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

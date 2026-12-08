@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Selectable GPU backends (nexus-gpu-backends) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Selectable GPU backends (nexus-gpu-backends)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<details class="side-group" open><summary>Features <span class="count">144</span></summary><ul><li><a href="../../reference/features/index.html">Features: overview</a></li><li><a href="../../reference/features/dbrt-container.html">.dbrt model container in the native engine</a></li><li><a href="../../reference/features/nxm-segment-encryption.html">.nxm v2 per-segment encryption (fourth mode CAP-028)</a></li><li><a href="../../reference/features/unx-composite-and-production.html">.nxm v2.1 Composite Containers, Isolated Helper Backends &amp; Mode…</a></li><li><a href="../../reference/features/nxrepro-capsule.html">.nxrepro replay capsule (fourth mode CAP-426, HTTP route CAP-553)</a></li><li><a href="../../reference/features/nxu-updates.html">.nxu model updates: signed, data-only LoRA deltas</a></li><li><a href="../../reference/features/router9.html">9router routing in NEXUS</a></li><li><a href="../../reference/features/adapter-generations.html">Adapter generations</a></li><li><a href="../../reference/features/agent-guardrail.html">Agent guardrail (mcpnx::guardrail) and the ARTEX adapter</a></li><li><a href="../../reference/features/answer-confidence.html">Answer confidence</a></li><li><a href="../../reference/features/peer-swarm.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/features/benchmark-archive.html">Benchmark archive (HistoryTest/benchmarks/)</a></li><li><a href="../../reference/features/big-model-slicing.html">Big-model slicing, dynamic slicing and sliced fusing</a></li><li><a href="../../reference/features/c2pa-content-credentials.html">C2PA Content Credentials on generated media</a></li><li><a href="../../reference/features/catdb-context.html">Category database (catdb) for .dbrt and NEXUS models</a></li><li><a href="../../reference/features/nexus-cogentic.html">Cogentic-Style Proof-Discovery Harness</a></li><li><a href="../../reference/features/cognitive-workspace.html">Cognitive workspace</a></li><li><a href="../../reference/features/baseline-runner.html">Comparative Benchmark Runner</a></li><li><a href="../../reference/features/compressed-updates.html">Compressed .nxu transport and round deltas</a></li><li><a href="../../reference/features/kv-store.html">Compressed KV pages: FP16 and int8 with centered keys</a></li><li><a href="../../reference/features/nexus-packer.html">Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber</a></li><li><a href="../../reference/features/coordinator-workflows.html">Coordinator workflows (Experimental)</a></li><li><a href="../../reference/features/cpu-kernel-modes.html">CPU kernel modes</a></li><li><a href="../../reference/features/cpu-topology-and-bandwidth.html">CPU topology and measured memory bandwidth in the hardware profile</a></li><li><a href="../../reference/features/divergence-scoring.html">Cross-slice uncertainty and divergence scoring (fourth mode "di…</a></li><li><a href="../../reference/features/nexus-airlock.html">Data Airlock Interceptor &amp; Query Engine</a></li><li><a href="../../reference/features/desktop-app.html">Desktop Command Center (deprecated/)</a></li><li><a href="../../reference/features/develop-tab.html">Develop tab</a></li><li><a href="../../reference/features/nexus-cli.html">Developer CLI</a></li><li><a href="../../reference/features/differential-privacy.html">Differential privacy for training</a></li><li><a href="../../reference/features/direct-model-loading.html">Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a></li><li><a href="../../reference/features/document-embedding.html">Document embedding and re-index</a></li><li><a href="../../reference/features/documenter.html">Documenter and project summaries (Experimental)</a></li><li><a href="../../reference/features/draft-model-speculation.html">Draft-model speculative decoding</a></li><li><a href="../../reference/features/drive-safeguards.html">Drive safeguards for sliced and larger-than-RAM models</a></li><li><a href="../../reference/features/neuro-synaptic-elastic.html">Elastic precision for MoE experts</a></li><li><a href="../../reference/features/nexus-agent-cli.html">Feature: nexus terminal coding agent</a></li><li><a href="../../reference/features/federation.html">Federated virtual tables and Arrow/DuckDB analytics</a></li><li><a href="../../reference/features/fit-predictor.html">Fit predictor, recommender and Q8 kernel lab (experimental, RTM…</a></li><li><a href="../../reference/features/fourth-mode-swarm-sweeps.html">Fourth mode</a></li><li><a href="../../reference/features/fourth-mode-verification.html">Fourth mode capability verification</a></li><li><a href="../../reference/features/fourth-mode-deep-i-ii.html">Fourth mode deep grids, Domains 1-2</a></li><li><a href="../../reference/features/fourth-mode-deep-grid-harness.html">Fourth mode deep-grid harness</a></li><li><a href="../../reference/features/fourth-mode-domain-xi-base.html">Fourth mode Domain XI base capabilities (2026-12-08 batches)</a></li><li><a href="../../reference/features/fourth-mode-xi-deep.html">Fourth mode Domain XI deep grid</a></li><li><a href="../../reference/features/fourth-mode-domain-xi-profiles.html">Fourth mode Domain XI profile rows</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-quality-layer.html">Fourth mode Domain XIV</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-api.html">Fourth mode Domain XIV developer API services (2026-12-08)</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-endpoints.html">Fourth mode Domain XIV endpoints</a></li><li><a href="../../reference/features/fourth-mode-backbones-growth-assimilation.html">Fourth mode Domains III–V</a></li><li><a href="../../reference/features/fourth-mode-typed-output-provenance.html">Fourth mode Domains IX–X</a></li><li><a href="../../reference/features/fourth-mode-world-state-and-software-agents.html">Fourth mode Domains XII–XIII</a></li><li><a href="../../reference/features/fourth-mode-hw-primitives.html">Fourth mode hardware primitives and remaining Domain I-II rows</a></li><li><a href="../../reference/features/gpu-safety.html">GPU safety</a></li><li><a href="../../reference/features/growth-limits.html">Growth limits (maximum model size)</a></li><li><a href="../../reference/features/proprioception-vector.html">Hardware proprioception vector phw (fourth mode CAP-407)</a></li><li><a href="../../reference/features/idle-suspension.html">Idle suspension of model weights (fourth mode CAP-421)</a></li><li><a href="../../reference/features/kernel-mount-probe.html">Kernel mount probe (fourth mode CAP-436)</a></li><li><a href="../../reference/features/latency-fast-paths.html">Latency fast paths</a></li><li><a href="../../reference/features/latent-thought-bus.html">Latent thought bus (fourth mode CAP-543)</a></li><li><a href="../../reference/features/licence-detection-and-pools.html">Licence detection across formats, licence inheritance and runti…</a></li><li><a href="../../reference/features/neural-firing-view.html">Live neural firing view (fourth mode CAP-114)</a></li><li><a href="../../reference/features/telemetry-stream.html">Live telemetry stream (fourth mode "telemetry" quality)</a></li><li><a href="../../reference/features/local-diagnostics.html">Local diagnostics log</a></li><li><a href="../../reference/features/stagnation-escape.html">Loop and stagnation escape for tool agents (fourth mode CAP-430)</a></li><li><a href="../../reference/features/mcp-nx.html">MCP-NX: fourth-mode MCP tool layer (Domain VIII)</a></li><li><a href="../../reference/features/fourth-mode-ring-ipc.html">Memory-mapped ring IPC: proxy, runtime and mcp-gateway</a></li><li><a href="../../reference/features/mesh-egress.html">Mesh egress check (one secret check for every outbound peer tex…</a></li><li><a href="../../reference/features/mid-prompt-extensions.html">Mid-prompt extensions</a></li><li><a href="../../reference/features/mid-prompt-injection.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/features/model-growth.html">Model growth</a></li><li><a href="../../reference/features/model-load-singleflight.html">Model-load singleflight</a></li><li><a href="../../reference/features/agent-coordination.html">Multi-agent coordination on the task graph (fourth mode CAP-418…</a></li><li><a href="../../reference/features/tenant-isolation.html">Multi-tenant namespace and key isolation (fourth mode "tenant" …</a></li><li><a href="../../reference/features/nexus-runtime.html">Native .nexus Inference Runtime</a></li><li><a href="../../reference/features/native-audio-input.html">Native audio input: Voxtral listens inside NEXUS</a></li><li><a href="../../reference/features/native-clip-vision.html">Native CLIP vision encoder</a></li><li><a href="../../reference/features/native-deepseek.html">Native DeepSeek</a></li><li><a href="../../reference/features/native-embeddings.html">Native embeddings: real embedding models inside NEXUS</a></li><li><a href="../../reference/features/native-gemma4.html">Native Gemma 4 E2B/E4B and 26B-A4B</a></li><li><a href="../../reference/features/native-image-editing-and-adapters.html">Native image editing and LoRA adapters</a></li><li><a href="../../reference/features/native-kquant-kernels.html">Native K-quant and BF16 kernels</a></li><li><a href="../../reference/features/native-lfm2.html">Native LFM2: gated short convolutions</a></li><li><a href="../../reference/features/native-multistep-diffusion.html">Native multi-step diffusion</a></li><li><a href="../../reference/features/nexus-ollama.html">Native Ollama / GGUF / SafeTensors Ingestion and Compiler</a></li><li><a href="../../reference/features/native-production-backends.html">Native production backends</a></li><li><a href="../../reference/features/native-qwen35.html">Native Qwen3.5 / Qwen3.6: Gated DeltaNet</a></li><li><a href="../../reference/features/native-ocr.html">Native text recognition for image-only pages (nx:ocr, UNX-RUN-14)</a></li><li><a href="../../reference/features/native-tool-calls.html">Native tool calls per model family</a></li><li><a href="../../reference/features/native-training.html">Native training: LoRA adapters trained inside NEXUS</a></li><li><a href="../../reference/features/native-video-generation.html">Native video generation</a></li><li><a href="../../reference/features/native-vision.html">Native vision: Gemma 3 sees pictures inside NEXUS</a></li><li><a href="../../reference/features/network-training.html">Network training</a></li><li><a href="../../reference/features/neuro-synaptic-nxn.html">Neuro-Synaptic .nxn profiles</a></li><li><a href="../../reference/features/neuro-synaptic-gate.html">Neuro-Synaptic activation gate</a></li><li><a href="../../reference/features/neuro-synaptic-step-cache.html">Neuro-Synaptic diffusion step cache</a></li><li><a href="../../reference/features/neuro-synaptic-reuse-cache.html">Neuro-Synaptic exact reuse caches</a></li><li><a href="../../reference/features/desktop-command-line-tools.html">NEXUS Desktop</a></li><li><a href="../../reference/features/desktop-model-intake.html">NEXUS Desktop</a></li><li><a href="../../reference/features/claude-desktop.html">NEXUS Desktop (redesign): the Tauri app and its interface</a></li><li><a href="../../reference/features/desktop-native-runtime.html">NEXUS Desktop on the native NEXUS runtime</a></li><li><a href="../../reference/features/p2pg-stage-worker.html">NEXUS stage worker for P2P-AI split sessions</a></li><li><a href="../../reference/features/nexus-detect.html">nexus-detect</a></li><li><a href="../../reference/features/weightpack.html">NXWP exact weight packing</a></li><li><a href="../../reference/features/nexus-proxy.html">Ollama HTTP/SSE Reverse Proxy &amp; Verifier</a></li><li><a href="../../reference/features/omnimodal-generative-cortex.html">Omnimodal generative cortex</a></li><li><a href="../../reference/features/model-residency-budget.html">One memory budget across loaded models</a></li><li><a href="../../reference/features/p2p-flows-and-tool-calling.html">P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling …</a></li><li><a href="../../reference/features/p2p-ai-profile.html">P2P-AI profile of nexus-proxy and nexus-runtime</a></li><li><a href="../../reference/features/passive-training.html">Passive (background) training</a></li><li><a href="../../reference/features/auto-tuning.html">Per-model automatic training settings</a></li><li><a href="../../reference/features/sla-contract-envelope.html">Per-request SLA contract envelope (fourth mode CAP-545)</a></li><li><a href="../../reference/features/nexus-ternary-kernels.html">Portable CPU SIMD &amp; WGPU Ternary Kernels</a></li><li><a href="../../reference/features/power-budget.html">Power-budget scaling from live hardware headroom (fourth mode "…</a></li><li><a href="../../reference/features/qos-lanes.html">Priority QoS lanes (fourth mode CAP-424)</a></li><li><a href="../../reference/features/knowledge-mesh.html">Private knowledge mesh (fourth mode, Domain VI)</a></li><li><a href="../../reference/features/project-memory-snapshot.html">Project memory snapshot (docs/project-memory/)</a></li><li><a href="../../reference/features/public-diagnostics.html">Public diagnostics summaries</a></li><li><a href="../../reference/features/public-website.html">Public website (site/)</a></li><li><a href="../../reference/features/quality-hub.html">Quality hub</a></li><li><a href="../../reference/features/ram-ceiling.html">RAM ceiling for slice plans (fourth mode CAP-423)</a></li><li><a href="../../reference/features/real-media-production.html">Real media production, content gate, provenance mark and output…</a></li><li><a href="../../reference/features/realtime-voice.html">Realtime voice channel</a></li><li><a href="../../reference/features/robust-aggregation.html">Robust local aggregation of .nxu updates</a></li><li><a href="../../reference/features/rubiks-cube-runtime.html">Rubik's Cube runtime: layer-slice lattice</a></li><li><a href="../../reference/features/gpu-backends.html" aria-current="page">Selectable GPU backends</a></li><li><a href="../../reference/features/serving-runtime.html">Serving runtime</a></li><li><a href="../../reference/features/settings-export-and-share.html">Settings export, import and share codes</a></li><li><a href="../../reference/features/nexus-p2p-core.html">Shared P2P-AI desktop core and owner-local P2P control routes</a></li><li><a href="../../reference/features/signpath-signing.html">SignPath signing of the Windows installer</a></li><li><a href="../../reference/features/sleep-cycle-dreaming.html">Sleep-cycle counterfactual dreaming (fourth mode CAP-410)</a></li><li><a href="../../reference/features/sqlite-nx.html">SQLite-NX: fourth-mode embedded database engine (Domain VII)</a></li><li><a href="../../reference/features/structured-output.html">Structured output (responseformat)</a></li><li><a href="../../reference/features/swarm-grants.html">Swarm grants (P2P-AI ADR-038 E10 / E9d)</a></li><li><a href="../../reference/features/sweep-modes.html">Sweep modes and configurable retrieval</a></li><li><a href="../../reference/features/unx-tag-routes.html">Tag routes of the runtime</a></li><li><a href="../../reference/features/neuro-synaptic-thalamus.html">ThalamusMux: wake-on-packet intake for live sessions</a></li><li><a href="../../reference/features/mcp-gateway.html">TypeScript MCP Gateway</a></li><li><a href="../../reference/features/unified-container-loader.html">Unified container loader (.nexus v1 and .nxm v2)</a></li><li><a href="../../reference/features/nexus-store.html">Unified State &amp; Hybrid Retrieval Store</a></li><li><a href="../../reference/features/user-interrupt.html">User interrupt that keeps the model state (fourth mode CAP-411)</a></li><li><a href="../../reference/features/video-input.html">Video input for vision models</a></li><li><a href="../../reference/features/nexus-ir.html">Zero-Copy Universal IR Inspector</a></li><li><a href="../../reference/features/zk-audit-disclosure.html">Zero-knowledge audit disclosure (fourth mode CAP-396)</a></li></ul></details>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (15)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (79)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (40)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (20)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/features/index.html">Features</a><span class="sep">/</span><span>Selectable GPU backends (nexus-gpu-backends)</span></p>
+<article class="content prose">
+<h1 id="selectable-gpu-backends-nexus-gpu-backends">Selectable GPU backends (<code>nexus-gpu-backends</code>)</h1>
+<p><em>Added 2026-12-02 (roadmap <a href="../roadmap/multi-device-compute-plan.html"><code>MDC-19</code>, <code>MDC-4</code></a>). Owner request the same day:
+&quot;Obviously still keep and support rust WGPU just give capability to choose others is all and include support for the
+others so later on we don't have to implement them.&quot; Code: <code>crates/nexus-gpu-backends/</code>. Command:
+<a href="../commands/nexus-gpu-bench.html"><code>nexus-gpu-bench</code></a>.</em></p>
+<h2 id="1-overview">1. Overview</h2>
+<p>Until now every NEXUS GPU kernel ran through one stack: <code>wgpu</code> 0.20 with hand-written WGSL. This crate adds a choice of
+backend behind one interface, all in Rust:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Backend name</th>
+<th>What runs</th>
+<th>GPUs it reaches</th>
+<th>Build</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>wgpu</code> (default)</td>
+<td>The existing WGSL Q8_0 kernel in <code>nexus-ternary-kernels</code> (wgpu 0.20)</td>
+<td>Any Vulkan, Direct3D 12 or Metal GPU</td>
+<td>Always compiled</td>
+</tr>
+<tr>
+<td><code>cubecl-wgpu</code></td>
+<td>CubeCL kernels over wgpu 30</td>
+<td>Any Vulkan, Direct3D 12 or Metal GPU (AMD, NVIDIA, Intel, Apple)</td>
+<td>Feature <code>cubecl-wgpu</code></td>
+</tr>
+<tr>
+<td><code>cubecl-cuda</code></td>
+<td>The same CubeCL kernels compiled for CUDA</td>
+<td>NVIDIA GPUs with the NVIDIA driver</td>
+<td>Feature <code>cubecl-cuda</code></td>
+</tr>
+<tr>
+<td><code>cubecl-hip</code></td>
+<td>The same CubeCL kernels compiled for ROCm HIP</td>
+<td>AMD GPUs with a ROCm/HIP runtime</td>
+<td>Feature <code>cubecl-hip</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Kernels so far: Q8_0 matrix-vector product (all backends) and single-head decode attention (CubeCL backends). The
+native runtime does not call this crate yet; wiring it into <code>gpu_inference.rs</code> and the planner is task <code>MDC-8</code>/<code>MDC-9</code>.</p>
+<h2 id="2-how-it-works">2. How it works</h2>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/ac71d06de09714ea-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/ac71d06de09714ea-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/ac71d06de09714ea-light.svg" title="Open the diagram at full size"><img src="../../diagrams/ac71d06de09714ea-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<ul>
+<li><code>BackendKind</code> names the four backends; <code>NEXUS_GPU_BACKEND</code> picks one, <code>wgpu</code> when unset. An unknown or
+not-compiled name is an error, never a silent switch to another GPU stack.</li>
+<li><code>list_devices(kind)</code> lists adapters (wgpu) or counts devices (CUDA, HIP) without creating a device.</li>
+<li><code>GpuQ8::open</code> uploads a validated <code>Q8Matrix</code>; <code>matvec</code> runs it. On CubeCL backends the quants are repacked four per
+<code>i32</code> and the scales to <code>f32</code>, and the kernel recovers each signed byte with an arithmetic shift.</li>
+<li>Every CubeCL device lives on its own worker thread (<code>worker.rs</code>). The caller waits for each GPU step with a
+deadline; a step that is late makes the caller stop waiting and abandon that device.</li>
+</ul>
+<h2 id="3-how-it-is-secure">3. How it is secure</h2>
+<p>Threat model: the GPU usually also draws the screen; a long or hung GPU job can freeze the display (Windows TDR, see
+<a href="gpu-safety.html">GPU safety</a>). Model bytes are untrusted. GPU drivers and runtimes are trusted code that may still panic
+or hang.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Control</th>
+<th>Rule / standard</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>No GPU work without a request; <code>nexus-gpu-bench run</code> needs <code>--yes-use-gpu</code>; listing creates no device</td>
+<td>GS-1, NIST AC-3</td>
+</tr>
+<tr>
+<td>wgpu 30 opened with Vulkan, DX12 and Metal only, no OpenGL, no browser WebGPU, no environment override, no debug or validation flags</td>
+<td>GS-2, GS-6, CM-7</td>
+</tr>
+<tr>
+<td>Hardware adapters only (software rasterisers refused unless a test passes <code>allow_software</code>)</td>
+<td>GS-6</td>
+</tr>
+<tr>
+<td>Each launch at most 256 Mi multiply-adds; bigger matrices are split by rows; each chunk synced before the next</td>
+<td>GS-3, CWE-400</td>
+</tr>
+<tr>
+<td>Every wait bounded (1.5 s per submission, 60 s once for the first launch that compiles kernels on the CPU); a late device is abandoned, never retried</td>
+<td>GS-4, GS-7, CWE-835</td>
+</tr>
+<tr>
+<td>One NEXUS GPU job at a time: the worker holds <code>gpu_safety::lock()</code> for its device's life</td>
+<td>GS-5, CWE-662</td>
+</tr>
+<tr>
+<td>Checked CubeCL launches (bounds-checked indexing), never <code>launch_unchecked</code></td>
+<td>CWE-125, CWE-787</td>
+</tr>
+<tr>
+<td>Shapes validated with checked arithmetic; 4 GiB matrix and 64 Mi-element attention caps</td>
+<td>CWE-20, CWE-190, CWE-770</td>
+</tr>
+<tr>
+<td>Panics in drivers or runtimes caught and returned as errors; messages truncated, no backtraces</td>
+<td>CWE-755, CWE-209</td>
+</tr>
+<tr>
+<td>CubeCL crates optional and off by default; exact pins; CUDA and HIP libraries loaded at run time by fixed names</td>
+<td>SSDF PW.4, CWE-427</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="4-how-to-use-it">4. How to use it</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Default build: only the existing wgpu backend</span>
+cargo build --release -p nexus-gpu-backends
+<span class="hljs-comment"># Add CubeCL over wgpu 30 (no SDK needed)</span>
+cargo build --release -p nexus-gpu-backends --features cubecl-wgpu
+<span class="hljs-comment"># Everything (see limitation 1 about the LLVM download)</span>
+cargo build --release -p nexus-gpu-backends --features all-backends
+
+nexus-gpu-bench list
+nexus-gpu-bench run --yes-use-gpu --backend wgpu,cubecl-wgpu --device-name <span class="hljs-string">&quot;7900&quot;</span></code></pre></div>
+<p>From Rust:</p>
+<div class="code" data-lang="rust" data-title="rust"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-keyword">use</span> nexus_gpu_backends::{BackendKind, GpuQ8, OpenOptions, Q8Matrix};
+<span class="hljs-keyword">let</span> <span class="hljs-variable">m</span> = Q8Matrix::<span class="hljs-title function_ invoke__">new</span>(rows, cols, q8_bytes)?;
+<span class="hljs-keyword">let</span> <span class="hljs-keyword">mut </span><span class="hljs-variable">gpu</span> = GpuQ8::<span class="hljs-title function_ invoke__">open</span>(OpenOptions { kind: BackendKind::<span class="hljs-title function_ invoke__">from_env</span>()?, device_index: <span class="hljs-number">0</span>, allow_software: <span class="hljs-literal">false</span> }, &amp;m)?;
+<span class="hljs-keyword">let</span> <span class="hljs-variable">y</span> = gpu.<span class="hljs-title function_ invoke__">matvec</span>(&amp;x)?;</code></pre></div>
+<h2 id="5-dependencies">5. Dependencies</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Version</th>
+<th>Purpose</th>
+<th>CVE check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>cubecl</code> (+ <code>cubecl-wgpu</code>, <code>cubecl-cuda</code>, <code>cubecl-hip</code>)</td>
+<td>=0.11.4, MIT OR Apache-2.0</td>
+<td>Rust GPU kernels compiled per backend</td>
+<td>OSV 2026-12-02: no advisories</td>
+</tr>
+<tr>
+<td><code>wgpu</code></td>
+<td>30.0.2 (through cubecl-wgpu)</td>
+<td>Device for <code>cubecl-wgpu</code></td>
+<td>OSV 2026-12-02: no advisories</td>
+</tr>
+<tr>
+<td><code>cudarc</code></td>
+<td>0.19.x (through cubecl-cuda)</td>
+<td>CUDA driver and NVRTC, loaded at run time</td>
+<td>OSV 2026-12-02 (0.19.10): no advisories</td>
+</tr>
+<tr>
+<td><code>tracel-llvm-bundler</code></td>
+<td>23.1.0-4 (build dependency of cubecl-cuda / cubecl-hip)</td>
+<td>Downloads an LLVM bundle at build time</td>
+<td>see limitation 1</td>
+</tr>
+<tr>
+<td><code>pollster</code></td>
+<td>0.3 (already in Cargo.lock)</td>
+<td>Blocks on wgpu 30 adapter futures</td>
+<td>—</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="6-limitations-and-known-risks">6. Limitations and known risks</h2>
+<ol>
+<li><strong>CUDA and HIP builds download LLVM at build time.</strong> <code>cubecl-cuda</code> and <code>cubecl-hip</code> pull <code>cubecl-llvm</code>, whose
+build script downloads a 45 MB LLVM bundle from the <code>tracel-ai/tracel-llvm</code> GitHub release into the user cache
+(<code>~/.cache/tracel</code>, then the local data folder; on Windows that is on C:). It checks the archive against a SHA-256
+that comes from the same release, so it protects against corruption, not against a compromised release. These
+features are off by default and must not be used for release builds until the bundle is pinned or vendored
+(accepted risk in <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/SECURITY-LOG.md" rel="noopener noreferrer" class="src-link"><code>docs/SECURITY-LOG.md</code></a>). In the cloud the build was done offline from a
+bundle fetched by hand whose SHA-256 matched the published value.</li>
+<li><strong>Not tested on CUDA or ROCm hardware.</strong> The project has no NVIDIA GPU, and ROCm on the owner's Windows PC is not
+installed; both compile and report zero devices safely when the driver is missing (<code>MDC-18</code>).</li>
+<li>The 1.5 s deadline stops NEXUS waiting; it cannot pre-empt a kernel the driver is already running. The per-launch
+cap is what keeps each kernel short.</li>
+<li>An abandoned worker thread keeps the GPU lock until its driver call returns, so later GPU jobs in the same process
+wait for it. Restarting the process releases everything.</li>
+<li><strong>RX 580 on Vulkan does not work on the owner's PC</strong> (device lost before any kernel, both wgpu versions, AMD
+driver 31.x). Use another card or DX12 until it is resolved; see troubleshooting.</li>
+<li>Kernels are simple (one thread per row / per output) and not yet tuned; they are a correctness and portability
+baseline.</li>
+</ol>
+<h2 id="7-troubleshooting">7. Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Message</th>
+<th>Meaning / fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>backend cubecl-cuda is not compiled into this build</code></td>
+<td>Rebuild with <code>--features cubecl-cuda</code>.</td>
+</tr>
+<tr>
+<td><code>no device: adapter N is not a hardware GPU</code></td>
+<td>Pick a hardware adapter from <code>nexus-gpu-bench list</code>.</td>
+</tr>
+<tr>
+<td><code>timeout: a GPU submission did not finish within 1500 ms</code></td>
+<td>The GPU is busy or hung; the device was abandoned. Close other GPU programs and restart NEXUS.</td>
+</tr>
+<tr>
+<td><code>Parent device is lost</code> / <code>The device is poisoned</code></td>
+<td>The driver lost the device before the kernel ran (seen on an RX 580 with an older AMD driver). Update the GPU driver or pick another adapter; NEXUS stops using that device.</td>
+</tr>
+<tr>
+<td><code>failed to run custom build command for tracel-llvm-bundler</code></td>
+<td>The LLVM download failed (network or TLS proxy); see limitation 1.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="8-test-evidence">8. Test evidence</h2>
+<ul>
+<li>Cloud (no GPU): unit tests 9 of 9 pass with all backends compiled; <code>list</code> reports no devices on every backend
+without error; <code>run</code> without <code>--yes-use-gpu</code> refuses (exit 3). Runs are listed in the changelog entry of 2026-12-02.</li>
+<li>Owner PC (RX 7900 XT, RX 580): see <a href="../roadmap/multi-device-compute-plan.html"><code>MULTI-DEVICE-COMPUTE-PLAN.md</code></a> <code>MDC-19</code>.</li>
+<li>Owner PC, 2026-12-02 (commit <code>aa2ee2f</code>): RX 7900 XT on Vulkan (<code>wgpu</code>, <code>cubecl-wgpu</code>) and on DirectX 12
+(<code>cubecl-wgpu</code>) pass every standard case (max relative error 1.7e-6); on DX12 the 32000x4096 matvec takes 1.1 ms
+against 3.6 ms on Vulkan. The RX 580 fails on Vulkan with both backends because its device is lost before any NEXUS
+kernel runs (driver 31.x); the bench now stops that backend cleanly instead of crashing. Runs:
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-02_092958Z_gpu-backends-pc_727b106/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-02_092958Z_gpu-backends-pc_727b106</code></a>,
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-02_094811Z_gpu-backends-pc_aa2ee2f/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-02_094811Z_gpu-backends-pc_aa2ee2f</code></a>.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/gpu-backends.md"><code>docs/features/gpu-backends.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/features/rubiks-cube-runtime.html"><span>Previous</span>Rubik's Cube runtime: layer-slice lattice</a><a class="pager-next" href="../../reference/features/serving-runtime.html"><span>Next</span>Serving runtime</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-overview">1. Overview</a></li><li class="toc-l2"><a href="#2-how-it-works">2. How it works</a></li><li class="toc-l2"><a href="#3-how-it-is-secure">3. How it is secure</a></li><li class="toc-l2"><a href="#4-how-to-use-it">4. How to use it</a></li><li class="toc-l2"><a href="#5-dependencies">5. Dependencies</a></li><li class="toc-l2"><a href="#6-limitations-and-known-risks">6. Limitations and known risks</a></li><li class="toc-l2"><a href="#7-troubleshooting">7. Troubleshooting</a></li><li class="toc-l2"><a href="#8-test-evidence">8. Test evidence</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

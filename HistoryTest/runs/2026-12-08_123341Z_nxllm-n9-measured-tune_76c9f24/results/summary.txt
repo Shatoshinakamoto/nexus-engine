@@ -1,0 +1,11 @@
+id: 2026-12-08_123341Z_nxllm-n9-measured-tune_76c9f24
+verdict: pass
+verdict_reason: not recorded
+passed: 5
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 76c9f24c4253013b974e09d1d41a5905599a8e87
+machine: cloud

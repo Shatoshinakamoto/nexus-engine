@@ -1,0 +1,1619 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arena ideas catalogue: every idea in arena-nexus-engine, sorted by how concrete it is (with lab tests) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Arena ideas catalogue: every idea in arena-nexus-engine, sorted by how concrete it is (with lab tests)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (143)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (15)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (79)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (40)</a>
+<details class="side-group" open><summary>Research <span class="count">21</span></summary><ul><li><a href="../../reference/research/index.html">Research: overview</a></li><li><a href="../../reference/research/dbrt-store-benchmark.html">.dbrt store benchmark</a></li><li><a href="../../reference/research/arena-ideas-catalog.html" aria-current="page">Arena ideas catalogue</a></li><li><a href="../../reference/research/arena-suggestions-audit.html">Arena research suggestions</a></li><li><a href="../../reference/research/runtime-methods-brainstorm.html">Faster, more parallel runtimes with no hardware or model changes</a></li><li><a href="../../reference/research/go-no-go-by-component-kind.html">Go or no-go, per component kind</a></li><li><a href="../../reference/research/latency-candidates.html">Latency candidates (round 2 list, LAT-16b)</a></li><li><a href="../../reference/research/n10-feasibility-notebook.html">N10 / M10 Living Feasibility Notebook</a></li><li><a href="../../reference/research/nt12-diloco.html">NT-12 research</a></li><li><a href="../../reference/research/nt12-secure-aggregation.html">NT-12 research</a></li><li><a href="../../reference/research/nt12-verifiable-training.html">NT-12 research</a></li><li><a href="../../reference/research/nt12-vision-audio-adapters.html">NT-12 research</a></li><li><a href="../../reference/research/nxllm-n1-fidelity-report.html">NXLLM N1 fidelity report</a></li><li><a href="../../reference/research/nxllm-n5-structural-studies.html">NXLLM N5 report</a></li><li><a href="../../reference/research/selective-retrieval-plan.html">Research plan</a></li><li><a href="../../reference/research/lowbit-ffn-tiling-study.html">Study: cell tiling and sliced execution on feed-forward blocks …</a></li><li><a href="../../reference/research/lowbit-outside-engine-comparison.html">Study: comparison with an outside low-bit engine on the same model</a></li><li><a href="../../reference/research/lowbit-asr-study.html">Study: low-bit quantisation of a speech recogniser</a></li><li><a href="../../reference/research/lowbit-dit-study.html">Study: low-bit quantisation of diffusion transformer blocks</a></li><li><a href="../../reference/research/qat-ternary-study.html">Study: quantisation-aware training and distillation into the Ne…</a></li><li><a href="../../reference/research/ggml-ternary-bridge-study.html">Study: the lossless bridge between the GGML ternary types and t…</a></li></ul></details>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/research/index.html">Research</a><span class="sep">/</span><span>Arena ideas catalogue: every idea in arena-nexus-engine, sorted by how concrete it is (with lab tests)</span></p>
+<article class="content prose">
+<h1 id="arena-ideas-catalogue-every-idea-in-arena-nexus-engine-sorted-by-how-concrete-it-is-with-lab-tests">Arena ideas catalogue: every idea in arena-nexus-engine, sorted by how concrete it is (with lab tests)</h1>
+<p><strong>Date:</strong> 2026-12-06. <strong>Source:</strong> <code>Shatoshinakamoto/arena-nexus-engine</code> main at <code>8b2e3b1</code>, all 181 Markdown
+files (about 250,000 words). That covers the <code>nexus-engine/</code> chapters 01-53 and their evidence notes, the
+<code>compression/</code> README, the <code>references/biollm/</code> brainstorm and research corpus (agentic-flows, beyond-single-shot,
+bio-capabilities, computer-llm, einsum-core, llm-next, nexus-engine brainstorm, ADRs, backlog, risk register and
+open problems), <code>P2P-AI/</code> 01-08 and <code>nexus-develop/</code>.</p>
+<p><strong>Companion page:</strong> <a href="arena-suggestions-audit.html">arena-suggestions-audit</a> has the engine-code audit (AR ids) and what
+was built on 2026-12-06. This page lists <strong>every</strong> idea, including the brainstorm ones, and adds small cloud
+experiments (L ids) for the ideas that were not yet concrete. <strong>Credit:</strong> all ideas are from the Arena (arena.ai)
+research workspace (see <a href="../project/credits.html">CREDITS.md</a>); experiments and verdicts below are ours.</p>
+<h2 id="how-to-read-the-status">How to read the status</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>DONE</strong></td>
+<td>Already in NEXUS (engine, P2P-AI or Develop) with a test.</td>
+</tr>
+<tr>
+<td><strong>CONCRETE</strong></td>
+<td>Clear design, a clear pass/fail gate and nothing left to discover: can be built now.</td>
+</tr>
+<tr>
+<td><strong>POSSIBLE</strong></td>
+<td>Plausible, but its value depends on a measurement nobody has made on real models yet.</td>
+</tr>
+<tr>
+<td><strong>SPECULATIVE</strong></td>
+<td>No credible mechanism or no way to measure it with what we have. Parked.</td>
+</tr>
+<tr>
+<td><strong>REJECTED</strong></td>
+<td>Arena's own evidence, our lab, or counting/physics says it cannot deliver what it promises.</td>
+</tr>
+<tr>
+<td><strong>OUT OF SCOPE</strong></td>
+<td>Belongs to another project, for example the wet-lab BioLLM program.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Arrows such as <code>POSSIBLE -&gt; CONCRETE</code> mark verdicts changed by this round's lab tests (section 2).</p>
+<h2 id="1-summary">1. Summary</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Ideas</th>
+<th>Done</th>
+<th>Concrete</th>
+<th>Possible</th>
+<th>Speculative</th>
+<th>Rejected</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A. Runtime execution and attention</td>
+<td>41</td>
+<td>12</td>
+<td>10</td>
+<td>8</td>
+<td>2</td>
+<td>9</td>
+</tr>
+<tr>
+<td>B. Memory, KV and allocation</td>
+<td>12</td>
+<td>3</td>
+<td>5</td>
+<td>2</td>
+<td>0</td>
+<td>2</td>
+</tr>
+<tr>
+<td>C. Scheduling, admission and overlap</td>
+<td>12</td>
+<td>3</td>
+<td>5</td>
+<td>3</td>
+<td>0</td>
+<td>1</td>
+</tr>
+<tr>
+<td>D. Auto, evidence and standards</td>
+<td>12</td>
+<td>4</td>
+<td>5</td>
+<td>2</td>
+<td>0</td>
+<td>1</td>
+</tr>
+<tr>
+<td>E. Agents, mid-prompt and project-scale work</td>
+<td>33</td>
+<td>12</td>
+<td>10</td>
+<td>9</td>
+<td>0</td>
+<td>2</td>
+</tr>
+<tr>
+<td>F. Compression and storage</td>
+<td>30</td>
+<td>9</td>
+<td>3</td>
+<td>3</td>
+<td>0</td>
+<td>15</td>
+</tr>
+<tr>
+<td>G. Mathematics and physics menu</td>
+<td>26</td>
+<td>2</td>
+<td>4</td>
+<td>7</td>
+<td>4</td>
+<td>9</td>
+</tr>
+<tr>
+<td>H. P2P-AI network</td>
+<td>14</td>
+<td>7</td>
+<td>4</td>
+<td>3</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>I. Develop / Project Studio</td>
+<td>9</td>
+<td>6</td>
+<td>3</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td><strong>Total (A-I)</strong></td>
+<td><strong>189</strong></td>
+<td><strong>58</strong></td>
+<td><strong>49</strong></td>
+<td><strong>37</strong></td>
+<td><strong>6</strong></td>
+<td><strong>39</strong></td>
+</tr>
+<tr>
+<td>J. BioLLM wet-lab corpus</td>
+<td>40+</td>
+<td>out of scope</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p>Each row is counted once, under the status of its first bold label. One row can bundle several closely related Arena ideas.</p>
+<h2 id="2-lab-results-this-round-small-cloud-runs-real-weights-real-text">2. Lab results this round (small cloud runs, real weights, real text)</h2>
+<p>All of these ran on a 4-vCPU cloud machine through a plain numpy reference forward pass of <strong>Qwen2.5-0.5B-Instruct</strong>.
+The pass was checked first: &quot;The capital of France is&quot; continues with &quot; Paris&quot;. Each experiment used 1,024 tokens of
+three texts:</p>
+<ul>
+<li>unseen technical prose (perplexity 29.8);</li>
+<li>Python source (<code>json/decoder.py</code>, perplexity 3.96);</li>
+<li>the GPL-2 licence (perplexity 1.60).</li>
+</ul>
+<p>L11 used SmolLM2-135M base vs Instruct. Script: <code>scripts/real/arena_idea_lab.py</code>, <code>scripts/real/task_vector_lab.py</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Lab</th>
+<th>Idea tested (Arena id)</th>
+<th>Result (the three texts)</th>
+<th>Verdict</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>L1</td>
+<td>Exact-key sufficient statistics (NX-17)</td>
+<td>0 duplicate key vectors out of 49,152 per text</td>
+<td><strong>REJECTED</strong>: nothing to merge after RoPE</td>
+</tr>
+<tr>
+<td>L2</td>
+<td>Sparse V reads with known omitted mass (NX-19, EXP-M4)</td>
+<td>Keys needed for 99% of attention mass: 32%, 28%, 28% of visible keys; for 99.9%: 54%, 49%, 50%</td>
+<td><strong>POSSIBLE</strong> only for long contexts with an approximate mode; at 1K tokens at most about 2-3x fewer V reads at 1% mass loss</td>
+</tr>
+<tr>
+<td>L3</td>
+<td>Center-radius page bounds for exact skipping (R4, NX-12)</td>
+<td>0% of 16-token pages skippable with a guaranteed omitted mass below 1e-3</td>
+<td><strong>REJECTED</strong>: Cauchy-Schwarz bound too loose on real keys</td>
+</tr>
+<tr>
+<td>L4</td>
+<td>Sign-bit scores / random-projection sketches as a cheap prefilter (EXP-M3, R2)</td>
+<td>Top-8 recall: sign bits 25-27%, 16-dim projection 10%; top quarter of keys by sign bits holds only 66-68% of the mass</td>
+<td><strong>REJECTED</strong> for float models (Arena already limited it to ternary)</td>
+</tr>
+<tr>
+<td>L5a</td>
+<td>FP16 KV cache (NX-08, RTM-8)</td>
+<td>KL about 0, top-1 agreement 99.8-99.9%, perplexity unchanged</td>
+<td><strong>CONCRETE</strong>: halves KV memory, no measurable loss</td>
+</tr>
+<tr>
+<td>L5b</td>
+<td>int8 KV, per token and head</td>
+<td>Top-1 agreement 89.7%, 94.7%, 89.4%; perplexity +4%, +3%, +16%</td>
+<td>not good enough alone</td>
+</tr>
+<tr>
+<td>L5c</td>
+<td>int8 KV with <strong>centered keys</strong> (softmax gauge, NX-18)</td>
+<td>KL 10x lower than L5b; top-1 95.9%, 97.9%, 95.4%; perplexity +0.2%, +0.6%, +2%</td>
+<td><strong>POSSIBLE -&gt; CONCRETE</strong>: subtract a fixed per-head key mean before quantizing (exact in real arithmetic, because the shift adds one constant per query). Quarter of f32 KV memory</td>
+</tr>
+<tr>
+<td>L5d</td>
+<td>int4 KV (centered or not)</td>
+<td>Top-1 69-84% even centered</td>
+<td><strong>REJECTED</strong> at this group size</td>
+</tr>
+<tr>
+<td>L6</td>
+<td>Randomized Hadamard rotation before 4-bit weights (EXP-N2, llm-next M1, Q1)</td>
+<td>Weight error -11%; mean KL -19%, -24%, -12%; perplexity 37.5-&gt;34.7, 4.76-&gt;4.43, 5.49-&gt;4.81</td>
+<td><strong>REJECTED after engine test (2026-12-06)</strong>: built as <code>Q4_0H</code>, but the engine run 102504Z gave perplexity +1.6% (Qwen) / +1.9% (SmolLM2) vs GGML Q4_0. Weight error still -10%, but the lab baseline (absmax/7) was weaker than GGML Q4_0 (max/-8). Code reverted.</td>
+</tr>
+<tr>
+<td>L7</td>
+<td>Tiled online softmax (NX-04, EXP-O1)</td>
+<td>1 of 4,032 outputs bit-identical to two-pass; largest relative difference 7.8e-7</td>
+<td><strong>CONCRETE as opt-in numerical mode only</strong> (confirms Arena ch.47); never the strict default</td>
+</tr>
+<tr>
+<td>L8</td>
+<td>Prompt-lookup drafts (NX-13)</td>
+<td>Proposal made at 58-67% of positions, first token accepted 15-29%, about 0.2-0.56 tokens accepted per proposal of 8</td>
+<td><strong>CONCRETE (AR-10)</strong>: keep drafts short and turn them off when acceptance is low</td>
+</tr>
+<tr>
+<td>L9</td>
+<td>Cheap uncertainty as an escalation trigger (EXP-E4, EXP-S5, R1, R14)</td>
+<td>Flags wrong next tokens with AUROC 0.86, 0.88, 0.89 (top-1 probability); entropy 0.83-0.87</td>
+<td><strong>DONE</strong> (2026-12-06): <code>GenerationResult::confidence</code>; real-engine AUROC 0.84 / 0.82 (<a href="../features/answer-confidence.html">answer-confidence</a>); task-level escalation still needs EXP-S5</td>
+</tr>
+<tr>
+<td>L10</td>
+<td>Fibonacci / power-of-two page classes (EXP-M6, R6)</td>
+<td>Waste for a lognormal chat mix (median 546 tokens): fixed 16-token pages 0.7%, Fibonacci 11.8%, power-of-two 13.5%, fixed 256 11.3%</td>
+<td><strong>REJECTED</strong>: small fixed pages (what NEXUS has) win</td>
+</tr>
+<tr>
+<td>L11a</td>
+<td>Exact base + delta storage (R5, computer-llm P2, task vectors)</td>
+<td>Fine-tune XOR base: 8.38 bits/weight vs 10.67 for the fine-tune alone (order-0); only 2.3% of words identical</td>
+<td><strong>DONE</strong> (2026-12-06, AR-C6): <code>nexus-weightpack pack --base</code>; real codec 178.6 -&gt; 141.2 MB (-21%) on SmolLM2-135M instruct vs base</td>
+</tr>
+<tr>
+<td>L11b</td>
+<td>Low-rank delta for a full fine-tune</td>
+<td>Rank 128 keeps 63% of delta energy; end-to-end KL 0.05 (rank 128), 0.11 (rank 32) vs the real fine-tune</td>
+<td><strong>REJECTED</strong> for full fine-tunes; only LoRA-style adapters are low rank (already supported)</td>
+</tr>
+<tr>
+<td>NX-31</td>
+<td>Second codec layer on packed weights</td>
+<td>zstd-19 / xz-6 on top of <code>.nxwp</code>: 0.0% (BF16), 0.4% (Q4_0)</td>
+<td><strong>REJECTED</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>Evidence:</p>
+<ul>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_064725Z_arena-idea-lab_bc4458e/RUN.md" rel="noopener noreferrer" class="src-link">2026-12-06_064725Z_arena-idea-lab_bc4458e</a> (L1-L10);</li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_065233Z_arena-idea-lab_bc4458e/RUN.md" rel="noopener noreferrer" class="src-link">2026-12-06_065233Z_arena-idea-lab_bc4458e</a> (L11);</li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_065327Z_arena-idea-lab_bc4458e/RUN.md" rel="noopener noreferrer" class="src-link">2026-12-06_065327Z_arena-idea-lab_bc4458e</a> (NX-31).</li>
+</ul>
+<p><strong>Limits.</strong> These are small runs:</p>
+<ul>
+<li>One 0.5B model, three texts of 1,024 tokens each, teacher forced.</li>
+<li>The quantizers are simple symmetric absmax.</li>
+<li>The KL and perplexity numbers compare arms fairly, but they are not task-quality scores.</li>
+</ul>
+<p>Each CONCRETE item still needs its engine gate: the same test inside <code>nexus-runtime</code>, plus a task check before it
+becomes a default.</p>
+<h2 id="3-catalogue">3. Catalogue</h2>
+<h3 id="a-runtime-execution-and-attention-ch01-03-10-13-19-26-42-45-einsum-core-brainstorm-08-12">A. Runtime execution and attention (ch.01, 03, 10, 13, 19, 26, 42, 45; einsum-core; brainstorm 08-12)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Idea</th>
+<th>Source</th>
+<th>Status</th>
+<th>Note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>One model load per identity (singleflight)</td>
+<td>NX-01, NX-20, ch.12/13/43</td>
+<td><strong>DONE</strong></td>
+<td>AR-01 (2026-12-06)</td>
+</tr>
+<tr>
+<td>Late prefix lookup for an untouched session</td>
+<td>ch.53 B</td>
+<td><strong>DONE</strong></td>
+<td>AR-02</td>
+</tr>
+<tr>
+<td>Fused multi-input low-bit kernel / unpack once for several inputs</td>
+<td>NX-05, NX-27, ch.19 C</td>
+<td><strong>DONE</strong></td>
+<td>RTM-5/7 batched kernels</td>
+</tr>
+<tr>
+<td>Combine compatible prefill and decode sweeps</td>
+<td>NX-25, ch.19 A</td>
+<td><strong>DONE</strong></td>
+<td>sweep modes, serving batches</td>
+</tr>
+<tr>
+<td>Shared-prefix pages (compute once, COW)</td>
+<td>NX-15 (storage half), EXP-O5/O9, EXP-N5</td>
+<td><strong>DONE</strong></td>
+<td>prefix cache with page sharing</td>
+</tr>
+<tr>
+<td>Persistent CPU pool, batched weight reuse</td>
+<td>ch.37</td>
+<td><strong>DONE</strong></td>
+<td>matvec pool</td>
+</tr>
+<tr>
+<td>Prompt-lookup / early-exit drafts</td>
+<td>NX-13, R13</td>
+<td><strong>DONE</strong> (drafts), <strong>CONCRETE</strong> auto-off (AR-10, L8)</td>
+<td></td>
+</tr>
+<tr>
+<td>Local continuous batching</td>
+<td>EXP-E3, einsum-core 02</td>
+<td><strong>DONE</strong></td>
+<td><code>serving.rs</code></td>
+</tr>
+<tr>
+<td>Vectorized exp in softmax</td>
+<td>EXP-O2, F2</td>
+<td><strong>DONE</strong></td>
+<td>fast kernels</td>
+</tr>
+<tr>
+<td>Request-path hygiene, split god-crate</td>
+<td>F5/F6, EXP-O6</td>
+<td><strong>DONE</strong> (partly)</td>
+<td>workspace crates split over time</td>
+</tr>
+<tr>
+<td>Mixed native/direct loaders</td>
+<td>ch.37</td>
+<td><strong>DONE</strong></td>
+<td></td>
+</tr>
+<tr>
+<td>Speculative verify of several draft tokens in one sweep</td>
+<td>ch.42 §6</td>
+<td><strong>DONE</strong></td>
+<td>RCR-8</td>
+</tr>
+<tr>
+<td>Scratch reuse in attention, zero steady-state allocations</td>
+<td>NX-02, E1, EXP-O4, F4</td>
+<td><strong>CONCRETE</strong></td>
+<td>AR-03</td>
+</tr>
+<tr>
+<td>KV-group/head sharding across the pool</td>
+<td>NX-03</td>
+<td><strong>DONE</strong> (LAT-1, LAT-11, compressed split)</td>
+<td>AR-04</td>
+</tr>
+<tr>
+<td>Online softmax as an opt-in mode</td>
+<td>NX-04, E3, EXP-O1, F1</td>
+<td><strong>CONCRETE (opt-in only)</strong></td>
+<td>L7: not bit-identical</td>
+</tr>
+<tr>
+<td>Allocation-light matvec dispatch</td>
+<td>ch.37 P1</td>
+<td><strong>CONCRETE</strong>, measured: allocations are ~50 ns of a ~1.2 us dispatch (0.1% of a decode step); not built</td>
+<td>AR-12</td>
+</tr>
+<tr>
+<td>Prefix instrumentation (cold same-key overlap, time-to-ready)</td>
+<td>ch.53 A</td>
+<td><strong>DONE</strong> (2026-12-07)</td>
+<td>AR-20 counters in <code>/api/ps</code></td>
+</tr>
+<tr>
+<td>Frontend prefix preparation</td>
+<td>ch.53 C</td>
+<td><strong>DONE as prefix flights</strong> (ch.53 D, 2026-12-07)</td>
+<td>AR-20: 8-request cold burst 6.3-6.7x faster, no client change needed</td>
+</tr>
+<tr>
+<td>Scan-resistant pinned cache for out-of-core sweeps</td>
+<td>ch.42 C</td>
+<td><strong>CONCRETE</strong>, needs the PC pass</td>
+<td>AR-14: only matters when weights exceed RAM (repeated sweeps re-read evicted pages); the cloud host cannot hold a realistic out-of-core model. Measure read amplification against plain mmap on the owner's PC (A:) in the full PC pass before any build.</td>
+</tr>
+<tr>
+<td>Einsum planner (runtime picks order from named dims)</td>
+<td>EXP-M6, einsum-core 06</td>
+<td><strong>CONCRETE</strong> (small)</td>
+<td>as an internal dispatcher only, never a user flag</td>
+</tr>
+<tr>
+<td>Shared-prefix attention tiles (several queries per page read)</td>
+<td>NX-15 (compute half), ch.10</td>
+<td><strong>DONE</strong> (on by default, bit-identical)</td>
+<td>Engine A/B 2026-12-07: prompt processing 2-6% faster, 8-request shared-prompt batch ~7% faster (run <code>070005Z</code>); kernel lab 1.4-1.5x at 1.4K, 2.1-2.2x at 4K (run <code>065105Z</code>). The +10% served gate is met only for long shared prompts; kept because it is exact and never slower in the runs. Sliding-window layers still fall back (2026-12-07, not extended): a windowed layer reads at most its window (512 on Gemma) instead of the whole prompt, so at 1.4K the attention the tiles could save is about 512/1,400 of the full-attention case, a bound of roughly 2% of prompt time from the 2-6% measured above: below the +10% gate.</td>
+</tr>
+<tr>
+<td>Attention-state paging (monoid merge of partial softmax states)</td>
+<td>EXP-M1</td>
+<td><strong>CONCRETE (opt-in)</strong></td>
+<td>same numerics caveat as L7</td>
+</tr>
+<tr>
+<td>In-flight prefix dependency (followers wait for a producer)</td>
+<td>ch.53 D, NX-16</td>
+<td><strong>POSSIBLE</strong></td>
+<td>only with evidence after ch.53 C</td>
+</tr>
+<tr>
+<td>Sparse V reads with known omitted mass</td>
+<td>NX-19, EXP-M4</td>
+<td><strong>POSSIBLE</strong></td>
+<td>L2: modest at 1K tokens; needs long-context test</td>
+</tr>
+<tr>
+<td>Quadrature / landmark attention</td>
+<td>EXP-M2, einsum-core 04</td>
+<td><strong>POSSIBLE</strong> (approximate)</td>
+<td>quality bar first</td>
+</tr>
+<tr>
+<td>Hybrid long-context swap (approximate layers)</td>
+<td>EXP-E2</td>
+<td><strong>POSSIBLE</strong> (approximate)</td>
+<td></td>
+</tr>
+<tr>
+<td>Entropy-targeted temperature (&quot;Focus&quot;)</td>
+<td>EXP-M5</td>
+<td><strong>POSSIBLE</strong></td>
+<td>sampling-quality change, not speed</td>
+</tr>
+<tr>
+<td>Verifier-guided offline schedule search</td>
+<td>ch.45</td>
+<td><strong>POSSIBLE</strong></td>
+<td>research tool</td>
+</tr>
+<tr>
+<td>Strassen-style matmul identities</td>
+<td>ch.45 §5</td>
+<td><strong>POSSIBLE</strong> (offline)</td>
+<td>Arena: a verified identity is not bitwise equivalence</td>
+</tr>
+<tr>
+<td>Cross-request dictionary coding of prompts / residual multiplexing</td>
+<td>llm-next 03 P1</td>
+<td><strong>POSSIBLE</strong></td>
+<td></td>
+</tr>
+<tr>
+<td>Multi-prompt speculative draft trees</td>
+<td>llm-next 03 P2</td>
+<td><strong>SPECULATIVE</strong></td>
+<td></td>
+</tr>
+<tr>
+<td>Speculative jury execution</td>
+<td>computer-llm 01 P4</td>
+<td><strong>SPECULATIVE</strong></td>
+<td>Arena: reject by default</td>
+</tr>
+<tr>
+<td>POPCNT / sign-dot ternary scores</td>
+<td>EXP-O3, EXP-N1, F3</td>
+<td><strong>REJECTED</strong> for float models (L4); ternary track only</td>
+<td></td>
+</tr>
+<tr>
+<td>Exact-key sufficient statistics</td>
+<td>NX-17</td>
+<td><strong>REJECTED</strong> (L1)</td>
+<td></td>
+</tr>
+<tr>
+<td>Center-radius page bounds</td>
+<td>R4, NX-12</td>
+<td><strong>REJECTED</strong> (L3)</td>
+<td></td>
+</tr>
+<tr>
+<td>Bitwise magnitude x direction scores for float models</td>
+<td>EXP-M3</td>
+<td><strong>REJECTED</strong> (L4)</td>
+<td></td>
+</tr>
+<tr>
+<td>Query-independent attention summaries</td>
+<td>ch.02 C1</td>
+<td><strong>REJECTED</strong></td>
+<td>summaries depend on the query</td>
+</tr>
+<tr>
+<td>Skipping softmax mass called &quot;exact&quot;</td>
+<td>ch.02 C3</td>
+<td><strong>REJECTED</strong></td>
+<td>it is approximate</td>
+</tr>
+<tr>
+<td>Wholesale softmax removal</td>
+<td>einsum-core 01</td>
+<td><strong>REJECTED</strong></td>
+<td>recall cost</td>
+</tr>
+<tr>
+<td>Semantic KV reuse across different prompts</td>
+<td>llm-next 03 P3</td>
+<td><strong>REJECTED</strong></td>
+<td>quality risk</td>
+</tr>
+<tr>
+<td>Fork-and-diverge execution trees on structured traffic</td>
+<td>computer-llm 01 P3</td>
+<td><strong>REJECTED</strong></td>
+<td>negative on structured traffic</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="b-memory-kv-and-allocation-ch04-18-49-50-nx-06070818">B. Memory, KV and allocation (ch.04, 18, 49, 50; NX-06/07/08/18)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Idea</th>
+<th>Source</th>
+<th>Status</th>
+<th>Note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Paged KV with copy-on-write</td>
+<td>ch.49</td>
+<td><strong>DONE</strong></td>
+<td></td>
+</tr>
+<tr>
+<td>Sliding-window masks</td>
+<td>NX-07</td>
+<td><strong>DONE</strong> (masks)</td>
+<td></td>
+</tr>
+<tr>
+<td>Bounded checkpoint / linger store</td>
+<td>ch.48, R12</td>
+<td><strong>DONE</strong></td>
+<td>MPX-10</td>
+</tr>
+<tr>
+<td>FP16 KV</td>
+<td>NX-08</td>
+<td><strong>DONE</strong> (opt-in, L5a)</td>
+<td>RTM-8, <code>NEXUS_KV_DTYPE=f16</code></td>
+</tr>
+<tr>
+<td>int8 KV with centered keys</td>
+<td>NX-18</td>
+<td><strong>DONE</strong> (opt-in, L5c)</td>
+<td>AR-21, <code>NEXUS_KV_DTYPE=int8c</code>; AR-21b in-place kernel done</td>
+</tr>
+<tr>
+<td>Unique byte ledger across owners</td>
+<td>NX-06, A5</td>
+<td><strong>CONCRETE</strong>, measured: gain only when the KV budget binds; not built</td>
+<td>AR-06</td>
+</tr>
+<tr>
+<td>SWA page reclamation (with undo support)</td>
+<td>NX-07, EXP-O8</td>
+<td><strong>DONE</strong> (opt-in; -41% KV on Gemma 4 E2B at 1.4K tokens, bit-identical)</td>
+<td>AR-07</td>
+</tr>
+<tr>
+<td>COW-aware admission (predict copy-on-write)</td>
+<td>ch.49</td>
+<td><strong>CONCRETE</strong>, measured: no copies happen in today's flows; not built</td>
+<td>AR-16. The prefix cache shares whole pages only, so a continuing session's first append opens a new page and never copies a shared one. Run <code>2026-12-06_210321Z_ar06-ledger_de4fe59</code>: 8 sessions kept all 86 shared pages after 32 decode tokens each. Only forks of a mid-page state (rare) copy one page.</td>
+</tr>
+<tr>
+<td>Encoded-RAM cache-fit crossing</td>
+<td>NX-24, NX-28</td>
+<td><strong>POSSIBLE</strong></td>
+<td>cost gate in <a href="../features/weightpack.html">weightpack</a>: only for disks slower than about 130 MB/s</td>
+</tr>
+<tr>
+<td>Allocator posture (<code>MALLOC_ARENA_MAX</code>, huge pages)</td>
+<td>EXP-O10</td>
+<td><strong>POSSIBLE</strong></td>
+<td>needs a decode benchmark on the PC</td>
+</tr>
+<tr>
+<td>Fibonacci page sizes</td>
+<td>EXP-M6, R6</td>
+<td><strong>REJECTED</strong> (L10)</td>
+<td></td>
+</tr>
+<tr>
+<td>int4 KV at 64-element groups</td>
+<td></td>
+<td><strong>REJECTED</strong> (L5d)</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="c-scheduling-admission-and-overlap-ch03-5-26-50-51-nx-14-nx-26-r9">C. Scheduling, admission and overlap (ch.03 §5, 26, 50, 51; NX-14, NX-26; R9)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Idea</th>
+<th>Source</th>
+<th>Status</th>
+<th>Note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>KV-budgeted batching scheduler</td>
+<td></td>
+<td><strong>DONE</strong></td>
+<td></td>
+</tr>
+<tr>
+<td>Thermal safeguards (fourth mode), GPU safety rules</td>
+<td>NX-14</td>
+<td><strong>DONE</strong> (partly)</td>
+<td></td>
+</tr>
+<tr>
+<td>Tokenwise default for big models (prefetch opt-in)</td>
+<td>ch.37</td>
+<td><strong>DONE</strong></td>
+<td></td>
+</tr>
+<tr>
+<td>Global prefill budget per tick + fairness debt</td>
+<td>ch.51, AR-18</td>
+<td><strong>DONE</strong> (opt-in)</td>
+<td><code>NEXUS_BATCH_PREFILL_BUDGET</code>: streamed answer 71 s -&gt; 41 s during a 4-prompt burst (2026-12-06)</td>
+</tr>
+<tr>
+<td>Thermal-aware admission queue</td>
+<td>NX-14</td>
+<td><strong>CONCRETE</strong>, needs the PC pass</td>
+<td>The cloud host exposes no CPU/GPU temperature; fourth-mode thermal safeguards and DRV-8 drive temperature already pause work. Measure sustained p95 under heat on the owner's PC before building an admission hook.</td>
+</tr>
+<tr>
+<td>Backpressure + service discipline</td>
+<td>R9</td>
+<td><strong>DONE</strong> (2026-12-07)</td>
+<td>Bounded queue (<code>NEXUS_BATCH_MAX_QUEUED</code>, refuses when full) already existed; added shortest-prompt-first admission with an 8-skip starvation bound, default on (<code>NEXUS_BATCH_ADMIT=fifo</code> restores FIFO). Short requests behind long prompts: mean 73-78 s -&gt; 11 s, long ones and total time unchanged (run <code>080500Z</code>).</td>
+</tr>
+<tr>
+<td>Credit-based lookahead prefetch</td>
+<td>ch.37 P1</td>
+<td><strong>CONCRETE</strong>, needs the PC pass</td>
+<td>AR-13: only matters for out-of-core models (weights bigger than RAM), which the cloud host cannot run at a realistic size; measure on the owner's PC (A:) in the full PC pass before any build.</td>
+</tr>
+<tr>
+<td>Completion fences, all-pool reservation</td>
+<td>ch.50</td>
+<td><strong>CONCRETE</strong> when GPU overlap lands</td>
+<td>AR-17</td>
+</tr>
+<tr>
+<td>Phase-dense cohorts vs whole/pipeline</td>
+<td>NX-26, ch.26</td>
+<td><strong>POSSIBLE</strong></td>
+<td>toy trace only</td>
+</tr>
+<tr>
+<td>Decode once, serve a cohort (sliced big models)</td>
+<td>ch.24 §2</td>
+<td><strong>POSSIBLE</strong></td>
+<td></td>
+</tr>
+<tr>
+<td>Data-movement economics / weight-stationary tiles</td>
+<td>R8</td>
+<td><strong>POSSIBLE</strong></td>
+<td>profiling first</td>
+</tr>
+<tr>
+<td>Claimed &quot;8x&quot; from toy cohort traces</td>
+<td>ch.26</td>
+<td><strong>REJECTED</strong></td>
+<td>Arena itself</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="d-auto-evidence-and-standards-ch06-20-47-52-nx-092229-ummups-exp-n6">D. Auto, evidence and standards (ch.06, 20, 47, 52; NX-09/22/29; UMM/UPS; EXP-N6)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Idea</th>
+<th>Source</th>
+<th>Status</th>
+<th>Note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Analytical hardware profile + auto-tune</td>
+<td>NX-09</td>
+<td><strong>DONE</strong></td>
+<td><code>hardware.rs</code>, <code>auto_tune.rs</code></td>
+</tr>
+<tr>
+<td>Predict-then-confirm fit (<code>nexus-fit</code>)</td>
+<td>ch.52, RTM-D1</td>
+<td><strong>DONE</strong></td>
+<td></td>
+</tr>
+<tr>
+<td>Universal Model Manifest inside <code>.nxm</code></td>
+<td>UMM, brainstorm 04</td>
+<td><strong>DONE</strong> (UNX manifests)</td>
+<td></td>
+</tr>
+<tr>
+<td>Detection -&gt; capability vectors</td>
+<td>brainstorm 04</td>
+<td><strong>DONE</strong></td>
+<td><code>nexus-detect</code></td>
+</tr>
+<tr>
+<td>Evidence sidecar (portable record, NX-Probe 0.1)</td>
+<td>ch.06, ch.47</td>
+<td><strong>CONCRETE</strong></td>
+<td>AR-08</td>
+</tr>
+<tr>
+<td>Paired calibration with frozen confirmation</td>
+<td>ch.52</td>
+<td><strong>CONCRETE</strong></td>
+<td>AR-19</td>
+</tr>
+<tr>
+<td>One benchmark schema with simulated/imported labels</td>
+<td>ch.37 P0</td>
+<td><strong>DONE</strong> (2026-12-07)</td>
+<td>AR-11: <code>provenance</code> in every benchmark archive entry</td>
+</tr>
+<tr>
+<td><code>nexus-probe</code> probe suite subcommand</td>
+<td>UPS, EXP-N6</td>
+<td><strong>CONCRETE</strong></td>
+<td>k=16 probe budget from twin evidence</td>
+</tr>
+<tr>
+<td>Uncertainty-aware Auto (pessimistic bound, abstain)</td>
+<td>R1, NX-22</td>
+<td><strong>CONCRETE</strong></td>
+<td>L9 shows cheap signals are informative</td>
+</tr>
+<tr>
+<td>Auto memory/codec/admission policy</td>
+<td>NX-29</td>
+<td><strong>POSSIBLE</strong></td>
+<td>after AR-06</td>
+</tr>
+<tr>
+<td>a,b,c analytic solver</td>
+<td>computer-llm 04</td>
+<td><strong>POSSIBLE</strong></td>
+<td>overlaps <code>nexus-fit</code></td>
+</tr>
+<tr>
+<td>One universal intelligence score</td>
+<td>ch.06, 20</td>
+<td><strong>REJECTED</strong></td>
+<td>Arena itself</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="e-agents-mid-prompt-and-project-scale-work-ch05-12-20-46-48-agentic-flows-f1-f15-beyond-single-shot">E. Agents, mid-prompt and project-scale work (ch.05, 12, 20, 46, 48; agentic-flows F1-F15; beyond-single-shot)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Idea</th>
+<th>Source</th>
+<th>Status</th>
+<th>Note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Versioned, acknowledged mid-prompt injection</td>
+<td>NX-10, NX-21, ch.12/13</td>
+<td><strong>DONE</strong></td>
+<td>MPI/MPX</td>
+</tr>
+<tr>
+<td>Rewind / branch / compaction</td>
+<td>ch.46, R12</td>
+<td><strong>DONE</strong></td>
+<td></td>
+</tr>
+<tr>
+<td>Sweep modes (incremental, until answered)</td>
+<td>NX-11</td>
+<td><strong>DONE</strong></td>
+<td></td>
+</tr>
+<tr>
+<td>Typed injection records and in-context ACLs</td>
+<td>agentic 01, F6</td>
+<td><strong>DONE</strong> (partly)</td>
+<td>MPX authors; Develop person-only fields</td>
+</tr>
+<tr>
+<td>ToolCards (compact tool schemas, full schema on demand)</td>
+<td>brainstorm 01 T1</td>
+<td><strong>DONE</strong></td>
+<td></td>
+</tr>
+<tr>
+<td>Airlock (context middleware)</td>
+<td>brainstorm 01</td>
+<td><strong>DONE</strong></td>
+<td></td>
+</tr>
+<tr>
+<td>Delegation receipts</td>
+<td>F10</td>
+<td><strong>DONE</strong> (partly)</td>
+<td>tool receipts in Develop</td>
+</tr>
+<tr>
+<td>Delta-personas on one base</td>
+<td>F12</td>
+<td><strong>DONE</strong></td>
+<td>personas</td>
+</tr>
+<tr>
+<td>Parallel tool swarms on one shared prefix</td>
+<td>F5</td>
+<td><strong>DONE</strong> (partly)</td>
+<td>prefix sharing + batching</td>
+</tr>
+<tr>
+<td>Quorum / committee sizing</td>
+<td>F13, EXP-N7, EXP-A5</td>
+<td><strong>DONE</strong> (fixed quorums)</td>
+<td>adaptive sizing open</td>
+</tr>
+<tr>
+<td>Resumable projects, living repos</td>
+<td>P1, P2</td>
+<td><strong>DONE</strong> (partly)</td>
+<td>Develop board</td>
+</tr>
+<tr>
+<td>Oversight by exception, privacy by architecture, offline first</td>
+<td>P5, P7, P8</td>
+<td><strong>DONE</strong> (partly)</td>
+<td></td>
+</tr>
+<tr>
+<td>Small-model task capsules with hidden tests</td>
+<td>NX-11, EXP-S1</td>
+<td><strong>DONE</strong> (partly)</td>
+<td>DEV-10 <code>work</code>: one item per fresh context with only its files = the capsule. Tests stay visible read-only on purpose: CWF-10 runs showed the 1.5B worker needs the check's text to pass, so hiding them was not built</td>
+</tr>
+<tr>
+<td>Fix-after-prompt loop: tests in the graph, failure localization, delta repair</td>
+<td>T1-T3, EXP-S2</td>
+<td><strong>DONE</strong> (partly)</td>
+<td>DEV-10 2026-12-07: check failures fed back per round (CWF-10), long files shown as outline + relevant blocks and changed by <code>EDIT:</code> search/replace (6f4404d8); real Qwen2.5-Coder 1.5B wrote no EDIT block (whole-file answers now refused for long files), so no gain shown yet; 7B+ check on the PC (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_114619Z_dev10-delta-repair_c0f3a95/RUN.md" rel="noopener noreferrer" class="src-link">run</a>)</td>
+</tr>
+<tr>
+<td>Revision-guarded replay of tool receipts</td>
+<td>ch.46</td>
+<td><strong>DONE</strong></td>
+<td>AR-15 in <code>work</code> (43bc1e06): unchanged tree hash replays the check result and tells workers nothing changed</td>
+</tr>
+<tr>
+<td>Incremental build semantics for agents (content-addressed facts)</td>
+<td>R10, ch.30</td>
+<td><strong>CONCRETE</strong></td>
+<td></td>
+</tr>
+<tr>
+<td>Quantified when-to-ask (escalation)</td>
+<td>F7, EXP-A4, EXP-S5</td>
+<td><strong>DONE</strong> (signal, L9)</td>
+<td><code>confidence</code> in results</td>
+</tr>
+<tr>
+<td>Budgeted branch-aware checkpoint retention</td>
+<td>ch.48</td>
+<td><strong>CONCRETE</strong></td>
+<td>not built 2026-12-07: <code>work</code> keeps no checkpoints yet (MPX-10 linger store already has its own budget); revisit with a checkpoint store</td>
+</tr>
+<tr>
+<td>Protected intent section</td>
+<td>F6</td>
+<td><strong>DONE</strong> (partly)</td>
+<td>Develop project instructions and coordinator rules are person-only; <code>work</code> puts the goal in the fixed prompt head, workers cannot change it</td>
+</tr>
+<tr>
+<td>Pairwise drift alarm for co-editing</td>
+<td>F8</td>
+<td><strong>CONCRETE</strong></td>
+<td>not needed in <code>work</code> 2026-12-07: the planner gives each file to one item only, so workers never co-edit a file</td>
+</tr>
+<tr>
+<td>Storage-aware agent repair fleet</td>
+<td>NX-30, P4</td>
+<td><strong>CONCRETE</strong></td>
+<td>after AR-06</td>
+</tr>
+<tr>
+<td>Adaptive committee sizing</td>
+<td>EXP-A5</td>
+<td><strong>CONCRETE</strong></td>
+<td>policy only; not built 2026-12-07 (no measured case where a larger committee helped a small model)</td>
+</tr>
+<tr>
+<td>Playbook cards (procedural memory)</td>
+<td>F1, EXP-A1, T4</td>
+<td><strong>POSSIBLE</strong></td>
+<td>collapse guard needed</td>
+</tr>
+<tr>
+<td>Flat-context long-horizon loops, artifact-as-disk</td>
+<td>F2/F3, EXP-A2</td>
+<td><strong>POSSIBLE</strong></td>
+<td></td>
+</tr>
+<tr>
+<td>Autonomy ladder L0-L3 gated by verifiers</td>
+<td>F4, EXP-A3</td>
+<td><strong>POSSIBLE</strong></td>
+<td></td>
+</tr>
+<tr>
+<td>Human-curated playbooks</td>
+<td>F9</td>
+<td><strong>POSSIBLE</strong></td>
+<td></td>
+</tr>
+<tr>
+<td>AgentCards</td>
+<td>F11</td>
+<td><strong>POSSIBLE</strong></td>
+<td>gated by EXP-N6</td>
+</tr>
+<tr>
+<td>Mentor context surgery by a stronger model</td>
+<td>F14, EXP-A6</td>
+<td><strong>POSSIBLE</strong></td>
+<td></td>
+</tr>
+<tr>
+<td>Cross-lineage safety for agent pools</td>
+<td>F15</td>
+<td><strong>POSSIBLE</strong></td>
+<td></td>
+</tr>
+<tr>
+<td>Overnight bounded self-improvement</td>
+<td>P3</td>
+<td><strong>POSSIBLE</strong></td>
+<td></td>
+</tr>
+<tr>
+<td>Cost-normalized parity of small vs big models</td>
+<td>P6, EXP-S3</td>
+<td><strong>POSSIBLE</strong></td>
+<td>needs a task suite</td>
+</tr>
+<tr>
+<td>Monolithic context rewrites</td>
+<td>agentic 02</td>
+<td><strong>REJECTED</strong></td>
+<td>context collapse</td>
+</tr>
+<tr>
+<td>Self-assessment as closure evidence</td>
+<td>beyond-single-shot 02</td>
+<td><strong>REJECTED</strong></td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="f-compression-and-storage-ch14-41-nx-23242831-34-compression-readme">F. Compression and storage (ch.14-41; NX-23/24/28/31-34; compression/ README)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Idea</th>
+<th>Source</th>
+<th>Status</th>
+<th>Note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Field split + entropy coding of weights (NXMW/NXME)</td>
+<td>ch.36-38</td>
+<td><strong>DONE</strong></td>
+<td>NXWP</td>
+</tr>
+<tr>
+<td>Mantissa conditioned on exponent (NXMC's only real win)</td>
+<td>ch.39</td>
+<td><strong>DONE</strong></td>
+<td><code>bf16c</code></td>
+</tr>
+<tr>
+<td>Verified tiles, per-tile hash, ranged reads</td>
+<td>ch.43</td>
+<td><strong>DONE</strong></td>
+<td></td>
+</tr>
+<tr>
+<td>Dedup of repeated blocks / duplicate tensors</td>
+<td>ch.35</td>
+<td><strong>DONE</strong></td>
+<td><code>ref</code> + repetition probe</td>
+</tr>
+<tr>
+<td>Real checkpoint compression census</td>
+<td>NX-23</td>
+<td><strong>DONE</strong></td>
+<td>weightpack §8</td>
+</tr>
+<tr>
+<td>Format-aware heterogeneous layers per file region</td>
+<td>ch.33</td>
+<td><strong>DONE</strong></td>
+<td>per-tile codec choice</td>
+</tr>
+<tr>
+<td>Model-aware storage of K-quants and legacy quants</td>
+<td>ch.36</td>
+<td><strong>DONE</strong></td>
+<td></td>
+</tr>
+<tr>
+<td>MD5 before/after validation (we use SHA-256)</td>
+<td>ch.39</td>
+<td><strong>DONE</strong></td>
+<td></td>
+</tr>
+<tr>
+<td>Adapter transport compression</td>
+<td>ch.37</td>
+<td><strong>DONE</strong></td>
+<td></td>
+</tr>
+<tr>
+<td>Delta-against-base codec for fine-tunes</td>
+<td>R5, L11a</td>
+<td><strong>DONE</strong> (AR-C6)</td>
+<td><code>--base</code>, -21% measured with the real codec</td>
+</tr>
+<tr>
+<td>Runtime tile leases from NXWP (weight provider)</td>
+<td>ch.37 P1, ch.43</td>
+<td><strong>CONCRETE</strong> for slow disks only; gate fails on the cloud host (2 GB/s disk vs ~155 MB/s break-even)</td>
+<td>AR-C4, cost gate</td>
+</tr>
+<tr>
+<td>Restartable bounded codec chains with sliced access</td>
+<td>NX-32, NX-33</td>
+<td><strong>CONCRETE</strong> (adversarial tests exist for NXWP)</td>
+<td></td>
+</tr>
+<tr>
+<td>Encoded-RAM cache tier</td>
+<td>NX-24, NX-28</td>
+<td><strong>POSSIBLE</strong></td>
+<td></td>
+</tr>
+<tr>
+<td>Per-class chain selection for served frontier</td>
+<td>NX-34</td>
+<td><strong>POSSIBLE</strong></td>
+<td></td>
+</tr>
+<tr>
+<td>Cross-file dedup across a model family</td>
+<td>ch.35</td>
+<td><strong>POSSIBLE</strong></td>
+<td></td>
+</tr>
+<tr>
+<td>Rank-1/2/3 exact predictors, multi-anchor, adaptive (NXMC/NXMA/NXAD)</td>
+<td>ch.39-41</td>
+<td><strong>REJECTED</strong></td>
+<td>never selected on real weights</td>
+</tr>
+<tr>
+<td>Second codec layers</td>
+<td>NX-31</td>
+<td><strong>REJECTED</strong></td>
+<td>lab NX-31</td>
+</tr>
+<tr>
+<td>Russian-doll nesting to any requested size</td>
+<td>ch.21, 31</td>
+<td><strong>REJECTED</strong></td>
+<td>counting limit</td>
+</tr>
+<tr>
+<td>Requested target sizes beyond feasibility</td>
+<td>ch.22, 34</td>
+<td><strong>REJECTED</strong> (honest refusal kept)</td>
+<td></td>
+</tr>
+<tr>
+<td>Physical 16/32/64-character recovery tokens</td>
+<td>ch.14, 17</td>
+<td><strong>REJECTED</strong></td>
+<td>only for procedural data</td>
+</tr>
+<tr>
+<td>Hash -&gt; original recovery</td>
+<td>ch.14</td>
+<td><strong>REJECTED</strong></td>
+<td>impossible</td>
+</tr>
+<tr>
+<td>VRF / blockchain / ledger recovery as compression</td>
+<td>ch.25, 27-29</td>
+<td><strong>REJECTED</strong></td>
+<td>references, not compression</td>
+</tr>
+<tr>
+<td>Incremental recompression with a pass count</td>
+<td>ch.32</td>
+<td><strong>REJECTED</strong></td>
+<td>count becomes the data</td>
+</tr>
+<tr>
+<td>Auxiliary-variable recovery envelopes</td>
+<td>ch.23</td>
+<td><strong>REJECTED</strong> for single files; collections only</td>
+<td></td>
+</tr>
+<tr>
+<td>SQLite BLOB weights</td>
+<td>ch.44</td>
+<td><strong>REJECTED</strong></td>
+<td>control plane only</td>
+</tr>
+<tr>
+<td>Seed + generator for real weights</td>
+<td>ch.14 C</td>
+<td><strong>REJECTED</strong></td>
+<td></td>
+</tr>
+<tr>
+<td>Lossless &quot;10,000:1 terabyte&quot;</td>
+<td>ch.14</td>
+<td><strong>REJECTED</strong></td>
+<td></td>
+</tr>
+<tr>
+<td>Thermodynamic entropy loophole</td>
+<td>ch.16</td>
+<td><strong>REJECTED</strong></td>
+<td></td>
+</tr>
+<tr>
+<td>Low-rank deltas for full fine-tunes</td>
+<td>L11b</td>
+<td><strong>REJECTED</strong></td>
+<td></td>
+</tr>
+<tr>
+<td>NXLC seekable block codec for general data</td>
+<td>ch.15</td>
+<td><strong>REJECTED</strong> for models (NXWP covers it)</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="g-mathematics-and-physics-menu-ch07-r1-r14-computer-llm-03-llm-next-01-04-ch11-p2p-ai-04">G. Mathematics and physics menu (ch.07 R1-R14; computer-llm 03; llm-next 01-04; ch.11; P2P-AI 04)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Idea</th>
+<th>Source</th>
+<th>Status</th>
+<th>Note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Gaussian uncertainty for routing / Auto</td>
+<td>R1, brainstorm 03 R2</td>
+<td><strong>CONCRETE</strong></td>
+<td>see D</td>
+</tr>
+<tr>
+<td>Hadamard rotations against outliers</td>
+<td>computer-llm 03 §4, M1, Q1, EXP-N2</td>
+<td><strong>REJECTED</strong> (L6 engine test)</td>
+<td>lab gain did not hold against GGML Q4_0</td>
+</tr>
+<tr>
+<td>Queueing math (Erlang C, square-root staffing, power of two choices)</td>
+<td>R9, P2P-AI 08</td>
+<td><strong>CONCRETE</strong></td>
+<td>P2P thread</td>
+</tr>
+<tr>
+<td>Softmax gauge symmetry (subtract common components)</td>
+<td>ch.11 §1</td>
+<td><strong>CONCRETE</strong> (L5c)</td>
+<td></td>
+</tr>
+<tr>
+<td>Compression as a capability metric (bits per token)</td>
+<td>llm-next 01 §1</td>
+<td><strong>DONE</strong></td>
+<td>perplexity / KL in evals</td>
+</tr>
+<tr>
+<td>Annealing-inspired schedules, Born-rule sampling</td>
+<td>M3, M4</td>
+<td><strong>DONE</strong> (samplers)</td>
+<td></td>
+</tr>
+<tr>
+<td>Random-projection retrieval sketches</td>
+<td>R2</td>
+<td><strong>REJECTED</strong> for attention (L4); fine for document retrieval</td>
+<td></td>
+</tr>
+<tr>
+<td>Gaussian quantization-error model</td>
+<td>R3</td>
+<td><strong>POSSIBLE</strong></td>
+<td>offline sensitivity ranking</td>
+</tr>
+<tr>
+<td>Sensitivity-ranked load-time requantization</td>
+<td>computer-llm 02 P1</td>
+<td><strong>POSSIBLE</strong></td>
+<td>pairs with L6</td>
+</tr>
+<tr>
+<td>Chebyshev fits / adaptive search for Auto</td>
+<td>R7, computer-llm 03 §6</td>
+<td><strong>POSSIBLE</strong> (offline)</td>
+<td></td>
+</tr>
+<tr>
+<td>Partial evaluation / prompt compiler</td>
+<td>R11</td>
+<td><strong>POSSIBLE</strong></td>
+<td></td>
+</tr>
+<tr>
+<td>Exact low-rank V when it exists</td>
+<td>ch.11 §4</td>
+<td><strong>POSSIBLE</strong></td>
+<td>rare in practice</td>
+</tr>
+<tr>
+<td>Gaussian random features (approximate linear attention)</td>
+<td>ch.11 §5</td>
+<td><strong>POSSIBLE</strong> (approximate)</td>
+<td></td>
+</tr>
+<tr>
+<td>Score all keys, read values selectively</td>
+<td>ch.11 §6</td>
+<td><strong>POSSIBLE</strong></td>
+<td>same as NX-19</td>
+</tr>
+<tr>
+<td>Entropy-adaptive compute depth (surprise-gated)</td>
+<td>llm-next 01 §2, B1</td>
+<td><strong>SPECULATIVE</strong></td>
+<td>needs trained exits</td>
+</tr>
+<tr>
+<td>Error-correcting codes as architectural redundancy</td>
+<td>llm-next 01 §4</td>
+<td><strong>SPECULATIVE</strong></td>
+<td></td>
+</tr>
+<tr>
+<td>Tensor-network weight compression</td>
+<td>M1</td>
+<td><strong>SPECULATIVE</strong> (lossy)</td>
+<td></td>
+</tr>
+<tr>
+<td>Quantum-train offline weight generation</td>
+<td>M2</td>
+<td><strong>SPECULATIVE</strong></td>
+<td></td>
+</tr>
+<tr>
+<td>Fibonacci hashing, phi-prefetch</td>
+<td>brainstorm 02 §4</td>
+<td><strong>REJECTED</strong></td>
+<td>plain hashing is fine; L10</td>
+</tr>
+<tr>
+<td>Fibonacci page sizes</td>
+<td>EXP-M6</td>
+<td><strong>REJECTED</strong></td>
+<td>L10</td>
+</tr>
+<tr>
+<td>Fourier schedules</td>
+<td>computer-llm 03 §5</td>
+<td><strong>REJECTED</strong> (no use found)</td>
+<td></td>
+</tr>
+<tr>
+<td>Amplitude encoding as packed weights</td>
+<td>M5</td>
+<td><strong>REJECTED</strong></td>
+<td>framing only</td>
+</tr>
+<tr>
+<td>Interference as attention</td>
+<td>M7</td>
+<td><strong>REJECTED</strong></td>
+<td></td>
+</tr>
+<tr>
+<td>Landauer-limit throughput claims</td>
+<td>R8</td>
+<td><strong>REJECTED</strong></td>
+<td></td>
+</tr>
+<tr>
+<td>Physics or biology as free compute</td>
+<td>ch.02 C8</td>
+<td><strong>REJECTED</strong></td>
+<td></td>
+</tr>
+<tr>
+<td>Arithmetic-coded airlock transport</td>
+<td>EXP-N4, EXP-021</td>
+<td><strong>REJECTED</strong> for query-heavy traffic (Arena verdict)</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="h-p2p-ai-network-p2p-ai01-08-owned-by-the-p2p-restructure-thread-nr-ids">H. P2P-AI network (P2P-AI/01-08; owned by the P2P restructure thread, NR ids)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Idea</th>
+<th>Status</th>
+<th>Note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Typed service graph instead of engine labels</td>
+<td><strong>DONE</strong></td>
+<td>NR-1/NR-2</td>
+</tr>
+<tr>
+<td>Routing modes, bounded until-solved ladder</td>
+<td><strong>DONE</strong></td>
+<td>NR-3/NR-5</td>
+</tr>
+<tr>
+<td>Automatic volunteer clusters without double counting</td>
+<td><strong>DONE</strong></td>
+<td>NR-4</td>
+</tr>
+<tr>
+<td>Tool-only and model-only stations</td>
+<td><strong>DONE</strong></td>
+<td>NR-6/NR-10</td>
+</tr>
+<tr>
+<td>One logical project store (CRDT, Merkle)</td>
+<td><strong>DONE</strong> (package) / wiring open</td>
+<td>NR-11</td>
+</tr>
+<tr>
+<td>Private/public split, delegated admin</td>
+<td><strong>DONE</strong> (design)</td>
+<td>private repo</td>
+</tr>
+<tr>
+<td>Licence-aware routing</td>
+<td><strong>DONE</strong></td>
+<td>LIC thread</td>
+</tr>
+<tr>
+<td>Fit cards and routing on measured fit</td>
+<td><strong>CONCRETE</strong></td>
+<td>NR-15 / RTM-19</td>
+</tr>
+<tr>
+<td>Host bandwidth budget for mixed engines</td>
+<td><strong>CONCRETE</strong></td>
+<td></td>
+</tr>
+<tr>
+<td>Queue-sized clusters (square-root staffing)</td>
+<td><strong>CONCRETE</strong></td>
+<td></td>
+</tr>
+<tr>
+<td>Shared host accounting across Ollama + NEXUS</td>
+<td><strong>CONCRETE</strong></td>
+<td></td>
+</tr>
+<tr>
+<td>Sliced inference over LAN/WAN</td>
+<td><strong>POSSIBLE</strong></td>
+<td>communication usually dominates</td>
+</tr>
+<tr>
+<td>Vision budgeting (crop/tile/downsample modes)</td>
+<td><strong>POSSIBLE</strong></td>
+<td></td>
+</tr>
+<tr>
+<td>Evidence Auto per phase</td>
+<td><strong>POSSIBLE</strong></td>
+<td>same as D</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="i-develop--project-studio-nexus-develop-p2p-ai-05-07-owned-by-the-develop-thread-dev-ids">I. Develop / Project Studio (nexus-develop/, P2P-AI 05-07; owned by the Develop thread, DEV ids)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Idea</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Planning workspace, project graph, board</td>
+<td><strong>DONE</strong> (DEV-1..9)</td>
+</tr>
+<tr>
+<td>Reviewed tool proposals, person-only approvals</td>
+<td><strong>DONE</strong></td>
+</tr>
+<tr>
+<td>Chat-first validation plans, acceptance predicate</td>
+<td><strong>DONE</strong> (partly)</td>
+</tr>
+<tr>
+<td>Visible, reversible context shrink</td>
+<td><strong>DONE</strong> (context ring, Compact)</td>
+</tr>
+<tr>
+<td>Attribution as an evidence workflow</td>
+<td><strong>DONE</strong> (credits flow)</td>
+</tr>
+<tr>
+<td>Text-first requests without a fake AI</td>
+<td><strong>DONE</strong></td>
+</tr>
+<tr>
+<td>Model-backed planning adapter (real model run)</td>
+<td><strong>CONCRETE</strong> (DEV-2)</td>
+</tr>
+<tr>
+<td>IDE/ADE as a client, not a second backend</td>
+<td><strong>CONCRETE</strong></td>
+</tr>
+<tr>
+<td>Local Actions compatibility (not security by YAML)</td>
+<td><strong>CONCRETE</strong></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="j-biollm-wet-lab-corpus-referencesbiollm-bio-capabilities-adr-001011-open-problems-twin-ethics">J. BioLLM wet-lab corpus (references/biollm: bio-capabilities, ADR-001..011, open problems, twin, ethics)</h3>
+<p><strong>OUT OF SCOPE for NEXUS.</strong> These cover organoid computing, the digital twin, STDP and connectomes. Examples:
+EXP-015..020, S1-S9 (wetware coprocessor, bio-RLHF, organoid datacenters), the ideas backlog and open problems
+P1-P8. They are a separate research program with its own ethics policy.</p>
+<p>The only parts NEXUS uses are the method lessons it already follows:</p>
+<ul>
+<li>dead-culture controls, meaning a control arm for every claim;</li>
+<li>preregistered falsifiers;</li>
+<li>the k = 16 probe budget.</li>
+</ul>
+<h2 id="4-what-changed-because-of-the-lab-in-order-of-value">4. What changed because of the lab, in order of value</h2>
+<ol>
+<li><strong>FP16 KV (L5a):</strong> halve KV memory with no measurable loss. This is RTM-8.</li>
+<li><strong>int8 KV with centered keys (L5c, new AR-21):</strong> a quarter of today's KV memory at about +0.2-2% perplexity. Centering
+is what makes int8 work. Gate:
+<ul>
+<li>the same test inside <code>nexus-runtime</code>;</li>
+<li>a per-model calibration mean stored in the manifest;</li>
+<li>a task check.</li>
+</ul>
+</li>
+<li><s>Hadamard rotation before 4-bit requantization (L6)</s>: rejected 2026-12-06 after the engine benchmark (perplexity rose 1.6-1.9% vs GGML Q4_0).</li>
+<li><strong>Delta-against-base codec in NXWP (L11a):</strong> done 2026-12-06 as <code>nexus-weightpack pack --base</code> (AR-C6), -21% measured.</li>
+<li><strong>Token-level escalation signal (L9):</strong> top-1 probability flags errors at AUROC about 0.87, which is ready to feed
+Auto and when-to-ask.</li>
+<li><strong>Closed for good:</strong> L1, L3, L4, L10, L11b and NX-31. Do not reopen them without new evidence.</li>
+</ol>
+<h2 id="5-reproduce">5. Reproduce</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">python3 scripts/real/fetch_models.py            <span class="hljs-comment"># Qwen2.5-0.5B-Instruct, SmolLM2-135M-Instruct</span>
+<span class="hljs-comment"># SmolLM2-135M base: https://huggingface.co/HuggingFaceTB/SmolLM2-135M (model.safetensors, config.json)</span>
+python3 -m venv ~/venv-bench &amp;&amp; ~/venv-bench/bin/pip install numpy tokenizers==0.22.1
+~/venv-bench/bin/python scripts/real/arena_idea_lab.py --model &lt;qwen <span class="hljs-built_in">dir</span>&gt; --text a.txt b.py c.txt --tokens 1024
+~/venv-bench/bin/python scripts/real/task_vector_lab.py --base &lt;smollm base&gt; --tuned &lt;smollm instruct&gt; --text a.txt b.py</code></pre></div>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/research/arena-ideas-catalog.md"><code>docs/research/arena-ideas-catalog.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/research/dbrt-store-benchmark.html"><span>Previous</span>.dbrt store benchmark</a><a class="pager-next" href="../../reference/research/arena-suggestions-audit.html"><span>Next</span>Arena research suggestions</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#how-to-read-the-status">How to read the status</a></li><li class="toc-l2"><a href="#1-summary">1. Summary</a></li><li class="toc-l2"><a href="#2-lab-results-this-round-small-cloud-runs-real-weights-real-text">2. Lab results this round (small cloud runs, real weights, real text)</a></li><li class="toc-l2"><a href="#3-catalogue">3. Catalogue</a></li><li class="toc-l3"><a href="#a-runtime-execution-and-attention-ch01-03-10-13-19-26-42-45-einsum-core-brainstorm-08-12">A. Runtime execution and attention (ch.01, 03, 10, 13, 19, 26, 42, 45; einsum-core; brainstorm 08-12)</a></li><li class="toc-l3"><a href="#b-memory-kv-and-allocation-ch04-18-49-50-nx-06070818">B. Memory, KV and allocation (ch.04, 18, 49, 50; NX-06/07/08/18)</a></li><li class="toc-l3"><a href="#c-scheduling-admission-and-overlap-ch03-5-26-50-51-nx-14-nx-26-r9">C. Scheduling, admission and overlap (ch.03 §5, 26, 50, 51; NX-14, NX-26; R9)</a></li><li class="toc-l3"><a href="#d-auto-evidence-and-standards-ch06-20-47-52-nx-092229-ummups-exp-n6">D. Auto, evidence and standards (ch.06, 20, 47, 52; NX-09/22/29; UMM/UPS; EXP-N6)</a></li><li class="toc-l3"><a href="#e-agents-mid-prompt-and-project-scale-work-ch05-12-20-46-48-agentic-flows-f1-f15-beyond-single-shot">E. Agents, mid-prompt and project-scale work (ch.05, 12, 20, 46, 48; agentic-flows F1-F15; beyond-single-shot)</a></li><li class="toc-l3"><a href="#f-compression-and-storage-ch14-41-nx-23242831-34-compression-readme">F. Compression and storage (ch.14-41; NX-23/24/28/31-34; compression/ README)</a></li><li class="toc-l3"><a href="#g-mathematics-and-physics-menu-ch07-r1-r14-computer-llm-03-llm-next-01-04-ch11-p2p-ai-04">G. Mathematics and physics menu (ch.07 R1-R14; computer-llm 03; llm-next 01-04; ch.11; P2P-AI 04)</a></li><li class="toc-l3"><a href="#h-p2p-ai-network-p2p-ai01-08-owned-by-the-p2p-restructure-thread-nr-ids">H. P2P-AI network (P2P-AI/01-08; owned by the P2P restructure thread, NR ids)</a></li><li class="toc-l3"><a href="#i-develop--project-studio-nexus-develop-p2p-ai-05-07-owned-by-the-develop-thread-dev-ids">I. Develop / Project Studio (nexus-develop/, P2P-AI 05-07; owned by the Develop thread, DEV ids)</a></li><li class="toc-l3"><a href="#j-biollm-wet-lab-corpus-referencesbiollm-bio-capabilities-adr-001011-open-problems-twin-ethics">J. BioLLM wet-lab corpus (references/biollm: bio-capabilities, ADR-001..011, open problems, twin, ethics)</a></li><li class="toc-l2"><a href="#4-what-changed-because-of-the-lab-in-order-of-value">4. What changed because of the lab, in order of value</a></li><li class="toc-l2"><a href="#5-reproduce">5. Reproduce</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

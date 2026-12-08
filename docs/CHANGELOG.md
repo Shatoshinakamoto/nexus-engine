@@ -1,3 +1,10 @@
+## 2026-12-08 - NXLLM N9 measured tune (exit gate)
+### Added
+- `scripts/real/nxllm_n9_measured_tune.py`: analytic `/v1/nexus/tune-for-device` preflight plus measured
+  candidates (perplexity, decode tok/s, peak RSS) and repeated trials with a deterministic tie rule. On Qwen3-0.6B
+  all 3 trials chose the same in-budget configuration (23-25 tok/s vs a 15 tok/s target); 1000 tok/s and
+  600B @ 100 tok/s were rejected with evidence. Runs `2026-12-08_123341Z_nxllm-n9-measured-tune_76c9f24` (pass) and `2026-12-08_122509Z_nxllm-n9-measured-tune_1fbf62f` (partial, tie-break fix).
+
 ## 2026-12-08 - NXLLM N5 structural studies (dense->MoE, attention->SSM)
 ### Added
 - `scripts/real/nxllm_n5_studies.py` and the report [`nxllm-n5-structural-studies.md`](research/nxllm-n5-structural-studies.md):

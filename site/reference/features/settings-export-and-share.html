@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Settings export, import and share codes · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Settings export, import and share codes">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<details class="side-group" open><summary>Features <span class="count">144</span></summary><ul><li><a href="../../reference/features/index.html">Features: overview</a></li><li><a href="../../reference/features/dbrt-container.html">.dbrt model container in the native engine</a></li><li><a href="../../reference/features/nxm-segment-encryption.html">.nxm v2 per-segment encryption (fourth mode CAP-028)</a></li><li><a href="../../reference/features/unx-composite-and-production.html">.nxm v2.1 Composite Containers, Isolated Helper Backends &amp; Mode…</a></li><li><a href="../../reference/features/nxrepro-capsule.html">.nxrepro replay capsule (fourth mode CAP-426, HTTP route CAP-553)</a></li><li><a href="../../reference/features/nxu-updates.html">.nxu model updates: signed, data-only LoRA deltas</a></li><li><a href="../../reference/features/router9.html">9router routing in NEXUS</a></li><li><a href="../../reference/features/adapter-generations.html">Adapter generations</a></li><li><a href="../../reference/features/agent-guardrail.html">Agent guardrail (mcpnx::guardrail) and the ARTEX adapter</a></li><li><a href="../../reference/features/answer-confidence.html">Answer confidence</a></li><li><a href="../../reference/features/peer-swarm.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/features/benchmark-archive.html">Benchmark archive (HistoryTest/benchmarks/)</a></li><li><a href="../../reference/features/big-model-slicing.html">Big-model slicing, dynamic slicing and sliced fusing</a></li><li><a href="../../reference/features/c2pa-content-credentials.html">C2PA Content Credentials on generated media</a></li><li><a href="../../reference/features/catdb-context.html">Category database (catdb) for .dbrt and NEXUS models</a></li><li><a href="../../reference/features/nexus-cogentic.html">Cogentic-Style Proof-Discovery Harness</a></li><li><a href="../../reference/features/cognitive-workspace.html">Cognitive workspace</a></li><li><a href="../../reference/features/baseline-runner.html">Comparative Benchmark Runner</a></li><li><a href="../../reference/features/compressed-updates.html">Compressed .nxu transport and round deltas</a></li><li><a href="../../reference/features/kv-store.html">Compressed KV pages: FP16 and int8 with centered keys</a></li><li><a href="../../reference/features/nexus-packer.html">Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber</a></li><li><a href="../../reference/features/coordinator-workflows.html">Coordinator workflows (Experimental)</a></li><li><a href="../../reference/features/cpu-kernel-modes.html">CPU kernel modes</a></li><li><a href="../../reference/features/cpu-topology-and-bandwidth.html">CPU topology and measured memory bandwidth in the hardware profile</a></li><li><a href="../../reference/features/divergence-scoring.html">Cross-slice uncertainty and divergence scoring (fourth mode "di…</a></li><li><a href="../../reference/features/nexus-airlock.html">Data Airlock Interceptor &amp; Query Engine</a></li><li><a href="../../reference/features/desktop-app.html">Desktop Command Center (deprecated/)</a></li><li><a href="../../reference/features/develop-tab.html">Develop tab</a></li><li><a href="../../reference/features/nexus-cli.html">Developer CLI</a></li><li><a href="../../reference/features/differential-privacy.html">Differential privacy for training</a></li><li><a href="../../reference/features/direct-model-loading.html">Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a></li><li><a href="../../reference/features/document-embedding.html">Document embedding and re-index</a></li><li><a href="../../reference/features/documenter.html">Documenter and project summaries (Experimental)</a></li><li><a href="../../reference/features/draft-model-speculation.html">Draft-model speculative decoding</a></li><li><a href="../../reference/features/drive-safeguards.html">Drive safeguards for sliced and larger-than-RAM models</a></li><li><a href="../../reference/features/neuro-synaptic-elastic.html">Elastic precision for MoE experts</a></li><li><a href="../../reference/features/nexus-agent-cli.html">Feature: nexus terminal coding agent</a></li><li><a href="../../reference/features/federation.html">Federated virtual tables and Arrow/DuckDB analytics</a></li><li><a href="../../reference/features/fit-predictor.html">Fit predictor, recommender and Q8 kernel lab (experimental, RTM…</a></li><li><a href="../../reference/features/fourth-mode-swarm-sweeps.html">Fourth mode</a></li><li><a href="../../reference/features/fourth-mode-verification.html">Fourth mode capability verification</a></li><li><a href="../../reference/features/fourth-mode-deep-i-ii.html">Fourth mode deep grids, Domains 1-2</a></li><li><a href="../../reference/features/fourth-mode-deep-grid-harness.html">Fourth mode deep-grid harness</a></li><li><a href="../../reference/features/fourth-mode-domain-xi-base.html">Fourth mode Domain XI base capabilities (2026-12-08 batches)</a></li><li><a href="../../reference/features/fourth-mode-xi-deep.html">Fourth mode Domain XI deep grid</a></li><li><a href="../../reference/features/fourth-mode-domain-xi-profiles.html">Fourth mode Domain XI profile rows</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-quality-layer.html">Fourth mode Domain XIV</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-api.html">Fourth mode Domain XIV developer API services (2026-12-08)</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-endpoints.html">Fourth mode Domain XIV endpoints</a></li><li><a href="../../reference/features/fourth-mode-backbones-growth-assimilation.html">Fourth mode Domains III–V</a></li><li><a href="../../reference/features/fourth-mode-typed-output-provenance.html">Fourth mode Domains IX–X</a></li><li><a href="../../reference/features/fourth-mode-world-state-and-software-agents.html">Fourth mode Domains XII–XIII</a></li><li><a href="../../reference/features/fourth-mode-hw-primitives.html">Fourth mode hardware primitives and remaining Domain I-II rows</a></li><li><a href="../../reference/features/gpu-safety.html">GPU safety</a></li><li><a href="../../reference/features/growth-limits.html">Growth limits (maximum model size)</a></li><li><a href="../../reference/features/proprioception-vector.html">Hardware proprioception vector phw (fourth mode CAP-407)</a></li><li><a href="../../reference/features/idle-suspension.html">Idle suspension of model weights (fourth mode CAP-421)</a></li><li><a href="../../reference/features/kernel-mount-probe.html">Kernel mount probe (fourth mode CAP-436)</a></li><li><a href="../../reference/features/latency-fast-paths.html">Latency fast paths</a></li><li><a href="../../reference/features/latent-thought-bus.html">Latent thought bus (fourth mode CAP-543)</a></li><li><a href="../../reference/features/licence-detection-and-pools.html">Licence detection across formats, licence inheritance and runti…</a></li><li><a href="../../reference/features/neural-firing-view.html">Live neural firing view (fourth mode CAP-114)</a></li><li><a href="../../reference/features/telemetry-stream.html">Live telemetry stream (fourth mode "telemetry" quality)</a></li><li><a href="../../reference/features/local-diagnostics.html">Local diagnostics log</a></li><li><a href="../../reference/features/stagnation-escape.html">Loop and stagnation escape for tool agents (fourth mode CAP-430)</a></li><li><a href="../../reference/features/mcp-nx.html">MCP-NX: fourth-mode MCP tool layer (Domain VIII)</a></li><li><a href="../../reference/features/fourth-mode-ring-ipc.html">Memory-mapped ring IPC: proxy, runtime and mcp-gateway</a></li><li><a href="../../reference/features/mesh-egress.html">Mesh egress check (one secret check for every outbound peer tex…</a></li><li><a href="../../reference/features/mid-prompt-extensions.html">Mid-prompt extensions</a></li><li><a href="../../reference/features/mid-prompt-injection.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/features/model-growth.html">Model growth</a></li><li><a href="../../reference/features/model-load-singleflight.html">Model-load singleflight</a></li><li><a href="../../reference/features/agent-coordination.html">Multi-agent coordination on the task graph (fourth mode CAP-418…</a></li><li><a href="../../reference/features/tenant-isolation.html">Multi-tenant namespace and key isolation (fourth mode "tenant" …</a></li><li><a href="../../reference/features/nexus-runtime.html">Native .nexus Inference Runtime</a></li><li><a href="../../reference/features/native-audio-input.html">Native audio input: Voxtral listens inside NEXUS</a></li><li><a href="../../reference/features/native-clip-vision.html">Native CLIP vision encoder</a></li><li><a href="../../reference/features/native-deepseek.html">Native DeepSeek</a></li><li><a href="../../reference/features/native-embeddings.html">Native embeddings: real embedding models inside NEXUS</a></li><li><a href="../../reference/features/native-gemma4.html">Native Gemma 4 E2B/E4B and 26B-A4B</a></li><li><a href="../../reference/features/native-image-editing-and-adapters.html">Native image editing and LoRA adapters</a></li><li><a href="../../reference/features/native-kquant-kernels.html">Native K-quant and BF16 kernels</a></li><li><a href="../../reference/features/native-lfm2.html">Native LFM2: gated short convolutions</a></li><li><a href="../../reference/features/native-multistep-diffusion.html">Native multi-step diffusion</a></li><li><a href="../../reference/features/nexus-ollama.html">Native Ollama / GGUF / SafeTensors Ingestion and Compiler</a></li><li><a href="../../reference/features/native-production-backends.html">Native production backends</a></li><li><a href="../../reference/features/native-qwen35.html">Native Qwen3.5 / Qwen3.6: Gated DeltaNet</a></li><li><a href="../../reference/features/native-ocr.html">Native text recognition for image-only pages (nx:ocr, UNX-RUN-14)</a></li><li><a href="../../reference/features/native-tool-calls.html">Native tool calls per model family</a></li><li><a href="../../reference/features/native-training.html">Native training: LoRA adapters trained inside NEXUS</a></li><li><a href="../../reference/features/native-video-generation.html">Native video generation</a></li><li><a href="../../reference/features/native-vision.html">Native vision: Gemma 3 sees pictures inside NEXUS</a></li><li><a href="../../reference/features/network-training.html">Network training</a></li><li><a href="../../reference/features/neuro-synaptic-nxn.html">Neuro-Synaptic .nxn profiles</a></li><li><a href="../../reference/features/neuro-synaptic-gate.html">Neuro-Synaptic activation gate</a></li><li><a href="../../reference/features/neuro-synaptic-step-cache.html">Neuro-Synaptic diffusion step cache</a></li><li><a href="../../reference/features/neuro-synaptic-reuse-cache.html">Neuro-Synaptic exact reuse caches</a></li><li><a href="../../reference/features/desktop-command-line-tools.html">NEXUS Desktop</a></li><li><a href="../../reference/features/desktop-model-intake.html">NEXUS Desktop</a></li><li><a href="../../reference/features/claude-desktop.html">NEXUS Desktop (redesign): the Tauri app and its interface</a></li><li><a href="../../reference/features/desktop-native-runtime.html">NEXUS Desktop on the native NEXUS runtime</a></li><li><a href="../../reference/features/p2pg-stage-worker.html">NEXUS stage worker for P2P-AI split sessions</a></li><li><a href="../../reference/features/nexus-detect.html">nexus-detect</a></li><li><a href="../../reference/features/weightpack.html">NXWP exact weight packing</a></li><li><a href="../../reference/features/nexus-proxy.html">Ollama HTTP/SSE Reverse Proxy &amp; Verifier</a></li><li><a href="../../reference/features/omnimodal-generative-cortex.html">Omnimodal generative cortex</a></li><li><a href="../../reference/features/model-residency-budget.html">One memory budget across loaded models</a></li><li><a href="../../reference/features/p2p-flows-and-tool-calling.html">P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling …</a></li><li><a href="../../reference/features/p2p-ai-profile.html">P2P-AI profile of nexus-proxy and nexus-runtime</a></li><li><a href="../../reference/features/passive-training.html">Passive (background) training</a></li><li><a href="../../reference/features/auto-tuning.html">Per-model automatic training settings</a></li><li><a href="../../reference/features/sla-contract-envelope.html">Per-request SLA contract envelope (fourth mode CAP-545)</a></li><li><a href="../../reference/features/nexus-ternary-kernels.html">Portable CPU SIMD &amp; WGPU Ternary Kernels</a></li><li><a href="../../reference/features/power-budget.html">Power-budget scaling from live hardware headroom (fourth mode "…</a></li><li><a href="../../reference/features/qos-lanes.html">Priority QoS lanes (fourth mode CAP-424)</a></li><li><a href="../../reference/features/knowledge-mesh.html">Private knowledge mesh (fourth mode, Domain VI)</a></li><li><a href="../../reference/features/project-memory-snapshot.html">Project memory snapshot (docs/project-memory/)</a></li><li><a href="../../reference/features/public-diagnostics.html">Public diagnostics summaries</a></li><li><a href="../../reference/features/public-website.html">Public website (site/)</a></li><li><a href="../../reference/features/quality-hub.html">Quality hub</a></li><li><a href="../../reference/features/ram-ceiling.html">RAM ceiling for slice plans (fourth mode CAP-423)</a></li><li><a href="../../reference/features/real-media-production.html">Real media production, content gate, provenance mark and output…</a></li><li><a href="../../reference/features/realtime-voice.html">Realtime voice channel</a></li><li><a href="../../reference/features/robust-aggregation.html">Robust local aggregation of .nxu updates</a></li><li><a href="../../reference/features/rubiks-cube-runtime.html">Rubik's Cube runtime: layer-slice lattice</a></li><li><a href="../../reference/features/gpu-backends.html">Selectable GPU backends</a></li><li><a href="../../reference/features/serving-runtime.html">Serving runtime</a></li><li><a href="../../reference/features/settings-export-and-share.html" aria-current="page">Settings export, import and share codes</a></li><li><a href="../../reference/features/nexus-p2p-core.html">Shared P2P-AI desktop core and owner-local P2P control routes</a></li><li><a href="../../reference/features/signpath-signing.html">SignPath signing of the Windows installer</a></li><li><a href="../../reference/features/sleep-cycle-dreaming.html">Sleep-cycle counterfactual dreaming (fourth mode CAP-410)</a></li><li><a href="../../reference/features/sqlite-nx.html">SQLite-NX: fourth-mode embedded database engine (Domain VII)</a></li><li><a href="../../reference/features/structured-output.html">Structured output (responseformat)</a></li><li><a href="../../reference/features/swarm-grants.html">Swarm grants (P2P-AI ADR-038 E10 / E9d)</a></li><li><a href="../../reference/features/sweep-modes.html">Sweep modes and configurable retrieval</a></li><li><a href="../../reference/features/unx-tag-routes.html">Tag routes of the runtime</a></li><li><a href="../../reference/features/neuro-synaptic-thalamus.html">ThalamusMux: wake-on-packet intake for live sessions</a></li><li><a href="../../reference/features/mcp-gateway.html">TypeScript MCP Gateway</a></li><li><a href="../../reference/features/unified-container-loader.html">Unified container loader (.nexus v1 and .nxm v2)</a></li><li><a href="../../reference/features/nexus-store.html">Unified State &amp; Hybrid Retrieval Store</a></li><li><a href="../../reference/features/user-interrupt.html">User interrupt that keeps the model state (fourth mode CAP-411)</a></li><li><a href="../../reference/features/video-input.html">Video input for vision models</a></li><li><a href="../../reference/features/nexus-ir.html">Zero-Copy Universal IR Inspector</a></li><li><a href="../../reference/features/zk-audit-disclosure.html">Zero-knowledge audit disclosure (fourth mode CAP-396)</a></li></ul></details>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (15)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (79)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (40)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (20)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/features/index.html">Features</a><span class="sep">/</span><span>Settings export, import and share codes</span></p>
+<article class="content prose">
+<h1 id="settings-export-import-and-share-codes">Settings export, import and share codes</h1>
+<p>Status: built 2026-12-07 (thread &quot;Add project settings export and share codes&quot;). Desktop: <strong>Settings › Backup ›
+Export &amp; share settings</strong> and <strong>Import settings</strong>. Terminal: <a href="../commands/nexus-settings.html"><code>nexus-settings</code></a>.
+Formats: <a href="../files/settings-bundle-format.html"><code>files/settings-bundle-format.md</code></a>,
+<a href="../files/settings-dictionary.html"><code>files/settings-dictionary.md</code></a>.</p>
+<h2 id="1-overview">1. Overview</h2>
+<p>A person can hand their NEXUS project settings to another computer or another person in three ways:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Way</th>
+<th>What it is</th>
+<th>Size</th>
+<th>Needs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Settings file</strong></td>
+<td>Plain, readable JSON (<code>nexus-settings/1</code>), full or redacted</td>
+<td>as big as the settings</td>
+<td>nothing</td>
+</tr>
+<tr>
+<td><strong>Offline code</strong></td>
+<td><code>NXS:</code> + base32 of the compressed bundle; fits a chat message or a QR code</td>
+<td>typical redacted settings 450-700 characters; up to ~1,024 for most projects</td>
+<td>nothing (no network)</td>
+</tr>
+<tr>
+<td><strong>Share code</strong></td>
+<td>16 hex characters (<code>30b6-f63d-9ad3-c973</code>), or 32 for 128-bit</td>
+<td>always 16 or 32</td>
+<td>a share store: a folder (LAN/USB/synced) or a relay such as a P2P-AI gateway</td>
+</tr>
+</tbody>
+</table></div>
+<p>What travels (each section can be left out): desktop settings, routing policy, Develop projects (instructions,
+knowledge, repos, docs folder, credits, checks), coordinator rules/switches/resources/memory notes
+(<code>coord::portable</code>, schema <code>nexus-coord-portable/1</code>), documenter settings (<code>docs_kit::portable_settings</code>),
+connections (without their on switch), local connectors, project memory files (the <code>docs/project-memory/</code>
+layout of <code>scripts/sync_project_memory.py</code>), and, only when asked and only with a passphrase, secret values.</p>
+<p>Two profiles: <strong>full</strong> keeps everything except secret values; <strong>redacted</strong> also strips local paths, internal
+ids, e-mail addresses, private hosts, home folders and secret-looking strings (rules R01-R10, same ids as the
+project-memory copy tool).</p>
+<h3 id="why-the-short-code-is-a-reference-not-the-compressed-settings">Why the short code is a reference, not the compressed settings</h3>
+<p>The owner asked whether arena-nexus-engine's recursive compression could shrink a whole settings bundle to 16
+characters, with as many slow passes as needed. It was measured, not assumed
+(<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_053102Z_settings-compression-lab_e9565f4/RUN.md" rel="noopener noreferrer" class="src-link">lab run</a>):</p>
+<ul>
+<li>16 hex characters hold 64 bits. Any decoder can tell apart at most 2^64 inputs from such a code, so no codec
+can turn every possible settings file into 16 characters and back. Arena's own codec says the same: on all four
+samples it answers <code>below_format_floor</code> for a 16-character target. Its only 16-character successes are inputs
+like one byte repeated N times.</li>
+<li>Repeated passes do not help: after the first pass the data is already near random, and every extra pass adds a
+small header. Forced layers on S1: 445, 450, 455, 460 … 753 bytes at 64 layers
+(<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_052401Z_claude-rust-settings-bench_6b7d4a5/RUN.md" rel="noopener noreferrer" class="src-link">bench run</a>).</li>
+<li>What does help is shared knowledge both sides already have: a frozen <strong>settings dictionary</strong> (S1 1,703 B -&gt;
+445 B), and a slower <strong>context-mixing codec</strong> primed with that dictionary (S1 -&gt; 370 B, S3 25.9 KB -&gt; 4.6 KB).</li>
+</ul>
+<p>So the design reaches the goal the honest way: the 16-character code is the <strong>key and address</strong> of an
+end-to-end encrypted copy kept in a share store (the store never sees the code), and the <strong>offline code</strong> is the
+real compressed settings, which fits the 1,024-character target for typical redacted settings.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Sample</th>
+<th>Compact JSON</th>
+<th>Best codec</th>
+<th>Packed</th>
+<th>Offline code</th>
+<th>Fits 1,024?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S0 tiny</td>
+<td>474 B</td>
+<td>context mix + dict</td>
+<td>163 B</td>
+<td>265 chars</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>S1 typical redacted</td>
+<td>1,703 B</td>
+<td>context mix + dict</td>
+<td>370 B</td>
+<td>596 chars</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>S2v long instructions</td>
+<td>17,981 B</td>
+<td>context mix + dict</td>
+<td>2,230 B</td>
+<td>3,572 chars</td>
+<td>no (use file or share code)</td>
+</tr>
+<tr>
+<td>S3 large</td>
+<td>25,894 B</td>
+<td>context mix + dict</td>
+<td>4,632 B</td>
+<td>7,416 chars</td>
+<td>no (use file or share code)</td>
+</tr>
+</tbody>
+</table></div>
+<p>All results byte-exact; search 37-116 ms, unpack 17-44 ms (cloud, 4 vCPU, release build).</p>
+<h2 id="2-how-it-works">2. How it works</h2>
+<div class="code" data-lang="mermaid" data-title="diagram source"><pre><code class="hljs">flowchart LR
+  S[Stores on this computer] --&gt; B[build: nexus-settings/1 bundle<br>full or redacted]
+  B --&gt; F[Settings file]
+  B --&gt; P[pack: stored / deflate / deflate+dict / context mix]
+  P --&gt; O["Offline code NXS:..."]
+  P --&gt; E[NXE envelope AES-256-GCM<br>key = HKDF(share token) (+ PBKDF2 passphrase)]
+  E --&gt; FS[Folder store &amp;lt;id&amp;gt;.nxe]
+  E --&gt; R[Relay PUT /v1/settings-shares/&amp;lt;id&amp;gt;]
+  T[16-char share token] --&gt;|SHA-256| ID[lookup id]
+  ID --&gt; FS
+  ID --&gt; R
+</code></pre></div>
+<ul>
+<li><code>settings_bundle.rs</code> builds and checks bundles, redacts, writes the import plan and applies it as the person.</li>
+<li><code>settings_pack.rs</code> packs (smallest byte-exact candidate wins), seals envelopes, makes codes and share tokens.</li>
+<li><code>settings_cm.rs</code> is the context-mixing codec: orders 1-6 + word + order-0 models, a match model, a two-layer
+mixer and a 32-bit arithmetic coder, all integer-only so every platform decodes the same bytes.</li>
+<li><code>settings_share.rs</code> is the folder store and the relay client; the P2P-AI gateway serves the relay
+(<code>P2P-AI-Gateways/Go/internal/gateway/settings_shares.go</code>, off by default).</li>
+<li><code>settings_lan.rs</code> finds a share on the home network by code alone (opt-in, see <em>Home network lookup</em> below).</li>
+<li><code>settings_pack::qr_rows</code> turns a code of at most 1,500 characters into a QR matrix (qrcodegen, medium error
+correction); the desktop draws it as one SVG path and <code>nexus-settings code --qr</code> prints it in the terminal.</li>
+<li><code>settings_bridge.rs</code> gives the desktop window <code>settings.bundleExport</code>, <code>settings.bundleShare</code>,
+<code>settings.bundlePreview</code>, <code>settings.bundleApply</code>, <code>settings.shareRevoke</code>. Preview keeps the fetched bundle
+under a handle for 10 minutes so a single-use code is fetched once.</li>
+<li>Import: read (file, offline code or share code) -&gt; <code>check</code> (allow-listed keys, size caps) -&gt; plan shown -&gt;
+person confirms -&gt; each part goes through its own store's validator (config validator, <code>develop::apply</code>,
+<code>coord::apply</code>, <code>connections::check_connection</code>, <code>docs_kit::settings_from_portable</code>).</li>
+</ul>
+<h3 id="home-network-lookup-opt-in">Home network lookup (opt-in)</h3>
+<p>A computer that offers its share folder (<code>nexus-settings serve --lan</code>, or the desktop switch <strong>Offer my shares on
+this network</strong>, which needs Connections on) listens on UDP 47731 and joins multicast group 239.255.73.88. An
+importer with <code>--lan</code> (or the desktop preview when Connections are on) sends one query with the share's lookup id
+and a random nonce, with multicast TTL 1 so it never leaves the local link. A computer that holds that id answers
+with its TCP port; the importer then fetches the envelope over TCP. Only the lookup id travels, never the code or
+the key, and the envelope is still AES-256-GCM. Wire format: <a href="../files/settings-bundle-format.html">settings-bundle-format §6b</a>.</p>
+<h3 id="dictionary-v2-and-qr">Dictionary v2 and QR</h3>
+<p>Packing tries dictionary v1 and v2 and keeps the smaller result, so a code never gets longer than with v1 alone.
+v2 adds the P2P-AI test-archive rules and common project-memory words in front of v1
+(<a href="../files/settings-dictionary.html">settings-dictionary</a>). Codes of at most 1,500 characters get a QR code.</p>
+<h2 id="3-how-it-is-secure">3. How it is secure</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Threat</th>
+<th>Control</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Secrets leak through a shared file</td>
+<td>Secret values never in clear; only with explicit opt-in + passphrase (&gt;= 12 chars), PBKDF2-SHA256 600k rounds, AES-256-GCM; desktop asks with a native dialog</td>
+<td>CWE-312, CWE-522, SP 800-132, SP 800-38D</td>
+</tr>
+<tr>
+<td>Personal data in a shared file</td>
+<td>Redacted profile R01-R10; preview shows redaction counts</td>
+<td>CWE-200, CWE-359</td>
+</tr>
+<tr>
+<td>Store or relay reads the settings</td>
+<td>End-to-end: store holds ciphertext under SHA-256-derived id; key from HKDF of the token, never sent</td>
+<td>SC-8, SC-28, CWE-311</td>
+</tr>
+<tr>
+<td>Code guessed or leaked</td>
+<td>64-bit token + expiry (default 7 d, max 30 d) + use limit + revoke; 128-bit option; secrets always need a passphrase too</td>
+<td>CWE-330, IA-5</td>
+</tr>
+<tr>
+<td>Revocation abuse</td>
+<td>Separate 128-bit revoke token, only its hash stored, constant-time compare</td>
+<td>CWE-640, CWE-208</td>
+</tr>
+<tr>
+<td>Tampered file / envelope parameters</td>
+<td>Header bound as AES-GCM AAD; KDF rounds floor 600k, cap 10M; SHA-256 prefix + length check after unpack</td>
+<td>CWE-345, CWE-916, CWE-354</td>
+</tr>
+<tr>
+<td>Decompression bomb / huge input</td>
+<td>8 MiB plain cap, 4 MiB bundle/envelope cap, code length cap, 64-pass cap</td>
+<td>CWE-409, CWE-400</td>
+</tr>
+<tr>
+<td>Hostile import changes behaviour</td>
+<td>Plan shown first; import is the person's act; checks arrive unapproved; connections switch stays off; local connectors not started; steering text quoted in the plan</td>
+<td>AC-3, AC-6, CWE-862, OWASP LLM01</td>
+</tr>
+<tr>
+<td>Path tricks in memory / documenter folders</td>
+<td>Memory paths must match the layout; documenter folders must be simple relative names</td>
+<td>CWE-22</td>
+</tr>
+<tr>
+<td>Relay SSRF / downgrade</td>
+<td>https only (http only to loopback), no redirects, 20 s timeout, no credentials in URL; relay key sent only to that relay as bearer</td>
+<td>CWE-918, CWE-319, CWE-522</td>
+</tr>
+<tr>
+<td>Secrets on the command line</td>
+<td>Passphrase and relay key only from environment or stdin</td>
+<td>CWE-214</td>
+</tr>
+<tr>
+<td>Home-network listener reached from outside</td>
+<td>Off by default; desktop needs Connections on and stops it when they go off; answers only private, loopback or link-local IPv4 senders (not 100.64/10); multicast TTL 1</td>
+<td>AC-4, SC-7, CWE-306</td>
+</tr>
+<tr>
+<td>Listener flooded or used to amplify</td>
+<td>Fixed-size messages, 15-byte answer to a 29-byte query, 30 answers per address per minute, at most 8 fetches at once, 2 s timeouts</td>
+<td>CWE-400, CWE-406, CWE-770</td>
+</tr>
+<tr>
+<td>Share fetched by a neighbour</td>
+<td>Lookup id only on the wire; ciphertext only; each fetch counts a use; expiry and revoke still apply</td>
+<td>SC-8, CWE-311</td>
+</tr>
+<tr>
+<td>Hostile QR input in the window</td>
+<td>The window checks the matrix (square, 21..177, only 0/1) and draws it as an SVG path, no HTML</td>
+<td>CWE-79</td>
+</tr>
+</tbody>
+</table></div>
+<p>Formal compliance with any standard needs an assessment; these controls are designed to the cited guidance.</p>
+<h2 id="4-how-to-use-it">4. How to use it</h2>
+<p>Desktop: <strong>Settings › Backup</strong>. <em>Export &amp; share settings</em>: pick full or redacted, sections, then <strong>Save file</strong>,
+<strong>Offline code</strong> or <strong>Share code</strong> (with expiry, uses and optional passphrase). Keep the revoke token. <em>Import
+settings</em>: paste a file, an <code>NXS:</code> code or a share code, read the plan, then <strong>Apply</strong>.</p>
+<p>Terminal:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-settings <span class="hljs-built_in">export</span> --profile redacted -o my-settings.json
+nexus-settings code                         <span class="hljs-comment"># offline NXS: code of the redacted settings</span>
+nexus-settings share --expires 2d --once    <span class="hljs-comment"># 16-character code in the default share folder</span>
+NEXUS_SHARE_RELAYS=https://gw.example.net nexus-settings share --bits 128
+nexus-settings import 30b6-f63d-9ad3-c973 -o got.json   <span class="hljs-comment"># preview + keep a copy</span>
+nexus-settings import got.json --apply</code></pre></div>
+<p>Home network: on the computer that made the share run <code>nexus-settings serve --lan</code> (or switch on <strong>Offer my
+shares on this network</strong> in Settings › Backup); on the other computer run
+<code>nexus-settings import 30b6-f63d-9ad3-c973 --lan -o got.json</code>. <code>nexus-settings code --qr</code> prints the offline code
+as a QR code; the desktop has <strong>Show QR code</strong> next to every code.</p>
+<p>Relay: on a P2P-AI gateway set <code>GATEWAY_SETTINGS_SHARES=open</code> (home/LAN) or <code>keys</code> (an API key is needed; the
+desktop uses the saved P2P-AI connection's key, the CLI <code>NEXUS_SHARE_RELAY_KEY</code>). To keep shares across a
+gateway restart set <code>GATEWAY_SETTINGS_SHARES_DIR</code> to an absolute folder (ciphertext only, owner-only files). The desktop also uses every
+saved P2P-AI connection as a relay when Connections are on.</p>
+<h2 id="5-dependencies">5. Dependencies</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Version</th>
+<th>Purpose</th>
+<th>CVE check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>pbkdf2</td>
+<td>=0.13.0</td>
+<td>passphrase KDF</td>
+<td>OSV 2026-12-07: none</td>
+</tr>
+<tr>
+<td>hkdf</td>
+<td>=0.13.0</td>
+<td>token -&gt; key</td>
+<td>OSV 2026-12-07: none</td>
+</tr>
+<tr>
+<td>hmac</td>
+<td>0.13.0 (via pbkdf2/hkdf)</td>
+<td>PRF</td>
+<td>OSV 2026-12-07: none</td>
+</tr>
+<tr>
+<td>miniz_oxide</td>
+<td>=0.9.1</td>
+<td>pure-Rust DEFLATE with preset dictionary</td>
+<td>OSV 2026-12-07: none</td>
+</tr>
+<tr>
+<td>aes-gcm</td>
+<td>0.11.1 (existing)</td>
+<td>envelope</td>
+<td>OSV 2026-12-07: none</td>
+</tr>
+<tr>
+<td>qrcodegen</td>
+<td>=1.8.0</td>
+<td>QR matrix for codes (MIT, no dependencies)</td>
+<td>OSV 2026-12-07: none</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="6-limitations-and-known-risks">6. Limitations and known risks</h2>
+<ul>
+<li>A 64-bit share code is fine for short-lived shares, not for long-term secrets: use <code>--bits 128</code> or a passphrase.
+Against a quantum attacker a 64-bit token gives about 32-bit strength (accepted risk, SECURITY-LOG).</li>
+<li>Folder store limits (expiry, uses) are advisory: anyone who can write the folder can copy files. The
+encryption is not advisory.</li>
+<li>The P2P-AI relay keeps shares in memory unless <code>GATEWAY_SETTINGS_SHARES_DIR</code> is set; then they survive a restart.</li>
+<li>Home network lookup needs multicast on the local network; some Wi-Fi access points and guest networks block it,
+and Windows asks once to allow the listener through its firewall. Use <code>--lan-target ADDRESS:PORT</code> or a folder store
+then. Real multicast between two computers has not been tested yet (the cloud test used loopback).</li>
+<li>Anyone on the same network can ask whether a lookup id exists (an id is useless without the code).</li>
+<li>Each fetch of a share code counts one use (preview + apply in the terminal = 2; use <code>-o FILE</code>).</li>
+<li>Large projects (long instructions, many memory files) do not fit 1,024 characters; use the file or a share code.</li>
+<li>The context-mixing codec is slow on big inputs (it is only tried up to 1 MiB).</li>
+<li>The N-layer wrapper (<code>code --layers N</code>, <code>layers</code>) is experimental and only shows that extra layers grow.</li>
+<li>Not tested yet in the real desktop window on the owner's PC.</li>
+</ul>
+<h2 id="7-troubleshooting">7. Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Message</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>no share with that code …</code></td>
+<td>Expired, used up, revoked, or stored on a relay/folder you did not give (<code>--relay</code>, <code>--store</code>).</td>
+</tr>
+<tr>
+<td><code>This share also needs its passphrase.</code></td>
+<td>Ask the sender for the passphrase; set <code>NEXUS_SETTINGS_PASSPHRASE</code> or use <code>--passphrase-stdin</code>.</td>
+</tr>
+<tr>
+<td><code>The relay needs a key (keys mode).</code></td>
+<td>Set <code>NEXUS_SHARE_RELAY_KEY</code> or save the gateway as a P2P-AI connection with its key.</td>
+</tr>
+<tr>
+<td><code>A relay must use https …</code></td>
+<td>Use the gateway's https address (plain http works only on this computer).</td>
+</tr>
+<tr>
+<td><code>no share with that code</code> with <code>--lan</code></td>
+<td>Is <code>serve --lan</code> (or the desktop switch) running on the other computer, on the same network? Try <code>--lan-target ADDRESS:47731</code>.</td>
+</tr>
+<tr>
+<td><code>Connections are off</code> on the LAN switch</td>
+<td>Switch Connections on first; the listener is a network service.</td>
+</tr>
+<tr>
+<td><code>Routing: …</code> on apply</td>
+<td>The file's routing policy is not valid here; remove the <code>routing</code> section or fix it.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="8-test-evidence">8. Test evidence</h2>
+<ul>
+<li>Codec bench: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_052401Z_claude-rust-settings-bench_6b7d4a5/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-07_052401Z_claude-rust-settings-bench_6b7d4a5</code></a></li>
+<li>Compression lab (arena, passes, primed codecs): <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_053102Z_settings-compression-lab_e9565f4/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-07_053102Z_settings-compression-lab_e9565f4</code></a></li>
+<li>End to end through a real P2P-AI relay, 20/20: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_053048Z_settings-share-e2e_e9565f4/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-07_053048Z_settings-share-e2e_e9565f4</code></a></li>
+<li>Desktop preview click-through 13/13 (Settings › Backup): <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_065222Z_claude-ui-settings-preview_e787f55/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-07_065222Z_claude-ui-settings-preview_e787f55</code></a></li>
+<li>Core suite: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_052414Z_claude-rust_6b7d4a5/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-07_052414Z_claude-rust_6b7d4a5</code></a>; UI suite: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_052511Z_claude-ui_6b7d4a5/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-07_052511Z_claude-ui_6b7d4a5</code></a></li>
+<li>QR codes decode back to the exact code (zxing-cpp): <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_073600Z_settings-qr-scan_30f9538/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-07_073600Z_settings-qr-scan_30f9538</code></a></li>
+<li>Dictionary v2 bench: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_074626Z_settings-dict-v2-bench_0a06c74/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-07_074626Z_settings-dict-v2-bench_0a06c74</code></a></li>
+<li>Home network lookup over loopback, 6/6: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_075534Z_settings-lan_c03aaf6/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-07_075534Z_settings-lan_c03aaf6</code></a></li>
+<li>End to end with gateway restart persistence, 24/24: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_075539Z_settings-share-e2e_c03aaf6/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-07_075539Z_settings-share-e2e_c03aaf6</code></a></li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/settings-export-and-share.md"><code>docs/features/settings-export-and-share.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/features/serving-runtime.html"><span>Previous</span>Serving runtime</a><a class="pager-next" href="../../reference/features/nexus-p2p-core.html"><span>Next</span>Shared P2P-AI desktop core and owner-local P2P control routes</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-overview">1. Overview</a></li><li class="toc-l3"><a href="#why-the-short-code-is-a-reference-not-the-compressed-settings">Why the short code is a reference, not the compressed settings</a></li><li class="toc-l2"><a href="#2-how-it-works">2. How it works</a></li><li class="toc-l3"><a href="#home-network-lookup-opt-in">Home network lookup (opt-in)</a></li><li class="toc-l3"><a href="#dictionary-v2-and-qr">Dictionary v2 and QR</a></li><li class="toc-l2"><a href="#3-how-it-is-secure">3. How it is secure</a></li><li class="toc-l2"><a href="#4-how-to-use-it">4. How to use it</a></li><li class="toc-l2"><a href="#5-dependencies">5. Dependencies</a></li><li class="toc-l2"><a href="#6-limitations-and-known-risks">6. Limitations and known risks</a></li><li class="toc-l2"><a href="#7-troubleshooting">7. Troubleshooting</a></li><li class="toc-l2"><a href="#8-test-evidence">8. Test evidence</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

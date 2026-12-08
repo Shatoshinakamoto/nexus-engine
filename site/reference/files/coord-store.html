@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>File reference: the coordinator store (develop/coord.json) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="File reference: the coordinator store (develop/coord.json)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (143)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (15)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (79)</a>
+<details class="side-group" open><summary>Files and formats <span class="count">31</span></summary><ul><li><a href="../../reference/files/index.html">Files and formats: overview</a></li><li><a href="../../reference/files/nxn-format.html">.nxn file format (v1)</a></li><li><a href="../../reference/files/nxu-format.html">.nxu file format (v1)</a></li><li><a href="../../reference/files/nxz-format.html">.nxz compressed update format (v1, magic NXZ1)</a></li><li><a href="../../reference/files/adapter-generations-store.html">Adapter generations store (.nexus-generations/)</a></li><li><a href="../../reference/files/claude-rust-capabilities.html">claude-rust window capability (capabilities/main.json)</a></li><li><a href="../../reference/files/credits-and-citations.html">Credits, notices and citations (CREDITS.md, NOTICE, thirdparty/…</a></li><li><a href="../../reference/files/docs-settings-store.html">Documenter settings store (develop/docs.json)</a></li><li><a href="../../reference/files/coord-store.html" aria-current="page">File reference: the coordinator store (develop/coord.json)</a></li><li><a href="../../reference/files/develop-board.html">File reference: the Develop board (develop/board.json)</a></li><li><a href="../../reference/files/fit-cards.html">Fit cards</a></li><li><a href="../../reference/files/gitattributes.html">Line-ending rules (.gitattributes)</a></li><li><a href="../../reference/files/claude-desktop-entitlements.html">macOS entitlements of NEXUS Desktop</a></li><li><a href="../../reference/files/claude-desktop-allowlists.html">NEXUS Desktop (redesign): allow-lists and deny-lists</a></li><li><a href="../../reference/files/claude-desktop-data-folder.html">NEXUS Desktop (redesign): the data folder</a></li><li><a href="../../reference/files/nexus-stun-servers.html">NEXUS STUN server list</a></li><li><a href="../../reference/files/registry-manifest.html">Public Registry Attestation Manifest (registry/REGISTRYMANIFEST…</a></li><li><a href="../../reference/files/router9-providers.html">registry/router9-providers.json</a></li><li><a href="../../reference/files/unx-registries-and-corpora.html">registry/unx-.json</a></li><li><a href="../../reference/files/unx-taxonomy-and-format-registries.html">registry/unx-.json &amp; registry/schemas/.schema.json</a></li><li><a href="../../reference/files/replay-receipt.html">Replay receipt (.nxr) format</a></li><li><a href="../../reference/files/gitleaks-ignore.html">Secret-scan ignore list (.gitleaksignore)</a></li><li><a href="../../reference/files/settings-bundle-format.html">Settings bundle, code, envelope and share-store formats</a></li><li><a href="../../reference/files/settings-dictionary.html">Settings dictionaries v1 and v2 (claude-rust/core/src/settingsd…</a></li><li><a href="../../reference/files/signpath-artifact-configuration.html">SignPath artifact configuration (claude-rust/signpath/artifact-…</a></li><li><a href="../../reference/files/site-publication-rules.html">Site publication rules (site/tools/lib/docs.mjs, site/.vercelig…</a></li><li><a href="../../reference/files/sqlite-schema.html">Supporting File Specification</a></li><li><a href="../../reference/files/nexus-ir-manifest.html">Supporting File Specification: .nexus-ir Manifest Schema</a></li><li><a href="../../reference/files/tool-card-schema.html">Supporting File Specification: ToolCard Schema</a></li><li><a href="../../reference/files/unx-header-fixtures.html">tests/fixtures/unx-headers/ - real-file header fixtures</a></li><li><a href="../../reference/files/unx-license-flag-table.html">The licence flag table and the licence summary</a></li></ul></details>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (40)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (20)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/files/index.html">Files and formats</a><span class="sep">/</span><span>File reference: the coordinator store (develop/coord.json)</span></p>
+<article class="content prose">
+<h1 id="file-reference-the-coordinator-store-developcoordjson">File reference: the coordinator store (<code>develop/coord.json</code>)</h1>
+<p><strong>What:</strong> the store of <a href="../features/coordinator-workflows.html">coordinator workflows</a>: thread roles and status,
+messages between threads, shared-resource queues, standing rules, decisions, project memory notes and per-project
+settings, plus a short log.
+<strong>Where:</strong> <code>&lt;NEXUS Desktop data folder&gt;/develop/coord.json</code>, with <code>coord.lock</code> next to it while a change is written.
+The data folder is owner-only (0700 on Unix; the user's profile on Windows).
+<strong>Read and written by:</strong> <code>claude-rust/core/src/coord.rs</code> through <a href="../commands/nexus-develop.html"><code>nexus-develop</code></a>
+(<code>coord …</code> as the person, <code>mcp --thread=ID</code> as a model). Nothing else should write it.
+<strong>Added:</strong> 2026-12-07 by the owner's request to build their coordinator workflow into NEXUS.</p>
+<h2 id="format">Format</h2>
+<p>Pretty-printed JSON, UTF-8, at most 8 MiB; version 1. A damaged or over-cap file is refused, never repaired silently.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Cap</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>version</code>, <code>rev</code></td>
+<td>number</td>
+<td>–</td>
+<td>Format version (1) and change counter.</td>
+</tr>
+<tr>
+<td><code>roles</code></td>
+<td>list</td>
+<td>2,000</td>
+<td><code>{threadId &quot;th_…&quot;, projectId, role coordinator|worker, title ≤200, status working|waiting|blocked|review|done, waitingOn ≤200, progress [{text, state todo|doing|done}] ≤24, updatedAt}</code>; one coordinator per project.</td>
+</tr>
+<tr>
+<td><code>messages</code></td>
+<td>list</td>
+<td>5,000</td>
+<td><code>{id &quot;ms_…&quot;, projectId, from (thread, person, system), to (thread or person), kind note|relay|turn|handoff|directive|decision|lease-expired, trust person|model|system, text ≤8,000, cites [{messageId, text, at}] ≤8, relayedBy?, origin?, at, deliveredAt?}</code>.</td>
+</tr>
+<tr>
+<td><code>resources</code></td>
+<td>list</td>
+<td>64</td>
+<td><code>{id &quot;rs_…&quot;, projectId, name, capacity 1-64, leaseSecs 60-86,400 (default 3,600), order fifo|fair|manual, backfill, holders [{threadId, units, note, since, until}], queue [{threadId, units, note, joinedAt, skipped}] ≤64, heldMs [[thread, ms]], createdAt}</code>.</td>
+</tr>
+<tr>
+<td><code>rules</code></td>
+<td>list</td>
+<td>500</td>
+<td><code>{id &quot;ru_…&quot;, projectId (&quot;&quot; = every project), text ≤2,000, quote ≤4,000 (the person's own words), saidAt, status active|suggested|retired, addedBy}</code>.</td>
+</tr>
+<tr>
+<td><code>decisions</code></td>
+<td>list</td>
+<td>1,000</td>
+<td><code>{id &quot;dc_…&quot;, projectId, threadId, question ≤300, options [{label ≤40, consequence ≤200}] 2-4, recommended, reason ≤200, reversible (default false), status open|answered|auto|withdrawn, chosen?, at, answeredAt?}</code>.</td>
+</tr>
+<tr>
+<td><code>memory</code></td>
+<td>list</td>
+<td>200</td>
+<td><code>{projectId, name (slug a-z 0-9 -, ≤64), description ≤80, body ≤4 KB, updatedAt, updatedBy}</code>.</td>
+</tr>
+<tr>
+<td><code>settings</code></td>
+<td>list</td>
+<td>–</td>
+<td><code>{projectId, autoDecide (default false), copyCoordinator (default false), replyBudget (0..20, default 2, 0 = off; CWF-12)}</code>. A file with a budget above 20 is refused.</td>
+</tr>
+<tr>
+<td><code>log</code></td>
+<td>list</td>
+<td>500</td>
+<td><code>{at, who, text ≤300}</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Times are milliseconds since the Unix epoch.</p>
+<h2 id="actions">Actions</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Who</th>
+<th>Payload</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>roleSet</code></td>
+<td>person; model for its own thread as worker</td>
+<td><code>projectId, threadId?, role?, title?</code></td>
+<td>Registers a thread; only the person makes a coordinator (the old one becomes a worker).</td>
+</tr>
+<tr>
+<td><code>statusSet</code></td>
+<td>own thread / person</td>
+<td><code>threadId?, status?, waitingOn?, progress?</code></td>
+<td>Status, what it waits on, progress lines.</td>
+</tr>
+<tr>
+<td><code>send</code></td>
+<td>own thread / person</td>
+<td><code>from?, to (thread id | coordinator | person), text, cites? [person message ids], reason? (progress | result | blocker | question)</code></td>
+<td>One message; 30 per thread per minute; same project only. To the person, <code>reason</code> (default progress) becomes the message kind; past the reply budget a progress message is refused until the person writes to that thread (CWF-12).</td>
+</tr>
+<tr>
+<td><code>relay</code></td>
+<td>coordinator / person</td>
+<td><code>messageId, to, note?</code></td>
+<td>Passes a message on, keeping its sender as <code>origin</code> and copying person words into <code>cites</code>.</td>
+</tr>
+<tr>
+<td><code>personSay</code></td>
+<td>person</td>
+<td><code>projectId, to?, text</code></td>
+<td>Records the person's own words (citable).</td>
+</tr>
+<tr>
+<td><code>inbox</code></td>
+<td>own thread / person</td>
+<td><code>threadId?</code></td>
+<td>Delivers up to 8 new messages: <code>{messages, rendered, more}</code>; <code>rendered</code> is the trust-labelled text the MCP server appends to tool results (CWF-8 uses it to wake a desktop thread).</td>
+</tr>
+<tr>
+<td><code>resourceCreate</code> / <code>resourceRemove</code></td>
+<td>person</td>
+<td><code>projectId, name, capacity?, leaseSecs?, order?, backfill?</code> / <code>id</code></td>
+<td>Shared resource.</td>
+</tr>
+<tr>
+<td><code>queueJoin</code> / <code>queueLeave</code></td>
+<td>own thread / person</td>
+<td><code>resourceId, threadId?, units?, note?</code></td>
+<td>Wait for or take units; granted at once when they fit.</td>
+</tr>
+<tr>
+<td><code>queueOrder</code></td>
+<td>coordinator / person</td>
+<td><code>resourceId, order [thread ids]</code></td>
+<td>New order (a <code>fair</code> queue becomes <code>manual</code>); grants what fits.</td>
+</tr>
+<tr>
+<td><code>release</code> / <code>renew</code></td>
+<td>holder (person may release any)</td>
+<td><code>resourceId, threadId?</code></td>
+<td>Release grants the next waiters and posts &quot;your turn&quot; + a handoff note to the coordinator.</td>
+</tr>
+<tr>
+<td><code>ruleAdd</code> / <code>ruleAccept</code> / <code>ruleRetire</code></td>
+<td>person</td>
+<td><code>projectId?, text, quote?</code> / <code>id</code></td>
+<td>Standing rules.</td>
+</tr>
+<tr>
+<td><code>ruleSuggest</code></td>
+<td>anyone</td>
+<td><code>projectId?, text, quote?</code></td>
+<td>A suggested rule (not sent to threads until accepted).</td>
+</tr>
+<tr>
+<td><code>decisionAsk</code></td>
+<td>own thread / person</td>
+<td><code>threadId?, question, options, recommended, reason?, reversible?</code></td>
+<td>Auto-decided only if <code>autoDecide</code> is on and <code>reversible</code> is true.</td>
+</tr>
+<tr>
+<td><code>decisionAnswer</code></td>
+<td>person</td>
+<td><code>id, chosen</code></td>
+<td>Sends the answer to the asking thread as person words.</td>
+</tr>
+<tr>
+<td><code>decisionWithdraw</code></td>
+<td>asking thread / person</td>
+<td><code>id</code></td>
+<td>Withdraws an open decision.</td>
+</tr>
+<tr>
+<td><code>directivePost</code></td>
+<td>person</td>
+<td><code>projectId, text, saveAsRule?</code></td>
+<td>Person words to every thread not done.</td>
+</tr>
+<tr>
+<td><code>settingsSet</code></td>
+<td>person</td>
+<td><code>projectId, autoDecide?, copyCoordinator?, replyBudget? (0..20)</code></td>
+<td>Project switches.</td>
+</tr>
+<tr>
+<td><code>memoryWrite</code> / <code>memoryRemove</code></td>
+<td>anyone</td>
+<td><code>projectId, name, description, body</code> / <code>projectId, name</code></td>
+<td>Project memory notes.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="export-layout-coord-export">Export layout (<code>coord export</code>)</h2>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">&lt;DIR&gt;/README.md                 how to read the folder, privacy level
+&lt;DIR&gt;/PROJECT-INSTRUCTIONS.md   the board's project instructions (person-written)
+&lt;DIR&gt;/STANDING-RULES.md         active rules, dated, with the person's words as &gt; quotes
+&lt;DIR&gt;/memory/MEMORY.md          index: one line per note, a Markdown link to the note file plus its description
+&lt;DIR&gt;/memory/&lt;name&gt;.md          front matter name/description/metadata.modified, then the body
+&lt;DIR&gt;/manifest.json             {"schema":"nexus-project-memory/v1","snapshot_utc","privacy","redaction_rules":[],"files":[{"path","sha256","bytes"}]}</code></pre></div>
+<p>Agreed 2026-12-07 with the thread that copies Claude's project memory into each repository
+(<code>scripts/sync_project_memory.py</code> there handles redaction for public repositories).</p>
+<h2 id="import-coord-import">Import (<code>coord import</code>)</h2>
+<p><code>nexus-develop coord import --project ID --from DIR</code> reads another project's export (this layout). The folder must
+pass <code>docs_kit::verify_memory_folder</code> (schema, allow-listed names, SHA-256 of every file, no unlisted files or links);
+any problem refuses the whole folder. Each topic note becomes a memory note <code>imp-&lt;name&gt;</code> of the project, front matter
+removed, control and bidi characters dropped, cut to 4 KB, <code>updatedBy: &quot;import:&lt;source&gt;&quot;</code>; threads see it marked
+&quot;imported from another project&quot;. Re-importing updates the same notes.</p>
+<h2 id="changing-it-safely">Changing it safely</h2>
+<p>Change it only through <code>nexus-develop</code> (it validates, locks and counts revisions). To reset, stop every
+<code>nexus-develop mcp</code> process and delete <code>coord.json</code>; the board is not affected. Back it up before hand edits; a file
+that fails the checks is refused.</p>
+<h2 id="risks-of-misconfiguration">Risks of misconfiguration</h2>
+<ul>
+<li>Giving a model the person command (<code>coord act</code>) instead of an MCP server bound to its thread gives it person rights.</li>
+<li>Turning on <code>autoDecide</code> lets threads proceed on recommended options without you, for reversible steps only.</li>
+<li>A long <code>leaseSecs</code> lets a stuck thread hold the PC longer; the person can <code>release</code> any lease.</li>
+<li>Exporting with <code>--privacy public</code> into a public repository publishes every memory note: read them first.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/files/coord-store.md"><code>docs/files/coord-store.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/files/docs-settings-store.html"><span>Previous</span>Documenter settings store (develop/docs.json)</a><a class="pager-next" href="../../reference/files/develop-board.html"><span>Next</span>File reference: the Develop board (develop/board.json)</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#format">Format</a></li><li class="toc-l2"><a href="#actions">Actions</a></li><li class="toc-l2"><a href="#export-layout-coord-export">Export layout (coord export)</a></li><li class="toc-l2"><a href="#import-coord-import">Import (coord import)</a></li><li class="toc-l2"><a href="#changing-it-safely">Changing it safely</a></li><li class="toc-l2"><a href="#risks-of-misconfiguration">Risks of misconfiguration</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

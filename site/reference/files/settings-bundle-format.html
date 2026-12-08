@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Settings bundle, code, envelope and share-store formats · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Settings bundle, code, envelope and share-store formats">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (143)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (15)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (79)</a>
+<details class="side-group" open><summary>Files and formats <span class="count">31</span></summary><ul><li><a href="../../reference/files/index.html">Files and formats: overview</a></li><li><a href="../../reference/files/nxn-format.html">.nxn file format (v1)</a></li><li><a href="../../reference/files/nxu-format.html">.nxu file format (v1)</a></li><li><a href="../../reference/files/nxz-format.html">.nxz compressed update format (v1, magic NXZ1)</a></li><li><a href="../../reference/files/adapter-generations-store.html">Adapter generations store (.nexus-generations/)</a></li><li><a href="../../reference/files/claude-rust-capabilities.html">claude-rust window capability (capabilities/main.json)</a></li><li><a href="../../reference/files/credits-and-citations.html">Credits, notices and citations (CREDITS.md, NOTICE, thirdparty/…</a></li><li><a href="../../reference/files/docs-settings-store.html">Documenter settings store (develop/docs.json)</a></li><li><a href="../../reference/files/coord-store.html">File reference: the coordinator store (develop/coord.json)</a></li><li><a href="../../reference/files/develop-board.html">File reference: the Develop board (develop/board.json)</a></li><li><a href="../../reference/files/fit-cards.html">Fit cards</a></li><li><a href="../../reference/files/gitattributes.html">Line-ending rules (.gitattributes)</a></li><li><a href="../../reference/files/claude-desktop-entitlements.html">macOS entitlements of NEXUS Desktop</a></li><li><a href="../../reference/files/claude-desktop-allowlists.html">NEXUS Desktop (redesign): allow-lists and deny-lists</a></li><li><a href="../../reference/files/claude-desktop-data-folder.html">NEXUS Desktop (redesign): the data folder</a></li><li><a href="../../reference/files/nexus-stun-servers.html">NEXUS STUN server list</a></li><li><a href="../../reference/files/registry-manifest.html">Public Registry Attestation Manifest (registry/REGISTRYMANIFEST…</a></li><li><a href="../../reference/files/router9-providers.html">registry/router9-providers.json</a></li><li><a href="../../reference/files/unx-registries-and-corpora.html">registry/unx-.json</a></li><li><a href="../../reference/files/unx-taxonomy-and-format-registries.html">registry/unx-.json &amp; registry/schemas/.schema.json</a></li><li><a href="../../reference/files/replay-receipt.html">Replay receipt (.nxr) format</a></li><li><a href="../../reference/files/gitleaks-ignore.html">Secret-scan ignore list (.gitleaksignore)</a></li><li><a href="../../reference/files/settings-bundle-format.html" aria-current="page">Settings bundle, code, envelope and share-store formats</a></li><li><a href="../../reference/files/settings-dictionary.html">Settings dictionaries v1 and v2 (claude-rust/core/src/settingsd…</a></li><li><a href="../../reference/files/signpath-artifact-configuration.html">SignPath artifact configuration (claude-rust/signpath/artifact-…</a></li><li><a href="../../reference/files/site-publication-rules.html">Site publication rules (site/tools/lib/docs.mjs, site/.vercelig…</a></li><li><a href="../../reference/files/sqlite-schema.html">Supporting File Specification</a></li><li><a href="../../reference/files/nexus-ir-manifest.html">Supporting File Specification: .nexus-ir Manifest Schema</a></li><li><a href="../../reference/files/tool-card-schema.html">Supporting File Specification: ToolCard Schema</a></li><li><a href="../../reference/files/unx-header-fixtures.html">tests/fixtures/unx-headers/ - real-file header fixtures</a></li><li><a href="../../reference/files/unx-license-flag-table.html">The licence flag table and the licence summary</a></li></ul></details>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (40)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (20)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/files/index.html">Files and formats</a><span class="sep">/</span><span>Settings bundle, code, envelope and share-store formats</span></p>
+<article class="content prose">
+<h1 id="settings-bundle-code-envelope-and-share-store-formats">Settings bundle, code, envelope and share-store formats</h1>
+<p>Written and read by <code>claude-rust/core/src/settings_bundle.rs</code>, <code>settings_pack.rs</code> and <code>settings_share.rs</code>
+(NEXUS Desktop <strong>Settings › Backup</strong> and <a href="../commands/nexus-settings.html"><code>nexus-settings</code></a>); the relay side is
+<code>P2P-AI-Gateways/Go/internal/gateway/settings_shares.go</code> in P2P-AI. Added 2026-12-07 by the thread &quot;Add project
+settings export and share codes&quot; at the owner's request. Feature page:
+<a href="../features/settings-export-and-share.html"><code>features/settings-export-and-share.md</code></a>.</p>
+<p>Change these formats only with a new version number; old readers must refuse what they do not know.</p>
+<h2 id="1-bundle-nexus-settings1-json">1. Bundle (<code>nexus-settings/1</code>, JSON)</h2>
+<div class="code" data-lang="json" data-title="json"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;format&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;nexus-settings/1&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;profile&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;redacted&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;createdAt&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;2026-12-07T05:00:00.000Z&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;app&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;nexus-settings 0.1.0&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;sections&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+    <span class="hljs-attr">&quot;desktopConfig&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;version&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;chat&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;defaultModel&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;qwen2.5-7b-instruct&quot;</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;modelRoots&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">]</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;routing&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;mode&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;auto&quot;</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;projects&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span>
+      <span class="hljs-attr">&quot;name&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;Demo&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;description&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;instructions&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;Follow CLAUDE.md.&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;knowledge&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;repos&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;docsFolder&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;docs&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;workspaces&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;credits&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;name&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;…&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;kind&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;…&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;licence&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;…&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;url&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;https://…&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;note&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;&quot;</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;checks&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;name&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;tests&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;argv&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;cargo&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-string">&quot;test&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;workdir&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;timeoutSecs&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">600</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;coordinator&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;schema&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;nexus-coord-portable/1&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;rules&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;settings&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span><span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;resources&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;memory&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">]</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;documenter&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;schema&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;…&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;enabled&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;docsDir&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;docs&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;historyDir&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;HistoryTest&quot;</span><span class="hljs-punctuation">,</span>
+                      <span class="hljs-attr">&quot;privacy&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;private&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;autoDraft&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;summaryDays&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">7</span> <span class="hljs-punctuation">}</span>
+    <span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;connections&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;v&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;items&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;home&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;kind&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;p2p-ai&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;baseUrl&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;https://gw.example.net&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;secret&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;GW_KEY&quot;</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;localConnectors&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;v&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;items&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">]</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;memory&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;files&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;path&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;memory/MEMORY.md&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;text&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;…&quot;</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span> <span class="hljs-punctuation">}</span>
+  <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;secrets&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;names&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;OPENROUTER_KEY&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;envelope&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;NXS:… (passphrase envelope)&quot;</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;notes&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;…&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;redactions&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;R06&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span> <span class="hljs-punctuation">}</span>
+<span class="hljs-punctuation">}</span></code></pre></div>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Required</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>format</code></td>
+<td>string</td>
+<td>yes</td>
+<td>Exactly <code>nexus-settings/1</code>; anything else is refused.</td>
+</tr>
+<tr>
+<td><code>profile</code></td>
+<td><code>full</code> | <code>redacted</code></td>
+<td>yes</td>
+<td>Informational on import.</td>
+</tr>
+<tr>
+<td><code>sections.*</code></td>
+<td>object</td>
+<td>no</td>
+<td>Only the seven names above; unknown keys are dropped by <code>check</code>.</td>
+</tr>
+<tr>
+<td><code>projects[].checks</code></td>
+<td>array</td>
+<td>no</td>
+<td>Never carry an approval; the receiver approves each check.</td>
+</tr>
+<tr>
+<td><code>connections</code></td>
+<td>object</td>
+<td>no</td>
+<td>No on switch; secret <strong>names</strong> only.</td>
+</tr>
+<tr>
+<td><code>memory.files[].path</code></td>
+<td>string</td>
+<td>no</td>
+<td>Must match the <code>docs/project-memory</code> layout; other paths are dropped.</td>
+</tr>
+<tr>
+<td><code>secrets</code></td>
+<td>object or null</td>
+<td>no</td>
+<td><code>names</code> + <code>envelope</code> code (KDF 3, passphrase); values never in clear. Null unless <code>--include-secrets</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Caps: 4 MiB per bundle, 200 memory files of at most 64 KiB, 64 secrets.</p>
+<h2 id="2-packed-form-nxs-and-offline-code">2. Packed form (<code>NXS</code>) and offline code</h2>
+<p>Header 15 bytes: <code>&quot;NXS&quot;</code>, version <code>1</code>, codec (0 stored, 1 deflate, 2 deflate + dictionary, 3 context mixing +
+dictionary), passes (1..64), dictionary id (0 = none, 1 = v1, 2 = v2; must be 0 for codecs 0-1 and 1-2 for codecs 2-3), plain length (u32 LE, at most 8 MiB), first 4 bytes of the
+SHA-256 of the plain bytes. The payload follows. Reading checks length and hash after decoding.</p>
+<p>Offline code: <code>NXS:</code> + Crockford base32 (<code>0123456789ABCDEFGHJKMNPQRSTVWXYZ</code>) of a packed form or an envelope.
+All characters are in the QR alphanumeric set; readers accept lower case and ignore spaces and dashes.</p>
+<h2 id="3-envelope-nxe">3. Envelope (<code>NXE</code>)</h2>
+<p>Header 25 bytes: <code>&quot;NXE&quot;</code>, version <code>1</code>, KDF id, PBKDF2 rounds (u32 LE), 16-byte random salt; then a 12-byte random
+IV and AES-256-GCM ciphertext + tag. The header is the associated data.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>KDF id</th>
+<th>Key material</th>
+<th>Used for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>share token</td>
+<td>share codes</td>
+</tr>
+<tr>
+<td>2</td>
+<td>share token + PBKDF2-SHA256(passphrase, salt, rounds)</td>
+<td>share codes with a passphrase or secrets</td>
+</tr>
+<tr>
+<td>3</td>
+<td>PBKDF2-SHA256(passphrase, salt, rounds)</td>
+<td><code>code --encrypt</code>, the <code>secrets</code> field</td>
+</tr>
+</tbody>
+</table></div>
+<p>Key = HKDF-SHA256(salt, material, info <code>nexus-settings envelope v1 aes-256-gcm</code>). Rounds: 0 for KDF 1, otherwise
+600,000 written, at least 600,000 and at most 10,000,000 accepted.</p>
+<h2 id="4-share-token-and-lookup-id">4. Share token and lookup id</h2>
+<p>Token: 8 or 16 random bytes from the OS CSPRNG, shown as lower-case hex in groups of four (<code>30b6-f63d-9ad3-c973</code>).
+Lookup id: first 16 bytes of SHA-256(<code>nexus-settings share id v1\0</code> ‖ token), as 32 hex digits. Stores see only
+the lookup id.</p>
+<h2 id="5-folder-store">5. Folder store</h2>
+<p>Default <code>&lt;data&gt;/shares/</code>; any folder with <code>--store</code>. Per share: <code>&lt;id&gt;.nxe</code> (the envelope) and <code>&lt;id&gt;.json</code>:
+<code>{ &quot;v&quot;: 1, &quot;createdAt&quot;: unix seconds, &quot;expiresAt&quot;: unix seconds, &quot;maxUses&quot;: n (0 = until expiry), &quot;uses&quot;: n, &quot;revokeHash&quot;: hex SHA-256 of the revoke token }</code>. Files are written atomically, owner-only where the OS supports it; expired
+and used-up shares are deleted when read and by <code>sweep</code>.</p>
+<h2 id="6-relay-protocol-v1">6. Relay protocol v1</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Request</th>
+<th>Headers</th>
+<th>Answers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PUT {base}/v1/settings-shares/{id}</code> body = envelope (&lt;= 256 KiB on P2P-AI, 4 MiB client cap)</td>
+<td><code>X-Share-Expires</code>, <code>X-Share-Max-Uses</code>, <code>X-Share-Revoke-Hash</code>; <code>Authorization: Bearer</code> in keys mode</td>
+<td>201, 400 bad input, 401 key needed, 409 id taken, 413 too large, 429 rate limit</td>
+</tr>
+<tr>
+<td><code>GET {base}/v1/settings-shares/{id}</code></td>
+<td>bearer in keys mode</td>
+<td>200 envelope (counts one use), 404</td>
+</tr>
+<tr>
+<td><code>DELETE {base}/v1/settings-shares/{id}</code></td>
+<td><code>X-Share-Revoke-Token</code>; bearer in keys mode</td>
+<td>204, 403 wrong token, 404</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="6b-home-network-lookup-protocol-v1-settings_lanrs">6b. Home network lookup protocol v1 (<code>settings_lan.rs</code>)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Message</th>
+<th>Transport</th>
+<th>Bytes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Query</td>
+<td>UDP to 239.255.73.88:47731, multicast TTL 1 (or unicast with <code>--lan-target</code>)</td>
+<td><code>&quot;NXSQ&quot;</code>, version <code>1</code>, lookup id (16 bytes), random nonce (8) = 29</td>
+</tr>
+<tr>
+<td>Answer</td>
+<td>UDP back to the sender</td>
+<td><code>&quot;NXSA&quot;</code>, version <code>1</code>, the nonce, TCP port (u16 BE) = 15</td>
+</tr>
+<tr>
+<td>Fetch</td>
+<td>TCP to the answering address and port</td>
+<td><code>&quot;NXSG&quot;</code>, version <code>1</code>, lookup id (16) = 21</td>
+</tr>
+<tr>
+<td>Fetch reply</td>
+<td>same TCP connection</td>
+<td>status (1 found, 0 gone), length (u32 BE, &lt;= 4 MiB), envelope</td>
+</tr>
+</tbody>
+</table></div>
+<p>Wrong length, magic, version or a sender that is not private, loopback or link-local IPv4 is dropped without an
+answer. The importer ignores answers whose nonce or sender does not match and stops at the first good envelope.
+Each fetch counts one use of the share in the folder store. Caps: 30 answers per sender per minute, 8 fetches at
+once, 2 s per read or write.</p>
+<h2 id="7-changing-these-formats">7. Changing these formats</h2>
+<p>Any change needs a new version (<code>nexus-settings/2</code>, header version 2, dictionary id 2) and a reviewer from the
+security side; old versions stay readable. Misconfiguration risks: accepting fewer PBKDF2 rounds weakens
+passphrase envelopes; accepting unknown sections lets a file change stores the plan does not show.</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/files/settings-bundle-format.md"><code>docs/files/settings-bundle-format.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/files/gitleaks-ignore.html"><span>Previous</span>Secret-scan ignore list (.gitleaksignore)</a><a class="pager-next" href="../../reference/files/settings-dictionary.html"><span>Next</span>Settings dictionaries v1 and v2 (claude-rust/core/src/settingsd…</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-bundle-nexus-settings1-json">1. Bundle (nexus-settings/1, JSON)</a></li><li class="toc-l2"><a href="#2-packed-form-nxs-and-offline-code">2. Packed form (NXS) and offline code</a></li><li class="toc-l2"><a href="#3-envelope-nxe">3. Envelope (NXE)</a></li><li class="toc-l2"><a href="#4-share-token-and-lookup-id">4. Share token and lookup id</a></li><li class="toc-l2"><a href="#5-folder-store">5. Folder store</a></li><li class="toc-l2"><a href="#6-relay-protocol-v1">6. Relay protocol v1</a></li><li class="toc-l2"><a href="#6b-home-network-lookup-protocol-v1-settings_lanrs">6b. Home network lookup protocol v1 (settings_lan.rs)</a></li><li class="toc-l2"><a href="#7-changing-these-formats">7. Changing these formats</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

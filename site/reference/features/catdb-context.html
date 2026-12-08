@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Category database (catdb) for .dbrt and NEXUS models · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Category database (catdb) for .dbrt and NEXUS models">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<details class="side-group" open><summary>Features <span class="count">144</span></summary><ul><li><a href="../../reference/features/index.html">Features: overview</a></li><li><a href="../../reference/features/dbrt-container.html">.dbrt model container in the native engine</a></li><li><a href="../../reference/features/nxm-segment-encryption.html">.nxm v2 per-segment encryption (fourth mode CAP-028)</a></li><li><a href="../../reference/features/unx-composite-and-production.html">.nxm v2.1 Composite Containers, Isolated Helper Backends &amp; Mode…</a></li><li><a href="../../reference/features/nxrepro-capsule.html">.nxrepro replay capsule (fourth mode CAP-426, HTTP route CAP-553)</a></li><li><a href="../../reference/features/nxu-updates.html">.nxu model updates: signed, data-only LoRA deltas</a></li><li><a href="../../reference/features/router9.html">9router routing in NEXUS</a></li><li><a href="../../reference/features/adapter-generations.html">Adapter generations</a></li><li><a href="../../reference/features/agent-guardrail.html">Agent guardrail (mcpnx::guardrail) and the ARTEX adapter</a></li><li><a href="../../reference/features/answer-confidence.html">Answer confidence</a></li><li><a href="../../reference/features/peer-swarm.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/features/benchmark-archive.html">Benchmark archive (HistoryTest/benchmarks/)</a></li><li><a href="../../reference/features/big-model-slicing.html">Big-model slicing, dynamic slicing and sliced fusing</a></li><li><a href="../../reference/features/c2pa-content-credentials.html">C2PA Content Credentials on generated media</a></li><li><a href="../../reference/features/catdb-context.html" aria-current="page">Category database (catdb) for .dbrt and NEXUS models</a></li><li><a href="../../reference/features/nexus-cogentic.html">Cogentic-Style Proof-Discovery Harness</a></li><li><a href="../../reference/features/cognitive-workspace.html">Cognitive workspace</a></li><li><a href="../../reference/features/baseline-runner.html">Comparative Benchmark Runner</a></li><li><a href="../../reference/features/compressed-updates.html">Compressed .nxu transport and round deltas</a></li><li><a href="../../reference/features/kv-store.html">Compressed KV pages: FP16 and int8 with centered keys</a></li><li><a href="../../reference/features/nexus-packer.html">Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber</a></li><li><a href="../../reference/features/coordinator-workflows.html">Coordinator workflows (Experimental)</a></li><li><a href="../../reference/features/cpu-kernel-modes.html">CPU kernel modes</a></li><li><a href="../../reference/features/cpu-topology-and-bandwidth.html">CPU topology and measured memory bandwidth in the hardware profile</a></li><li><a href="../../reference/features/divergence-scoring.html">Cross-slice uncertainty and divergence scoring (fourth mode "di…</a></li><li><a href="../../reference/features/nexus-airlock.html">Data Airlock Interceptor &amp; Query Engine</a></li><li><a href="../../reference/features/desktop-app.html">Desktop Command Center (deprecated/)</a></li><li><a href="../../reference/features/develop-tab.html">Develop tab</a></li><li><a href="../../reference/features/nexus-cli.html">Developer CLI</a></li><li><a href="../../reference/features/differential-privacy.html">Differential privacy for training</a></li><li><a href="../../reference/features/direct-model-loading.html">Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a></li><li><a href="../../reference/features/document-embedding.html">Document embedding and re-index</a></li><li><a href="../../reference/features/documenter.html">Documenter and project summaries (Experimental)</a></li><li><a href="../../reference/features/draft-model-speculation.html">Draft-model speculative decoding</a></li><li><a href="../../reference/features/drive-safeguards.html">Drive safeguards for sliced and larger-than-RAM models</a></li><li><a href="../../reference/features/neuro-synaptic-elastic.html">Elastic precision for MoE experts</a></li><li><a href="../../reference/features/nexus-agent-cli.html">Feature: nexus terminal coding agent</a></li><li><a href="../../reference/features/federation.html">Federated virtual tables and Arrow/DuckDB analytics</a></li><li><a href="../../reference/features/fit-predictor.html">Fit predictor, recommender and Q8 kernel lab (experimental, RTM…</a></li><li><a href="../../reference/features/fourth-mode-swarm-sweeps.html">Fourth mode</a></li><li><a href="../../reference/features/fourth-mode-verification.html">Fourth mode capability verification</a></li><li><a href="../../reference/features/fourth-mode-deep-i-ii.html">Fourth mode deep grids, Domains 1-2</a></li><li><a href="../../reference/features/fourth-mode-deep-grid-harness.html">Fourth mode deep-grid harness</a></li><li><a href="../../reference/features/fourth-mode-domain-xi-base.html">Fourth mode Domain XI base capabilities (2026-12-08 batches)</a></li><li><a href="../../reference/features/fourth-mode-xi-deep.html">Fourth mode Domain XI deep grid</a></li><li><a href="../../reference/features/fourth-mode-domain-xi-profiles.html">Fourth mode Domain XI profile rows</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-quality-layer.html">Fourth mode Domain XIV</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-api.html">Fourth mode Domain XIV developer API services (2026-12-08)</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-endpoints.html">Fourth mode Domain XIV endpoints</a></li><li><a href="../../reference/features/fourth-mode-backbones-growth-assimilation.html">Fourth mode Domains III–V</a></li><li><a href="../../reference/features/fourth-mode-typed-output-provenance.html">Fourth mode Domains IX–X</a></li><li><a href="../../reference/features/fourth-mode-world-state-and-software-agents.html">Fourth mode Domains XII–XIII</a></li><li><a href="../../reference/features/fourth-mode-hw-primitives.html">Fourth mode hardware primitives and remaining Domain I-II rows</a></li><li><a href="../../reference/features/gpu-safety.html">GPU safety</a></li><li><a href="../../reference/features/growth-limits.html">Growth limits (maximum model size)</a></li><li><a href="../../reference/features/proprioception-vector.html">Hardware proprioception vector phw (fourth mode CAP-407)</a></li><li><a href="../../reference/features/idle-suspension.html">Idle suspension of model weights (fourth mode CAP-421)</a></li><li><a href="../../reference/features/kernel-mount-probe.html">Kernel mount probe (fourth mode CAP-436)</a></li><li><a href="../../reference/features/latency-fast-paths.html">Latency fast paths</a></li><li><a href="../../reference/features/latent-thought-bus.html">Latent thought bus (fourth mode CAP-543)</a></li><li><a href="../../reference/features/licence-detection-and-pools.html">Licence detection across formats, licence inheritance and runti…</a></li><li><a href="../../reference/features/neural-firing-view.html">Live neural firing view (fourth mode CAP-114)</a></li><li><a href="../../reference/features/telemetry-stream.html">Live telemetry stream (fourth mode "telemetry" quality)</a></li><li><a href="../../reference/features/local-diagnostics.html">Local diagnostics log</a></li><li><a href="../../reference/features/stagnation-escape.html">Loop and stagnation escape for tool agents (fourth mode CAP-430)</a></li><li><a href="../../reference/features/mcp-nx.html">MCP-NX: fourth-mode MCP tool layer (Domain VIII)</a></li><li><a href="../../reference/features/fourth-mode-ring-ipc.html">Memory-mapped ring IPC: proxy, runtime and mcp-gateway</a></li><li><a href="../../reference/features/mesh-egress.html">Mesh egress check (one secret check for every outbound peer tex…</a></li><li><a href="../../reference/features/mid-prompt-extensions.html">Mid-prompt extensions</a></li><li><a href="../../reference/features/mid-prompt-injection.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/features/model-growth.html">Model growth</a></li><li><a href="../../reference/features/model-load-singleflight.html">Model-load singleflight</a></li><li><a href="../../reference/features/agent-coordination.html">Multi-agent coordination on the task graph (fourth mode CAP-418…</a></li><li><a href="../../reference/features/tenant-isolation.html">Multi-tenant namespace and key isolation (fourth mode "tenant" …</a></li><li><a href="../../reference/features/nexus-runtime.html">Native .nexus Inference Runtime</a></li><li><a href="../../reference/features/native-audio-input.html">Native audio input: Voxtral listens inside NEXUS</a></li><li><a href="../../reference/features/native-clip-vision.html">Native CLIP vision encoder</a></li><li><a href="../../reference/features/native-deepseek.html">Native DeepSeek</a></li><li><a href="../../reference/features/native-embeddings.html">Native embeddings: real embedding models inside NEXUS</a></li><li><a href="../../reference/features/native-gemma4.html">Native Gemma 4 E2B/E4B and 26B-A4B</a></li><li><a href="../../reference/features/native-image-editing-and-adapters.html">Native image editing and LoRA adapters</a></li><li><a href="../../reference/features/native-kquant-kernels.html">Native K-quant and BF16 kernels</a></li><li><a href="../../reference/features/native-lfm2.html">Native LFM2: gated short convolutions</a></li><li><a href="../../reference/features/native-multistep-diffusion.html">Native multi-step diffusion</a></li><li><a href="../../reference/features/nexus-ollama.html">Native Ollama / GGUF / SafeTensors Ingestion and Compiler</a></li><li><a href="../../reference/features/native-production-backends.html">Native production backends</a></li><li><a href="../../reference/features/native-qwen35.html">Native Qwen3.5 / Qwen3.6: Gated DeltaNet</a></li><li><a href="../../reference/features/native-ocr.html">Native text recognition for image-only pages (nx:ocr, UNX-RUN-14)</a></li><li><a href="../../reference/features/native-tool-calls.html">Native tool calls per model family</a></li><li><a href="../../reference/features/native-training.html">Native training: LoRA adapters trained inside NEXUS</a></li><li><a href="../../reference/features/native-video-generation.html">Native video generation</a></li><li><a href="../../reference/features/native-vision.html">Native vision: Gemma 3 sees pictures inside NEXUS</a></li><li><a href="../../reference/features/network-training.html">Network training</a></li><li><a href="../../reference/features/neuro-synaptic-nxn.html">Neuro-Synaptic .nxn profiles</a></li><li><a href="../../reference/features/neuro-synaptic-gate.html">Neuro-Synaptic activation gate</a></li><li><a href="../../reference/features/neuro-synaptic-step-cache.html">Neuro-Synaptic diffusion step cache</a></li><li><a href="../../reference/features/neuro-synaptic-reuse-cache.html">Neuro-Synaptic exact reuse caches</a></li><li><a href="../../reference/features/desktop-command-line-tools.html">NEXUS Desktop</a></li><li><a href="../../reference/features/desktop-model-intake.html">NEXUS Desktop</a></li><li><a href="../../reference/features/claude-desktop.html">NEXUS Desktop (redesign): the Tauri app and its interface</a></li><li><a href="../../reference/features/desktop-native-runtime.html">NEXUS Desktop on the native NEXUS runtime</a></li><li><a href="../../reference/features/p2pg-stage-worker.html">NEXUS stage worker for P2P-AI split sessions</a></li><li><a href="../../reference/features/nexus-detect.html">nexus-detect</a></li><li><a href="../../reference/features/weightpack.html">NXWP exact weight packing</a></li><li><a href="../../reference/features/nexus-proxy.html">Ollama HTTP/SSE Reverse Proxy &amp; Verifier</a></li><li><a href="../../reference/features/omnimodal-generative-cortex.html">Omnimodal generative cortex</a></li><li><a href="../../reference/features/model-residency-budget.html">One memory budget across loaded models</a></li><li><a href="../../reference/features/p2p-flows-and-tool-calling.html">P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling …</a></li><li><a href="../../reference/features/p2p-ai-profile.html">P2P-AI profile of nexus-proxy and nexus-runtime</a></li><li><a href="../../reference/features/passive-training.html">Passive (background) training</a></li><li><a href="../../reference/features/auto-tuning.html">Per-model automatic training settings</a></li><li><a href="../../reference/features/sla-contract-envelope.html">Per-request SLA contract envelope (fourth mode CAP-545)</a></li><li><a href="../../reference/features/nexus-ternary-kernels.html">Portable CPU SIMD &amp; WGPU Ternary Kernels</a></li><li><a href="../../reference/features/power-budget.html">Power-budget scaling from live hardware headroom (fourth mode "…</a></li><li><a href="../../reference/features/qos-lanes.html">Priority QoS lanes (fourth mode CAP-424)</a></li><li><a href="../../reference/features/knowledge-mesh.html">Private knowledge mesh (fourth mode, Domain VI)</a></li><li><a href="../../reference/features/project-memory-snapshot.html">Project memory snapshot (docs/project-memory/)</a></li><li><a href="../../reference/features/public-diagnostics.html">Public diagnostics summaries</a></li><li><a href="../../reference/features/public-website.html">Public website (site/)</a></li><li><a href="../../reference/features/quality-hub.html">Quality hub</a></li><li><a href="../../reference/features/ram-ceiling.html">RAM ceiling for slice plans (fourth mode CAP-423)</a></li><li><a href="../../reference/features/real-media-production.html">Real media production, content gate, provenance mark and output…</a></li><li><a href="../../reference/features/realtime-voice.html">Realtime voice channel</a></li><li><a href="../../reference/features/robust-aggregation.html">Robust local aggregation of .nxu updates</a></li><li><a href="../../reference/features/rubiks-cube-runtime.html">Rubik's Cube runtime: layer-slice lattice</a></li><li><a href="../../reference/features/gpu-backends.html">Selectable GPU backends</a></li><li><a href="../../reference/features/serving-runtime.html">Serving runtime</a></li><li><a href="../../reference/features/settings-export-and-share.html">Settings export, import and share codes</a></li><li><a href="../../reference/features/nexus-p2p-core.html">Shared P2P-AI desktop core and owner-local P2P control routes</a></li><li><a href="../../reference/features/signpath-signing.html">SignPath signing of the Windows installer</a></li><li><a href="../../reference/features/sleep-cycle-dreaming.html">Sleep-cycle counterfactual dreaming (fourth mode CAP-410)</a></li><li><a href="../../reference/features/sqlite-nx.html">SQLite-NX: fourth-mode embedded database engine (Domain VII)</a></li><li><a href="../../reference/features/structured-output.html">Structured output (responseformat)</a></li><li><a href="../../reference/features/swarm-grants.html">Swarm grants (P2P-AI ADR-038 E10 / E9d)</a></li><li><a href="../../reference/features/sweep-modes.html">Sweep modes and configurable retrieval</a></li><li><a href="../../reference/features/unx-tag-routes.html">Tag routes of the runtime</a></li><li><a href="../../reference/features/neuro-synaptic-thalamus.html">ThalamusMux: wake-on-packet intake for live sessions</a></li><li><a href="../../reference/features/mcp-gateway.html">TypeScript MCP Gateway</a></li><li><a href="../../reference/features/unified-container-loader.html">Unified container loader (.nexus v1 and .nxm v2)</a></li><li><a href="../../reference/features/nexus-store.html">Unified State &amp; Hybrid Retrieval Store</a></li><li><a href="../../reference/features/user-interrupt.html">User interrupt that keeps the model state (fourth mode CAP-411)</a></li><li><a href="../../reference/features/video-input.html">Video input for vision models</a></li><li><a href="../../reference/features/nexus-ir.html">Zero-Copy Universal IR Inspector</a></li><li><a href="../../reference/features/zk-audit-disclosure.html">Zero-knowledge audit disclosure (fourth mode CAP-396)</a></li></ul></details>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (15)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (79)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (40)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (20)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/features/index.html">Features</a><span class="sep">/</span><span>Category database (catdb) for .dbrt and NEXUS models</span></p>
+<article class="content prose">
+<h1 id="category-database-catdb-for-dbrt-and-nexus-models">Category database (catdb) for <code>.dbrt</code> and NEXUS models</h1>
+<p>Status: <strong>opt-in first version, 2026-12-07</strong> (thread &quot;Add .dbrt database model format to desktop&quot;). Off by default.
+Code: <code>crates/nexus-catdb/</code>, <code>crates/nexus-runtime/src/catdb_routes.rs</code>, desktop step
+<code>claude-ui/src/components/CategoryDatabase.tsx</code>. Command: <a href="../commands/nexus-catdb.html"><code>commands/nexus-catdb.md</code></a>.
+Config: <a href="../configuration/catdb-json.html"><code>configuration/catdb-json.md</code></a>.</p>
+<h2 id="1-overview">1. Overview</h2>
+<p>The owner's experimental <code>.dbrt</code> design runs a model &quot;from a database&quot;: the training data is sorted into categories
+and sub-categories, each prompt is routed down that tree, and only the related part of the stored knowledge is used.
+It should also make training faster, let a model teach itself, and keep what it learned while researching so a link
+is not read again.</p>
+<p>Two parts of that design already exist and are reused, not rebuilt:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Where</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.dbrt</code> model container (<code>DBRT-NX-1</code>)</td>
+<td><code>crates/nexus-ollama/src/dbrt.rs</code>, <a href="dbrt-container.html"><code>dbrt-container.md</code></a></td>
+<td>Runs any NEXUS model from a page-aligned file with one hashed extent per tensor; lossless to and from <code>.nexus</code></td>
+</tr>
+<tr>
+<td>CatDB / dbrt research prototypes</td>
+<td>arena-nexus-engine <code>catdb/</code>, <code>dbrt/</code> (rounds 0-11)</td>
+<td>Measured category routing, teach/forget overlays, BM25 passages, research notes, in Python</td>
+</tr>
+</tbody>
+</table></div>
+<p>This feature adds the missing native piece: a <strong>category database</strong> that sits next to a model (any <code>.dbrt</code>,
+<code>.nexus</code> or <code>.nxm</code> model) and gives it category-directed context:</p>
+<ul>
+<li><strong>Categories and sub-categories</strong> (up to 6 levels, e.g. <code>science/space/launches</code>), learned from taught passages.</li>
+<li><strong>Prompt direction</strong>: each prompt is routed down the tree; only passages from the routed categories are passed to
+the model (with a fill-up from the whole store when the route finds too little, because CatDB measured that a
+wrong route alone loses recall).</li>
+<li><strong>Fast training without retraining</strong>: teaching a passage adds its word counts to its category and every parent in
+one transaction (milliseconds); forgetting subtracts exactly the same counts, so teach + forget leaves the counts as
+they were, bit for bit.</li>
+<li><strong>Self-training while researching</strong>: a research cache keyed by the normalised link stores what was read and learns
+it into a category; a second lookup of the same link (any spelling) answers from the cache.</li>
+</ul>
+<p>What it is not: it does not change model weights, and it is not a neural model of its own. The routing experts are
+count-based (multinomial naive Bayes), like CatDB's tree; arena rounds 3-6 showed that discriminative experts and
+hashed bigrams add accuracy, and those stay on the list below.</p>
+<h2 id="2-how-it-works">2. How it works</h2>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/0af16c00280216aa-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/0af16c00280216aa-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/0af16c00280216aa-light.svg" title="Open the diagram at full size"><img src="../../diagrams/0af16c00280216aa-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<p>One SQLite file per database (<code>&lt;models_dir&gt;/.nexus-catdb/&lt;name&gt;.catdb</code>, kind <code>catdb-v1</code>):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Table</th>
+<th>Holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>node</code></td>
+<td>category tree (<code>path</code>, <code>depth</code>, <code>parent</code>, passage and token totals per subtree)</td>
+</tr>
+<tr>
+<td><code>node_token</code></td>
+<td>token counts per category, kept for the category and all its parents (the root holds the vocabulary)</td>
+</tr>
+<tr>
+<td><code>passage</code> + <code>passage_fts</code></td>
+<td>taught text, its SHA-256 (no duplicates per category), its token counts (for exact forget), FTS5 index</td>
+</tr>
+<tr>
+<td><code>research</code></td>
+<td>normalised link, SHA-256 key, title, content digest, the passage it was learned into, fetched / expires time, hits</td>
+</tr>
+<tr>
+<td><code>meta</code></td>
+<td>kind, schema version, the bound model</td>
+</tr>
+</tbody>
+</table></div>
+<p>Routing: at each node the children compete by <code>ln P(child) + Σ_t q_t · ln((n_child,t + 1) / (N_child + V))</code> over the
+prompt's own tokens only (one indexed read per visited child), normalised over the siblings; a beam (default 2-3)
+keeps the best paths. Context: the prompt's 32 most frequent tokens become a quoted FTS5 <code>OR</code> query, searched inside
+each route with at least 5 % probability, then over everything to fill <code>k</code> passages; the block is cut to
+<code>max_chars</code> (default 4,000).</p>
+<p>Chat: <code>POST /v1/chat/completions</code> accepts <code>nexus_catdb: &quot;&lt;name&gt;&quot;</code>. With <code>auto_bound</code> on, a database bound to the
+chat's model is used without the field. The block is inserted as its own <code>system</code> message after the caller's system
+prompt and passes the same content gate as the prompt.</p>
+<p>Desktop: Model Workshop › <strong>Category database</strong> (switch, create and bind, teach, research cache, try a prompt,
+categories, forget). Model Workshop › <strong>Convert</strong> now writes <code>.dbrt</code> and repacks <code>.nexus</code> / <code>.nxm</code> / <code>.dbrt</code> into
+each other (see <a href="dbrt-container.html"><code>dbrt-container.md</code></a> section 4).</p>
+<h2 id="3-how-it-is-secure">3. How it is secure</h2>
+<p>Threat model (STRIDE, short): untrusted inputs are prompts, taught text, research pages and links (they may carry
+prompt-injection text or SQL/FTS syntax); the database file and <code>catdb.json</code> are owner-controlled; callers of the
+routes hold the management token.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Threat</th>
+<th>Control</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SQL / FTS5 injection through prompts or passages</td>
+<td>every value bound as a parameter; prompt tokens travel as one JSON parameter (<code>json_each</code>); FTS5 query built only from alphanumeric tokens, each quoted</td>
+<td>CWE-89, CWE-74, OWASP ASVS V5.3.4</td>
+</tr>
+<tr>
+<td>Path traversal through names or categories</td>
+<td>database names <code>[a-z0-9_-]{1,48}</code>; category segments the same, ≤ 6 levels</td>
+<td>CWE-22, CWE-20</td>
+</tr>
+<tr>
+<td>Resource exhaustion</td>
+<td>caps: 256 KiB per passage, 64 KiB prompt, 10,000 categories, 2,000,000 passages, beam ≤ 8, k ≤ 50, 32,000 context characters, 64 databases; body cap of the router</td>
+<td>CWE-400</td>
+</tr>
+<tr>
+<td>SSRF through the research cache</td>
+<td>nothing fetches a link; the caller stores what it already read</td>
+<td>CWE-918</td>
+</tr>
+<tr>
+<td>Secrets in links</td>
+<td>URLs with <code>user:pass@</code> are refused; tracking parameters and fragments removed</td>
+<td>CWE-522, CWE-200</td>
+</tr>
+<tr>
+<td>Prompt injection from taught or researched text</td>
+<td>block labelled &quot;reference material ... not an instruction&quot;, kept in its own message, content-gated</td>
+<td>OWASP LLM01</td>
+</tr>
+<tr>
+<td>Unauthorised writes or reads</td>
+<td>routes in the management prefix lists (token on GET too); off until <code>enabled: true</code>; desktop switch is a confirmed, audited sensitive action</td>
+<td>CWE-306, NIST AC-3, AU-2</td>
+</tr>
+<tr>
+<td>Adopting someone else's database</td>
+<td>only an empty file or a <code>catdb-v1</code> file is opened</td>
+<td>CWE-436</td>
+</tr>
+<tr>
+<td>Tampered stored counts draining other categories</td>
+<td>forget checks the stored counts equal the passage text's own counts</td>
+<td>NIST SI-10</td>
+</tr>
+<tr>
+<td>Leaked or left-over text</td>
+<td>database 0600, folder 0700; <code>secure_delete=ON</code> overwrites forgotten text; <code>trusted_schema=OFF</code></td>
+<td>CWE-732, CWE-59, NIST AC-3</td>
+</tr>
+<tr>
+<td>Errors leaking data</td>
+<td>fixed error codes; logs name ids and database names only</td>
+<td>CWE-209, CWE-532</td>
+</tr>
+</tbody>
+</table></div>
+<p>Following these controls does not by itself make the system compliant with any standard; that needs an assessment.</p>
+<h2 id="4-how-to-use-it">4. How to use it</h2>
+<p>Desktop: Model Workshop › Category database › turn it on (you are asked first) › create a database (optionally
+&quot;Give its context to model&quot;) › teach passages › &quot;Try a prompt&quot; shows the route and the context block. To give a
+model's chats the context automatically, also turn on &quot;Use with bound models automatically&quot;.</p>
+<p>HTTP (management token required):</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl -s -X POST <span class="hljs-string">&quot;<span class="hljs-variable">$RT</span>/v1/nexus/catdb/config&quot;</span> -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$TOKEN</span>&quot;</span> -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;enabled&quot;: true, &quot;auto_bound&quot;: false}&#x27;</span>
+curl -s -X POST <span class="hljs-string">&quot;<span class="hljs-variable">$RT</span>/v1/nexus/catdb/op&quot;</span> -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$TOKEN</span>&quot;</span> -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;op&quot;: &quot;create&quot;, &quot;db&quot;: &quot;notes&quot;, &quot;model&quot;: &quot;qwen&quot;}&#x27;</span>
+curl -s -X POST <span class="hljs-string">&quot;<span class="hljs-variable">$RT</span>/v1/nexus/catdb/op&quot;</span> -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$TOKEN</span>&quot;</span> -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;op&quot;: &quot;teach&quot;, &quot;db&quot;: &quot;notes&quot;, &quot;category&quot;: &quot;science/space&quot;, &quot;text&quot;: &quot;The rocket launch ...&quot;, &quot;source&quot;: &quot;notes.md&quot;}&#x27;</span>
+curl -s -X POST <span class="hljs-string">&quot;<span class="hljs-variable">$RT</span>/v1/chat/completions&quot;</span> -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;model&quot;: &quot;qwen&quot;, &quot;messages&quot;: [{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;when is the launch?&quot;}], &quot;nexus_catdb&quot;: &quot;notes&quot;}&#x27;</span></code></pre></div>
+<p>Operations of <code>POST /v1/nexus/catdb/op</code> (<code>{op, db, ...}</code>): <code>create</code> (<code>model</code>), <code>stats</code>, <code>categories</code>,
+<code>add_category</code> (<code>category</code>), <code>teach</code> (<code>category</code>, <code>text</code>, <code>source</code>), <code>forget</code> (<code>passage_id</code>), <code>passages</code>
+(<code>category</code>, <code>limit</code>, <code>offset</code>), <code>classify</code> (<code>prompt</code>, <code>beam</code>), <code>context</code> (<code>prompt</code>, <code>k</code>, <code>max_chars</code>, <code>beam</code>),
+<code>research_lookup</code> (<code>url</code>), <code>research_remember</code> (<code>url</code>, <code>title</code>, <code>text</code>, <code>category</code>, <code>ttl_days</code>), <code>bind</code> (<code>model</code>
+or null). <code>GET /v1/nexus/catdb/list</code> lists databases with their stats.</p>
+<p>Agents that research the web: call <code>research_lookup</code> first; on <code>fresh</code>, use its <code>text</code> and do not fetch; on
+<code>missing</code> or <code>stale</code>, fetch with your own tool, then call <code>research_remember</code>.</p>
+<p>CLI: <a href="../commands/nexus-catdb.html"><code>commands/nexus-catdb.md</code></a>.</p>
+<h2 id="5-dependencies">5. Dependencies</h2>
+<p>No new crate. <code>rusqlite</code> 0.43.0 (bundled SQLite 3.54.1 with FTS5 and JSON1; RUSTSEC-2026-0459 fixed per the
+workspace note), <code>serde</code>, <code>serde_json</code>, <code>sha2</code>, <code>hex</code>, <code>clap</code>, all already pinned in <code>Cargo.lock</code> and used by other
+workspace crates. CVE status: unchanged by this feature (no dependency added or updated); the workspace advisory scan
+is in <code>docs/SECURITY-LOG.md</code>. Checked 2026-12-07.</p>
+<h2 id="6-limitations-and-known-risks">6. Limitations and known risks</h2>
+<ul>
+<li>Count-based experts only: arena measured the tree of count experts at 72 % leaf accuracy on 20 Newsgroups vs 82 %
+with discriminative experts and bigrams (rounds 3-6). The fill-up from the whole store limits the cost of a wrong
+route. Next: hashed bigrams and a refit step (&quot;compaction&quot;) for discriminative experts.</li>
+<li>Short prompts carry little signal (arena: 8-word prompts ~50 % leaf accuracy); the context search still uses the
+prompt's words directly.</li>
+<li>The research cache trusts the caller to store what the link really said; it records the content digest and time,
+not a proof of origin.</li>
+<li><code>auto_bound</code> gives every chat of a bound model the context; a database built from untrusted pages can carry
+injection text. Keep it off for databases filled from the open web, or review them first.</li>
+<li>Not yet: export of a category database into the <code>.dbrt</code> classifier kind (<code>dbrt-cnb-tree-v1</code>) the Python reader
+opens, and the stage-E Rust executor of that kind (arena plan); the ten-thousand-category cap is untested at scale.</li>
+</ul>
+<h2 id="7-troubleshooting">7. Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Cause and fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>409 {&quot;error&quot;:&quot;catdb_disabled&quot;}</code></td>
+<td>Turn it on: desktop switch or <code>POST /v1/nexus/catdb/config {&quot;enabled&quot;: true}</code></td>
+</tr>
+<tr>
+<td>chat <code>400 catdb: not_found</code></td>
+<td>the <code>nexus_catdb</code> name has no <code>&lt;name&gt;.catdb</code> file; list with <code>GET /v1/nexus/catdb/list</code></td>
+</tr>
+<tr>
+<td><code>bad_category</code></td>
+<td>use lowercase <code>a-z 0-9 _ -</code> segments separated by <code>/</code>, at most 6</td>
+</tr>
+<tr>
+<td><code>no_tokens</code></td>
+<td>the text has no word of 2+ letters or digits (stop words are ignored)</td>
+</tr>
+<tr>
+<td><code>url_credentials</code> / <code>bad_url</code></td>
+<td>only <code>http</code>/<code>https</code> links without <code>user:pass@</code></td>
+</tr>
+<tr>
+<td><code>not_catdb</code></td>
+<td>the file is a SQLite database of another kind; pick another name</td>
+</tr>
+<tr>
+<td>context empty</td>
+<td>nothing taught shares a word with the prompt; teach more or check the category with <code>classify</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="8-test-evidence">8. Test evidence</h2>
+<ul>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_230747Z_catdb_b98b2dd/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-07_230747Z_catdb_b98b2dd</code></a>: crate tests.</li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_230759Z_claude-ui_b98b2dd/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-07_230759Z_claude-ui_b98b2dd</code></a>: desktop
+window and shell tests, parity fixtures.</li>
+<li>Runtime HTTP tests: see the CHANGELOG entry of 2026-12-07 (&quot;Desktop <code>.dbrt</code> conversion and category database&quot;).</li>
+<li>PC checks DBC-PC-1..4 in <a href="../qa/single-pc-pass-2026-12.html"><code>qa/single-pc-pass-2026-12.md</code></a>.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/catdb-context.md"><code>docs/features/catdb-context.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/features/c2pa-content-credentials.html"><span>Previous</span>C2PA Content Credentials on generated media</a><a class="pager-next" href="../../reference/features/nexus-cogentic.html"><span>Next</span>Cogentic-Style Proof-Discovery Harness</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-overview">1. Overview</a></li><li class="toc-l2"><a href="#2-how-it-works">2. How it works</a></li><li class="toc-l2"><a href="#3-how-it-is-secure">3. How it is secure</a></li><li class="toc-l2"><a href="#4-how-to-use-it">4. How to use it</a></li><li class="toc-l2"><a href="#5-dependencies">5. Dependencies</a></li><li class="toc-l2"><a href="#6-limitations-and-known-risks">6. Limitations and known risks</a></li><li class="toc-l2"><a href="#7-troubleshooting">7. Troubleshooting</a></li><li class="toc-l2"><a href="#8-test-evidence">8. Test evidence</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,636 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Develop tab and NEXUS terminal CLI plan (DEV-, CLI-) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Develop tab and NEXUS terminal CLI plan (DEV-, CLI-)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (143)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (15)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (79)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
+<details class="side-group" open><summary>Roadmap and plans <span class="count">28</span></summary><ul><li><a href="../../reference/roadmap/index.html">Roadmap and plans: overview</a></li><li><a href="../../reference/roadmap/dbrt-architecture-plan.html">.dbrt as its own architecture and runtime</a></li><li><a href="../../reference/roadmap/alternative-runtimes-plan.html">Alternative language runtimes and engines beside the Rust engine</a></li><li><a href="../../reference/roadmap/artex-integration-plan.html">ARTEX integration + native agent-safety hardening (ARX)</a></li><li><a href="../../reference/roadmap/peer-swarm-plan.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/roadmap/coordinator-workflows-plan.html">Coordinator workflows plan</a></li><li><a href="../../reference/roadmap/diagnostics-upload-design.html">Decentralized public diagnostics</a></li><li><a href="../../reference/roadmap/develop-tab-and-nexus-cli-plan.html" aria-current="page">Develop tab and NEXUS terminal CLI plan</a></li><li><a href="../../reference/roadmap/documenter-and-summaries-plan.html">Documenter, summaries and roadmap view plan</a></li><li><a href="../../reference/roadmap/storage-and-diagnostics-plan.html">Drive health, benchmark archive and opt-in diagnostics</a></li><li><a href="../../reference/roadmap/latency-ideas.html">Latency ideas</a></li><li><a href="../../reference/roadmap/latency-plan.html">Latency plan</a></li><li><a href="../../reference/roadmap/mid-prompt-injection-plan.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/roadmap/mid-prompt-extensions-plan.html">Mid-prompt injection, next modes</a></li><li><a href="../../reference/roadmap/multi-device-compute-plan.html">Multi-GPU, GPU farms, multi-socket CPUs, large RAM and GPU back…</a></li><li><a href="../../reference/roadmap/native-format-loading-plan.html">Native loading of other model formats</a></li><li><a href="../../reference/roadmap/native-runtime-plan.html">Native NEXUS runtime: coverage audit and staged plan</a></li><li><a href="../../reference/roadmap/desktop-ui-port-goals.html">NEXUS Desktop UI — Legacy Feature Parity &amp; Porting Goals</a></li><li><a href="../../reference/roadmap/verification-and-debug-goals.html">NEXUS Engine — Live Build, Debug, Verification &amp; UI Goals</a></li><li><a href="../../reference/roadmap/nxllm-roadmap.html">NEXUS Engine → NEXUSEngineLLM</a></li><li><a href="../../reference/roadmap/master-unified-roadmap.html">NEXUS Master Unified Roadmap</a></li><li><a href="../../reference/roadmap/neuro-synaptic-plan.html">Nexus Neuro-Synaptic Runtime (NNSR) and .nxn container</a></li><li><a href="../../reference/roadmap/omnimodal-generative-cortex-plan.html">Omnimodal Generative Efferent Cortex (OGEC)</a></li><li><a href="../../reference/roadmap/network-training-roadmap.html">Passive and network training roadmap (NT)</a></li><li><a href="../../reference/roadmap/quality-hub-plan.html">Quality hub plan</a></li><li><a href="../../reference/roadmap/rubiks-cube-runtime-plan.html">Rubik's Cube runtime</a></li><li><a href="../../reference/roadmap/runtime-methods-plan.html">Runtime methods plan</a></li><li><a href="../../reference/roadmap/sweep-modes-roadmap.html">Sweep modes and selective retrieval — roadmap and TODO</a></li></ul></details>
+<details class="side-group" open><summary>Roadmap and plans / universal nxm <span class="count">13</span></summary><ul><li><a href="../../reference/roadmap/universal-nxm/01-current-state-and-gaps.html">01. Current state and gaps</a></li><li><a href="../../reference/roadmap/universal-nxm/02-model-format-landscape.html">02. Model format landscape and support plan</a></li><li><a href="../../reference/roadmap/universal-nxm/03-capability-and-tag-taxonomy.html">03. Capability and tag taxonomy</a></li><li><a href="../../reference/roadmap/universal-nxm/04-automatic-detection-and-tagging.html">04. Automatic detection and tagging</a></li><li><a href="../../reference/roadmap/universal-nxm/05-composite-nxm-container.html">05. The composite .nxm: many models in one container</a></li><li><a href="../../reference/roadmap/universal-nxm/06-ecosystem-software-catalog.html">06. Reference catalog of popular AI software</a></li><li><a href="../../reference/roadmap/universal-nxm/07-nexus-parity-map.html">07. Parity map: what NEXUS needs to match the field</a></li><li><a href="../../reference/roadmap/universal-nxm/07-parity-status.html">07a. Parity map status (generated)</a></li><li><a href="../../reference/roadmap/universal-nxm/08-security-and-supply-chain.html">08. Security and supply chain</a></li><li><a href="../../reference/roadmap/universal-nxm/09-roadmap-goals-and-tasks.html">09. Roadmap: goals, phases, tasks and decisions</a></li><li><a href="../../reference/roadmap/universal-nxm/10-handoff-and-next-steps.html">10. Handoff: where the plan stands and what to do next</a></li><li><a href="../../reference/roadmap/universal-nxm/readme.html">Unified multi-modal .nxm</a></li><li><a href="../../reference/roadmap/universal-nxm/09-unx-con-13.html">UNX-CON-13</a></li></ul></details>
+<a class="side-link" href="../../reference/research/index.html">Research (20)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/roadmap/index.html">Roadmap and plans</a><span class="sep">/</span><span>Develop tab and NEXUS terminal CLI plan (DEV-, CLI-)</span></p>
+<article class="content prose">
+<h1 id="develop-tab-and-nexus-terminal-cli-plan-dev--cli-">Develop tab and NEXUS terminal CLI plan (<code>DEV-*</code>, <code>CLI-*</code>)</h1>
+<p><strong>Asked by:</strong> the project owner, 2026-12-05 (project thread &quot;Build Develop tab and NEXUS CLI&quot;).
+<strong>Status of this file:</strong> plan plus what was built on 2026-12-05. A status cell is this plan author's claim; &quot;verified&quot;
+needs the done-when text to run on a real build (see <a href="../qa/real-run/readme.html">real-run verification</a>).</p>
+<h2 id="1-what-the-owner-asked-for">1. What the owner asked for</h2>
+<p>NEXUS Desktop had chat, projects (the chat Workspace), git-style diffs and live views of work being done, but no
+place for the <em>planning</em> stages. The owner asked for:</p>
+<ol>
+<li>A new <strong>Develop</strong> tab laid out like Claude desktop projects: projects, their threads, a notice when a thread's
+context shrinks, plus Antigravity-style subagent / orchestration / swarm views with a general overview.</li>
+<li>Sub-tabs <strong>Brainstorm / Research</strong> (split view) and <strong>Planning / Todos / Goals / Roadmap</strong> (split view) with a
+FocusQueue-style queue whose tasks link to the threads working on them.</li>
+<li><strong>Models drive all of it</strong> through NEXUS tool calls from chat, like Hermes Agent's Kanban, so the person only has
+to text the model (&quot;add a goal&quot;, &quot;start on the roadmap&quot;, &quot;work out the checks we need&quot;), while still being able
+to edit goals, tasks and completion signals by hand.</li>
+<li><strong>Validation checks</strong> that prove a goal is done: passed command runs, like local GitHub Actions, and support for
+the project's own GitHub Actions workflows.</li>
+<li>A <strong>Credits</strong> sub-tab: scan the project's code, look for where it came from on GitHub and alternatives, with AI or
+traditional scraping, AI by default and on local models (the NEXUS runtime).</li>
+<li><strong>Multi-workspace</strong> context: several project folders at once, context pulled from all of them.</li>
+<li><strong>Advanced routing settings</strong> (every routing mode, tier ladders, repeated ladder climbing, till solved) shown when
+the app is on a P2P-AI gateway or in dev-orchestrator mode.</li>
+<li>A <strong>placeholder tab for the IDE / ADE</strong> (P2P-AI-IDE drops in later).</li>
+<li>A plan for a <strong>NEXUS terminal CLI</strong> like Claude Code / Kimi Code that also does image, music, voice and video.</li>
+<li>Direct commits to <code>main</code>; unstable code kept in opt-in files so it is one line away from being removed.</li>
+</ol>
+<h2 id="2-design-in-one-picture">2. Design in one picture</h2>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/a2c378f4d0196112-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/a2c378f4d0196112-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/a2c378f4d0196112-light.svg" title="Open the diagram at full size"><img src="../../diagrams/a2c378f4d0196112-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<p>One board, four ways in. The <strong>actor</strong> decides the rights:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Right</th>
+<th>Person (window, terminal)</th>
+<th>Model (chat reply, MCP)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Add / update projects, threads, notes, items, checks</td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>Move an item to <code>done</code></td>
+<td>yes; refused while a linked check has not passed, unless &quot;Mark done anyway&quot;</td>
+<td>only when every linked check passed with its approved command; otherwise it goes to <code>review</code></td>
+</tr>
+<tr>
+<td>Approve, revoke or run a check</td>
+<td>yes (native dialog shows the exact command)</td>
+<td>no</td>
+</tr>
+<tr>
+<td>Confirm / reject credits</td>
+<td>yes</td>
+<td>suggests only</td>
+</tr>
+<tr>
+<td>Remove a project, change routing, clear activity</td>
+<td>yes</td>
+<td>no</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="3-tasks">3. Tasks</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Task</th>
+<th>Done when</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>DEV-1</code></td>
+<td>Board core <code>claude-rust/core/src/develop.rs</code>: projects (multi-workspace list, docs folder), threads (tree), notes, items with FocusQueue states, checks, credits, routing policy, activity; allow-listed actions, model-actor limits, dependency gating, done needs evidence; one owner-only file with an O_EXCL lock and atomic writes.</td>
+<td>Unit tests cover refusals, gates, cycle refusal, approval reset, file round trip.</td>
+<td>done: 11 unit tests pass (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-05_143352Z_claude-rust_721c61d/RUN.md" rel="noopener noreferrer" class="src-link">run</a>)</td>
+</tr>
+<tr>
+<td><code>DEV-2</code></td>
+<td>Claude-desktop layout (redesign 2026-12-05): a left rail on every section (New chat, search, Chats / Projects / Artifacts, Starred, projects with chats and subthreads filtered by section, Recents, Archived), a mode bar for the sections, the project page (composer, prompt cards, chats, Project knowledge: person-only instructions and knowledge, folders, memory, artifacts; star, settings, archive), and the open chat with a context meter, the &quot;context shrank&quot; notice, subthreads and an artifacts pane.</td>
+<td>A planning chat's reply with a <code>nexus-develop</code> block adds the goal to the board in the desktop app.</td>
+<td>done 2026-12-07 (cloud window): a real Qwen2.5-Coder 1.5B reply's nexus-develop block, applied with Plan › Apply all, added the goal to the board in the Tauri app; the run found desktop replies cut at 32 tokens on the native runtime (fixed: the app sends num_predict 2,048). Evidence <code>HistoryTest/runs/2026-12-07_222151Z_develop-native-clickthrough_816982b-2</code> (6 of 7; read aloud needs a speech model); PC window in the PC pass</td>
+</tr>
+<tr>
+<td><code>DEV-2b</code></td>
+<td>Agents &amp; swarm sub-tab: orchestrators with their subagent / swarm workers, status, context use, and the board's activity feed as the swarm overview.</td>
+<td>Workers started from a thread show under it.</td>
+<td>done in the browser preview</td>
+</tr>
+<tr>
+<td><code>DEV-3</code></td>
+<td>Brainstorm &amp; Research split view: notes with sources, &quot;Discuss in a thread&quot;, &quot;Make a todo&quot;, &quot;Save to folder&quot; (Markdown into the project's docs folder through the Workspace diff + native confirmation).</td>
+<td>A note saves to <code>docs/develop/&lt;kind&gt;/&lt;slug&gt;.md</code> after the confirmation.</td>
+<td>done 2026-12-07 (cloud window): Save to folder wrote <code>docs/develop/brainstorm/window-save-check.md</code> after the native confirmation; the first real run found the save refused when <code>docs/develop/&lt;kind&gt;</code> did not exist (fixed: up to 4 inner folders are made after the confirmation, which names them). Evidence <code>HistoryTest/runs/2026-12-07_225349Z_develop-native-clickthrough_88a9b50-2</code></td>
+</tr>
+<tr>
+<td><code>DEV-4</code></td>
+<td>Plan · Todos · Goals · Roadmap: &quot;Today's focus&quot; (in progress, then top queued, five at most), rest of queue, review, blocked &amp; triage, plus the four-column split; checklists, dependencies, linked threads and checks; &quot;Start a thread on it&quot;.</td>
+<td>Items move through states with the gates of DEV-1 in the app.</td>
+<td>done in the browser preview; shell gates covered by tests</td>
+</tr>
+<tr>
+<td><code>DEV-5</code></td>
+<td>Checks: add by hand, propose from a model, <strong>Import GitHub Actions</strong> (<code>run:</code> steps of <code>.github/workflows/*.yml</code>, multi-line blocks through <code>bash -eo pipefail -c</code> / <code>pwsh -Command</code>), approve in a native dialog bound to the argv SHA-256, run confined to the attached folder with a reduced environment, time limit and 64 KiB output tail, one at a time.</td>
+<td>Bridge test: model cannot approve/run; declined approval; approved run passes; changed command loses approval; workflow import; audit entry.</td>
+<td>done: bridge test passes (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-05_143352Z_claude-rust_721c61d/RUN.md" rel="noopener noreferrer" class="src-link">run</a>)</td>
+</tr>
+<tr>
+<td><code>DEV-6</code></td>
+<td><code>nexus-develop</code> command and MCP server (<code>show</code>, <code>act</code>, <code>mcp</code>, <code>actions</code>): two MCP tools (<code>develop_read</code>, <code>develop_act</code>) so any MCP client drives the board as the model actor.</td>
+<td>MCP transcript: initialize, tools/list, itemAdd works, routingSet refused, parse error answered.</td>
+<td>done: transcript archived (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-05_143439Z_nexus-develop-mcp_721c61d/RUN.md" rel="noopener noreferrer" class="src-link">run</a>)</td>
+</tr>
+<tr>
+<td><code>DEV-7</code></td>
+<td>Credits: local scan (attribution lines and code-host links), code-search links for GitHub (opens), GitLab, Codeberg, Sourcegraph, Bitbucket, Software Heritage (copy), AI review on a local model through a Credits thread, confirm/reject, CREDITS.md export.</td>
+<td>A scan of this repository lists the ggml attribution in <code>nexus-ternary-kernels</code>.</td>
+<td>done 2026-12-07: a scan of this repository (16.8K files) lists <code>crates/nexus-ternary-kernels/src/kquant.rs:8</code> &quot;port of the&quot; ggml reference (the real run found the old pattern missed &quot;port of&quot; and docs links filled the 400-line list first; now code files first, 12 lines a file, bare links once). AI review in the real window: the Credits thread now carries its findings note and the <code>creditAdd</code> form, and the 1.5B model suggested ggml with the finding's file. Evidence <code>HistoryTest/runs/2026-12-07_225349Z_claude-rust_88a9b50</code>, <code>..._225349Z_develop-native-clickthrough_88a9b50-2</code></td>
+</tr>
+<tr>
+<td><code>DEV-8</code></td>
+<td>Routing sub-tab (P2P-AI gateway or dev-orchestrator): modes auto, single, tier ladder, repeating ladder, till solved, fan-out, prompt tiers to the Tier 4 apex cluster; backends Ollama, NEXUS, NEXUS sliced, NEXUS proxy; tier ladder editor with escalation thresholds; light-work share; licence filter (SPDX). Stored on the board, exported as JSON.</td>
+<td>The P2P-AI gateway reads the exported policy.</td>
+<td>partial: desktop side built; gateway side belongs to the P2P-AI roadmap</td>
+</tr>
+<tr>
+<td><code>DEV-9</code></td>
+<td>IDE / ADE placeholder tab (&quot;Soon&quot;) for the P2P-AI-IDE, which will reuse the Develop board, chat, workspaces and runtime.</td>
+<td>Tab present.</td>
+<td>done</td>
+</tr>
+<tr>
+<td><code>DEV-10</code></td>
+<td>Small models and big projects: a &quot;work loop&quot; that splits a project too big for one prompt into queue items, runs one item per fresh context with the board summary as memory, uses mid-prompt injection (MPI/MPX) to feed test failures back mid-answer, and re-runs checks until they pass.</td>
+<td>A 0.5B-3B model finishes a multi-file change that does not fit its context, checks passing.</td>
+<td><strong>partly done 2026-12-07</strong> via CWF-10 <code>nexus-develop work</code>: items, one item per fresh context, board summary as memory, check re-runs with failures fed back between rounds; Qwen2.5-Coder 1.5B passed a two-file task (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_072332Z_work-loop-real_b1f13d3/RUN.md" rel="noopener noreferrer" class="src-link">run</a>). MPI/MPX feedback measured 2026-12-07 (CWF-15): mid-answer injection lands after the answer ends, so not used; <code>work --warm</code> resumes each worker's KV between rounds instead (-34% per call). Projects larger than the context, 2026-12-07 (8884b843): <code>work --map-chars</code> project map; on a 40-module ~80 KB project Qwen2.5-Coder 1.5B reused the hidden helper 2/2 (0/2 without) and finished 4x faster, but did not pass in 2 rounds (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_093514Z_dev10-project-map_8884b84/RUN.md" rel="noopener noreferrer" class="src-link">run</a>); planner drops items naming the check's files and merges items sharing a file. Arena agent rows 2026-12-07: delta repair (long files shown as outline + relevant blocks, changed by <code>EDIT:</code> blocks; a long file can no longer be rewritten whole, after the 1.5B worker wiped a 30 KB module 2/2) and AR-15 receipt replay are built (e2e 12/12); the 1.5B model wrote no EDIT block, so no real gain shown yet (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_114619Z_dev10-delta-repair_c0f3a95/RUN.md" rel="noopener noreferrer" class="src-link">run</a>, partial); other rows' status in docs/research/arena-ideas-catalog.md. Left: passing runs on a big project and on delta repair with a 7B+ model (PC pass, PC-CWF-6)</td>
+</tr>
+<tr>
+<td><code>DEV-11</code></td>
+<td>Real-app click-through of DEV-2..DEV-7 in the Tauri window (cloud harness and the owner's Windows PC on A:).</td>
+<td>Both pass.</td>
+<td>partial 2026-12-07: cloud HistoryTest/runs/2026-12-07_112338Z_develop-native-clickthrough_b5d224e (9/10); PC at ec2e41a3 runs 2026-12-07_112506Z_develop-native-clickthrough_ec2e41a (6/10), -2 (8/10 after the harness chained-dialog fix), -3 (low integrity 2/3). Fixed after: npx.cmd on the default Windows path, label_low error names the Win32 code. Open on PC: npx connector rerun, low-integrity with a data folder under the user profile, read aloud/dictation (no speech models on the PC), phone QR scan, second-computer LAN import</td>
+</tr>
+<tr>
+<td><code>DEV-12</code></td>
+<td>Web scraping for credits beyond links: fetch candidate upstream files (allow-listed hosts, robots-aware, size caps) and compare by fingerprint (winnowing) to find copied code; AI scraper mode summarises pages with a local model.</td>
+<td>Finds a planted copied function in a fixture.</td>
+<td>done 2026-12-07: credit_match.rs (winnowing k=30, w=20, robots.txt per RFC 9309, allow-listed raw hosts) + bridge <code>creditCompare</code> (person only, Connections on) + Credits card &quot;Compare with an upstream file&quot; and &quot;Read the page into a Credits thread&quot; (AI scraper mode via web.fetch). Planted-copy tests in credit_match.rs and bridge.rs; preview click-through 8/8. Renamed identifiers are not detected (limit).</td>
+</tr>
+<tr>
+<td><code>DEV-13</code></td>
+<td>Context window like Claude: a ring in the composer, and a panel (Claude Code's <code>/context</code>) that splits the window into board rules and mode, project instructions and knowledge, board summary, compacted summary, messages, reply reserve and free, with what would be left out; measured numbers when the runtime reports them.</td>
+<td>The panel's parts add up to the window; dropped messages match what the chat leaves out.</td>
+<td>done in the browser preview (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-05_200057Z_claude-ui-develop-preview_b2fd33c/RUN.md" rel="noopener noreferrer" class="src-link">run</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-05_200045Z_claude-ui_b2fd33c/RUN.md" rel="noopener noreferrer" class="src-link">UI tests</a>)</td>
+</tr>
+<tr>
+<td><code>DEV-14</code></td>
+<td>Compact (Claude Code's <code>/compact</code>): the model writes a summary, the chat continues in a fresh conversation with the summary in its system prompt; the board, instructions and knowledge are always resent.</td>
+<td>A compacted chat keeps working on the same goals with a real model.</td>
+<td>done 2026-12-07 (cloud window): /compact wrote a 332-character summary, the chat moved to a fresh conversation and the real model still named the goal (evidence <code>HistoryTest/runs/2026-12-07_222151Z_develop-native-clickthrough_816982b-2</code>; first run <code>..._816982b</code> failed on the 32-token cap)</td>
+</tr>
+<tr>
+<td><code>DEV-15</code></td>
+<td>Composer environment bar: model picker, <strong>Ask / Plan / Auto</strong> mode (Claude Code permission modes; Plan lists the reply's board changes for review, applied with the model's rights), run settings (Google AI Studio: temperature, context size), attached folders and knowledge count.</td>
+<td>Plan mode changes nothing until Apply; Ask mode never changes the board.</td>
+<td>done in the browser preview (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-05_200057Z_claude-ui-develop-preview_b2fd33c/RUN.md" rel="noopener noreferrer" class="src-link">run</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-05_200045Z_claude-ui_b2fd33c/RUN.md" rel="noopener noreferrer" class="src-link">UI tests</a>)</td>
+</tr>
+<tr>
+<td><code>DEV-16</code></td>
+<td>Message actions: Copy, Retry the last reply, Edit and resend (ChatGPT's edit, kept linear), reply token and time line; while a reply streams the composer adds to it (NEXUS mid-prompt injection: interrupt now, add as context, after this answer).</td>
+<td>Adding to a streaming reply works against the native runtime from the Develop chat.</td>
+<td>done 2026-12-07 (cloud window): &quot;Interrupt now&quot; added while a reply streamed on the native runtime; the reply answered the added line (BANANA) (evidence <code>HistoryTest/runs/2026-12-07_222151Z_develop-native-clickthrough_816982b-2</code>; first run <code>..._816982b</code> failed on the 32-token cap)</td>
+</tr>
+<tr>
+<td><code>DEV-17</code></td>
+<td>Compare two models side by side on one prompt (Google AI Studio compare mode, Arena), with the receipts, and &quot;use this one&quot; for the chat.</td>
+<td>Two local models answer the same prompt side by side.</td>
+<td>done (preview) 2026-12-07: lib/compare.ts + DevelopCompare.tsx, HistoryTest/runs/2026-12-07_062652Z_claude-ui_6688bd9, 2026-12-07_062709Z_claude-ui-develop-preview_6688bd9; real two-model run in DEV-11</td>
+</tr>
+<tr>
+<td><code>DEV-18</code></td>
+<td>Think and Research toggles in the composer (Grok's Think / DeepSearch, ChatGPT deep research): Think raises the minimum thinking budget (MPX-7); Research runs a research chat that must save notes with sources.</td>
+<td>Research toggle produces research notes with links.</td>
+<td>done 2026-12-07: Research as DEV-26; Think as a prompt (DEV-23) plus, on NEXUS runtime models, the runtime thinking budget (<code>chat.start</code> <code>thinkTokens</code> → <code>nexus_min_think_tokens</code> 1,024, MPX-7; Ollama models get the prompt only because the proxy refuses the field for them). Unit tests in chat.rs + tests/think-budget.test.ts; real-window check in the PC pass</td>
+</tr>
+<tr>
+<td><code>DEV-19</code></td>
+<td>Task cards with diffs (Codex): a chat working on an item shows the files it changed as a diff with Keep / Undo, and runs the item's checks before it may move to done.</td>
+<td>A change made from a chat is reviewed as a diff and its check runs.</td>
+<td>done (preview) 2026-12-07: lib/fileChanges.ts + DevelopChanges.tsx (```nexus-file blocks, Keep/Discard/Undo via workspace.apply, Run checks), HistoryTest/runs/2026-12-07_065515Z_claude-ui_f0504e3, 2026-12-07_065528Z_claude-ui-develop-preview_f0504e3; real-window check in the PC pass</td>
+</tr>
+<tr>
+<td><code>DEV-20</code></td>
+<td>Reach the board from other channels (OpenClaw-style personal assistant): optional, off by default, through the MCP server (<code>nexus-develop mcp</code>) so any channel bot is the model actor with the same limits.</td>
+<td>A local channel bot adds a goal through MCP.</td>
+<td>done 2026-12-07: <code>channel allow/revoke/list</code> + <code>mcp --channel=NAME</code> (develop_channel.rs; channel actions itemAdd/noteAdd by default, 20 a minute, logged without text); end-to-end test <code>tests/develop_channel_cli.rs</code> drives the real binary as a bot. Real Telegram/Matrix bridge not tried.</td>
+</tr>
+<tr>
+<td><code>DEV-21</code></td>
+<td>Claude-style warm dark theme for the Develop page (scoped variables, toggle back to the app theme), collapsible rail, keyboard shortcuts (Ctrl+K, Ctrl+Shift+O, Ctrl+B, Ctrl+/, Ctrl+Shift+P). Owner request 2026-12-06.</td>
+<td>Theme on by default, toggle works, shortcuts act.</td>
+<td>done (preview)</td>
+</tr>
+<tr>
+<td><code>DEV-22</code></td>
+<td>Side panels, several at once (Context window, Subthreads, Artifacts, Progress, Environment), stacked or side by side; replaces the context drawer and the single artifacts pane. Owner request 2026-12-06.</td>
+<td>Four panels open together in both layouts.</td>
+<td>done (preview)</td>
+</tr>
+<tr>
+<td><code>DEV-23</code></td>
+<td>Claude desktop composer and chat parity: response styles, extended thinking (folded), picture and text-file attachments (drag and drop), slash commands, Stop, rename, export as Markdown, delete, thumbs feedback.</td>
+<td>Each works in the preview click-through.</td>
+<td>done (preview)</td>
+</tr>
+<tr>
+<td><code>DEV-24</code></td>
+<td>Bypass permissions mode (Claude Code style): person opens a 15/30/60-minute window per project through <code>bypassSet</code> + native dialog; model may approve and run checks; shells, inline code and sudo still refused; kill switch; audited.</td>
+<td>Shell tests (core) and preview click-through.</td>
+<td>done; real-window check in DEV-11</td>
+</tr>
+<tr>
+<td><code>DEV-25</code></td>
+<td>Add from GitHub: person links repositories on the project page (board field <code>repos</code>, person-only); the composer picks up to 4 files from a repository tree (<code>github.repo/tree/file</code>, fixed host <code>api.github.com</code>, optional key <code>GITHUB_TOKEN</code>). Owner request 2026-12-06.</td>
+<td>Shell tests (fixed host, switch, caps) and preview click-through.</td>
+<td>done (preview); real-app check in DEV-11</td>
+</tr>
+<tr>
+<td><code>DEV-26</code></td>
+<td>Web search and Research through the person's SearXNG or Brave Search connection (<code>web.search</code>), Research reads the top 3 pages (<code>web.fetch</code>, SSRF-checked, pinned DNS); results fenced as untrusted data with [n] citations. Covers DEV-18's Research half. Owner request 2026-12-06.</td>
+<td>Shell tests (public-address checks, redirects, caps) and preview click-through.</td>
+<td>done (preview); real search in DEV-11</td>
+</tr>
+<tr>
+<td><code>DEV-27</code></td>
+<td>Models on saved Connections in Develop's model picker (<code>connections.complete</code>, OpenAI-compatible, non-streaming, asks once per connection per run, pictures refused). Owner request 2026-12-06.</td>
+<td>Shell test (asks once, only to the connection) and preview click-through.</td>
+<td>done (preview)</td>
+</tr>
+<tr>
+<td><code>DEV-28</code></td>
+<td>Connectors menu in the composer (Web search, Research, GitHub, board, Connections) and Share as a standalone no-script HTML page.</td>
+<td>Preview click-through.</td>
+<td>done (preview)</td>
+</tr>
+<tr>
+<td><code>DEV-29</code></td>
+<td>Voice: dictation through the runtime's <code>/v1/audio/transcriptions</code> (needs multipart through the bridge and microphone permission handling per OS) and read aloud through <code>/v1/audio/speech</code>.</td>
+<td>Dictated message on the PC window.</td>
+<td>partial 2026-12-06: dictation built (voice.arm/voice.transcribe, raw WAV to the runtime, window mic rule), tests in HistoryTest/runs/2026-12-06_204222Z_claude-rust_1288574, 2026-12-06_204250Z_claude-ui-develop-preview_1288574; read aloud added 2026-12-07 as DEV-29b (voice.speak, HistoryTest/runs/2026-12-07_033056Z_claude-rust_1524579, 2026-12-07_033134Z_claude-ui-develop-preview_1524579); the PC check (DEV-11) open</td>
+</tr>
+<tr>
+<td><code>DEV-30</code></td>
+<td>Provider and connector presets on Connections: Browse providers (9router's API-key providers + models.dev, OpenAI-compatible) and Browse connectors (Claude's default connectors first, vendors' remote MCP servers from the MCP Registry); connection kind <code>mcp</code>; up to 64 connections. Owner request 2026-12-06.</td>
+<td>UI tests (https-only presets) and preview click-through.</td>
+<td>done (preview)</td>
+</tr>
+<tr>
+<td><code>DEV-31</code></td>
+<td>Connector sign-in and tools in the shell: <code>mcp.tools/call/signIn/signOut</code>, streamable HTTP, OAuth 2.1 with PKCE + DCR + loopback redirect, every call asked in a native dialog.</td>
+<td>Bridge test with a fake MCP server and authorization server.</td>
+<td>done (fakes); real vendor sign-in in DEV-11</td>
+</tr>
+<tr>
+<td><code>DEV-32</code></td>
+<td>Connector tools in Develop chats: per-chat switches in the Connectors menu, <code>nexus-tool</code> blocks (3 a reply, 4 rounds a message), fenced results.</td>
+<td>UI tests and preview click-through (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_062735Z_claude-ui-develop-preview_4473ee7/RUN.md" rel="noopener noreferrer" class="src-link">run</a>).</td>
+<td>done (preview)</td>
+</tr>
+<tr>
+<td><code>DEV-33</code></td>
+<td>Local model servers (kind <code>local</code>): LM Studio, Ollama, llama.cpp, LocalAI, KoboldCpp, Jan, vLLM, text-generation-webui, GPT4All, AnythingLLM presets; http only to loopback/private addresses. Owner request 2026-12-06.</td>
+<td>Shell tests and preview click-through.</td>
+<td>done (preview); real LM Studio on the PC in DEV-11</td>
+</tr>
+<tr>
+<td><code>DEV-34</code></td>
+<td>GitHub alternatives for Develop repositories: GitLab, Codeberg, gitea.com, self-hosted GitLab/Gitea/Forgejo (<code>forge.rs</code>).</td>
+<td>Bridge test with fakes; built addresses checked live on Codeberg and gitlab.com.</td>
+<td>done</td>
+</tr>
+<tr>
+<td><code>DEV-35</code></td>
+<td>Connectors other apps offer (Antigravity, LM Studio, ...): 31 more vendor servers probed live; 9router registry feeds Browse providers.</td>
+<td>UI tests and click-through (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_071001Z_claude-ui-develop-preview_6051747/RUN.md" rel="noopener noreferrer" class="src-link">run</a>).</td>
+<td>done (preview)</td>
+</tr>
+<tr>
+<td><code>DEV-36</code></td>
+<td>Local (stdio) MCP servers like Antigravity, LM Studio and AnythingLLM run (<code>npx …</code> commands): needs a per-command approval bound to argv + a process sandbox.</td>
+<td>Sandbox tests on Linux and Windows.</td>
+<td>done 2026-12-06 on Linux (bubblewrap; real npm and PyPI servers, <code>HistoryTest/runs/2026-12-06_202334Z_claude-rust-local-mcp-real_e60be9e</code>); Windows/macOS run unisolated with a warning, sandbox there still open; 2026-12-06 DEV-36b macOS Seatbelt + Windows Job Object; 2026-12-07 DEV-36c opt-in Windows low-integrity start (<code>win_sandbox.rs</code>, HistoryTest/runs/2026-12-07_033826Z_claude-rust_74be271, 2026-12-07_033839Z_claude-rust-winsandbox-check_74be271), PC check open</td>
+</tr>
+<tr>
+<td><code>CLI-1</code></td>
+<td><code>nexus-develop</code>: the board from a terminal (first CLI piece).</td>
+<td>See DEV-6.</td>
+<td>done</td>
+</tr>
+<tr>
+<td><code>CLI-2</code></td>
+<td><code>nexus</code> agent loop: read/edit/search files, run approved commands, plan with the Develop board, on local NEXUS runtime or Ollama models through the proxy; permission modes (ask, auto-edit, plan-only) like Claude Code and Kimi Code.</td>
+<td>Edits a file and runs tests in a sample repo with a local model.</td>
+<td>done 2026-12-07: <code>nexus</code> bin + core/src/agent_cli.rs, docs commands/nexus.md + features/nexus-agent-cli.md; Qwen2.5-Coder 7B on the native runtime fixed the sample bug in auto-edit and ask modes and planned in plan mode (HistoryTest/runs/<em><em>nexus-cli-agent</em></em>); 1.5B learns the format but does not find the bug</td>
+</tr>
+<tr>
+<td><code>CLI-3</code></td>
+<td>Sandboxed command runs in the CLI with the ported Codex sandbox (<code>sandbox_windows.rs</code>, Linux namespaces / seccomp, macOS seatbelt).</td>
+<td>Network and write access outside the project refused in a test.</td>
+<td>done 2026-12-07 (Linux tested): <code>agent_cli::jail</code> reuses the local-connector sandbox (bubblewrap/Seatbelt) + Windows Job via <code>work_loop::run_command</code>; <code>--sandbox</code>, <code>--allow-net</code>; test <code>sandboxed_commands_cannot_write_outside_or_into_git_or_reach_the_network</code>. PC check: Windows job on the PC window run</td>
+</tr>
+<tr>
+<td><code>CLI-4</code></td>
+<td>Mid-prompt injection from the terminal (type while the model answers: interrupt, add context, after this answer).</td>
+<td>Works against the native runtime.</td>
+<td>done 2026-12-07: <code>nexus --live</code> (agent_stream.rs), real 7B run: a typed context line changed the file the model wrote (HistoryTest/runs/<em><em>nexus-cli-agent</em></em>)</td>
+</tr>
+<tr>
+<td><code>CLI-5</code></td>
+<td><code>nexus image</code> (SD-Turbo / SD 2.1 native), <code>nexus music</code> (MusicGen), <code>nexus voice</code> (Parler-TTS, Voxtral), <code>nexus video</code> (when the runtime has a video backend); outputs signed with media provenance.</td>
+<td>Each makes a file from a prompt on the native runtime.</td>
+<td>done 2026-12-07 for image and voice (<code>agent_media.rs</code>, `nexus image</td>
+</tr>
+<tr>
+<td><code>CLI-6</code></td>
+<td>MCP client in the CLI (uses the gateway's ToolCards, token-thrifty tool routing).</td>
+<td>Calls a tool through the gateway.</td>
+<td>done 2026-12-07: <code>nexus --tools URL</code> (<code>agent_tools.rs</code>): proxy tool routing, <code>TOOL:</code>/<code>TOOLS:</code> lines, a yes per call, plan = readonly, gateway-held calls resent with the approval id. Real run: Qwen2.5-Coder 7B read a file and wrote another (held, approved) through nexus-proxy + MCP gateway + filesystem server (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_214941Z_nexus-cli-agent_8b0f7b1-2/RUN.md" rel="noopener noreferrer" class="src-link">run</a>); PC check in §3b</td>
+</tr>
+<tr>
+<td><code>CLI-7</code></td>
+<td>Auto setup: benchmark the machine once, pick the model and settings (&quot;run with Auto&quot;), reuse the desktop's auto-tune.</td>
+<td><code>nexus --auto</code> picks a model that fits RAM/VRAM.</td>
+<td>done 2026-12-07 (RAM; VRAM not read): agent_auto.rs, real pick + cache on the native runtime; PC check: pick from the owner's Ollama list</td>
+</tr>
+<tr>
+<td><code>CLI-8</code></td>
+<td>Sessions, resume, <code>/compact</code> with board summaries, cost and token receipts like the desktop's.</td>
+<td>Resume a session after restart.</td>
+<td>done 2026-12-07: sessions + <code>--resume</code> + <code>sessions compact</code> + receipts; real 7B run stopped at 2 steps, runtime restarted, resumed to DONE</td>
+</tr>
+<tr>
+<td><code>CLI-9</code></td>
+<td>Packaging: one signed binary per OS with the desktop installers; <code>nexus</code> on PATH.</td>
+<td>Installed by the MSI/NSIS/deb.</td>
+<td>done 2026-12-07 (Linux): <code>package.mjs --cli &lt;folder&gt;</code> bundles <code>nexus</code> + <code>nexus-develop</code> (checked by <code>--version</code>, hashed in the manifest) to <code>bin/</code>; the real deb installed both as <code>/usr/bin/nexus*</code>, they answered <code>--version</code> from PATH and were removed on uninstall (<code>HistoryTest/runs/2026-12-07_223020Z_claude-rust-package_6a3c510</code>). Windows/macOS installers do not edit PATH (documented). PC check: NSIS/MSI</td>
+</tr>
+<tr>
+<td><code>CLI-10</code></td>
+<td>Docs and HistoryTest runs for each CLI piece.</td>
+<td>Pages under <code>docs/commands/</code>.</td>
+<td>done 2026-12-07: <code>docs/commands/nexus.md</code> (every flag incl. <code>--version</code>, media commands, a run per piece in its Test evidence table) and <code>docs/commands/nexus-develop.md</code>; feature page <code>docs/features/nexus-agent-cli.md</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="3a-feature-map-what-we-take-from-other-apps-and-why-2026-12-05">3a. Feature map: what we take from other apps, and why (2026-12-05)</h2>
+<p>The base is the Claude desktop layout (owner's choice). Features from other apps are added only where they help a
+person plan and build with local models, and only in a form that keeps the model actor's limits.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>From</th>
+<th>Feature</th>
+<th>Where it lands in Develop</th>
+<th>Why it fits</th>
+<th>Row</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Claude desktop / Claude Code</td>
+<td>Sidebar with projects, Starred, Recents; project knowledge and instructions; artifacts pane; context indicator; <code>/context</code>; <code>/compact</code>; permission modes</td>
+<td>Rail, project page, chat, composer</td>
+<td>The owner's base layout; small local models run out of context fast, so seeing and compacting it matters most</td>
+<td>DEV-2, DEV-13..DEV-15</td>
+</tr>
+<tr>
+<td>ChatGPT</td>
+<td>Edit a sent message and resend; memory; projects; canvas</td>
+<td>Edit and resend on messages; the board is the memory; artifacts pane is the canvas</td>
+<td>Fixing a prompt is the most common correction; memory stays inspectable on the board instead of hidden</td>
+<td>DEV-16</td>
+</tr>
+<tr>
+<td>Google AI Studio</td>
+<td>Run settings (temperature, limits); token counts; compare mode</td>
+<td>Run settings in the composer; token line under replies; side-by-side compare</td>
+<td>Local models differ a lot; compare picks the right one for a task</td>
+<td>DEV-15, DEV-17</td>
+</tr>
+<tr>
+<td>Grok</td>
+<td>Think and DeepSearch modes</td>
+<td>Think and Research toggles</td>
+<td>Maps to the runtime's thinking budget (MPX-7) and research chats that must cite sources</td>
+<td>DEV-18</td>
+</tr>
+<tr>
+<td>OpenAI Codex</td>
+<td>Parallel tasks; diff review before changes are kept; repo instructions file</td>
+<td>Agents &amp; swarm view; task cards with diffs and checks</td>
+<td>Keeps code changes reviewable and tied to the goal's checks</td>
+<td>DEV-2b, DEV-19</td>
+</tr>
+<tr>
+<td>Hermes Agent</td>
+<td>Kanban the model drives with tools; review before done</td>
+<td>Plan · Todos · Goals · Roadmap, <code>nexus-develop</code> tools</td>
+<td>Already the board's model; done needs a passing check</td>
+<td>DEV-1, DEV-4, DEV-6</td>
+</tr>
+<tr>
+<td>OpenClaw</td>
+<td>Personal assistant reachable from chat channels; skills</td>
+<td>Optional channel access through the MCP server</td>
+<td>Lets the person text a goal from a phone, with the same limits as in the app</td>
+<td>DEV-20</td>
+</tr>
+<tr>
+<td>Antigravity</td>
+<td>Agent manager with subagents</td>
+<td>Agents &amp; swarm</td>
+<td>Shows who is working on what</td>
+<td>DEV-2b</td>
+</tr>
+<tr>
+<td>NEXUS itself</td>
+<td>Mid-prompt injection</td>
+<td>&quot;Add to the answer&quot; while a reply streams</td>
+<td>Steer a small model mid-answer instead of re-asking</td>
+<td>DEV-16</td>
+</tr>
+</tbody>
+</table></div>
+<p>Left out on purpose: voice mode and image generation in the Develop chat (Studio has them), shared links and
+public galleries (projects stay local), and browsing agents that act on websites (no sandbox for them here yet).</p>
+<h2 id="3b-checklist-for-the-full-pc-pass-owner-2026-12-07-pc-runs-paused-one-full-local-pass-later">3b. Checklist for the full PC pass (owner 2026-12-07: PC runs paused, one full local pass later)</h2>
+<p>Run in the real NEXUS Desktop window on the owner's Windows PC (A: drive), archive in HistoryTest, and report each
+result to the thread that asked for it.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Check</th>
+<th>What to do</th>
+<th>Ask from</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PC check DEV-11 base</td>
+<td>Develop opens; project, chat with a real local model, board actions from chat, Plan apply, artifacts, side panels</td>
+<td>this plan</td>
+</tr>
+<tr>
+<td>PC check DEV-29 / 29b</td>
+<td>Dictate (needs a Whisper model in the runtime; first use asks once) and Read aloud (Piper or native VITS voice)</td>
+<td>this plan</td>
+</tr>
+<tr>
+<td>PC check DEV-17</td>
+<td>Compare two installed local models on one prompt; Use this one</td>
+<td>this plan</td>
+</tr>
+<tr>
+<td>PC check DEV-19</td>
+<td>With a repo attached, ask for a file change; Keep (native dialog shows the diff), Undo, Run checks</td>
+<td>this plan</td>
+</tr>
+<tr>
+<td>PC check DEV-36 / 36b / 36c</td>
+<td>Local connectors (npx/uvx presets) in Job mode, then with <code>NEXUS_LOCAL_MCP_WIN_LOW_INTEGRITY=1</code> (writes outside its folder refused)</td>
+<td>this plan</td>
+</tr>
+<tr>
+<td>PC check DEV-18</td>
+<td>Think on with a NEXUS runtime thinking model (Qwen3): the folded Thinking block is at least ~1,024 tokens; Think on with an Ollama model still answers (prompt only, no error)</td>
+<td>this plan</td>
+</tr>
+<tr>
+<td>PC check CLI-3/6/7</td>
+<td><code>nexus</code> in a Windows terminal: a RUN command under the Job (sandbox label &quot;job&quot;); <code>--auto</code> picks from the owner's Ollama/runtime models; <code>--tools</code> against a proxy + gateway with the filesystem MCP server (one readonly call, one write call held for approval and approved in NEXUS Desktop)</td>
+<td>this plan</td>
+</tr>
+<tr>
+<td>PC check CLI-5</td>
+<td><code>nexus music &quot;calm piano&quot; --seconds 5</code> with MusicGen small installed (owner accepts CC-BY-NC with <code>fetch_models.py --accept-licence musicgen-small</code>); <code>nexus image</code> with SD-Turbo if installed; signature <code>valid</code></td>
+<td>this plan</td>
+</tr>
+<tr>
+<td>PC check CLI-9</td>
+<td><code>package.mjs --bundles nsis,msi --services ..\target\release --cli target\release --sign</code> on the PC; install; <code>&quot;&lt;install folder&gt;\bin\nexus.exe&quot; --version</code> answers; uninstall removes it</td>
+<td>this plan</td>
+</tr>
+<tr>
+<td>Mac check CLI-3</td>
+<td><code>--sandbox on</code> on a Mac: Seatbelt refuses writes outside the folder and network (no Mac available)</td>
+<td>this plan</td>
+</tr>
+<tr>
+<td>PC check DEV-25..35</td>
+<td>GitHub repo picker, web search, a real connection (LM Studio), one MCP connector sign-in</td>
+<td>this plan</td>
+</tr>
+<tr>
+<td>Coordinator tab</td>
+<td>Seed with <code>nexus-develop coord act roleSet</code> + <code>resourceCreate</code>; tab, resource, rules, Send to all, Add rule</td>
+<td>thread &quot;Build coordinator workflows into NEXUS&quot;</td>
+</tr>
+<tr>
+<td>DOC-10</td>
+<td>Docs &amp; summaries: attach a repo, switch the documenter on, use it</td>
+<td>thread &quot;Build native documenter and project summaries&quot;</td>
+</tr>
+<tr>
+<td>QAH-14</td>
+<td>Quality · Security · Speed: attach, add/approve/run an audit check, Start AI review, Show beside, Runtime hub strip</td>
+<td>same documenter thread</td>
+</tr>
+<tr>
+<td>Settings share codes</td>
+<td>Settings › Backup: redacted export + offline code (NXS:), 16-char share code, preview/apply, single use, revoke, optional secrets passphrase</td>
+<td>thread &quot;Add project settings export and share codes&quot;</td>
+</tr>
+<tr>
+<td>Settings share extras (main 801c6e74)</td>
+<td>(a) &quot;Show QR code&quot; next to the offline and share codes; scanning it with a phone returns the same code. (b) With Connections on, switch on &quot;Offer my shares on this network&quot;; note whether the Windows firewall prompt appears; on a second computer on the same network run <code>nexus-settings import CODE --lan -o got.json</code> (real multicast; the cloud covered loopback only). (c) Switch Connections off and confirm the offer switch goes off.</td>
+<td>thread &quot;Add project settings export and share codes&quot; (send the run folder back)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="4-decisions-taken-owner-rule-go-with-the-recommended-option">4. Decisions taken (owner rule: go with the recommended option)</h2>
+<ul>
+<li><strong>One board file in the app's owner-only data folder</strong>, not in the repository: the board holds model chatter and
+check output that should not be committed by accident. Notes can be saved into the repository on purpose
+(&quot;Save to folder&quot;), and CREDITS.md is exported as text.</li>
+<li><strong>Text protocol first, tools second</strong>: chat replies use fenced <code>```nexus-develop</code> blocks so <em>every</em> local
+model can drive the board, including small ones without tool calling; MCP tools serve models that have it.</li>
+<li><strong>Two MCP tools, not fifteen</strong>: fewer tool-definition tokens per request (the owner's MCP token-economy goal).</li>
+<li><strong>Checks never run without a native approval of the exact command</strong>; models can only propose them.</li>
+<li><strong>Opt-in files</strong>: every new piece is its own file; removing <code>pub mod develop;</code> (lib.rs), the <code>#[path]</code> module line
+and two match arms in bridge.rs, and the two lazy imports in App.tsx removes the feature.</li>
+<li><strong>Direct commits to <code>main</code></strong> as the owner asked, after the full UI and core suites pass.</li>
+</ul>
+<h2 id="5-security-summary">5. Security summary</h2>
+<p>Threats: a model or a prompt-injected document asks for destructive changes (OWASP LLM01, LLM06 excessive agency);
+a check command that deletes or leaks data (CWE-78, CWE-526); path tricks (CWE-22, CWE-59); oversized input
+(CWE-400); terminal escape injection in output (CWE-150); concurrent writers (CWE-362). Controls are listed in the
+headers of <code>develop.rs</code>, <code>develop_bridge.rs</code>, <code>nexus-develop.rs</code>, <code>lib/develop.ts</code> and in
+<a href="../features/develop-tab.html">the feature page</a>. Writing code to these controls does not make the app compliant with
+any standard by itself; that needs an assessment.</p>
+<h2 id="6-credits">6. Credits</h2>
+<p>FocusQueue (queue layout), Hermes Agent Kanban (states, review/complete signals, read + act tools), Google
+Antigravity (agent manager view), Claude desktop projects (project and thread layout, context notice), Claude Code and
+Kimi Code (terminal agent shape), the Model Context Protocol specification. Ideas only; no code copied. See
+<a href="../project/credits.html">CREDITS.md</a>.</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md"><code>docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/roadmap/diagnostics-upload-design.html"><span>Previous</span>Decentralized public diagnostics</a><a class="pager-next" href="../../reference/roadmap/documenter-and-summaries-plan.html"><span>Next</span>Documenter, summaries and roadmap view plan</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-what-the-owner-asked-for">1. What the owner asked for</a></li><li class="toc-l2"><a href="#2-design-in-one-picture">2. Design in one picture</a></li><li class="toc-l2"><a href="#3-tasks">3. Tasks</a></li><li class="toc-l2"><a href="#3a-feature-map-what-we-take-from-other-apps-and-why-2026-12-05">3a. Feature map: what we take from other apps, and why (2026-12-05)</a></li><li class="toc-l2"><a href="#3b-checklist-for-the-full-pc-pass-owner-2026-12-07-pc-runs-paused-one-full-local-pass-later">3b. Checklist for the full PC pass (owner 2026-12-07: PC runs paused, one full local pass later)</a></li><li class="toc-l2"><a href="#4-decisions-taken-owner-rule-go-with-the-recommended-option">4. Decisions taken (owner rule: go with the recommended option)</a></li><li class="toc-l2"><a href="#5-security-summary">5. Security summary</a></li><li class="toc-l2"><a href="#6-credits">6. Credits</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

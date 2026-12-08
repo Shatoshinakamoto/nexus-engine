@@ -1,0 +1,585 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>.dbrt as its own architecture and runtime: design, brainstorm and plan (DBA-) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content=".dbrt as its own architecture and runtime: design, brainstorm and plan (DBA-)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (143)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (15)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (79)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
+<details class="side-group" open><summary>Roadmap and plans <span class="count">28</span></summary><ul><li><a href="../../reference/roadmap/index.html">Roadmap and plans: overview</a></li><li><a href="../../reference/roadmap/dbrt-architecture-plan.html" aria-current="page">.dbrt as its own architecture and runtime</a></li><li><a href="../../reference/roadmap/alternative-runtimes-plan.html">Alternative language runtimes and engines beside the Rust engine</a></li><li><a href="../../reference/roadmap/artex-integration-plan.html">ARTEX integration + native agent-safety hardening (ARX)</a></li><li><a href="../../reference/roadmap/peer-swarm-plan.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/roadmap/coordinator-workflows-plan.html">Coordinator workflows plan</a></li><li><a href="../../reference/roadmap/diagnostics-upload-design.html">Decentralized public diagnostics</a></li><li><a href="../../reference/roadmap/develop-tab-and-nexus-cli-plan.html">Develop tab and NEXUS terminal CLI plan</a></li><li><a href="../../reference/roadmap/documenter-and-summaries-plan.html">Documenter, summaries and roadmap view plan</a></li><li><a href="../../reference/roadmap/storage-and-diagnostics-plan.html">Drive health, benchmark archive and opt-in diagnostics</a></li><li><a href="../../reference/roadmap/latency-ideas.html">Latency ideas</a></li><li><a href="../../reference/roadmap/latency-plan.html">Latency plan</a></li><li><a href="../../reference/roadmap/mid-prompt-injection-plan.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/roadmap/mid-prompt-extensions-plan.html">Mid-prompt injection, next modes</a></li><li><a href="../../reference/roadmap/multi-device-compute-plan.html">Multi-GPU, GPU farms, multi-socket CPUs, large RAM and GPU back…</a></li><li><a href="../../reference/roadmap/native-format-loading-plan.html">Native loading of other model formats</a></li><li><a href="../../reference/roadmap/native-runtime-plan.html">Native NEXUS runtime: coverage audit and staged plan</a></li><li><a href="../../reference/roadmap/desktop-ui-port-goals.html">NEXUS Desktop UI — Legacy Feature Parity &amp; Porting Goals</a></li><li><a href="../../reference/roadmap/verification-and-debug-goals.html">NEXUS Engine — Live Build, Debug, Verification &amp; UI Goals</a></li><li><a href="../../reference/roadmap/nxllm-roadmap.html">NEXUS Engine → NEXUSEngineLLM</a></li><li><a href="../../reference/roadmap/master-unified-roadmap.html">NEXUS Master Unified Roadmap</a></li><li><a href="../../reference/roadmap/neuro-synaptic-plan.html">Nexus Neuro-Synaptic Runtime (NNSR) and .nxn container</a></li><li><a href="../../reference/roadmap/omnimodal-generative-cortex-plan.html">Omnimodal Generative Efferent Cortex (OGEC)</a></li><li><a href="../../reference/roadmap/network-training-roadmap.html">Passive and network training roadmap (NT)</a></li><li><a href="../../reference/roadmap/quality-hub-plan.html">Quality hub plan</a></li><li><a href="../../reference/roadmap/rubiks-cube-runtime-plan.html">Rubik's Cube runtime</a></li><li><a href="../../reference/roadmap/runtime-methods-plan.html">Runtime methods plan</a></li><li><a href="../../reference/roadmap/sweep-modes-roadmap.html">Sweep modes and selective retrieval — roadmap and TODO</a></li></ul></details>
+<details class="side-group" open><summary>Roadmap and plans / universal nxm <span class="count">13</span></summary><ul><li><a href="../../reference/roadmap/universal-nxm/01-current-state-and-gaps.html">01. Current state and gaps</a></li><li><a href="../../reference/roadmap/universal-nxm/02-model-format-landscape.html">02. Model format landscape and support plan</a></li><li><a href="../../reference/roadmap/universal-nxm/03-capability-and-tag-taxonomy.html">03. Capability and tag taxonomy</a></li><li><a href="../../reference/roadmap/universal-nxm/04-automatic-detection-and-tagging.html">04. Automatic detection and tagging</a></li><li><a href="../../reference/roadmap/universal-nxm/05-composite-nxm-container.html">05. The composite .nxm: many models in one container</a></li><li><a href="../../reference/roadmap/universal-nxm/06-ecosystem-software-catalog.html">06. Reference catalog of popular AI software</a></li><li><a href="../../reference/roadmap/universal-nxm/07-nexus-parity-map.html">07. Parity map: what NEXUS needs to match the field</a></li><li><a href="../../reference/roadmap/universal-nxm/07-parity-status.html">07a. Parity map status (generated)</a></li><li><a href="../../reference/roadmap/universal-nxm/08-security-and-supply-chain.html">08. Security and supply chain</a></li><li><a href="../../reference/roadmap/universal-nxm/09-roadmap-goals-and-tasks.html">09. Roadmap: goals, phases, tasks and decisions</a></li><li><a href="../../reference/roadmap/universal-nxm/10-handoff-and-next-steps.html">10. Handoff: where the plan stands and what to do next</a></li><li><a href="../../reference/roadmap/universal-nxm/readme.html">Unified multi-modal .nxm</a></li><li><a href="../../reference/roadmap/universal-nxm/09-unx-con-13.html">UNX-CON-13</a></li></ul></details>
+<a class="side-link" href="../../reference/research/index.html">Research (20)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/roadmap/index.html">Roadmap and plans</a><span class="sep">/</span><span>.dbrt as its own architecture and runtime: design, brainstorm and plan (DBA-)</span></p>
+<article class="content prose">
+<h1 id="dbrt-as-its-own-architecture-and-runtime-design-brainstorm-and-plan-dba-"><code>.dbrt</code> as its own architecture and runtime: design, brainstorm and plan (<code>DBA-*</code>)</h1>
+<p>2026-12-08. Owner ask: treat <code>.dbrt</code> as a new model architecture and runtime in which a model's whole dataset is
+categorized, a prompt only touches the categories it needs, data far bigger than RAM stays usable, the owner's
+Ledger-SQLite idea (databases that prune and split into archives) is built on, every NEXUS format and runtime
+optimization is reused, and the path leads to public database-model endpoints and database-server model runtimes.</p>
+<p>Companion pages: <a href="../research/dbrt-store-benchmark.html">store benchmark plan and results</a> (ten engines, measured),
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/reports/20261208-project-overview-remaining.md" rel="noopener noreferrer" class="src-link">project overview</a>, what exists today:
+<a href="../features/dbrt-container.html"><code>.dbrt</code> container</a>, <a href="../features/catdb-context.html">category database</a>, and the
+owner's prototypes in <code>arena-nexus-engine</code> (<code>catdb/</code>, <code>dbrt/</code>, plan <code>docs/plans/dbrt-nexus-integration.md</code>).</p>
+<p><strong>How to read the claims.</strong> Every claim carries one of three labels:</p>
+<ul>
+<li><strong>Proven</strong>: measured, here or in the arena prototypes, with a run you can repeat.</li>
+<li><strong>Prototype</strong>: code exists and works on small data, not yet measured at scale or on the PC.</li>
+<li><strong>Speculative</strong>: a design idea. It may not work. It needs a benchmark before anything is built (owner rule
+2026-12-06: build only what a benchmark shows is a real improvement).</li>
+</ul>
+<h2 id="1-what-dbrt-is-today">1. What <code>.dbrt</code> is today</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>What it does</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>dbrt-nexus-v1</code> container</td>
+<td>A whole NEXUS model in one <code>.dbrt</code> file: aligned tensor extents, SHA-256 per tensor, bit-identical logits to <code>.nexus</code> for every family the engine runs</td>
+<td>Proven (12 family tests, nexus-engine)</td>
+</tr>
+<tr>
+<td>Desktop convert and repack</td>
+<td><code>.nexus</code> ↔ <code>.nxm</code> ↔ <code>.dbrt</code> from Model Workshop</td>
+<td>Prototype (cloud tests; desktop window check DBC-PC-1..4 pending)</td>
+</tr>
+<tr>
+<td><code>nexus-catdb</code> category database</td>
+<td>Category &gt; sub-category tree, naive-Bayes routing, routed FTS5 context into chats, exact teach/forget, research cache</td>
+<td>Prototype (cloud tests)</td>
+</tr>
+<tr>
+<td><code>dbrt-cnb-tree-v1</code> classifier kind</td>
+<td>Editable routing model trained from labelled text, 82.0% leaf accuracy on 20 Newsgroups</td>
+<td>Proven in Python (arena rounds 3-7); no Rust executor yet</td>
+</tr>
+<tr>
+<td><code>dbrt-moe-v1</code> expert extents</td>
+<td>MoE experts stored one extent per expert; a cold token reads only its top-k experts (8.8 ms vs 102 ms dense on a 32-expert layer; page faults ≈ k/E)</td>
+<td>Proven in Python on a real Mixtral-layout checkpoint (arena round 9); not in the Rust runtime</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="2-the-core-idea-and-its-honest-limit">2. The core idea, and its honest limit</h2>
+<p>The owner's goal: &quot;the whole dataset of a model categorized, so a prompt does not need all of it in memory.&quot;</p>
+<p>What can be categorized, and what cannot:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Kind of knowledge</th>
+<th>Can it be split by category and paged in on demand?</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>External memory</strong> (passages, facts, research pages, kNN-LM / RETRO style datastores)</td>
+<td><strong>Yes.</strong> Each category is a partition; a prompt reads only its partitions</td>
+<td>Proven: this benchmark (routed SQLite search 12× faster with one file per category; each routed query opens about 1/20 of the store) and arena (84× fewer bytes per query at 4,096 leaves, ~2× faster cold)</td>
+</tr>
+<tr>
+<td><strong>MoE experts</strong> (DeepSeek, Qwen-MoE, Mixtral, GPT-OSS)</td>
+<td><strong>Yes, per token</strong>, because the model's own router already picks top-k experts</td>
+<td>Proven in Python (arena round 9); Rust executor is DBA-7</td>
+</tr>
+<tr>
+<td><strong>Adapters</strong> (LoRA per category or task)</td>
+<td>Likely: one small adapter per category, loaded when routed</td>
+<td>Speculative for quality; loading is cheap (Prototype in NEXUS adapter routing)</td>
+</tr>
+<tr>
+<td><strong>Dense transformer weights</strong> (attention, dense FFN)</td>
+<td><strong>No.</strong> Knowledge in a dense layer is spread over all weights; converting a dense FFN into experts is an open research problem (<code>docs/specs/nexus-format.md</code> §8 item 3)</td>
+<td>Known limit</td>
+</tr>
+</tbody>
+</table></div>
+<p>So the realistic <code>.dbrt</code> model is <strong>a small dense core plus categorized memory, categorized experts and categorized
+adapters, all stored in one database-shaped file set</strong>. The dense core (attention, embeddings, a few dense layers) is
+loaded as usual from <code>.nexus</code>/<code>.nxm</code> extents. Everything that is large and topical lives in partitions that the router
+pages in. This is the direction published work points to (kNN-LM, Khandelwal et al. 2020; RETRO, Borgeaud et al.
+2022; product-key and memory layers, Lample et al. 2019 and Berges et al. 2024; MoE offloading, Eliseev and Mazur
+2023; &quot;LLM in a flash&quot;, Alizadeh et al. 2023). It is how &quot;massive datasets without loading all of it&quot; becomes possible
+on today's hardware. A whole LLM living only in database rows, executed by SQL, was measured in the arena and is 19×
+slower than mmap'd tensors (round 0). The database holds the catalog, partitions and edits; the hot math still runs on
+aligned tensors.</p>
+<h2 id="3-architecture">3. Architecture</h2>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/ccc8617e9332392f-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/ccc8617e9332392f-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/ccc8617e9332392f-light.svg" title="Open the diagram at full size"><img src="../../diagrams/ccc8617e9332392f-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<h3 id="31-router-proven-at-small-scale">3.1 Router (Proven at small scale)</h3>
+<p>The catdb naive-Bayes router picks the right leaf for 87% of known-item and 75% of topical queries (top-2: 93% /
+86%) on 20 Newsgroups. The arena's discriminative experts reach 82% leaf accuracy on full documents.</p>
+<p><strong>Measured here:</strong> routing a wrong prompt to one category loses what it needs. Known-item recall@1 falls from 0.95
+(search everything) to 0.83 (routed). The fix measured in this benchmark is a <strong>confidence gate</strong>: route only when
+the router's margin is above a threshold calibrated on separate data (95% precision), otherwise search everything.
+See the benchmark page for the numbers. Gate + top-2 routing is the default this plan proposes (DBA-1).</p>
+<h3 id="32-partitions-and-tiers-the-ledger-sqlite-idea-generalised-prototype--plan">3.2 Partitions and tiers: the Ledger-SQLite idea, generalised (Prototype → plan)</h3>
+<p>The owner's <a href="https://github.com/Shatoshinakamoto/ledger-sqlite" rel="noopener noreferrer" class="ext">Ledger-SQLite</a> keeps a ledger in three SQLite stores:
+current, old and really old. <code>addBlock</code> appends to the current table. When a table passes its size cap, its oldest
+rows move (&quot;prune&quot;) to the next tier, and each tier can live in its own database file (<code>ThreeWayLedger</code>). Any table can
+be exported to JSON for public read-only access. The design goal was bounded memory and disk, crash safety (ACID), and
+cheap public reads.</p>
+<p>Applied to <code>.dbrt</code>:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Ledger-SQLite</th>
+<th><code>.dbrt</code> partition tiers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>current / old / really-old tables</td>
+<td>hot (RAM) / warm (mmap'd local file) / archive (sealed file) per category partition</td>
+</tr>
+<tr>
+<td>prune by age when a table is over its cap</td>
+<td>demote by <strong>use</strong>: a partition not routed to for N prompts moves down a tier; promote on use</td>
+</tr>
+<tr>
+<td>separate database files per tier</td>
+<td><strong>one file per category partition</strong> (measured: <code>sqlite-fts5-partitioned</code> / per-partition extents), so a routed prompt opens only its files and an archive can be moved, copied or deleted alone</td>
+</tr>
+<tr>
+<td>JSON export for public read</td>
+<td>signed read-only snapshot of chosen partitions (the public endpoint in §6)</td>
+</tr>
+<tr>
+<td>— (new)</td>
+<td><strong>split</strong> a partition when it grows past a size cap, by its sub-categories (the tree grows; arena round 5 found hand-made splits beat learned ones)</td>
+</tr>
+<tr>
+<td>— (new)</td>
+<td><strong>seal</strong> an archive: SHA-256 per extent plus a manifest chained to the previous one (the HistoryTest / SQLite-NX HMAC seal-chain pattern), so a re-attached archive is verified before use</td>
+</tr>
+</tbody>
+</table></div>
+<p>Measured: the partitioned SQLite store cut routed text-search latency from 7.6 ms to 0.63 ms against the one-file
+SQLite store, at the same quality. Opening a partition costs a few ms the first time, so the hot tier keeps its
+handles open.</p>
+<h3 id="33-storage-engine-proven-by-this-benchmark-see-the-results-page">3.3 Storage engine (Proven by this benchmark; see the results page)</h3>
+<p>Ten engines were measured on the same real data, queries and routing. The results page has the full table and the
+decision. In short, there is no single winner. The plan uses one engine for the catalog and edits, and one for the
+hot read path:</p>
+<ul>
+<li><strong>Catalog, edit journal, research cache, provenance:</strong> SQLite (already in nexus-catdb and SQLite-NX). It has the
+smallest query RAM, ACID edits, one-file portability, and FTS5 is good enough when partitioned.</li>
+<li><strong>Hot read path (postings, vectors, expert extents):</strong> NEXUS-style aligned extents read through mmap, or LMDB, or
+Tantivy for text. These were 20× or more faster than the one-file SQL engines in this run (Tantivy 0.17-0.32 ms
+text, extents/LMDB 0.044 ms routed vectors). Which one goes in is decided by DBA-3's Rust re-measurement, because
+Python harness overhead dominates below 1 ms.</li>
+<li><strong>Not chosen for the embedded runtime:</strong> PostgreSQL + pgvector (server, slowest text search here, and its HNSW
+filtered search lost recall under routing), DuckDB (analytics engine: 36 ms BM25), LanceDB (fast, but the largest
+RAM use at 0.5 GB). PostgreSQL stays a candidate for the <strong>server</strong> runtime in §6, where concurrency and
+administration matter more than single-query latency.</li>
+</ul>
+<h3 id="34-what-nexuss-own-formats-and-runtime-bring-to-dbrt">3.4 What NEXUS's own formats and runtime bring to <code>.dbrt</code></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>NEXUS piece</th>
+<th>What it gives <code>.dbrt</code></th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.nexus</code> aligned extents + manifest</td>
+<td>The dense core and expert extents load zero-copy; same reader</td>
+<td>Proven (DBRT-NX-1)</td>
+</tr>
+<tr>
+<td><code>.nxm</code> v2 segments + Merkle root</td>
+<td>Verify only the segments a prompt touches; one file can carry core + partitions + catalog</td>
+<td>Proven for models; partitions in <code>.nxm</code> are DBA-8</td>
+</tr>
+<tr>
+<td>Composite / universal <code>.nxm</code></td>
+<td>One file holding text, vision, audio models and their category stores</td>
+<td>Prototype (UNX)</td>
+</tr>
+<tr>
+<td>Q8_0 / Q4_0 / ternary kernels</td>
+<td>Expert extents and memory vectors stored small and used in place</td>
+<td>Proven kernels; use on <code>.dbrt</code> experts is DBA-7</td>
+</tr>
+<tr>
+<td>Sliced loads, <code>big_model.rs</code> slice plans, prefetch (native runtime)</td>
+<td>The same slice planner decides which partitions to prefetch for the next prompt</td>
+<td>Prototype</td>
+</tr>
+<tr>
+<td>Spin worker pool, AVX2 attention (latency audit)</td>
+<td>The routed scoring loops reuse the pool</td>
+<td>Proven kernels</td>
+</tr>
+<tr>
+<td>Neuro-Synaptic activation gate (<code>.nxn</code>)</td>
+<td>Activation-sparsity profiles can mark which experts/partitions a category actually uses</td>
+<td>Speculative for <code>.dbrt</code></td>
+</tr>
+<tr>
+<td>Sweep modes, three-level retrieval</td>
+<td>Already a retrieval budget per prompt; the router feeds it</td>
+<td>Prototype</td>
+</tr>
+<tr>
+<td>SQLite-NX ledger (bitemporal claims, HMAC seal chain, hybrid FTS + cosine)</td>
+<td>The natural catalog for teach/forget with provenance, and the seal chain for archives</td>
+<td>Prototype (opt-in feature)</td>
+</tr>
+<tr>
+<td>Peer swarm slice exchange, knowledge mesh</td>
+<td>Partitions shared between the owner's machines or trusted peers, verified per extent</td>
+<td>Prototype</td>
+</tr>
+<tr>
+<td><code>.nxu</code> signed updates, network training</td>
+<td>Research-cache learning shipped as signed deltas, not raw text</td>
+<td>Prototype format; trainer open</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="4-which-capabilities-matter-most-ranked">4. Which capabilities matter most (ranked)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Rank</th>
+<th>Capability</th>
+<th>Why it matters</th>
+<th>Evidence</th>
+<th>Plan id</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Routed context memory with a confidence gate</td>
+<td>Better topical context with less read per prompt, without losing exact recall</td>
+<td>Proven here</td>
+<td>DBA-1</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Per-category partition files with hot/warm/archive tiers</td>
+<td>Data far larger than RAM. Only routed partitions are opened; archives can live on another drive</td>
+<td>Proven: 12× routed speed-up for SQLite</td>
+<td>DBA-2</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Exact teach / forget + research cache</td>
+<td>Learns as it researches, never fetches a link twice, can forget exactly</td>
+<td>Prototype (nexus-catdb)</td>
+<td>done (DBC)</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Fast hot path in Rust (extents/LMDB/Tantivy class)</td>
+<td>20× or more faster reads than one-file SQL engines</td>
+<td>Proven here in Python; Rust re-measure</td>
+<td>DBA-3</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Sealed, hashed archives with a manifest chain</td>
+<td>Safe prune, move, and re-attach of archives (Ledger-SQLite + seal chain)</td>
+<td>Design</td>
+<td>DBA-4</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Partition split by sub-category on size cap</td>
+<td>The tree grows with the data</td>
+<td>Arena r5 negative result for learned splits; hand splits fine</td>
+<td>DBA-5</td>
+</tr>
+<tr>
+<td>7</td>
+<td>MoE experts executed from <code>.dbrt</code> extents</td>
+<td>Per token, only k of E experts are read; very large MoE models on small RAM</td>
+<td>Proven Python r9</td>
+<td>DBA-7</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Classifier-kind router in Rust + export catdb → <code>dbrt-cnb-tree-v1</code></td>
+<td>82% vs 75% routing accuracy → gate fires more often</td>
+<td>Proven Python</td>
+<td>DBA-6</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Category adapters</td>
+<td>Specialised behaviour per category</td>
+<td>Speculative</td>
+<td>DBA-9</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Self-training from the research cache (signed <code>.nxu</code> deltas)</td>
+<td>&quot;Learns as it researches&quot; beyond retrieval</td>
+<td>Speculative</td>
+<td>DBA-10</td>
+</tr>
+<tr>
+<td>11</td>
+<td>Public read-only database-model endpoint</td>
+<td>Others query a published category store</td>
+<td>Design</td>
+<td>DBA-11</td>
+</tr>
+<tr>
+<td>12</td>
+<td>Database-server model runtime</td>
+<td>A server hosts the store and expert extents for many clients</td>
+<td>Speculative</td>
+<td>DBA-12</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="5-brainstorm-what-this-could-make-possible-labelled">5. Brainstorm: what this could make possible (labelled)</h2>
+<ul>
+<li><strong>Models whose knowledge is bigger than the machine.</strong> Proven for the memory part: query RAM in this benchmark
+did not grow with the data for SQLite and sqlite-vec (0.9-1.1 MB of RAM after queries over a ~100 MB store at 8×),
+and routed search stayed 2-62× faster than searching everything at 8× the data, with the gap widening as data
+grows. A 1 TB categorized memory on SSD with a few GB of RAM is a direct extrapolation, not yet
+measured.</li>
+<li><strong>Topic-specialised behaviour without a bigger model.</strong> Routed context raised topical precision@10 from 0.55 to
+0.75 here (Proven, retrieval only). Whether the answer quality of a chat model improves follows from RAG literature
+but is not measured in NEXUS yet (DBA-13 eval).</li>
+<li><strong>Instant, exact edits.</strong> Teach a document in milliseconds and forget it bit-exactly (Proven, arena r7; Prototype in
+Rust). A dense LLM can't do this.</li>
+<li><strong>Research once, remember forever.</strong> The research cache is keyed by the normalised URL (Prototype). Freshness rules
+(re-fetch after N days) are open.</li>
+<li><strong>Archives as tradeable units.</strong> A sealed partition (for example &quot;medicine/2025&quot;) can be shared, verified and
+attached by another NEXUS install (Speculative, builds on mesh/swarm).</li>
+<li><strong>Expert-level offload for MoE giants.</strong> The 671B DeepSeek run on PC A: is bounded by RAM and disk reads. Expert
+extents in <code>.dbrt</code> reduce cold reads to the routed experts (Proven in Python on a small layer, not at 671B).</li>
+</ul>
+<h2 id="6-path-to-public-database-model-endpoints-and-database-server-runtimes">6. Path to public database-model endpoints and database-server runtimes</h2>
+<p>Stages, each opt-in and each with its own benchmark gate:</p>
+<ol>
+<li><strong>Read-only snapshot endpoint</strong> (DBA-11): publish chosen partitions as a sealed, signed snapshot. The Ledger-SQLite
+JSON-export idea, but with the SQLite or extents file itself. A server answers <code>POST /v1/nexus/catdb/op</code> <code>query</code>
+and <code>context</code> only. No teach/forget, no research.</li>
+<li><strong>Remote partitions</strong> (part of DBA-11): a client attaches a remote partition, fetches only the extents it routes
+to (HTTP range requests or swarm slices), and verifies each extent's SHA-256 before use.</li>
+<li><strong>Database-server model runtime</strong> (DBA-12): one server hosts the category store and the expert extents. Clients
+run the dense core locally. <strong>Honest constraint:</strong> one network round trip per token per MoE layer (10-50 ms
+each) makes per-token remote experts far too slow for interactive decode. Per-prompt retrieval (one round trip
+per prompt) is fine. Batched expert serving for many clients at once may be viable and must be measured.
+PostgreSQL is a reasonable server catalog here: it measured 1.8 ms vector search with HNSW. Its text search was
+slow (102 ms p50) and filtered HNSW lost recall, so the read path would still be extents.</li>
+</ol>
+<p>Security for anything public (owner rules of 2026-12-07 apply): signed-in universal identity for writers, per-IP and
+per-user caps, rate limiting, no teach from the public (poisoning, CWE-20), quarantine for imported partitions (the
+nexus-mesh skills pattern), no personal data in shared partitions (CWE-359), licence of every source recorded
+(licence routing), TLS 1.2+ only (Cloudflare Tunnel / Worker failover per the owner's server plan).</p>
+<h2 id="7-tasks">7. Tasks</h2>
+<p>All rows are opt-in, in separate files, committed to main as they land. A row moves to done only with a benchmark or
+test archived in <code>HistoryTest/</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Task</th>
+<th>Status</th>
+<th>Done when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DBA-0</td>
+<td>Design page, ten-engine store benchmark, project overview</td>
+<td>done</td>
+<td>This page, <a href="../research/dbrt-store-benchmark.html">benchmark</a>, HistoryTest runs linked there</td>
+</tr>
+<tr>
+<td>DBA-1</td>
+<td>Confidence gate in nexus-catdb routing (calibrated margin; search all below it) and top-2 routing option</td>
+<td>not started</td>
+<td>Rust gate reproduces the benchmark's recall/precision on the same queries</td>
+</tr>
+<tr>
+<td>DBA-2</td>
+<td>Per-category partition files in nexus-catdb with hot/warm/archive tiers, use-based demotion</td>
+<td>not started</td>
+<td>Routed query opens only its partition files; RAM flat as partitions grow; crash test passes</td>
+</tr>
+<tr>
+<td>DBA-3</td>
+<td>Rust hot read path: aligned extents (postings + vectors) next to the SQLite catalog; re-measure against LMDB and Tantivy in Rust</td>
+<td>not started</td>
+<td>Rust benchmark archived; keep only the variant that wins</td>
+</tr>
+<tr>
+<td>DBA-4</td>
+<td>Sealed archives: per-extent SHA-256, manifest chained to the previous seal, verify on attach</td>
+<td>not started</td>
+<td>Tampered archive refused; fuzzed manifest refused</td>
+</tr>
+<tr>
+<td>DBA-5</td>
+<td>Partition split by sub-category on size cap</td>
+<td>not started</td>
+<td>Split keeps answers identical for queries routed to either half</td>
+</tr>
+<tr>
+<td>DBA-6</td>
+<td>Rust executor for <code>dbrt-cnb-tree-v1</code> + export catdb to that kind</td>
+<td>not started</td>
+<td>Python/Rust parity on 7,532 test docs (arena stage E)</td>
+</tr>
+<tr>
+<td>DBA-7</td>
+<td>MoE expert extents executed from <code>.dbrt</code> (arena stage B)</td>
+<td>not started</td>
+<td>Same logits as <code>.nexus</code> within Q8_0 tolerance; cold page faults ≈ k/E</td>
+</tr>
+<tr>
+<td>DBA-8</td>
+<td>Partitions and catalog as <code>.nxm</code> v2 segments</td>
+<td>not started</td>
+<td>One <code>.nxm</code> carries core + partitions; Merkle root verifies</td>
+</tr>
+<tr>
+<td>DBA-9</td>
+<td>Category adapters (LoRA per category)</td>
+<td>not started</td>
+<td>Measured quality gain on a category eval, or recorded as a negative result</td>
+</tr>
+<tr>
+<td>DBA-10</td>
+<td>Research-cache learning as signed <code>.nxu</code> deltas</td>
+<td>not started</td>
+<td>Delta verifies and improves the category eval</td>
+</tr>
+<tr>
+<td>DBA-11</td>
+<td>Read-only public snapshot endpoint + remote partitions</td>
+<td>not started</td>
+<td>Signed snapshot served; client verifies every extent; rate limits tested</td>
+</tr>
+<tr>
+<td>DBA-12</td>
+<td>Database-server model runtime study</td>
+<td>not started</td>
+<td>Measured per-prompt and batched-expert latency over a real network</td>
+</tr>
+<tr>
+<td>DBA-13</td>
+<td>Chat-quality eval of routed context on a real model (PC)</td>
+<td>not started</td>
+<td>Answer quality with and without routed context, archived</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="8-threat-model-short">8. Threat model (short)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Threat</th>
+<th>Control</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Hostile or tampered partition / archive</td>
+<td>Magic + schema checks, SHA-256 per extent, chained manifest, refuse on mismatch</td>
+<td>CWE-20, CWE-345, NIST SI-7</td>
+</tr>
+<tr>
+<td>Poisoned teach / research content</td>
+<td>Teach is local and authenticated; imported partitions quarantined; public endpoint read-only</td>
+<td>CWE-20, OWASP LLM03</td>
+</tr>
+<tr>
+<td>Query text reaching SQL</td>
+<td>Parameters only; identifiers from fixed allow-lists; FTS query built from tokens of <code>[a-z0-9]</code></td>
+<td>CWE-89</td>
+</tr>
+<tr>
+<td>Resource exhaustion from huge stores or prompts</td>
+<td>Caps on prompt bytes, partitions opened, extents read per query, archive size</td>
+<td>CWE-400</td>
+</tr>
+<tr>
+<td>Personal data in shared partitions</td>
+<td>Partitions marked private by default; export refuses private partitions</td>
+<td>CWE-359, NIST AC-3</td>
+</tr>
+<tr>
+<td>Vulnerable store dependencies</td>
+<td>pgvector 0.6.0 used in the benchmark is affected by CVE-2026-3172 (parallel HNSW build overflow): benchmark-only, local socket, single user; any server use needs a fixed pgvector</td>
+<td>NIST RA-5, SI-2</td>
+</tr>
+</tbody>
+</table></div>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/DBRT-ARCHITECTURE-PLAN.md"><code>docs/roadmap/DBRT-ARCHITECTURE-PLAN.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/roadmap/index.html"><span>Previous</span>Roadmap and plans: overview</a><a class="pager-next" href="../../reference/roadmap/alternative-runtimes-plan.html"><span>Next</span>Alternative language runtimes and engines beside the Rust engine</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-what-dbrt-is-today">1. What .dbrt is today</a></li><li class="toc-l2"><a href="#2-the-core-idea-and-its-honest-limit">2. The core idea, and its honest limit</a></li><li class="toc-l2"><a href="#3-architecture">3. Architecture</a></li><li class="toc-l3"><a href="#31-router-proven-at-small-scale">3.1 Router (Proven at small scale)</a></li><li class="toc-l3"><a href="#32-partitions-and-tiers-the-ledger-sqlite-idea-generalised-prototype--plan">3.2 Partitions and tiers: the Ledger-SQLite idea, generalised (Prototype → plan)</a></li><li class="toc-l3"><a href="#33-storage-engine-proven-by-this-benchmark-see-the-results-page">3.3 Storage engine (Proven by this benchmark; see the results page)</a></li><li class="toc-l3"><a href="#34-what-nexuss-own-formats-and-runtime-bring-to-dbrt">3.4 What NEXUS's own formats and runtime bring to .dbrt</a></li><li class="toc-l2"><a href="#4-which-capabilities-matter-most-ranked">4. Which capabilities matter most (ranked)</a></li><li class="toc-l2"><a href="#5-brainstorm-what-this-could-make-possible-labelled">5. Brainstorm: what this could make possible (labelled)</a></li><li class="toc-l2"><a href="#6-path-to-public-database-model-endpoints-and-database-server-runtimes">6. Path to public database-model endpoints and database-server runtimes</a></li><li class="toc-l2"><a href="#7-tasks">7. Tasks</a></li><li class="toc-l2"><a href="#8-threat-model-short">8. Threat model (short)</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

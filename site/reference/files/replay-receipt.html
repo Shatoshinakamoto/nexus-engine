@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Replay receipt (.nxr) format · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Replay receipt (.nxr) format">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (143)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (15)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (79)</a>
+<details class="side-group" open><summary>Files and formats <span class="count">31</span></summary><ul><li><a href="../../reference/files/index.html">Files and formats: overview</a></li><li><a href="../../reference/files/nxn-format.html">.nxn file format (v1)</a></li><li><a href="../../reference/files/nxu-format.html">.nxu file format (v1)</a></li><li><a href="../../reference/files/nxz-format.html">.nxz compressed update format (v1, magic NXZ1)</a></li><li><a href="../../reference/files/adapter-generations-store.html">Adapter generations store (.nexus-generations/)</a></li><li><a href="../../reference/files/claude-rust-capabilities.html">claude-rust window capability (capabilities/main.json)</a></li><li><a href="../../reference/files/credits-and-citations.html">Credits, notices and citations (CREDITS.md, NOTICE, thirdparty/…</a></li><li><a href="../../reference/files/docs-settings-store.html">Documenter settings store (develop/docs.json)</a></li><li><a href="../../reference/files/coord-store.html">File reference: the coordinator store (develop/coord.json)</a></li><li><a href="../../reference/files/develop-board.html">File reference: the Develop board (develop/board.json)</a></li><li><a href="../../reference/files/fit-cards.html">Fit cards</a></li><li><a href="../../reference/files/gitattributes.html">Line-ending rules (.gitattributes)</a></li><li><a href="../../reference/files/claude-desktop-entitlements.html">macOS entitlements of NEXUS Desktop</a></li><li><a href="../../reference/files/claude-desktop-allowlists.html">NEXUS Desktop (redesign): allow-lists and deny-lists</a></li><li><a href="../../reference/files/claude-desktop-data-folder.html">NEXUS Desktop (redesign): the data folder</a></li><li><a href="../../reference/files/nexus-stun-servers.html">NEXUS STUN server list</a></li><li><a href="../../reference/files/registry-manifest.html">Public Registry Attestation Manifest (registry/REGISTRYMANIFEST…</a></li><li><a href="../../reference/files/router9-providers.html">registry/router9-providers.json</a></li><li><a href="../../reference/files/unx-registries-and-corpora.html">registry/unx-.json</a></li><li><a href="../../reference/files/unx-taxonomy-and-format-registries.html">registry/unx-.json &amp; registry/schemas/.schema.json</a></li><li><a href="../../reference/files/replay-receipt.html" aria-current="page">Replay receipt (.nxr) format</a></li><li><a href="../../reference/files/gitleaks-ignore.html">Secret-scan ignore list (.gitleaksignore)</a></li><li><a href="../../reference/files/settings-bundle-format.html">Settings bundle, code, envelope and share-store formats</a></li><li><a href="../../reference/files/settings-dictionary.html">Settings dictionaries v1 and v2 (claude-rust/core/src/settingsd…</a></li><li><a href="../../reference/files/signpath-artifact-configuration.html">SignPath artifact configuration (claude-rust/signpath/artifact-…</a></li><li><a href="../../reference/files/site-publication-rules.html">Site publication rules (site/tools/lib/docs.mjs, site/.vercelig…</a></li><li><a href="../../reference/files/sqlite-schema.html">Supporting File Specification</a></li><li><a href="../../reference/files/nexus-ir-manifest.html">Supporting File Specification: .nexus-ir Manifest Schema</a></li><li><a href="../../reference/files/tool-card-schema.html">Supporting File Specification: ToolCard Schema</a></li><li><a href="../../reference/files/unx-header-fixtures.html">tests/fixtures/unx-headers/ - real-file header fixtures</a></li><li><a href="../../reference/files/unx-license-flag-table.html">The licence flag table and the licence summary</a></li></ul></details>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (40)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (20)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/files/index.html">Files and formats</a><span class="sep">/</span><span>Replay receipt (.nxr) format</span></p>
+<article class="content prose">
+<h1 id="replay-receipt-nxr-format">Replay receipt (<code>.nxr</code>) format</h1>
+<p>Added 2026-12-07 (roadmap NT-17 d, owner asked to build the NT-12 extras in the cloud). Code:
+<code>crates/nexus-runtime/src/replay_receipt.rs</code>.</p>
+<h2 id="what-it-is">What it is</h2>
+<p>A small signed JSON file written next to a <code>.nxu</code> update by <code>nexus-runtime train-lora --receipt FILE</code>. It records the
+SHA-256 of the training data and every setting the trainer used, so anyone holding the same data can run
+<code>nexus-runtime update replay X.nxu --model M --data D --receipt FILE</code> and check that training gives the same adapter
+bytes (<a href="../commands/update.html#update-replay"><code>commands/update.md</code></a>). Read by <code>update replay</code> only.</p>
+<p>It is a separate file on purpose: the <code>.nxu</code> manifest key set is exact (<a href="nxu-format.html"><code>nxu-format.md</code></a>), so a new
+manifest field would make every older runtime refuse every new update.</p>
+<h2 id="format">Format</h2>
+<p>One line of canonical JSON (sorted keys, no whitespace, integers only; the same writer as <code>.nxu</code>), at most 16 KiB.
+The key set is exact; unknown or missing keys are refused.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Meaning and checks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>kind</code></td>
+<td>string</td>
+<td>Always <code>nexus_replay_receipt</code>.</td>
+</tr>
+<tr>
+<td><code>update_body_sha256</code></td>
+<td>hex string</td>
+<td><code>body_sha256</code> of the update it belongs to; must match.</td>
+</tr>
+<tr>
+<td><code>peer</code></td>
+<td>hex string</td>
+<td>Ed25519 public key; must equal the update's <code>peer</code>.</td>
+</tr>
+<tr>
+<td><code>data_sha256</code></td>
+<td>hex string</td>
+<td>SHA-256 of the training data file (64 lowercase hex).</td>
+</tr>
+<tr>
+<td><code>media_sha256</code></td>
+<td>hex string</td>
+<td>SHA-256 over every picture / audio file the data names: for each media row in order, <code>&lt;line&gt;\0&lt;name&gt;\0&lt;file sha256&gt;\n</code> (text-only data: hash of nothing). Changed pictures are caught before training.</td>
+</tr>
+<tr>
+<td><code>lr</code></td>
+<td>string</td>
+<td>Learning rate as a shortest round-trip decimal (canonical JSON has no floats); finite, (0, 1].</td>
+</tr>
+<tr>
+<td><code>batch</code></td>
+<td>integer</td>
+<td>1 to 64.</td>
+</tr>
+<tr>
+<td><code>seed</code></td>
+<td>integer</td>
+<td>Adapter initialisation seed.</td>
+</tr>
+<tr>
+<td><code>roles</code></td>
+<td>list of strings</td>
+<td>1 to 32 role names, characters <code>[A-Za-z0-9_.]</code>.</td>
+</tr>
+<tr>
+<td><code>steps</code>, <code>rank</code>, <code>alpha_milli</code></td>
+<td>integers</td>
+<td>Must equal the update's manifest.</td>
+</tr>
+<tr>
+<td><code>export_dtype</code></td>
+<td>string</td>
+<td><code>bf16</code>, <code>f16</code> or <code>f32</code>; must equal the update's tensors.</td>
+</tr>
+<tr>
+<td><code>runtime</code></td>
+<td>string</td>
+<td>Runtime version that trained it (information only).</td>
+</tr>
+<tr>
+<td><code>issued_at</code></td>
+<td>integer</td>
+<td>Unix seconds.</td>
+</tr>
+<tr>
+<td><code>sig</code></td>
+<td>hex string</td>
+<td>Ed25519 signature over <code>NEXUS-NXR-V1\n</code> + the canonical JSON without <code>sig</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="security">Security</h2>
+<ul>
+<li>Signed by the update's own key, domain-separated from <code>.nxu</code> signatures (CWE-347, NIST SC-13); bound to one update
+by body hash, steps, rank and alpha (CWE-345). Editing any value breaks the signature.</li>
+<li>Size cap read before parsing, canonical form and exact keys (CWE-400, CWE-20); every setting range-checked before
+training starts.</li>
+<li>DP updates never get a receipt: their noise comes from the OS CSPRNG and cannot be re-created.</li>
+<li><code>train-lora</code> never overwrites an existing receipt path (create-new, CWE-59).</li>
+<li>A receipt is a claim, not proof. Only a matching replay proves the update came from this data and these settings,
+and only on machines whose training is bit-identical (cross-machine check is in the later PC pass).</li>
+</ul>
+<h2 id="changing-the-format">Changing the format</h2>
+<p>Any new key needs a new <code>kind</code> or signature prefix version, because readers refuse unknown keys. Changes are approved
+by the network-training thread owner and logged in <code>docs/SECURITY-LOG.md</code>.</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/files/replay-receipt.md"><code>docs/files/replay-receipt.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/files/unx-taxonomy-and-format-registries.html"><span>Previous</span>registry/unx-.json &amp; registry/schemas/.schema.json</a><a class="pager-next" href="../../reference/files/gitleaks-ignore.html"><span>Next</span>Secret-scan ignore list (.gitleaksignore)</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#what-it-is">What it is</a></li><li class="toc-l2"><a href="#format">Format</a></li><li class="toc-l2"><a href="#security">Security</a></li><li class="toc-l2"><a href="#changing-the-format">Changing the format</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

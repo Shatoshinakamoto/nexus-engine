@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coordinator workflows (Experimental) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Coordinator workflows (Experimental)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<details class="side-group" open><summary>Features <span class="count">144</span></summary><ul><li><a href="../../reference/features/index.html">Features: overview</a></li><li><a href="../../reference/features/dbrt-container.html">.dbrt model container in the native engine</a></li><li><a href="../../reference/features/nxm-segment-encryption.html">.nxm v2 per-segment encryption (fourth mode CAP-028)</a></li><li><a href="../../reference/features/unx-composite-and-production.html">.nxm v2.1 Composite Containers, Isolated Helper Backends &amp; Mode…</a></li><li><a href="../../reference/features/nxrepro-capsule.html">.nxrepro replay capsule (fourth mode CAP-426, HTTP route CAP-553)</a></li><li><a href="../../reference/features/nxu-updates.html">.nxu model updates: signed, data-only LoRA deltas</a></li><li><a href="../../reference/features/router9.html">9router routing in NEXUS</a></li><li><a href="../../reference/features/adapter-generations.html">Adapter generations</a></li><li><a href="../../reference/features/agent-guardrail.html">Agent guardrail (mcpnx::guardrail) and the ARTEX adapter</a></li><li><a href="../../reference/features/answer-confidence.html">Answer confidence</a></li><li><a href="../../reference/features/peer-swarm.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/features/benchmark-archive.html">Benchmark archive (HistoryTest/benchmarks/)</a></li><li><a href="../../reference/features/big-model-slicing.html">Big-model slicing, dynamic slicing and sliced fusing</a></li><li><a href="../../reference/features/c2pa-content-credentials.html">C2PA Content Credentials on generated media</a></li><li><a href="../../reference/features/catdb-context.html">Category database (catdb) for .dbrt and NEXUS models</a></li><li><a href="../../reference/features/nexus-cogentic.html">Cogentic-Style Proof-Discovery Harness</a></li><li><a href="../../reference/features/cognitive-workspace.html">Cognitive workspace</a></li><li><a href="../../reference/features/baseline-runner.html">Comparative Benchmark Runner</a></li><li><a href="../../reference/features/compressed-updates.html">Compressed .nxu transport and round deltas</a></li><li><a href="../../reference/features/kv-store.html">Compressed KV pages: FP16 and int8 with centered keys</a></li><li><a href="../../reference/features/nexus-packer.html">Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber</a></li><li><a href="../../reference/features/coordinator-workflows.html" aria-current="page">Coordinator workflows (Experimental)</a></li><li><a href="../../reference/features/cpu-kernel-modes.html">CPU kernel modes</a></li><li><a href="../../reference/features/cpu-topology-and-bandwidth.html">CPU topology and measured memory bandwidth in the hardware profile</a></li><li><a href="../../reference/features/divergence-scoring.html">Cross-slice uncertainty and divergence scoring (fourth mode "di…</a></li><li><a href="../../reference/features/nexus-airlock.html">Data Airlock Interceptor &amp; Query Engine</a></li><li><a href="../../reference/features/desktop-app.html">Desktop Command Center (deprecated/)</a></li><li><a href="../../reference/features/develop-tab.html">Develop tab</a></li><li><a href="../../reference/features/nexus-cli.html">Developer CLI</a></li><li><a href="../../reference/features/differential-privacy.html">Differential privacy for training</a></li><li><a href="../../reference/features/direct-model-loading.html">Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a></li><li><a href="../../reference/features/document-embedding.html">Document embedding and re-index</a></li><li><a href="../../reference/features/documenter.html">Documenter and project summaries (Experimental)</a></li><li><a href="../../reference/features/draft-model-speculation.html">Draft-model speculative decoding</a></li><li><a href="../../reference/features/drive-safeguards.html">Drive safeguards for sliced and larger-than-RAM models</a></li><li><a href="../../reference/features/neuro-synaptic-elastic.html">Elastic precision for MoE experts</a></li><li><a href="../../reference/features/nexus-agent-cli.html">Feature: nexus terminal coding agent</a></li><li><a href="../../reference/features/federation.html">Federated virtual tables and Arrow/DuckDB analytics</a></li><li><a href="../../reference/features/fit-predictor.html">Fit predictor, recommender and Q8 kernel lab (experimental, RTM…</a></li><li><a href="../../reference/features/fourth-mode-swarm-sweeps.html">Fourth mode</a></li><li><a href="../../reference/features/fourth-mode-verification.html">Fourth mode capability verification</a></li><li><a href="../../reference/features/fourth-mode-deep-i-ii.html">Fourth mode deep grids, Domains 1-2</a></li><li><a href="../../reference/features/fourth-mode-deep-grid-harness.html">Fourth mode deep-grid harness</a></li><li><a href="../../reference/features/fourth-mode-domain-xi-base.html">Fourth mode Domain XI base capabilities (2026-12-08 batches)</a></li><li><a href="../../reference/features/fourth-mode-xi-deep.html">Fourth mode Domain XI deep grid</a></li><li><a href="../../reference/features/fourth-mode-domain-xi-profiles.html">Fourth mode Domain XI profile rows</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-quality-layer.html">Fourth mode Domain XIV</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-api.html">Fourth mode Domain XIV developer API services (2026-12-08)</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-endpoints.html">Fourth mode Domain XIV endpoints</a></li><li><a href="../../reference/features/fourth-mode-backbones-growth-assimilation.html">Fourth mode Domains III–V</a></li><li><a href="../../reference/features/fourth-mode-typed-output-provenance.html">Fourth mode Domains IX–X</a></li><li><a href="../../reference/features/fourth-mode-world-state-and-software-agents.html">Fourth mode Domains XII–XIII</a></li><li><a href="../../reference/features/fourth-mode-hw-primitives.html">Fourth mode hardware primitives and remaining Domain I-II rows</a></li><li><a href="../../reference/features/gpu-safety.html">GPU safety</a></li><li><a href="../../reference/features/growth-limits.html">Growth limits (maximum model size)</a></li><li><a href="../../reference/features/proprioception-vector.html">Hardware proprioception vector phw (fourth mode CAP-407)</a></li><li><a href="../../reference/features/idle-suspension.html">Idle suspension of model weights (fourth mode CAP-421)</a></li><li><a href="../../reference/features/kernel-mount-probe.html">Kernel mount probe (fourth mode CAP-436)</a></li><li><a href="../../reference/features/latency-fast-paths.html">Latency fast paths</a></li><li><a href="../../reference/features/latent-thought-bus.html">Latent thought bus (fourth mode CAP-543)</a></li><li><a href="../../reference/features/licence-detection-and-pools.html">Licence detection across formats, licence inheritance and runti…</a></li><li><a href="../../reference/features/neural-firing-view.html">Live neural firing view (fourth mode CAP-114)</a></li><li><a href="../../reference/features/telemetry-stream.html">Live telemetry stream (fourth mode "telemetry" quality)</a></li><li><a href="../../reference/features/local-diagnostics.html">Local diagnostics log</a></li><li><a href="../../reference/features/stagnation-escape.html">Loop and stagnation escape for tool agents (fourth mode CAP-430)</a></li><li><a href="../../reference/features/mcp-nx.html">MCP-NX: fourth-mode MCP tool layer (Domain VIII)</a></li><li><a href="../../reference/features/fourth-mode-ring-ipc.html">Memory-mapped ring IPC: proxy, runtime and mcp-gateway</a></li><li><a href="../../reference/features/mesh-egress.html">Mesh egress check (one secret check for every outbound peer tex…</a></li><li><a href="../../reference/features/mid-prompt-extensions.html">Mid-prompt extensions</a></li><li><a href="../../reference/features/mid-prompt-injection.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/features/model-growth.html">Model growth</a></li><li><a href="../../reference/features/model-load-singleflight.html">Model-load singleflight</a></li><li><a href="../../reference/features/agent-coordination.html">Multi-agent coordination on the task graph (fourth mode CAP-418…</a></li><li><a href="../../reference/features/tenant-isolation.html">Multi-tenant namespace and key isolation (fourth mode "tenant" …</a></li><li><a href="../../reference/features/nexus-runtime.html">Native .nexus Inference Runtime</a></li><li><a href="../../reference/features/native-audio-input.html">Native audio input: Voxtral listens inside NEXUS</a></li><li><a href="../../reference/features/native-clip-vision.html">Native CLIP vision encoder</a></li><li><a href="../../reference/features/native-deepseek.html">Native DeepSeek</a></li><li><a href="../../reference/features/native-embeddings.html">Native embeddings: real embedding models inside NEXUS</a></li><li><a href="../../reference/features/native-gemma4.html">Native Gemma 4 E2B/E4B and 26B-A4B</a></li><li><a href="../../reference/features/native-image-editing-and-adapters.html">Native image editing and LoRA adapters</a></li><li><a href="../../reference/features/native-kquant-kernels.html">Native K-quant and BF16 kernels</a></li><li><a href="../../reference/features/native-lfm2.html">Native LFM2: gated short convolutions</a></li><li><a href="../../reference/features/native-multistep-diffusion.html">Native multi-step diffusion</a></li><li><a href="../../reference/features/nexus-ollama.html">Native Ollama / GGUF / SafeTensors Ingestion and Compiler</a></li><li><a href="../../reference/features/native-production-backends.html">Native production backends</a></li><li><a href="../../reference/features/native-qwen35.html">Native Qwen3.5 / Qwen3.6: Gated DeltaNet</a></li><li><a href="../../reference/features/native-ocr.html">Native text recognition for image-only pages (nx:ocr, UNX-RUN-14)</a></li><li><a href="../../reference/features/native-tool-calls.html">Native tool calls per model family</a></li><li><a href="../../reference/features/native-training.html">Native training: LoRA adapters trained inside NEXUS</a></li><li><a href="../../reference/features/native-video-generation.html">Native video generation</a></li><li><a href="../../reference/features/native-vision.html">Native vision: Gemma 3 sees pictures inside NEXUS</a></li><li><a href="../../reference/features/network-training.html">Network training</a></li><li><a href="../../reference/features/neuro-synaptic-nxn.html">Neuro-Synaptic .nxn profiles</a></li><li><a href="../../reference/features/neuro-synaptic-gate.html">Neuro-Synaptic activation gate</a></li><li><a href="../../reference/features/neuro-synaptic-step-cache.html">Neuro-Synaptic diffusion step cache</a></li><li><a href="../../reference/features/neuro-synaptic-reuse-cache.html">Neuro-Synaptic exact reuse caches</a></li><li><a href="../../reference/features/desktop-command-line-tools.html">NEXUS Desktop</a></li><li><a href="../../reference/features/desktop-model-intake.html">NEXUS Desktop</a></li><li><a href="../../reference/features/claude-desktop.html">NEXUS Desktop (redesign): the Tauri app and its interface</a></li><li><a href="../../reference/features/desktop-native-runtime.html">NEXUS Desktop on the native NEXUS runtime</a></li><li><a href="../../reference/features/p2pg-stage-worker.html">NEXUS stage worker for P2P-AI split sessions</a></li><li><a href="../../reference/features/nexus-detect.html">nexus-detect</a></li><li><a href="../../reference/features/weightpack.html">NXWP exact weight packing</a></li><li><a href="../../reference/features/nexus-proxy.html">Ollama HTTP/SSE Reverse Proxy &amp; Verifier</a></li><li><a href="../../reference/features/omnimodal-generative-cortex.html">Omnimodal generative cortex</a></li><li><a href="../../reference/features/model-residency-budget.html">One memory budget across loaded models</a></li><li><a href="../../reference/features/p2p-flows-and-tool-calling.html">P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling …</a></li><li><a href="../../reference/features/p2p-ai-profile.html">P2P-AI profile of nexus-proxy and nexus-runtime</a></li><li><a href="../../reference/features/passive-training.html">Passive (background) training</a></li><li><a href="../../reference/features/auto-tuning.html">Per-model automatic training settings</a></li><li><a href="../../reference/features/sla-contract-envelope.html">Per-request SLA contract envelope (fourth mode CAP-545)</a></li><li><a href="../../reference/features/nexus-ternary-kernels.html">Portable CPU SIMD &amp; WGPU Ternary Kernels</a></li><li><a href="../../reference/features/power-budget.html">Power-budget scaling from live hardware headroom (fourth mode "…</a></li><li><a href="../../reference/features/qos-lanes.html">Priority QoS lanes (fourth mode CAP-424)</a></li><li><a href="../../reference/features/knowledge-mesh.html">Private knowledge mesh (fourth mode, Domain VI)</a></li><li><a href="../../reference/features/project-memory-snapshot.html">Project memory snapshot (docs/project-memory/)</a></li><li><a href="../../reference/features/public-diagnostics.html">Public diagnostics summaries</a></li><li><a href="../../reference/features/public-website.html">Public website (site/)</a></li><li><a href="../../reference/features/quality-hub.html">Quality hub</a></li><li><a href="../../reference/features/ram-ceiling.html">RAM ceiling for slice plans (fourth mode CAP-423)</a></li><li><a href="../../reference/features/real-media-production.html">Real media production, content gate, provenance mark and output…</a></li><li><a href="../../reference/features/realtime-voice.html">Realtime voice channel</a></li><li><a href="../../reference/features/robust-aggregation.html">Robust local aggregation of .nxu updates</a></li><li><a href="../../reference/features/rubiks-cube-runtime.html">Rubik's Cube runtime: layer-slice lattice</a></li><li><a href="../../reference/features/gpu-backends.html">Selectable GPU backends</a></li><li><a href="../../reference/features/serving-runtime.html">Serving runtime</a></li><li><a href="../../reference/features/settings-export-and-share.html">Settings export, import and share codes</a></li><li><a href="../../reference/features/nexus-p2p-core.html">Shared P2P-AI desktop core and owner-local P2P control routes</a></li><li><a href="../../reference/features/signpath-signing.html">SignPath signing of the Windows installer</a></li><li><a href="../../reference/features/sleep-cycle-dreaming.html">Sleep-cycle counterfactual dreaming (fourth mode CAP-410)</a></li><li><a href="../../reference/features/sqlite-nx.html">SQLite-NX: fourth-mode embedded database engine (Domain VII)</a></li><li><a href="../../reference/features/structured-output.html">Structured output (responseformat)</a></li><li><a href="../../reference/features/swarm-grants.html">Swarm grants (P2P-AI ADR-038 E10 / E9d)</a></li><li><a href="../../reference/features/sweep-modes.html">Sweep modes and configurable retrieval</a></li><li><a href="../../reference/features/unx-tag-routes.html">Tag routes of the runtime</a></li><li><a href="../../reference/features/neuro-synaptic-thalamus.html">ThalamusMux: wake-on-packet intake for live sessions</a></li><li><a href="../../reference/features/mcp-gateway.html">TypeScript MCP Gateway</a></li><li><a href="../../reference/features/unified-container-loader.html">Unified container loader (.nexus v1 and .nxm v2)</a></li><li><a href="../../reference/features/nexus-store.html">Unified State &amp; Hybrid Retrieval Store</a></li><li><a href="../../reference/features/user-interrupt.html">User interrupt that keeps the model state (fourth mode CAP-411)</a></li><li><a href="../../reference/features/video-input.html">Video input for vision models</a></li><li><a href="../../reference/features/nexus-ir.html">Zero-Copy Universal IR Inspector</a></li><li><a href="../../reference/features/zk-audit-disclosure.html">Zero-knowledge audit disclosure (fourth mode CAP-396)</a></li></ul></details>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (15)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (79)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (40)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (20)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/features/index.html">Features</a><span class="sep">/</span><span>Coordinator workflows (Experimental)</span></p>
+<article class="content prose">
+<h1 id="coordinator-workflows-experimental">Coordinator workflows (Experimental)</h1>
+<p>Plan: <a href="../roadmap/coordinator-workflows-plan.html"><code>roadmap/COORDINATOR-WORKFLOWS-PLAN.md</code></a> (ids <code>CWF-*</code>).
+Source: <code>claude-rust/core/src/coord.rs</code>, <code>claude-rust/core/src/bin/nexus-develop.rs</code> (<code>coord</code> subcommand and
+<code>mcp --thread=</code>). Store: <a href="../files/coord-store.html"><code>develop/coord.json</code></a>. Added 2026-12-07 at the owner's request.</p>
+<h2 id="1-overview">1. Overview</h2>
+<p>NEXUS can now run a project the way the owner runs this one with Claude: one <strong>coordinator</strong> thread steers several
+<strong>worker</strong> threads, threads <strong>message each other</strong> (directly or relayed by the coordinator) instead of polling or
+giving up, a <strong>shared resource</strong> such as the owner's PC is handed from thread to thread in an order the coordinator
+sets, <strong>standing rules</strong> said once in plain words reach every thread, <strong>decisions</strong> carry a recommended option and can
+be auto-decided when the person allows it, a <strong>directive</strong> changes everyone's focus at once, and <strong>project memory</strong>
+exports to a folder other models and projects can read.</p>
+<p>It works with any MCP-capable model (local NEXUS runtime models through an MCP client, Claude Code, Kimi Code, ...),
+from a terminal, and in NEXUS Desktop under <strong>Develop › Coordinator</strong> (<code>CWF-9</code>), where the person sees the threads,
+reorders the PC queue, frees a stuck lease, answers decisions, posts directives and manages rules and switches.</p>
+<h2 id="2-how-it-works">2. How it works</h2>
+<div class="code" data-lang="mermaid" data-title="diagram source"><pre><code class="hljs">sequenceDiagram
+  participant P as Person (terminal)
+  participant S as coord.json
+  participant A as Worker A (MCP, --thread=A)
+  participant B as Worker B (MCP, --thread=B)
+  participant C as Coordinator (MCP, --thread=C)
+  P-&gt;&gt;S: resourceCreate "Owner PC", ruleAdd, roleSet C coordinator
+  A-&gt;&gt;S: queueJoin PC -&gt; granted
+  B-&gt;&gt;S: queueJoin PC -&gt; waiting ("keep working; you'll get a message")
+  B-&gt;&gt;S: develop_read (other work)
+  A-&gt;&gt;S: release PC
+  S--&gt;&gt;S: grant next waiter, post "Your turn" to B, "handoff" to C
+  B-&gt;&gt;S: any next tool call
+  S--&gt;&gt;B: tool result + "Your turn on Owner PC ..."
+  C-&gt;&gt;S: any next tool call
+  S--&gt;&gt;C: tool result + "A released Owner PC; next: B"
+</code></pre></div>
+<ul>
+<li><strong>Delivery (&quot;wake&quot;)</strong>: each MCP server is bound to one thread. After every tool call it reads the store; if the
+thread has new messages it marks them delivered and appends them to the tool result, rendered as
+<code>&lt;message from=… trust=person|model|system kind=…&gt;</code> with any <code>&lt;cited author=&quot;person&quot;&gt;</code> quotes. When there is
+nothing new it only reads the file. No background loop, no tokens spent polling.</li>
+<li><strong>Resources</strong>: capacity units (a heavy job asks for all, light jobs share), order <code>fifo</code>, <code>fair</code> (least total held
+time first) or <code>manual</code>; the coordinator or person reorders with <code>queueOrder</code>. With <code>backfill</code> a lighter waiter
+may run while a heavy head waits, at most 3 times, then the head blocks backfill. Leases last <code>leaseSecs</code> (default
+1 h, <code>renew</code> extends); an expired lease is released at the next call, the holder is told, the next waiter gets its
+turn.</li>
+<li><strong>Desktop wake (CWF-8)</strong>: the Develop thread open in the window takes its inbox when mail arrives
+(<code>coord.get</code> <code>unread</code> counts, then <code>coord.act inbox</code>). While it answers, the trust-labelled messages go into the
+answer as a new user turn (mid-prompt injection), so the model changes course; when idle and the person turned
+&quot;Wake on messages&quot; on, they start its next turn; otherwise they stay unread. Measured on Qwen2.5 0.5B: as a user
+turn the model stopped counting and answered &quot;STARTING PC RUN&quot;; as an MPX-3 context update (answer carried) it
+ended with no text, so the desktop uses the plain turn.</li>
+<li><strong>Local-model work loop (CWF-10)</strong>: <code>nexus-develop work</code> plays the whole workflow with local models: the
+coordinator model plans board items, worker threads (registered as coordinator threads) each get the
+coordinator's message, their item and only its files in a fresh context, plus the check's files read-only; the
+person-approved check decides; failures go back for more rounds. See <a href="../commands/nexus-develop.html">nexus-develop work</a>.</li>
+<li><strong>Projects larger than the model's context (DEV-10)</strong>: <code>work --map-chars N</code> adds a project map: the signatures of
+the other source files (and their first doc line), most relevant to the item first, within N characters. The
+planner sees it with the file list; each worker sees it next to its own files. Measured on a 40-module project:
+the 1.5B worker found and reused the existing helper only with the map.</li>
+<li><strong>Delta repair for long files (DEV-10, arena fix-after-prompt row)</strong>: a file over 12 KiB is shown to the worker
+as an outline plus the blocks that mention its item, and the worker changes it with <code>EDIT:</code> search/replace blocks
+instead of rewriting it. A failed SEARCH goes back to the worker with the reason. <code>--whole-files</code> keeps the old
+behaviour for comparison.</li>
+<li><strong>Receipt replay (arena AR-15)</strong>: before each check the loop hashes the project files; when they match a state
+already judged, that result is replayed and the workers are told nothing changed, so a stuck worker hears it plainly
+instead of getting the same failure text again. Checks that depend on things outside the folder (network, clock)
+would also be replayed, so keep checks deterministic.</li>
+<li><strong>Warm rounds (CWF-15)</strong>: <code>nexus-develop work --warm</code> keeps each worker's KV on <code>nexus-runtime</code> between rounds
+(MPX-10 hot sessions) and puts the parts of the worker prompt that do not change first, so a retry after a failed
+check prefills only what changed. Mid-answer injection of the check result was measured and not used: workers end
+their answer at the file block, so the result always came too late. The planner now merges an item that repeats an
+earlier item's file into that item (small models split &quot;create file&quot; and &quot;add function&quot;).</li>
+<li><strong>Background runner (CWF-14)</strong>: <code>nexus-develop runner</code> keeps threads nobody has open alive. It watches the
+coordinator file's modification time (a local <code>stat</code> every 250 ms) and calls the model only when one of its threads
+has unread mail. The model gets that thread's context and its trust-labelled new messages, and acts through
+<code>```nexus-coord</code> blocks, each applied as that thread (<code>reply</code> = a message plus a status change in one block,
+because small models write one block per answer). See <a href="../commands/nexus-develop.html">nexus-develop runner</a>.</li>
+<li><strong>Context</strong>: <code>coord_read</code> (default <code>context</code>) returns, in about 1-2 KB: the board's project instructions, the
+thread's role, the procedure (never poll, keep working while waiting, notify the thread that waits on you, only the
+person's own words approve irreversible steps), active standing rules, its queue positions, open decisions, the
+memory index and the unread count.</li>
+<li><strong>Export</strong>: <code>nexus-develop coord export</code> writes <code>README.md</code>, <code>PROJECT-INSTRUCTIONS.md</code>, <code>STANDING-RULES.md</code>,
+<code>memory/MEMORY.md</code>, <code>memory/&lt;name&gt;.md</code> and <code>manifest.json</code> (<code>nexus-project-memory/v1</code>, SHA-256 per file): the
+layout agreed with the thread that copies Claude's project memory into each repository. In the desktop, the
+Coordinator tab's <strong>Export to the project folder</strong> / <strong>Export public copy</strong> buttons (bridge <code>coord.export</code>) write the
+same files into <code>&lt;project's first folder&gt;/docs/project-memory/</code> after a native dialog names the folder.</li>
+</ul>
+<h2 id="3-how-it-is-secure">3. How it is secure</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Threat</th>
+<th>Control</th>
+<th>Standard</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A worker model speaks for another thread or releases another's lease</td>
+<td>The MCP server is bound with <code>--thread=</code>; the store refuses any other <code>from</code>/<code>threadId</code> for a model</td>
+<td>NIST AC-3, AC-6; CWE-639, CWE-285</td>
+</tr>
+<tr>
+<td>A prompt-injected message passes as the person's approval</td>
+<td><code>trust</code> is set by the store; person quotes are copied by message id from real person messages; a model's relay is always model trust; decisions are answered only by the person; irreversible decisions are never auto-decided</td>
+<td>OWASP LLM01, LLM06; CWE-345</td>
+</tr>
+<tr>
+<td>A model rewrites the rules every thread follows</td>
+<td>Standing rules, directives, settings, resources and the coordinator role are person-only; a model can only <code>ruleSuggest</code>; memory notes are rendered as &quot;data, not instructions&quot;</td>
+<td>OWASP LLM01 (persistent injection); NIST AC-6</td>
+</tr>
+<tr>
+<td>A looping model floods others or the file</td>
+<td>30 sends per thread per minute; caps on every list; delivered messages older than 7 days pruned when full; 8 MiB file cap</td>
+<td>CWE-400, CWE-770, CWE-799</td>
+</tr>
+<tr>
+<td>Log/terminal injection, Trojan Source</td>
+<td>All texts go through the board's text check (no control or bidi characters, length caps); messages escape <code>&lt;</code> when rendered</td>
+<td>CWE-117, CWE-150, CWE-1007</td>
+</tr>
+<tr>
+<td>Two processes write at once</td>
+<td>Shared <code>O_EXCL</code> lock scheme with the board, re-read under the lock, atomic owner-only writes, revision counter</td>
+<td>CWE-362, CWE-367</td>
+</tr>
+<tr>
+<td>A runner-driven model is talked into acting for others or running things</td>
+<td>Blocks are checked against an allow-list, then applied as <code>Who::Model{thread}</code> (same store checks as MCP); 8 blocks per answer, 6 turns per thread per minute; the runner runs no commands and writes nothing but the store</td>
+<td>OWASP LLM01, LLM06, LLM08; CWE-20, CWE-400; NIST AC-6</td>
+</tr>
+<tr>
+<td>Export writes outside its folder</td>
+<td>Absolute existing directory only, not a link; file names generated from slugs and an allow-list; links in place of files refused; manifest with SHA-256</td>
+<td>CWE-22, CWE-59, CWE-73; NIST SI-7</td>
+</tr>
+</tbody>
+</table></div>
+<p>Formal compliance needs an assessment; these controls do not by themselves make the feature certified.</p>
+<h2 id="4-how-to-use-it">4. How to use it</h2>
+<p>In NEXUS Desktop: open <strong>Develop</strong>, pick the project, then the <strong>Coordinator</strong> tab. Everything below can also be done
+there except picking the coordinator thread (terminal for now).</p>
+<ol>
+<li>Build: <code>cd claude-rust &amp;&amp; cargo build -p claude-rust-core --bin nexus-develop</code>.</li>
+<li>Create a Develop project and set its instructions (person): <code>nexus-develop act projectCreate '{&quot;name&quot;:&quot;My project&quot;}'</code>,
+then <code>projectUpdate {&quot;id&quot;:…, &quot;instructions&quot;:&quot;…&quot;}</code>.</li>
+<li>Pick the coordinator thread and the shared resources (person):
+<code>nexus-develop coord act roleSet '{&quot;projectId&quot;:&quot;pj_…&quot;,&quot;threadId&quot;:&quot;th_…&quot;,&quot;role&quot;:&quot;coordinator&quot;}'</code>,
+<code>nexus-develop coord act resourceCreate '{&quot;projectId&quot;:&quot;pj_…&quot;,&quot;name&quot;:&quot;Owner PC&quot;,&quot;capacity&quot;:4,&quot;order&quot;:&quot;fair&quot;}'</code>.</li>
+<li>Give each model its own MCP server entry bound to its thread, e.g. in an MCP client config:
+<code>{&quot;command&quot;:&quot;nexus-develop&quot;,&quot;args&quot;:[&quot;--thread=th_0000000000000001&quot;,&quot;mcp&quot;]}</code>. The model registers with
+<code>coord_act roleSet {projectId, title}</code> and reads <code>coord_read</code> at the start of each turn.</li>
+<li>Say standing rules once: <code>coord act ruleAdd '{&quot;projectId&quot;:…,&quot;text&quot;:&quot;…&quot;,&quot;quote&quot;:&quot;your words&quot;}'</code>; change everyone's
+focus: <code>coord act directivePost '{&quot;projectId&quot;:…,&quot;text&quot;:&quot;…&quot;,&quot;saveAsRule&quot;:true}'</code>.</li>
+<li>Optional: <code>coord act settingsSet '{&quot;projectId&quot;:…,&quot;autoDecide&quot;:true}'</code> to auto-pick recommended options of
+reversible decisions; <code>copyCoordinator: true</code> to copy worker-to-worker messages to the coordinator;
+<code>replyBudget</code> (default 2, 0 = off): progress replies a thread may send you before you write again. Results,
+blockers and questions (<code>send</code> with <code>reason</code>) always reach you; each thread's context shows what is left.</li>
+<li>Answer open decisions: <code>coord show --json</code> lists them; <code>coord act decisionAnswer '{&quot;id&quot;:&quot;dc_…&quot;,&quot;chosen&quot;:1}'</code>.</li>
+<li>Learn from another project: <code>coord import --project pj_… --from /abs/other-repo/docs/project-memory</code> (verified
+first; notes arrive as <code>imp-&lt;name&gt;</code>, marked as imported).</li>
+<li>Export memory for other models: <code>coord export --project pj_… --to /abs/repo/docs/project-memory --privacy private</code>.</li>
+</ol>
+<h2 id="5-dependencies">5. Dependencies</h2>
+<p>No new crates. Uses <code>serde</code>/<code>serde_json</code> (workspace pins), the board's text checks and lock
+(<code>crate::develop</code>), <code>crate::fsutil</code>, <code>crate::rng</code> (OS CSPRNG) and <code>crate::audit</code> (SHA-256). The end-to-end check
+<code>scripts/coord_e2e.py</code> uses the Python standard library only. CVE status: no dependency added or changed, so no new
+lookup was needed on 2026-12-07.</p>
+<h2 id="6-limitations-and-known-risks">6. Limitations and known risks</h2>
+<ul>
+<li>The desktop panel is checked in the browser preview only; the real-window check waits for a PC slot (DEV-11). Export
+is terminal-only for now.</li>
+<li>Desktop wake (<code>CWF-8</code>) works for the Develop thread that is open in the window: its new coordinator messages go into
+its running answer as a user turn, or, with &quot;Wake on messages&quot; on, start its next turn. Threads not open in the
+window wait for their next turn (or an MCP tool call), unless a background runner (<code>CWF-14</code>) serves them. The open thread reads the local coordinator file every 4 s
+only while it has a coordinator role; the model is called only when there is mail.</li>
+<li>The background runner needs a capable model: on 2026-12-07, 0.5B-1.5B models woke and replied but carried out only
+part of a two-step ask (wrong addressee, echoed text). A 7B+ check is PC-CWF-5 in the plan.</li>
+<li>The store is per data folder (one machine). For queues across machines, turn on P2P-AI gateway coordinator queues (<code>CWF-11</code>, <code>GATEWAY_COORD_QUEUES=on</code>, P2P-AI <code>docs/features/coordinator-queues.md</code>); the desktop store does not sync with them yet. Across sites, turn on <code>GATEWAY_COORD_QUEUES_FEDERATION</code> (<code>CWF-17</code>) so members join the hub's shared resources; <code>GATEWAY_COORD_QUEUES_FILE</code> (<code>CWF-16</code>) keeps them across restarts.</li>
+<li>Memory notes written by models can be wrong or injected; they are shown as data, and the person should read them
+before exporting with <code>--privacy public</code>. The export does not redact; redaction is the &quot;copy project memory&quot; sync
+tool's job.</li>
+<li>Thread ids are not checked against the board's thread list (a model may register any well-formed <code>th_</code> id as its
+own when bound to it); the binding is set by whoever writes the MCP config.</li>
+</ul>
+<h2 id="7-troubleshooting">7. Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Message</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>A model can act only as its own thread.</code></td>
+<td>The payload named another thread; leave <code>from</code>/<code>threadId</code> out in MCP calls.</td>
+</tr>
+<tr>
+<td><code>Set the thread's role first (roleSet).</code></td>
+<td>Call <code>coord_act roleSet {projectId}</code> once per thread.</td>
+</tr>
+<tr>
+<td><code>This project has no coordinator yet.</code></td>
+<td>The person assigns one: <code>coord act roleSet {..., &quot;role&quot;:&quot;coordinator&quot;}</code>.</td>
+</tr>
+<tr>
+<td><code>Only the coordinator or the person can order the queue.</code></td>
+<td>Ask the coordinator thread (send to <code>coordinator</code>).</td>
+</tr>
+<tr>
+<td><code>Too many messages this minute; wait a moment.</code></td>
+<td>The 30/min limit; batch updates into one message.</td>
+</tr>
+<tr>
+<td><code>The export folder must be a directory (not a link).</code></td>
+<td>Create the folder and pass its absolute real path.</td>
+</tr>
+<tr>
+<td><code>Attach a folder to this project first: ...</code> (desktop export)</td>
+<td>Add a folder to the Develop project; the button writes into its <code>docs/project-memory/</code>.</td>
+</tr>
+<tr>
+<td><code>project-memory exists and is not a folder.</code> / <code>... is missing or is a link.</code></td>
+<td>The desktop export refuses links and files in the way; remove them or export from the terminal to a real folder.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="8-test-evidence">8. Test evidence</h2>
+<ul>
+<li>Unit tests (15 coord + board): <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_043253Z_claude-rust_f682042/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-07_043253Z_claude-rust_f682042</code></a>, 28 passed, 0 failed.</li>
+<li>Two-thread MCP end-to-end with the real binary: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_043256Z_claude-rust-coord-e2e_f682042/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-07_043256Z_claude-rust-coord-e2e_f682042</code></a>, 17 of 17 checks; the waiting thread learned of its PC turn on its first call after the release, with zero polling calls.</li>
+<li>Desktop panel (CWF-9), browser preview with the demo bridge: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_044527Z_claude-ui-develop-preview_eeabca5/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-07_044527Z_claude-ui-develop-preview_eeabca5</code></a>, 15 of 15 checks (reorder, free the PC and the next thread told, decision answered as your words, directive to 4 threads kept as a rule, suggested rule accepted, auto-decide switch, no page errors). Core + parity: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_044251Z_claude-rust_2ec35a1/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-07_044251Z_claude-rust_2ec35a1</code></a>, 262 passed. Final-commit re-runs: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_044535Z_claude-rust-coord-e2e_eeabca5/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-07_044535Z_claude-rust-coord-e2e_eeabca5</code></a> 17/17, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_044535Z_claude-rust_eeabca5/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-07_044535Z_claude-rust_eeabca5</code></a> 16 passed, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_044536Z_claude-ui_eeabca5/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-07_044536Z_claude-ui_eeabca5</code></a> 23 passed.</li>
+<li>CWF-8 desktop wake on a real model (Qwen2.5 0.5B q8_0; q4_k_m refused the prompt and was skipped): <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_065848Z_coord-wake-real_f5e5140/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-07_065848Z_coord-wake-real_f5e5140</code></a>, changed course as a user turn, control kept counting; the context-update comparison ended empty. Unit, e2e 20/20 and UI 330 passed: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_065924Z_claude-rust-coord-e2e_f5e5140/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-07_065924Z_claude-rust-coord-e2e_f5e5140</code></a>.</li>
+<li>CWF-10 work loop: scripted three-thread e2e 9/9 <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_071936Z_work-loop_5e82751/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-07_071936Z_work-loop_5e82751</code></a>; real local models <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_072332Z_work-loop-real_b1f13d3/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-07_072332Z_work-loop-real_b1f13d3</code></a>: Qwen2.5-Coder 1.5B passed a two-file task in round 1 (3 calls), Qwen2.5 0.5B failed (no usable plan; it tried to plan and rewrite the check file, which the loop refused).</li>
+<li>DEV-10 project map: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_093514Z_dev10-project-map_8884b84/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-07_093514Z_dev10-project-map_8884b84</code></a> (partial: helper reuse 2/2 vs 0/2, 197 s vs 761 s, neither passed in 2 rounds); unit + scripted e2e <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_093520Z_work-loop_8884b84/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-07_093520Z_work-loop_8884b84</code></a>.</li>
+<li>CWF-15: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_082848Z_cwf15-feedback_fb09590/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-07_082848Z_cwf15-feedback_fb09590</code></a> (rounds vs mid-answer inject vs warm resume, temperature 0: inject refused 4/4 as too late; warm resumed ~926 of ~1,316 prompt tokens, 38-39 s vs 60-65 s per 3-round trial, identical answer tokens); work loop <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_083528Z_cwf15-warm-work-loop_fb09590/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-07_083528Z_cwf15-warm-work-loop_fb09590</code></a> (trial 2: 14.6 vs 9.7 s per call; trial 1 cold includes model load after a restart; an earlier attempt is marked invalid because the server was down); unit + scripted e2e 9/9 <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_082842Z_work-loop_fb09590/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-07_082842Z_work-loop_fb09590</code></a>.</li>
+<li>CWF-14 background runner: unit tests + scripted e2e 7/7 <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_074446Z_coord-runner_f776a54/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-07_074446Z_coord-runner_f776a54</code></a> (closed thread woke in 0.02 s, no model call without mail, forged sender and person-only actions refused); real models <strong>partial</strong> <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_074455Z_coord-runner-real_f776a54/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-07_074455Z_coord-runner-real_f776a54</code></a>: Coder 1.5B replied and set its status 3/3 but addressed the person (and echoed the message 2/3); Qwen2.5 0.5B sent its prompt back as a note.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/coordinator-workflows.md"><code>docs/features/coordinator-workflows.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/features/nexus-packer.html"><span>Previous</span>Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber</a><a class="pager-next" href="../../reference/features/cpu-kernel-modes.html"><span>Next</span>CPU kernel modes</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-overview">1. Overview</a></li><li class="toc-l2"><a href="#2-how-it-works">2. How it works</a></li><li class="toc-l2"><a href="#3-how-it-is-secure">3. How it is secure</a></li><li class="toc-l2"><a href="#4-how-to-use-it">4. How to use it</a></li><li class="toc-l2"><a href="#5-dependencies">5. Dependencies</a></li><li class="toc-l2"><a href="#6-limitations-and-known-risks">6. Limitations and known risks</a></li><li class="toc-l2"><a href="#7-troubleshooting">7. Troubleshooting</a></li><li class="toc-l2"><a href="#8-test-evidence">8. Test evidence</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

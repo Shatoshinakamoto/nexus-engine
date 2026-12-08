@@ -30,18 +30,18 @@
 </header>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (60)</a>
-<a class="side-link" href="../../reference/configuration/index.html">Configuration (12)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (54)</a>
-<a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (143)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (15)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (79)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
 <details class="side-group" open><summary>Architecture <span class="count">6</span></summary><ul><li><a href="../../reference/architecture/index.html">Architecture: overview</a></li><li><a href="../../reference/architecture/chat-template-and-tool-call-rendering.html">Decision record</a></li><li><a href="../../reference/architecture/claude-desktop-redesign-plan.html">NEXUS Desktop redesign plan</a></li><li><a href="../../reference/architecture/p2p-ai-universal-sandbox-and-flows.html">NEXUS Engine and the P2P-AI universal sandbox, per-OS copies an…</a></li><li><a href="../../reference/architecture/p2p-ai-porting-and-orchestration-plan.html">P2P-AI Porting, Bundling &amp; Unified Desktop Orchestration Plan</a></li><li><a href="../../reference/architecture/network-training-design.html" aria-current="page">Passive training and opt-in public network training</a></li></ul></details>
 <details class="side-group" open><summary>Architecture / rubiks cube runtime <span class="count">8</span></summary><ul><li><a href="../../reference/architecture/rubiks-cube-runtime/01-rubiks-cube-execution-architecture.html">01: Rubik's Cube Dynamic Tensor Slicing &amp; Cyclic Execution Arch…</a></li><li><a href="../../reference/architecture/rubiks-cube-runtime/02-nexus-engine-integration-blueprint.html">02: nexus-engine Integration Blueprint &amp; Runtime Specification</a></li><li><a href="../../reference/architecture/rubiks-cube-runtime/03-evolutionary-roadmap-and-topologies.html">03: Evolutionary Roadmap &amp; Advanced Cube Topologies</a></li><li><a href="../../reference/architecture/rubiks-cube-runtime/nexus-neuro-synaptic-omnimodal-runtime-nxn-format-specification.html">04: The Nexus Neuro-Synaptic Runtime (NNSR) &amp; .nxn Model Format…</a></li><li><a href="../../reference/architecture/rubiks-cube-runtime/omnimodal-generative-efferent-cortex-continuous-synthesis-specification.html">05: Omnimodal Generative Efferent Cortex (OGEC) &amp; Unified Media…</a></li><li><a href="../../reference/architecture/rubiks-cube-runtime/rubik-s-cube-execution-architecture-tensor-slicing-theory.html">Architecture Specification</a></li><li><a href="../../reference/architecture/rubiks-cube-runtime/nexus-engine-integration-blueprint-core-algorithms.html">Engineering Blueprint</a></li><li><a href="../../reference/architecture/rubiks-cube-runtime/evolutionary-roadmap-advanced-cube-topologies.html">Evolutionary Roadmap</a></li></ul></details>
-<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
-<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (26)</a>
-<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (40)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (20)</a>
 <a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
-<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
-<a class="side-link" href="../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
 <a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
 <a class="side-link" href="../../reference/release/index.html">Release (2)</a>
 <a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
@@ -489,7 +489,7 @@ JSON manifest (section 5.2). The tensors are the update itself. Nothing else is 
 <p>There is no free-text field: no names, descriptions, URLs, prompts or paths. A display label, if ever needed, is local.</p>
 <h3 id="53-verifier-fail-closed-in-this-order">5.3 Verifier (fail closed, in this order)</h3>
 <ol>
-<li><strong>Size</strong>: file at most <code>max_update_bytes</code> (default 256 MiB); header at most 64 KiB.</li>
+<li><strong>Size</strong>: file at most <code>max_update_bytes</code> (default 256 MiB); header at most 512 KiB (64 KiB until 2026-12-06; raised so a full-roles DeepSeek-V3 adapter fits).</li>
 <li><strong>Structure</strong>: valid safetensors header (strict JSON, no duplicate keys, offsets in bounds and non-overlapping, no
 trailing bytes); exactly one metadata key <code>nxu</code>.</li>
 <li><strong>Manifest</strong>: strict canonical JSON, exact field set (<code>deny_unknown_fields</code>), every value in range, and the bytes
@@ -637,7 +637,8 @@ are not offered on the network unless the user turns that off with a warning.</l
 <li><strong>Network metadata</strong>: peers see each other's IP unless relay-only mode is on. Topics reveal which base models a node
 trains; that is public by design and the consent screen says so.</li>
 <li><strong>Secure aggregation</strong> (hiding individual updates from everyone) needs fixed cohorts and online coordination; it is a
-later research item (NT-12), not promised.</li>
+later research item (NT-12), not promised. Measured 2026-12-06 in
+<a href="../research/nt12-secure-aggregation.html"><code>research/nt12-secure-aggregation.md</code></a>: not recommended for the public swarm.</li>
 </ul>
 <hr>
 <h2 id="9-threat-model">9. Threat model</h2>
@@ -1039,6 +1040,37 @@ compressor finds nothing (measured above). The gains come from (1) byte-shufflin
 (2) sending the <strong>difference from the previous round</strong> a peer already holds, and (3) keeping the payload small (rank,
 target choice, expert slicing). Lossy, bounded options (int8 factors, top-k sparsification with error feedback,
 2x to 50x) stay <strong>off</strong> unless the owner turns them on; they are lossless only in name otherwise.</p>
+<p><strong>Real adapters (NRT-11 hand-off, 2026-12-07,</strong> <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_205935Z_runtime-adapter-export_d763703/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-07_205935Z_runtime-adapter-export_d763703</code></a><strong>):</strong> a rank-8
+LoRA on Qwen 2.5 0.5B (4,399,104 trainable values, all attention and MLP projections), signed <code>.nxu</code>, packed with the
+shipped <code>.nxz</code> codecs (shuffle + DEFLATE level 9):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Export</th>
+<th><code>.nxu</code></th>
+<th><code>.nxz</code> codec 1 (shuffle)</th>
+<th><code>.nxz</code> codec 2 (XOR with the previous round, 2 steps later)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>f32</td>
+<td>17,637,648 B</td>
+<td>14,836,789 B (1.19x)</td>
+<td>15,144,952 B (1.16x)</td>
+</tr>
+<tr>
+<td>bf16</td>
+<td>8,839,448 B</td>
+<td>6,033,558 B (1.47x)</td>
+<td>6,338,141 B (1.39x)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Findings for the network plan: bf16 export plus codec 1 is the best lossless form (2.9x smaller than raw f32). On a
+real adapter a round only two optimiser steps after the last one changes almost every value, so the XOR delta is
+slightly <strong>larger</strong> than codec 1, unlike the synthetic 1.80x above; senders should pack both and send the smaller (or
+use codec 2 only for rounds far apart in training, to be measured). DEFLATE is below the lzma ratios above.</p>
 <h3 id="173-format-and-safety-of-compressed-updates-nt-13">17.3 Format and safety of compressed updates (NT-13)</h3>
 <ul>
 <li>A compressed <code>.nxu</code> is a wrapper: a small fixed header (magic, codec id, exact uncompressed size, SHA-256 of the

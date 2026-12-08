@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PC pass list: desktop, P2P porting, remediation and release rows · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="PC pass list: desktop, P2P porting, remediation and release rows">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference" data-notoc>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (143)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (15)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (79)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (40)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (20)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<details class="side-group" open><summary>Real-run evidence <span class="count">7</span></summary><ul><li><a href="../../reference/qa/index.html">Real-run evidence: overview</a></li><li><a href="../../reference/qa/advisory-scan-log.html">advisory-scan-log</a></li><li><a href="../../reference/qa/unx-sec03-escape-review.html">Converter sandbox escape review</a></li><li><a href="../../reference/qa/pc-pass-desktop-p2p-release.html" aria-current="page">PC pass list</a></li><li><a href="../../reference/qa/single-pc-pass-2026-12.html">Single full PC pass</a></li><li><a href="../../reference/qa/unx-det03-table-confirmations.html">Table confirmations for the four remaining fingerprint families</a></li><li><a href="../../reference/qa/unx-tagger-accuracy.html">Tagger accuracy on the pinned corpus (page 04 section 12, UNX-Q…</a></li></ul></details>
+<details class="side-group" open><summary>Real-run evidence / real run <span class="count">10</span></summary><ul><li><a href="../../reference/qa/real-run/w8-600b.html">Real run W8</a></li><li><a href="../../reference/qa/real-run/readme.html">Real-run verification</a></li><li><a href="../../reference/qa/real-run/w1-runtime.html">W1 results: runtime with real models</a></li><li><a href="../../reference/qa/real-run/w2-formats.html">W2 results: formats, detection and conversion (real runs)</a></li><li><a href="../../reference/qa/real-run/w3-merge.html">W3 real-run results: merge, fuse, quantize, train</a></li><li><a href="../../reference/qa/real-run/w4-middleware.html">W4 real-run results: proxy, MCP gateway, CLI, end-to-end</a></li><li><a href="../../reference/qa/real-run/w5-production.html">W5 real-run results</a></li><li><a href="../../reference/qa/real-run/w6-desktop-chat.html">W6 — Desktop chat with a real model (2026-11-28)</a></li><li><a href="../../reference/qa/real-run/w6-desktop.html">W6 — Desktop real-desktop and safeguard-friction results (2026-…</a></li><li><a href="../../reference/qa/real-run/w7-windows.html">W7: Windows and hardware results (2026-11-28)</a></li></ul></details>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/qa/index.html">Real-run evidence</a><span class="sep">/</span><span>PC pass list: desktop, P2P porting, remediation and release rows</span></p>
+<article class="content prose">
+<h1 id="pc-pass-list-desktop-p2p-porting-remediation-and-release-rows">PC pass list: desktop, P2P porting, remediation and release rows</h1>
+<p><strong>Purpose:</strong> the checks that the cloud cannot run for the desktop redesign plan, the p2p porting plan, the 2026-11-20
+remediation plans, the release checklist and the 2026-12-05 audit. They wait for the one full PC pass the owner asked
+for (2026-12-07). Every run goes on the A: drive and is archived in <code>HistoryTest/</code> with <code>--machine pc</code>.</p>
+<p><strong>Security:</strong> no GPU work in this list (owner rule 2026-12-01); no test certificate goes into Root or TrustedPublisher;
+join tokens and keys used for the P2P checks are throwaway and deleted afterwards (CWE-798, NIST IA-5).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Check</th>
+<th>Command or steps</th>
+<th>Closes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Hard-link refusal on Windows</td>
+<td><code>cargo test -p nexus-runtime --lib windows_link_tests</code></td>
+<td>AUD-NEX-06</td>
+</tr>
+<tr>
+<td>2</td>
+<td>P2P core on Windows</td>
+<td><code>cargo test -p nexus-p2p-core</code></td>
+<td>p2p plan item 2 (Windows)</td>
+</tr>
+<tr>
+<td>3</td>
+<td>P2P control routes on Windows</td>
+<td><code>cargo test -p nexus-runtime --test p2p_control_routes</code></td>
+<td>p2p plan B1 (Windows)</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Package with P2P sidecars</td>
+<td>build <code>p2p-node.exe</code> / <code>p2p-gateway.exe</code> from P2P-AI, then <code>node scripts/package.mjs --p2p &lt;folder&gt;</code>; open the Share compute card, Join with a test join file</td>
+<td>p2p plan B/D</td>
+</tr>
+<tr>
+<td>5</td>
+<td>README Docker quick start</td>
+<td><code>docker compose up</code> from the README (cloud run invalid: TLS proxy breaks crates.io in <code>docker build</code>)</td>
+<td>RELEASE-VALIDATION quick start</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Settings import on Windows</td>
+<td>first run of NEXUS Desktop with old <code>claude-electron</code> / <code>claude-rust</code> settings present</td>
+<td>desktop plan N2</td>
+</tr>
+<tr>
+<td>7</td>
+<td>axe/contrast per webview</td>
+<td>WebView2 click-through with the axe step</td>
+<td>desktop plan gate 1</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Size, memory, cold start</td>
+<td>measure the MSI size, idle memory and cold start of the Tauri app</td>
+<td>desktop plan gate 5</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Config migration, uninstall, update</td>
+<td>install old MSI, update, uninstall; check settings kept and files removed</td>
+<td>desktop plan 9.1</td>
+</tr>
+<tr>
+<td>10</td>
+<td>C++ stage worker build</td>
+<td>build the C++ worker (FetchContent needs github.com, refused in the cloud)</td>
+<td>remediation item 7</td>
+</tr>
+<tr>
+<td>11</td>
+<td>Three-format benchmark</td>
+<td>GGUF vs <code>.nexus</code> vs <code>.nxm</code> on the same model, CPU only</td>
+<td>remediation item 9</td>
+</tr>
+</tbody>
+</table></div>
+<p>| 12 | CI workflows locally (optional) | run <code>.github/workflows/ci.yml</code>, <code>claude-desktop.yml</code> and <code>release.yml</code> jobs on the PC with a local runner (<code>act</code>, or each job's steps as a script); archive each job as its own HistoryTest run | release checklist CI boxes |
+| 13 | P2P node under the supervisor on Windows | <code>NEXUS_P2P_NODE_GO_BIN=&lt;p2p-node.exe&gt; cargo test -p nexus-runtime --lib p2p_node_setup -- --include-ignored</code> and <code>--test p2p_node_routes -- --include-ignored</code>; then join a real test gateway from the Share compute card with a 24-hour join file and check the folder ACL is owner-only | p2p plan B2 (Windows) |</p>
+<p><strong>Owner decisions:</strong> GitHub Actions is ignored for now (owner, 2026-12-07); check 12 is the optional local stand-in.
+The <code>v0.1.0</code> tag is the owner's decision.</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/qa/pc-pass-desktop-p2p-release.md"><code>docs/qa/pc-pass-desktop-p2p-release.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/qa/unx-sec03-escape-review.html"><span>Previous</span>Converter sandbox escape review</a><a class="pager-next" href="../../reference/qa/single-pc-pass-2026-12.html"><span>Next</span>Single full PC pass</a></nav>
+</main>
+
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

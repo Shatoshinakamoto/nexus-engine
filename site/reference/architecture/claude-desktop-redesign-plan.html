@@ -30,18 +30,18 @@
 </header>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (60)</a>
-<a class="side-link" href="../../reference/configuration/index.html">Configuration (12)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (54)</a>
-<a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (143)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (15)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (79)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
 <details class="side-group" open><summary>Architecture <span class="count">6</span></summary><ul><li><a href="../../reference/architecture/index.html">Architecture: overview</a></li><li><a href="../../reference/architecture/chat-template-and-tool-call-rendering.html">Decision record</a></li><li><a href="../../reference/architecture/claude-desktop-redesign-plan.html" aria-current="page">NEXUS Desktop redesign plan</a></li><li><a href="../../reference/architecture/p2p-ai-universal-sandbox-and-flows.html">NEXUS Engine and the P2P-AI universal sandbox, per-OS copies an…</a></li><li><a href="../../reference/architecture/p2p-ai-porting-and-orchestration-plan.html">P2P-AI Porting, Bundling &amp; Unified Desktop Orchestration Plan</a></li><li><a href="../../reference/architecture/network-training-design.html">Passive training and opt-in public network training</a></li></ul></details>
 <details class="side-group" open><summary>Architecture / rubiks cube runtime <span class="count">8</span></summary><ul><li><a href="../../reference/architecture/rubiks-cube-runtime/01-rubiks-cube-execution-architecture.html">01: Rubik's Cube Dynamic Tensor Slicing &amp; Cyclic Execution Arch…</a></li><li><a href="../../reference/architecture/rubiks-cube-runtime/02-nexus-engine-integration-blueprint.html">02: nexus-engine Integration Blueprint &amp; Runtime Specification</a></li><li><a href="../../reference/architecture/rubiks-cube-runtime/03-evolutionary-roadmap-and-topologies.html">03: Evolutionary Roadmap &amp; Advanced Cube Topologies</a></li><li><a href="../../reference/architecture/rubiks-cube-runtime/nexus-neuro-synaptic-omnimodal-runtime-nxn-format-specification.html">04: The Nexus Neuro-Synaptic Runtime (NNSR) &amp; .nxn Model Format…</a></li><li><a href="../../reference/architecture/rubiks-cube-runtime/omnimodal-generative-efferent-cortex-continuous-synthesis-specification.html">05: Omnimodal Generative Efferent Cortex (OGEC) &amp; Unified Media…</a></li><li><a href="../../reference/architecture/rubiks-cube-runtime/rubik-s-cube-execution-architecture-tensor-slicing-theory.html">Architecture Specification</a></li><li><a href="../../reference/architecture/rubiks-cube-runtime/nexus-engine-integration-blueprint-core-algorithms.html">Engineering Blueprint</a></li><li><a href="../../reference/architecture/rubiks-cube-runtime/evolutionary-roadmap-advanced-cube-topologies.html">Evolutionary Roadmap</a></li></ul></details>
-<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
-<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (26)</a>
-<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (40)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (20)</a>
 <a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
-<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
-<a class="side-link" href="../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
 <a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
 <a class="side-link" href="../../reference/release/index.html">Release (2)</a>
 <a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
@@ -1669,8 +1669,10 @@ token contrast check passes in both themes. <em>(Archived across <code>claude-ui
 <li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><code>npm audit</code>, <code>cargo audit</code>, <code>osv-scanner</code> and <code>gitleaks</code> clean or each finding recorded as an accepted risk. <em>(Automated scans &amp; accepted risks archived in <code>HistoryTest/runs/</code> and <code>docs/SECURITY-LOG.md</code>.)</em></li>
 <li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>CSP verified at runtime (no violations), IPC allow-list tests, payload caps, path-confinement tests. <em>(Verified in <code>2026-12-02_204705Z_security-tier5_4eb55d3</code>, <code>2026-12-02_204818Z_claude-rust_4eb55d3</code>, and <code>2026-12-02_205239Z_claude-ui_4eb55d3</code>.)</em></li>
 <li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>Installers build for Linux, Windows and macOS; SBOM attached; checksums published; signing done with the
-owner's certificates (until then: &quot;unsigned preview&quot; label).</li>
-<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>Config migration from version to version, clean uninstall, and update path tested.</li>
+owner's certificates (until then: &quot;unsigned preview&quot; label). <em>(2026-12-07: Linux and Windows installers, SBOM and
+checksums are built; macOS needs a Mac and signing needs the owner's release certificate, so this stays open.)</em></li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>Config migration from version to version, clean uninstall, and update path tested. <em>(2026-12-07: on the PC pass
+list: install the previous installer, change settings, install this one over it, check the settings, uninstall.)</em></li>
 <li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Docs complete: feature, command and configuration pages, changelog, security log. <em>(Maintained continuously across <code>docs/</code> and published on the <code>nexus-engine-docs</code> site.)</em></li>
 <li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>(fourth pass) Every limit and error code in section 4.6 has a test; the Electron hardening and Tauri capability
 checklists below are verified by test or by inspecting the packaged app; the offline smoke (idea 55) passes. <em>(Tauri capability &amp; error-code contract verified in <code>claude-rust</code> / <code>claude-ui</code> tests; Electron checklist superseded 2026-11-24.)</em></li>
@@ -2133,6 +2135,7 @@ what to do next.</p>
 <th>PR</th>
 <th>Content</th>
 <th>Done when</th>
+<th>Status</th>
 </tr>
 </thead>
 <tbody>
@@ -2140,31 +2143,37 @@ what to do next.</p>
 <td><strong>1</strong></td>
 <td>This plan and the whole shared UI: design system, layout, command palette, every view on the mock bridge, Help center with the bundled docs (P29, section 5.7), browser preview, screenshots</td>
 <td>Builds, unit tests, UI smoke + a11y + contrast pass, screenshots in <code>docs/screenshots/claude-desktop/</code></td>
+<td>Done: merged with PR #19 (<code>23df4fc</code>, 2026-11-24); <code>claude-ui</code> 356 tests pass on 2026-12-07 (<code>HistoryTest/runs/2026-12-07_211759Z_claude-ui_bed7bea</code>)</td>
 </tr>
 <tr>
 <td><strong>2</strong></td>
 <td><code>claude-electron</code>: main process, preload bridge, supervisor for all services, proxy/runtime clients, streaming chat, models, settings, keychain</td>
 <td>Electron unit tests + headless Electron smoke under Xvfb</td>
+<td>Done: built in PR #19, then retired by N5 on 2026-11-24 (last at <code>4f9662b</code>, answers frozen in <code>claude-rust/parity/frozen-electron.json</code>)</td>
 </tr>
 <tr>
 <td><strong>3</strong></td>
 <td><code>claude-rust</code>: Tauri commands mirroring the bridge, supervisor, scanner, keychain, config</td>
 <td><code>cargo test</code>, <code>cargo clippy -D warnings</code>, Tauri build on Linux</td>
+<td>Done: PR #19; <code>claude-rust-core</code> tests pass in <code>HistoryTest/runs/2026-12-07_211211Z_runtime_d794d28</code></td>
 </tr>
 <tr>
 <td><strong>4</strong></td>
 <td>Features that need the shells: approvals inbox wiring, diagnostics bundle, settings transfer, Studio import (P48), first-run wizard (section 5.5), engine tuning re-apply (idea 45), orphan check (section 4.8)</td>
 <td>Feature tests per item, in both shells</td>
+<td>Done: PR 4a/4b/4c in PR #19; the two Windows path rules were tested on the owner's PC on 2026-11-24</td>
 </tr>
 <tr>
 <td><strong>5</strong></td>
 <td>Packaging and release: icons, installers with bundled service binaries (P52), Electron fuses (section 9.3), SBOM, signing hooks, update feed (section 10.4), release workflow</td>
 <td>Unsigned installers build in CI; signing waits for the owner's certificates</td>
+<td>Partial: unsigned installers with bundled services, fuses, SBOM and workflow built (NSIS and MSI on the owner's PC, <code>HistoryTest/runs/2026-11-24_075427Z_claude-rust_fe2b6a8</code>); GitHub Actions has queued every run since 2026-11-19 without starting it, so the CI build part is not met</td>
 </tr>
 <tr>
 <td><strong>6 (optional)</strong></td>
 <td>Additive backend APIs from §8 (event stream, token ledger, approval hook)</td>
 <td>Proxy/gateway tests, reviewed separately</td>
+<td>Done: <code>GET /nexus/events</code> (<code>crates/nexus-proxy/src/events.rs</code>), <code>GET /nexus/metrics/tokens</code> (<code>ledger.rs</code>) and the gateway approval hook (<code>packages/mcp-gateway/src/host/approvals.ts</code>), each with its own tests</td>
 </tr>
 </tbody>
 </table></div>
@@ -2191,28 +2200,34 @@ path without a drive letter and any path that is not the file's real path) and a
 <tr>
 <th>Phase</th>
 <th>Content</th>
+<th>Status</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><strong>7</strong></td>
 <td>Chat Workspace with read tools and diff-reviewed edits (P22, P51), API playground (P30). <strong>Done 2026-11-24</strong> (commit <code>cde528c</code>): the API view and the Chat › Workspace drawer, see <a href="../features/claude-desktop.html"><code>features/claude-desktop.md</code></a> section 2.</td>
+<td>Done (<code>cde528c</code>)</td>
 </tr>
 <tr>
 <td><strong>8</strong></td>
 <td>Connections: P2P-AI gateways and OpenAI-compatible providers (P26), P2P-AI node helper (P27). <strong>Done 2026-11-24</strong> (commit <code>d2c04e2</code>): the Connections view with its own switch and the node helper card. Using a connection for chat is a later step; for now a connection can be saved and tested.</td>
+<td>Done (<code>d2c04e2</code>) for the phase as defined: save and test a connection</td>
 </tr>
 <tr>
 <td><strong>9</strong></td>
 <td>Missions with acceptance checks (P24) and sandboxed runs (P23). <strong>Done 2026-11-24</strong> (commit <code>84c67bb</code>): Workflows › Missions with plain-text acceptance checks that fail closed; the Sandboxed runs card stays off until a sandbox adapter exists.</td>
+<td>Partial: Missions done (<code>84c67bb</code>); the Sandboxed runs card is still off (<code>claude-ui/src/views/Workflows.tsx</code>)</td>
 </tr>
 <tr>
 <td><strong>10</strong></td>
 <td>Tool-share connector (P28) once the P2P-AI gateway side lands. <strong>Shown as planned 2026-11-24</strong> (commit <code>520397d</code>): Tools › Share (planned) previews what would be offered or held, behind a disabled switch with a Planned badge; the connector itself waits for the P2P-AI gateway side.</td>
+<td>Planned: waits on the P2P-AI gateway's tool share side (P2P-AI integration design N6), which P2P-AI has not built yet</td>
 </tr>
 <tr>
 <td><strong>11</strong></td>
 <td>Tags in the Models view (<code>UNX-DSK-01</code>, accepted 2026-11-25): badges, evidence drawer, unknown and user labels, detected format and disagreements, found-on-this-computer groups, licence and integrity, taxonomy filters, offline switch. See section 11.3. Not started.</td>
+<td>Done: <code>claude-ui/src/views/Models.tsx</code> implements <code>DR-01</code>..<code>DR-08</code> and <code>DR-28</code> against the tag routes (bridge <code>models.inspect</code>/<code>explain</code>/<code>taxonomy</code>/<code>label</code>); covered by <code>claude-ui</code> tests (356 pass, <code>HistoryTest/runs/2026-12-07_211759Z_claude-ui_bed7bea</code>)</td>
 </tr>
 </tbody>
 </table></div>
@@ -2272,6 +2287,7 @@ the first task of the new order:</p>
 <th>New step</th>
 <th>What</th>
 <th>Done when</th>
+<th>Status</th>
 </tr>
 </thead>
 <tbody>
@@ -2279,26 +2295,31 @@ the first task of the new order:</p>
 <td>N1</td>
 <td>Gateway without a system Node.js: a Node.js single-executable (SEA) build of the gateway bundle per system, bundled as a Tauri resource and started by the supervisor instead of <code>node gateway.js</code>, with its SHA-256 in the manifest</td>
 <td>The installed deb and the Windows installer run the gateway on a machine without Node.js</td>
+<td>Done: <code>claude-rust/scripts/build-gateway-sea.mjs</code>; the Windows installer's gateway ran without Node.js on the owner's PC (<code>HistoryTest/runs/2026-11-24_075427Z_claude-rust_fe2b6a8</code>)</td>
 </tr>
 <tr>
 <td>N2</td>
 <td>U2 now: final name <strong>NEXUS Desktop</strong> and bundle id (section 12), first run imports from <code>dev.nexusengine.claude-electron</code> and <code>dev.nexusengine.claude-rust</code> including the vault with the person's approval</td>
 <td>Import tested from both on Linux and Windows</td>
+<td>Partial: id, program name and settings import built and tested on Linux; the Windows import check is in the PC pass list; vault import stays a follow-up the owner can ask for</td>
 </tr>
 <tr>
 <td>N3</td>
 <td>Windows installer (NSIS) of the Tauri app on the owner's PC, then macOS when a Mac is available</td>
 <td>Recorded runs</td>
+<td>Partial: Windows NSIS and MSI recorded on the owner's PC (<code>2026-11-24_075427Z</code>); macOS needs a Mac</td>
 </tr>
 <tr>
 <td>N4</td>
 <td>Signing and the update feed (section 10.4), when the owner supplies certificates and keys</td>
 <td>Signed install and update tested</td>
+<td>Partial: signing (<code>signing.mjs</code>, self-signed path from PR #21) and the updater (<code>update-signing.mjs</code>) are built and tested with throwaway keys; a release certificate and the update feed host come from the owner</td>
 </tr>
 <tr>
 <td>N5</td>
 <td>Remove <code>claude-electron/</code> (U4) and the parity cases that only served it</td>
 <td>One app, one set of docs</td>
+<td>Done: <code>claude-electron/</code> removed 2026-11-24</td>
 </tr>
 </tbody>
 </table></div>
@@ -2334,16 +2355,19 @@ port and NEXUS Studio) into <code>deprecated/</code> and make NEXUS Desktop the 
 their names. See <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/deprecated/README.md" rel="noopener noreferrer" class="src-link"><code>deprecated/README.md</code></a>.</p>
 <p>Gate checks 1 and 5 shrink to the Tauri app alone (measured, not compared); check 4 is met.</p>
 <p><strong>Gate before the Electron variant is retired</strong> (every check archived in <code>HistoryTest/</code>):</p>
-<ol>
-<li>The Tauri app passes the same end-to-end, accessibility (axe) and contrast checks as the Electron app on Windows
-(WebView2), macOS (WKWebView) and Linux (WebKitGTK), with the screenshots compared.</li>
-<li>The MCP gateway runs without a separately installed Node.js: a Node.js single-executable build of the bundle for
+<ul>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>1. The Tauri app passes the same end-to-end, accessibility (axe) and contrast checks as the Electron app on Windows
+(WebView2), macOS (WKWebView) and Linux (WebKitGTK), with the screenshots compared. <em>(2026-12-07: open; Linux
+and Windows click-throughs exist (desktop-parity-2), the axe/contrast comparison per webview is in the PC pass list,
+macOS needs a Mac.)</em></li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>2. The MCP gateway runs without a separately installed Node.js: a Node.js single-executable build of the bundle for
 each system (section 4.9), or a Rust gateway once a maintained Rust MCP SDK covers what <code>packages/mcp-gateway</code>
-does.</li>
-<li>Signed installers and signed updates work for the Tauri builds on all three systems (section 10.4).</li>
-<li>Nothing is left that only the Electron variant can do.</li>
-<li>Install size, memory after an hour of use and cold start are measured for both variants and recorded.</li>
-</ol>
+does. <em>(Met by N1, see the table above.)</em></li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>3. Signed installers and signed updates work for the Tauri builds on all three systems (section 10.4). <em>(Open: N4.)</em></li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>4. Nothing is left that only the Electron variant can do. <em>(Met 2026-11-24, see above.)</em></li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>5. Install size, memory after an hour of use and cold start are measured for both variants and recorded.
+<em>(Open: the Tauri app alone is measured now that Electron is gone; listed for the PC pass.)</em></li>
+</ul>
 <p>If a check fails on one system only (for example an old WebKitGTK on some Linux distribution), the Electron build
 stays for that system alone until the gap closes. It keeps using <code>claude-ui/</code>, so nothing else changes.</p>
 <div class="table-wrap"><table>
@@ -2352,6 +2376,7 @@ stays for that system alone until the gap closes. It keeps using <code>claude-ui
 <th>Step</th>
 <th>What happens</th>
 <th>Done when</th>
+<th>Status</th>
 </tr>
 </thead>
 <tbody>
@@ -2359,21 +2384,25 @@ stays for that system alone until the gap closes. It keeps using <code>claude-ui
 <td>U1</td>
 <td>Until the gate: both variants as now, kept equal by the parity fixtures. The first-run wizard's &quot;import from the other app&quot; (PR 4) is already the path that will carry settings over.</td>
 <td>The gate's checks pass</td>
+<td>Done: the owner made the Tauri app the universal app on 2026-11-24, ahead of the gate; the Electron variant was frozen and then removed (N5)</td>
 </tr>
 <tr>
 <td>U2</td>
 <td>The Tauri app becomes <strong>NEXUS Desktop</strong> with its final bundle id (section 12). Its first run imports from both <code>dev.nexusengine.claude-electron</code> and <code>dev.nexusengine.claude-rust</code>. Chat history, saved workflows and prompts come too: with the person's approval the new app reads the old app's vault key from the keychain (macOS asks the person), decrypts the old vault and encrypts it again with its own key. The old files stay until the old app is removed.</td>
 <td>Import tested from both variants on all three systems</td>
+<td>Partial: same as N2</td>
 </tr>
 <tr>
 <td>U3</td>
 <td>A last Electron release shows an in-app notice and points its update feed at the universal app; then Electron builds stop.</td>
 <td>Update path tested</td>
+<td>Done: not needed, because no Electron build was ever released, so there is no Electron update feed to redirect</td>
 </tr>
 <tr>
 <td>U4</td>
 <td>One release later: <code>claude-electron/</code> leaves the build and CI (it stays in git history), the CI matrix drops to one shell and the docs drop the variant pages. The parity fixtures stay, now checking the window's previews (<code>claude-ui/src/shared</code>) against the core; later those previews can ask the core over the bridge, so each rule exists once.</td>
 <td>One app, one installer per system, one set of docs</td>
+<td>Done: N5 and the move of the old apps to <code>deprecated/</code>; CI and docs carry one shell</td>
 </tr>
 </tbody>
 </table></div>

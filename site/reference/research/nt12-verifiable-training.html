@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NT-12 research: verifiable training by replay (measured, 2026-12-07) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="NT-12 research: verifiable training by replay (measured, 2026-12-07)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (143)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (15)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (79)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (40)</a>
+<details class="side-group" open><summary>Research <span class="count">21</span></summary><ul><li><a href="../../reference/research/index.html">Research: overview</a></li><li><a href="../../reference/research/dbrt-store-benchmark.html">.dbrt store benchmark</a></li><li><a href="../../reference/research/arena-ideas-catalog.html">Arena ideas catalogue</a></li><li><a href="../../reference/research/arena-suggestions-audit.html">Arena research suggestions</a></li><li><a href="../../reference/research/runtime-methods-brainstorm.html">Faster, more parallel runtimes with no hardware or model changes</a></li><li><a href="../../reference/research/go-no-go-by-component-kind.html">Go or no-go, per component kind</a></li><li><a href="../../reference/research/latency-candidates.html">Latency candidates (round 2 list, LAT-16b)</a></li><li><a href="../../reference/research/n10-feasibility-notebook.html">N10 / M10 Living Feasibility Notebook</a></li><li><a href="../../reference/research/nt12-diloco.html">NT-12 research</a></li><li><a href="../../reference/research/nt12-secure-aggregation.html">NT-12 research</a></li><li><a href="../../reference/research/nt12-verifiable-training.html" aria-current="page">NT-12 research</a></li><li><a href="../../reference/research/nt12-vision-audio-adapters.html">NT-12 research</a></li><li><a href="../../reference/research/nxllm-n1-fidelity-report.html">NXLLM N1 fidelity report</a></li><li><a href="../../reference/research/nxllm-n5-structural-studies.html">NXLLM N5 report</a></li><li><a href="../../reference/research/selective-retrieval-plan.html">Research plan</a></li><li><a href="../../reference/research/lowbit-ffn-tiling-study.html">Study: cell tiling and sliced execution on feed-forward blocks …</a></li><li><a href="../../reference/research/lowbit-outside-engine-comparison.html">Study: comparison with an outside low-bit engine on the same model</a></li><li><a href="../../reference/research/lowbit-asr-study.html">Study: low-bit quantisation of a speech recogniser</a></li><li><a href="../../reference/research/lowbit-dit-study.html">Study: low-bit quantisation of diffusion transformer blocks</a></li><li><a href="../../reference/research/qat-ternary-study.html">Study: quantisation-aware training and distillation into the Ne…</a></li><li><a href="../../reference/research/ggml-ternary-bridge-study.html">Study: the lossless bridge between the GGML ternary types and t…</a></li></ul></details>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/research/index.html">Research</a><span class="sep">/</span><span>NT-12 research: verifiable training by replay (measured, 2026-12-07)</span></p>
+<article class="content prose">
+<h1 id="nt-12-research-verifiable-training-by-replay-measured-2026-12-07">NT-12 research: verifiable training by replay (measured, 2026-12-07)</h1>
+<p>Roadmap row: <code>NT-12</code> in <a href="../roadmap/network-training-roadmap.html"><code>roadmap/NETWORK-TRAINING-ROADMAP.md</code></a>.
+Status: research. Follow-up <code>NT-16</code>: <code>nexus-runtime update replay</code> was built the same day (<a href="../commands/update.html">command</a>).</p>
+<h2 id="1-question">1. Question</h2>
+<p>Today a signed <code>.nxu</code> proves <strong>who</strong> made an update and <strong>which base</strong> it is for, and the verifier and robust
+aggregator bound <strong>how far</strong> it can move the model. Nothing proves the update came from honest training on the data
+the peer claims. Can a NEXUS peer check that?</p>
+<p>Options from the literature, briefly: zero-knowledge proofs of training (far too slow for LLM-size training today),
+trusted hardware attestation (hardware-specific, not something the swarm can require), and <strong>replay</strong>: re-run the
+claimed training and compare. Replay is only possible when training is bit-reproducible. That was measured here.</p>
+<h2 id="2-measurement">2. Measurement</h2>
+<p><code>nexus-runtime train-lora</code> was run repeatedly with the same data, seed and settings, changing what should not matter:
+thread count (<code>RAYON_NUM_THREADS</code> 1, 2, 4), resident vs slice-swept mode, run to run. The adapter bytes were compared
+by <code>body_sha256</code> from <code>update inspect</code> (hash of the tensors; it excludes the signature and timestamps). A seed change
+was the control. Models: SmolVLM-256M (Q8_0 GGUF) and Qwen 2.5 0.5B (<code>.nexus</code>, F16); BF16 and F32 export.</p>
+<p>Run: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_070829Z_nt12-replay-determinism_821f9be/RUN.md" rel="noopener noreferrer" class="src-link"><code>HistoryTest/runs/2026-12-07_070829Z_nt12-replay-determinism_821f9be</code></a>.</p>
+<h2 id="3-results">3. Results</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Model</th>
+<th>Export</th>
+<th>Runs compared</th>
+<th>Same bytes?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SmolVLM 256M</td>
+<td>BF16</td>
+<td>2 x default threads, 1 thread, swept, swept 1 thread</td>
+<td><strong>yes, all 5</strong></td>
+</tr>
+<tr>
+<td>SmolVLM 256M</td>
+<td>F32</td>
+<td>default, 1 thread, swept, swept 2 threads</td>
+<td><strong>yes, all 4</strong></td>
+</tr>
+<tr>
+<td>SmolVLM 256M</td>
+<td>F32</td>
+<td>seed 7 (control)</td>
+<td>differs, as expected</td>
+</tr>
+<tr>
+<td>Qwen 2.5 0.5B</td>
+<td>F32</td>
+<td>default, 1 thread, swept</td>
+<td><strong>yes, all 3</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>Native LoRA training is <strong>bit-reproducible on one machine</strong>, independent of thread count and of resident vs swept
+mode (the swept path recomputes the same operations in the same order). Re-running a 10-step SmolVLM job took 13 to
+22 s; Qwen 0.5B 66 to 89 s.</p>
+<h2 id="4-what-replay-can-and-cannot-verify">4. What replay can and cannot verify</h2>
+<ul>
+<li><strong>Can:</strong> given the base, the exact data file, seed, settings and runtime version, anyone can re-run and check that
+the published update equals honest training, bit for bit. Spot-checks are cheaper: replay a random subset of
+updates, or (with step checkpoints) a random step.</li>
+<li><strong>Cannot:</strong>
+<ul>
+<li>Private data. The verifier needs the data. That fits public or shared datasets, a closed group, or the owner's own
+machines, not the private passive training most peers do.</li>
+<li>Differentially private training. DP noise comes from the OS CSPRNG on purpose so nobody can subtract it
+(NT-06); a replay cannot match it. A seeded noise source would make DP runs replayable but would let anyone with
+the seed remove the noise, which breaks the privacy guarantee. Not recommended.</li>
+<li>Different machines are <strong>not yet measured</strong>: CPU instruction sets (AVX2 vs AVX-512), operating system and
+compiler versions can change float rounding. That needs the PC (Windows) vs cloud (Linux) comparison in the
+later full PC pass.</li>
+</ul>
+</li>
+</ul>
+<h2 id="5-recommendation-and-proposed-row">5. Recommendation and proposed row</h2>
+<p>Propose <code>NT-16</code> <strong>replay receipts</strong> (not built): an optional signed manifest block with the data file's SHA-256,
+the seed, every training setting and the runtime version, plus <code>nexus-runtime update replay X.nxu --data D</code> that
+re-trains and compares <code>body_sha256</code>. Use: public-dataset rounds and closed groups, where a peer's update can be
+re-checked by anyone holding the data. Prerequisite: a cross-machine determinism check (PC pass).
+Keep the existing controls (signature, base check, norm cap, robust aggregation, DP) as the defences for private data.</p>
+<h2 id="6-limits">6. Limits</h2>
+<ul>
+<li>Two small models, 10 steps, one machine; MoE and DeepSeek MLA paths and the 671B swept path were not replayed.</li>
+<li>Replay costs as much as the training itself.</li>
+</ul>
+<h2 id="7-reproduce">7. Reproduce</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-runtime train-lora MODEL --data rows.jsonl --out a.nxu --steps 10 --batch 2 --rank 8 --lr 5e-4 --export-dtype f32
+RAYON_NUM_THREADS=1 nexus-runtime train-lora MODEL --data rows.jsonl --out b.nxu --steps 10 --batch 2 --rank 8 --lr 5e-4 --export-dtype f32 --sweep
+nexus-runtime update inspect a.nxu | grep body_sha256; nexus-runtime update inspect b.nxu | grep body_sha256</code></pre></div>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/research/nt12-verifiable-training.md"><code>docs/research/nt12-verifiable-training.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/research/nt12-secure-aggregation.html"><span>Previous</span>NT-12 research</a><a class="pager-next" href="../../reference/research/nt12-vision-audio-adapters.html"><span>Next</span>NT-12 research</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-question">1. Question</a></li><li class="toc-l2"><a href="#2-measurement">2. Measurement</a></li><li class="toc-l2"><a href="#3-results">3. Results</a></li><li class="toc-l2"><a href="#4-what-replay-can-and-cannot-verify">4. What replay can and cannot verify</a></li><li class="toc-l2"><a href="#5-recommendation-and-proposed-row">5. Recommendation and proposed row</a></li><li class="toc-l2"><a href="#6-limits">6. Limits</a></li><li class="toc-l2"><a href="#7-reproduce">7. Reproduce</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

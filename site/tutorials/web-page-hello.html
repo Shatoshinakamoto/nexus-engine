@@ -305,27 +305,27 @@ $(<span class="hljs-string">&#x27;ask&#x27;</span>).<span class="hljs-title func
 <h2 id="why-the-page-must-come-from-localhost-cors">Why the page must come from localhost (CORS)</h2>
 <figure class="diagram"><a class="only-dark" href="../diagrams/f2df629f0cca6483-dark.svg" title="Open the diagram at full size"><img src="../diagrams/f2df629f0cca6483-dark.svg" alt="CORS decision in the runtime" loading="lazy"></a><a class="only-light" href="../diagrams/f2df629f0cca6483-light.svg" title="Open the diagram at full size"><img src="../diagrams/f2df629f0cca6483-light.svg" alt="CORS decision in the runtime" loading="lazy"></a></figure>
 <p>The rule lives in <code>is_allowed_localhost_origin</code> in <code>crates/nexus-runtime/src/server.rs</code>:</p>
-<div class="code code-file" data-lang="rust" data-title="crates/nexus-runtime/src/server.rs"><div class="code-title">crates/nexus-runtime/src/server.rs <span class="muted">lines 1053 to 1073</span></div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">    }
-    <span class="hljs-keyword">if</span> <span class="hljs-keyword">let</span> <span class="hljs-variable">Some</span>(expected) = state.management_token.<span class="hljs-title function_ invoke__">as_deref</span>() {
-        <span class="hljs-keyword">let</span> <span class="hljs-variable">provided</span> = req
-            .<span class="hljs-title function_ invoke__">headers</span>()
-            .<span class="hljs-title function_ invoke__">get</span>(header::AUTHORIZATION)
-            .<span class="hljs-title function_ invoke__">and_then</span>(|v| v.<span class="hljs-title function_ invoke__">to_str</span>().<span class="hljs-title function_ invoke__">ok</span>())
-            .<span class="hljs-title function_ invoke__">and_then</span>(|v| v.<span class="hljs-title function_ invoke__">strip_prefix</span>(<span class="hljs-string">&quot;Bearer &quot;</span>))
-            .<span class="hljs-title function_ invoke__">or_else</span>(|| {
-                req.<span class="hljs-title function_ invoke__">headers</span>()
-                    .<span class="hljs-title function_ invoke__">get</span>(<span class="hljs-string">&quot;x-nexus-management-token&quot;</span>)
-                    .<span class="hljs-title function_ invoke__">and_then</span>(|v| v.<span class="hljs-title function_ invoke__">to_str</span>().<span class="hljs-title function_ invoke__">ok</span>())
-            });
-        <span class="hljs-keyword">let</span> <span class="hljs-variable">ok</span> = provided
-            .<span class="hljs-title function_ invoke__">map</span>(|t| <span class="hljs-title function_ invoke__">constant_time_eq</span>(t.<span class="hljs-title function_ invoke__">as_bytes</span>(), expected.<span class="hljs-title function_ invoke__">as_bytes</span>()))
-            .<span class="hljs-title function_ invoke__">unwrap_or</span>(<span class="hljs-literal">false</span>);
-        <span class="hljs-keyword">if</span> !ok {
-            <span class="hljs-title function_ invoke__">return</span> (
-                StatusCode::UNAUTHORIZED,
-                axum::<span class="hljs-title function_ invoke__">Json</span>(serde_json::json!({
-                    <span class="hljs-string">&quot;error&quot;</span>: <span class="hljs-string">&quot;management token missing or invalid&quot;</span>,
-                    <span class="hljs-string">&quot;code&quot;</span>: <span class="hljs-string">&quot;unauthorized&quot;</span></code></pre></div><p class="src-note">This is the real file <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/server.rs#L1053-L1073"><code>crates/nexus-runtime/src/server.rs</code></a>, read at build time.</p>
+<div class="code code-file" data-lang="rust" data-title="crates/nexus-runtime/src/server.rs"><div class="code-title">crates/nexus-runtime/src/server.rs <span class="muted">lines 1053 to 1073</span></div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">        .<span class="hljs-title function_ invoke__">map</span>(|c| {
+            <span class="hljs-keyword">let</span> <span class="hljs-variable">c</span> = c.<span class="hljs-title function_ invoke__">to_ascii_lowercase</span>();
+            <span class="hljs-keyword">if</span> c.<span class="hljs-title function_ invoke__">is_ascii_lowercase</span>() || c.<span class="hljs-title function_ invoke__">is_ascii_digit</span>() || matches!(c, <span class="hljs-string">&#x27;.&#x27;</span> | <span class="hljs-string">&#x27;_&#x27;</span> | <span class="hljs-string">&#x27;-&#x27;</span>) {
+                c
+            } <span class="hljs-keyword">else</span> {
+                <span class="hljs-string">&#x27;_&#x27;</span>
+            }
+        })
+        .<span class="hljs-title function_ invoke__">collect</span>();
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">digest</span> = sha2::Sha256::<span class="hljs-title function_ invoke__">digest</span>(clean.<span class="hljs-title function_ invoke__">as_bytes</span>());
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">tag</span>: <span class="hljs-type">String</span> = digest.<span class="hljs-title function_ invoke__">iter</span>().<span class="hljs-title function_ invoke__">take</span>(<span class="hljs-number">4</span>).<span class="hljs-title function_ invoke__">map</span>(|b| <span class="hljs-built_in">format!</span>(<span class="hljs-string">&quot;{b:02x}&quot;</span>)).<span class="hljs-title function_ invoke__">collect</span>();
+    <span class="hljs-built_in">format!</span>(<span class="hljs-string">&quot;engine:{body}:{tag}&quot;</span>)
+}
+
+<span class="hljs-keyword">pub</span> <span class="hljs-keyword">fn</span> <span class="hljs-title function_">validate_model_name</span>(<span class="hljs-keyword">raw</span>: &amp;<span class="hljs-type">str</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">Result</span>&lt;<span class="hljs-type">String</span>&gt; {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">trimmed</span> = <span class="hljs-keyword">raw</span>.<span class="hljs-title function_ invoke__">trim</span>();
+    <span class="hljs-keyword">if</span> trimmed.<span class="hljs-title function_ invoke__">is_empty</span>() || trimmed.<span class="hljs-title function_ invoke__">len</span>() &gt; MAX_MODEL_NAME_LEN {
+        <span class="hljs-keyword">return</span> <span class="hljs-title function_ invoke__">Err</span>(RuntimeError::<span class="hljs-title function_ invoke__">Security</span>(
+            <span class="hljs-string">&quot;model name must be 1..=128 characters&quot;</span>.<span class="hljs-title function_ invoke__">into</span>(),
+        ));
+    }</code></pre></div><p class="src-note">This is the real file <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/server.rs#L1053-L1073"><code>crates/nexus-runtime/src/server.rs</code></a>, read at build time.</p>
 <aside class="callout secure"><p class="callout-title">What this protects</p><div class="callout-body">
 <p>Any website you visit could try <code>fetch(&quot;http://127.0.0.1:11436/...&quot;)</code>. Because only localhost origins get the allow
 header, such a site cannot read your models' answers or anything else the runtime returns (NIST SC-7, OWASP A05).

@@ -1,0 +1,472 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arena research suggestions: what NEXUS already has, what was missing, what was built (AR ids) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Arena research suggestions: what NEXUS already has, what was missing, what was built (AR ids)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (143)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (15)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (79)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (40)</a>
+<details class="side-group" open><summary>Research <span class="count">21</span></summary><ul><li><a href="../../reference/research/index.html">Research: overview</a></li><li><a href="../../reference/research/dbrt-store-benchmark.html">.dbrt store benchmark</a></li><li><a href="../../reference/research/arena-ideas-catalog.html">Arena ideas catalogue</a></li><li><a href="../../reference/research/arena-suggestions-audit.html" aria-current="page">Arena research suggestions</a></li><li><a href="../../reference/research/runtime-methods-brainstorm.html">Faster, more parallel runtimes with no hardware or model changes</a></li><li><a href="../../reference/research/go-no-go-by-component-kind.html">Go or no-go, per component kind</a></li><li><a href="../../reference/research/latency-candidates.html">Latency candidates (round 2 list, LAT-16b)</a></li><li><a href="../../reference/research/n10-feasibility-notebook.html">N10 / M10 Living Feasibility Notebook</a></li><li><a href="../../reference/research/nt12-diloco.html">NT-12 research</a></li><li><a href="../../reference/research/nt12-secure-aggregation.html">NT-12 research</a></li><li><a href="../../reference/research/nt12-verifiable-training.html">NT-12 research</a></li><li><a href="../../reference/research/nt12-vision-audio-adapters.html">NT-12 research</a></li><li><a href="../../reference/research/nxllm-n1-fidelity-report.html">NXLLM N1 fidelity report</a></li><li><a href="../../reference/research/nxllm-n5-structural-studies.html">NXLLM N5 report</a></li><li><a href="../../reference/research/selective-retrieval-plan.html">Research plan</a></li><li><a href="../../reference/research/lowbit-ffn-tiling-study.html">Study: cell tiling and sliced execution on feed-forward blocks …</a></li><li><a href="../../reference/research/lowbit-outside-engine-comparison.html">Study: comparison with an outside low-bit engine on the same model</a></li><li><a href="../../reference/research/lowbit-asr-study.html">Study: low-bit quantisation of a speech recogniser</a></li><li><a href="../../reference/research/lowbit-dit-study.html">Study: low-bit quantisation of diffusion transformer blocks</a></li><li><a href="../../reference/research/qat-ternary-study.html">Study: quantisation-aware training and distillation into the Ne…</a></li><li><a href="../../reference/research/ggml-ternary-bridge-study.html">Study: the lossless bridge between the GGML ternary types and t…</a></li></ul></details>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/research/index.html">Research</a><span class="sep">/</span><span>Arena research suggestions: what NEXUS already has, what was missing, what was built (AR ids)</span></p>
+<article class="content prose">
+<h1 id="arena-research-suggestions-what-nexus-already-has-what-was-missing-what-was-built-ar-ids">Arena research suggestions: what NEXUS already has, what was missing, what was built (AR ids)</h1>
+<p><strong>Date:</strong> 2026-12-06. <strong>Source reviewed:</strong> <code>Shatoshinakamoto/arena-nexus-engine</code> at <code>8b2e3b1</code> (main), folder
+<code>nexus-engine/</code> (chapters 01-53, README revision 32, 38 tools, 49 compression modules, 40 test files), plus the
+headline lists of <code>P2P-AI/</code> and <code>nexus-develop/</code>. <strong>Engine reviewed:</strong> <code>nexus-engine</code> main at <code>81033409</code> (code,
+<code>docs/</code>, <code>docs/roadmap/*</code>, and the project notes for the runtime-methods, native-runtime and universal-roadmap
+threads).</p>
+<p><strong>Credit:</strong> every suggestion below comes from the Arena (arena.ai) research workspace <code>arena-nexus-engine</code>; see
+<a href="../project/credits.html"><code>CREDITS.md</code></a> §1. Where code here implements one of them, its header carries an <code>Attribution:</code> line.</p>
+<p><strong>How to read the status column.</strong> <code>done</code> means code on main does what the suggestion asks, with a test.
+<code>partial</code> names what exists and what part is still missing. <code>gap</code> means nothing on main does it. <code>not adopted</code>
+means the arena chapters themselves concluded it should not be built (kept here so nobody re-opens it by accident).
+Each gap that this pass built has an <code>AR-</code> id; the remaining gaps have <code>AR-</code> ids too so a later thread can pick them up.</p>
+<h2 id="1-what-was-built-in-this-pass-2026-12-06">1. What was built in this pass (2026-12-06)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>AR id</th>
+<th>Arena suggestion</th>
+<th>What is on main now</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>AR-01</code></td>
+<td>NX-01 / ch.37 P0 / ch.42 stage B: one model load per model identity (singleflight)</td>
+<td><code>RuntimeAppState::get_or_load_engine</code> takes a per-model load turn; concurrent first requests wait for one load, different models still load in parallel, failures release every waiter, the turn map cleans itself. Counters <code>load_flight_stats()</code>. Page: <a href="../features/model-load-singleflight.html">model-load-singleflight</a></td>
+<td><code>crates/nexus-runtime/tests/load_singleflight.rs</code> (24 concurrent requests, 2 models: exactly 2 loads; 8 failing callers all released)</td>
+</tr>
+<tr>
+<td><code>AR-02</code></td>
+<td>ch.53 patch B: late completed-prefix lookup for an untouched session (+ part of patch A counters)</td>
+<td><code>GenSession::prefill</code> rechecks the prefix cache once before the first prompt token when the session missed at creation; new <code>late_hits</code> counter in <code>PrefixCacheStats</code> (<code>/api/ps</code>). Same gates as the normal lookup (no SSM, no adapter, no pictures, no injection, nothing processed).</td>
+<td><code>late_prefix_lookup_attaches_pages_filled_after_session_creation</code> in <code>tests/runtime_integration.rs</code>: two cold sessions start together, the second reuses 64 tokens and its tokens equal a cold run</td>
+</tr>
+<tr>
+<td><code>AR-C1</code></td>
+<td>ch.38 §7 + ch.42 stage E: &quot;the next gate is trained-weight evidence&quot;</td>
+<td>Entropy probe and full benchmarks on real checkpoints (Qwen2.5-0.5B BF16, SmolLM2-135M BF16/F16/Q8_0/Q4_K_M, stories15M F32/Q8_0/Q4_0).</td>
+<td><a href="../features/weightpack.html">weightpack feature page</a> §8 and the HistoryTest runs linked there</td>
+</tr>
+<tr>
+<td><code>AR-C2</code></td>
+<td>ch.36-41 field-split exact codec (NXMW/NXME), ch.43 verified tiles, ch.37 P1 &quot;exact compressed-weight provider&quot; (storage half)</td>
+<td>New opt-in crate <code>crates/nexus-weightpack</code> + CLI <code>nexus-weightpack</code>: native Rust NXWP v1, field-split + 4-lane rANS for BF16/F16/F32/Q8_0/Q4_0, DEFLATE for headers, 1 MiB seekable tiles each with SHA-256, whole-file SHA-256, streaming (no 64 MiB cap), multi-threaded, <code>read_range</code> decodes only the tiles it needs.</td>
+<td>Same size as the arena NXME on identical real bytes (slightly smaller), roughly 1000x faster; see the feature page</td>
+</tr>
+<tr>
+<td><code>AR-C5</code></td>
+<td>ch.33-35 Hybrid+ dedup; ch.39-41 NXMC mantissa-given-exponent</td>
+<td>Three NXWP additions: duplicate tiles stored once as 4-byte references (<code>ref</code>); a repetition probe that lets typed tiles with repeated blocks fall back to DEFLATE; archival mode <code>--min-gain 0</code> adds <code>bf16c</code>, arena's conditional-mantissa idea done natively.</td>
+<td>stories15M F32 0.826 -&gt; 0.515, Q8_0 0.555 -&gt; 0.386 (both now beat zstd-19 and xz-6); <code>bf16c</code> 7,007,730 B vs arena NXMC 7,009,143 B on the same slice in 0.1 s instead of 791 s. Test <code>duplicate_tiles_become_references_and_restore_exactly</code>, <code>repeated_quant_blocks_take_the_deflate_fallback</code></td>
+</tr>
+<tr>
+<td><code>AR-C6</code></td>
+<td>lab L11a (R5 base + delta), cross-file reuse</td>
+<td><code>nexus-weightpack pack --base</code>: a fine-tune stored as XOR against its base in a version-2 container that records the base SHA-256.</td>
+<td>SmolLM2-135M instruct 178.6 MB -&gt; 141.2 MB (-21%), byte-exact; runs 104110Z, 104400Z; test <code>delta_against_base_roundtrips_is_smaller_and_needs_the_right_base</code></td>
+</tr>
+<tr>
+<td><code>AR-C3</code></td>
+<td>ch.37 cost gate <code>C/B + U/D &lt; U/B</code></td>
+<td>Computed from measured decode throughput <code>D</code> and ratio on this host for several disk speeds <code>B</code>; documented, not wired into Auto yet.</td>
+<td><a href="../features/weightpack.html">weightpack</a> §8</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="2-roadmap-experiments-nx-01nx-14-arena-chapter-08">2. Roadmap experiments NX-01..NX-14 (arena chapter 08)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Arena id</th>
+<th>Suggestion</th>
+<th>Status on nexus-engine main</th>
+<th>Where / next</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>NX-01</td>
+<td>Per-identity single-flight model load</td>
+<td><strong>done</strong> (<code>AR-01</code>, this pass)</td>
+<td><code>server.rs</code> <code>get_or_load_engine</code>. Open: a cancelled owner discards its result and the next waiter reloads (sequential, never concurrent); moving the load into a detached task needs <code>Arc&lt;Self&gt;</code> (<code>AR-01b</code>).</td>
+</tr>
+<tr>
+<td>NX-02</td>
+<td>Scratch/page views, no GQA allocation</td>
+<td><strong>not adopted after measuring</strong> (<code>AR-03</code>, 2026-12-06: allocations ~4 us per token, ~0.01% of a step)</td>
+<td>Per attention layer per token there are 4 heap allocations: <code>KvLayerCache::page_slices</code> (two <code>Vec&lt;&amp;[f32]&gt;</code>), one <code>scores</code> vector per call in <code>gqa_attention_step_paged_ext</code> (shared by all heads) and <code>attn_out</code>. Expected gain is small next to the dot products; arena's gate: zero steady-state allocations, bit-identical output, &lt;2% p95 regression.</td>
+</tr>
+<tr>
+<td>NX-03</td>
+<td>KV-group/head sharding on the pool</td>
+<td><strong>done</strong> (<code>AR-04</code>, via LAT-1/LAT-11)</td>
+<td>One decode step splits attention by query head over the matvec pool (LAT-1, f32; 2026-12-06 also f16/int8c pages), and prompt attention shards by KV-head group x item (LAT-11). Bit-identical.</td>
+</tr>
+<tr>
+<td>NX-04</td>
+<td>Tiled online softmax</td>
+<td><strong>gap, low priority</strong> (<code>AR-05</code>)</td>
+<td>Two-pass kernel only. Arena ch.47 shows online rescaling is not byte-identical to binary64 reduction (45/60 cases), so only as an opt-in numerical mode.</td>
+</tr>
+<tr>
+<td>NX-05</td>
+<td>Fused multi-input low-bit kernel</td>
+<td><strong>done</strong></td>
+<td>RTM-5/RTM-7 (2026-12-05): <code>fast_kernels.rs</code>, batched multi kernel in <code>matvec_tensor_batch</code> (batch of 8 costs 1.63x one step). See <a href="../roadmap/runtime-methods-plan.html">runtime methods plan</a>.</td>
+</tr>
+<tr>
+<td>NX-06</td>
+<td>Unique byte ledger across all memory owners</td>
+<td><strong>measured, not built</strong> (<code>AR-06</code>)</td>
+<td>KV-budgeted batching scheduler and <code>shared_page_count()</code> exist; prefixes, linger store, checkpoints and pending loads are not charged in one ledger. 2026-12-06: with 8 requests sharing a 1.4K-token prompt the scheduler charges 712 pages for 110 unique (6.5x, run <code>210321Z</code>). That costs time only when the budget binds: 2.76 s vs 2.35 s for the batch at <code>NEXUS_BATCH_KV_TOKENS=8192</code>, no effect at the default 65,536 (run <code>210417Z</code>). Not built under the build-only-winners rule; revisit if the budget becomes memory-derived.</td>
+</tr>
+<tr>
+<td>NX-07</td>
+<td>SWA ring / page reclamation</td>
+<td><strong>done, opt-in</strong> (<code>AR-07</code>)</td>
+<td><code>NEXUS_KV_SWA_RECLAIM=1</code> frees pages older than window + 64 tokens, bit-identical; Gemma 4 E2B -41% KV at 1.4K tokens, same tokens (run <code>213732Z</code>). Undo support: rewinds within 64 tokens work, deeper ones fail closed.</td>
+</tr>
+<tr>
+<td>NX-08</td>
+<td>FP16/int8 KV</td>
+<td><strong>done (opt-in)</strong></td>
+<td>2026-12-06: `NEXUS_KV_DTYPE=f16</td>
+</tr>
+<tr>
+<td>NX-09</td>
+<td>Measured Auto on held-out traces</td>
+<td><strong>partial</strong></td>
+<td><code>hardware.rs</code> (analytical), <code>auto_tune.rs</code>, <code>nexus-fit</code> predict-then-confirm (RTM-D1). Arena's evidence sidecar (<code>schemas/runtime-evidence-v0</code>) is not adopted (<code>AR-08</code>).</td>
+</tr>
+<tr>
+<td>NX-10</td>
+<td>Versioned, acknowledged injection</td>
+<td><strong>done</strong></td>
+<td>Mid-prompt injection plan MPI/MPX (merged 2026-12-01..05): versioned mailbox, rewind/branch, compaction, authors.</td>
+</tr>
+<tr>
+<td>NX-11</td>
+<td>Small-model task capsules</td>
+<td><strong>partial</strong></td>
+<td>Sweep modes (incremental / till answered), Develop board and <code>nexus-develop</code> MCP; no hidden-test capsule evaluation yet.</td>
+</tr>
+<tr>
+<td>NX-12</td>
+<td>Conservative page bounds to skip attention work</td>
+<td><strong>gap, P3</strong> (<code>AR-09</code>)</td>
+<td>Arena itself warns bounds may be too loose; only after AR-03/AR-05.</td>
+</tr>
+<tr>
+<td>NX-13</td>
+<td>Adaptive draft depth / auto-disable</td>
+<td><strong>done</strong> (<code>AR-10</code>, 2026-12-06)</td>
+<td>Sessions stop drafting after 24 proposed tokens with &lt;15% accepted; early-exit 0.21-0.51x -&gt; 0.86-0.92x of plain speed. Adaptive depth itself not built.</td>
+</tr>
+<tr>
+<td>NX-14</td>
+<td>Bounded admission / thermal control</td>
+<td><strong>partial</strong></td>
+<td>Fourth-mode thermal safeguards and GPU safety rules; the serving admission queue is not thermal-aware.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="3-current-main-backlog-arena-chapter-37-and-later-chapters-42-53">3. Current-main backlog (arena chapter 37) and later chapters (42-53)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Chapter</th>
+<th>Suggestion</th>
+<th>Status</th>
+<th>Notes / AR id</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>37 P0</td>
+<td>Benchmark provenance and claim separation</td>
+<td><strong>done</strong></td>
+<td><code>scripts/benchmark-native.py</code> hashes runtime and models and records integrity; HistoryTest + <code>bench_archive.py</code> keep runs. <code>AR-11</code> done 2026-12-07: every benchmark archive entry carries <code>provenance</code> = measured, simulated or imported (<code>bench_archive.py add --provenance</code>).</td>
+</tr>
+<tr>
+<td>37 P1</td>
+<td>Allocation-light persistent matvec dispatch</td>
+<td><strong>measured, not built</strong> (<code>AR-12</code>)</td>
+<td>Kernel work done (RTM); spin-pool dispatch costs 1.0-1.7 us per call, of which the per-call slot allocations are about 50 ns (3-5%). At about 250 dispatches per token that is about 12 us of a ~10.6 ms SmolLM2 decode step (0.1%), so removing them is not worth the change (run <code>2026-12-07_062810Z_ar12-dispatch_50a51ca</code>, <code>examples/ar12_dispatch_bench.rs</code>).</td>
+</tr>
+<tr>
+<td>37 P1</td>
+<td>Exact compressed-weight provider with pinned tile leases</td>
+<td><strong>partial</strong> (<code>AR-C2</code> storage half; <code>AR-C4</code> gate fails here)</td>
+<td>Tiles + per-tile SHA-256 + <code>Reader::read_range</code> exist; the runtime lease (<code>acquire(tensor, rows) -&gt; immutable lease</code>) is not wired, by design, until the cost gate passes on a real host (<code>AR-C4</code>). 2026-12-06 cloud host: uncached disk 1.8-2.1 GB/s, NXWP decode 460 MB/s at ratio 0.663, so packed loading pays only below ~155 MB/s; the gate fails by about 12x (run <code>210526Z</code>).</td>
+</tr>
+<tr>
+<td>37 P1</td>
+<td>Workload-sensitive prefetch and cohort admission</td>
+<td><strong>partial</strong></td>
+<td>Prefetch is opt-in and tokenwise is the default for big models (matches arena's evidence that prefetch regressed TTFT 346 s -&gt; 472 s). Credit-based lookahead not built (<code>AR-13</code>).</td>
+</tr>
+<tr>
+<td>37 P2</td>
+<td>Backend loading + canonical manifests</td>
+<td><strong>partial</strong></td>
+<td>UNX composite manifests and <code>capability_status.rs</code> exist.</td>
+</tr>
+<tr>
+<td>42 C</td>
+<td>Scan-resistant pinned cache for out-of-core sweeps</td>
+<td><strong>gap, PC pass</strong> (<code>AR-14</code>)</td>
+<td>Relies on OS page cache / mmap; needs a model larger than RAM to measure (section 6a).</td>
+</tr>
+<tr>
+<td>42 F</td>
+<td>GPU streaming with fences</td>
+<td><strong>separate plan</strong></td>
+<td>Multi-device compute plan (MDC) + GPU safety rules; must never disturb the display.</td>
+</tr>
+<tr>
+<td>44</td>
+<td>SQLite as control plane, files as payload</td>
+<td><strong>partial</strong></td>
+<td><code>nexus-store</code> SQLite; weights stay in files. Matches arena's decision (no SQL BLOB weights).</td>
+</tr>
+<tr>
+<td>45</td>
+<td>Verifier-guided offline search of schedules</td>
+<td><strong>gap, research</strong></td>
+<td>Arena's C lab only.</td>
+</tr>
+<tr>
+<td>46</td>
+<td>Causal replay with revision guards</td>
+<td><strong>partial</strong></td>
+<td>MPX rewind/branch/checkpoints; no revision-guarded replay of tool receipts (<code>AR-15</code>).</td>
+</tr>
+<tr>
+<td>47 A</td>
+<td>Evidence sidecar for Auto</td>
+<td><strong>gap</strong> (<code>AR-08</code>)</td>
+<td></td>
+</tr>
+<tr>
+<td>48</td>
+<td>Budgeted checkpoint retention</td>
+<td><strong>partial</strong></td>
+<td>Linger store (MPX-10) is bounded; no branch-aware budget.</td>
+</tr>
+<tr>
+<td>49</td>
+<td>COW-aware admission (predict copy-on-write)</td>
+<td><strong>partial</strong></td>
+<td>COW pages exist (prefix cache test proves sharing); admission does not predict COW (<code>AR-16</code>).</td>
+</tr>
+<tr>
+<td>50</td>
+<td>Completion fences, multi-pool reservation</td>
+<td><strong>gap</strong> (<code>AR-17</code>)</td>
+<td>GPU path is one synchronous tensor at a time, so not urgent.</td>
+</tr>
+<tr>
+<td>51</td>
+<td>Global prefill budget per scheduler tick</td>
+<td><strong>done, opt-in</strong> (<code>AR-18</code>, <code>NEXUS_BATCH_PREFILL_BUDGET</code>; streamed answer 71 s -&gt; 41 s during a 4-prompt burst)</td>
+<td><code>serving.rs</code> gives every prefilling session its own <code>prefill_chunk</code> per tick; no global budget or fairness debt.</td>
+</tr>
+<tr>
+<td>52</td>
+<td>Paired calibration with frozen confirmation</td>
+<td><strong>built 2026-12-07</strong> (<code>AR-19</code>, in <code>RTM-3</code>: <code>fit_recommend.rs</code>, <code>nexus-fit --confirm</code>)</td>
+<td>Bench discipline for Auto; ties into RTM-D1.</td>
+</tr>
+<tr>
+<td>53 A</td>
+<td>Prefix instrumentation</td>
+<td><strong>done</strong> (<code>AR-02</code>, <code>AR-20</code>)</td>
+<td>Cold overlaps, duplicate fills, time-to-ready and flight waits in <code>/api/ps</code>.</td>
+</tr>
+<tr>
+<td>53 B</td>
+<td>Late lookup for an untouched session</td>
+<td><strong>done</strong> (<code>AR-02</code>)</td>
+<td></td>
+</tr>
+<tr>
+<td>53 C/D</td>
+<td>Frontend prefix preparation; in-flight prefix dependency</td>
+<td><strong>done</strong> as D (<code>AR-20</code>, 2026-12-07)</td>
+<td>Patch A counters showed 7 of 8 burst requests duplicating the prefix; flights (followers wait for an earlier fill, bounded) made the 8-request burst 6.3-6.7x faster (85-88 s -&gt; 13-14 s), equal to a warm cache. C (frontend hint) not needed: D needs no client change.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="4-compression-chapters-11-41">4. Compression chapters (11-41)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Chapters</th>
+<th>Idea</th>
+<th>Status</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>14-17</td>
+<td>NXLC seekable block codec, 16/32/64-character physical recipes</td>
+<td><strong>not adopted</strong></td>
+<td>Recipes only describe zero or periodic data; NXWP covers seekable tiles for model files.</td>
+</tr>
+<tr>
+<td>21-32</td>
+<td>Russian-doll nesting, requested target sizes, VRF/blockchain/ledger recovery, pass counts</td>
+<td><strong>not adopted</strong></td>
+<td>Arena's own result: arbitrary data cannot be made to fit an arbitrary size; the extra recovery information is counted, not removed.</td>
+</tr>
+<tr>
+<td>33-35</td>
+<td>Format-aware layers, Hybrid/Hybrid+ (dedup, filters)</td>
+<td><strong>done</strong> (<code>AR-C5</code>)</td>
+<td>Exact duplicate tiles become references; typed tiles with repeated blocks try DEFLATE. Cross-file dedup (model families sharing tensors) is still open.</td>
+</tr>
+<tr>
+<td>36-38</td>
+<td>NXMW/NXME field splitting + rANS</td>
+<td><strong>done, improved</strong> (<code>AR-C2</code>)</td>
+<td>Native, streaming, seekable, tile-hashed; measured on real weights.</td>
+</tr>
+<tr>
+<td>39-41</td>
+<td>NXMC / multi-anchor / adaptive rank-1..3 exact prediction</td>
+<td><strong>rank predictors not adopted; mantissa-given-exponent adopted as archival mode</strong> (<code>bf16c</code>)</td>
+<td>On real trained matrices the rank predictors were never selected and context gain is at most about 0.05 bit per weight. The only real win, conditioning the mantissa on the exponent (about 0.4%), is now <code>--min-gain 0</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="5-p2p-ai-and-nexus-develop-folders-of-the-arena-repo">5. P2P-AI and nexus-develop folders of the arena repo</h2>
+<p>These target other repositories and are owned by other threads: P2P-AI chapters 01-08 by the P2P-AI restructure
+thread (NR ids; RTM-19 fit cards), <code>nexus-develop/</code> by the Develop tab thread (DEV ids). Not re-audited here.</p>
+<h2 id="6-suggested-order-for-the-remaining-gaps">6. Suggested order for the remaining gaps</h2>
+<p>The full idea list, including the brainstorm corpus and the 2026-12-06 lab tests, is in
+<a href="arena-ideas-catalog.html">arena-ideas-catalog</a>. The lab added <code>AR-21</code>: int8 KV with centered keys (L5c) after
+RTM-8 FP16 KV (L5a, measured lossless).</p>
+<ol>
+<li><code>AR-03</code> scratch reuse in attention (small, exact, measurable) and <code>AR-18</code> global prefill budget (opt-in).</li>
+<li><code>AR-06</code> one byte ledger: measured 2026-12-06, gain only when the KV budget binds (see NX-06 row); not built.
+<code>AR-07</code> SWA page reclamation done (opt-in); RTM-8 f16 KV is done (now 0.93-0.97x of <code>f32</code> on long prompts).</li>
+<li><code>AR-C4</code> a weight provider that leases NXWP tiles: gate fails on the cloud host (NVMe-class disk). Only worth
+building for a host with a disk or network under ~155 MB/s (hard disk, network share); check with
+<code>scripts/real/ar_c4_cost_gate.sh FILE</code> there first. Cross-file dedup for model families sharing tensors.</li>
+<li><code>AR-08</code>/<code>AR-19</code> evidence sidecar + paired calibration for Auto.</li>
+</ol>
+<h3 id="6a-2026-12-07-cloud-pass-and-the-checks-left-for-the-full-pc-pass">6a. 2026-12-07 cloud pass and the checks left for the full PC pass</h3>
+<p>Built 2026-12-07: <code>AR-20</code> prefix flights (53 A/D; 8-request cold burst 6.3-6.7x faster), shared-prefix attention
+tiles, <code>AR-07</code> SWA reclaim. Measured and not built: <code>AR-06</code>, <code>AR-12</code>, <code>AR-16</code>, tiles on sliding-window layers
+(bound ~2% of prompt time). R9 shortest-first admission: opt-in, see the catalog row for its A/B.</p>
+<p>Checks that need the owner's PC (one full pass, PC runs paused until then):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Why the cloud host cannot answer it</th>
+<th>Script</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>AR-13</code> credit-based prefetch</td>
+<td>Needs a model larger than RAM</td>
+<td>out-of-core model on A:</td>
+</tr>
+<tr>
+<td><code>AR-14</code> scan-resistant pinned cache</td>
+<td>Needs a model larger than RAM (repeated sweeps)</td>
+<td>out-of-core sweep on A:, compare read amplification with plain mmap</td>
+</tr>
+<tr>
+<td><code>AR-C4</code> NXWP tile leases</td>
+<td>Cloud disk ~2 GB/s, far above the ~155 MB/s break-even</td>
+<td><code>scripts/real/ar_c4_cost_gate.sh FILE</code> on A:</td>
+</tr>
+<tr>
+<td>Thermal-aware admission (NX-14)</td>
+<td>No CPU/GPU temperature in the cloud</td>
+<td>sustained burst with fourth-mode thermal readings</td>
+</tr>
+<tr>
+<td>Compressed KV, F16C, tiles, SWA reclaim, prefix flights on the PC CPU</td>
+<td>Different CPU (5900X)</td>
+<td><code>tests/real/runtime/test_kv_store_real.py</code>, <code>scripts/real/shared_tiles_ab.sh</code>, <code>scripts/real/ar07_swa_reclaim_real.py</code>, <code>scripts/real/prefix_flight_probe.py</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>PC pass result (2026-12-07, Ryzen 9 5900X, run <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_202800Z_arena-pc-pass_59b3b11/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-07_202800Z_arena-pc-pass_59b3b11</code></a>):</strong>
+prefix flights cold burst 30.8/32.8 s -&gt; 5.0/4.6 s (= warm); shortest-first admission short requests 29.2 -&gt; 15.2 s,
+long +3%; compressed KV 0.98x overall, same tokens, but 0.58-0.65x on SmolLM2 long prompts (open watch item); tiles
+~5% on Qwen prefill, no change on SmolLM2 or the short shared batch; AR-C4 gate fails on the A: NVMe (3.9 GB/s vs
+185-251 MB/s break-even), so it stays unbuilt. Out-of-core candidate for AR-13/AR-14: DeepSeek-V3-0324 Q4_K_M, 376.7 GB
+(~3.9x RAM) on A:.</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/research/arena-suggestions-audit.md"><code>docs/research/arena-suggestions-audit.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/research/arena-ideas-catalog.html"><span>Previous</span>Arena ideas catalogue</a><a class="pager-next" href="../../reference/research/runtime-methods-brainstorm.html"><span>Next</span>Faster, more parallel runtimes with no hardware or model changes</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-what-was-built-in-this-pass-2026-12-06">1. What was built in this pass (2026-12-06)</a></li><li class="toc-l2"><a href="#2-roadmap-experiments-nx-01nx-14-arena-chapter-08">2. Roadmap experiments NX-01..NX-14 (arena chapter 08)</a></li><li class="toc-l2"><a href="#3-current-main-backlog-arena-chapter-37-and-later-chapters-42-53">3. Current-main backlog (arena chapter 37) and later chapters (42-53)</a></li><li class="toc-l2"><a href="#4-compression-chapters-11-41">4. Compression chapters (11-41)</a></li><li class="toc-l2"><a href="#5-p2p-ai-and-nexus-develop-folders-of-the-arena-repo">5. P2P-AI and nexus-develop folders of the arena repo</a></li><li class="toc-l2"><a href="#6-suggested-order-for-the-remaining-gaps">6. Suggested order for the remaining gaps</a></li><li class="toc-l3"><a href="#6a-2026-12-07-cloud-pass-and-the-checks-left-for-the-full-pc-pass">6a. 2026-12-07 cloud pass and the checks left for the full PC pass</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>
