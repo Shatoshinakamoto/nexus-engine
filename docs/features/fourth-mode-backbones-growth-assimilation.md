@@ -107,8 +107,8 @@ introduced (checked 2026-12-07 by diffing `Cargo.lock`: no change).
   `#[cfg]` sat between its doc line and `#[test]`; fixed, it ticks with the next evidence run.
 - **Still open:** CAP-114 (live 3D neural firing view in the desktop; the ring, frames and SSE event exist, the 3D
   view does not; it was ticked by an earlier run of another thread before the claim was withdrawn and was
-  removed from the evidence map by hand on 2026-12-08); the deep grids CAP-3861..6860 (in progress on the
-  shared harness, `docs/features/fourth-mode-deep-grid-harness.md`).
+  removed from the evidence map by hand on 2026-12-08); deep-grid columns 2 (io_uring prefetch) and 16
+  (GPU co-execution) for all 120 III-V engine copies (section 11).
 - `fourth_mode_domains::linearize_attention_to_ssm_weights` (older code) is a placeholder; CAP-165 is ticked by
   the new `linearized_attention_parallel`, not by it.
 - The growth module does not run a background trainer; a future one must use `growth_limits.rs`.
@@ -170,3 +170,32 @@ New code for this pass: `balanced_kmeans_decompose` (V topic 2: capacity-constra
 gate rows, each cluster compiled to page-rounded Cell-Major micro-cells, routed forward over all clusters
 equals the dense FFN) and `BackgroundTileCompile` (V topic 7: a worker thread compiles tiles while the
 foreground keeps answering through the dense path; resumable state whose digests equal a fresh compile).
+
+## 11. Deep grids (2026-12-08): CAP-3861..6860
+
+Module `crates/nexus-runtime/src/fourth_mode_iii_v_deep.rs` (opt-in) puts each of the 15 deep topics on the
+generic record engine (`fourth_mode_deep_record.rs`). Tests: `tests/fourth_mode_iii_v_deep.rs`, one generated
+test per (topic, copy); each asserts the topic primitive ran on four framed records (one output line each, no
+error, every output passes the topic's independent check), then drives 23 harness columns and checks that the
+evidence ids equal its doc-line ids. Columns 2 and 16 stay open (2 x 120 = 240 ids).
+
+| Topic | Real primitive per record | Independent check |
+|---|---|---|
+| III 0 BLT codec | `segment_blt_entropy_patches` | Re-implemented patching rule gives the same patch lengths; patches cover the input exactly |
+| III 1 Coconut BFS | `step_coconut_latent_bfs` x depth | Frontier within the beam, sorted, latents in (-1, 1) |
+| III 2 Titans / MIRAS | `TitansMirasMemory`, `MonetaMemory` | Memory stays on the MEMORA simplex; memorising lowers the p-norm loss |
+| III 3 TTT-MLP + GDN-2 | `TttMlp` (new: two-layer MLP fast weights, one inner SGD step per token), `GatedDeltaNet2State` | Second-pass loss below first-pass loss; finite-difference gradient check; unit-gate delta rule recalls the last value |
+| III 4 NSA / MLA / Diff | `native_sparse_attention`, `MlaLayer::attend_absorbed`, `differential_attention_step` | Full-coverage NSA equals full attention; absorbed MLA equals the expanded form; A1 - lambda A2 |
+| IV 0 CAT grower | `CellAllocationTable` + mitosis | Base cell digests unchanged (append-only), generation and ids consistent |
+| IV 1 Mitosis + null-space | `null_space_split` (new) | Children are unit vectors orthogonal to all earlier rows; splits only above the surprise threshold; output unchanged at birth |
+| IV 2 Ledger | `ContentLedger` behind an arithmetic verifier | Exactly the wrong claims are refused; chain verifies |
+| IV 3 Reflex | `ReflexCompiler` | Fast path exactly where an independent count reaches `min_repeats` |
+| IV 4 Lion-4bit | `Lion4BitTrainer` (new: 4-bit momentum codes, 64 MiB ceiling) | Loss falls; momentum bytes = ceil(n/2) + 4 ceil(n/32); an 8 Mi-weight cell is refused |
+| V 0 Ollama + GGUF | Real Ollama store on disk, `discover_and_verify_ollama`, `PushTranscoder` (GGUF v2/v3) | Tampered blob refused before transcoding; report matches a rebuilt blob (bytes, SHA-256, shapes, cells, bounded buffering) |
+| V 1 k-means FFN | `balanced_kmeans_decompose` | Balanced clusters; all-cluster forward equals dense; planted experts recovered |
+| V 2 Linearizer | `LinearizedAttentionState` | Recurrent output equals the parallel form; constant state size |
+| V 3 Harvester | `harvest_on_gap`, `teacher_consensus` | Decisions re-derived from entropy and budget; untied plurality of verified answers |
+| V 4 Subspace grafter | `subspace_graft` (new: least-squares bridge between hidden sizes) + `graft_chimera` | Grafted tensor reproduces the donor's outputs on the receiver's hidden states; unbridged graft refused; provenance names the bridged donor |
+
+Measured at contract scale only (dimensions 3..64). The 64 MiB Lion ceiling is enforced, not measured on a real
+device.

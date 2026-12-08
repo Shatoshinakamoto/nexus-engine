@@ -77,6 +77,8 @@ TEST_FILES = [
     # Domains III-V backbones, self-growth, assimilation + their grid rows (2026-12-07):
     # docs/features/fourth-mode-backbones-growth-assimilation.md
     ROOT / "crates/nexus-runtime/tests/fourth_mode_iii_v_caps.rs",
+    # Domains III-V deep-expansion rows CAP-3861..6860 (2026-12-08): 15 engines x 8 copies x 23 harness columns.
+    ROOT / "crates/nexus-runtime/tests/fourth_mode_iii_v_deep.rs",
     # Domains XII-XIII world state + software agents, base rows and extended profile rows
     # (2026-12-07): docs/features/fourth-mode-world-state-and-software-agents.md
     ROOT / "crates/nexus-runtime/tests/fourth_mode_xii_xiii_contracts.rs",

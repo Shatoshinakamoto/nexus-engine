@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-08 — Generic deep record engine and III-V deep topics (input bounds, allow-listed ops)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-94, CWE-190, CWE-400, CWE-502, CWE-770
+- **Severity:** n/a (opt-in modules, no default code path calls them)
+- **Affected:** `crates/nexus-runtime/src/fourth_mode_deep_record.rs`, `crates/nexus-runtime/src/fourth_mode_iii_v_deep.rs`
+- **What changed:** records are framed with an 8-hex length capped at 256 KiB; only a topic's allow-listed ops run; every record field is bounded (vectors 64 Ki floats, 512 rows, 64 KiB text) and must be finite; saved state is checked for magic, version, exact length and finite floats before use; GGUF tensor names use a fixed alphabet; Ollama scratch stores live under a sanitised temp prefix and are removed; the Lion trainer refuses any cell over its budget or the 64 MiB ceiling before allocating; the ledger verifier uses checked integer addition; tampered Ollama blobs are refused before transcoding.
+- **Why it is secure now:** untrusted records cannot exhaust memory or run unexpected code (NIST SI-10, SC-5); state and blob integrity are verified before use (NIST SI-7).
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_iii_v_deep` (122 pass, incl. `iii_v_deep_refusals`); evidence run listed in `docs/features/fourth-mode-verification.md`.
+
 ## 2026-12-08 — Fourth mode III-V profile qualities (tenant, telemetry auth, power, divergence)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-200, CWE-284, CWE-345, CWE-400

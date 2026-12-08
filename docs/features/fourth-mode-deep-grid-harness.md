@@ -49,11 +49,19 @@ claims no ids.
 | 23 | Tombstone unlearning | Unlearning input i equals a fresh run without it; only the suffix is replayed; re-entry refused |
 | 24 | Real-time telemetry | `run_with_telemetry` publishes progress + `done` to the shared telemetry bus (topic `deep.d<domain>.t<topic>`, id `c<copy>`; read by the SSE stream, `/v1/nexus/telemetry/recent`, the desktop Live telemetry tab and `nexus-runtime telemetry tail`); outputs equal a plain run; events in order; a 300-update burst is held to 60 Hz with exact coalesced counts (added 2026-12-08) |
 
+| 12 | Airlock interception | `check_airlock_interception` (re-exported from `fourth_mode_world_swe_deep`): a small output passes through unchanged, a >250-token output is intercepted to a smaller concept map and archived byte-exact |
+| 13 | 512-D anchor alignment | `check_anchor_alignment` (re-exported): unit 512-D anchors; identical and reordered concept sets give cos 1, other outputs less |
+
 Columns not built yet (no check function, so their ids cannot tick):
 - 2, io_uring/DirectStorage prefetch: needs the platform I/O layer.
-- 12, Airlock >250-token interception.
-- 13, 512-D anchor alignment.
 - 16, WebGPU/Vulkan: owner's PC only, under the GPU safety rules.
+
+**Generic engine (2026-12-08).** `crates/nexus-runtime/src/fourth_mode_deep_record.rs` gives any domain a
+ready `DeepEngine`: implement `RecordTopic` (domain/topic, slug, op allow-list, per-copy config, `run_op` on the
+real primitive, a record fixture generator and an independent `verify`) and use `RecordEngine<T>`. The engine
+reads framed JSON records (`0x1E "NXWR" <8 hex length> ":" <JSON>`, the same framing as XII-XIII) and runs a
+recurrent byte scorer over every byte, so all columns above work unchanged. Domains III-V use it
+(`fourth_mode_iii_v_deep.rs`).
 
 ## 3. How it is secure
 
@@ -98,10 +106,11 @@ workspace already pins.
   corrupted. An engine whose quality ignores its state fails these checks, which is the intended
   result.
 - The scrubber is pattern-based and catches known key shapes only.
-- Columns 12 (Airlock interception), 13 (512-D anchor) and 24 (telemetry) have generic checks in
-  [`fourth_mode_world_swe_deep.rs`](../../crates/nexus-runtime/src/fourth_mode_world_swe_deep.rs)
-  (`check_airlock_interception`, `check_anchor_alignment`, `check_telemetry_stream`, added 2026-12-08 by the
-  XII-XIII thread); any `DeepEngine` can use them.
+- Columns 12 (Airlock interception) and 13 (512-D anchor) are written in
+  [`fourth_mode_world_swe_deep.rs`](../../crates/nexus-runtime/src/fourth_mode_world_swe_deep.rs) (XII-XIII
+  thread) and re-exported from the harness, so `use nexus_runtime::fourth_mode_deep_grid::*` brings them in.
+  Column 24 is the harness's own `check_telemetry` (Domain VI thread); XII-XIII's `check_telemetry_stream` is an
+  equivalent older variant.
 
 ## 7. Troubleshooting
 

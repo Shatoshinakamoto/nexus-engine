@@ -14,9 +14,10 @@
 //!   Generic qualities reuse the shared modules (`tenancy`, `power_budget`, `uncertainty`).
 //!
 //! Columns NOT covered here (no check function yet, so nothing can tick them): io_uring/DirectStorage
-//! prefetch (needs the platform I/O layer), Airlock >250-token interception, 512-D anchor
-//! alignment, WebGPU/Vulkan co-execution (owner's PC only) and 60-FPS telemetry (until the shared
-//! telemetry bus lands). Their ids stay open.
+//! prefetch (needs the platform I/O layer) and WebGPU/Vulkan co-execution (owner's PC only). Their
+//! ids stay open. Airlock interception and 512-D anchor alignment (columns 12/13) are re-exported
+//! from `fourth_mode_world_swe_deep`; telemetry (column 24) publishes to the shared telemetry bus.
+//! A generic framed-record engine any domain can plug a topic into is in `fourth_mode_deep_record`.
 //!
 //! Trust boundaries: engine inputs and saved state are untrusted bytes. Saved state crosses a
 //! persistence boundary (disk, SQLite, tenant vault) and is verified before it is loaded.
@@ -1618,6 +1619,15 @@ pub fn check_telemetry(e: &mut dyn DeepEngine, inputs: &[Vec<u8>]) -> Result<Dee
     }
     evidence(e, DeepColumn::Telemetry, format!("{} progress events on {topic} ending in done; 300-update burst -> {} delivered, {coalesced} coalesced", mine.len(), sent + 1))
 }
+
+// ---------------------------------------------------------------------------------------------
+// 12 / 13. Airlock >250-token interception and 512-D anchor alignment (one implementation)
+// ---------------------------------------------------------------------------------------------
+
+/// Column 12 (Airlock interception) and column 13 (512-D anchor alignment). Both checks are
+/// engine-generic and were written by the XII-XIII thread; they are re-exported here so every
+/// domain calls the same implementation from the shared harness.
+pub use crate::fourth_mode_world_swe_deep::{check_airlock_interception, check_anchor_alignment};
 
 #[cfg(test)]
 mod tests {
