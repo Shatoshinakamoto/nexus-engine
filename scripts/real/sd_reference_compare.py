@@ -69,6 +69,9 @@ def main() -> int:
     # Cause study (QA-05): make the reference use the tanh-approximated GELU that candle's SD 2.1 code uses, in the
     # CLIP text encoder and/or the U-Net GEGLU feed-forward, to see whether that explains the NEXUS difference.
     ap.add_argument("--gelu-tanh", choices=["none", "clip", "unet", "both"], default="none")
+    # UNX-RUN-09 G4: LoRA adapters loaded with diffusers' own loader (peft), to check the native merge.
+    ap.add_argument("--lora", action="append", default=[], metavar="FILE=WEIGHT",
+                    help="LoRA safetensors file and its weight (repeatable)")
     a = ap.parse_args()
     extra = []
     for item in a.also_compare:
@@ -90,6 +93,18 @@ def main() -> int:
     pipe = StableDiffusionPipeline.from_pretrained(a.model_dir, variant="fp16", torch_dtype=dtype,
                                                    use_safetensors=True, safety_checker=None, feature_extractor=None,
                                                    requires_safety_checker=False, local_files_only=True)
+    if a.lora:
+        names, weights = [], []
+        for i, item in enumerate(a.lora):
+            # SECURITY: CWE-20 - the weight must parse as a float in 0..2; the file is safetensors only.
+            path, _, w = item.rpartition("=")
+            wf = float(w)
+            if not path.endswith(".safetensors") or not (0.0 <= wf <= 2.0):
+                ap.error("--lora expects FILE.safetensors=WEIGHT with WEIGHT in 0..2")
+            pipe.load_lora_weights(os.path.dirname(os.path.abspath(path)), weight_name=os.path.basename(path), adapter_name=f"a{i}")
+            names.append(f"a{i}")
+            weights.append(wf)
+        pipe.set_adapters(names, adapter_weights=weights)
     if a.gelu_tanh in ("clip", "both"):
         for layer in pipe.text_encoder.text_model.encoder.layers:
             layer.mlp.activation_fn = torch.nn.GELU(approximate="tanh")

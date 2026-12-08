@@ -195,6 +195,16 @@ impl SdPipeline {
     /// A missing or oversized file, invalid weights, or a scheduler config outside the allow-list (fixed codes, no
     /// paths echoed).
     pub fn load(dir: &Path) -> Result<Self, String> {
+        Self::load_with_adapters(dir, &[])
+    }
+
+    /// [`Self::load`] with LoRA adapters merged into the U-Net and text encoder weights (UNX-RUN-09 G4,
+    /// `image_lora.rs`). With no adapters this is exactly `load`.
+    ///
+    /// # Errors
+    /// As `load`, plus the named adapter refusals of `image_lora::merge_into` (an adapter whose layers the base
+    /// does not have is refused, never half-applied).
+    pub fn load_with_adapters(dir: &Path, adapters: &[crate::image_lora::Adapter]) -> Result<Self, String> {
         if !is_sd2_multistep_folder(dir) {
             return Err("not-an-sd2-multistep-folder".into());
         }
@@ -208,7 +218,32 @@ impl SdPipeline {
         let steps_offset = sched["steps_offset"].as_u64().unwrap_or(1).min(10) as usize;
         let device = Device::Cpu;
         let (tokenizer, bos, eos, pad) = build_tokenizer(dir)?;
-        let (vb, _) = component(weight_file(dir, "text_encoder", "model"), MAX_TEXT_ENCODER_BYTES, &device, "text-encoder")?;
+        // SECURITY: adapter files are untrusted data: size-capped safetensors, shapes checked in merge_into (CWE-20).
+        let loaded: Vec<(crate::image_lora::Adapter, std::collections::HashMap<String, Tensor>)> = adapters
+            .iter()
+            .map(|a| {
+                crate::image_lora::read_tensors(&a.path, crate::image_lora::MAX_ADAPTER_BYTES, &device)
+                    .map_err(|_| format!("adapter-invalid:{}", a.name))
+                    .and_then(|t| {
+                        if crate::image_lora::has_lora_keys(&t) {
+                            Ok((a.clone(), t))
+                        } else {
+                            Err(format!("part-does-not-fit-base:{}", a.name))
+                        }
+                    })
+            })
+            .collect::<Result<_, _>>()?;
+        let merged_component = |path: Option<PathBuf>, cap: u64, what: &str, unet: bool| -> Result<(VarBuilder<'static>, String), String> {
+            if loaded.is_empty() {
+                return component(path, cap, &device, what);
+            }
+            let path = path.ok_or_else(|| format!("{what}-weights-missing"))?;
+            let sha = crate::media_provenance::sha256_hex(&read_capped(&path, cap)?);
+            let mut map = crate::image_lora::read_tensors(&path, cap, &device).map_err(|_| format!("{what}-weights-invalid"))?;
+            crate::image_lora::merge_into(&mut map, &loaded, unet)?;
+            Ok((VarBuilder::from_tensors(map, DType::F32, &device), sha))
+        };
+        let (vb, _) = merged_component(weight_file(dir, "text_encoder", "model"), MAX_TEXT_ENCODER_BYTES, "text-encoder", false)?;
         // QA-05: exact (erf) GELU by default, as transformers/diffusers run SD 2.1; candle's tanh approximation moved
         // pictures up to 120/255 per pixel. NEXUS_SD_GELU=tanh brings back the earlier pictures (allow-list: any
         // other value keeps the exact GELU).
@@ -216,7 +251,7 @@ impl SdPipeline {
         let clip_cfg = if exact_gelu { clip::Config::v2_1_exact() } else { clip::Config::v2_1() };
         let text_model = clip::ClipTextTransformer::new(vb, &clip_cfg).map_err(e2s)?;
         let (vb, model_sha256) =
-            component(weight_file(dir, "unet", "diffusion_pytorch_model"), MAX_UNET_BYTES, &device, "unet")?;
+            merged_component(weight_file(dir, "unet", "diffusion_pytorch_model"), MAX_UNET_BYTES, "unet", true)?;
         let unet =
             crate::unet_deepcache::DeepCacheUNet::new_with_gelu(vb, 4, 4, unet_config(), exact_gelu).map_err(e2s)?;
         let (vb, _) = component(weight_file(dir, "vae", "diffusion_pytorch_model"), MAX_VAE_BYTES, &device, "vae")?;
