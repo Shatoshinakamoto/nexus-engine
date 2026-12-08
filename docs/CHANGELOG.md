@@ -1,3 +1,14 @@
+## 2026-12-08 - Fourth mode Domain VI deep grid (mesh engines) and harness telemetry column
+
+### Added
+- `nexus_mesh::deep`: five deep-grid engines (Noise transport phase, Merkle-CRDT sync, `.nxskill` packager, OpenDiLoCo
+  ternary outer sync, `.nxbundle` tombstones) x 8 copies, integrity-checked serialisable state.
+- `diloco::OuterOptimizer::with_momentum` / `momentum()` so the outer momentum can be persisted.
+- Shared deep-grid harness column 24: `check_telemetry`, `run_with_telemetry`, `telemetry_topic`
+  (`crates/nexus-runtime/src/fourth_mode_deep_grid.rs`), with a self-test.
+- `crates/nexus-runtime/tests/fourth_mode_mesh_deep.rs` (98 tests, 776 Domain VI deep ids), added to the FM-V
+  evidence TEST_FILES.
+
 ## 2026-12-08 - Fourth mode XII-XIII deep-expansion rows
 
 ### Added
