@@ -21,6 +21,7 @@ import { Badge, Button, Callout, Card, CodeBlock, Dialog, EmptyState, Field, Inp
 import { McpStudioCard } from "../components/McpStudioCard";
 import { ToolResultCard } from "../components/ToolCards";
 import { cardFor, unwrapExecuteResult } from "../shared/tool-cards";
+import { desktopRecording, type Json } from "../shared/macros";
 import { act, asLoad, useBridge } from "../lib/bridge-context";
 import { fuzzyFilter } from "../lib/fuzzy";
 import { setState, toast, useApp, useAsync } from "../lib/store";
@@ -195,6 +196,7 @@ function RunTool({ card, onClose }: { card: ToolCard | null; onClose: () => void
   const [raw, setRaw] = useState("{}");
   const [result, setResult] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
+  const [recording, setRecording] = useState(desktopRecording.on);
   useEffect(() => {
     setValues({});
     setRaw("{}");
@@ -234,6 +236,14 @@ function RunTool({ card, onClose }: { card: ToolCard | null; onClose: () => void
     const data = await act(bridge.proxy.call("toolsExecute", { tool_name: card.id, args }), `${card.id} finished`);
     setBusy(false);
     if (data !== null) setResult(data);
+    // CAP-320: record successful calls for Workflows › Macros (failed calls are dropped by the recorder).
+    if (desktopRecording.on) {
+      try {
+        desktopRecording.recorder.record(card.id, args as Json, data !== null, unwrapExecuteResult(data));
+      } catch (e) {
+        toast("danger", "Not recorded", e instanceof Error ? e.message : String(e));
+      }
+    }
   };
   return (
     <Dialog
@@ -255,6 +265,14 @@ function RunTool({ card, onClose }: { card: ToolCard | null; onClose: () => void
             <RiskBadge level={card.side_effect_level} />
             <span className="small muted">{card.one_line_purpose}</span>
           </div>
+          <Switch
+            label={`Record into a macro (${desktopRecording.recorder.length} recorded; save it in Workflows › Macros)`}
+            checked={recording}
+            onChange={(v) => {
+              desktopRecording.on = v;
+              setRecording(v);
+            }}
+          />
           {card.side_effect_level !== "readonly" ? <Callout tone="warn">This tool can change things. NEXUS Desktop will ask you to confirm in a system dialog, and the MCP gateway checks its own policy too.</Callout> : null}
           {fields ? (
             fields.map((f) => (

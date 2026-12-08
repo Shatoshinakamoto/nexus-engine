@@ -13,6 +13,7 @@
 //                        discovery with atomic commit
 //            pinning     canonical SHA-256 schema pins and rug-pull drift blocking
 //            governor    per-tool token buckets, circuit breaker, stdio supervisor
+//            macros      recorded tool workflows replayed through the gate  (CAP-320)
 //            units       `x-nexus-unit` dimensional checks on tool arguments
 //            schema_infer output-schema inference, versioning, jsonpath key checks
 //            elicit      ask-instead-of-guess gate for ambiguous write arguments
@@ -60,6 +61,7 @@ pub mod frame;
 pub mod failure_gate;
 pub mod gate;
 pub mod governor;
+pub mod macros;
 pub mod pinning;
 pub mod pipe;
 pub mod prefetch;

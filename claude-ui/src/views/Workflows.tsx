@@ -6,7 +6,11 @@
  *          checks evaluated on a run (desktop phase 9, shared/missions.ts), next to the sandboxed-runs switch,
  *          which stays off until a sandbox adapter exists (P23).
  * Inputs: proxy `/nexus/tools` (step picker), `POST /nexus/workflows/execute`; the encrypted vault slot "workflows".
+ *          Macros (fourth mode CAP-320, shared/macros.ts): tool calls recorded in Tools become a sealed,
+ *          parameterized nxmacro/1 DAG shown as a graph with a parameter form and a one-click Run.
  * Security:
+ *  - Macros are stored sealed and re-parsed (seal + structure) on every load; Run re-checks every tool's pin
+ *    against the current tool list and runs each step through toolsExecute (native confirm + proxy policy).
  *  - Running goes through bridge.proxy.call("workflowsExecute"), which the shell confirms in a native dialog and
  *    writes to the audit log; the proxy then applies its own policy and pauses write/destructive steps it was not
  *    granted (defence in depth, CWE-862).
@@ -21,6 +25,9 @@ import { asLoad, useBridge } from "../lib/bridge-context";
 import { newId, toast, useAsync } from "../lib/store";
 import { redact } from "../shared/redact";
 import type { Bridge } from "../bridge/types";
+import { ToolResultCard } from "../components/ToolCards";
+import { cardFor, unwrapExecuteResult } from "../shared/tool-cards";
+import { desktopRecording, macroGraph, parseMacro, pinnableFromCard, runMacro, sealMacro, type Json, type Macro, type MacroStepRun } from "../shared/macros";
 import { MAX_CHECKS, MAX_MISSIONS, checkLabel, cleanCheck, cleanMission, evaluateChecks, type AcceptanceCheck, type CheckKind, type Mission } from "../shared/missions";
 
 /** Tools built into the proxy's packer; they work without any MCP server (crates/nexus-packer). */
@@ -96,6 +103,8 @@ interface WorkflowsVault {
   runs: RunRecord[];
   /** Missions (desktop phase 9, P24); older saves have none. */
   missions?: Mission[];
+  /** Sealed nxmacro/1 JSON texts (CAP-320); older saves have none. */
+  macros?: string[];
 }
 
 const TEMPLATES: { name: string; description: string; needs?: string; steps: { tool_name: string; args: Record<string, unknown> }[] }[] = [
@@ -195,7 +204,8 @@ async function readVault(bridge: Bridge): Promise<WorkflowsVault> {
   if (r.ok && r.value && r.value.schema === 1 && Array.isArray(r.value.items) && Array.isArray(r.value.runs)) {
     // SECURITY: stored missions are re-checked; a damaged entry is dropped rather than trusted (CWE-20).
     const missions = (Array.isArray(r.value.missions) ? r.value.missions : []).map(cleanMission).filter((m): m is Mission => m !== null).slice(0, MAX_MISSIONS);
-    return { ...r.value, missions };
+    const macros = (Array.isArray(r.value.macros) ? r.value.macros : []).filter((m): m is string => typeof m === "string" && m.length <= 1024 * 1024).slice(0, MAX_SAVED);
+    return { ...r.value, missions, macros };
   }
   return { schema: 1, items: [], runs: [] };
 }
@@ -635,8 +645,140 @@ function Missions({ store, save, onRun }: WorkflowStore & { onRun: (r: RunRecord
   );
 }
 
+/** Workflows › Macros: save the Tools recording as a macro, import one, see its graph, fill parameters, run it. */
+function Macros({ store, save }: WorkflowStore) {
+  const bridge = useBridge();
+  const tools = useAsync(() => asLoad(bridge.proxy.call<{ count: number; tools: ToolCardLite[] }>("toolsList")), []);
+  const [parsed, setParsed] = useState<{ text: string; macro: Macro | null; error: string | null }[]>([]);
+  const [name, setName] = useState("my_macro");
+  const [paramText, setParamText] = useState("");
+  const [importText, setImportText] = useState("");
+  const [values, setValues] = useState<Record<string, Record<string, string>>>({});
+  const [runs, setRuns] = useState<Record<string, MacroStepRun[]>>({});
+  const [busy, setBusy] = useState<string | null>(null);
+  useEffect(() => {
+    // SECURITY: every stored macro is re-verified (seal + structure) on load; a damaged one is shown as an error.
+    void Promise.all((store.macros ?? []).map(async (text) => {
+      try {
+        return { text, macro: await parseMacro(text), error: null };
+      } catch (e) {
+        return { text, macro: null, error: e instanceof Error ? e.message : String(e) };
+      }
+    })).then(setParsed);
+  }, [store.macros]);
+  const pinnable = () => (tools.data?.tools ?? []).map(pinnableFromCard);
+  const add = (text: string) => save({ ...store, macros: [text, ...(store.macros ?? []).filter((m) => m !== text)].slice(0, MAX_SAVED) });
+  const saveRecording = async () => {
+    const params: Record<string, Json> = {};
+    for (const line of paramText.split("\n").map((l) => l.trim()).filter(Boolean)) {
+      const i = line.indexOf("=");
+      if (i < 1) return toast("danger", "Parameters", "Use one name=value per line, for example file=notes/a.txt");
+      const raw = line.slice(i + 1).trim();
+      let v: Json = raw;
+      try {
+        v = JSON.parse(raw) as Json;
+      } catch {
+        v = raw;
+      }
+      params[line.slice(0, i).trim()] = v;
+    }
+    try {
+      const m = await desktopRecording.recorder.finish(name, params, pinnable());
+      add(JSON.stringify(await sealMacro(m)));
+      desktopRecording.recorder.clear();
+      toast("ok", "Macro saved", `${m.steps.length} steps, ${Object.keys(m.params).length} parameters`);
+    } catch (e) {
+      toast("danger", "Could not save the macro", e instanceof Error ? e.message : String(e));
+    }
+  };
+  const importMacro = async () => {
+    try {
+      await parseMacro(importText);
+      add(importText.trim());
+      setImportText("");
+    } catch (e) {
+      toast("danger", "Macro refused", e instanceof Error ? e.message : String(e));
+    }
+  };
+  const run = async (key: string, m: Macro) => {
+    setBusy(key);
+    const progress: MacroStepRun[] = [];
+    try {
+      await runMacro(m, values[key] ?? {}, pinnable(), async (tool, args) => {
+        const r = await bridge.proxy.call("toolsExecute", { tool_name: tool, args });
+        if (!r.ok) throw new Error(r.error ?? "tool failed");
+        return unwrapExecuteResult(r.data);
+      }, (r) => {
+        progress.push(r);
+        setRuns((x) => ({ ...x, [key]: [...progress] }));
+      });
+    } catch (e) {
+      toast("danger", "Macro stopped", e instanceof Error ? e.message : String(e));
+    }
+    setBusy(null);
+  };
+  return (
+    <div className="stack">
+      <Card title="Record" subtitle="Turn on “Record into a macro” when running tools in Tools. Values you copy from one result into the next tool become links.">
+        <div className="stack">
+          <span className="small muted">{desktopRecording.recorder.length} calls recorded</span>
+          <Field label="Macro name">
+            <Input aria-label="Macro name" value={name} onChange={(e) => setName(e.target.value)} />
+          </Field>
+          <Field label="Parameters" hint="One name=value per line: the value you used while recording becomes a fill-in field.">
+            <TextArea aria-label="Macro parameters" className="mono" rows={3} value={paramText} onChange={(e) => setParamText(e.target.value)} />
+          </Field>
+          <div>
+            <Button variant="primary" icon="plus" disabled={desktopRecording.recorder.length === 0 || tools.data === undefined} onClick={() => void saveRecording()}>
+              Save recording as macro
+            </Button>
+          </div>
+          <Field label="Import a macro (nxmacro/1 JSON)">
+            <TextArea aria-label="Macro JSON" className="mono" rows={3} value={importText} onChange={(e) => setImportText(e.target.value)} />
+          </Field>
+          <div>
+            <Button disabled={importText.trim() === ""} onClick={() => void importMacro()}>
+              Import
+            </Button>
+          </div>
+        </div>
+      </Card>
+      {parsed.length === 0 ? <EmptyState title="No macros yet">Record tool calls in Tools, then save them here.</EmptyState> : null}
+      {parsed.map(({ text, macro, error }, i) => {
+        const key = macro ? `${macro.name}-${i}` : `bad-${i}`;
+        if (!macro) return <Callout key={key} tone="danger">A saved macro failed its check and will not run: {error}</Callout>;
+        const status = new Map((runs[key] ?? []).map((r) => [r.id, r.ok ? "done" : "failed"]));
+        return (
+          <Card key={key} title={macro.name} subtitle={`${macro.steps.length} steps`}>
+            <div className="stack">
+              <ToolResultCard card={cardFor(`macro:${macro.name}`, macroGraph(macro, status))} onAction={() => undefined} />
+              {Object.keys(macro.params).map((p) => (
+                <Field key={p} label={`${p} *`}>
+                  <Input aria-label={p} value={values[key]?.[p] ?? ""} onChange={(e) => setValues({ ...values, [key]: { ...values[key], [p]: e.target.value } })} />
+                </Field>
+              ))}
+              {(runs[key] ?? []).filter((r) => !r.ok).map((r) => (
+                <Callout key={r.id} tone="danger">{r.id} {r.tool}: {r.error}</Callout>
+              ))}
+              <div className="row">
+                <Button variant="primary" icon="play" busy={busy === key} onClick={() => void run(key, macro)}>
+                  Run
+                </Button>
+                <Button onClick={() => void navigator.clipboard?.writeText(text)}>Copy JSON</Button>
+                <Button variant="danger" onClick={() => save({ ...store, macros: (store.macros ?? []).filter((m) => m !== text) })}>
+                  Delete
+                </Button>
+              </div>
+            </div>
+          </Card>
+        );
+      })}
+    </div>
+  );
+}
+
 export function WorkflowsView() {
-  const [tab, setTab] = useState<"build" | "saved" | "templates" | "missions" | "history">("build");
+  const [tab, setTab] = useState<"build" | "saved" | "templates" | "missions" | "macros" | "history">("build");
   const [loaded, setLoaded] = useState<{ key: string; wf: SavedWorkflow | null }>({ key: "new", wf: null });
   const { store, save } = useWorkflowStore();
   const open = (wf: SavedWorkflow) => {
@@ -663,6 +805,7 @@ export function WorkflowsView() {
           { value: "saved", label: "Saved", count: store.items.length },
           { value: "templates", label: "Templates", count: TEMPLATES.length },
           { value: "missions", label: "Missions", count: store.missions?.length ?? 0 },
+          { value: "macros", label: "Macros", count: store.macros?.length ?? 0 },
           { value: "history", label: "History", count: store.runs.length },
         ]}
       />
@@ -695,6 +838,7 @@ export function WorkflowsView() {
         </div>
       ) : null}
       {tab === "missions" ? <Missions store={store} save={save} onRun={() => undefined} /> : null}
+      {tab === "macros" ? <Macros store={store} save={save} /> : null}
       {tab === "history" ? <History store={store} save={save} /> : null}
     </Page>
   );
