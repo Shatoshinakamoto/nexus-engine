@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+python3 -I tests/real/production/live_speech_measure.py --bin /home/user/nexus-runtime-c --librispeech /home/user/data/libri --ljspeech-rows /home/user/data/lj_rows.jsonl --stt-limit 0 --tts-limit 100 --out /home/user/out/qa04/measure.json

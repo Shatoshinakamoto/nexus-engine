@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "163db59ce7c8df2f407f67da3178353846e717755dcd0f70e76c2146d4c4ccef",
+   "size": 1796
+  },
+  "command.txt": {
+   "sha256": "5f769756b9c895f81daaa8e4a3eaf93738f6da183daf4a95325836a19bdaa64e",
+   "size": 303
+  },
+  "environment.md": {
+   "sha256": "99740056edc0839e7454a8da70d59263ce3a1aa1bab142030aba7ba72402063c",
+   "size": 209
+  },
+  "logs/output.log": {
+   "sha256": "830047a52eb6ab52e7e7ea9eecef7d5203e1a6fb1ceda27128954eec161b9449",
+   "size": 2956
+  },
+  "results/measure.json": {
+   "sha256": "96d1320417e0ee7a50d9f52562d302c0f50a51215b3a781eb263324bb0279cce",
+   "size": 689992
+  },
+  "results/summary.txt": {
+   "sha256": "b7eb671b9e274d74c3978867c7d67f621e71d2f7bba6c12b1d8d82d4558b5d0e",
+   "size": 302
+  }
+ },
+ "previous": {
+  "manifest_sha256": "19590b8911d8307efb258d5802c65d9c0ca45231aef9e03ec863129a9a6252fa",
+  "run_id": "2026-12-07_234237Z_qa03-conformance_b435a91"
+ },
+ "run": {
+  "area": "qa04-speech-measure",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "b435a9169f9c32883bb3c49aec549de3a089aacd",
+  "count_unit": "",
+  "date_utc": "2026-12-07T23:42:55Z",
+  "dirty": true,
+  "duration_s": 5130.3,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_234255Z_qa04-speech-measure_b435a91",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "UNX-QA-04 speech measures: LibriSpeech test-clean (2,620) + 100 LJSpeech lines",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

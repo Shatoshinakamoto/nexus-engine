@@ -28,6 +28,7 @@ rather than a live backend, per `UNX-D6`: they are `declared` suites and
 cannot pass a bundled-only runtime.
 """
 import argparse
+import base64
 import json
 import sys
 import urllib.error
@@ -178,6 +179,18 @@ class HttpTransport:
         except urllib.error.HTTPError as e:
             return e.code, _maybe_json(e.read())
 
+    def post_raw(self, path, body, timeout=900):
+        """POST JSON and return (status, raw bytes): for media answers (WAV/PNG) that are not JSON."""
+        req = urllib.request.Request(
+            self.base + path, data=json.dumps(body).encode(), headers={"Content-Type": "application/json"}
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                # SECURITY: bounded read (64 MiB) so a misbehaving server cannot exhaust memory (CWE-400).
+                return r.status, r.read(64 << 20)
+        except urllib.error.HTTPError as e:
+            return e.code, e.read(64 << 10)
+
     def post(self, path, body):
         data = json.dumps(body).encode()
         req = urllib.request.Request(
@@ -304,6 +317,10 @@ def suite_taxonomy_and_stores(t):
 LIVE_MODEL = None  # set by --model: a model name the runtime has loaded or can load (real run)
 # set by --embed-model (2026-12-07): an encoder for the embeddings and rerank suites; defaults to --model.
 LIVE_EMBED_MODEL = None
+# set by --tts-model / --image-model (2026-12-07): when given, the text-to-speech / text-to-image suites also drive the
+# native backends live (WAV / PNG answers) and their verdict becomes pass or fail instead of declared.
+LIVE_TTS_MODEL = None
+LIVE_IMAGE_MODEL = None
 # set by --fim-model (2026-12-07): a code model trained for fill-in-the-middle; defaults to --model.
 LIVE_FIM_MODEL = None
 
@@ -437,6 +454,26 @@ def suite_declared(task, t):
         (f"{task}" in json.dumps(body) or "isolated" in json.dumps(body))
     checks.append(("the backend is declared, never bundled (UNX-D6)",
                    declared, f"status={status}"))
+    if task == "text-to-speech" and LIVE_TTS_MODEL:
+        status, raw = t.post_raw("/v1/audio/speech", {"model": LIVE_TTS_MODEL, "voice": "default",
+                                                     "input": "Conformance check, one two three.",
+                                                     "response_format": "wav"})
+        # A real WAV: RIFF/WAVE header and more than a header's worth of samples.
+        ok = status == 200 and isinstance(raw, bytes) and raw[:4] == b"RIFF" and raw[8:12] == b"WAVE" and len(raw) > 4096
+        checks.append(("live: text-to-speech returns a WAV with audio", ok,
+                       f"status={status} bytes={len(raw) if isinstance(raw, bytes) else 0}"))
+    if task == "text-to-image" and LIVE_IMAGE_MODEL:
+        status, raw = t.post_raw("/v1/images/generations", {"model": LIVE_IMAGE_MODEL, "prompt": "a red apple on a table",
+                                                           "size": "256x256", "steps": 4, "seed": 7,
+                                                           "response_format": "b64_json"})
+        png = b""
+        try:
+            item = (json.loads(raw.decode()).get("data") or [{}])[0]
+            png = base64.b64decode(item.get("b64_json") or "", validate=True)
+        except (ValueError, AttributeError, UnicodeDecodeError):
+            pass
+        ok = status == 200 and png[:8] == b"\x89PNG\r\n\x1a\n" and len(png) > 1024
+        checks.append(("live: text-to-image returns a PNG", ok, f"status={status} png_bytes={len(png)}"))
     return checks
 
 
@@ -468,6 +505,9 @@ def run_suite(task, transport):
     else:
         checks = [("suite has no runner function", False, "registry bug")]
     if kind == "declared":
+        # With a live backend check (--tts-model / --image-model) the suite is decided by every check, not declared.
+        if any(name.startswith("live:") for name, _, _ in checks):
+            return task, kind, checks, ("pass" if all(ok for _, ok, _ in checks) else "fail")
         return task, kind, checks, "declared"
     if kind == "blocked-without-model":
         # A model-dependent suite is *blocked* when the probe shows no
@@ -500,13 +540,19 @@ def main():
                     help="model name for real generation/embedding checks of the model-dependent suites")
     ap.add_argument("--embed-model", default=None,
                     help="encoder model for the embeddings and rerank suites (default: --model)")
+    ap.add_argument("--tts-model", default=None,
+                    help="native speech model name for a live text-to-speech check (e.g. vits); default: declared only")
+    ap.add_argument("--image-model", default=None,
+                    help="image model name for a live text-to-image check (e.g. sd21-base); default: declared only")
     ap.add_argument("--fim-model", default=None,
                     help="code model for the fill-in-middle suite (default: --model)")
     args = ap.parse_args()
-    global LIVE_MODEL, LIVE_EMBED_MODEL, LIVE_FIM_MODEL
+    global LIVE_MODEL, LIVE_EMBED_MODEL, LIVE_FIM_MODEL, LIVE_TTS_MODEL, LIVE_IMAGE_MODEL
     LIVE_MODEL = args.model
     LIVE_EMBED_MODEL = args.embed_model
     LIVE_FIM_MODEL = args.fim_model
+    LIVE_TTS_MODEL = args.tts_model
+    LIVE_IMAGE_MODEL = args.image_model
 
     transport = HttpTransport(args.base_url)
     tasks = [x.strip() for x in args.tasks.split(",") if x.strip()]

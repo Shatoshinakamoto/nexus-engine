@@ -1,0 +1,11 @@
+id: 2026-12-07_234255Z_qa04-speech-measure_b435a91
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 1
+duration_s: 5130.3
+commit: b435a9169f9c32883bb3c49aec549de3a089aacd
+machine: cloud
