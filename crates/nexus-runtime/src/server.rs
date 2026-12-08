@@ -8076,6 +8076,10 @@ struct ImageGenerateRequest {
     /// decoder. Any other value is refused (`decode-invalid`).
     #[serde(default)]
     decode: Option<String>,
+    /// UNX-RUN-09 G3: picture guidance of an instruction edit (1.0..=5.0, default 1.5; higher keeps more of the
+    /// original picture). Only read for `instruction-editing`.
+    #[serde(default)]
+    image_cfg_scale: Option<f64>,
 }
 
 /// `GET /v1/nexus/image/contract` (`UNX-RUN-09`): the image backend
@@ -8160,12 +8164,20 @@ async fn handle_image_generate_post(
             )))
         }
     };
-    if (req.task.as_deref() == Some("text-to-image") || i2i)
+    // UNX-RUN-09 G3: instruction editing ("make it winter") on the native InstructPix2Pix backend.
+    let edit = req.task.as_deref() == Some("instruction-editing");
+    if edit && init.is_none() && crate::image_produce::backend_installed(&state) {
+        return Err(ApiError(RuntimeError::InvalidInput(
+            "instruction-editing needs init_image_base64 or init_output_id".into(),
+        )));
+    }
+    if (req.task.as_deref() == Some("text-to-image") || i2i || edit)
         && crate::image_produce::backend_installed(&state)
     {
         let ireq = crate::image_produce::ImageRequest {
             preview,
-            init: if i2i { init } else { None },
+            instruct: if edit { Some(req.image_cfg_scale.unwrap_or(crate::image_instruct_edit::DEFAULT_IMAGE_GUIDANCE)) } else { None },
+            init: if i2i || edit { init } else { None },
             strength: req.denoising_strength.unwrap_or(0.6),
             prompt: req.prompt.clone().unwrap_or_default(),
             width: req.width.unwrap_or(512),
@@ -8285,6 +8297,7 @@ async fn handle_openai_image_generations(
         guidance: None,
         sampler: None,
         preview: false,
+        instruct: None,
     };
     match crate::image_produce::produce_image(&state, ireq).await {
         Some(Ok(o)) => {

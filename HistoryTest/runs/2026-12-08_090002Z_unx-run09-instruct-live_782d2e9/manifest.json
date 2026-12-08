@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "78d8b0d74504a25f9f6062820d12075002b10776b2e97e62ed95d259798994b8",
+   "size": 2179
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "b1e0be11f7ad89ecd32cca4ae2373d20496e9bd3f6ca37ad33efe291463b9bd6",
+   "size": 142
+  },
+  "logs/ie_run.log": {
+   "sha256": "8ddbc8c2cd4bfbd8562fdd1e4ccf111540d3f77510440dc83d38ea784a63ca95",
+   "size": 2370
+  },
+  "results/ie_summary.json": {
+   "sha256": "3eebd3c2cbc81fc1236a992a6bcc5215e45948f61e1bd6e8c8b2ac13f8c67798",
+   "size": 400
+  },
+  "results/summary.txt": {
+   "sha256": "40c819afd441cc530878be340e461ffce250c5e1ddbd8648018737673ce74f1e",
+   "size": 316
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3c42dd75f9c7d7937e74cf40f71852b0af239039456ef46678c492976a2f325f",
+  "run_id": "2026-12-08_083806Z_unx-sec08-c2pa-live_a084491"
+ },
+ "run": {
+  "area": "unx-run09-instruct-live",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-08T09:06:45Z",
+  "commit": "782d2e9a7946b69278e776dee358db165a990468",
+  "count_unit": "",
+  "date_utc": "2026-12-08T09:00:02Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_090002Z_unx-run09-instruct-live_782d2e9",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "RUN-09 instruction editing live, first run (4/5)",
+  "verdict": "partial",
+  "verdict_reason": "Test expectation bug only (refusal text), fixed and rerun."
+ },
+ "schema": 1
+}

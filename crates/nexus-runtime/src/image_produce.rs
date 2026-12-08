@@ -64,6 +64,9 @@ pub struct ImageRequest {
     /// preview). SD-Turbo only; the multi-step backend refuses it
     /// (`preview-needs-sd-turbo`) rather than ignoring it.
     pub preview: bool,
+    /// UNX-RUN-09 G3: `Some(picture guidance)` makes this an instruction edit of `init` on the InstructPix2Pix
+    /// backend (the prompt is the instruction); `None` for every other task.
+    pub instruct: Option<f64>,
 }
 
 /// Which native backend serves a request, with its model folder.
@@ -72,6 +75,8 @@ pub enum Backend {
     Turbo(std::path::PathBuf),
     /// NRT-7 multi-step SD 2 (text-to-image only).
     MultiStep(std::path::PathBuf),
+    /// UNX-RUN-09 G3: InstructPix2Pix instruction editing (needs a starting picture).
+    Instruct(std::path::PathBuf),
 }
 
 /// Default steps of the multi-step backend (UniPC gives clean pictures at 20-25).
@@ -94,6 +99,10 @@ pub fn wants_multistep(req: &ImageRequest) -> bool {
 /// Chooses the backend from the installed folders: the multi-step one when the request wants it (or when it is the
 /// only text-to-image backend installed), else SD-Turbo. `None` when nothing installed can serve the request.
 pub fn pick_backend(models_dir: &std::path::Path, req: &ImageRequest) -> Option<Backend> {
+    // SECURITY: an instruction edit only ever runs on the edit model (never silently as img2img, CWE-20).
+    if req.instruct.is_some() {
+        return crate::image_instruct_edit::find_dir(models_dir).map(Backend::Instruct);
+    }
     let turbo = sd::find_sd_dir(models_dir);
     // SECURITY: only text-to-image goes to the multi-step backend; it has no image-to-image path to misuse.
     let multi = if req.init.is_none() {
@@ -195,7 +204,9 @@ pub fn base64_encode(data: &[u8]) -> String {
 
 /// True when an SD-Turbo or a multi-step SD 2 folder is installed.
 pub fn backend_installed(state: &RuntimeAppState) -> bool {
-    sd::find_sd_dir(&state.models_dir).is_some() || sdm::find_sd2_multistep_dir(&state.models_dir).is_some()
+    sd::find_sd_dir(&state.models_dir).is_some()
+        || sdm::find_sd2_multistep_dir(&state.models_dir).is_some()
+        || crate::image_instruct_edit::find_dir(&state.models_dir).is_some()
 }
 
 /// The size, steps and prompt limits of the backend, as a named refusal or `None`.
@@ -246,6 +257,19 @@ async fn run(
     let limits = match &backend {
         Backend::Turbo(_) => check_limits(&req.prompt, req.width, req.height, req.steps.unwrap_or(1)),
         Backend::MultiStep(_) => check_limits_multistep(&req),
+        Backend::Instruct(_) => check_limits_multistep(&req).or_else(|| {
+            if req.init.is_none() {
+                Some("instruction-editing-needs-a-picture".into())
+            } else if req.steps.is_some_and(|s| s > crate::image_instruct_edit::MAX_STEPS) {
+                Some(format!("steps-out-of-range:1..={}", crate::image_instruct_edit::MAX_STEPS))
+            } else {
+                let g = req.instruct.unwrap_or(crate::image_instruct_edit::DEFAULT_IMAGE_GUIDANCE);
+                // SECURITY: NaN/inf fail the range check (CWE-20).
+                (!(1.0..=crate::image_instruct_edit::MAX_IMAGE_GUIDANCE).contains(&g)).then(|| {
+                    format!("image-guidance-out-of-range:1.0..={}", crate::image_instruct_edit::MAX_IMAGE_GUIDANCE)
+                })
+            }
+        }),
     };
     if let Some(r) = limits {
         return Err((StatusCode::BAD_REQUEST, r));
@@ -277,7 +301,7 @@ async fn run(
             "consent-required:an outside starting picture needs a face-identity consent".into(),
         ));
     }
-    if req.init.is_some() && !(0.05..=1.0).contains(&req.strength) {
+    if req.init.is_some() && req.instruct.is_none() && !(0.05..=1.0).contains(&req.strength) {
         return Err((
             StatusCode::BAD_REQUEST,
             "strength-out-of-range:0.05..=1.0".into(),
@@ -388,7 +412,9 @@ async fn run(
         Backend::Turbo(_) if preview => ("sd-turbo", "candle-sd-turbo-tiny-decode"),
         Backend::Turbo(_) => ("sd-turbo", "candle-sd-turbo"),
         Backend::MultiStep(_) => ("sd2-multistep", "candle-sd2-multistep"),
+        Backend::Instruct(_) => ("instruct-pix2pix", "candle-instruct-pix2pix"),
     };
+    let image_guidance = req.instruct;
     let req_steps = req.steps;
     let generated = tokio::task::spawn_blocking(move || -> Result<(Vec<u8>, String), String> {
         match backend {
@@ -412,6 +438,28 @@ async fn run(
                     Some(px) => engine.generate_img2img(&prompt, w, h, steps, seed, px, strength)?,
                     None => engine.generate(&prompt, w, h, steps, seed)?,
                 };
+                Ok((rgb, engine.model_sha256.clone()))
+            }
+            Backend::Instruct(dir) => {
+                // SECURITY: the picture was decoded, resized and pixel-gated above; refuse rather than guess.
+                let px = init_px.as_deref().ok_or("instruction-editing-needs-a-picture")?;
+                let mut slot = crate::image_instruct_edit::ENGINE
+                    .lock()
+                    .map_err(|_| "engine-lock-poisoned".to_string())?;
+                if slot.is_none() {
+                    *slot = Some(crate::image_instruct_edit::Pix2Pix::load(&dir)?);
+                }
+                let engine = slot.as_ref().ok_or("engine-missing")?;
+                let rgb = engine.edit(&crate::image_instruct_edit::EditRequest {
+                    instruction: &prompt,
+                    picture: px,
+                    width: w,
+                    height: h,
+                    steps: req_steps.unwrap_or(crate::image_instruct_edit::DEFAULT_STEPS),
+                    text_guidance: guidance,
+                    image_guidance: image_guidance.unwrap_or(crate::image_instruct_edit::DEFAULT_IMAGE_GUIDANCE),
+                    seed,
+                })?;
                 Ok((rgb, engine.model_sha256.clone()))
             }
             Backend::MultiStep(dir) => {
@@ -568,6 +616,7 @@ mod tests {
             guidance: None,
             sampler: None,
             preview: false,
+            instruct: None,
         }
     }
 

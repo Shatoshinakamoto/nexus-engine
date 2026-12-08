@@ -1143,6 +1143,7 @@ pub(super) async fn handle_task_image(
         guidance: None,
         sampler: None,
         preview,
+        instruct: None,
     };
     let st = state.clone();
     started(tasks::start_async("image", move |ctx| async move {

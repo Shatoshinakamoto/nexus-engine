@@ -1,0 +1,11 @@
+id: 2026-12-08_090002Z_unx-run09-instruct-live_782d2e9
+verdict: partial
+verdict_reason: Test expectation bug only (refusal text), fixed and rerun.
+passed: 4
+failed: 1
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 782d2e9a7946b69278e776dee358db165a990468
+machine: cloud

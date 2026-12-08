@@ -22,3 +22,4 @@
 pub mod attention;
 pub mod clip;
 pub mod unet_2d_blocks;
+pub mod vae_encoder;

@@ -1360,6 +1360,75 @@
           "git_blob": "8a1587ff662748498a14db272b5c3eb58ec7da95"
         }
       ]
+    },
+    "instruct-pix2pix": {
+      "repo": "timbrooks/instruct-pix2pix",
+      "revision": "31519b5cb02a7fd89b906d88731cd4d6a7bbf88d",
+      "licence": "mit",
+      "licence_note": "",
+      "role": "instruction-based image editing model (InstructPix2Pix, MIT) for the native image backend's instruction-editing task",
+      "files": [
+        {
+          "path": "model_index.json",
+          "size": 616,
+          "git_blob": "b1b17da0fdfb6cee5f986f8a70572b1f63f1a45e"
+        },
+        {
+          "path": "scheduler/scheduler_config.json",
+          "size": 569,
+          "git_blob": "e48a48f391c0b42339440a4656f71b06b3d9610c"
+        },
+        {
+          "path": "text_encoder/config.json",
+          "size": 617,
+          "git_blob": "fbc9705d46378e00e1e09de6495d150e198d5b87"
+        },
+        {
+          "path": "text_encoder/model.fp16.safetensors",
+          "size": 246144864,
+          "sha256": "77795e2023adcf39bc29a884661950380bd093cf0750a966d473d1718dc9ef4e"
+        },
+        {
+          "path": "tokenizer/merges.txt",
+          "size": 524619,
+          "git_blob": "76e821f1b6f0a9709293c3b6b51ed90980b3166b"
+        },
+        {
+          "path": "tokenizer/special_tokens_map.json",
+          "size": 472,
+          "git_blob": "2c2130b544c0c5a72d5d00da071ba130a9800fb2"
+        },
+        {
+          "path": "tokenizer/tokenizer_config.json",
+          "size": 806,
+          "git_blob": "5ba7bf706515bc60487ad0e1816b4929b82542d6"
+        },
+        {
+          "path": "tokenizer/vocab.json",
+          "size": 1059962,
+          "git_blob": "469be27c5c010538f845f518c4f5e8574c78f7c8"
+        },
+        {
+          "path": "unet/config.json",
+          "size": 1021,
+          "git_blob": "826df45fb9f72909bb84a79eb8d15b94be7bd926"
+        },
+        {
+          "path": "unet/diffusion_pytorch_model.fp16.safetensors",
+          "size": 1719148344,
+          "sha256": "0d6bbc0a95dd125196d327a660b43d24c56f433eb30d2776f1327fb86bd38f78"
+        },
+        {
+          "path": "vae/config.json",
+          "size": 553,
+          "git_blob": "2b55f212b08b6891f2bc251b265c354a56717d16"
+        },
+        {
+          "path": "vae/diffusion_pytorch_model.fp16.safetensors",
+          "size": 167335342,
+          "sha256": "4fbcf0ebe55a0984f5a5e00d8c4521d52359af7229bb4d81890039d2aa16dd7c"
+        }
+      ]
     }
   }
 }
