@@ -312,6 +312,41 @@ pub async fn handle_list_outputs(State(state): State<Arc<RuntimeAppState>>) -> R
     Json(json!({ "outputs": live, "quarantined": quarantined })).into_response()
 }
 
+/// `GET /v1/nexus/production/outputs/:id/c2pa` (UNX-SEC-08): reads and validates the C2PA
+/// manifest of one stored output with the reference SDK and answers a bounded summary
+/// (validation state, status codes, generator, actions, NEXUS assertion). Builds without
+/// the `c2pa` feature answer 501 `c2pa-not-built`; an output without a manifest 404.
+///
+/// Security: management-read route (token, same origin); the id is checked by
+/// `read_output` (CWE-22); only our own stored files are parsed; errors are fixed strings.
+pub async fn handle_output_c2pa(
+    State(state): State<Arc<RuntimeAppState>>,
+    AxPath(id): AxPath<String>,
+) -> Response {
+    let dir = state.models_dir.clone();
+    let res = tokio::task::spawn_blocking(move || {
+        let (rec, bytes) = media_output_registry::read_output(&dir, &id)?;
+        let mime = rec
+            .file_name
+            .rsplit('.')
+            .next()
+            .and_then(crate::c2pa_manifest::mime_for_ext)
+            .ok_or_else(|| "c2pa-format-not-supported".to_string())?;
+        crate::c2pa_manifest::read_summary(&bytes, mime)
+            .map(|s| (rec, s))
+            .map_err(str::to_string)
+    })
+    .await;
+    match res {
+        Ok(Ok((rec, summary))) => Json(json!({ "ok": true, "output_id": rec.id, "c2pa": summary })).into_response(),
+        Ok(Err(e)) if e == "c2pa-not-built" => refuse(StatusCode::NOT_IMPLEMENTED, &e),
+        Ok(Err(e)) if e == "output-quarantined" => refuse(StatusCode::GONE, &e),
+        Ok(Err(e)) if e == "output-id-invalid" || e == "c2pa-format-not-supported" => refuse(StatusCode::BAD_REQUEST, &e),
+        Ok(Err(e)) => refuse(StatusCode::NOT_FOUND, &e),
+        Err(_) => refuse(StatusCode::INTERNAL_SERVER_ERROR, "read-task-failed"),
+    }
+}
+
 /// `GET /v1/nexus/production/outputs/:id`: the bytes of one live output, with
 /// its record in headers. A quarantined output answers 410.
 pub async fn handle_get_output(

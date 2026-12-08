@@ -218,6 +218,7 @@ pub mod media_minor_detector;
 pub mod media_output_registry;
 pub mod media_produce;
 pub mod media_provenance;
+pub mod c2pa_manifest;
 pub mod media_safeguards;
 pub mod media_safety_models;
 pub mod media_signing;

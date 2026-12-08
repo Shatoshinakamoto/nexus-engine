@@ -2157,6 +2157,10 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             get(crate::media_produce::handle_get_output),
         )
         .route(
+            "/v1/nexus/production/outputs/:id/c2pa",
+            get(crate::media_produce::handle_output_c2pa),
+        )
+        .route(
             "/v1/nexus/production/safety-status",
             get(crate::media_produce::handle_safety_status),
         )

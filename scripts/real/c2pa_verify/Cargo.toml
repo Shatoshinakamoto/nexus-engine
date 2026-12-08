@@ -1,0 +1,16 @@
+# scripts/real/c2pa_verify - TEST TOOLING (UNX-SEC-08): an INDEPENDENT C2PA verifier for NEXUS outputs.
+# It uses encypher-c2pa, a separate verification-only C2PA 2.4 implementation (Apache-2.0), not the c2pa-rs SDK
+# NEXUS signs with, so a pass is not the signer checking itself. Standalone crate (own [workspace]); never shipped.
+# SECURITY: default features OFF - this turns off the crate's failure telemetry and all network access ("online"),
+# so verification is offline (NIST SC-7). Exact pin; OSV.dev 2026-12-08: no advisories for encypher-c2pa.
+[package]
+name = "nexus-c2pa-verify"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[dependencies]
+encypher-c2pa = { version = "=1.10.0", default-features = false }
+serde_json = "1"

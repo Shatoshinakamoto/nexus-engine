@@ -477,14 +477,7 @@ pub fn mark_output_signed(
         PayloadFormat::Text => (payload.to_vec(), false),
     };
     let output_sha256 = sha256_hex(&bytes);
-    let sidecar = serde_json::to_string_pretty(&json!({
-        "schema": "nexus-provenance-sidecar/1",
-        "mark": mark,
-        "embedded_in_file": embedded,
-        "output_sha256": output_sha256,
-        "limitations": "metadata only; removable by re-encoding; the Ed25519 signature is a tamper seal by this installation's key, not a C2PA manifest (see docs/features/real-media-production.md)",
-    }))
-    .map_err(|_| "sidecar-serialise-failed")?;
+    let sidecar = sidecar_json(&mark, embedded, &bytes, false)?;
     Ok(MarkedOutput {
         bytes,
         sidecar,
@@ -492,6 +485,25 @@ pub fn mark_output_signed(
         embedded,
         output_sha256,
     })
+}
+
+/// Builds the sidecar JSON that binds `mark` to the final file `bytes` (their SHA-256).
+/// `c2pa` says whether the file also carries a signed C2PA manifest (UNX-SEC-08).
+pub fn sidecar_json(mark: &SyntheticMark, embedded: bool, bytes: &[u8], c2pa: bool) -> Result<String, &'static str> {
+    let limitations = if c2pa {
+        "the NEXUS mark is metadata, removable by re-encoding; the file also carries a C2PA manifest signed by this installation's local certificate (untrusted until its root is on a trust list; see docs/features/c2pa-content-credentials.md)"
+    } else {
+        "metadata only; removable by re-encoding; the Ed25519 signature is a tamper seal by this installation's key, not a C2PA manifest (see docs/features/real-media-production.md)"
+    };
+    serde_json::to_string_pretty(&json!({
+        "schema": "nexus-provenance-sidecar/1",
+        "mark": mark,
+        "embedded_in_file": embedded,
+        "output_sha256": sha256_hex(bytes),
+        "c2pa_manifest": c2pa,
+        "limitations": limitations,
+    }))
+    .map_err(|_| "sidecar-serialise-failed")
 }
 
 /// Reads the mark embedded in a file.
