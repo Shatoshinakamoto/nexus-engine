@@ -65,6 +65,13 @@
   59 Domain VI profile rows ticked, Domain VI 106, FM-V 1,217 / 16,860, after merging main. Telemetry rows CAP-1209..1216 stay open
   until the desktop Live telemetry panel lands.
 
+## 2026-12-08 - MCP-NX deep grid (fourth mode Domain VIII)
+
+### Added
+- `crates/nexus-proxy/tests/fourth_mode_mcp_nx_deep_grid.rs`: five MCP-NX engines (transport, router, pins/validator,
+  `$ref` pipe, WASI) x eight copies on the shared deep-grid harness; 100 tests, CAP-8861..9860 for the 20 harness
+  columns (800 ids). Added to the FM-V evidence `TEST_FILES`.
+
 ## 2026-12-08 - MCP-NX batch 2, desktop tool cards, workflow macros and profile rows (fourth mode Domain VIII)
 
 ### Added
