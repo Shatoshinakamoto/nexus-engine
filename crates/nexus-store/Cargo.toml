@@ -34,10 +34,19 @@ ring = { workspace = true, optional = true }
 syn = { version = "=2.0.119", optional = true, default-features = false, features = ["full", "visit", "parsing", "printing"] }
 proc-macro2 = { version = "=1.0.107", optional = true, default-features = false, features = ["span-locations"] }
 
+# --- 2026-12-08 SQLite-NX part 2 (all optional, enabled only by `sqlite-nx`) ---
+# Memory-mapped IVF vector fragments (CAP-244). memmap2 0.9.x is already in the workspace lock.
+memmap2 = { workspace = true, optional = true }
+# zlib inflate for PNG pixels before perceptual hashing (CAP-269); already in Cargo.lock (0.9.1).
+miniz_oxide = { version = "=0.9.1", optional = true }
+# Zstd dictionary archival of cold artifacts (CAP-277). New dependency: CVE/OSV check in
+# docs/SECURITY-LOG.md (2026-12-08). default-features off: no legacy formats, no zdict builder CLI.
+zstd = { version = "=0.13.6", optional = true, default-features = false, features = ["zdict_builder"] }
+
 [features]
 default = []
 # Opt-in (owner rule 2026-12-05: new code in separate opt-in files). Adds the bitemporal ledger,
 # contradiction graph, hybrid tri-engine query, code digital twin, read-only authorizer sandbox,
 # savepoint-bound subgoals, migration simulator and page codec in `src/sqlite_nx/`.
 # rusqlite `hooks` = sqlite3_set_authorizer + progress handler; `serialize` = page image for the codec.
-sqlite-nx = ["dep:ring", "dep:syn", "dep:proc-macro2", "rusqlite/hooks", "rusqlite/serialize"]
+sqlite-nx = ["dep:ring", "dep:syn", "dep:proc-macro2", "dep:memmap2", "dep:miniz_oxide", "dep:zstd", "rusqlite/hooks", "rusqlite/serialize", "rusqlite/session", "rusqlite/backup"]

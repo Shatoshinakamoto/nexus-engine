@@ -1,0 +1,19 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.29s
+     Running tests/fourth_mode_deep_grid_harness.rs (target/debug/deps/fourth_mode_deep_grid_harness-fed85217728a9259)
+
+running 2 tests
+test harness_all_generic_columns_pass_for_a_good_engine ... ok
+test harness_rejects_misbehaving_engines ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.29s
+     Running unittests src/lib.rs (target/debug/deps/nexus_runtime-d22f00506eb60c63)
+
+running 3 tests
+test fourth_mode_deep_grid::tests::ids_match_encyclopedia_anchors ... ok
+test fourth_mode_deep_grid::tests::scrubber_keeps_plain_text ... ok
+test fourth_mode_deep_grid::tests::trit_pack_roundtrip ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 1094 filtered out; finished in 0.00s
+

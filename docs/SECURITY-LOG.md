@@ -17,6 +17,131 @@ This log records every security control, hardening change, vulnerability check, 
 - **Verification:** `HistoryTest/runs/2026-12-08_033802Z_runtime-audio-formats_0c4433a` (11-minute FLAC silence
   refused at 125 KB; all format and stream checks pass).
 
+## 2026-12-08 — Fourth mode deep-grid harness and III-V closure: new minijinja and fuser dependencies
+- **Type:** hardening
+- **CVE / CWE / advisory:** none open; RUSTSEC-2021-0154 / GHSA-cvmj-47v9-35m9 (fuser < 0.16) does not apply to 0.19.0;
+  CWE-22, CWE-59, CWE-89, CWE-117, CWE-200, CWE-328, CWE-400, CWE-532, CWE-693, CWE-918
+- **Severity:** n/a (new opt-in code)
+- **Affected:** `crates/nexus-runtime` (`fourth_mode_deep_grid.rs`, `fourth_mode_iii_v_closure.rs`), workspace `Cargo.toml`
+- **What changed:** added `minijinja =3.1.0` (fuel-limited chat template rendering, no filesystem loader) and optional
+  `fuser =0.19.0` (feature `fuse-mount`, read-only mount). OSV API queried 2026-12-08 for fuser 0.19.0, minijinja 3.1.0,
+  nix 0.31.4, num_enum(_derive) 0.7.6, page_size 0.6.0, proc-macro-crate 3.5.0, ref-cast(-impl) 1.0.27,
+  toml_edit 0.25.21, bindgen 0.73.2: no advisories. Harness: signed Merkle roots checked before state loads, deny-by-default
+  verifier gate, bound SQL parameters, outbound secret scrubbing, JSON-escaped logs, size caps, no `unsafe`. Closure:
+  host allow-list + https-only pulls with SHA-256 pinning and `.partial` + rename, loopback-only projection server
+  with connection/header/time caps, symlink-free repo walk under a canonical root, signed scorecards.
+- **Why it is secure now:** NIST SI-7, SI-10, SC-8, SC-28, AC-4, AU-9; OWASP ASVS V5/V12; fail closed.
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_deep_grid_harness`, `--lib fourth_mode_deep_grid`,
+  and the FM-V evidence run that follows this change (`HistoryTest/runs/*fourth-mode-caps*`).
+
+
+## 2026-12-08 — Fourth mode XII-XIII: image-injection firewall, C2PA verification, PDF and sensor gates
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-74 (OWASP LLM01), CWE-347, CWE-295, CWE-409, CWE-400, CWE-190, CWE-125, CWE-79,
+  CWE-362, CWE-833 (no CVE)
+- **Severity:** none assigned (new opt-in library controls)
+- **Affected:** `crates/nexus-runtime/src/fourth_mode_world_vision.rs`, `fourth_mode_world_docs.rs`,
+  `fourth_mode_swe_advisors.rs`
+- **What changed:** text in images (including white-on-white text hidden next to strong-contrast content, found by
+  a second faint-ink pass) and QR codes are wrapped in escaped `DATA_UNTRUSTED` envelopes and quarantine the image;
+  C2PA manifests are trusted only when the COSE signature, every X.509 chain link and every hash verify and a chain
+  certificate is pinned (a forged chain that appends the pinned root is refused); PDF inflate output is capped at
+  64 MiB (a decompression bomb test fails closed); synthetic clicks need a confirmed, fresh preview of the same
+  screen; camera / microphone / screen capture is deny-by-default and refused while the indicator is off; the
+  cancel-safety auditor flags `.await` while a `std` lock guard is live.
+- **Why it is secure now:** NIST SI-10 / SI-3 input handling, SI-7 / AU-10 integrity and provenance, AC-3 deny by
+  default, SC-13 with vetted crypto (ring; not a FIPS-validated module). Residual risks: no certificate date / OCSP /
+  time-stamp checks in the C2PA reader; the OCR reads only the built-in bitmap font; the physical LED check is
+  PC-only (FM-PC-XII-2).
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_xii_xiii_more` (18 tests) inside the FM-V
+  evidence run listed in `docs/features/fourth-mode-world-state-and-software-agents.md` §8; dependencies unchanged
+  (no new crates).
+## 2026-12-08 — Private mesh: Noise transport, threshold cells, DP, publication gates, TPM key
+- **Type:** hardening
+- **CVE / CWE / advisory:** none open; RUSTSEC-2024-0011 and RUSTSEC-2026-0626 (snow) avoided by pinning =0.10.3;
+  GHSA-jp37-5qhw-mffw (sharks) avoided by using blahaj =0.7.0. CWE-287, CWE-294, CWE-300, CWE-345, CWE-400,
+  CWE-200, CWE-312, CWE-1007.
+- **Severity:** none assigned (new opt-in controls)
+- **Affected:** `crates/nexus-mesh/src/{transport,gossip,consult,sweep,threshold,dp,diloco,memaudit,preview,advisory,hwkey}.rs`
+- **What changed:** mutually authenticated Noise_IK channels whose Ed25519 certificates are bound to the handshake
+  hash (responder verifies before revealing itself); 16 MiB message cap and 15 s timeouts; zero-retention
+  consultation (only the query hash is audited); Shamir-gated cells released only to the non-revoked owner; DP
+  budget ledger per namespace; publication denied without a signed approval and a clean memorisation audit;
+  advisory feeds archived through the Data Airlock with invisible controls stripped; optional TPM-sealed master key.
+- **Why it is secure now:** NIST SC-8/SC-23 (authenticated, confidential sessions), IA-3 (device authentication),
+  AC-3/AC-4 (namespace and cell release checks), SC-12/SC-28 (sealed keys), AU-10 (signed results, provenance).
+- **Verification:** `cargo test -p nexus-mesh` (43 integration tests + unit tests pass, clippy clean); HistoryTest
+  evidence run listed in the CHANGELOG entry. TPM path not compiled in the cloud: PC check FM-PC-13.
+
+## 2026-12-08 — Fourth mode hardware primitives (nexus-fm-sys, fourth_mode_hw, fourth_mode_sweep_finish)
+- **Type:** hardening (new opt-in code with unsafe OS calls, cryptography and a remote fetcher)
+- **CVE / CWE / advisory:** CWE-119, CWE-787, CWE-416, CWE-400, CWE-345, CWE-347, CWE-276, CWE-732, CWE-918, CWE-321, CWE-1240 (no CVE)
+- **Severity:** none assigned
+- **Affected:**
+  - `crates/nexus-fm-sys/*`
+  - `crates/nexus-runtime/src/fourth_mode_hw.rs` and `fourth_mode_sweep_finish.rs`
+  - `fourth_mode_grid.rs` (two new topics)
+- **What changed:**
+  - **Unsafe code bounds checks:** every unsafe syscall wrapper checks offsets, lengths and counts before it
+    hands a pointer to the kernel.
+  - **Ring buffer lifetime:** ring buffers stay owned by the kernel until they are reaped, and `Drop` drains
+    them first.
+  - **Integrity checks:** weights are verified with SHA-256 and BLAKE3 Merkle trees whose roots are signed with
+    Ed25519 under a pinned key, and verification fails closed.
+  - **Shared memory:** regions are created `O_EXCL`, owner-only and read-only.
+  - **AES-256-XTS:** keys come from the OS CSPRNG and the two key halves must differ.
+  - **Remote fetches:** https only, private and metadata IPs are refused, redirects are not followed, and every
+    cell is Merkle-verified.
+- **Why it is secure now:**
+  - NIST SP 800-53 SI-7, SC-13, SC-28, AC-3 and AC-6.
+  - NIST SP 800-38E.
+  - OWASP API7.
+  - CWE ids as listed above.
+- **Dependencies:** xts-mode 0.5.1 is new (MIT); aes 0.8.4 and io-uring 0.7.17 were already in Cargo.lock. OSV
+  queries on 2026-12-08 found no advisories for any of them.
+- **Verification:**
+  - `cargo test -p nexus-fm-sys` passed 8/8.
+  - `cargo check -p nexus-fm-sys --target x86_64-pc-windows-msvc` is clean.
+  - The fourth mode evidence run is listed in `docs/track2/FOURTH-MODE-IMPLEMENTATION-CHECKLIST.md`.
+## 2026-12-08 — Live telemetry stream (shared fourth mode quality)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-200, CWE-306, CWE-346, CWE-400, CWE-117, CWE-20 (no CVE)
+- **Severity:** none assigned (new route with controls)
+- **Affected:** `crates/nexus-runtime/src/telemetry_bus.rs`, `crates/nexus-runtime/src/server.rs` (management read prefix `/v1/nexus/telemetry/`)
+- **What changed:** new SSE route is a management read: token required when configured, cross-origin and
+  non-local Host refused; events carry names and numbers only; names allow-listed `[a-z0-9_.:-]{1,64}`; 60 Hz
+  per (topic, id), bounded ring/channel, at most 32 filter topics; lagged subscribers told, never buffered.
+- **Why it is secure now:** NIST AC-3/SC-5 (access enforcement, resource limits), OWASP API4 (rate limiting), ASVS V5 input validation.
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_cap_contracts grid_xi_telemetry` (5 passed:
+  401 without token, 400 bad filter, burst limit); archived in the fourth mode evidence run.
+## 2026-12-08 — SQLite-NX part 2: new zstd dependency and hardening of new modules
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-89, CWE-22, CWE-78, CWE-200, CWE-338, CWE-400, CWE-409, CWE-532
+- **Severity:** n/a (new opt-in code)
+- **Affected:** `crates/nexus-store` (feature `sqlite-nx`), `crates/nexus-airlock`, `crates/nexus-packer`
+- **What changed:** added `zstd =0.13.6` (zstd-safe 7.4.2, zstd-sys 2.2.0+zstd.1.6.0); OSV API queried
+  2026-12-08 for all three and for memmap2 0.9.12 / miniz_oxide 0.9.1: no advisories. New code binds every value;
+  identifiers only from the live schema plus an allow-list; a source-scan test requires a `SECURITY:` note on every
+  format!-built SQL in nexus-store. Decompression is size-capped and hash-checked (PNG, zstd). DP noise uses the OS
+  CSPRNG. Git runs without a shell and stores no author data. Capsules scrub secrets and are hash-verified on import.
+  Multi-repo mounts are read-only and limited to authorized roots.
+- **Why it is secure now:** NIST SI-10 / SI-7 / AC-3 / CP-9 / CM-3; OWASP ASVS V5; least data (privacy).
+- **Verification:** `cargo test -p nexus-store --features sqlite-nx` (all pass), airlock and packer suites; FM-V
+  evidence run of 2026-12-08 (fourth-mode-caps) in `HistoryTest/runs/`.
+- **Accepted risk:** floating-point Laplace sampling (Mironov 2012) and pattern-based secret scrubbing; documented in
+  `docs/features/sqlite-nx.md`.
+
+## 2026-12-08 — Tenant isolation module (shared fourth mode quality)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-639, CWE-330, CWE-732, CWE-20, CWE-400, CWE-532 (no CVE)
+- **Severity:** none assigned (new library control)
+- **Affected:** `crates/nexus-runtime/src/tenancy.rs`
+- **What changed:** per-(tenant, workspace) keys derived by HMAC-SHA256 from a 0600 root key; keys namespaced,
+  values sealed with AES-256-GCM bound to the scope; cross-scope reads impossible.
+- **Why it is secure now:** NIST AC-4 information-flow separation between tenants; SC-12/SC-13 key derivation and
+  authenticated encryption with approved algorithms (ring; not a FIPS-validated module). Residual risk: root key is a
+  file until TPM sealing (FM-PC-XI-11).
+- **Verification:** `grid_xi_tenant_*` and lib unit tests; run folder in `docs/features/fourth-mode-verification.md`.
 ## 2026-12-08 — Schema-constrained output and the silently ignored Ollama `format`
 - **Type:** hardening (new input surface) + patch (ignored security-relevant field)
 - **CVE / CWE / advisory:** CWE-20, CWE-400, CWE-674, CWE-1333, CWE-74 (none filed)

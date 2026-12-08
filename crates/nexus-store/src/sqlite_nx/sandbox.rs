@@ -139,7 +139,7 @@ pub fn table_concept_map(columns: &[String], rows: &[Vec<Value>]) -> ConceptMap 
     ConceptMap { row_count: n, columns: profiles, sample_rows: rows.iter().take(3).cloned().collect() }
 }
 
-fn to_json(v: ValueRef<'_>) -> Value {
+pub(crate) fn to_json(v: ValueRef<'_>) -> Value {
     match v {
         ValueRef::Null => Value::Null,
         ValueRef::Integer(i) => Value::from(i),
@@ -149,7 +149,7 @@ fn to_json(v: ValueRef<'_>) -> Value {
     }
 }
 
-fn to_sql(v: &Value) -> Result<rusqlite::types::Value, StoreError> {
+pub(crate) fn to_sql(v: &Value) -> Result<rusqlite::types::Value, StoreError> {
     use rusqlite::types::Value as V;
     Ok(match v {
         Value::Null => V::Null,
@@ -258,6 +258,7 @@ impl Drop for SavepointGuard<'_> {
         if !self.done {
             let _ = self
                 .conn
+                // SECURITY: savepoint name is built from a u32 counter only (CWE-89).
                 .execute_batch(&format!("ROLLBACK TO SAVEPOINT {0}; RELEASE SAVEPOINT {0};", self.name));
         }
     }
@@ -279,12 +280,14 @@ pub fn subgoal<S: Clone, T>(
 ) -> Result<SubgoalOutcome<T>, StoreError> {
     let name = format!("nexus_subgoal_{k}");
     let snapshot = state.clone();
+    // SECURITY: savepoint name is built from a u32 counter only (CWE-89).
     conn.execute_batch(&format!("SAVEPOINT {name};"))?;
     let mut guard = SavepointGuard { conn, name: name.clone(), done: false };
     let restore = |state: &mut S| *state = snapshot.clone();
     let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| body(conn, state)));
     match result {
         Ok(Ok(v)) if verify(&v, state, conn) => {
+            // SECURITY: savepoint name is built from a u32 counter only (CWE-89).
             conn.execute_batch(&format!("RELEASE SAVEPOINT {name};"))?;
             guard.done = true;
             Ok(SubgoalOutcome::Committed(v))
@@ -428,8 +431,20 @@ impl SqliteNx {
         let max_rows = max_rows.clamp(1, MAX_SANDBOX_ROWS);
         let bound: Vec<rusqlite::types::Value> = params.iter().map(to_sql).collect::<Result<_, _>>()?;
         let mut conn = self.lock();
+        // CAP-270: tables under a differential-privacy budget are never exposed as raw rows;
+        // their sandbox view is simply not created, so a query naming it is refused.
+        let restricted: BTreeSet<String> = {
+            let mut st = conn.prepare("SELECT table_name FROM nx_dp_tables WHERE tenant = ?1")?;
+            let v = st.query_map([tenant], |r| r.get::<_, String>(0))?.collect::<Result<_, _>>()?;
+            v
+        };
         let mut ddl = String::new();
         for (view, table, cols) in SANDBOX_VIEWS {
+            if restricted.contains(*table) {
+                // SECURITY: view names are constants from SANDBOX_VIEWS (CWE-89).
+                ddl.push_str(&format!("DROP VIEW IF EXISTS temp.{view};"));
+                continue;
+            }
             // SECURITY: names/columns are constants; tenant passed validate_tenant (CWE-89).
             ddl.push_str(&format!(
                 "DROP VIEW IF EXISTS temp.{view}; CREATE TEMP VIEW {view} AS SELECT {cols} FROM main.{table} WHERE tenant = '{tenant}';"
@@ -475,6 +490,7 @@ impl SqliteNx {
         clear_limits(&mut conn);
         let mut drop_ddl = String::new();
         for (view, _, _) in SANDBOX_VIEWS {
+            // SECURITY: view names are constants from SANDBOX_VIEWS (CWE-89).
             drop_ddl.push_str(&format!("DROP VIEW IF EXISTS temp.{view};"));
         }
         conn.execute_batch(&drop_ddl)?;

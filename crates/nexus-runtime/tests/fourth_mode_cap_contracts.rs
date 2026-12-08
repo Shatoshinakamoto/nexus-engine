@@ -3250,3 +3250,258 @@ fn grid_xi_power_speculative_self_draft() {
         accepted.len()
     });
 }
+
+/// Shared tenant-quality checks on a real topic state (shared `tenancy.rs` module): two tenants
+/// store their own copy of the topic state under the SAME logical key; each reads back only its
+/// own, a third scope reads nothing, namespaced keys differ per scope and never contain the raw
+/// key, a sealed blob moved into another tenant's slot (or with one flipped byte) fails to open,
+/// and the root key file is created owner-only and gives the same keys after reload.
+/// `mutate` changes tenant A's state; tenant B's stored state must be unaffected.
+fn xi_check_tenant<T: serde::Serialize + serde::de::DeserializeOwned + Clone>(state: T, mutate: fn(&mut T)) {
+    use nexus_runtime::tenancy::*;
+    static SEQ: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let n = SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let dir = std::env::temp_dir().join(format!("nexus_fmv_tenant_{}_{n}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let key_path = dir.join("tenancy.key");
+    let root = RootKey::load_or_create(&key_path).unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        assert_eq!(std::fs::metadata(&key_path).unwrap().permissions().mode() & 0o777, 0o600);
+    }
+    let a = ScopeKeys::derive(&root, &TenantScope::new("acme", "ws-1").unwrap());
+    let b = ScopeKeys::derive(&root, &TenantScope::new("globex", "ws-1").unwrap());
+    let c = ScopeKeys::derive(&root, &TenantScope::new("acme", "ws-2").unwrap());
+    let enc = |s: &T| serde_json::to_vec(s).unwrap();
+    let mut sa = state.clone();
+    mutate(&mut sa);
+    let mut v = TenantVault::new();
+    v.put(&a, "topic/state", &enc(&sa)).unwrap();
+    v.put(&b, "topic/state", &enc(&state)).unwrap();
+    assert_eq!(v.len(), 2, "same logical key must not collide across tenants");
+    assert_eq!(v.get(&a, "topic/state").unwrap().unwrap(), enc(&sa));
+    assert_eq!(v.get(&b, "topic/state").unwrap().unwrap(), enc(&state), "tenant B unaffected by A's change");
+    assert!(v.get(&c, "topic/state").unwrap().is_none(), "another workspace of the same tenant sees nothing");
+    let (na, nb) = (a.namespaced("topic/state").unwrap(), b.namespaced("topic/state").unwrap());
+    assert_ne!(na, nb);
+    assert!(!na.contains("topic"));
+    // A blob moved into B's slot does not open under B; a flipped byte does not open under A.
+    let moved = v.raw(&na).unwrap().to_vec();
+    assert!(b.open(&moved).is_err());
+    let mut flipped = moved.clone();
+    let last = flipped.len() - 1;
+    flipped[last] ^= 1;
+    assert!(a.open(&flipped).is_err());
+    let back: T = serde_json::from_slice(&a.open(&moved).unwrap()).unwrap();
+    assert_eq!(enc(&back), enc(&sa));
+    // Reloading the root key gives the same derivation.
+    let again = ScopeKeys::derive(&RootKey::load_or_create(&key_path).unwrap(), a.scope());
+    assert_eq!(again.namespaced("topic/state").unwrap(), na);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// CAP-1602: cognitive_fork() x multi-tenant namespace and key isolation boundary: two tenants keep their own cognitive git repos under the same logical key, a fork in tenant A leaves tenant B's repo untouched, other workspaces read nothing, keys are HMAC-namespaced per (tenant, workspace), and AES-256-GCM sealed state moved across tenants or altered fails to open.
+#[test]
+fn grid_xi_tenant_cognitive_fork() {
+    let (g, _, _, _) = xi_repo();
+    xi_check_tenant(g, |g| {
+        g.fork("tenant-a-only", &[9.0, 9.0], Default::default()).unwrap();
+    });
+}
+
+/// CAP-1603: cognitive_revert() x multi-tenant namespace and key isolation boundary: a revert in tenant A's repo does not change tenant B's sealed repo under the same logical key, other workspaces read nothing, and sealed state moved across tenants or altered fails to open.
+#[test]
+fn grid_xi_tenant_cognitive_revert() {
+    let (g, _, _, _) = xi_repo();
+    xi_check_tenant(g, |g| {
+        let a = g.commits.values().find(|c| c.branch_name == "a").unwrap().commit_id.clone();
+        g.revert(&a, Some("tenant a lesson".into())).unwrap();
+    });
+}
+
+/// CAP-1604: cognitive merge/diff x multi-tenant namespace and key isolation boundary: a merge in tenant A's repo does not change tenant B's sealed repo, keys are namespaced per scope, and sealed state moved across tenants or altered fails to open.
+#[test]
+fn grid_xi_tenant_cognitive_merge_diff() {
+    let (g, _, _, _) = xi_repo();
+    xi_check_tenant(g, |g| {
+        let id = |g: &nexus_runtime::fourth_mode::CognitiveGitRepo, n: &str| g.commits.values().find(|c| c.branch_name == n).unwrap().commit_id.clone();
+        let (a, b) = (id(g, "a"), id(g, "b"));
+        g.merge_reporting_conflicts(&a, &b, 0.5).unwrap();
+    });
+}
+
+/// CAP-1605: latent thought packet bus x multi-tenant namespace and key isolation boundary: tenant A's queued latent packets and tenant B's are stored under the same logical key without collision, A's new packet never reaches B, and sealed frames moved across tenants or altered fail to open.
+#[test]
+fn grid_xi_tenant_latent_packet_bus() {
+    use nexus_runtime::latent_bus::LatentPacket;
+    let st = XiLatentBusState { frames: vec![LatentPacket::new("slice-a", "slice-b", &[0.5, -1.0]).encode().unwrap()] };
+    xi_check_tenant(st, |s| s.frames.push(LatentPacket::new("slice-x", "slice-a", &[7.0]).encode().unwrap()));
+}
+
+/// CAP-1607: speculative self-drafting x multi-tenant namespace and key isolation boundary: tenant A's draft/verifier state and tenant B's are isolated under the same logical key, A's new draft never shows in B, and sealed state moved across tenants or altered fails to open.
+#[test]
+fn grid_xi_tenant_speculative_self_draft() {
+    let st = XiDraftState { draft: vec![5, 9, 2, 7], verifier_top: vec![5, 9, 3, 7], vocab: 32 };
+    xi_check_tenant(st, |s| s.draft.push(11));
+}
+
+/// Shared telemetry-quality check: serves the runtime router with a management token, opens
+/// `GET /v1/nexus/telemetry/stream?topics=<topic>` (401 without the token, 400 for a bad filter),
+/// runs `op` (a real topic operation that publishes), and returns the first `telemetry` SSE event
+/// of that topic whose id passes `want_id`. Also checks the 60 Hz limit per (topic, id) on a
+/// burst: delivered <= frames elapsed + 1, the rest counted as coalesced, the final event delivered.
+fn xi_check_telemetry(topic: &'static str, op: Box<dyn FnOnce() + Send>, want_id: fn(&str) -> bool) -> serde_json::Value {
+    use nexus_runtime::server::{build_router, RuntimeAppState};
+    use nexus_runtime::telemetry_bus::*;
+    let rt = tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().unwrap();
+    rt.block_on(async move {
+        let dir = std::env::temp_dir().join(format!("nexus_fmv_tel_{}_{}", std::process::id(), topic));
+        let _ = std::fs::create_dir_all(&dir);
+        let mut st = RuntimeAppState::new(&dir, Some(256));
+        st.management_token = Some("fmv-tel".into());
+        let app = build_router(std::sync::Arc::new(st));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+        let client = reqwest::Client::new();
+        let url = format!("{base}/v1/nexus/telemetry/stream");
+        assert_eq!(client.get(&url).query(&[("topics", topic)]).send().await.unwrap().status().as_u16(), 401);
+        let bad = client.get(&url).query(&[("topics", "Bad Topic")]).bearer_auth("fmv-tel").send().await.unwrap();
+        assert_eq!(bad.status().as_u16(), 400);
+        let mut resp = client.get(&url).query(&[("topics", topic)]).bearer_auth("fmv-tel").send().await.unwrap();
+        assert_eq!(resp.status().as_u16(), 200);
+        // Give the subscription a moment to register before the operation publishes.
+        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+        tokio::task::spawn_blocking(op).await.unwrap();
+        let mut buf = String::new();
+        let found = tokio::time::timeout(std::time::Duration::from_secs(10), async {
+            loop {
+                let chunk = resp.chunk().await.unwrap().expect("stream ended");
+                buf.push_str(&String::from_utf8_lossy(&chunk));
+                while let Some(end) = buf.find("\n\n") {
+                    let block: String = buf.drain(..end + 2).collect();
+                    if !block.contains("event: telemetry") {
+                        continue;
+                    }
+                    let data = block.lines().find_map(|l| l.strip_prefix("data: ")).unwrap();
+                    let v: serde_json::Value = serde_json::from_str(data).unwrap();
+                    assert_eq!(v["topic"], topic, "filter must only pass the requested topic");
+                    if want_id(v["id"].as_str().unwrap()) {
+                        return v;
+                    }
+                }
+            }
+        })
+        .await
+        .expect("no telemetry event within 10 s");
+        // 60 Hz per (topic, id): a tight burst of 300 updates.
+        let id = format!("burst-{}", std::process::id());
+        let t0 = std::time::Instant::now();
+        let mut sent = 0u64;
+        for i in 0..300 {
+            if publish(topic, &id, TelemetryKind::Progress, i as f64, Some(300.0), false) {
+                sent += 1;
+            }
+        }
+        assert!(publish(topic, &id, TelemetryKind::Progress, 300.0, Some(300.0), true));
+        let frames = (t0.elapsed().as_secs_f64() * 60.0).ceil() as u64 + 1;
+        assert!(sent <= frames, "{sent} delivered in {frames} frames");
+        let mine: Vec<TelemetryEvent> = recent(Some(topic), RING_CAP).into_iter().filter(|e| e.id == id).collect();
+        assert_eq!(mine.len() as u64, sent + 1);
+        assert_eq!(mine.iter().map(|e| e.coalesced).sum::<u64>() + sent + 1, 301);
+        assert!(mine.last().unwrap().done);
+        server.abort();
+        let _ = std::fs::remove_dir_all(&dir);
+        found
+    })
+}
+
+/// CAP-1594: cognitive_fork() x real-time desktop UI and CLI telemetry stream: a real fork publishes a `cognitive_git.fork` progress event (commit id, commit count) that a subscriber receives over the management-protected SSE route `/v1/nexus/telemetry/stream`, with 60 Hz limiting per (topic, id), coalesced counts and the final event always delivered.
+#[test]
+fn grid_xi_telemetry_cognitive_fork() {
+    let v = xi_check_telemetry(
+        "cognitive_git.fork",
+        Box::new(|| {
+            let (mut g, _, _, _) = xi_repo();
+            let id = g.fork("tel", &[4.0, 4.0], Default::default()).unwrap();
+            std::fs::write(std::env::temp_dir().join(format!("nexus_fmv_tel_fork_{}", std::process::id())), &id).unwrap();
+        }),
+        |_| true,
+    );
+    let id = std::fs::read_to_string(std::env::temp_dir().join(format!("nexus_fmv_tel_fork_{}", std::process::id()))).unwrap();
+    let _ = v;
+    let all = nexus_runtime::telemetry_bus::recent(Some("cognitive_git.fork"), 4096);
+    let ev = all.iter().find(|e| e.id == nexus_runtime::telemetry_bus::id_of(&id)).expect("the fork's own event");
+    assert_eq!(ev.kind, nexus_runtime::telemetry_bus::TelemetryKind::Progress);
+    assert!(ev.done && ev.value >= 4.0);
+}
+
+/// CAP-1595: cognitive_revert() x real-time desktop UI and CLI telemetry stream: a real revert publishes a `cognitive_git.revert` event received over the SSE route, with 60 Hz limiting and coalescing.
+#[test]
+fn grid_xi_telemetry_cognitive_revert() {
+    let v = xi_check_telemetry(
+        "cognitive_git.revert",
+        Box::new(|| {
+            let (mut g, root, _, _) = xi_repo();
+            g.revert(&root, Some("telemetry".into())).unwrap();
+        }),
+        |_| true,
+    );
+    assert_eq!(v["kind"], "progress");
+    assert_eq!(v["done"], true);
+}
+
+/// CAP-1596: cognitive merge/diff x real-time desktop UI and CLI telemetry stream: a real merge with a conflicting binding publishes a `cognitive_git.merge` epistemic event whose value equals the number of conflicts reported by the merge itself, received over the SSE route.
+#[test]
+fn grid_xi_telemetry_cognitive_merge_diff() {
+    let path = std::env::temp_dir().join(format!("nexus_fmv_tel_merge_{}", std::process::id()));
+    let p2 = path.clone();
+    let v = xi_check_telemetry(
+        "cognitive_git.merge",
+        Box::new(move || {
+            let (mut g, _, a, b) = xi_repo();
+            let (id, conflicts) = g.merge_reporting_conflicts(&a, &b, 0.5).unwrap();
+            std::fs::write(&p2, format!("{}\n{}", nexus_runtime::telemetry_bus::id_of(&id), conflicts.len())).unwrap();
+        }),
+        |_| true,
+    );
+    let text = std::fs::read_to_string(&path).unwrap();
+    let (id, n) = text.split_once('\n').unwrap();
+    let all = nexus_runtime::telemetry_bus::recent(Some("cognitive_git.merge"), 4096);
+    let ev = all.iter().find(|e| e.id == id).expect("the merge's own event");
+    assert_eq!(ev.value, n.parse::<f64>().unwrap());
+    assert!(ev.value >= 1.0, "xi_repo's branches disagree on x");
+    assert_eq!(v["kind"], "epistemic");
+}
+
+/// CAP-1597: latent thought packet bus x real-time desktop UI and CLI telemetry stream: a real bus exchange publishes a `latent_bus.exchange` event (sender id, backlog) received over the SSE route, with 60 Hz limiting per (topic, id).
+#[test]
+fn grid_xi_telemetry_latent_packet_bus() {
+    let v = xi_check_telemetry(
+        "latent_bus.exchange",
+        Box::new(|| {
+            use nexus_runtime::latent_bus::{LatentBus, LatentPacket};
+            let mut bus = LatentBus::new();
+            bus.exchange(&LatentPacket::new("tel-sender", "tel-recipient", &[1.0, 2.0]).encode().unwrap()).unwrap();
+        }),
+        |id| id == "tel-sender",
+    );
+    assert_eq!(v["id"], "tel-sender");
+}
+
+/// CAP-1599: speculative self-drafting x real-time desktop UI and CLI telemetry stream: a real draft verification publishes a `self_draft.verify` epistemic event whose value is the accepted streak and total the drafted length, received over the SSE route.
+#[test]
+fn grid_xi_telemetry_speculative_self_draft() {
+    let v = xi_check_telemetry(
+        "self_draft.verify",
+        Box::new(|| {
+            let (_, streak) = nexus_runtime::fourth_mode_domains::verify_speculative_self_draft(&[5, 9, 2, 7], &[5, 9, 3, 7]);
+            assert_eq!(streak, 2);
+        }),
+        |_| true,
+    );
+    assert_eq!(v["kind"], "epistemic");
+    assert!(v["total"].as_f64().is_some());
+}

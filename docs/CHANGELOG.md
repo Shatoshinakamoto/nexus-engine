@@ -13,6 +13,114 @@
 ### Evidence
 - `HistoryTest/runs/2026-12-08_033802Z_runtime-audio-formats_0c4433a` (all checks pass).
 - `HistoryTest/runs/2026-12-08_032656Z_runtime-audio-decode-unit_8e2dc83` (unit + route tests pass).
+## 2026-12-08 - Fourth mode shared deep-grid harness and Domains III-V closure engines
+
+### Added
+- `nexus_runtime::fourth_mode_deep_grid`: shared harness for the deep-expansion grids (CAP-1861..16860), with the
+  id formula, the `DeepEngine` trait, distinct-config check, and 20 column checks (page-aligned layout, ternary LUT,
+  O(1) recurrent coupling, signed Merkle attestation, `.nxdelta` overlays, verifier gate, tenant scoping, power
+  throttling, savepoints, divergence, SQLite ACID, canary, novelty scheduling, bitemporal, outbound scrub,
+  quarantine floor, proof receipts, SLA governor, attribution, tombstone unlearning). Self-tests in
+  `crates/nexus-runtime/tests/fourth_mode_deep_grid_harness.rs`. Doc: `docs/features/fourth-mode-deep-grid-harness.md`.
+- `nexus_runtime::fourth_mode_iii_v_closure`: engines for the open Domain III-V core ids (concept planner, firing
+  telemetry ring, idle/AC consolidation scheduler, repo-immersion brain, Mamba-1/Mamba-2/RG-LRU/RWKV-7 mixers,
+  SEG6 codecs, chat-template formatter, shape-only layout detection, engram offload, signed capability scorecard,
+  hybrid distillation, RoPE harmonisation, push transcoder + HF/Ollama pull, legacy projections over HTTP and FUSE).
+- Workspace dependency `minijinja =3.1.0`; optional `fuser =0.19.0` behind `nexus-runtime` feature `fuse-mount`.
+
+
+## 2026-12-08 - Fourth mode XII-XIII: remaining base rows (advisors, perception, PDF, C2PA, sensors)
+
+### Added
+- `nexus_runtime::fourth_mode_swe_advisors` (XIII, opt-in): borrow refactor (CAP-503), SIMD advisor (504),
+  instrumentation pass (506), impact simulator (514), resumable 600-slice posture seal (520), async
+  cancel-safety + lock-pair extraction (CAP-484 extension). Each code rewrite is compiled and tested in a
+  scratch crate by its test.
+- `nexus_runtime::fourth_mode_world_vision` (XII, opt-in): bitmap-font OCR, image-text / QR injection firewall
+  (451), diagram to Mermaid (446), ternary patch projector (461), byte-patch reading (463), action preview gate
+  (467), sketch to LaTeX with exact checks (469), ARIA / speech / sonification (473), cursor prediction (477),
+  cross-modal 512-D anchors (480).
+- `nexus_runtime::fourth_mode_world_docs` (XII, opt-in): C2PA verification + minimal signer (478), PDF spatial
+  layout index (448), sensor permission interlock (465).
+- `crates/nexus-runtime/tests/fourth_mode_xii_xiii_more.rs` (18 tests, in the FM-V evidence TEST_FILES); C2PA
+  sample fixtures (c2pa-rs, MIT) and a ReportLab-made PDF fixture.
+- PC checks FM-PC-XII-2 (camera LED / indicator) and FM-PC-XII-3 (CAP-470 not built) in
+  `docs/qa/single-pc-pass-2026-12.md`.
+## 2026-12-08 - Fourth mode Domain VI: live private mesh and remaining mesh capabilities
+
+### Added
+- `nexus-mesh`: Noise_IK_25519_ChaChaPoly transport with certificate binding (CAP-1169), offline-first gossip
+  (CAP-231), federated consultation (CAP-217), mesh sweep coordinator (CAP-218), threshold-shared cells (CAP-219),
+  ternary DiLoCo outer deltas (CAP-212), DP-SGD accountant + ledger (CAP-213), memorisation canary audit (CAP-214),
+  publish preview + signed approval (CLI side of CAP-215), OCI/IPFS registry (CAP-216), schema-versioned records
+  (CAP-223), re-execution receipts (part of CAP-225), project twin sharing (CAP-226), advisory feed through the Data
+  Airlock (CAP-227), anchor translation (CAP-229), branch views (CAP-234), leaderboard (CAP-235), TPM-sealed master
+  key behind feature `tpm` (CAP-236, PC check FM-PC-13).
+- Config keys `transport.kind = "noise_ik"`, `peers[].noise_pubkey`, `node.key_protection`.
+- Dependencies `snow =0.10.3`, `blahaj =0.7.0`; optional `windows-sys` for `tpm`.
+
+### Changed
+- `noise_ik` is no longer refused by the config parser.
+
+### Evidence
+- `HistoryTest/runs/2026-12-08_032201Z_fourth-mode-caps_ae21bff` (all 18 TEST_FILES, 515 tests pass; FM-V 1077 / 16,860 after merging main,
+  Domain VI 47). CAP-215 (desktop panel), 225 (ZK / enclave) and 236 (TPM, PC check FM-PC-13) stay open.
+
+## 2026-12-08 - Fourth mode hardware primitives and remaining Domain I-II rows
+
+### Added
+- New opt-in crate `crates/nexus-fm-sys`:
+  - O_DIRECT / FILE_FLAG_NO_BUFFERING opens and `preadv2(RWF_NOWAIT)` scatter-gather cell reads.
+  - Double-buffered ring arena on io_uring (Linux), IoRing (Windows 11) or a reader thread.
+  - userfaultfd cold paging (Linux) and VirtualAlloc2 placeholders (Windows).
+  - Read-only shared memory (POSIX shm / FileMapping).
+  - Thermal, battery, RAPL and `/proc/self/io` sensors, and NUMA topology and pinning.
+- `nexus_runtime::fourth_mode_hw`, covering CAP-005, 010, 023, 026, 033, 035 and 036:
+  - SHA-256 + BLAKE3 Merkle tree with signed SEG 7 roots and verify on first page-in.
+  - `.nxwarm` cold-start images and a shared hot trunk across processes.
+  - Duty-cycle governor, wear guard and selective AES-256-XTS segments.
+- `nexus_runtime::fourth_mode_sweep_finish`, covering CAP-049, 056, 061, 064, 067, 073 and 079:
+  - Red / blue / verifier / judge quorum and the three-pass hierarchical sweep.
+  - Mutation sensitivity, roofline pacer and contrastive pairs.
+  - FFI choreography and Merkle-verified HTTP Range paging.
+- Grid A:
+  - Four new technique columns: O_DIRECT, userfaultfd, thermal throttling and AES-XTS.
+  - Two new topics: shared trunk and Merkle verification.
+- Grid B: divergence rows CAP-933..937 on the shared `uncertainty.rs`.
+- Page: `docs/features/fourth-mode-hw-primitives.md`. PC checks FM-PC-30..34.
+## 2026-12-08 - Shared live telemetry stream for fourth mode profile rows
+
+### Added
+- `nexus_runtime::telemetry_bus` and `GET /v1/nexus/telemetry/stream?topics=..` (management SSE route): progress,
+  coverage and epistemic events, 60 Hz per (topic, id) with coalescing, bounded ring and channel. Published by
+  cognitive git fork/revert/merge, latent bus exchange and speculative self-draft verify. Domain XI telemetry rows
+  CAP-1594..1597, 1599. Page: `docs/features/telemetry-stream.md`.
+## 2026-12-08 - SQLite-NX part 2 (fourth mode Domain VII)
+
+### Added
+- `crates/nexus-store/src/sqlite_nx/`: `cursor.rs` (latent cursors), `dp.rs` (privacy budgets), `embed.rs`
+  (versioned embedders), `entity.rs` (entity resolution), `maint.rs` (idle compaction), `views.rs` (materialized
+  views + learned indexes), `vecstore.rs` (mmap IVF fragments), `media.rs` (dHash index), `migrate.rs`
+  (versioned migrations + drift), `gitidx.rs` (git history), `multitwin.rs` (multi-repo twins), `watch.rs`
+  (watchdog triggers), `archive.rs` (zstd dictionaries), `replay.rs` (journal replay); `src/capsule.rs`
+  (`.nxproject`). All behind the `sqlite-nx` feature.
+- `NexusStore::prune_expired_artifacts_batch`, `NexusStore::artifact_count`; covering index `idx_artifacts_exists`.
+- Airlock `hot_cache.rs` (ARC L1 cache) and `log_trace.rs` (root-cause header in Concept Maps).
+- `ContextPacker::scrub_subgoal_compact` (25-word episodic summary).
+- Twin: struct fields (`nx_twin_fields`).
+- Tests: `crates/nexus-store/tests/fourth_mode_vii_more_caps.rs`; FM-V CAP-241, 244, 248, 250..252, 254, 259,
+  260, 264, 266, 269..279.
+
+### Changed
+- `NexusStore::artifact_exists` uses a cached statement over the covering index.
+- SQLite-NX files are created with `auto_vacuum = INCREMENTAL`.
+- Airlock Concept Maps of intercepted logs carry a `[root-cause]` line (second line).
+
+## 2026-12-08 - Shared tenant isolation for fourth mode profile rows
+
+### Added
+- `nexus_runtime::tenancy`: (tenant, workspace) scopes, HMAC-SHA256 namespaced keys, AES-256-GCM sealed values,
+  owner-only root key; Domain XI tenant rows CAP-1602..1605, 1607. Page: `docs/features/tenant-isolation.md`.
 
 ## 2026-12-08 - Structured output: response_format and Ollama format (UNX-RUN-05)
 
