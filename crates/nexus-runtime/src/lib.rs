@@ -78,6 +78,7 @@ pub mod qos;
 pub mod ram_ceiling;
 pub mod repro_capsule;
 pub mod repro_route;
+pub mod uncertainty;
 /// Per-request `sla_contract` envelope middleware (CAP-545).
 pub mod sla_envelope;
 pub mod fourth_mode_domains;
