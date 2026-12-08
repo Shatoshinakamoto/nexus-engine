@@ -103,7 +103,7 @@ Desktop: none (WebCrypto `crypto.subtle`, canvas 2D). No 3D library was added.
 
 - Rust: `crates/nexus-runtime/tests/fourth_mode_iii_v_caps.rs` `cap114_live_neural_firing_view` (real compiled
   model, routes, frames, SSE, logits unchanged, wiring of the desktop tab) and `cap114_firing_telemetry_ring`
-  (frame and pacer contract). In FM-V TEST_FILES; see the HistoryTest runs listed in
-  `docs/features/fourth-mode-verification.md`.
+  (frame and pacer contract). In FM-V TEST_FILES; passing run
+  [`2026-12-08_052244Z_fourth-mode-caps_7686534`](../../HistoryTest/runs/2026-12-08_052244Z_fourth-mode-caps_7686534/RUN.md).
 - Desktop: `claude-ui/tests/firing.test.ts` (decoder against the runtime's golden frame, tampering, page shape,
   scene bounds, projection, endpoint rules).

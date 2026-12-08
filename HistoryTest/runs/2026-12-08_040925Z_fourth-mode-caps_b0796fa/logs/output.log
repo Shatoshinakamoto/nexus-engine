@@ -1,0 +1,452 @@
+    Finished `test` profile [unoptimized] target(s) in 0.33s
+     Running tests/fourth_mode_cap_contracts.rs (target/debug/deps/fourth_mode_cap_contracts-51886d2c286f991f)
+
+running 14 tests
+test cap001_029_every_tensor_page_aligned_and_polyglot ... ok
+test cap001_reserved_padding_prefix_refused ... ok
+test cap002_003_009_cell_major_equals_dense_ffn ... ok
+test cap004_014_048_routing_and_carving ... ok
+test cap005_cell_merkle_leaves_and_root ... ok
+test cap007_028_nxm_v2_container_roundtrip_and_root ... ok
+test cap016_matryoshka_prefix_equals_dense_prefix ... ok
+test cap017_038_waterfall_tiers_follow_activation_rank ... ok
+test cap027_full_cell_neural_raid_recovery ... ok
+test cap028_selective_segment_encryption_page_random_access ... ok
+test cap100_101_fwht_matches_hadamard_matrix ... ok
+test cap102_zbs_sparse_ternary_roundtrip_and_size ... ok
+test cap121_122_123_134_368_cat_growth_rollback_unlearn ... ok
+test cap164_181_super_weight_outliers_preserved ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+   Compiling nexus-store v0.1.0 (/home/user/nexus-engine/crates/nexus-store)
+   Compiling nexus-airlock v0.1.0 (/home/user/nexus-engine/crates/nexus-airlock)
+   Compiling nexus-mesh v0.1.0 (/home/user/nexus-engine/crates/nexus-mesh)
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 1m 49s
+     Running tests/fourth_mode_cap_contracts.rs (target/debug/deps/fourth_mode_cap_contracts-945f6550b26adf32)
+
+running 91 tests
+test cap011_012_049_slice_planner_arithmetic ... ok
+test cap012_212_406_521_distributed_schedule_partitions_slices ... ok
+test cap041_043_044_071_cycler_coverage_and_certificate ... ok
+test cap042_050_053_055_065_sweep_helpers ... ok
+test cap081_082_blt_patches_partition_input ... ok
+test cap083_359_coconut_latent_beam ... ok
+test cap084_085_086_087_titans_miras_memory ... ok
+test cap088_ttt_fast_weights_learn ... ok
+test cap089_gated_delta_rule_associative_memory ... ok
+test cap093_094_diff_attention_and_ternary_lut_dot ... ok
+test cap121_122_147_determined_size_and_live_growth ... ok
+test cap125_365_368_nxdataset_ledger ... ok
+test cap131_tokenizer_nx_id_classes ... ok
+test cap138_139_lion_and_fisher_merge ... ok
+test cap170_172_185_assimilation_kernels ... ok
+test cap201_206_209_212_mesh_quarantine_and_outer_step ... ok
+test cap204_381_387_scrub_trojan_and_slopsquat ... ok
+test cap243_245_246_258_261_514_bitemporal_and_graph ... ok
+test cap281_283_290_302_374_mcp_nx_broker ... ok
+test cap321_322_323_334_361_365_typed_ports_and_compute_trap ... ok
+test cap324_325_exact_rationals_and_units ... ok
+test cap326_sat_solver_matches_brute_force ... ok
+test cap346_repr_c_layout_matches_rustc ... ok
+test cap362_388_safeguard_registry_lock_and_audit_chain ... ok
+test cap401_402_403_404_429_cognitive_git ... ok
+test cap405_406_latent_packet_wire_format ... ok
+test cap407_545_sla_governor_fits_budget ... ok
+test cap407_proprioception_router_and_halting ... ok
+test cap408_409_speculative_self_draft_acceptance ... ok
+test cap410_sleep_cycle_dreaming ... ok
+test cap411_user_interrupt_keeps_state_and_accepts_correction ... ok
+test cap421_idle_suspension_releases_weight_pages ... ok
+test cap423_ram_ceiling_scales_slice_plans ... ok
+test cap424_interactive_chat_preempts_background_sweep ... ok
+test cap426_nxrepro_capsule_replays_exactly ... ok
+test cap429_cross_turn_latent_scratchpad ... ok
+test cap432_shadow_clone_ab_testing ... ok
+test cap434_env_context_register ... ok
+test cap436_mount_probe_known_answers_and_scalar_fallback ... ok
+test cap438_overnight_goal_envelope ... ok
+test cap440_graceful_degradation_hierarchy ... ok
+test cap443_observation_gap_decay ... ok
+test cap456_ansi_pty_grid_renders_like_a_terminal ... ok
+test cap457_binary_header_dissector ... ok
+test cap484_lock_order_cycles ... ok
+test cap488_delta_debug_one_minimal ... ok
+test cap495_security_comment_audit ... ok
+test cap527_528_529_cognitive_workspace_db_and_kv_anchor ... ok
+test cap527_528_529_state_routes_with_workspace_http ... ok
+test cap537_538_mesh_and_skills_api_over_http ... ok
+test cap543_latent_thought_bus_exchange_http ... ok
+test cap545_sla_contract_envelope ... ok
+test cap553_repro_pack_route_returns_scrubbed_replayable_capsule ... ok
+test domain_xiv_state_and_dataset_routes_over_http ... ok
+test grid_xi_cognitive_fork ... ok
+test grid_xi_cognitive_merge_diff ... ok
+test grid_xi_cognitive_revert ... ok
+test grid_xi_divergence_cognitive_fork ... ok
+test grid_xi_divergence_cognitive_merge_diff ... ok
+test grid_xi_divergence_cognitive_revert ... ok
+test grid_xi_divergence_latent_packet_bus ... ok
+test grid_xi_divergence_proprioception_vector ... ok
+test grid_xi_idle_suspension ... ok
+test grid_xi_latent_packet_bus ... ok
+test grid_xi_power_cognitive_fork ... ok
+test grid_xi_power_cognitive_merge_diff ... ok
+test grid_xi_power_cognitive_revert ... ok
+test grid_xi_power_idle_suspension ... ok
+test grid_xi_power_latent_packet_bus ... ok
+test grid_xi_power_proprioception_vector ... ok
+test grid_xi_power_sleep_cycle_dreaming ... ok
+test grid_xi_power_speculative_self_draft ... ok
+test grid_xi_proprioception_vector ... ok
+test grid_xi_sleep_cycle_dreaming ... ok
+test grid_xi_speculative_self_draft ... ok
+test grid_xi_telemetry_cognitive_fork ... ok
+test grid_xi_telemetry_cognitive_merge_diff ... ok
+test grid_xi_telemetry_cognitive_revert ... ok
+test grid_xi_telemetry_idle_suspension ... ok
+test grid_xi_telemetry_latent_packet_bus ... ok
+test grid_xi_telemetry_proprioception_vector ... ok
+test grid_xi_telemetry_sleep_cycle_dreaming ... ok
+test grid_xi_telemetry_speculative_self_draft ... ok
+test grid_xi_tenant_cognitive_fork ... ok
+test grid_xi_tenant_cognitive_merge_diff ... ok
+test grid_xi_tenant_cognitive_revert ... ok
+test grid_xi_tenant_idle_suspension ... ok
+test grid_xi_tenant_latent_packet_bus ... ok
+test grid_xi_tenant_proprioception_vector ... ok
+test grid_xi_tenant_sleep_cycle_dreaming ... ok
+test grid_xi_tenant_speculative_self_draft ... ok
+
+test result: ok. 91 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.41s
+
+   Compiling rustls v0.23.46
+   Compiling rustls-webpki v0.103.17
+   Compiling rusqlite v0.43.0
+   Compiling onig_sys v69.9.3
+   Compiling axum v0.7.9
+   Compiling nexus-store v0.1.0 (/home/user/nexus-engine/crates/nexus-store)
+   Compiling onig v6.5.3
+   Compiling leb128fmt v0.1.0
+   Compiling wasmparser v0.228.0
+   Compiling tokio-rustls v0.26.6
+   Compiling hyper-rustls v0.27.10
+   Compiling wasmi_ir v2.0.5
+   Compiling tokenizers v0.23.2
+   Compiling nexus-airlock v0.1.0 (/home/user/nexus-engine/crates/nexus-airlock)
+   Compiling reqwest v0.12.28
+   Compiling wasm-encoder v0.264.0
+   Compiling wasmi_core v2.0.5
+   Compiling unicode-width v0.2.3
+   Compiling wasmi v2.0.5
+   Compiling bumpalo v3.20.4
+   Compiling quinn-proto v0.11.19
+   Compiling candle-core v0.11.1
+   Compiling wast v264.0.0
+   Compiling nexus-mesh v0.1.0 (/home/user/nexus-engine/crates/nexus-mesh)
+   Compiling nexus-p2p-profile v0.1.0 (/home/user/nexus-engine/crates/nexus-p2p-profile)
+   Compiling blake3 v1.8.9
+   Compiling spin v0.9.9
+   Compiling wasmi_collections v2.0.5
+   Compiling ureq v3.5.2
+   Compiling candle-nn v0.11.1
+   Compiling wat v1.264.0
+   Compiling quinn v0.11.12
+   Compiling nexus-router9 v0.1.0 (/home/user/nexus-engine/crates/nexus-router9)
+   Compiling nexus-packer v0.1.0 (/home/user/nexus-engine/crates/nexus-packer)
+   Compiling nexus-detect v0.1.0 (/home/user/nexus-engine/crates/nexus-detect)
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+   Compiling candle-transformers v0.11.1
+   Compiling nexus-proxy v0.1.0 (/home/user/nexus-engine/crates/nexus-proxy)
+   Compiling nexus-ollama v0.1.0 (/home/user/nexus-engine/crates/nexus-ollama)
+   Compiling nexus-swarm v0.1.0 (/home/user/nexus-engine/crates/nexus-swarm)
+   Compiling nexus-p2p-core v0.1.0 (/home/user/nexus-engine/crates/nexus-p2p-core)
+   Compiling nexus-catdb v0.1.0 (/home/user/nexus-engine/crates/nexus-catdb)
+   Compiling nexus-p2pg v0.1.0 (/home/user/nexus-engine/crates/nexus-p2pg)
+    Finished `test` profile [unoptimized] target(s) in 2m 29s
+     Running tests/fourth_mode_cap_contracts.rs (target/debug/deps/fourth_mode_cap_contracts-426fce7f67887caa)
+
+running 7 tests
+test cap323_bounded_arithmetic_coprocessor ... ok
+test cap363_ec05_completion_requires_live_provenance ... ok
+test cap430_stagnation_escape_pivots_after_two_zero_progress_steps ... ok
+test cap539_540_sqlite_nx_db_routes_over_http ... ok
+test cap541_artifact_slice_modes_and_byte_pointers ... ok
+test cap555_context_pack_route_is_deterministic_with_prefix_hash ... ok
+test cap556_raw_airlock_ingest_is_lossless_with_concept_map ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.35s
+
+   Compiling nexus-store v0.1.0 (/home/user/nexus-engine/crates/nexus-store)
+   Compiling nexus-airlock v0.1.0 (/home/user/nexus-engine/crates/nexus-airlock)
+    Finished `test` profile [unoptimized] target(s) in 2.64s
+     Running unittests src/lib.rs (target/debug/deps/nexus_airlock-69541e5a7c1aeabc)
+
+running 14 tests
+test tests::test_binary_payload_lossless_interception ... ok
+test tests::test_bmp_magic_and_dimensions ... ok
+test tests::test_data_uri_base64_png_magic_and_dimensions ... ok
+test tests::test_deterministic_sha256_hashing ... ok
+test tests::test_ec01_intercept_above_250_tokens_and_concept_map_budget ... ok
+test tests::test_ec01_passthrough_at_and_below_250_tokens ... ok
+test tests::test_ec06_not_found_expired_and_non_json_handling ... ok
+test tests::test_estimate_tokens_empty_and_short ... ok
+test tests::test_json_structure_analysis_and_jsonpath_queries ... ok
+test tests::test_lines_query_1_indexed_inclusive_and_bounds ... ok
+test tests::test_markdown_structure_and_section_extraction ... ok
+test tests::test_regex_query_and_redos_protection ... ok
+test tests::test_vision_image_magic_bytes_and_dimensions_extraction ... ok
+test utf8_boundary_tests::test_data_uri_header_handles_multibyte_utf8_at_64_byte_boundary ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
+     Running tests/build_log_airlock.rs (target/debug/deps/build_log_airlock-c738a8721c5a3b07)
+
+running 7 tests
+test nx_p5_caps_pathological_error_flood_at_max_retained_lines ... ok
+test nx_p5_seeded_gcc_clang_log_preserves_errors_verbatim ... ok
+test nx_p5_seeded_go_test_log_preserves_failures_and_file_lines_verbatim ... ok
+test nx_p5_seeded_msvc_log_preserves_errors_verbatim_and_marks_untrusted ... ok
+test nx_p5_seeded_pytest_log_preserves_failed_summary_and_exception_lines_verbatim ... ok
+test nx_p5_seeded_rustc_log_preserves_error_codes_and_file_spans_verbatim ... ok
+test nx_p5_stateful_intercept_archives_raw_log_and_keeps_prompt_injection_untrusted ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+     Running tests/fourth_mode_cap_contracts.rs (target/debug/deps/fourth_mode_cap_contracts-b6c8cdc8dba4539a)
+
+running 6 tests
+test cap251_content_addressed_dedup_and_incremental_ttl_gc ... ok
+test cap252_four_mode_slicing_engine ... ok
+test cap272_l1_hot_artifact_arc_cache ... ok
+test cap273_log_and_stack_trace_structural_parser ... ok
+test cap381_poisoned_tool_output_quarantined_at_airlock ... ok
+test cap441_binary_interception_magic_headers_and_dimensions ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.60s
+
+   Doc-tests nexus_airlock
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 4.42s
+     Running tests/fourth_mode_ix_x_contracts.rs (target/debug/deps/fourth_mode_ix_x_contracts-7580cd75fb29e40f)
+
+running 59 tests
+test cap1400_profile_binary_frames_round_trip_and_refuse_tampering ... ok
+test cap1408_profile_pre_execution_gate_fails_closed ... ok
+test cap1416_profile_lineage_binding_detects_every_tamper ... ok
+test cap1456_profile_canary_reverts_regressions ... ok
+test cap327_copy_span_gate_is_exact_and_fails_closed ... ok
+test cap328_token_tree_copy_and_rename ... ok
+test cap329_anchored_edits_and_unified_diff_round_trip ... ok
+test cap331_hash_and_encoding_trap_vectors ... ok
+test cap332_calendar_duration_offset_and_cron ... ok
+test cap333_regex_glob_verifier_and_synthesis ... ok
+test cap334_signed_proof_receipts ... ok
+test cap337_multichannel_sse_round_trip ... ok
+test cap338_reasoning_budget_never_starves_the_answer ... ok
+test cap339_sampler_rejects_nonfinite_and_survives_tiny_temperature ... ok
+test cap341_mirostat_tracks_target_surprise ... ok
+test cap342_dry_penalty_matches_brute_force ... ok
+test cap344_sql_explain_plan_trap ... ok
+test cap345_json_patch_rfc6902_examples ... ok
+test cap347_constant_time_linter ... ok
+test cap348_exact_citation_span_verifier ... ok
+test cap349_top3_tradeoff_table ... ok
+test cap350_path_and_symbol_completion_mask ... ok
+test cap351_symbolic_derivative_and_shape_checker ... ok
+test cap353_minimal_counterfactual_matches_brute_force ... ok
+test cap354_stream_airlock_is_chunk_boundary_safe ... ok
+test cap356_reasoning_step_debugger ... ok
+test cap357_bounded_pipeline_of_traps ... ok
+test cap358_confidence_highlighting_stream ... ok
+test cap359_seeded_latent_mcts_finds_optimum ... ok
+test cap360_streaming_prefix_commitment ... ok
+test cap361_aleatoric_epistemic_decomposition ... ok
+test cap364_contradictions_are_preserved_not_averaged ... ok
+test cap366_near_duplicate_damper_and_mmr ... ok
+test cap367_stale_citation_trap ... ok
+test cap369_counterfactual_ablation_gate ... ok
+test cap371_root_cause_is_earliest_unverified_ancestor ... ok
+test cap372_constraint_sentinel_blocks_drift ... ok
+test cap373_honest_partial_completion ... ok
+test cap375_chain_confidence_decay ... ok
+test cap377_entropy_spike_rollback ... ok
+test cap378_signed_approval_receipts ... ok
+test cap379_quote_length_limiter ... ok
+test cap380_brier_ece_and_temperature_fit ... ok
+test cap384_bisect_weight_generations ... ok
+test cap385_api_type_state ... ok
+test cap386_cross_turn_numeric_consistency ... ok
+test cap388_markdown_log_hash_chain_seal ... ok
+test cap389_circular_reasoning ... ok
+test cap390_scoped_declassification ... ok
+test cap391_provenance_zoom ... ok
+test cap392_retry_circuit_breaker ... ok
+test cap393_perturbation_stability ... ok
+test cap394_assumption_ledger ... ok
+test cap395_signed_model_identity_header ... ok
+test cap397_out_of_distribution_guard ... ok
+test cap398_prune_dangling_task_edges ... ok
+test cap400_fail_closed_policy_kernel ... ok
+test cap542_548_trap_registration_and_proof_oracle_over_http ... ok
+test profile_telemetry_publisher_caps_rate_at_60_fps ... ok
+
+test result: ok. 59 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.16s
+
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 3.18s
+     Running tests/fourth_mode_ix_x_close.rs (target/debug/deps/fourth_mode_ix_x_close-f52243d14aa1c8cf)
+
+running 8 tests
+test cap330_type_trap_matches_rustc_and_fires_on_the_line ... ok
+test cap335_336_early_exit_and_ponder_controller ... ok
+test cap343_fim_prompts_and_suffix_anchor ... ok
+test cap352_simd_grammar_mask_matches_scalar ... ok
+test cap355_diagram_fence_gate ... ok
+test cap370_premise_check_matches_cargo_metadata ... ok
+test cap388_doc_sync_gate_with_sealed_logs ... ok
+test cap395_identity_headers_on_every_response ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.65s
+
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 2.88s
+     Running tests/fourth_mode_ix_x_ephemeral.rs (target/debug/deps/fourth_mode_ix_x_ephemeral-f7f14e29deef6d93)
+
+running 1 test
+test cap383_zero_retention_ephemeral_mode ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 1.95s
+     Running tests/fourth_mode_ix_x_hoare.rs (target/debug/deps/fourth_mode_ix_x_hoare-b0e64918e52c15cd)
+
+running 4 tests
+test cap399_cdcl_solver_matches_brute_force ... ok
+test cap399_edit_check_over_call_graph ... ok
+test cap399_hoare_proofs_match_exhaustive_u8_evaluation ... ok
+test cap399_wide_proofs_and_fail_closed ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.07s
+
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 1.81s
+     Running tests/fourth_mode_ix_x_slices.rs (target/debug/deps/fourth_mode_ix_x_slices-913f1a9385488636)
+
+running 3 tests
+test cap340_contrastive_score_formula ... ok
+test cap376_cited_claims_extraction_is_path_safe ... ok
+test cap382_assumption_audit_and_gate ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 3.03s
+     Running tests/fourth_mode_ix_x_profiles.rs (target/debug/deps/fourth_mode_ix_x_profiles-af4fb3c0b625430b)
+
+running 10 tests
+test profile_divergence_ten_bases ... ok
+test profile_new_bases_binary_frames ... ok
+test profile_new_bases_canary ... ok
+test profile_new_bases_lineage_binding ... ok
+test profile_new_bases_pre_execution_gate ... ok
+test profile_power_scaled_batches_all_bases ... ok
+test profile_rollback_savepoints_all_bases ... ok
+test profile_sla_all_bases ... ok
+test profile_telemetry_desktop_and_cli_all_bases ... ok
+test profile_tenant_isolation_all_bases ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.44s
+
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 2.23s
+     Running tests/fourth_mode_ix_x_real.rs (target/debug/deps/fourth_mode_ix_x_real-bc8d4bf04e7c7600)
+
+running 3 tests
+test cap340_contrastive_decoding_on_a_real_model_pair ... FAILED
+test cap376_citation_entailment_on_a_real_nli_model ... FAILED
+test cap382_orthogonal_advocate_slice_real_model ... FAILED
+
+failures:
+
+---- cap340_contrastive_decoding_on_a_real_model_pair stdout ----
+
+thread 'cap340_contrastive_decoding_on_a_real_model_pair' (26297) panicked at crates/nexus-runtime/tests/fourth_mode_ix_x_real.rs:24:9:
+NEXUS_REAL_MODELS is not set: fetch qwen2.5-coder-1.5b-instruct-gguf with scripts/real/fetch_models.py (see file header)
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: fourth_mode_ix_x_real::real::{closure#0}
+   3: <core::result::Result<alloc::string::String, std::env::VarError>>::unwrap_or_else::<fourth_mode_ix_x_real::real::{closure#0}>
+   4: fourth_mode_ix_x_real::real
+   5: fourth_mode_ix_x_real::pair::{closure#0}
+   6: <std::sync::once_lock::OnceLock<(nexus_runtime::engine::NexusEngine, nexus_runtime::engine::NexusEngine)>>::get_or_init::<fourth_mode_ix_x_real::pair::{closure#0}>::{closure#0}
+   7: <std::sync::once_lock::OnceLock<(nexus_runtime::engine::NexusEngine, nexus_runtime::engine::NexusEngine)>>::initialize::<<std::sync::once_lock::OnceLock<(nexus_runtime::engine::NexusEngine, nexus_runtime::engine::NexusEngine)>>::get_or_init<fourth_mode_ix_x_real::pair::{closure#0}>::{closure#0}, !>::{closure#0}
+   8: <std::sync::once::Once>::call_once_force::<<std::sync::once_lock::OnceLock<(nexus_runtime::engine::NexusEngine, nexus_runtime::engine::NexusEngine)>>::initialize<<std::sync::once_lock::OnceLock<(nexus_runtime::engine::NexusEngine, nexus_runtime::engine::NexusEngine)>>::get_or_init<fourth_mode_ix_x_real::pair::{closure#0}>::{closure#0}, !>::{closure#0}>::{closure#0}
+   9: <std::sys::sync::once::futex::Once>::call
+  10: <std::sync::once::Once>::call_once_force::<<std::sync::once_lock::OnceLock<(nexus_runtime::engine::NexusEngine, nexus_runtime::engine::NexusEngine)>>::initialize<<std::sync::once_lock::OnceLock<(nexus_runtime::engine::NexusEngine, nexus_runtime::engine::NexusEngine)>>::get_or_init<fourth_mode_ix_x_real::pair::{closure#0}>::{closure#0}, !>::{closure#0}>
+  11: <std::sync::once_lock::OnceLock<(nexus_runtime::engine::NexusEngine, nexus_runtime::engine::NexusEngine)>>::initialize::<<std::sync::once_lock::OnceLock<(nexus_runtime::engine::NexusEngine, nexus_runtime::engine::NexusEngine)>>::get_or_init<fourth_mode_ix_x_real::pair::{closure#0}>::{closure#0}, !>
+  12: <std::sync::once_lock::OnceLock<(nexus_runtime::engine::NexusEngine, nexus_runtime::engine::NexusEngine)>>::get_or_try_init::<<std::sync::once_lock::OnceLock<(nexus_runtime::engine::NexusEngine, nexus_runtime::engine::NexusEngine)>>::get_or_init<fourth_mode_ix_x_real::pair::{closure#0}>::{closure#0}, !>
+  13: <std::sync::once_lock::OnceLock<(nexus_runtime::engine::NexusEngine, nexus_runtime::engine::NexusEngine)>>::get_or_init::<fourth_mode_ix_x_real::pair::{closure#0}>
+  14: fourth_mode_ix_x_real::pair
+  15: fourth_mode_ix_x_real::cap340_contrastive_decoding_on_a_real_model_pair
+  16: fourth_mode_ix_x_real::cap340_contrastive_decoding_on_a_real_model_pair::{closure#0}
+  17: <fourth_mode_ix_x_real::cap340_contrastive_decoding_on_a_real_model_pair::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+---- cap376_citation_entailment_on_a_real_nli_model stdout ----
+
+thread 'cap376_citation_entailment_on_a_real_nli_model' (26298) panicked at crates/nexus-runtime/tests/fourth_mode_ix_x_real.rs:24:9:
+NEXUS_REAL_MODELS is not set: fetch nli-minilm2-l6-h768 with scripts/real/fetch_models.py (see file header)
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: fourth_mode_ix_x_real::real::{closure#0}
+   3: <core::result::Result<alloc::string::String, std::env::VarError>>::unwrap_or_else::<fourth_mode_ix_x_real::real::{closure#0}>
+   4: fourth_mode_ix_x_real::real
+   5: fourth_mode_ix_x_real::cap376_citation_entailment_on_a_real_nli_model
+   6: fourth_mode_ix_x_real::cap376_citation_entailment_on_a_real_nli_model::{closure#0}
+   7: <fourth_mode_ix_x_real::cap376_citation_entailment_on_a_real_nli_model::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+---- cap382_orthogonal_advocate_slice_real_model stdout ----
+
+thread 'cap382_orthogonal_advocate_slice_real_model' (26299) panicked at crates/nexus-runtime/tests/fourth_mode_ix_x_real.rs:24:9:
+NEXUS_REAL_MODELS is not set: fetch qwen2.5-coder-1.5b-instruct-gguf with scripts/real/fetch_models.py (see file header)
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: fourth_mode_ix_x_real::real::{closure#0}
+   3: <core::result::Result<alloc::string::String, std::env::VarError>>::unwrap_or_else::<fourth_mode_ix_x_real::real::{closure#0}>
+   4: fourth_mode_ix_x_real::real
+   5: fourth_mode_ix_x_real::pair::{closure#0}
+   6: <std::sync::once_lock::OnceLock<(nexus_runtime::engine::NexusEngine, nexus_runtime::engine::NexusEngine)>>::get_or_init::<fourth_mode_ix_x_real::pair::{closure#0}>::{closure#0}
+   7: <std::sync::once_lock::OnceLock<(nexus_runtime::engine::NexusEngine, nexus_runtime::engine::NexusEngine)>>::initialize::<<std::sync::once_lock::OnceLock<(nexus_runtime::engine::NexusEngine, nexus_runtime::engine::NexusEngine)>>::get_or_init<fourth_mode_ix_x_real::pair::{closure#0}>::{closure#0}, !>::{closure#0}
+   8: <std::sync::once::Once>::call_once_force::<<std::sync::once_lock::OnceLock<(nexus_runtime::engine::NexusEngine, nexus_runtime::engine::NexusEngine)>>::initialize<<std::sync::once_lock::OnceLock<(nexus_runtime::engine::NexusEngine, nexus_runtime::engine::NexusEngine)>>::get_or_init<fourth_mode_ix_x_real::pair::{closure#0}>::{closure#0}, !>::{closure#0}>::{closure#0}
+   9: <std::sys::sync::once::futex::Once>::call
+  10: <std::sync::once::Once>::call_once_force::<<std::sync::once_lock::OnceLock<(nexus_runtime::engine::NexusEngine, nexus_runtime::engine::NexusEngine)>>::initialize<<std::sync::once_lock::OnceLock<(nexus_runtime::engine::NexusEngine, nexus_runtime::engine::NexusEngine)>>::get_or_init<fourth_mode_ix_x_real::pair::{closure#0}>::{closure#0}, !>::{closure#0}>
+  11: <std::sync::once_lock::OnceLock<(nexus_runtime::engine::NexusEngine, nexus_runtime::engine::NexusEngine)>>::initialize::<<std::sync::once_lock::OnceLock<(nexus_runtime::engine::NexusEngine, nexus_runtime::engine::NexusEngine)>>::get_or_init<fourth_mode_ix_x_real::pair::{closure#0}>::{closure#0}, !>
+  12: <std::sync::once_lock::OnceLock<(nexus_runtime::engine::NexusEngine, nexus_runtime::engine::NexusEngine)>>::get_or_try_init::<<std::sync::once_lock::OnceLock<(nexus_runtime::engine::NexusEngine, nexus_runtime::engine::NexusEngine)>>::get_or_init<fourth_mode_ix_x_real::pair::{closure#0}>::{closure#0}, !>
+  13: <std::sync::once_lock::OnceLock<(nexus_runtime::engine::NexusEngine, nexus_runtime::engine::NexusEngine)>>::get_or_init::<fourth_mode_ix_x_real::pair::{closure#0}>
+  14: fourth_mode_ix_x_real::pair
+  15: fourth_mode_ix_x_real::cap382_orthogonal_advocate_slice_real_model
+  16: fourth_mode_ix_x_real::cap382_orthogonal_advocate_slice_real_model::{closure#0}
+  17: <fourth_mode_ix_x_real::cap382_orthogonal_advocate_slice_real_model::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+
+failures:
+    cap340_contrastive_decoding_on_a_real_model_pair
+    cap376_citation_entailment_on_a_real_nli_model
+    cap382_orthogonal_advocate_slice_real_model
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+error: test failed, to rerun pass `-p nexus-runtime --test fourth_mode_ix_x_real`

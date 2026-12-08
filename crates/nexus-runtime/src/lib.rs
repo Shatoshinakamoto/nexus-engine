@@ -86,6 +86,26 @@ pub mod repro_route;
 pub mod power_budget;
 pub mod proprioception;
 pub mod dreaming;
+pub mod degradation;
+pub mod shadow_clone;
+pub mod env_register;
+pub mod goal_runner;
+pub mod tree_spec;
+pub mod energy_task;
+pub mod cognitive_scheduler;
+pub mod hier_stream;
+pub mod anchor_subspace;
+pub mod sentinel;
+pub mod context_fold;
+pub mod overload;
+pub mod slice_pipe;
+/// Fourth mode Domain XIV routes: calibration telemetry (CAP-549), canary eval (CAP-551).
+pub mod xiv_routes;
+/// Fourth mode Domain XIV part 2: workspaces (CAP-546), sentinel subscriptions (CAP-547), slice pipelines (CAP-558).
+pub mod xiv_routes2;
+pub mod xiv_growth;
+/// Fourth mode CAP-439: end-to-end encrypted status push to the tray and companion devices (Noise N).
+pub mod notify_push;
 pub mod telemetry_bus;
 /// `nexus-runtime telemetry tail`: polls `/v1/nexus/telemetry/recent` (CLI twin of the desktop Live telemetry panel).
 pub mod telemetry_tail;
@@ -133,6 +153,7 @@ pub mod firing_capture;
 pub mod fourth_mode_deep_record;
 // Fourth mode Domains III-V deep rows CAP-3861..6860 (2026-12-08, opt-in).
 pub mod fourth_mode_iii_v_deep;
+pub mod fourth_mode_ix_x_deep;
 // Fourth mode Domains XII-XIII (2026-12-07, opt-in; nothing in the default runtime path calls these).
 pub mod fourth_mode_world_state;
 pub mod fourth_mode_world_parsers;

@@ -256,6 +256,8 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [Live telemetry stream (fourth mode shared quality)](../features/telemetry-stream.md) and its [`telemetry tail` command](../commands/telemetry-tail.md)
 - [Hardware proprioception vector p_hw (fourth mode CAP-407)](../features/proprioception-vector.md)
 - [Sleep-cycle counterfactual dreaming (fourth mode CAP-410)](../features/sleep-cycle-dreaming.md)
+- [Fourth mode Domain XI base capabilities: CAP-405, 409, 412, 415, 416, 422, 425, 427-429, 431-434, 437, 438, 440](../features/fourth-mode-domain-xi-base.md)
+- [Fourth mode Domain XIV developer API: CAP-530, 549, 551](../features/fourth-mode-domain-xiv-api.md)
 - [Fourth mode shared deep-grid harness](../features/fourth-mode-deep-grid-harness.md)
 - [C2PA test fixtures](../../crates/nexus-runtime/tests/fixtures/c2pa/README.md)
 - [Structured output: response_format and Ollama format (UNX-RUN-05)](../features/structured-output.md)

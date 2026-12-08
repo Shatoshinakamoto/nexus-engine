@@ -106,7 +106,7 @@ introduced (checked 2026-12-07 by diffing `Cargo.lock`: no change).
   mount) ticked in run `2026-12-08_045228Z_fourth-mode-caps_03ca40c` after its `#[cfg]` was moved above the doc line.
 - **CAP-114 built 2026-12-08:** live neural firing capture in the engine, `/v1/nexus/telemetry/firing` routes and the
   desktop Runtime > Neural firing 3D view ([`neural-firing-view.md`](./neural-firing-view.md)); test
-  `cap114_live_neural_firing_view` runs a real compiled model end to end. It ticks with its evidence run.
+  `cap114_live_neural_firing_view` runs a real compiled model end to end; ticked by run `2026-12-08_052244Z_fourth-mode-caps_7686534`.
 - **Still open:** deep-grid column 16 (GPU co-execution, owner's PC) for all 120 III-V engine copies (section 11).
 - `fourth_mode_domains::linearize_attention_to_ssm_weights` (older code) is a placeholder; CAP-165 is ticked by
   the new `linearized_attention_parallel`, not by it.

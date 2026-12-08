@@ -288,3 +288,50 @@ fn cap260_subgoal_scrubber_episodic_compaction() {
     assert_eq!(ours[0].memory.content.split_whitespace().count(), 25);
     assert!(!ours[0].memory.content.contains("w25"));
 }
+
+/// CAP-425: self-tuning context-packing budget: a short question scores near 0 complexity and gets the 250-word Working Memory budget, a multi-file refactor request scores high and gets up to 2,000 words, the packed Section 6 follows the tuned budget (more history kept for the complex task), while Sections 1-4 and prefix_hash are byte-identical across the two budgets, and nonsense scores are clamped into [250, 2000].
+#[test]
+fn cap425_self_tuning_packing_budget() {
+    use nexus_packer::budget::*;
+    let store = NexusStore::open_in_memory().unwrap();
+    store
+        .upsert_task_node(&TaskNode { id: "g425".into(), session_id: "s425".into(), node_type: "Subgoal".into(), status: "active".into(), summary: "Refactor the request pipeline".into(), provenance_id: None })
+        .unwrap();
+    let simple = "What does parse_header return?";
+    let complex = "Refactor the auth flow across crates/nexus-proxy/src/auth.rs, crates/nexus-proxy/src/server.rs, crates/nexus-runtime/src/server.rs, crates/nexus-store/src/lib.rs and docs/features/auth.md:\n1. migrate the token check\n2. rename the session type everywhere in the codebase\n3. update every file's tests\n```rust\nfn check(t: &Token) -> bool { t.valid() }\n```\n```rust\nstruct Session;\n```";
+    let cs = task_complexity(simple, "");
+    let cc = task_complexity(complex, "");
+    assert!(cs < 0.1, "simple scored {cs}");
+    assert!(cc > 0.8, "complex scored {cc}");
+    assert_eq!(budget_for(cs).0, 250);
+    assert!(budget_for(cc).0 >= 1700);
+    assert_eq!(budget_for(f32::NAN).0, MIN_WORDS);
+    assert_eq!(budget_for(7.0).0, MAX_WORDS);
+    assert_eq!(budget_for(-3.0).0, MIN_WORDS);
+    let fill = |p: &mut ContextPacker| {
+        for i in 0..120 {
+            p.push_turn(turn(&format!("t{i}"), if i % 2 == 0 { "user" } else { "assistant" }, format!("turn {i}: looked at handler_{i} and its error path, the retry counter was {i} and the log said ok"), None));
+        }
+    };
+    let big = nexus_packer::PackerConfig { working_memory_word_budget: 5000, working_memory_token_budget: 7000, ..Default::default() };
+    let mut a = ContextPacker::new(big.clone());
+    let mut b = ContextPacker::new(big);
+    fill(&mut a);
+    fill(&mut b);
+    let (_, wa) = a.retune_budget(simple);
+    let (_, wb) = b.retune_budget(complex);
+    assert_eq!(wa, 250);
+    assert!(wb >= 1700);
+    let pa = a.pack_prompt("s425", "continue", &store).unwrap();
+    let pb = b.pack_prompt("s425", "continue", &store).unwrap();
+    assert!(pa.working_memory_words <= 250, "{}", pa.working_memory_words);
+    assert!(pb.working_memory_words > 4 * pa.working_memory_words && pb.working_memory_words <= wb);
+    // Sections 1-4 and the prefix hash do not depend on the budget.
+    assert_eq!(pa.system_instructions, pb.system_instructions);
+    assert_eq!(pa.goal_and_constraints, pb.goal_and_constraints);
+    assert_eq!(pa.stable_task_graph_slice, pb.stable_task_graph_slice);
+    assert_eq!(pa.episodic_concepts, pb.episodic_concepts);
+    assert_eq!(pa.prefix_hash, pb.prefix_hash);
+    assert_ne!(pa.dynamic_working_memory, pb.dynamic_working_memory);
+    assert!(mentioned_paths(complex).len() >= 5);
+}

@@ -1288,6 +1288,15 @@ const MANAGEMENT_READ_PREFIXES: &[&str] = &[
     "/v1/nexus/debug/",
     "/v1/nexus/atlas/",
     "/v1/nexus/wire",
+    // SECURITY: calibration reports describe how often this runtime's answers were verified (CAP-549, CWE-200).
+    "/v1/nexus/epistemic/",
+    // SECURITY: daemon events carry file paths and log lines of the watched project (CAP-547, CWE-200).
+    "/v1/nexus/daemon/",
+    // SECURITY: device queues are ciphertext, but the device list is the owner's (CAP-439, CWE-200).
+    "/v1/nexus/notify/",
+    // SECURITY: stack traces name training rows and cells; schedules show training activity (CAP-531, CAP-533).
+    "/v1/nexus/growth/stacktrace/",
+    "/v1/nexus/growth/schedules",
 ];
 /// Exact production read paths (the job list has no trailing segment).
 const MANAGEMENT_READ_EXACT: &[&str] = &[
@@ -1350,6 +1359,23 @@ const MANAGEMENT_PREFIXES: &[&str] = &[
     "/v1/nexus/growth/unlearn",
     // SECURITY: a repro capsule contains prompts and tool output (CAP-553, CWE-306/CWE-200).
     "/v1/nexus/repro/",
+    // SECURITY: recording verifier outcomes changes the calibration report; the canary eval spends compute on a
+    // model (CAP-549 / CAP-551, CWE-306, CWE-400).
+    "/v1/nexus/epistemic/",
+    "/v1/nexus/eval/",
+    // SECURITY: workspaces hold tenant data and keys; daemon subscriptions watch folders; pipelines run
+    // registered slices (CAP-546 / CAP-547 / CAP-558, CWE-306, CWE-400).
+    "/v1/nexus/workspaces/",
+    "/v1/nexus/daemon/",
+    "/v1/nexus/pipe/",
+    // SECURITY: registering a device decides who receives status pushes (CAP-439, CWE-306).
+    "/v1/nexus/notify/",
+    // SECURITY: consolidation trains and hot-swaps micro-cells, responses are recorded with their traces,
+    // engram packs are written and mounted (CAP-531 / CAP-533 / CAP-557, CWE-306, CWE-400).
+    "/v1/nexus/growth/consolidate",
+    "/v1/nexus/growth/respond",
+    "/v1/nexus/growth/schedules",
+    "/v1/nexus/engrams/",
     // SECURITY: changing the growth limits is a policy change (CWE-306).
     "/v1/nexus/growth/limits",
     // SECURITY: turning passive training on or off for a model is a policy change (CWE-306).
@@ -2605,6 +2631,33 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/telemetry/firing", get(crate::firing_capture::handle_firing_page))
         .route("/v1/nexus/telemetry/firing/stream", get(crate::firing_capture::handle_firing_stream))
         .route("/v1/nexus/telemetry/firing/capture", post(crate::firing_capture::handle_firing_capture))
+        // Fourth mode Domain XIV (2026-12-08): calibration telemetry (CAP-549) and in-process canary eval (CAP-551).
+        .route("/v1/nexus/epistemic/observe", post(crate::xiv_routes::handle_epistemic_observe))
+        .route("/v1/nexus/epistemic/calibration", get(crate::xiv_routes::handle_epistemic_calibration))
+        .route("/v1/nexus/eval/canary", post(crate::xiv_routes::handle_eval_canary))
+        // Fourth mode Domain XIV part 2: isolated workspaces (CAP-546), sentinel subscriptions (CAP-547),
+        // in-runtime slice pipelines over the latent bus (CAP-558).
+        .route("/v1/nexus/workspaces/create", post(crate::xiv_routes2::handle_workspace_create))
+        .route("/v1/nexus/workspaces/put", post(crate::xiv_routes2::handle_workspace_put))
+        .route("/v1/nexus/workspaces/get", post(crate::xiv_routes2::handle_workspace_get))
+        .route("/v1/nexus/daemon/subscribe", post(crate::xiv_routes2::handle_daemon_subscribe))
+        .route("/v1/nexus/daemon/events", get(crate::xiv_routes2::handle_daemon_events))
+        .route("/v1/nexus/pipe/slices", post(crate::xiv_routes2::handle_pipe_slices))
+        .route("/v1/nexus/pipe/execute", post(crate::xiv_routes2::handle_pipe_execute))
+        // Fourth mode CAP-439: encrypted status push for the tray and companion devices.
+        .route("/v1/nexus/notify/devices", post(crate::notify_push::handle_register))
+        .route("/v1/nexus/notify/revoke", post(crate::notify_push::handle_revoke))
+        .route("/v1/nexus/notify/poll", get(crate::notify_push::handle_poll))
+        // CAP-531 / CAP-533 / CAP-557 growth plane (xiv_growth.rs).
+        .route("/v1/nexus/growth/consolidate", post(crate::xiv_growth::handle_consolidate))
+        .route("/v1/nexus/growth/schedules", get(crate::xiv_growth::handle_schedules))
+        .route("/v1/nexus/growth/schedules/cancel", post(crate::xiv_growth::handle_schedule_cancel))
+        .route("/v1/nexus/growth/respond", post(crate::xiv_growth::handle_respond))
+        .route("/v1/nexus/growth/stacktrace/:response_id", get(crate::xiv_growth::handle_stacktrace))
+        .route("/v1/nexus/engrams/build", post(crate::xiv_growth::handle_engram_build))
+        .route("/v1/nexus/engrams/mount", post(crate::xiv_growth::handle_engram_mount))
+        .route("/v1/nexus/engrams/unmount", post(crate::xiv_growth::handle_engram_unmount))
+        .route("/v1/nexus/engrams/query", post(crate::xiv_growth::handle_engram_query))
         .route(
             "/v1/nexus/state/commits",
             get(handle_v1_nexus_state_commits),
@@ -2637,13 +2690,11 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             "/v1/nexus/datasets/unlearn",
             post(handle_v1_nexus_datasets_unlearn),
         )
-        // DEPRECATED NAME (UNX-GAP-22 / UNX-DOC-12): this path removes `.nxdataset`
-        // ledger rows only — it never unlearns weights. Kept for compatibility with
-        // clients that used the misleading "growth" name; prefer
-        // `/v1/nexus/datasets/unlearn`.
+        // CAP-532: full lineage revocation (dataset rows + micro-cells + engram keys). The older
+        // `{"lineage_or_peer"}` body is still accepted; `/v1/nexus/datasets/unlearn` stays rows-only.
         .route(
             "/v1/nexus/growth/unlearn",
-            post(handle_v1_nexus_datasets_unlearn),
+            post(crate::xiv_growth::handle_unlearn),
         )
         .route(
             "/v1/nexus/grow/determined-size",
@@ -9522,15 +9573,67 @@ async fn handle_v1_nexus_datasets_append(
     })))
 }
 
+/// Query of `GET /v1/nexus/datasets/ledger` (fourth mode CAP-530): every filter is optional.
+#[derive(Debug, Deserialize, Default)]
+struct LedgerQuery {
+    /// Rows carrying this domain tag.
+    domain: Option<String>,
+    /// Rows with this SPDX licence id.
+    license: Option<String>,
+    /// Rows with this Merkle lineage hash.
+    lineage: Option<String>,
+    /// Rows with this verifier proof hash.
+    proof: Option<String>,
+    /// Rows whose surprise score is at least this value.
+    min_surprise: Option<f32>,
+    /// Page start (default 0).
+    offset: Option<usize>,
+    /// Page size 1..=500 (default 100).
+    limit: Option<usize>,
+}
+
+/// `GET /v1/nexus/datasets/ledger`: paginated, filterable view of the `.nxdataset` ledger
+/// (CAP-530). `total_rows` is the whole ledger, `matching_rows` the filtered count.
+///
+/// # Security
+/// Filter strings are length-capped and compared exactly (no patterns, CWE-1333); the page size is
+/// capped at 500 rows (CWE-400); the route is a management read (CWE-200/CWE-306).
 async fn handle_v1_nexus_datasets_ledger(
     State(state): State<Arc<RuntimeAppState>>,
-) -> impl IntoResponse {
+    q: std::result::Result<axum::extract::Query<LedgerQuery>, axum::extract::rejection::QueryRejection>,
+) -> Response {
+    let Ok(axum::extract::Query(q)) = q else {
+        return (StatusCode::BAD_REQUEST, Json(serde_json::json!({"error": "invalid ledger query"}))).into_response();
+    };
+    let limit = q.limit.unwrap_or(100);
+    let offset = q.offset.unwrap_or(0);
+    // SECURITY: bounded page and exact-match filters only (CWE-400, CWE-20).
+    let too_long = [&q.domain, &q.license, &q.lineage, &q.proof].iter().any(|f| f.as_ref().is_some_and(|v| v.is_empty() || v.len() > 128));
+    if !(1..=500).contains(&limit) || offset > 10_000_000 || too_long || q.min_surprise.is_some_and(|m| !m.is_finite()) {
+        return (StatusCode::BAD_REQUEST, Json(serde_json::json!({"error": "limit 1..=500, filters 1..=128 bytes, min_surprise finite"}))).into_response();
+    }
     let ledger = state.dataset_ledger.read().await;
+    let matching: Vec<&crate::fourth_mode::NxDatasetRow> = ledger
+        .rows
+        .values()
+        .filter(|r| q.domain.as_ref().is_none_or(|d| r.domain_tags.iter().any(|t| t == d)))
+        .filter(|r| q.license.as_ref().is_none_or(|l| &r.spdx_license == l))
+        .filter(|r| q.lineage.as_ref().is_none_or(|l| &r.merkle_lineage_hash == l))
+        .filter(|r| q.proof.as_ref().is_none_or(|p| &r.verifier_proof_hash == p))
+        .filter(|r| q.min_surprise.is_none_or(|m| r.surprise_score >= m))
+        .collect();
+    let page: Vec<&crate::fourth_mode::NxDatasetRow> = matching.iter().skip(offset).take(limit).copied().collect();
+    let next = if offset + page.len() < matching.len() { Some(offset + page.len()) } else { None };
     Json(serde_json::json!({
         "merkle_root": ledger.compute_merkle_root(),
         "total_rows": ledger.rows.len(),
-        "rows": ledger.rows,
+        "matching_rows": matching.len(),
+        "offset": offset,
+        "limit": limit,
+        "next_offset": next,
+        "rows": page,
     }))
+    .into_response()
 }
 
 /// Ledger rows as a training source (`UNX-FMT-19` / `UNX-D17`): exports the

@@ -3,6 +3,29 @@
 ### Added
 - `crate::ocr` (line finder + TrOCR reader) and `crate::ocr_trocr_model` (candle 0.11.1 TrOCR with the Hugging Face `layernorm_embedding`), route `POST /v1/nexus/ocr`, and `image` / `ocr_model` on `POST /v1/nexus/documents/ingest` (`DocumentIndex::ingest_recognized`). Fetch id `trocr-base-printed`; reference reader `scripts/real/trocr_reference.py`; live test `tests/real/production/live_ocr.py`. Docs `docs/features/native-ocr.md`.
 
+## 2026-12-08 - Fourth mode growth plane: CAP-531 consolidate, CAP-532 unlearn, CAP-533 stack trace, CAP-557 engram packs
+
+### Added
+- `xiv_growth.rs`: `/v1/nexus/growth/{consolidate,schedules,schedules/cancel,respond,stacktrace/:id}` and
+  `/v1/nexus/engrams/{build,mount,unmount,query}`.
+
+### Changed
+- `/v1/nexus/growth/unlearn` revokes micro-cells and engram keys as well as dataset rows (older body still accepted);
+  `/v1/nexus/datasets/unlearn` stays rows-only.
+
+### Fixed
+- Notify hub: a newly registered device no longer receives telemetry published before it registered.
+
+## 2026-12-08 - Fourth mode CAP-439 sealed push, CAP-546 workspaces, CAP-547 daemon, CAP-558 slice pipes
+
+### Added
+- `notify_push.rs`: Noise_N sealed device notifications, `/v1/nexus/notify/{devices,revoke,poll}` (CAP-439).
+- `xiv_routes2.rs`: `/v1/nexus/workspaces/{create,put,get}` (CAP-546), `/v1/nexus/daemon/{subscribe,events}`
+  (CAP-547), `/v1/nexus/pipe/{slices,execute}` (CAP-558).
+- Dependency `snow` =0.10.3 in nexus-runtime.
+
+### Changed
+- `cap527` fork-latency check takes the best of three medians (one noisy cloud sample failed a run).
 ## 2026-12-08 - Video input for vision models (UNX-RUN-17)
 
 ### Added
@@ -64,6 +87,17 @@
 
 ### Fixed
 - `MemoryArbiter::plan_fit` used a saturating zero for free space, so a device whose ceiling had been lowered below its reserved total could admit a load it cannot hold; it now uses signed headroom.
+
+## 2026-12-08 - Fourth mode IX-X deep grids CAP-9861..11860
+
+### Added
+- `crates/nexus-runtime/src/fourth_mode_ix_x_deep.rs`: 10 deep topics (IX 0..4, X 0..4) on the shared
+  `RecordEngine` / deep-grid harness, 17 ops calling the real IX-X primitives (typed ports + proof receipt,
+  COMPUTE_TRAP, BigRat64 and unit algebra, CDCL SAT, regex synthesis, Hoare proofs, COPY_SPAN and AST item copy,
+  contrastive decoding, type traps, uncertainty split, EC-05 ledger, echo-chamber gate and near-duplicate damping,
+  bisect and surgical unlearn, slopsquat guard, Trojan-Unicode sanitizer), each with an independent verifier.
+- Tests `crates/nexus-runtime/tests/fourth_mode_ix_x_deep.rs` (generated; 80 cells x 24 ids + 2), added to the FM-V
+  TEST_FILES. Column 16 (GPU) stays open: PC check FM-PC-IX-6.
 
 ## 2026-12-08 - Fourth mode IX-X: CAP-358 confidence colours, CAP-396 zero-knowledge disclosure, CAP-340/376/382/399, 114 profile rows
 
@@ -306,6 +340,25 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 - `idle_suspend::IdlePeriod`: serialisable controller snapshot (`due()`, `mark_suspended()`, `note()`), now the
   rule `maybe_suspend` applies; suspension count and released bytes kept; `idle.suspend` telemetry event.
   Domain XI topic 7 rows CAP-1561..1625 step 8. `Cargo.lock` re-resolved (`aes`/`cipher` version labels).
+
+## 2026-12-08 - Fourth mode Domain XI base capabilities (CAP-405, 412, 415, 416, 422, 425, 431, 437)
+### Added
+- `anchor_subspace` (CAP-405), `sentinel` (CAP-412 sentinel slice, CAP-422 typing-time prefetch), `context_fold`
+  (CAP-415 folding pyramid, CAP-437 context elasticity), `overload` (CAP-416), `slice_pipe` (CAP-431) in
+  nexus-runtime; `nexus_packer::budget` (CAP-425). See docs/features/fourth-mode-domain-xi-base.md.
+
+## 2026-12-08 - Fourth mode Domain XI base capabilities (CAP-409, 427, 428, 433)
+### Added
+- `tree_spec` (CAP-409 tree speculative verification), `energy_task` (CAP-427 RAPL energy per verified task),
+  `cognitive_scheduler` (CAP-428 pluggable schedulers, sandboxed WebAssembly), `hier_stream` (CAP-433).
+- See docs/features/fourth-mode-domain-xi-base.md.
+
+## 2026-12-08 - Fourth mode Domain XI base capabilities (CAP-429, 432, 434, 438, 440)
+
+### Added
+- `CognitiveGitRepo::write_scratchpad` / `scratchpad` / `with_scratchpad_dim` (CAP-429); merge interpolates registers.
+- `shadow_clone` (CAP-432), `env_register` (CAP-434), `goal_runner` (CAP-438), `degradation` (CAP-440).
+- `nexus-runtime` depends on the workspace crate `nexus-store` (evidence tier). Page: `docs/features/fourth-mode-domain-xi-base.md`.
 
 ## 2026-12-08 - Sleep-cycle counterfactual dreaming (fourth mode CAP-410)
 
