@@ -1837,3 +1837,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-08_083806Z_unx-sec08-c2pa-live_a084491,2026-12-08T08:38:06Z,unx-sec08-c2pa-live,a084491,,cloud container,pass,7,0,0,"SEC-08 C2PA on real picture, clip and speech + independent verifier (7/7)"
 2026-12-08_083853Z_runtime-fitroute_9af8d86,2026-12-08T08:38:53Z,runtime-fitroute,9af8d86,,cloud container,pass,2,0,0,GET /v1/nexus/fit: live HTTP test + fit_facts unit tests (+ real-model smoke in results)
 2026-12-08_084744Z_runtime-fitroute_9af8d86,2026-12-08T08:47:44Z,runtime-fitroute,9af8d86,,cloud container,pass,1,0,0,GET /v1/nexus/fit live HTTP test (the earlier run's filter skipped it)
+2026-12-08_091506Z_fourth-mode-caps_ed10747,2026-12-08T09:15:06Z,fourth-mode-caps,ed10747,,cloud container,pass,8,0,0,"CAP-255 / CAP-263 federation tests (real DuckDB, Postgres 16, MariaDB 11.4, git)"

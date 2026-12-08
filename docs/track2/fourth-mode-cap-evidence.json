@@ -5202,6 +5202,7 @@
     "CAP-2547": "2026-12-08_070859Z_fourth-mode-caps_0e6e76c",
     "CAP-2548": "2026-12-08_070859Z_fourth-mode-caps_0e6e76c",
     "CAP-2549": "2026-12-08_070859Z_fourth-mode-caps_0e6e76c",
+    "CAP-255": "2026-12-08_091506Z_fourth-mode-caps_ed10747",
     "CAP-2550": "2026-12-08_070859Z_fourth-mode-caps_0e6e76c",
     "CAP-2551": "2026-12-08_070859Z_fourth-mode-caps_0e6e76c",
     "CAP-2553": "2026-12-08_070859Z_fourth-mode-caps_0e6e76c",
@@ -5285,6 +5286,7 @@
     "CAP-2626": "2026-12-08_070859Z_fourth-mode-caps_0e6e76c",
     "CAP-2628": "2026-12-08_070859Z_fourth-mode-caps_0e6e76c",
     "CAP-2629": "2026-12-08_070859Z_fourth-mode-caps_0e6e76c",
+    "CAP-263": "2026-12-08_091506Z_fourth-mode-caps_ed10747",
     "CAP-2630": "2026-12-08_070859Z_fourth-mode-caps_0e6e76c",
     "CAP-2631": "2026-12-08_070859Z_fourth-mode-caps_0e6e76c",
     "CAP-2632": "2026-12-08_070859Z_fourth-mode-caps_0e6e76c",
@@ -18177,6 +18179,7 @@
     "CAP-2547": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
     "CAP-2548": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
     "CAP-2549": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
+    "CAP-255": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
     "CAP-2550": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
     "CAP-2551": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
     "CAP-2553": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
@@ -18260,6 +18263,7 @@
     "CAP-2626": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
     "CAP-2628": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
     "CAP-2629": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
+    "CAP-263": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
     "CAP-2630": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
     "CAP-2631": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
     "CAP-2632": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
@@ -41559,6 +41563,9 @@
     "CAP-2549": [
       "deep_d1_t3_anchor"
     ],
+    "CAP-255": [
+      "federated_mounts_answer_through_the_airlock"
+    ],
     "CAP-2550": [
       "deep_d1_t3_canary"
     ],
@@ -41807,6 +41814,9 @@
     ],
     "CAP-2629": [
       "deep_d1_t3_outbound_scrub"
+    ],
+    "CAP-263": [
+      "artifact_arrow_and_nxdataset_analytics_are_exact"
     ],
     "CAP-2630": [
       "deep_d1_t3_quarantine"

@@ -1,3 +1,14 @@
+## 2026-12-08 - Federated virtual tables and Arrow/DuckDB analytics (CAP-255, CAP-263)
+
+### Added
+- Opt-in crate `crates/nexus-federation` ([`docs/features/federation.md`](./features/federation.md)): read-only mounts for Postgres,
+  MySQL/MariaDB, DuckDB files, Parquet and git logs with Airlock hand-off (CAP-255); exact SQL analytics over CSV/JSON/Arrow
+  IPC artifacts and `.nxdataset` files in a sealed DuckDB, plus `run_sql_trap` for `<COMPUTE_TRAP sql>` (CAP-263).
+  Off by default (`NEXUS_FEDERATION=1`); nothing depends on the crate.
+- 8 tests against real engines (`crates/nexus-federation/tests/fourth_mode_federation.rs`), registered in `scripts/fourth_mode_cap_evidence.py`.
+- Verified by [`HistoryTest/runs/2026-12-08_091506Z_fourth-mode-caps_ed10747`](../HistoryTest/runs/2026-12-08_091506Z_fourth-mode-caps_ed10747/RUN.md) (8 passed).
+  Domain VII 1,076 / 1,117; FM-V total 12,975 / 16,860. Open in Domain VII: CAP-280 (OS keychain / TPM, PC) and deep column 16 (WebGPU, 40 ids, PC).
+
 ## 2026-12-08 - Opt-in guardrail gate on the tool-execute path (ARX-6)
 
 ### Added

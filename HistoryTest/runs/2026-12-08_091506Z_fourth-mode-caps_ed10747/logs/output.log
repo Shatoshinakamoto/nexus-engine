@@ -1,0 +1,15 @@
+    Finished `test` profile [unoptimized] target(s) in 0.29s
+     Running tests/fourth_mode_federation.rs (target/debug/deps/fourth_mode_federation-0a8810c84d6325b4)
+
+running 8 tests
+test duckdb_file_mount_is_read_only ... ok
+test duckdb_gate_refuses_write_file_and_unmounted_sql ... ok
+test artifact_arrow_and_nxdataset_analytics_are_exact ... ok
+test federation_is_off_by_default_and_denies_unknown_or_escaping_mounts ... ok
+test artifact_analytics_is_sandboxed_and_bounded ... ok
+test postgres_read_only_timeout_cap_and_credentials ... ok
+test federated_mounts_answer_through_the_airlock ... ok
+test mysql_read_only_cap_and_credentials ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.04s
+

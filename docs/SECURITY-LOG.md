@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-08 — Federated read-only database access and DuckDB analytics (CAP-255, CAP-263)
+- **Type:** hardening (new opt-in capability with its own controls) and dependency addition
+- **CVE / CWE / advisory:** none found. Controls for CWE-89, CWE-943, CWE-22, CWE-59, CWE-73, CWE-400, CWE-522, CWE-319 (remote hosts refused), CWE-532, NIST AC-3, AC-6, SC-5, SI-10, AU-2.
+- **Severity:** n/a (preventive; opt-in, off by default).
+- **Affected:** `crates/nexus-federation` (new). New pinned dependencies: duckdb / libduckdb-sys 1.20001.0 (bundled C++), arrow / arrow-ipc 60.2.0, postgres 0.19.15, mysql 28.0.4 (mysql_common 0.37.3), flate2 1.1.11. OSV.dev live query 2026-12-08: no advisories for any of them (the bundled DuckDB C++ library is not covered by the crates.io lookup).
+- **What changed:** SQL from a model is parsed by DuckDB and only a single SELECT over mounted tables runs in a sealed engine; Postgres/MySQL run lexically gated SELECTs in READ ONLY transactions with timeouts; file mounts must sit under allowed roots; remote database hosts are refused until a verified-TLS path exists (accepted limitation).
+- **Why it is secure now:** deny by default, least privilege, bounded results, audited calls, untrusted-data labelling (see the table in `docs/features/federation.md`).
+- **Verification:** `cargo test -p nexus-federation --test fourth_mode_federation` 8/8 against real Postgres 16, MariaDB 11.4.14, DuckDB and git; run `HistoryTest/runs/2026-12-08_091506Z_fourth-mode-caps_ed10747`. Re-check with `cargo audit` and `osv-scanner --lockfile Cargo.lock`.
+
 ## 2026-12-08 — Opt-in guardrail gate on the tool-execute path (ARX-6)
 - **Type:** hardening (new opt-in control on an existing path)
 - **CVE / CWE / advisory:** none. Controls for NIST CM-7 (off by default), AC-3 (deny on budget/ malformed id), SC-5 / CWE-400 / CWE-770 (per-session budgets; session map hard-capped, fails closed when full or on a poisoned lock), NIST AU-9/AU-10 (hash-chained per-call audit), and a defence against a model under-declaring its own risk (the TRUSTED registry level is used, not the request field; OWASP LLM08).

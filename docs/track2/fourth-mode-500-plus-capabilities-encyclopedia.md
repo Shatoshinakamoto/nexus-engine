@@ -820,7 +820,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 254. [x] **`CAP-254` — Semantic Materialized Views & Learned Index Triggers in `SQLite-NX`**:
      - *Gap Today*: Agents repeatedly run the same expensive multi-step search and summarization queries over static project files.
      - *NEXUS Mechanism*: Caches verified evidence program outputs as **Semantic Materialized Views** keyed by `(query_canonical_hash, source_merkle_root, acl_scope)`, invalidating automatically only when an underlying source file hash changes.
-255. [ ] **`CAP-255` — Cross-Database Federated Virtual Tables (`Mount Postgres, MySQL, DuckDB, Parquet & Git Logs as Virtual Airlock Tables`)**:
+255. [x] **`CAP-255` — Cross-Database Federated Virtual Tables (`Mount Postgres, MySQL, DuckDB, Parquet & Git Logs as Virtual Airlock Tables`)**:
      - *Gap Today*: Connecting an LLM to external databases requires custom Python scripts per database engine.
      - *NEXUS Mechanism*: Exposes read-only, policy-gated virtual table adapters that pipe external SQL/Parquet/Git query results directly through the Airlock interceptor (`> 250` token archival + Concept Map generation).
 256. [x] **`CAP-256` — Differential Database Migration Simulator (`Dry-Run Schema & Data Migrations Inside an Ephemeral SQLite Fork`)**:
@@ -844,7 +844,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 262. [x] **`CAP-262` — Tenant & Session Foreign-Key Boundary Enforcement (`Zero Cross-Session Graph or Memory Leakage`)**:
      - *Gap Today*: Shared local databases often allow task edges or memory IDs from Session A to be overwritten or queried by Session B.
      - *NEXUS Mechanism*: Enforces strict session-ownership invariants in [`NexusStore`](../../crates/nexus-store/src/lib.rs) (verified by `memory_id_cannot_be_reassigned_to_another_session` and `task_ids_and_edges_cannot_cross_sessions_or_change_type`).
-263. [ ] **`CAP-263` — Zero-Copy Arrow / DuckDB Analytical Co-Execution Over `.nxdataset` & Airlock Artifacts**:
+263. [x] **`CAP-263` — Zero-Copy Arrow / DuckDB Analytical Co-Execution Over `.nxdataset` & Airlock Artifacts**:
      - *Gap Today*: LLMs are terrible at computing exact group-by aggregations, joins, or standard deviations over large CSV/JSON artifacts in text.
      - *NEXUS Mechanism*: Exposes tabular Airlock artifacts (`art_<hash12>`) as zero-copy in-memory tables to a deterministic SQL analytical `<COMPUTE_TRAP>`, returning exact aggregate numbers into the model's hidden state.
 264. [x] **`CAP-264` — Automatic Entity Resolution & Canonical Alias Merging in the Engram Graph**:
