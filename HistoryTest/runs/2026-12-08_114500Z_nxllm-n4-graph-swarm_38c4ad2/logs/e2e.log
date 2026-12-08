@@ -1,0 +1,19 @@
+{"banned_peers":0,"downloaded_bytes":0,"error":null,"kill_engaged":false,"lan_listen":false,"last_event":null,"networking":"running","node_id":"6b9e4ead8c5c91751202765bde536179e1613e03089da3e21c21b2802faea3ca","ok":true,"peers":1,"private_servers":true,"public_address":null,"relay_connected":true,"state":"on","swarms":["1e2dc5990e0279304bfddafe3a7ac9319daf9e529190f395c1c5635a912de747"]}
+proxy: '<think>\nOkay, the user is asking for three primary colors. Hmm, I remember from school that primary colors are red'
+split: '<think>\nOkay, the user is asking for three primary colors. Hmm, I remember from school that primary colors are red'
+local: '<think>\nOkay, the user is asking for three primary colors. Hmm, I remember from school that primary colors are red'
+stop : '<think>\nOkay'
+usage: {'completion_tokens': 24, 'prompt_tokens': 13, 'total_tokens': 37} seconds: 1.231868139 plan: [{'layers': [0, 14], 'where': 'here'}, {'layers': [14, 28], 'where': 'peer'}]
+graph: '<think>\nOkay, the user is asking for three primary colors. Hmm, I remember from school that primary colors are red' plan: [{'layers': [0, 14], 'where': 'here'}, {'layers': [14, 28], 'where': 'peer'}]
+PASS split answer equals local answer
+PASS streamed answer equals split answer
+PASS stream ends with [DONE]
+PASS plan has a peer stage
+PASS stop cuts before the comma
+PASS tools refused with 422
+PASS no token refused with 401
+PASS N4: split answer through nexus-proxy equals direct split
+PASS N4: streamed answer through nexus-proxy equals split
+PASS N4: no token at the proxy refused with 401
+PASS N4: graph router->cluster->peer compiles to stages=1 on the shared model
+PASS N4: graph run answer equals the split answer, with a peer stage

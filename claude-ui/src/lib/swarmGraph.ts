@@ -10,11 +10,21 @@
  * No side‑effects; the UI can keep the graph object in React state.
  */
 export type NodeId = string;
+/**
+ * Node roles (NXLLM N4, 2026-12-08). Plain nodes (no kind) are drawing-only, as before.
+ * - `router`: the entry point; names the shared `.gguf` model the run uses.
+ * - `cluster`: a pipeline split; its outgoing edges to `peer` nodes give the number of remote stages.
+ * - `peer`: one remote stage slot (the runtime picks the actual peers; the graph never holds addresses).
+ */
+export type SwarmNodeKind = "router" | "cluster" | "peer";
 export interface SwarmNode {
   id: NodeId;
   label: string;
   // optional styling info for future UI
   color?: string;
+  kind?: SwarmNodeKind;
+  /** Router nodes only: plain `.gguf` file name in the models folder (checked again by the runtime). */
+  model?: string;
 }
 export interface SwarmEdge {
   from: NodeId;
@@ -85,10 +95,48 @@ export function importJSON(json: string): SwarmGraph {
   try {
     const obj = JSON.parse(json);
     if (Array.isArray(obj.nodes) && Array.isArray(obj.edges)) {
-      return { nodes: obj.nodes, edges: obj.edges } as SwarmGraph;
+      // SECURITY: unknown kinds are dropped so an imported graph cannot invent node roles (CWE-20).
+      const kinds = new Set(["router", "cluster", "peer"]);
+      const nodes = (obj.nodes as SwarmNode[]).map((n) =>
+        n && typeof n === "object" && n.kind !== undefined && !kinds.has(n.kind) ? { ...n, kind: undefined } : n,
+      );
+      return { nodes, edges: obj.edges } as SwarmGraph;
     }
   } catch (e) {
     // fallthrough
   }
   return emptyGraph;
+}
+
+/** What a graph compiles to: the split-run settings the swarm route takes (`swarmGenerate`). */
+export interface SwarmGraphRun {
+  model: string;
+  stages: number;
+}
+
+/**
+ * Compiles a graph whose router node feeds one cluster node into a split-run plan, so the graph editor drives the
+ * swarm directly (NXLLM N4). Rules: exactly one router, with a model; the router has exactly one edge, to a cluster;
+ * the cluster's edges go to 1 to 4 peer nodes (one per remote stage, the runtime's limit); no cycles.
+ * Returns `{ run }` or `{ problem }` (a plain sentence for the window).
+ *
+ * Security: only a stage count and a model file name leave the graph; the model name gets the same allow-list as
+ * the runtime (no folders, no leading dot, `.gguf`: CWE-22) and the runtime checks again. Peer nodes never carry
+ * addresses, so an imported graph cannot steer traffic to a host of its choosing (CWE-918).
+ */
+export function compileSwarmRun(g: SwarmGraph): { run: SwarmGraphRun } | { problem: string } {
+  const routers = g.nodes.filter((n) => n.kind === "router");
+  if (routers.length !== 1) return { problem: "Add exactly one router node." };
+  const router = routers[0];
+  const model = (router.model ?? "").trim();
+  if (!model || model.length > 200 || /[\\/]/.test(model) || model.startsWith(".") || !model.endsWith(".gguf"))
+    return { problem: "Give the router a .gguf model file name from your models folder (no folders)." };
+  if (!isAcyclic(g)) return { problem: "The graph contains a cycle; a swarm schedule needs a DAG." };
+  const byId = new Map(g.nodes.map((n) => [n.id, n] as const));
+  const out = g.edges.filter((e) => e.from === router.id);
+  if (out.length !== 1 || byId.get(out[0].to)?.kind !== "cluster") return { problem: "Connect the router to one cluster node." };
+  const cluster = out[0].to;
+  const peers = new Set(g.edges.filter((e) => e.from === cluster && byId.get(e.to)?.kind === "peer").map((e) => e.to));
+  if (peers.size < 1 || peers.size > 4) return { problem: "Connect the cluster to 1 to 4 peer nodes (one per remote stage)." };
+  return { run: { model, stages: peers.size } };
 }

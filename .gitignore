@@ -36,6 +36,9 @@ __pycache__/
 .env
 .env.*
 *.pem
+# Narrow exception: a throwaway PUBLIC test CA certificate (no private key) that nexus-p2p-core tests include_str!.
+# Without it a clean clone does not compile the tests. Never add keys here.
+!crates/nexus-p2p-core/tests/data/test-ca.pem
 *.key
 # No exceptions: the P2PG stage worker test PKI is generated at test time (tests/p2pg_stage.rs, 2026-12-07).
 

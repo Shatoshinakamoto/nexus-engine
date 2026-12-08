@@ -1,0 +1,4 @@
+{"version": 1, "enabled": true, "consent_version": 1, "lan_listen": false, "seed": true,
+ "inference": {"enabled": true, "peers": "all"},
+ "stun_servers": ["<lab-ip>:43478"],
+ "rendezvous": ["8f75aa5204cbb3ca36120f2fcae7c1fde491b4944f7e064e37d5e218de590a8c@<lab-ip>:43479"], "relays": ["8f75aa5204cbb3ca36120f2fcae7c1fde491b4944f7e064e37d5e218de590a8c@<lab-ip>:43480"]}

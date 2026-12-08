@@ -1,3 +1,14 @@
+## 2026-12-08 - Swarm chat route on nexus-proxy behind the management gate
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-306, CWE-352, CWE-918, CWE-522, CWE-400, CWE-209, CWE-208
+- **Severity:** n/a (new route, opt-in by configuring a runtime upstream)
+- **Affected:** crates/nexus-proxy/src/routes/swarm.rs, server.rs
+- **What changed:** the proxy forwards swarm chat to its configured runtime only. Foreign Origin 403; missing or
+  wrong management token 401 (constant-time compare); fixed upstream path; 1 MiB body cap and JSON-object check;
+  offline gate before the outbound call; upstream token from operator env, never logged; fixed 502 text.
+- **Why it is secure now:** a split run spends peers' compute and exposes residuals to stage peers, so it is never
+  anonymous (NIST AC-3, ASVS V4.1); no request data picks the destination (CWE-918).
+- **Verification:** `HistoryTest/runs/2026-12-08_112000Z_nxllm-n4-proxy-swarm_85867d8` (no token at the proxy refused with 401; 10/10), `cargo test -p nexus-proxy --lib swarm` 1/1.
 ## 2026-12-08 - wasmi portable dispatch on Windows
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-119 symptom: STATUS_ACCESS_VIOLATION in debug builds)

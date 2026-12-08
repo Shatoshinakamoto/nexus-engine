@@ -16,3 +16,9 @@ registry/REGISTRY_MANIFEST.json text eol=lf
 # Test history archive: manifest.json holds the SHA-256 of every archived file, so git must never change their
 # line endings (`history_test.py verify` would fail on a Windows checkout otherwise).
 HistoryTest/** -text
+
+# Files whose SHA-256 is recorded in crates/nexus-p2p-core/UPSTREAM.json (and compiled in via include_str!): they keep
+# LF in every checkout, also with core.autocrlf=true on Windows, or the p2p_control sha test fails there
+# (found by the Windows PC pass, 2026-12-08).
+deploy/volunteer/options.json text eol=lf
+crates/nexus-p2p-core/** text eol=lf

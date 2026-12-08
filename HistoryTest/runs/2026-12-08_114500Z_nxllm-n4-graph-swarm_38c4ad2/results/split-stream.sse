@@ -1,0 +1,8 @@
+data: {"choices":[{"delta":{"content":"","role":"assistant"},"finish_reason":null,"index":0}],"created":1796727126,"id":"chatcmpl-swarm-ddcb7345e7cd3fd5482a3742","model":"m.gguf","object":"chat.completion.chunk"}
+
+data: {"choices":[{"delta":{"content":"<think>\nOkay, the user is asking for three primary colors. Hmm, I remember from school that primary colors are red"},"finish_reason":null,"index":0}],"created":1796727126,"id":"chatcmpl-swarm-ddcb7345e7cd3fd5482a3742","model":"m.gguf","object":"chat.completion.chunk"}
+
+data: {"choices":[{"delta":{},"finish_reason":"length","index":0}],"created":1796727126,"id":"chatcmpl-swarm-ddcb7345e7cd3fd5482a3742","model":"m.gguf","object":"chat.completion.chunk"}
+
+data: [DONE]
+

@@ -575,6 +575,14 @@ pub fn build_router(state: AppState) -> Router {
             "/v1/chat/completions",
             post(openai_chat_completions_handler).layer(DefaultBodyLimit::max(CHAT_MAX_BODY_BYTES)),
         )
+        // NXLLM N4: a swarm (pipeline-split) model served over the proxy; forwards to the runtime upstream behind
+        // the management gate (routes/swarm.rs). 404 swarm_off without a runtime upstream.
+        .route(
+            crate::routes::swarm::SWARM_CHAT_PATH,
+            post(crate::routes::swarm::swarm_chat_handler)
+                .layer(DefaultBodyLimit::max(crate::routes::swarm::SWARM_MAX_BODY_BYTES))
+                .layer(middleware::from_fn(crate::routes::swarm::swarm_guard)),
+        )
         .route("/v1/models", get(openai_models_handler))
         .route("/api/embed", post(embed_handler))
         .route("/api/tags", get(tags_handler))

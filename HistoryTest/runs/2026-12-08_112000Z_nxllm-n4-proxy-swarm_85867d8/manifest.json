@@ -1,0 +1,130 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "871990ff7318468aec1bf8bbbd29efaf3d0090301fdeac4abd925faa456eee54",
+   "size": 2888
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "af2c3bc4b2a7e095f607c01c2a1cbe8c886e04740353a71c0bc3ce036debf45a",
+   "size": 139
+  },
+  "logs/e2e.log": {
+   "sha256": "d4b48127a2e15268dfd3894b214803b7aaaa70d95aa2180f009df67156a110b7",
+   "size": 1360
+  },
+  "logs/unit.log": {
+   "sha256": "026203d6a2b8e434fc6aba95fea2d88af09742e3a1ae4d711593f24b8ab42782",
+   "size": 323
+  },
+  "results/local.json": {
+   "sha256": "bc3941e0351376bb8e93f8f2f7375eb633023ca986be0d4ec6b2d8fadc7368fe",
+   "size": 706
+  },
+  "results/nexus-stuns.log": {
+   "sha256": "f23e8fdc4787e6066ff2b785bca9b2df1934754ecbcd9fd57af6522296149d24",
+   "size": 666
+  },
+  "results/no-token.txt": {
+   "sha256": "3e89e86c98db8c85be64dba93c7e80c07d8b96b4355619a1007a5bca34c03b00",
+   "size": 79
+  },
+  "results/node-a-serve.log": {
+   "sha256": "626c7151d71c431156ad6884b9719234a4c92cd6669e9a67d20636644cbe5387",
+   "size": 790
+  },
+  "results/node-a-status.json": {
+   "sha256": "19cb24e3a150d1d52ce6273ac1f1d76cdd87220be61dc3b2c592cb3f74d52304",
+   "size": 389
+  },
+  "results/node-a-swarm.json": {
+   "sha256": "0bef81b8b4bbd57a87c7d78bcda75a83c537f8e610d507ff77bbca5105503b2e",
+   "size": 375
+  },
+  "results/node-b-serve.log": {
+   "sha256": "6685c3be22349ee1ecf3d002ad524f3282c1267480779616252c3baccf82d881",
+   "size": 210
+  },
+  "results/node-b-status.json": {
+   "sha256": "40337e1048a4ac08b73f0feea688814d15db11bf84049d4bf6f26954ed9ac166",
+   "size": 389
+  },
+  "results/node-b-swarm.json": {
+   "sha256": "9cf22e95c5302f7d4f5c530dc6659215fa95398f03992367826edff0dfa8ff77",
+   "size": 370
+  },
+  "results/proxy-no-token.txt": {
+   "sha256": "3e89e86c98db8c85be64dba93c7e80c07d8b96b4355619a1007a5bca34c03b00",
+   "size": 79
+  },
+  "results/proxy-split-stream.sse": {
+   "sha256": "b6518c387b8c0d8155f2b04909c926975ad63ce48bdaa1aba316cdd13c440428",
+   "size": 725
+  },
+  "results/proxy-split.json": {
+   "sha256": "7d260f6ce12a3f905c6d9d8b9d58fcd9b12e32ee2b2b8ad1edca91b843fb2639",
+   "size": 534
+  },
+  "results/proxy.log": {
+   "sha256": "8de3510f166969a5d534b1875c9aa98e15ef611bea369b71cf5c7e2d3924e8d5",
+   "size": 186
+  },
+  "results/refused-tools.txt": {
+   "sha256": "e4e16a3e309f34e13d2fa906c444dcede9a37b6aef3f1d74b210cdc714a74e33",
+   "size": 101
+  },
+  "results/split-stop.json": {
+   "sha256": "b453ff4b2ff07a5a9c20c24505ade6f288afd29afb28d986ea6ed6e7202c2a75",
+   "size": 429
+  },
+  "results/split-stream.sse": {
+   "sha256": "2c10838ac725a8651ec7851261919239d7f466053e18480b1ae6dc0561c73fec",
+   "size": 725
+  },
+  "results/split.json": {
+   "sha256": "f58d2c6bc79c8013e29402cf4929aca6ef70ed197e0015b80ecd410f2166075d",
+   "size": 533
+  },
+  "results/summary.txt": {
+   "sha256": "66901642589295f6276157a426b0a0716fef5beef0540df58be41280b5023732",
+   "size": 265
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ad4ee59d8b184561b02956f4853b4b0b9ba8890104a6cb6a5c532d4043220281",
+  "run_id": "2026-12-08_103549Z_unx-qa09-mechanism-studies_f3d4b45"
+ },
+ "run": {
+  "area": "nxllm-n4-proxy-swarm",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-08T10:49:00Z",
+  "commit": "85867d846c15fe706054b41f22c95e3dcb39bb8b",
+  "count_unit": "",
+  "date_utc": "2026-12-08T11:20:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_112000Z_nxllm-n4-proxy-swarm_85867d8",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 11,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "universal .nxm + NXLLM roadmap thread",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NXLLM N4 exit gate: 2-node swarm split served through nexus-proxy",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

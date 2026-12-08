@@ -1,0 +1,11 @@
+id: 2026-12-08_112000Z_nxllm-n4-proxy-swarm_85867d8
+verdict: pass
+verdict_reason: not recorded
+passed: 11
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 85867d846c15fe706054b41f22c95e3dcb39bb8b
+machine: cloud

@@ -1,3 +1,23 @@
+## 2026-12-08 - Graph editor nodes drive the swarm (NXLLM N4)
+### Added
+- Swarm & Graph editor: router (model file), cluster and peer-stage nodes. "Run graph" compiles router -> cluster
+  -> 1-4 peers into a split run (`compileSwarmRun`) and sends it through the existing confirmed `swarmGenerate`
+  call. Graph import drops unknown node kinds; model names get the runtime's file-name allow-list.
+- `swarm_chat_e2e.sh` checks that a compiled graph drives the real split. Run `HistoryTest/runs/2026-12-08_114500Z_nxllm-n4-graph-swarm_38c4ad2`.
+
+## 2026-12-08 - Swarm chat served through nexus-proxy (NXLLM N4 exit gate)
+### Added
+- `nexus-proxy` route `POST /v1/nexus/swarm/chat/completions` (`crates/nexus-proxy/src/routes/swarm.rs`): forwards an
+  OpenAI chat body to the runtime's peer-split route and streams JSON or SSE back unchanged. Management-gated,
+  1 MiB body cap, offline switch honoured, 404 `swarm_off` without a runtime upstream.
+- `tests/real/runtime/swarm_chat_e2e.sh` runs three more checks through the proxy when `nexus-proxy` is built.
+  Run `HistoryTest/runs/2026-12-08_112000Z_nxllm-n4-proxy-swarm_85867d8`: 10/10.
+## 2026-12-08 - PC pass batch 2: clean-clone build, stale conformance test, Windows hash/LF
+- Fixed: `crates/nexus-p2p-core/tests/data/test-ca.pem` (public throwaway test CA, no key) was hidden by `*.pem` in .gitignore so clean clones could not compile the tests; a narrow exception now tracks it (hash matches UPSTREAM.json).
+- Fixed: `runtime_integration` conformance test still expected "not implemented" for response_format after UNX-RUN-05 mapped it; it now checks the json_schema text, like the unit test.
+- Fixed: `.gitattributes` keeps `deploy/volunteer/options.json` and `crates/nexus-p2p-core/**` at LF so the recorded SHA-256 matches on Windows with autocrlf.
+- Changed: two `energy` unit tests are `cfg(unix)` (":" in RAPL zone names is illegal in Windows paths).
+
 ## 2026-12-08 - Measured studies for the mechanism matrix M cells (UNX-QA-09)
 
 ### Added

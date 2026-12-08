@@ -1,0 +1,70 @@
+TAP version 13
+# Subtest: graph: cycle detection and removal
+ok 1 - graph: cycle detection and removal
+  ---
+  duration_ms: 1.031109
+  type: 'test'
+  ...
+# Subtest: graph: export/import round trip and bad input
+ok 2 - graph: export/import round trip and bad input
+  ---
+  duration_ms: 0.845449
+  type: 'test'
+  ...
+# Subtest: convert: ternary command is quoted and safetensors has a path
+ok 3 - convert: ternary command is quoted and safetensors has a path
+  ---
+  duration_ms: 0.8248
+  type: 'test'
+  ...
+# Subtest: fuse: weights must sum to one; slerp takes two models
+ok 4 - fuse: weights must sum to one; slerp takes two models
+  ---
+  duration_ms: 0.336217
+  type: 'test'
+  ...
+# Subtest: compose: validates name and payloads
+ok 5 - compose: validates name and payloads
+  ---
+  duration_ms: 0.36284
+  type: 'test'
+  ...
+# Subtest: DR-01..DR-08 & UNX-SR-09: model card badges, fit tones, task groups, and 'You said' honesty
+ok 6 - DR-01..DR-08 & UNX-SR-09: model card badges, fit tones, task groups, and 'You said' honesty
+  ---
+  duration_ms: 0.437864
+  type: 'test'
+  ...
+# Subtest: UNX-P9 / UNX-ETH-02: speech fine-tuning requires explicit speaker consent ID
+ok 7 - UNX-P9 / UNX-ETH-02: speech fine-tuning requires explicit speaker consent ID
+  ---
+  duration_ms: 0.329562
+  type: 'test'
+  ...
+# Subtest: graph N4: router -> cluster -> peers compiles to a split run
+ok 8 - graph N4: router -> cluster -> peers compiles to a split run
+  ---
+  duration_ms: 0.636935
+  type: 'test'
+  ...
+# Subtest: graph N4: bad graphs are refused with a sentence
+ok 9 - graph N4: bad graphs are refused with a sentence
+  ---
+  duration_ms: 0.611648
+  type: 'test'
+  ...
+# Subtest: graph N4: import keeps known kinds only
+ok 10 - graph N4: import keeps known kinds only
+  ---
+  duration_ms: 0.468369
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 197.521657

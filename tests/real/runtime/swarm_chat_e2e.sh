@@ -9,6 +9,11 @@
 #          POST /v1/nexus/swarm/chat/completions (JSON, SSE, stop strings) with half the layers on B through the
 #          relay, and compares with A's local /v1/chat/completions at temperature 0. Also checks refusals (tools:
 #          422, no management token: 401).
+#          NXLLM N4 graph nodes (2026-12-08): a router -> cluster -> peer graph compiled by the desktop library
+#          drives the split through /v1/nexus/swarm/generate and must give the same answer.
+#          NXLLM N4 exit gate (2026-12-08): when target/release/nexus-proxy exists, a real nexus-proxy fronts node A
+#          (--runtime-url) and the same split request is served THROUGH THE PROXY (JSON and SSE must equal the
+#          direct split answer; no token at the proxy: 401).
 # Security: SECURITY-WARNING: INSECURE — DEV ONLY. `nexus-stuns --lab` answers private sources and
 #          NEXUS_SWARM_PRIVATE_SERVERS=1 lets the nodes use a private-address server; both only for this lab.
 #          The management token is random per run and never written out; temp files live in a mktemp folder.
@@ -59,6 +64,33 @@ curl "${H[@]}" -m 600 -d "{\"model\":\"m.gguf\",\"messages\":$MSG,\"max_tokens\"
 curl "${H[@]}" -m 600 -d "{\"model\":\"m.gguf\",\"messages\":$MSG,\"max_tokens\":24,\"temperature\":0,\"tools\":[]}" -w '\nHTTP %{http_code}\n' http://127.0.0.1:48801/v1/nexus/swarm/chat/completions > "$OUT/refused-tools.txt"
 curl -s -m 30 -H "Content-Type: application/json" -d "{\"model\":\"m.gguf\",\"messages\":$MSG}" -w '\nHTTP %{http_code}\n' http://127.0.0.1:48801/v1/nexus/swarm/chat/completions > "$OUT/no-token.txt"
 curl "${H[@]}" -m 600 -d "{\"model\":\"m\",\"messages\":$MSG,\"max_tokens\":24,\"temperature\":0}" http://127.0.0.1:48801/v1/chat/completions > "$OUT/local.json"
+# NXLLM N4: the same split request through a real nexus-proxy in front of node A (loopback only).
+if [ -x "$BIN/nexus-proxy" ]; then
+  NEXUS_MANAGEMENT_TOKEN="$TOKEN" "$BIN/nexus-proxy" --host 127.0.0.1 --port 48810 --runtime-url http://127.0.0.1:48801 \
+    --db-path "$W/proxy.db" > "$OUT/proxy.log" 2>&1 &
+  for i in $(seq 1 60); do curl -s -m 2 http://127.0.0.1:48810/health >/dev/null && break; sleep 1; done
+  curl "${H[@]}" -m 600 -d "{\"model\":\"m.gguf\",\"messages\":$MSG,\"max_tokens\":24,\"temperature\":0,\"nexus_swarm\":{\"stages\":1}}" http://127.0.0.1:48810/v1/nexus/swarm/chat/completions > "$OUT/proxy-split.json"
+  curl "${H[@]}" -m 600 -N -d "{\"model\":\"m.gguf\",\"messages\":$MSG,\"max_tokens\":24,\"temperature\":0,\"stream\":true,\"nexus_swarm\":{\"stages\":1}}" http://127.0.0.1:48810/v1/nexus/swarm/chat/completions > "$OUT/proxy-split-stream.sse"
+  curl -s -m 30 -H "Content-Type: application/json" -d "{\"model\":\"m.gguf\",\"messages\":$MSG}" -w '\nHTTP %{http_code}\n' http://127.0.0.1:48810/v1/nexus/swarm/chat/completions > "$OUT/proxy-no-token.txt"
+fi
+# NXLLM N4 graph nodes: the desktop graph library (claude-ui/src/lib/swarmGraph.ts compileSwarmRun +
+# desktopTasks.ts swarmGenerateBody) builds the request from router -> cluster -> peer nodes, exactly as "Run graph"
+# does; it is sent to the route that button uses. Skipped when claude-ui's node_modules are missing.
+UI="$(cd "$(dirname "$0")/../../.." && pwd)/claude-ui"
+if [ -d "$UI/node_modules" ]; then
+  (cd "$UI" && npx tsx -e '
+import { addNode, compileSwarmRun, connect, emptyGraph } from "./src/lib/swarmGraph";
+import { swarmGenerateBody } from "./src/lib/desktopTasks";
+let g = addNode(addNode(addNode(emptyGraph, { id: "r", label: "Router", kind: "router", model: "m.gguf" }),
+  { id: "c", label: "Cluster", kind: "cluster" }), { id: "p", label: "Peer", kind: "peer" });
+g = connect(connect(g, "r", "c"), "c", "p");
+const c = compileSwarmRun(g);
+if (!("run" in c)) throw new Error(c.problem);
+process.stdout.write(JSON.stringify(swarmGenerateBody({ model: c.run.model, prompt: "Name three primary colors.",
+  stages: c.run.stages, maxTokens: 24, temperature: 0, seed: 0 })));
+') > "$OUT/graph-body.json"
+  curl "${H[@]}" -m 600 -d @"$OUT/graph-body.json" http://127.0.0.1:48801/v1/nexus/swarm/generate > "$OUT/graph-run.json"
+fi
 cat "$OUT/node-a-status.json"; echo
 python3 - "$OUT" <<'PY'
 import json, sys, pathlib
@@ -76,8 +108,20 @@ checks = {
   "tools refused with 422": (o / "refused-tools.txt").read_text().strip().endswith("HTTP 422"),
   "no token refused with 401": (o / "no-token.txt").read_text().strip().endswith("HTTP 401"),
 }
+if (o / "proxy-split.json").exists():
+  ps = json.loads((o / "proxy-split.json").read_text())["choices"][0]["message"]["content"]
+  pst = "".join(json.loads(l[6:])["choices"][0]["delta"].get("content", "") for l in (o / "proxy-split-stream.sse").read_text().splitlines() if l.startswith("data: {") and '"choices"' in l)
+  print("proxy:", repr(ps))
+  checks["N4: split answer through nexus-proxy equals direct split"] = ps == s
+  checks["N4: streamed answer through nexus-proxy equals split"] = pst == s and (o / "proxy-split-stream.sse").read_text().rstrip().endswith("data: [DONE]")
+  checks["N4: no token at the proxy refused with 401"] = (o / "proxy-no-token.txt").read_text().strip().endswith("HTTP 401")
 print("split:", repr(s)); print("local:", repr(l)); print("stop :", repr(stop["choices"][0]["message"]["content"]))
 print("usage:", split["usage"], "seconds:", split["nexus_swarm"]["seconds"], "plan:", split["nexus_swarm"]["plan"])
+if (o / "graph-run.json").exists():
+  gb = json.loads((o / "graph-body.json").read_text()); gr = json.loads((o / "graph-run.json").read_text())
+  print("graph:", repr(gr.get("text")), "plan:", gr.get("plan"))
+  checks["N4: graph router->cluster->peer compiles to stages=1 on the shared model"] = gb.get("stages") == 1 and gb.get("model") == "m.gguf"
+  checks["N4: graph run answer equals the split answer, with a peer stage"] = gr.get("text") == s and any(p.get("where") == "peer" for p in gr.get("plan", []))
 for k, v in checks.items(): print(("PASS " if v else "FAIL ") + k)
 sys.exit(0 if all(checks.values()) else 1)
 PY

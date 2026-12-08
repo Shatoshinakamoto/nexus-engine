@@ -1,0 +1,138 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "48ee6d6a33698e0a951db2be373156215d281c5384de14fb7c01cf659e786e67",
+   "size": 3052
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "c0e1e37113ffb05e3f1f52dddd1a4628a39f57c6c02171643f2c94ca8f5a0c47",
+   "size": 139
+  },
+  "logs/e2e.log": {
+   "sha256": "0138f93c6209b582ccbce9a6fd58916191d6fe59a09fc3cbceac238313bb61e0",
+   "size": 1717
+  },
+  "logs/ui-unit.log": {
+   "sha256": "8c991cb92ae01d61d292bab4729f363aec2d65dc21b642ce0b16a43cde1e7e21",
+   "size": 1916
+  },
+  "results/graph-body.json": {
+   "sha256": "749e6da0777bfbd7c833eee348e62387757a9f160fa57df84a328af45d5dbfc7",
+   "size": 138
+  },
+  "results/graph-run.json": {
+   "sha256": "cda8d83da576d201ac54746c83da8b9a8a9f1efcea41797e42333c6fcb3c9c0f",
+   "size": 432
+  },
+  "results/local.json": {
+   "sha256": "587401516348eb220db5f34036a0904e18f6934d82b2cc8b42edb252a5e0f194",
+   "size": 713
+  },
+  "results/nexus-stuns.log": {
+   "sha256": "e74ecf3c426bfeb268d67973852833af2dafd42792d88a5bd959999043af6376",
+   "size": 666
+  },
+  "results/no-token.txt": {
+   "sha256": "3e89e86c98db8c85be64dba93c7e80c07d8b96b4355619a1007a5bca34c03b00",
+   "size": 79
+  },
+  "results/node-a-serve.log": {
+   "sha256": "8744e7a5c9b70d4c7aefbe1f50c76da34c5aa62799fec045b4fa06c86d7de505",
+   "size": 906
+  },
+  "results/node-a-status.json": {
+   "sha256": "986dd5da3706204a9399215b4411f75ed2cb9fc67a28164d8ae2e25308902419",
+   "size": 389
+  },
+  "results/node-a-swarm.json": {
+   "sha256": "08ee6f44f4343da417f3b90ef4e3e1f5bfe666616fb76419017ac798e471f44c",
+   "size": 375
+  },
+  "results/node-b-serve.log": {
+   "sha256": "bc5412b7311ff059bab28d71f4fabd57706e27b03552432c4aa0df1f2bf6aaff",
+   "size": 210
+  },
+  "results/node-b-status.json": {
+   "sha256": "698585151de3ec4f74be4b7916a69b49a1f4ce3ab1a21546cff5ba4464333065",
+   "size": 389
+  },
+  "results/node-b-swarm.json": {
+   "sha256": "39babf745d5be2ffe83c947d988fd2af0ab3c6ce3b404f0b771b2b52eaefcb04",
+   "size": 370
+  },
+  "results/proxy-no-token.txt": {
+   "sha256": "3e89e86c98db8c85be64dba93c7e80c07d8b96b4355619a1007a5bca34c03b00",
+   "size": 79
+  },
+  "results/proxy-split-stream.sse": {
+   "sha256": "92bbb9a428c72a5718a7f6eede9dc56e97fdfe75edeca4acf602d867558861ad",
+   "size": 725
+  },
+  "results/proxy-split.json": {
+   "sha256": "cb70e47b8be1102fbe9f8813f4bda1c3665f9d34e2a528448d42f1a38887c8a8",
+   "size": 534
+  },
+  "results/proxy.log": {
+   "sha256": "8de3510f166969a5d534b1875c9aa98e15ef611bea369b71cf5c7e2d3924e8d5",
+   "size": 186
+  },
+  "results/refused-tools.txt": {
+   "sha256": "e4e16a3e309f34e13d2fa906c444dcede9a37b6aef3f1d74b210cdc714a74e33",
+   "size": 101
+  },
+  "results/split-stop.json": {
+   "sha256": "62e7cf69e951579a7a6a5532e62dc009f98b1733f40d0e91e3075ea2ac69003c",
+   "size": 429
+  },
+  "results/split-stream.sse": {
+   "sha256": "aa7e52c4839b818b57c1acfb016f24424616a8a00861a64b2974ade4d387a627",
+   "size": 725
+  },
+  "results/split.json": {
+   "sha256": "a6609931d349333bc8232ec5be4f4188ac8a380824936c714903fd1fa8f2faad",
+   "size": 534
+  },
+  "results/summary.txt": {
+   "sha256": "6bb303c224e2ad55e586ba5c39d77af4a16cbb19a67ee37bfa0f9aa84bd930fe",
+   "size": 265
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8f78dbfe27018b0c592b60b4e8041c243fa4d02a263330acdcf1426451ef7c75",
+  "run_id": "2026-12-08_112000Z_nxllm-n4-proxy-swarm_85867d8"
+ },
+ "run": {
+  "area": "nxllm-n4-graph-swarm",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-08T10:52:29Z",
+  "commit": "38c4ad285bd8f91f30dacbad4c01c8f1acecc071",
+  "count_unit": "",
+  "date_utc": "2026-12-08T11:45:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_114500Z_nxllm-n4-graph-swarm_38c4ad2",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 22,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "universal .nxm + NXLLM roadmap thread",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NXLLM N4: graph editor router/cluster/peer nodes drive the swarm split",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

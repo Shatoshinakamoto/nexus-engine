@@ -4,7 +4,7 @@
  */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { addNode, connect, emptyGraph, exportJSON, importJSON, isAcyclic, removeNode } from "../src/lib/swarmGraph";
+import { addNode, compileSwarmRun, connect, emptyGraph, exportJSON, importJSON, isAcyclic, removeNode, type SwarmGraph } from "../src/lib/swarmGraph";
 import {
   composeSpec,
   convertCommand,
@@ -89,4 +89,37 @@ test("UNX-P9 / UNX-ETH-02: speech fine-tuning requires explicit speaker consent 
     }),
     null,
   );
+});
+
+// NXLLM N4 (2026-12-08): router / cluster / peer nodes compile into a split run.
+function n4Graph(peers: number, model = "Qwen3-0.6B-Q8_0.gguf"): SwarmGraph {
+  let g = addNode(addNode(emptyGraph, { id: "r", label: "Router", kind: "router", model }), { id: "c", label: "Cluster", kind: "cluster" });
+  g = connect(g, "r", "c");
+  for (let i = 0; i < peers; i++) g = connect(addNode(g, { id: `p${i}`, label: "Peer", kind: "peer" }), "c", `p${i}`);
+  return g;
+}
+
+test("graph N4: router -> cluster -> peers compiles to a split run", () => {
+  assert.deepEqual(compileSwarmRun(n4Graph(1)), { run: { model: "Qwen3-0.6B-Q8_0.gguf", stages: 1 } });
+  assert.deepEqual(compileSwarmRun(n4Graph(4)), { run: { model: "Qwen3-0.6B-Q8_0.gguf", stages: 4 } });
+});
+
+test("graph N4: bad graphs are refused with a sentence", () => {
+  assert.ok("problem" in compileSwarmRun(emptyGraph));
+  assert.ok("problem" in compileSwarmRun(n4Graph(0)));
+  assert.ok("problem" in compileSwarmRun(n4Graph(5)));
+  // SECURITY: folders, dot files and non-gguf names never reach the runtime (CWE-22).
+  for (const m of ["../x.gguf", "a/b.gguf", "a\\b.gguf", ".hidden.gguf", "x.bin", ""]) assert.ok("problem" in compileSwarmRun(n4Graph(1, m)), m);
+  const twoRouters = addNode(n4Graph(1), { id: "r2", label: "R", kind: "router", model: "a.gguf" });
+  assert.ok("problem" in compileSwarmRun(twoRouters));
+  assert.ok("problem" in compileSwarmRun(connect(n4Graph(1), "p0", "r")));
+  // router straight to a peer (no cluster) is refused
+  let g = addNode(addNode(emptyGraph, { id: "r", label: "R", kind: "router", model: "a.gguf" }), { id: "p", label: "P", kind: "peer" });
+  assert.ok("problem" in compileSwarmRun(connect(g, "r", "p")));
+});
+
+test("graph N4: import keeps known kinds only", () => {
+  const g = importJSON(JSON.stringify({ nodes: [{ id: "a", label: "A", kind: "router" }, { id: "b", label: "B", kind: "evil" }], edges: [] }));
+  assert.equal(g.nodes[0].kind, "router");
+  assert.equal(g.nodes[1].kind, undefined);
 });
