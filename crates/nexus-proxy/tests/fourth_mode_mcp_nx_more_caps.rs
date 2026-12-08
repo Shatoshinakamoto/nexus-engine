@@ -1757,3 +1757,80 @@ fn cap1358_validator_savepoint_rollback_and_recovery() {
     assert!(vs.validate("unknown:tool", &json!({})).is_err(), "unknown tools refused");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+// ----------------------------------------------------------------------------- CAP-292 + desktop rows
+
+fn repo_root() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..").canonicalize().unwrap()
+}
+
+/// CAP-292 CAP-1330 CAP-1338 CAP-1346 CAP-1354 CAP-1362: NEXUS Desktop renders tool results
+/// as graphical cards: a side-by-side diff (from a real dry-run Overlay), a sortable SQLite
+/// result table (from a real rusqlite query), a flamegraph from folded stacks and a
+/// clickable task DAG. This test encodes those results as Rust `nexus-binary-v1` frames
+/// with real `art_<hash12>` handles from the PipeBroker, runs the desktop's own card test
+/// suite (claude-ui/tests/tool-cards.test.ts: rendering, sorting, action gate, caps,
+/// zero-copy frame decode, provenance, XSS) against them with Node, requires every test to
+/// pass and the cross-language test not to be skipped, then applies the discard action the
+/// desktop diff card produced to the Overlay (rollback: the workspace is unchanged).
+#[test]
+fn cap292_desktop_graphical_tool_cards() {
+    use nexus_proxy::mcp_nx::saga::Overlay;
+    let root = repo_root();
+    let ui = root.join("claude-ui");
+    assert!(ui.join("node_modules/tsx").exists(), "run `npm ci --ignore-scripts` in claude-ui first");
+    let ws = tmpdir("cards-ws");
+    std::fs::write(ws.join("lib.rs"), "fn a() {}\nfn b() {\n    1\n}\n").unwrap();
+    let mut overlay = Overlay::new(&ws).unwrap();
+    overlay.write("lib.rs", b"fn a() {}\nfn b() {\n    2\n}\nfn c() {}\n".to_vec()).unwrap();
+    assert!(overlay.preview().contains("+    2"));
+
+    let conn = rusqlite::Connection::open_in_memory().unwrap();
+    conn.execute_batch("CREATE TABLE f(name TEXT, size INTEGER); INSERT INTO f VALUES('b', 10), ('a', 9), ('c', 100);").unwrap();
+    let mut st = conn.prepare("SELECT name, size FROM f").unwrap();
+    let rows: Vec<Value> = st.query_map([], |r| Ok(json!([r.get::<_, String>(0)?, r.get::<_, i64>(1)?]))).unwrap().map(|r| r.unwrap()).collect();
+
+    let dir = tmpdir("cards-frames");
+    let mut broker = PipeBroker::new();
+    let mut put = |name: &str, tool: &str, payload: Vec<u8>, extra: Value| {
+        let handle = broker.stage(tool, payload.clone(), true).unwrap();
+        let mut header = json!({"tool": tool, "handle": handle});
+        if let Value::Object(m) = extra {
+            header.as_object_mut().unwrap().extend(m);
+        }
+        let f = frame::encode(FrameKind::Artifact, &header, &payload, true).unwrap();
+        std::fs::write(dir.join(name), &f).unwrap();
+        f
+    };
+    put("1-diff.nxb", "fs:edit_file", serde_json::to_vec(&json!({"path": "lib.rs", "before": "fn a() {}\nfn b() {\n    1\n}\n", "after": "fn a() {}\nfn b() {\n    2\n}\nfn c() {}\n", "overlay_id": "ov-lib"})).unwrap(), json!({}));
+    put("2-table.nxb", "sqlite:query", serde_json::to_vec(&json!({"columns": ["name", "size"], "rows": rows})).unwrap(), json!({}));
+    put("3-flame.nxb", "bench:profile", b"main;parse;lex 30\nmain;parse 10\nmain;eval 60\n".to_vec(), json!({"format": "folded"}));
+    let dag = put("4-dag.nxb", "tasks:graph", serde_json::to_vec(&json!({"nodes": [{"id": "plan"}, {"id": "code", "status": "done"}], "edges": [{"from": "plan", "to": "code"}]})).unwrap(), json!({}));
+    let mut bad = dag.clone();
+    let n = bad.len() - 3;
+    bad[n] ^= 1;
+    std::fs::write(dir.join("tampered.bin"), bad).unwrap();
+
+    let npx = if cfg!(windows) { "npx.cmd" } else { "npx" };
+    let out = std::process::Command::new(npx)
+        .args(["tsx", "--import", "./tests/support/register.mjs", "--test", "tests/tool-cards.test.ts"])
+        .current_dir(&ui)
+        .env("NEXUS_CARD_FRAMES_DIR", &dir)
+        .output()
+        .expect("node / npx available");
+    let tap = String::from_utf8_lossy(&out.stdout);
+    assert!(out.status.success(), "desktop card tests failed:\n{tap}");
+    assert!(tap.contains("# fail 0") && tap.contains("# skipped 0"), "{tap}");
+    let passed: usize = tap.lines().find_map(|l| l.strip_prefix("# pass ")).unwrap().trim().parse().unwrap();
+    assert!(passed >= 9, "{tap}");
+
+    // The desktop's validated action comes back and drives the Rust rollback hook.
+    let actions: Value = serde_json::from_slice(&std::fs::read(dir.join("actions.json")).unwrap()).unwrap();
+    assert_eq!(actions, json!([{"type": "discard_overlay", "overlayId": "ov-lib"}]));
+    if actions[0]["type"] == "discard_overlay" {
+        overlay.discard();
+    }
+    assert_eq!(std::fs::read_to_string(ws.join("lib.rs")).unwrap(), "fn a() {}\nfn b() {\n    1\n}\n", "workspace unchanged");
+    let _ = std::fs::remove_dir_all(&dir);
+    let _ = std::fs::remove_dir_all(&ws);
+}
