@@ -98,6 +98,10 @@ pub mod overload;
 pub mod slice_pipe;
 /// Fourth mode Domain XIV routes: calibration telemetry (CAP-549), canary eval (CAP-551).
 pub mod xiv_routes;
+/// Fourth mode Domain XIV part 2: workspaces (CAP-546), sentinel subscriptions (CAP-547), slice pipelines (CAP-558).
+pub mod xiv_routes2;
+/// Fourth mode CAP-439: end-to-end encrypted status push to the tray and companion devices (Noise N).
+pub mod notify_push;
 pub mod telemetry_bus;
 /// `nexus-runtime telemetry tail`: polls `/v1/nexus/telemetry/recent` (CLI twin of the desktop Live telemetry panel).
 pub mod telemetry_tail;

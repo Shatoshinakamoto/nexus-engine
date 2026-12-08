@@ -1,0 +1,158 @@
+   Compiling nexus-detect v0.1.0 (/home/user/nexus-engine/crates/nexus-detect)
+   Compiling nexus-ollama v0.1.0 (/home/user/nexus-engine/crates/nexus-ollama)
+    Finished `test` profile [unoptimized] target(s) in 18.84s
+     Running tests/fourth_mode_cap_contracts.rs (target/debug/deps/fourth_mode_cap_contracts-51886d2c286f991f)
+
+running 14 tests
+test cap001_029_every_tensor_page_aligned_and_polyglot ... ok
+test cap001_reserved_padding_prefix_refused ... ok
+test cap002_003_009_cell_major_equals_dense_ffn ... ok
+test cap004_014_048_routing_and_carving ... ok
+test cap005_cell_merkle_leaves_and_root ... ok
+test cap007_028_nxm_v2_container_roundtrip_and_root ... ok
+test cap016_matryoshka_prefix_equals_dense_prefix ... ok
+test cap017_038_waterfall_tiers_follow_activation_rank ... ok
+test cap027_full_cell_neural_raid_recovery ... ok
+test cap028_selective_segment_encryption_page_random_access ... ok
+test cap100_101_fwht_matches_hadamard_matrix ... ok
+test cap102_zbs_sparse_ternary_roundtrip_and_size ... ok
+test cap121_122_123_134_368_cat_growth_rollback_unlearn ... ok
+test cap164_181_super_weight_outliers_preserved ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+   Compiling nexus-detect v0.1.0 (/home/user/nexus-engine/crates/nexus-detect)
+   Compiling nexus-mesh v0.1.0 (/home/user/nexus-engine/crates/nexus-mesh)
+   Compiling nexus-ollama v0.1.0 (/home/user/nexus-engine/crates/nexus-ollama)
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 1m 50s
+     Running tests/fourth_mode_cap_contracts.rs (target/debug/deps/fourth_mode_cap_contracts-9cd1cf6375128eef)
+
+running 105 tests
+test cap011_012_049_slice_planner_arithmetic ... ok
+test cap012_212_406_521_distributed_schedule_partitions_slices ... ok
+test cap041_043_044_071_cycler_coverage_and_certificate ... ok
+test cap042_050_053_055_065_sweep_helpers ... ok
+test cap081_082_blt_patches_partition_input ... ok
+test cap083_359_coconut_latent_beam ... ok
+test cap084_085_086_087_titans_miras_memory ... ok
+test cap088_ttt_fast_weights_learn ... ok
+test cap089_gated_delta_rule_associative_memory ... ok
+test cap093_094_diff_attention_and_ternary_lut_dot ... ok
+test cap121_122_147_determined_size_and_live_growth ... ok
+test cap125_365_368_nxdataset_ledger ... ok
+test cap131_tokenizer_nx_id_classes ... ok
+test cap138_139_lion_and_fisher_merge ... ok
+test cap170_172_185_assimilation_kernels ... ok
+test cap201_206_209_212_mesh_quarantine_and_outer_step ... ok
+test cap204_381_387_scrub_trojan_and_slopsquat ... ok
+test cap243_245_246_258_261_514_bitemporal_and_graph ... ok
+test cap281_283_290_302_374_mcp_nx_broker ... ok
+test cap321_322_323_334_361_365_typed_ports_and_compute_trap ... ok
+test cap324_325_exact_rationals_and_units ... ok
+test cap326_sat_solver_matches_brute_force ... ok
+test cap346_repr_c_layout_matches_rustc ... ok
+test cap362_388_safeguard_registry_lock_and_audit_chain ... ok
+test cap401_402_403_404_429_cognitive_git ... ok
+test cap405_406_latent_packet_wire_format ... ok
+test cap405_calibrated_anchor_subspace ... ok
+test cap407_545_sla_governor_fits_budget ... ok
+test cap407_proprioception_router_and_halting ... ok
+test cap408_409_speculative_self_draft_acceptance ... ok
+test cap409_tree_speculative_verification ... ok
+test cap410_sleep_cycle_dreaming ... ok
+test cap411_user_interrupt_keeps_state_and_accepts_correction ... ok
+test cap412_background_sentinel_slice ... ok
+test cap415_context_folding_pyramid ... ok
+test cap416_cognitive_load_detector_auto_split ... ok
+test cap421_idle_suspension_releases_weight_pages ... ok
+test cap422_predictive_prefetch_while_typing ... ok
+test cap423_ram_ceiling_scales_slice_plans ... ok
+test cap424_interactive_chat_preempts_background_sweep ... ok
+test cap426_nxrepro_capsule_replays_exactly ... ok
+test cap427_energy_per_verified_task ... ok
+test cap428_pluggable_cognitive_scheduler ... ok
+test cap429_cross_turn_latent_scratchpad ... ok
+test cap431_compositional_slice_piping ... ok
+test cap432_shadow_clone_ab_testing ... ok
+test cap433_hierarchical_streaming ... ok
+test cap434_env_context_register ... ok
+test cap436_mount_probe_known_answers_and_scalar_fallback ... ok
+test cap437_adaptive_context_elasticity ... ok
+test cap438_overnight_goal_envelope ... ok
+test cap440_graceful_degradation_hierarchy ... ok
+test cap443_observation_gap_decay ... ok
+test cap456_ansi_pty_grid_renders_like_a_terminal ... ok
+test cap457_binary_header_dissector ... ok
+test cap484_lock_order_cycles ... ok
+test cap488_delta_debug_one_minimal ... ok
+test cap495_security_comment_audit ... ok
+test cap527_528_529_cognitive_workspace_db_and_kv_anchor ... FAILED
+test cap527_528_529_state_routes_with_workspace_http ... ok
+test cap530_dataset_ledger_management_api ... ok
+test cap537_538_mesh_and_skills_api_over_http ... ok
+test cap543_latent_thought_bus_exchange_http ... ok
+test cap545_sla_contract_envelope ... ok
+test cap549_epistemic_calibration_telemetry_api ... ok
+test cap551_eval_canary_regression_gate_api ... ok
+test cap553_repro_pack_route_returns_scrubbed_replayable_capsule ... ok
+test domain_xiv_state_and_dataset_routes_over_http ... ok
+test grid_xi_cognitive_fork ... ok
+test grid_xi_cognitive_merge_diff ... ok
+test grid_xi_cognitive_revert ... ok
+test grid_xi_divergence_cognitive_fork ... ok
+test grid_xi_divergence_cognitive_merge_diff ... ok
+test grid_xi_divergence_cognitive_revert ... ok
+test grid_xi_divergence_latent_packet_bus ... ok
+test grid_xi_divergence_proprioception_vector ... ok
+test grid_xi_idle_suspension ... ok
+test grid_xi_latent_packet_bus ... ok
+test grid_xi_power_cognitive_fork ... ok
+test grid_xi_power_cognitive_merge_diff ... ok
+test grid_xi_power_cognitive_revert ... ok
+test grid_xi_power_idle_suspension ... ok
+test grid_xi_power_latent_packet_bus ... ok
+test grid_xi_power_proprioception_vector ... ok
+test grid_xi_power_sleep_cycle_dreaming ... ok
+test grid_xi_power_speculative_self_draft ... ok
+test grid_xi_proprioception_vector ... ok
+test grid_xi_sleep_cycle_dreaming ... ok
+test grid_xi_speculative_self_draft ... ok
+test grid_xi_telemetry_cognitive_fork ... ok
+test grid_xi_telemetry_cognitive_merge_diff ... ok
+test grid_xi_telemetry_cognitive_revert ... ok
+test grid_xi_telemetry_idle_suspension ... ok
+test grid_xi_telemetry_latent_packet_bus ... ok
+test grid_xi_telemetry_proprioception_vector ... ok
+test grid_xi_telemetry_sleep_cycle_dreaming ... ok
+test grid_xi_telemetry_speculative_self_draft ... ok
+test grid_xi_tenant_cognitive_fork ... ok
+test grid_xi_tenant_cognitive_merge_diff ... ok
+test grid_xi_tenant_cognitive_revert ... ok
+test grid_xi_tenant_idle_suspension ... ok
+test grid_xi_tenant_latent_packet_bus ... ok
+test grid_xi_tenant_proprioception_vector ... ok
+test grid_xi_tenant_sleep_cycle_dreaming ... ok
+test grid_xi_tenant_speculative_self_draft ... ok
+
+failures:
+
+---- cap527_528_529_cognitive_workspace_db_and_kv_anchor stdout ----
+
+thread 'cap527_528_529_cognitive_workspace_db_and_kv_anchor' (14382) panicked at crates/nexus-runtime/tests/fourth_mode_cap_contracts.rs:1535:5:
+fork median 1.076 ms
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: fourth_mode_cap_contracts::cap527_528_529_cognitive_workspace_db_and_kv_anchor
+   3: fourth_mode_cap_contracts::cap527_528_529_cognitive_workspace_db_and_kv_anchor::{closure#0}
+   4: <fourth_mode_cap_contracts::cap527_528_529_cognitive_workspace_db_and_kv_anchor::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+
+failures:
+    cap527_528_529_cognitive_workspace_db_and_kv_anchor
+
+test result: FAILED. 104 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 89.94s
+
+error: test failed, to rerun pass `-p nexus-runtime --test fourth_mode_cap_contracts`

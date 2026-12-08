@@ -117,6 +117,10 @@ ciborium = "=0.2.2"
 # wasmi with NO host imports, a fuel limit and a 1 MiB memory cap (CWE-400, CWE-94). Same exact pin and features as
 # nexus-proxy (already in Cargo.lock, no new crate). OSV query 2026-12-08: no advisories for wasmi 2.0.5.
 wasmi = { version = "=2.0.5", default-features = false, features = ["std", "validate", "auto-dispatch"] }
+# Fourth mode CAP-439 encrypted status push (notify_push.rs): Noise_N_25519_ChaChaPoly_SHA256 sealed events for
+# the tray and companion devices. Same exact pin as nexus-mesh (already in Cargo.lock, no new crate); OSV query
+# 2026-12-08: no advisories for snow 0.10.3.
+snow = "=0.10.3"
 
 [features]
 # Opt-in FUSE mount of .nxm projections (CAP-200); Linux/macOS only.

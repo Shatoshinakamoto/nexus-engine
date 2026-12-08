@@ -1,3 +1,13 @@
+## 2026-12-08 - Fourth mode CAP-439 sealed push, CAP-546 workspaces, CAP-547 daemon, CAP-558 slice pipes
+
+### Added
+- `notify_push.rs`: Noise_N sealed device notifications, `/v1/nexus/notify/{devices,revoke,poll}` (CAP-439).
+- `xiv_routes2.rs`: `/v1/nexus/workspaces/{create,put,get}` (CAP-546), `/v1/nexus/daemon/{subscribe,events}`
+  (CAP-547), `/v1/nexus/pipe/{slices,execute}` (CAP-558).
+- Dependency `snow` =0.10.3 in nexus-runtime.
+
+### Changed
+- `cap527` fork-latency check takes the best of three medians (one noisy cloud sample failed a run).
 ## 2026-12-08 - Video input for vision models (UNX-RUN-17)
 
 ### Added

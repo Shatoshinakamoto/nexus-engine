@@ -499,6 +499,50 @@ static ROUTE_TABLE: &[RoutePolicy] = &[
         output: RouteOutput::Json,
         media_passthrough: false,
     },
+    // CAP-546: workspace create/put/get (values <= 64 KiB).
+    RoutePolicy {
+        method: "ANY",
+        path: "/v1/nexus/workspaces/",
+        placement: RoutePlacement::Runtime,
+        modality: RouteModality::Control,
+        body_limit_bytes: Some(LIMIT_CONTROL_BYTES),
+        streamed_upload: false,
+        output: RouteOutput::Json,
+        media_passthrough: false,
+    },
+    // CAP-547: sentinel subscriptions and event polls.
+    RoutePolicy {
+        method: "ANY",
+        path: "/v1/nexus/daemon/",
+        placement: RoutePlacement::Runtime,
+        modality: RouteModality::Control,
+        body_limit_bytes: Some(LIMIT_CONTROL_BYTES),
+        streamed_upload: false,
+        output: RouteOutput::Json,
+        media_passthrough: false,
+    },
+    // CAP-558: slice registration carries up to 1 Mi ternary weights as JSON.
+    RoutePolicy {
+        method: "ANY",
+        path: "/v1/nexus/pipe/",
+        placement: RoutePlacement::Runtime,
+        modality: RouteModality::Control,
+        body_limit_bytes: Some(LIMIT_TEXT_BYTES),
+        streamed_upload: false,
+        output: RouteOutput::Json,
+        media_passthrough: false,
+    },
+    // CAP-439: device registration and sealed-event polls.
+    RoutePolicy {
+        method: "ANY",
+        path: "/v1/nexus/notify/",
+        placement: RoutePlacement::Runtime,
+        modality: RouteModality::Control,
+        body_limit_bytes: Some(LIMIT_CONTROL_BYTES),
+        streamed_upload: false,
+        output: RouteOutput::Json,
+        media_passthrough: false,
+    },
     // CAP-553: repro capsules carry prompts and artifacts (up to 64 x 1 MiB before scrubbing).
     RoutePolicy {
         method: "ANY",

@@ -58,13 +58,50 @@ All routes below are **management routes**: when a management token is configure
 - **Security:** model resolved strictly inside the models folder (CWE-22); bounded suite and tokens (CWE-400);
   generation on a blocking thread; tamper evidence by hash (CWE-345).
 
+## CAP-546 `POST /v1/nexus/workspaces/{create,put,get}`
+
+- **Overview:** isolated multi-tenant workspaces. Each `(tenant_id, workspace)` gets its own NexusStore database
+  (`<models>/.workspaces/<tenant>/<workspace>/state.db`), its own cognitive git repository, its own `overlay.nxdelta`
+  and a `TenantVault` whose values are sealed with keys derived from one root key
+  (`<models>/.workspaces/tenancy.key`, created 0600 on first use) and the tenant + workspace names.
+- **Bodies:** `create {"tenant_id","workspace"}`; `put {"tenant_id","workspace","key","value"}`;
+  `get {"tenant_id","workspace","key"}`. An isolation probe `get` with `from_tenant`/`from_workspace` tries to open
+  another workspace's sealed value with this workspace's keys and must answer `403`.
+- **Security:** names `[a-z0-9_.-]{1,64}` (CWE-22, CWE-20); per-workspace AEAD keys (CWE-639 cross-tenant reads
+  fail closed, NIST SC-28); database keys are the keyed hash of the user key, so plain key names never reach disk
+  (CWE-200); values capped at 64 KiB (CWE-400).
+- **Limits:** the workspace table lives in memory; databases persist, so a restart needs `create` again.
+
+## CAP-547 `POST /v1/nexus/daemon/subscribe` and `GET /v1/nexus/daemon/events`
+
+- **Overview:** a reactive daemon. A subscription names a project folder, optional globs and rules
+  `{"on": "anomaly|warning|git", "action": "wake_4x1b_quorum|wake_2b|wake_7b|notify"}`; the CAP-412 sentinel
+  scores changed files and every matching rule emits an event, readable from `events?id=<sub>&after=<seq>`.
+- **Configuration:** `NEXUS_DAEMON_ROOTS` (`:`-separated folders). Unset means every subscription is refused.
+- **Security:** canonical root must sit under an allow-listed root and is read only, symlinks not followed
+  (CWE-22, CWE-59, NIST AC-6); actions are an allow-list (CWE-20); cooldown and queue caps (CWE-400). The wake
+  actions only record the request; starting models stays with the scheduler.
+
+## CAP-558 `POST /v1/nexus/pipe/slices` and `POST /v1/nexus/pipe/execute`
+
+- **Overview:** compositional slice piping over the latent bus. `slices` registers named ternary linear stages
+  (`{"name","in_dim","out_dim","seed"}`); `execute` runs a pipe expression such as `"a | b | c"` on an input vector,
+  every hop a checksummed `LatentBus` packet, then applies verifiers `finite`, `norm-max:<x>` and `argmax:<k>`.
+- **Answer:** `{output, hops: [{slice, sha256}], verifiers: [{name, passed}], passed}`.
+- **Security:** dimensions and pipe length capped (CWE-400); unknown slices or dimension mismatches are 400; each
+  hop is integrity-checked (CWE-345).
+
 ## Test evidence
 
 `crates/nexus-runtime/tests/fourth_mode_cap_contracts.rs`: `cap530_dataset_ledger_management_api`,
-`cap549_epistemic_calibration_telemetry_api`, `cap551_eval_canary_regression_gate_api`, archived in the FM-V
+`cap549_epistemic_calibration_telemetry_api`, `cap551_eval_canary_regression_gate_api`,
+`cap546_isolated_workspace_api`, `cap547_reactive_sentinel_subscription_api`, `cap558_pipe_execute_over_latent_bus_api`, archived in the FM-V
 evidence runs listed in `docs/features/fourth-mode-verification.md`.
 
 ## Troubleshooting
+
+- `403 root is not under NEXUS_DAEMON_ROOTS`: set the variable to the folder (or a parent) before starting.
+- `404 no such workspace`: call `workspaces/create` first (the table is not persisted).
 
 - `400 limit 1..=500 ...`: a ledger query parameter is out of range or not a number.
 - `422 canary suite does not match its sealed hash`: the suite changed after it was sealed.

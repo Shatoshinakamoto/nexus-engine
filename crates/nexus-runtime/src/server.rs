@@ -1290,6 +1290,10 @@ const MANAGEMENT_READ_PREFIXES: &[&str] = &[
     "/v1/nexus/wire",
     // SECURITY: calibration reports describe how often this runtime's answers were verified (CAP-549, CWE-200).
     "/v1/nexus/epistemic/",
+    // SECURITY: daemon events carry file paths and log lines of the watched project (CAP-547, CWE-200).
+    "/v1/nexus/daemon/",
+    // SECURITY: device queues are ciphertext, but the device list is the owner's (CAP-439, CWE-200).
+    "/v1/nexus/notify/",
 ];
 /// Exact production read paths (the job list has no trailing segment).
 const MANAGEMENT_READ_EXACT: &[&str] = &[
@@ -1356,6 +1360,13 @@ const MANAGEMENT_PREFIXES: &[&str] = &[
     // model (CAP-549 / CAP-551, CWE-306, CWE-400).
     "/v1/nexus/epistemic/",
     "/v1/nexus/eval/",
+    // SECURITY: workspaces hold tenant data and keys; daemon subscriptions watch folders; pipelines run
+    // registered slices (CAP-546 / CAP-547 / CAP-558, CWE-306, CWE-400).
+    "/v1/nexus/workspaces/",
+    "/v1/nexus/daemon/",
+    "/v1/nexus/pipe/",
+    // SECURITY: registering a device decides who receives status pushes (CAP-439, CWE-306).
+    "/v1/nexus/notify/",
     // SECURITY: changing the growth limits is a policy change (CWE-306).
     "/v1/nexus/growth/limits",
     // SECURITY: turning passive training on or off for a model is a policy change (CWE-306).
@@ -2614,6 +2625,19 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/epistemic/observe", post(crate::xiv_routes::handle_epistemic_observe))
         .route("/v1/nexus/epistemic/calibration", get(crate::xiv_routes::handle_epistemic_calibration))
         .route("/v1/nexus/eval/canary", post(crate::xiv_routes::handle_eval_canary))
+        // Fourth mode Domain XIV part 2: isolated workspaces (CAP-546), sentinel subscriptions (CAP-547),
+        // in-runtime slice pipelines over the latent bus (CAP-558).
+        .route("/v1/nexus/workspaces/create", post(crate::xiv_routes2::handle_workspace_create))
+        .route("/v1/nexus/workspaces/put", post(crate::xiv_routes2::handle_workspace_put))
+        .route("/v1/nexus/workspaces/get", post(crate::xiv_routes2::handle_workspace_get))
+        .route("/v1/nexus/daemon/subscribe", post(crate::xiv_routes2::handle_daemon_subscribe))
+        .route("/v1/nexus/daemon/events", get(crate::xiv_routes2::handle_daemon_events))
+        .route("/v1/nexus/pipe/slices", post(crate::xiv_routes2::handle_pipe_slices))
+        .route("/v1/nexus/pipe/execute", post(crate::xiv_routes2::handle_pipe_execute))
+        // Fourth mode CAP-439: encrypted status push for the tray and companion devices.
+        .route("/v1/nexus/notify/devices", post(crate::notify_push::handle_register))
+        .route("/v1/nexus/notify/revoke", post(crate::notify_push::handle_revoke))
+        .route("/v1/nexus/notify/poll", get(crate::notify_push::handle_poll))
         .route(
             "/v1/nexus/state/commits",
             get(handle_v1_nexus_state_commits),

@@ -2,6 +2,20 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-08 — Domain XI/XIV: sealed device push, tenant-sealed workspaces, allow-listed daemon roots
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-20, CWE-22, CWE-59, CWE-200, CWE-294, CWE-345, CWE-400, CWE-639; dependency check
+  of `snow` 0.10.3 (RUSTSEC-2024-0011 and RUSTSEC-2026-0626 do not affect 0.10.3)
+- **Severity:** n/a (new modules)
+- **Affected:** nexus-runtime notify_push.rs, xiv_routes2.rs, server.rs, api_surface.rs
+- **What changed:** device notifications are Noise_N sealed per message with a sequence-bound prologue; workspace
+  values are sealed with per-tenant keys and stored under hashed keys; the daemon only watches folders under
+  `NEXUS_DAEMON_ROOTS`; all new routes are management routes with size caps.
+- **Why it is secure now:** NIST SC-8/SC-13 (sealed push), SC-28 + AC-4 (tenant isolation), AC-6 (read-only,
+  allow-listed watcher), SI-10 (input validation).
+- **Verification:** cap439, cap546, cap547, cap558 in nexus-runtime fourth_mode_cap_contracts, archived in the FM-V
+  evidence run; OSV query for snow 0.10.3 returned no vulnerabilities (2026-12-08).
+
 ## 2026-12-08 — Domain XI: read-only sentinel, checked recovery pointers, acyclic task split
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-22, CWE-59, CWE-117, CWE-345, CWE-400, CWE-682, CWE-835 (no CVE)

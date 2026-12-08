@@ -138,6 +138,23 @@ depends on the workspace crate `nexus-store`).
 - **Security:** allow-listed sizes and names, at most 8 stages (CWE-20); every hop checksum-verified (CWE-345);
   non-finite or oversized stage output stops the pipe.
 
+## CAP-439 Encrypted tray and companion push (`notify_push.rs`)
+
+- **Overview:** status events (task done, anomaly, budget) are pushed end-to-end encrypted to registered devices
+  (tray app, phone companion). The runtime never keeps a device's private key.
+- **How it works:** a device registers its X25519 public key with `POST /v1/nexus/notify/devices`
+  `{"device","public_key_hex"}`. Each event is sealed with a one-way Noise handshake
+  (`Noise_N_25519_ChaChaPoly_SHA256`, crate `snow` =0.10.3) whose prologue binds
+  `nexus-notify-v1|<device>|<seq>`; the device fetches with `GET /v1/nexus/notify/poll?device=..&after=<seq>` and
+  opens with its private key. `POST /v1/nexus/notify/revoke` drops a device and its queue. The hub also relays
+  telemetry-bus events (`pump_telemetry`).
+- **Security:** forward-secret ephemeral keys per message, AEAD (NIST SC-8, SC-13); sequence number in the prologue
+  stops replay and reordering (CWE-294); 32 devices, 256 queued events each (CWE-400); payloads carry status only,
+  no prompts or secrets (CWE-200).
+- **Dependency:** `snow` 0.10.3, OSV check 2026-12-08: no advisories for 0.10.3 (RUSTSEC-2024-0011 fixed in 0.9.5,
+  RUSTSEC-2026-0626 fixed in 0.10.2).
+- **Limits:** the Tauri tray client is a PC check (FM-PC-XI-16); queues are in memory.
+
 ## Troubleshooting
 - `goal runner: provenance: untrusted signer`: the envelope was signed by another key.
 - `shadow clone: ... overlay belongs to a different base file`: the `.nxdelta` was made for other weights.
