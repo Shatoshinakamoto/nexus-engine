@@ -65,3 +65,9 @@ are per process (the key changes on restart). Replay cache and budgets are in me
 
 ## 8. Test evidence
 `HistoryTest/runs/2026-12-08_092506Z_fourth-mode-caps_590bc9c/` (batch 1), `HistoryTest/runs/2026-12-08_094621Z_fourth-mode-caps_110ad5f/` (batch 2)
+
+## Batch 3 additions (2026-12-08)
+`slices/resize-inflight` (grid idx 2), `growth/compile-rules` (34) and `contracts/grammar` (66) are routes now and run
+through the same per-quality loop (62 endpoints). The grammar matcher handles compact JSON for `type`, `enum`, `const`,
+`minLength`/`maxLength`, `items`/`minItems`/`maxItems`, `properties` (sorted key order) and `required`; no whitespace,
+`pattern`, `anyOf` or `$ref` yet. Test evidence: `HistoryTest/runs/2026-12-08_105703Z_fourth-mode-caps_89b36ce`.

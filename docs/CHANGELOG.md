@@ -1,3 +1,12 @@
+## 2026-12-08 - Fourth mode Domain XIV batch 3: three more grid routes (CAP ids 492 / 2,116 verified)
+### Added
+- `POST /v1/nexus/slices/resize-inflight` (change `M` of a running sweep at a step boundary, coverage kept),
+  `POST /v1/nexus/growth/compile-rules` (`when => then` rules into canary-gated micro-cells) and
+  `POST /v1/nexus/contracts/grammar` (JSON-Schema subset to a packed token mask) in `xiv_routes4.rs`; all
+  management-gated and bounded. Each joins the quality-layer loop (21 more grid cells verified). Own tests:
+  `xiv_grid4_*` in `fourth_mode_cap_contracts.rs`. Run `HistoryTest/runs/2026-12-08_105703Z_fourth-mode-caps_89b36ce`.
+- Still not routes: slices/pin (needs real memory pinning), harvest/multi-teacher, convert/export-legacy, convert/linearize-ssm, mesh consult/tombstone, db and airlock/artifacts/mcp routes.
+
 ## 2026-12-08 - Graph editor nodes drive the swarm (NXLLM N4)
 ### Added
 - Swarm & Graph editor: router (model file), cluster and peer-stage nodes. "Run graph" compiles router -> cluster
