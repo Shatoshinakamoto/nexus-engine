@@ -1,0 +1,571 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.17s
+     Running unittests src/lib.rs (target/debug/deps/nexus_fm_sys-3ed29193f7bf5cce)
+
+running 8 tests
+test arena::tests::double_buffer_round_trip_on_every_available_backend ... ok
+test direct::tests::vectored_reads_match_file_bytes ... ok
+test fault::linux::tests::faults_are_resolved_on_first_touch_only ... ok
+test numa::tests::cpulist_and_topology ... ok
+test sensors::tests::parses_kernel_sysfs_formats ... ok
+test sensors::tests::proc_counters_read ... ok
+test shm::tests::publish_attach_read_only ... ok
+test tests::aligned_buf_rounds_and_aligns ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+   Doc-tests nexus_fm_sys
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.19s
+     Running tests/fourth_mode_cap_contracts.rs (target/debug/deps/fourth_mode_cap_contracts-fb6f67936f6ee130)
+
+running 14 tests
+test cap001_029_every_tensor_page_aligned_and_polyglot ... ok
+test cap001_reserved_padding_prefix_refused ... ok
+test cap002_003_009_cell_major_equals_dense_ffn ... ok
+test cap004_014_048_routing_and_carving ... ok
+test cap005_cell_merkle_leaves_and_root ... ok
+test cap007_028_nxm_v2_container_roundtrip_and_root ... ok
+test cap016_matryoshka_prefix_equals_dense_prefix ... ok
+test cap017_038_waterfall_tiers_follow_activation_rank ... ok
+test cap027_full_cell_neural_raid_recovery ... ok
+test cap028_selective_segment_encryption_page_random_access ... ok
+test cap100_101_fwht_matches_hadamard_matrix ... ok
+test cap102_zbs_sparse_ternary_roundtrip_and_size ... ok
+test cap121_122_123_134_368_cat_growth_rollback_unlearn ... ok
+test cap164_181_super_weight_outliers_preserved ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.46s
+     Running tests/fourth_mode_cap_contracts.rs (target/debug/deps/fourth_mode_cap_contracts-e4a153a850d6cacd)
+
+running 86 tests
+test cap011_012_049_slice_planner_arithmetic ... ok
+test cap012_212_406_521_distributed_schedule_partitions_slices ... ok
+test cap041_043_044_071_cycler_coverage_and_certificate ... ok
+test cap042_050_053_055_065_sweep_helpers ... ok
+test cap081_082_blt_patches_partition_input ... ok
+test cap083_359_coconut_latent_beam ... ok
+test cap084_085_086_087_titans_miras_memory ... ok
+test cap088_ttt_fast_weights_learn ... ok
+test cap089_gated_delta_rule_associative_memory ... ok
+test cap093_094_diff_attention_and_ternary_lut_dot ... ok
+test cap121_122_147_determined_size_and_live_growth ... ok
+test cap125_365_368_nxdataset_ledger ... ok
+test cap131_tokenizer_nx_id_classes ... ok
+test cap138_139_lion_and_fisher_merge ... ok
+test cap170_172_185_assimilation_kernels ... ok
+test cap201_206_209_212_mesh_quarantine_and_outer_step ... ok
+test cap204_381_387_scrub_trojan_and_slopsquat ... ok
+test cap243_245_246_258_261_514_bitemporal_and_graph ... ok
+test cap281_283_290_302_374_mcp_nx_broker ... ok
+test cap321_322_323_334_361_365_typed_ports_and_compute_trap ... ok
+test cap324_325_exact_rationals_and_units ... ok
+test cap326_sat_solver_matches_brute_force ... ok
+test cap346_repr_c_layout_matches_rustc ... ok
+test cap362_388_safeguard_registry_lock_and_audit_chain ... ok
+test cap401_402_403_404_429_cognitive_git ... ok
+test cap405_406_latent_packet_wire_format ... ok
+test cap407_545_sla_governor_fits_budget ... ok
+test cap407_proprioception_router_and_halting ... ok
+test cap408_409_speculative_self_draft_acceptance ... ok
+test cap410_sleep_cycle_dreaming ... ok
+test cap411_user_interrupt_keeps_state_and_accepts_correction ... ok
+test cap421_idle_suspension_releases_weight_pages ... ok
+test cap423_ram_ceiling_scales_slice_plans ... ok
+test cap424_interactive_chat_preempts_background_sweep ... ok
+test cap426_nxrepro_capsule_replays_exactly ... ok
+test cap436_mount_probe_known_answers_and_scalar_fallback ... ok
+test cap443_observation_gap_decay ... ok
+test cap456_ansi_pty_grid_renders_like_a_terminal ... ok
+test cap457_binary_header_dissector ... ok
+test cap484_lock_order_cycles ... ok
+test cap488_delta_debug_one_minimal ... ok
+test cap495_security_comment_audit ... ok
+test cap527_528_529_cognitive_workspace_db_and_kv_anchor ... ok
+test cap527_528_529_state_routes_with_workspace_http ... ok
+test cap537_538_mesh_and_skills_api_over_http ... ok
+test cap543_latent_thought_bus_exchange_http ... ok
+test cap545_sla_contract_envelope ... ok
+test cap553_repro_pack_route_returns_scrubbed_replayable_capsule ... ok
+test domain_xiv_state_and_dataset_routes_over_http ... ok
+test grid_xi_cognitive_fork ... ok
+test grid_xi_cognitive_merge_diff ... ok
+test grid_xi_cognitive_revert ... ok
+test grid_xi_divergence_cognitive_fork ... ok
+test grid_xi_divergence_cognitive_merge_diff ... ok
+test grid_xi_divergence_cognitive_revert ... ok
+test grid_xi_divergence_latent_packet_bus ... ok
+test grid_xi_divergence_proprioception_vector ... ok
+test grid_xi_idle_suspension ... ok
+test grid_xi_latent_packet_bus ... ok
+test grid_xi_power_cognitive_fork ... ok
+test grid_xi_power_cognitive_merge_diff ... ok
+test grid_xi_power_cognitive_revert ... ok
+test grid_xi_power_idle_suspension ... ok
+test grid_xi_power_latent_packet_bus ... ok
+test grid_xi_power_proprioception_vector ... ok
+test grid_xi_power_sleep_cycle_dreaming ... ok
+test grid_xi_power_speculative_self_draft ... ok
+test grid_xi_proprioception_vector ... ok
+test grid_xi_sleep_cycle_dreaming ... ok
+test grid_xi_speculative_self_draft ... ok
+test grid_xi_telemetry_cognitive_fork ... ok
+test grid_xi_telemetry_cognitive_merge_diff ... ok
+test grid_xi_telemetry_cognitive_revert ... ok
+test grid_xi_telemetry_idle_suspension ... ok
+test grid_xi_telemetry_latent_packet_bus ... ok
+test grid_xi_telemetry_proprioception_vector ... ok
+test grid_xi_telemetry_sleep_cycle_dreaming ... ok
+test grid_xi_telemetry_speculative_self_draft ... ok
+test grid_xi_tenant_cognitive_fork ... ok
+test grid_xi_tenant_cognitive_merge_diff ... ok
+test grid_xi_tenant_cognitive_revert ... ok
+test grid_xi_tenant_idle_suspension ... ok
+test grid_xi_tenant_latent_packet_bus ... ok
+test grid_xi_tenant_proprioception_vector ... ok
+test grid_xi_tenant_sleep_cycle_dreaming ... ok
+test grid_xi_tenant_speculative_self_draft ... ok
+
+test result: ok. 86 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.47s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.33s
+     Running tests/fourth_mode_cap_contracts.rs (target/debug/deps/fourth_mode_cap_contracts-82d7abdf0684fce9)
+
+running 7 tests
+test cap323_bounded_arithmetic_coprocessor ... ok
+test cap363_ec05_completion_requires_live_provenance ... ok
+test cap430_stagnation_escape_pivots_after_two_zero_progress_steps ... ok
+test cap539_540_sqlite_nx_db_routes_over_http ... ok
+test cap541_artifact_slice_modes_and_byte_pointers ... ok
+test cap555_context_pack_route_is_deterministic_with_prefix_hash ... ok
+test cap556_raw_airlock_ingest_is_lossless_with_concept_map ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.37s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.17s
+     Running tests/fourth_mode_cap_contracts.rs (target/debug/deps/fourth_mode_cap_contracts-06e17cd0ccd47fb0)
+
+running 6 tests
+test cap251_content_addressed_dedup_and_incremental_ttl_gc ... ok
+test cap252_four_mode_slicing_engine ... ok
+test cap272_l1_hot_artifact_arc_cache ... ok
+test cap273_log_and_stack_trace_structural_parser ... ok
+test cap381_poisoned_tool_output_quarantined_at_airlock ... ok
+test cap441_binary_interception_magic_headers_and_dimensions ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.63s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.37s
+     Running tests/fourth_mode_ix_x_contracts.rs (target/debug/deps/fourth_mode_ix_x_contracts-8f1a23686fd02045)
+
+running 59 tests
+test cap1400_profile_binary_frames_round_trip_and_refuse_tampering ... ok
+test cap1408_profile_pre_execution_gate_fails_closed ... ok
+test cap1416_profile_lineage_binding_detects_every_tamper ... ok
+test cap1456_profile_canary_reverts_regressions ... ok
+test cap327_copy_span_gate_is_exact_and_fails_closed ... ok
+test cap328_token_tree_copy_and_rename ... ok
+test cap329_anchored_edits_and_unified_diff_round_trip ... ok
+test cap331_hash_and_encoding_trap_vectors ... ok
+test cap332_calendar_duration_offset_and_cron ... ok
+test cap333_regex_glob_verifier_and_synthesis ... ok
+test cap334_signed_proof_receipts ... ok
+test cap337_multichannel_sse_round_trip ... ok
+test cap338_reasoning_budget_never_starves_the_answer ... ok
+test cap339_sampler_rejects_nonfinite_and_survives_tiny_temperature ... ok
+test cap341_mirostat_tracks_target_surprise ... ok
+test cap342_dry_penalty_matches_brute_force ... ok
+test cap344_sql_explain_plan_trap ... ok
+test cap345_json_patch_rfc6902_examples ... ok
+test cap347_constant_time_linter ... ok
+test cap348_exact_citation_span_verifier ... ok
+test cap349_top3_tradeoff_table ... ok
+test cap350_path_and_symbol_completion_mask ... ok
+test cap351_symbolic_derivative_and_shape_checker ... ok
+test cap353_minimal_counterfactual_matches_brute_force ... ok
+test cap354_stream_airlock_is_chunk_boundary_safe ... ok
+test cap356_reasoning_step_debugger ... ok
+test cap357_bounded_pipeline_of_traps ... ok
+test cap358_confidence_highlighting_stream ... ok
+test cap359_seeded_latent_mcts_finds_optimum ... ok
+test cap360_streaming_prefix_commitment ... ok
+test cap361_aleatoric_epistemic_decomposition ... ok
+test cap364_contradictions_are_preserved_not_averaged ... ok
+test cap366_near_duplicate_damper_and_mmr ... ok
+test cap367_stale_citation_trap ... ok
+test cap369_counterfactual_ablation_gate ... ok
+test cap371_root_cause_is_earliest_unverified_ancestor ... ok
+test cap372_constraint_sentinel_blocks_drift ... ok
+test cap373_honest_partial_completion ... ok
+test cap375_chain_confidence_decay ... ok
+test cap377_entropy_spike_rollback ... ok
+test cap378_signed_approval_receipts ... ok
+test cap379_quote_length_limiter ... ok
+test cap380_brier_ece_and_temperature_fit ... ok
+test cap384_bisect_weight_generations ... ok
+test cap385_api_type_state ... ok
+test cap386_cross_turn_numeric_consistency ... ok
+test cap388_markdown_log_hash_chain_seal ... ok
+test cap389_circular_reasoning ... ok
+test cap390_scoped_declassification ... ok
+test cap391_provenance_zoom ... ok
+test cap392_retry_circuit_breaker ... ok
+test cap393_perturbation_stability ... ok
+test cap394_assumption_ledger ... ok
+test cap395_signed_model_identity_header ... ok
+test cap397_out_of_distribution_guard ... ok
+test cap398_prune_dangling_task_edges ... ok
+test cap400_fail_closed_policy_kernel ... ok
+test cap542_548_trap_registration_and_proof_oracle_over_http ... ok
+test profile_telemetry_publisher_caps_rate_at_60_fps ... ok
+
+test result: ok. 59 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.92s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.38s
+     Running tests/fourth_mode_ix_x_close.rs (target/debug/deps/fourth_mode_ix_x_close-2ec10a447954fa67)
+
+running 8 tests
+test cap330_type_trap_matches_rustc_and_fires_on_the_line ... ok
+test cap335_336_early_exit_and_ponder_controller ... ok
+test cap343_fim_prompts_and_suffix_anchor ... ok
+test cap352_simd_grammar_mask_matches_scalar ... ok
+test cap355_diagram_fence_gate ... ok
+test cap370_premise_check_matches_cargo_metadata ... ok
+test cap388_doc_sync_gate_with_sealed_logs ... ok
+test cap395_identity_headers_on_every_response ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.81s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.32s
+     Running tests/fourth_mode_ix_x_ephemeral.rs (target/debug/deps/fourth_mode_ix_x_ephemeral-5a7fd72b6273fb9e)
+
+running 1 test
+test cap383_zero_retention_ephemeral_mode ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.30s
+     Running tests/fourth_mode_ix_x_hoare.rs (target/debug/deps/fourth_mode_ix_x_hoare-09aa076fc7905cf7)
+
+running 4 tests
+test cap399_cdcl_solver_matches_brute_force ... ok
+test cap399_edit_check_over_call_graph ... ok
+test cap399_hoare_proofs_match_exhaustive_u8_evaluation ... ok
+test cap399_wide_proofs_and_fail_closed ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.07s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.20s
+     Running tests/fourth_mode_cap_contracts.rs (target/debug/deps/fourth_mode_cap_contracts-7e0c2155750684be)
+
+running 26 tests
+test cap1172_1176_binary_frame ... ok
+test cap1185_1187_1188_1192_provenance_binding ... ok
+test cap1197_scrubber_bounded_latency ... ok
+test cap1203_1208_transactional_rollback ... ok
+test cap201_declarative_mesh_config ... ok
+test cap202_ca_pinned_identity_and_mutual_handshake ... ok
+test cap203_namespace_isolation ... ok
+test cap205_merkle_crdt_claim_sync ... ok
+test cap206_signed_nxskill_capsule ... ok
+test cap207_pre_egress_scrubber ... ok
+test cap208_raw_conversation_prohibited ... ok
+test cap210_peer_lineage_revocation ... ok
+test cap211_airgapped_bundle_sync ... ok
+test cap220_schedule_bandwidth_resumable ... ok
+test cap221_peer_reputation ... ok
+test cap222_semantic_conflict_links ... ok
+test cap224_selective_subscription ... ok
+test cap228_guest_delegation ... ok
+test cap230_content_addressed_page_dedup ... ok
+test cap232_hash_chained_audit_log ... ok
+test cap233_honey_token_intrusion_detection ... ok
+test cap237_purge_propagation ... ok
+test cap238_store_and_forward_relay ... ok
+test cap239_task_claim_gossip ... ok
+test cap240_nxbrain_backup_restore ... ok
+test registry_static_folder_roundtrip ... ok
+
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.49s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.23s
+     Running tests/fourth_mode_mesh_net_caps.rs (target/debug/deps/fourth_mode_mesh_net_caps-19c5c25aefa37469)
+
+running 5 tests
+test cap1169_noise_ik_transport_with_binary_frames ... ok
+test cap217_federated_consultation ... ok
+test cap218_mesh_sweep_coordinator ... ok
+test cap219_threshold_gated_cell ... ok
+test cap231_offline_first_gossip_converges ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 27.91s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.15s
+     Running tests/fourth_mode_mesh_more_caps.rs (target/debug/deps/fourth_mode_mesh_more_caps-b1deefe2ca5aed25)
+
+running 12 tests
+test cap212_ternary_diloco_outer_sync ... ok
+test cap213_dp_sgd_accountant_and_ledger ... ok
+test cap214_memorisation_canary_audit ... ok
+test cap215_publish_preview_requires_signed_approval ... ok
+test cap216_oci_ipfs_git_registry ... ok
+test cap223_schema_versioned_records ... ok
+test cap226_team_twin_and_prefill_sharing ... ok
+test cap227_advisory_feed_into_mesh ... ok
+test cap229_cross_model_anchor_translation ... ok
+test cap234_branch_bound_views ... ok
+test cap235_mesh_benchmark_leaderboard ... ok
+test reexec_receipts_for_public_rows ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.98s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.31s
+     Running tests/fourth_mode_mesh_profiles.rs (target/debug/deps/fourth_mode_mesh_profiles-5423bc831e04193a)
+
+running 11 tests
+test profile_q0_binary_frames ... ok
+test profile_q1_pre_execution_gate ... ok
+test profile_q2_provenance ... ok
+test profile_q3_bounded_sla ... ok
+test profile_q4_savepoints ... ok
+test profile_q5_telemetry_stream ... ok
+test profile_q6_tenant_and_hardware_key ... ok
+test profile_q7_canary_fallback ... ok
+test profile_q8_power_budget ... ok
+test profile_q9_divergence ... ok
+test profile_records_are_real_and_deterministic ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 31.16s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.18s
+     Running tests/fourth_mode_cap_contracts.rs (target/debug/deps/fourth_mode_cap_contracts-5fb80e7ee051d843)
+
+running 14 tests
+test cap242_540_hybrid_tri_engine_single_snapshot ... ok
+test cap243_bitemporal_ledger_matches_reference ... ok
+test cap246_code_twin_ast_calls_taint ... ok
+test cap247_incremental_sync_on_save_under_15ms ... ok
+test cap249_savepoint_subgoals_roll_back_db_and_state ... ok
+test cap253_table_concept_map_matches_reference ... ok
+test cap256_migration_simulator_with_signoff ... ok
+test cap257_byte_exact_multi_hop_lineage ... ok
+test cap258_contradiction_graph_is_preserved ... ok
+test cap262_session_and_tenant_boundaries ... ok
+test cap265_actr_activation_ranking ... ok
+test cap267_readonly_authorizer_sandbox ... ok
+test cap268_depends_on_cycles_refused ... ok
+test page_codec_round_trip_and_tamper ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.12s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.23s
+     Running tests/fourth_mode_vii_more_caps.rs (target/debug/deps/fourth_mode_vii_more_caps-f8b851cea65de475)
+
+running 17 tests
+test cap241_latent_database_cursors ... ok
+test cap244_mmap_ivf_vector_fragment_store ... ok
+test cap248_zero_blob_existence_check ... ok
+test cap250_sql_injection_immunity_and_fts5_sanitization ... ok
+test cap254_materialized_views_and_learned_indexes ... ok
+test cap259_versioned_embedders_with_fallback ... ok
+test cap264_entity_resolution_and_alias_merging ... ok
+test cap266_compaction_and_wal_checkpoint_governor ... ok
+test cap269_media_header_and_perceptual_hash_index ... ok
+test cap270_differential_privacy_budget_tracker ... ok
+test cap271_versioned_migrations_backup_and_drift ... ok
+test cap274_git_history_in_project_twin ... ok
+test cap275_multi_workspace_federation ... ok
+test cap276_watchdog_trigger_tables ... ok
+test cap277_zstd_dictionary_archival ... ok
+test cap278_deterministic_replay_time_travel ... ok
+test cap279_portable_project_capsule ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 42.43s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.16s
+     Running tests/fourth_mode_vii_profiles.rs (target/debug/deps/fourth_mode_vii_profiles-9836cd07a2b29988)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.24s
+     Running tests/fourth_mode_swarm_sweep_caps.rs (target/debug/deps/fourth_mode_swarm_sweep_caps-fd28e278eb2ce63b)
+
+running 96 tests
+test cap002_018_t2_grouped_dtype_and_packed_dot ... ok
+test cap006_nxdelta_copy_on_write_overlay ... ok
+test cap008_hot_core_trunk_planner ... ok
+test cap009_horizon_k_lookahead_router ... ok
+test cap013_ssm_section_handoff ... ok
+test cap015_carved_delta_reintegration ... ok
+test cap019_per_layer_precision_elasticity ... ok
+test cap020_cas_micro_cell_dedup_pool ... ok
+test cap024_low_rank_residual_compensation ... ok
+test cap025_pre_swizzled_simd_profiles ... ok
+test cap030_sub_layer_streamed_ffn ... ok
+test cap031_active_vocab_head_slicing ... ok
+test cap032_layer_schedule_skip_loop_branch ... ok
+test cap034_deterministic_integer_accumulator ... ok
+test cap037_in_flight_slice_resize ... ok
+test cap039_multi_drive_striping ... ok
+test cap040_signed_hardware_profile_header ... ok
+test cap041_persistent_sqlite_sweep_cursor ... ok
+test cap045_atomic_sweep_checkpoint ... ok
+test cap046_cross_device_sweep_migration ... ok
+test cap047_novelty_first_sweep_ordering ... ok
+test cap051_sqlite_audit_evidence_ledger ... ok
+test cap052_dedup_and_contradiction_resolution ... ok
+test cap054_adaptive_slice_widening ... ok
+test cap058_weight_and_dataset_co_cycling ... ok
+test cap059_cortical_atlas_tags ... ok
+test cap060_pinned_plus_background_hybrid ... ok
+test cap062_saturation_auto_stop ... ok
+test cap063_mid_sweep_priority_injection ... ok
+test cap066_tournament_bracket_selection ... ok
+test cap068_longitudinal_health_drift ... ok
+test cap069_zero_allocation_arena_recycling ... ok
+test cap070_speculative_next_slice_prefetch ... ok
+test cap072_sub_slice_micro_cycling ... ok
+test cap074_slice_preset_book ... ok
+test cap075_dead_slice_detection_and_compression ... ok
+test cap076_retroactive_prompt_re_evaluation ... ok
+test cap077_weighted_importance_sampling ... ok
+test cap078_failure_resilient_handover ... ok
+test cap080_multi_model_federation_cycling ... ok
+test cap521_526_slice_and_sweep_routes_over_http ... ok
+test grid_561_cell_major_tile ... ok
+test grid_581_t2_grouped ... ok
+test grid_601_dual_transposed_down ... ok
+test grid_621_horizon_router ... ok
+test grid_641_shared_trunk ... ok
+test grid_661_ssm_handoff ... ok
+test grid_681_merkle_verify ... ok
+test grid_701_nxdelta_overlay ... ok
+test grid_721_matryoshka ... ok
+test grid_761_swizzle_profiles ... ok
+test grid_801_carving ... ok
+test grid_821_super_weight_coo ... ok
+test grid_841_cas_pool ... ok
+test gridb_861_cursor_stride ... ok
+test gridb_862_exhaustive_audit ... ok
+test gridb_863_heatmap_bits ... ok
+test gridb_864_fast_skip_gate ... ok
+test gridb_865_quorum_coordinator ... ok
+test gridb_866_batch_coalescer ... ok
+test gridb_867_checkpoint_migrator ... ok
+test gridb_868_git_diff_resweeper ... ok
+test gridb_901_cursor_telemetry ... ok
+test gridb_902_audit_telemetry ... ok
+test gridb_903_heatmap_telemetry ... ok
+test gridb_904_fast_skip_telemetry ... ok
+test gridb_905_quorum_telemetry ... ok
+test gridb_906_coalescer_telemetry ... ok
+test gridb_907_migrator_telemetry ... ok
+test gridb_908_resweeper_telemetry ... ok
+test gridb_909_cursor_tenant ... ok
+test gridb_910_audit_tenant ... ok
+test gridb_911_heatmap_tenant ... ok
+test gridb_912_fast_skip_tenant ... ok
+test gridb_913_quorum_tenant ... ok
+test gridb_914_coalescer_tenant ... ok
+test gridb_915_migrator_tenant ... ok
+test gridb_916_resweeper_tenant ... ok
+test gridb_925_cursor_power ... ok
+test gridb_926_audit_power ... ok
+test gridb_927_heatmap_power ... ok
+test gridb_928_fast_skip_power ... ok
+test gridb_929_quorum_power ... ok
+test gridb_930_coalescer_power ... ok
+test gridb_931_migrator_power ... ok
+test gridb_932_resweeper_power ... ok
+test gridb_933_cursor_stride_divergence ... ok
+test gridb_934_exhaustive_audit_divergence ... ok
+test gridb_935_heatmap_divergence ... ok
+test gridb_936_fast_skip_divergence ... ok
+test gridb_937_quorum_divergence ... ok
+test gridb_938_blt_patches ... ok
+test gridb_939_coconut_bfs ... ok
+test gridb_940_titans_memory ... ok
+test gridb_942_ttt_cell ... ok
+test gridb_943_gated_deltanet2 ... ok
+
+test result: ok. 96 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.70s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.31s
+     Running tests/fourth_mode_domain_i_ii_finish.rs (target/debug/deps/fourth_mode_domain_i_ii_finish-6a9b4a823fbb9adb)
+
+running 15 tests
+test cap005_dual_hash_merkle_verify_on_first_page_in ... ok
+test cap010_io_uring_double_buffered_ring_arena ... ok
+test cap023_momentum_pinning_beats_lru_on_clause_reuse ... ok
+test cap026_nxwarm_cold_start_under_25ms ... ok
+test cap033_shared_trunk_attached_by_second_process_without_copy ... ok
+test cap035_thermal_battery_duty_cycle_governor ... ok
+test cap036_wear_guard_zero_write_eviction ... ok
+test cap049_adversarial_four_role_quorum ... ok
+test cap056_three_pass_hierarchical_sweep ... ok
+test cap061_counterfactual_mutation_sensitivity ... ok
+test cap064_roofline_pacer_holds_fraction ... ok
+test cap067_contrastive_pairs ... ok
+test cap073_ffi_boundary_choreography ... ok
+test cap079_http_range_cell_paging ... FAILED
+test zz_shm_child_entry ... ok
+
+failures:
+
+---- cap079_http_range_cell_paging stdout ----
+
+thread 'cap079_http_range_cell_paging' (18902) panicked at crates/nexus-runtime/tests/fourth_mode_domain_i_ii_finish.rs:521:9:
+assertion failed: p.batch > 1
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+             at /rustc/2d8144b7880597b6e6d3dfd63a9a9efae3f533d3/library/std/src/panicking.rs:689:5
+   1: core::panicking::panic_fmt
+             at /rustc/2d8144b7880597b6e6d3dfd63a9a9efae3f533d3/library/core/src/panicking.rs:80:14
+   2: core::panicking::panic
+             at /rustc/2d8144b7880597b6e6d3dfd63a9a9efae3f533d3/library/core/src/panicking.rs:150:5
+   3: fourth_mode_domain_i_ii_finish::cap079_http_range_cell_paging::{closure#0}
+             at ./tests/fourth_mode_domain_i_ii_finish.rs:521:9
+   4: <tokio::runtime::park::CachedParkThread>::block_on::<fourth_mode_domain_i_ii_finish::cap079_http_range_cell_paging::{closure#0}>::{closure#0}
+             at /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tokio-1.54.1/src/runtime/park.rs:376:71
+   5: tokio::task::coop::with_budget::<core::task::poll::Poll<()>, <tokio::runtime::park::CachedParkThread>::block_on<fourth_mode_domain_i_ii_finish::cap079_http_range_cell_paging::{closure#0}>::{closure#0}>
+             at /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tokio-1.54.1/src/task/coop/mod.rs:167:5
+   6: tokio::task::coop::budget::<core::task::poll::Poll<()>, <tokio::runtime::park::CachedParkThread>::block_on<fourth_mode_domain_i_ii_finish::cap079_http_range_cell_paging::{closure#0}>::{closure#0}>
+             at /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tokio-1.54.1/src/task/coop/mod.rs:133:5
+   7: <tokio::runtime::park::CachedParkThread>::block_on::<fourth_mode_domain_i_ii_finish::cap079_http_range_cell_paging::{closure#0}>
+             at /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tokio-1.54.1/src/runtime/park.rs:376:31
+   8: <tokio::runtime::context::blocking::BlockingRegionGuard>::block_on::<fourth_mode_domain_i_ii_finish::cap079_http_range_cell_paging::{closure#0}>
+             at /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tokio-1.54.1/src/runtime/context/blocking.rs:66:14
+   9: <tokio::runtime::scheduler::multi_thread::MultiThread>::block_on::<fourth_mode_domain_i_ii_finish::cap079_http_range_cell_paging::{closure#0}>::{closure#0}
+             at /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tokio-1.54.1/src/runtime/scheduler/multi_thread/mod.rs:90:22
+  10: tokio::runtime::context::runtime::enter_runtime::<<tokio::runtime::scheduler::multi_thread::MultiThread>::block_on<fourth_mode_domain_i_ii_finish::cap079_http_range_cell_paging::{closure#0}>::{closure#0}, ()>
+             at /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tokio-1.54.1/src/runtime/context/runtime.rs:65:16
+  11: <tokio::runtime::scheduler::multi_thread::MultiThread>::block_on::<fourth_mode_domain_i_ii_finish::cap079_http_range_cell_paging::{closure#0}>
+             at /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tokio-1.54.1/src/runtime/scheduler/multi_thread/mod.rs:89:9
+  12: <tokio::runtime::runtime::Runtime>::block_on_inner::<fourth_mode_domain_i_ii_finish::cap079_http_range_cell_paging::{closure#0}>
+             at /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tokio-1.54.1/src/runtime/runtime.rs:381:50
+  13: <tokio::runtime::runtime::Runtime>::block_on::<fourth_mode_domain_i_ii_finish::cap079_http_range_cell_paging::{closure#0}>
+             at /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tokio-1.54.1/src/runtime/runtime.rs:348:18
+  14: fourth_mode_domain_i_ii_finish::cap079_http_range_cell_paging
+             at ./tests/fourth_mode_domain_i_ii_finish.rs:500:8
+  15: fourth_mode_domain_i_ii_finish::cap079_http_range_cell_paging::{closure#0}
+             at ./tests/fourth_mode_domain_i_ii_finish.rs:484:35
+  16: <fourth_mode_domain_i_ii_finish::cap079_http_range_cell_paging::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/2d8144b7880597b6e6d3dfd63a9a9efae3f533d3/library/core/src/ops/function.rs:250:5
+  17: <fn() -> core::result::Result<(), alloc::string::String> as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/2d8144b7880597b6e6d3dfd63a9a9efae3f533d3/library/core/src/ops/function.rs:250:5
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+
+failures:
+    cap079_http_range_cell_paging
+
+test result: FAILED. 14 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 62.61s
+
+error: test failed, to rerun pass `-p nexus-runtime --test fourth_mode_domain_i_ii_finish`
