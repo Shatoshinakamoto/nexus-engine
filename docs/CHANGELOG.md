@@ -14,6 +14,10 @@
 ### Changed
 - `noise_ik` is no longer refused by the config parser.
 
+### Evidence
+- `HistoryTest/runs/2026-12-08_032201Z_fourth-mode-caps_ae21bff` (all 18 TEST_FILES, 515 tests pass; FM-V 950 / 16,860,
+  Domain VI 47). CAP-215 (desktop panel), 225 (ZK / enclave) and 236 (TPM, PC check FM-PC-13) stay open.
+
 ## 2026-12-08 - Shared tenant isolation for fourth mode profile rows
 
 ### Added

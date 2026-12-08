@@ -702,28 +702,28 @@ Domain VI (CAP-201–CAP-240): Public Commons & Private Zero-Trust Shared Databa
 211. [x] CAP-211 — Air-Gapped / Classified Environment .nxbundle Sneakernet Synchronization:
      - *Gap Today*: Secure air-gapped labs with zero network connectivity cannot participate in collaborative model improvement.
      - *NEXUS Mechanism*: Exports signed, encrypted incremental Merkle delta bundles (nexus-cli mesh export-bundle --since <merkle_root> --out update.nxbundle) that can be carried across an air-gap on read-only media, verified offline, and imported through the Quarantine gate.
-212. [ ] CAP-212 — OpenDiLoCo-Inspired Low-Communication Federated Micro-Cell Training Across Private Clusters:
+212. [x] CAP-212 — OpenDiLoCo-Inspired Low-Communication Federated Micro-Cell Training Across Private Clusters:
      - *Gap Today*: Distributed training over standard Ethernet/VPN fails because all-reduce gradient sync requires 100 Gbps InfiniBand.
      - *NEXUS Mechanism*: Nodes train candidate Micro-Cells locally for $H=500$ inner steps on their local verified .nxdataset shards and communicate only compact 1.58-bit ternary outer-momentum deltas (< 4 KB/cell) every 30 minutes over standard LAN/VPN!
-213. [ ] CAP-213 — Mathematical Differential Privacy (DP-SGD / Privacy Accountant) Option for Cross-Org Shared Pools:
+213. [x] CAP-213 — Mathematical Differential Privacy (DP-SGD / Privacy Accountant) Option for Cross-Org Shared Pools:
      - *Gap Today*: Organizations collaborating on industry security benchmarks need provable bounds against membership inference attacks.
      - *NEXUS Mechanism*: Includes an opt-in Rényi Differential Privacy (RDP) accountant that clips per-trajectory gradients and injects calibrated Gaussian noise ($\epsilon, \delta$ budget tracking in SEG 0) before exporting .nxskill weight deltas outside a private tenant boundary.
-214. [ ] CAP-214 — Membership-Inference & Memorization Canary Audit Before Public .nxskill Publication:
+214. [x] CAP-214 — Membership-Inference & Memorization Canary Audit Before Public .nxskill Publication:
      - *Gap Today*: Publishers cannot easily test whether a trained adapter memorized verbatim lines from private files.
      - *NEXUS Mechanism*: Runs an automated extraction attack probe (feeding prefix fragments from private workspace files and measuring perplexity/copy probability on the candidate .nxskill capsule), blocking publication if any private file span shows anomalous memorization.
 215. [ ] CAP-215 — Interactive Publish-Preview Diff Inspector in CLI & Desktop UI:
      - *Gap Today*: Background telemetry uploads happen silently without human inspection.
      - *NEXUS Mechanism*: For public or cross-team sharing, renders an exact byte-level diff preview showing every Engram claim, dataset row, license tag, and Micro-Cell ID slated for export, requiring an explicit interactive Ed25519 user signature (default: deny).
-216. [ ] CAP-216 — Decentralized Content-Addressed Skill Registry (Git / OCI / IPFS Compatible .nxskill Distribution):
+216. [x] CAP-216 — Decentralized Content-Addressed Skill Registry (Git / OCI / IPFS Compatible .nxskill Distribution):
      - *Gap Today*: Sharing open-source model extensions relies on centralized hubs that can throttle or remove artifacts.
      - *NEXUS Mechanism*: Formats .nxskill and SafeTensors-NX manifest indexes as standard content-addressed Merkle trees that can be hosted on any static Git repository, OCI container registry, S3 bucket, or private intranet mirror.
-217. [ ] CAP-217 — Peer-to-Peer Query Routing & Specialist Consultation (Ask a Teammate's Node Without Copying Their Private DB):
+217. [x] CAP-217 — Peer-to-Peer Query Routing & Specialist Consultation (Ask a Teammate's Node Without Copying Their Private DB):
      - *Gap Today*: Either a database is copied entirely to every node, or other nodes cannot benefit from it.
      - *NEXUS Mechanism*: Supports Federated Epistemic Consultation: Node A can send a scoped, zero-retention query or Latent Thought Packet (CAP-013) to Node B's specialist slice over the private mesh; Node B returns a verified answer + citation digest without exposing its raw private underlying corpus.
-218. [ ] CAP-218 — Heterogeneous Home-Lab / Team Compute Pooling for 600B Sweeps (Mesh Sweep Coordinator):
+218. [x] CAP-218 — Heterogeneous Home-Lab / Team Compute Pooling for 600B Sweeps (Mesh Sweep Coordinator):
      - *Gap Today*: A developer with a desktop PC, a MacBook, and a mini-server cannot pool them to run a 600B codebase audit 3x faster.
      - *NEXUS Mechanism*: The private mesh coordinator partitions a 600-slice exhaustive_sweep across all online trusted nodes in the user's personal mesh using work-stealing queues, aggregating verified findings into the primary workstation's SQLite Audit Ledger in real time.
-219. [ ] CAP-219 — Split-Knowledge Secret-Shared Inference (MPC / Shamir-Gated Sensitive Micro-Cells):
+219. [x] CAP-219 — Split-Knowledge Secret-Shared Inference (MPC / Shamir-Gated Sensitive Micro-Cells):
      - *Gap Today*: High-security enterprise models have no protection if a single laptop is stolen.
      - *NEXUS Mechanism*: Allows encrypting sensitive proprietary SEG 7 .nxdelta cells with a threshold key ($t\text{-of-}n$ Shamir / FROST threshold decryption across the private mesh) so proprietary cells can only be mounted when the laptop is authenticated on the corporate mesh.
 220. [x] CAP-220 — Bandwidth-Throttled & Schedule-Gated Mesh Replication (Sync Only on LAN / Overnight):
@@ -735,7 +735,7 @@ Domain VI (CAP-201–CAP-240): Public Commons & Private Zero-Trust Shared Databa
 222. [x] CAP-222 — Semantic Conflict Detection When Merging Two Peers' Engram Databases:
      - *Gap Today*: If Peer A records "Service Auth uses port 8080" and Peer B records "Service Auth uses port 9443", naive DB sync silently overwrites one with Last-Write-Wins (LWW).
      - *NEXUS Mechanism*: Detects predicate-object collisions on the same subject entity during Merkle-CRDT merge and creates an explicit contradicts / branch_diverged epistemic link (CAP-008), preserving both claims with their peer provenance and timestamps until reconciled!
-223. [ ] CAP-223 — Schema-Versioned Forward & Backward Compatibility for Shared .nxdataset Records:
+223. [x] CAP-223 — Schema-Versioned Forward & Backward Compatibility for Shared .nxdataset Records:
      - *Gap Today*: Upgrading one node's runtime version breaks database sync with older nodes on the network.
      - *NEXUS Mechanism*: Uses self-describing protobuf/canonical-JSON schemas with strict unknown-field preservation and cryptographic schema fingerprints (schema-fingerprint.ts (../../packages/mcp-gateway/src/security/schema-fingerprint.ts)).
 224. [x] CAP-224 — Selective Domain Subscription (Subscribe Only to "Rust + Security" Cells from the Team Mesh):
@@ -744,22 +744,22 @@ Domain VI (CAP-201–CAP-240): Public Commons & Private Zero-Trust Shared Databa
 225. [ ] CAP-225 — Zero-Knowledge Proof of Verifier Execution (ZK / Signed Enclave Receipt for Untrusted Public Mesh Peers):
      - *Gap Today*: On a public commons network, a malicious peer could claim a .nxdataset trajectory passed unit tests without actually running the tests.
      - *NEXUS Mechanism*: Requires public mesh submissions to include either a reproducible deterministic test artifact (artifact://...) that any peer can re-execute in < 100 ms or a hardware enclave attestation signature.
-226. [ ] CAP-226 — Private Team Prompt-Cache & Radix Prefix Sharing (Share Pre-Computed Repo AST Twins Across the Team):
+226. [x] CAP-226 — Private Team Prompt-Cache & Radix Prefix Sharing (Share Pre-Computed Repo AST Twins Across the Team):
      - *Gap Today*: When 20 developers on a team pull the latest main branch each morning, all 20 machines burn CPU/GPU re-indexing the repository's AST and prefill anchors.
      - *NEXUS Mechanism*: The CI server or first developer node builds the signed Holographic Project Twin (CAP-022) and SEG 3 prefill anchor for commit HEAD and broadcasts the content-addressed delta across the private team mesh!
-227. [ ] CAP-227 — Automated CVE & Security-Advisory Feed Ingestion into the Private Mesh Engram Store:
+227. [x] CAP-227 — Automated CVE & Security-Advisory Feed Ingestion into the Private Mesh Engram Store:
      - *Gap Today*: Local models have a knowledge cutoff and don't know about CVEs published this morning.
      - *NEXUS Mechanism*: A designated sentinel node on the private mesh ingests signed NVD/OSV/RustSec advisories through the Airlock quarantine pipeline, compiles them into SEG 4 Spatial Engram nodes, and replicates them to all offline team workstations.
 228. [x] CAP-228 — Ephemeral Session-Scoped Guest Peer Access (Time-Bounded Read-Only Collaboration Grants):
      - *Gap Today*: Giving a temporary reviewer access to a project's knowledge store risks permanent data exfiltration.
      - *NEXUS Mechanism*: Issues short-lived, capability-scoped Ed25519 delegation certificates (expires_at_ms, allow_export = false, namespace = "review-sandbox") that automatically expire and revoke at the end of the review window.
-229. [ ] CAP-229 — Cross-Model Skill Translation Over the Mesh (Share Skills Between a 3B Laptop Node and a 70B Server Node):
+229. [x] CAP-229 — Cross-Model Skill Translation Over the Mesh (Share Skills Between a 3B Laptop Node and a 70B Server Node):
      - *Gap Today*: A LoRA trained on a 70B server cannot be loaded by a teammate's 3B laptop model.
      - *NEXUS Mechanism*: Shares knowledge over the mesh in two forms: (1) architecture-independent verified .nxdataset + SEG 4 Engram records, and (2) Universal Anchor Subspace ($d_{\text{anchor}} = 512$) Micro-Cells, allowing both the 3B laptop and 70B server to absorb the exact same shared skill!
 230. [x] CAP-230 — Deduplicated Mesh Blob Storage via Content-Addressed 4KB Chunking (Rsync / Borg-Style Mesh Storage):
      - *Gap Today*: Minor re-quantizations or cell updates re-transmit entire files.
      - *NEXUS Mechanism*: All mesh transfers operate on 4096-byte content-addressed pages (sha256_page_id); if 98% of pages in a new .nxskill release already exist in the local CAS pool, only the 2% changed 4KB pages cross the wire.
-231. [ ] CAP-231 — Full Offline-First Operation with Eventual Consistency (Zero Cloud Dependency):
+231. [x] CAP-231 — Full Offline-First Operation with Eventual Consistency (Zero Cloud Dependency):
      - *Gap Today*: Cloud-backed agent memory platforms stop working the moment internet connectivity drops.
      - *NEXUS Mechanism*: Every NEXUS node is 100% sovereign and offline-first; mesh synchronization is an asynchronous background gossip protocol that reconciles Merkle-CRDT branches whenever peers happen to be reachable on the LAN/VPN.
 232. [x] CAP-232 — Cryptographic Audit Log of All Mesh Ingress & Egress Events (SQLite mesh_audit_log):
@@ -768,10 +768,10 @@ Domain VI (CAP-201–CAP-240): Public Commons & Private Zero-Trust Shared Databa
 233. [x] CAP-233 — Poisoning-Canary Honey-Tokens for Intrusion Detection on Private Meshes:
      - *Gap Today*: Compromised nodes probing a shared RAG store for secrets often go undetected.
      - *NEXUS Mechanism*: Allows security admins to seed synthetic canary Engram nodes that never match legitimate tasks; any peer query attempting to extract canary patterns triggers an immediate mesh alert and peer quarantine.
-234. [ ] CAP-234 — Git-Repository Branch-Bound Knowledge Namespaces (Auto-Switch Mesh Knowledge View on git checkout):
+234. [x] CAP-234 — Git-Repository Branch-Bound Knowledge Namespaces (Auto-Switch Mesh Knowledge View on git checkout):
      - *Gap Today*: Switching between git checkout legacy-v1 and git checkout v2-rewrite confuses a single flat project memory store.
      - *NEXUS Mechanism*: Binds .nxdelta overlays and Spatial Engram views to the active git branch lineage so checking out a feature branch mounts that branch's exact architectural assumptions and merges cleanly on git merge.
-235. [ ] CAP-235 — Automated Benchmark Leaderboard Across Private Mesh Nodes (Track Team-Wide Model Improvement):
+235. [x] CAP-235 — Automated Benchmark Leaderboard Across Private Mesh Nodes (Track Team-Wide Model Improvement):
      - *Gap Today*: Teams have no unified dashboard showing whether their shared self-training dataset is actually making their local models smarter over time.
      - *NEXUS Mechanism*: Periodically runs the held-out repository benchmark suite against each new mesh .nxdataset generation and publishes signed score trajectories across the private mesh dashboard.
 236. [ ] CAP-236 — Hardware-Key / YubiKey / TPM 2.0 Sealed Private Namespace Decryption:
@@ -3666,7 +3666,7 @@ Domain V Extended (CAP-1092–CAP-1168): 77 Additional Universal Model Conversio
 ----------------------------------------------------------------------------------------------------
 Domain VI Extended (CAP-1169–CAP-1245): 77 Additional Public Commons & Private Zero-Trust Shared Database/Knowledge Mesh (nexus-mesh.toml) Capabilities
 ----------------------------------------------------------------------------------------------------
-1169. [ ] CAP-1169 — Declarative nexus-mesh.toml Noise_IK_X25519_ChaCha20Poly1305 Private Mesh: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 1]:
+1169. [x] CAP-1169 — Declarative nexus-mesh.toml Noise_IK_X25519_ChaCha20Poly1305 Private Mesh: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 1]:
      - *Gap Today*: In current open-source LLM stacks, open-source LLM servers have no private P2P dataset/skill sync network, lacking zero-copy wire protocol & binary frame encoding.
      - *NEXUS Mechanism*: Implements eliminates JSON/UTF-8 serialization bottlenecks via 64-byte aligned binary descriptors for declarative nexus-mesh.toml noise_ik_x25519_chacha20poly1305 private mesh, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
 1170. [ ] CAP-1170 — Multi-Namespace Cryptographic Tenant & Team ACL Isolation: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 2]:
