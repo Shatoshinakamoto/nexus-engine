@@ -170,7 +170,7 @@ pub const PROXY_ACTIONS: [&str; 46] = [
 ];
 
 /// nexus-runtime routes the window may ask the shell to call.
-pub const RUNTIME_ACTIONS: [&str; 115] = [
+pub const RUNTIME_ACTIONS: [&str; 116] = [
     "health",
     "models",
     "safeguardsGet",
@@ -255,6 +255,8 @@ pub const RUNTIME_ACTIONS: [&str; 115] = [
     "diagnosticsDelete",
     // DRV-11: last drive reports and the models drive's temperature (read only).
     "storageReports",
+    // Live telemetry (shared fourth mode quality, 2026-12-08): events after a cursor (read only).
+    "telemetryRecent",
     // Desktop parity part 2 (owner 2026-12-01): peer swarm settings, consent, kill switch and fetch (SWM-5/SWM-9).
     "swarmStatus",
     "swarmSettingsGet",

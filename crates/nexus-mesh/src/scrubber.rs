@@ -379,6 +379,7 @@ pub fn scrub(text: &str, kind: ItemKind, policy: &Policy) -> Result<(String, Rep
     if detect(&s, policy).is_some() {
         return Err(MeshError("scrub_residue"));
     }
+    crate::telemetry::emit("mesh.scrub", if kind == ItemKind::Code { "code" } else { "text" }, crate::telemetry::Kind::Progress, f64::from(rep.total()), None, true);
     Ok((s, rep))
 }
 

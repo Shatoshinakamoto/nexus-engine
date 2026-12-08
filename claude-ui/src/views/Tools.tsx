@@ -3,7 +3,8 @@
  * Purpose: Tools: registered ToolCards with risk levels, the "Why these tools?" router explainer, a schema-driven
  *          form to run one tool, the public toolkit registry with one-click "Add toolkit" into the MCP gateway
  *          configuration, the gateway's allowed tools and policies (plan §5.4 Tools, P18, P37), and the planned
- *          tool-share connector (desktop phase 10, P28), shown disabled until the P2P-AI gateway side exists.
+ *          tool-share connector (desktop phase 10, P28), shown disabled until the P2P-AI gateway side exists. Tool
+ *          results render as graphical cards (diff, sortable table, flamegraph, task DAG; CAP-292, ToolCards.tsx).
  * Inputs: proxy `/nexus/tools`, `/nexus/tools/route`, `/nexus/tools/execute`; bundled `registry/mcp-toolkits.json`.
  * Security:
  *  - Running a tool goes through bridge.proxy.call("toolsExecute"), which the shell confirms in a native dialog
@@ -18,6 +19,9 @@ import { useEffect, useMemo, useState } from "react";
 import registry from "../../../registry/mcp-toolkits.json";
 import { Badge, Button, Callout, Card, CodeBlock, Dialog, EmptyState, Field, Input, Page, Select, Skeleton, Switch, Tabs, TextArea, fmtNumber, TableWrap } from "../components/ui";
 import { McpStudioCard } from "../components/McpStudioCard";
+import { ToolResultCard } from "../components/ToolCards";
+import { cardFor, unwrapExecuteResult } from "../shared/tool-cards";
+import { desktopRecording, type Json } from "../shared/macros";
 import { act, asLoad, useBridge } from "../lib/bridge-context";
 import { fuzzyFilter } from "../lib/fuzzy";
 import { setState, toast, useApp, useAsync } from "../lib/store";
@@ -192,6 +196,7 @@ function RunTool({ card, onClose }: { card: ToolCard | null; onClose: () => void
   const [raw, setRaw] = useState("{}");
   const [result, setResult] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
+  const [recording, setRecording] = useState(desktopRecording.on);
   useEffect(() => {
     setValues({});
     setRaw("{}");
@@ -231,6 +236,14 @@ function RunTool({ card, onClose }: { card: ToolCard | null; onClose: () => void
     const data = await act(bridge.proxy.call("toolsExecute", { tool_name: card.id, args }), `${card.id} finished`);
     setBusy(false);
     if (data !== null) setResult(data);
+    // CAP-320: record successful calls for Workflows › Macros (failed calls are dropped by the recorder).
+    if (desktopRecording.on) {
+      try {
+        desktopRecording.recorder.record(card.id, args as Json, data !== null, unwrapExecuteResult(data));
+      } catch (e) {
+        toast("danger", "Not recorded", e instanceof Error ? e.message : String(e));
+      }
+    }
   };
   return (
     <Dialog
@@ -252,6 +265,14 @@ function RunTool({ card, onClose }: { card: ToolCard | null; onClose: () => void
             <RiskBadge level={card.side_effect_level} />
             <span className="small muted">{card.one_line_purpose}</span>
           </div>
+          <Switch
+            label={`Record into a macro (${desktopRecording.recorder.length} recorded; save it in Workflows › Macros)`}
+            checked={recording}
+            onChange={(v) => {
+              desktopRecording.on = v;
+              setRecording(v);
+            }}
+          />
           {card.side_effect_level !== "readonly" ? <Callout tone="warn">This tool can change things. NEXUS Desktop will ask you to confirm in a system dialog, and the MCP gateway checks its own policy too.</Callout> : null}
           {fields ? (
             fields.map((f) => (
@@ -268,7 +289,7 @@ function RunTool({ card, onClose }: { card: ToolCard | null; onClose: () => void
               <TextArea aria-label="Arguments JSON" className="mono" rows={8} value={raw} onChange={(e) => setRaw(e.target.value)} />
             </Field>
           )}
-          {result !== null ? <CodeBlock code={JSON.stringify(result, null, 2)} label="Result" /> : null}
+          {result !== null ? <ToolResultCard card={cardFor(card.id, unwrapExecuteResult(result))} onAction={(a) => (a.type === "copy" ? void navigator.clipboard?.writeText(JSON.stringify(result, null, 2)) : toast("info", "Card action", a.type))} /> : null}
         </div>
       ) : null}
     </Dialog>

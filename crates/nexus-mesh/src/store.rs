@@ -1005,6 +1005,7 @@ impl Store {
         };
         let mounted = reason.is_none();
         let verdict = SkillVerdict { capsule_id: cap.capsule_id.clone(), mounted, bench: b, reason };
+        crate::telemetry::emit("mesh.quarantine", &cap.capsule_id, crate::telemetry::Kind::Epistemic, f64::from(u8::from(mounted)), Some(1.0), true);
         let me = self.me.public_hex();
         let min_trust = q.min_peer_trust;
         let tx = self.conn.transaction().map_err(db)?;
@@ -1078,6 +1079,7 @@ impl Store {
         tx.execute("UPDATE peers SET quarantined = 1 WHERE peer = ?1", params![t.peer]).map_err(db)?;
         Self::audit_tx(&tx, "tombstone", &t.peer, "", &serde_json::json!({"items": n, "mesh_wide": mesh_wide, "reason": t.reason}))?;
         tx.commit().map_err(db)?;
+        crate::telemetry::emit("mesh.tombstone", &t.peer, crate::telemetry::Kind::Progress, n as f64, None, true);
         Ok(n)
     }
 

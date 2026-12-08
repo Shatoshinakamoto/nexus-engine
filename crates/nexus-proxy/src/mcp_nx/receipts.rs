@@ -32,7 +32,15 @@ use ring::signature::{self, Ed25519KeyPair, KeyPair};
 use serde_json::{json, Value};
 
 /// Receipt kinds, one per MCP-NX topic.
-pub const KINDS: [&str; 5] = ["artifact", "routing", "pins", "validation", "pipe"];
+pub const KINDS: [&str; 7] = [
+    "artifact",
+    "routing",
+    "pins",
+    "validation",
+    "pipe",
+    "microtool",
+    "synthesis",
+];
 
 /// A signed receipt.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -132,4 +140,22 @@ pub fn validation_body(tool: &str, schema_fp: &str, args_sha256: &str, ok: bool)
 pub fn pipe_body(source_ref: &str, resolved: &Value, target_tool: &str) -> Value {
     let canon = canonicalize_json_value(resolved).to_string();
     json!({"source": source_ref, "resolved_sha256": sha256_hex(canon.as_bytes()), "target": target_tool})
+}
+
+/// Body for a micro-tool call receipt (CAP-1344): which code ran on which input and
+/// produced which output, with the fuel it used.
+pub fn microtool_body(
+    tool: &str,
+    code_sha256: &str,
+    input: &[u8],
+    output: &[u8],
+    fuel_used: u64,
+) -> Value {
+    json!({"tool": tool, "code_sha256": code_sha256, "input_sha256": sha256_hex(input),
+           "output_sha256": sha256_hex(output), "fuel_used": fuel_used})
+}
+
+/// Body for a synthesis receipt (CAP-1345): the verified code and the fixtures it passed.
+pub fn synthesis_body(name: &str, code_sha256: &str, fixture_digests: &[String]) -> Value {
+    json!({"name": name, "code_sha256": code_sha256, "fixtures": fixture_digests})
 }

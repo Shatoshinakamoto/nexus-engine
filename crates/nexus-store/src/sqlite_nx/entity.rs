@@ -144,7 +144,7 @@ impl SqliteNx {
         super::validate_text("name", name, MAX_NAME_BYTES)?;
         let name = name.trim();
         let mut conn = self.lock();
-        let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
+        let tx = crate::conncell::begin_write(&mut conn, rusqlite::TransactionBehavior::Immediate)?;
         if let Some(eid) = tx
             .query_row("SELECT entity_id FROM nx_entity_aliases WHERE tenant = ?1 AND alias = ?2", params![tenant, name], |r| {
                 r.get::<_, String>(0)
@@ -240,7 +240,7 @@ impl SqliteNx {
     pub fn split_alias(&self, tenant: &str, alias: &str) -> Result<String, StoreError> {
         validate_tenant(tenant)?;
         let mut conn = self.lock();
-        let tx = conn.transaction()?;
+        let tx = crate::conncell::begin_write(&mut conn, rusqlite::TransactionBehavior::Deferred)?;
         let n = tx.execute(
             "DELETE FROM nx_entity_aliases WHERE tenant = ?1 AND alias = ?2 AND method <> 'canonical'",
             params![tenant, alias],

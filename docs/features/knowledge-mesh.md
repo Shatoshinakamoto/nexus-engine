@@ -87,6 +87,21 @@ Claims with the same subject + predicate and a different object get a `contradic
 stay, each with its origin. Subjects and predicates are found through HMAC blind indexes, so they
 are not stored in plaintext.
 
+### Profile qualities (CAP-1169..1245) and live telemetry
+
+`profile.rs` runs each of the eight mesh topics (Noise config, namespace ACL, Merkle bundle sync, `.nxskill`
+capsule, scrubber, quarantine gate, ternary DiLoCo, tombstone + bundle) on a seeded fixture and returns a
+deterministic record (input, real output). Fixture keys come from a public seed and are only reachable through
+`profile::fixture` / `profile::run`; they are never a node's identity. The runtime test
+`crates/nexus-runtime/tests/fourth_mode_mesh_profiles.rs` applies the shared qualities to those records: NXMF
+binary frames, pre-execution invariant gate, Ed25519 provenance, bounded SLA, savepoints, tenant isolation with a
+device-sealed root key (`hwkey::Sealer`; the TPM on Windows), canary rollout with fallback, power-budget scaling and
+cross-replica divergence. Row = 1169 + 8 x quality + topic.
+
+`telemetry.rs` is a sink hook: mesh operations emit counts under `mesh.*` topics, and the runtime forwards them to
+its shared telemetry bus (see [telemetry-stream.md](telemetry-stream.md)). The desktop panel that renders the
+stream is not built yet, so the telemetry rows CAP-1209..1216 stay open.
+
 ## 3. How it is secure
 
 Threat model (STRIDE): a compromised or malicious peer (spoofing, tampering, poisoning,

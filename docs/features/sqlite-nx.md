@@ -57,46 +57,30 @@ Still open in the base range: CAP-255 (federated Postgres/MySQL/DuckDB/Parquet v
 libraries and live servers), CAP-263 (Arrow/DuckDB co-execution: needs those engines), CAP-280 (keychain/TPM
 key sealing: hardware, PC check FM-PC-6).
 
-The CAP-1286..1322 expansions ("desktop UI telemetry stream", "hardware key isolation", "canary self-healing",
-"power-budget scaling", "cross-slice uncertainty") are **not** ticked: those parts are not built. CAP-1323..1362,
-listed under Domain VII in the checklist table, are MCP-NX tool items (Domain VIII content in the encyclopedia) and
-are out of this engine's scope.
+### Part 3 (2026-12-08): profile qualities (CAP-1246..1322)
 
-## 2. How it works
+Domain VII's 77 extended rows are 10 qualities x 8 topics (row = 1245 + profile, profile = 8 x quality +
+topic + 1; the last quality has topics 0..4 only). The checklist table used to list them as CAP-1286..1362; by
+content they are CAP-1246..1322 (CAP-1323.. are Domain VIII MCP-NX rows). The topics are: 0 latent cursor,
+1 hybrid query, 2 bitemporal ledger, 3 code twin, 4 incremental twin sync, 5 `artifact_exists` (NexusStore),
+6 savepoint sub-goals, 7 authorizer sandbox + HMAC seal chain. Each quality is one mechanism in
+`sqlite_nx/qualities.rs` (plus `src/conncell.rs`) that every topic runs through:
 
-```mermaid
-flowchart LR
-  subgraph SQLite-NX file
-    C[nx_claims + nx_claim_edges<br/>bitemporal, HMAC chain]
-    S[nx_sources<br/>pinned bytes]
-    D[nx_docs + nx_docs_fts + nx_doc_edges<br/>bitemporal docs]
-    T[nx_twin_files / ast / symbols / calls / taint]
-  end
-  API[/v1/nexus/db/*/] --> Q[hybrid_query: one read tx<br/>BM25 -> cosine -> CTE walk -> RRF]
-  API --> SB[sandboxed_select<br/>authorizer + step budget]
-  API --> TW[twin_sync / twin_query / twin_impact]
-  Q --> D
-  SB --> V[temp views per tenant] --> C & D & T
-  TW --> T
-  C --> S
-```
+| Quality | Mechanism | Rows |
+|---|---|---|
+| q0 binary frames | `encode_frame` / `FrameView`: 64-byte header, one 64-byte descriptor per column, 64-aligned cell table and heap; a parsed view reads cells in place (0 allocations measured), every offset and UTF-8 string checked at parse | CAP-1246..1253 |
+| q1 pre-execution gate | the topics' own validators; checked by a whole-database digest (`db_digest`) that stays identical across every refused call | CAP-1254..1261 |
+| q2 provenance | `ProvenanceSigner` (Ed25519, key file 0600) signs a SHA-256 lineage digest of input, slice ids and output; `verify_receipt` against a pinned key; receipts stored per tenant in `nx_provenance` | CAP-1262..1269 |
+| q3 SLA | `with_sla`: deadline enforced inside SQLite by a progress handler composed with the sandbox step budget, output-size ceiling, exclusive use of the connection while it runs | CAP-1270..1277 |
+| q4 rollback / crash recovery | `transition`: one outer SAVEPOINT around any number of store calls (writes nest as savepoints), rolled back on error, refusal or panic; other threads wait. Measured rollback median 6-20 us; a process killed mid-transition reopens at the last commit (4-10 ms) | CAP-1278..1285 |
+| q5 telemetry | not built yet (waits for the shared telemetry bus) | CAP-1286..1293 open |
+| q6 tenant | `RootKey` (0600) -> `ScopeKeys` per (tenant, workspace): `db_tenant()` id used as the SQLite-NX tenant, `scoped_id` for artifact ids, namespaced keys, AES-256-GCM `seal`/`open` with the scope as associated data. Same derivation labels as nexus-runtime `tenancy.rs` | CAP-1294..1301 |
+| q7 canary | `CanarySuite`: held-out probes with baseline digests; `guarded` applies a change inside a transition, re-runs the probes and commits only if all match, otherwise rolls back and re-checks | CAP-1302..1309 |
+| q8 power budget | `read_headroom_from` / `scale` / `run_scaled`: RAM, thermal and battery headroom -> width factor and concurrency cap (same policy as nexus-runtime `power_budget.rs`) | CAP-1310..1317 |
+| q9 divergence | `decompose`, `vector_divergence`, `propagate_pipeline`, `coverage` (same formulas as nexus-runtime `uncertainty.rs`) | CAP-1318..1322 |
 
-- **Bitemporal rows.** `nx_claims` has `valid_from/valid_until` and `recorded_at/superseded_at` (open end =
-  `i64::MAX`). `supersede_claim` closes the old row's transaction time and inserts the replacement plus a
-  `supersedes` edge, in one `IMMEDIATE` transaction. `claims_as_of(subject, predicate, valid_at, known_at)` is the
-  point-in-time query.
-- **Seal chain.** Each claim row stores `HMAC-SHA256(key, len-prefixed fields || prev_seal)`. `verify_chain`
-  re-computes every seal, checks the chain links and checks that every closed row has a matching `supersedes` edge.
-- **Hybrid query.** A `DEFERRED` transaction is opened; the first SELECT pins the WAL snapshot; BM25, cosine and the
-  recursive CTE all read that snapshot. Each engine keeps up to 200 candidates; RRF uses k = 60.
-- **Twin.** `syn::parse_file` gives a real Rust AST. Calls inside `println!` / `format!` / `vec!` are found by parsing
-  macro arguments as expressions. Taint is a per-function "may" analysis: sources `env::var`, `env::args`,
-  `io::stdin`, `read_line` into `&mut x`; sinks `Command::new`, `.arg`, `fs::write`, `File::open`, `.execute`,
-  `.query` and similar (lists in `twin.rs`). Unchanged files (same SHA-256) are skipped; the Merkle root is over
-  sorted `(path, sha256)` leaves with domain-separated hashing.
-- **Sandbox.** Tenant views (`claims`, `claim_edges`, `docs`, `doc_edges`, `files`, `symbols`, `calls`, `taint`)
-  are created as TEMP views, then the authorizer allows only SELECT, reads through those views, an allow-list of pure
-  functions and recursive CTEs. A progress handler stops a statement after about 20 million VM steps.
+Why copies of the runtime's power, tenancy and divergence code: nexus-store is a Track 1 crate and must not
+depend on nexus-runtime (Track 2). The constants, labels and formulas are identical; change both together.
 
 ## 3. How it is secure
 
@@ -113,6 +97,12 @@ flowchart LR
 | Unauthenticated HTTP use | routes off unless `NEXUS_SQLITE_NX=1`; foreign Origin 403; `NEXUS_MANAGEMENT_TOKEN` required when set (constant-time compare); loopback bind | CWE-306, CWE-352, NIST AC-3, CM-7 |
 | Leaking internals | fixed error messages; SQLite errors become `database error` (HTTP 500) or a fixed sandbox message (400) | CWE-209 |
 | Dependency cycles in task graphs | recursive-CTE reachability check before a `depends_on` insert | CWE-835 |
+| Another caller's writes landing inside (and rolled back with) a transition | owner gate taken before the connection mutex; other threads wait until the transition ends; transitions do not nest | CWE-362, NIST SI-7 |
+| An SLA deadline silently dropped by the sandbox | one composed progress handler (deadline + step budget); the sandbox restores the deadline-only handler when it finishes | CWE-400 |
+| Malformed frames from a peer | magic, sizes, checked offsets, padding and UTF-8 validated before any cell is read; corruption fuzzed in tests | CWE-125, CWE-190, CWE-20 |
+| Forged or altered provenance | Ed25519 over a length-prefixed SHA-256 lineage digest; the verifier pins the trusted key | NIST AU-10, SC-13 |
+| Cross-tenant reads / moved blobs | per-scope tenant ids and object ids from HMAC-SHA256; AES-256-GCM with the scope as associated data | CWE-639, NIST AC-4, SC-12 |
+| Key files readable by others | created new with mode 0600; wrong-size files refused; keys redacted in Debug | CWE-276, CWE-532 |
 
 Writing code to these controls does not make the system STIG- or NIST-certified; that needs a formal assessment.
 
@@ -162,6 +152,19 @@ Environment variables: `NEXUS_SQLITE_NX` (`1`/`on`/`true` to enable), `NEXUS_SQL
 `NEXUS_SQLITE_NX_SEAL_KEY` (hex, at least 32 bytes; from a secrets manager, never committed),
 `NEXUS_MANAGEMENT_TOKEN` (required on every call when set).
 
+### Profile qualities (Rust)
+
+```rust
+use nexus_store::sqlite_nx::qualities::*;
+// Atomic multi-step change: commits only if every step succeeds.
+let out = db.transition(|| { db.record_claim(t, &c1, now)?; db.supersede_claim(t, id, &c2, now) }, |_| true)?;
+// Bounded call: interrupted inside SQLite after 200 ms, refused above 1 MiB.
+let page = db.with_sla(&Sla { max_ms: 200, max_output_bytes: 1 << 20 }, || db.hybrid_query(t, &q), |r| r.hits.len() * 256)?;
+// Per-(tenant, workspace) database tenant id.
+let keys = ScopeKeys::derive(&RootKey::load_or_create(path)?, &TenantScope::new("acme", "ws-1")?);
+db.put_doc(&keys.db_tenant(), "d1", "body", None, 0, None, now)?;
+```
+
 ## 5. Dependencies
 
 | Name | Version | Purpose | CVE check |
@@ -199,6 +202,12 @@ Part 1 added no crates; part 2 added `zstd` (+ `zstd-safe`, `zstd-sys`).
 - Migration sign-offs live in memory and are lost on restart (on purpose).
 - Page codec keys come from the caller; OS keychain / TPM sealing (CAP-280) is a PC check, not built.
 - Speed was measured only for the on-save twin re-index (debug build, cloud container).
+- Profile qualities: frames are about 2-4x larger than the JSON for small results (64-byte descriptors); their
+  gain is no parse step and no copies, not size. `with_sla` interrupts SQLite work only: Rust-side work between
+  statements (for example parsing a 1 MiB file in `twin_on_save`) is bounded by input caps, and a result that
+  arrives late is refused. While a transition or SLA call runs, other threads wait for the connection.
+  The tenant root key is a 0600 file; sealing it in a TPM / OS key store is FM-PC-6. Telemetry rows
+  CAP-1286..1293 are open.
 
 ## 7. Troubleshooting
 
@@ -223,4 +232,7 @@ Part 1 added no crates; part 2 added `zstd` (+ `zstd-safe`, `zstd-sys`).
   (17 tests), plus CAP-251/252/272/273 in the airlock contract file and CAP-260 in the packer contract file.
   Evidence run: see the newest `HistoryTest/runs/*_fourth-mode-caps_*` folder of 2026-12-08 named in
   `docs/track2/fourth-mode-cap-evidence.json`.
-- PC checks: [`docs/qa/single-pc-pass-2026-12.md`](../qa/single-pc-pass-2026-12.md) (FM-PC-4..6).
+- Part 3 (profile qualities) tests: [`crates/nexus-store/tests/fourth_mode_vii_profiles.rs`](../../crates/nexus-store/tests/fourth_mode_vii_profiles.rs)
+  (69 rows + a crash child process). Evidence run: the newest 2026-12-08 `HistoryTest/runs/*_fourth-mode-caps_*`
+  folder named in `docs/track2/fourth-mode-cap-evidence.json`.
+- PC checks: [`docs/qa/single-pc-pass-2026-12.md`](../qa/single-pc-pass-2026-12.md) (FM-PC-4..6, FM-PC-VII-1).

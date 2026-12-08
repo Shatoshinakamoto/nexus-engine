@@ -199,6 +199,8 @@ export const RUNTIME_ACTIONS = [
   "diagnosticsDelete",
   // DRV-11: last drive reports of a slice run / fuse and the models drive's temperature (read only).
   "storageReports",
+  // Live telemetry (shared fourth mode quality, 2026-12-08): events after a cursor, optional topic filter (read only).
+  "telemetryRecent",
   // Desktop parity part 2 (owner 2026-12-01): peer swarm, big-model slices, GPU offload, `.nxu` sign/pack/unpack,
   // music and speech streams, and the runtime tasks the window polls.
   "swarmStatus",

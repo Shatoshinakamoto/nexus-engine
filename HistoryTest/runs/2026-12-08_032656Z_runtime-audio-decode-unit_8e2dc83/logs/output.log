@@ -1,0 +1,25 @@
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 3m 14s
+     Running unittests src/lib.rs (target/release/deps/nexus_runtime-dd92e6c83ec283e5)
+
+running 8 tests
+test audio_decode::tests::wav_header_is_canonical ... ok
+test json_constraint::tests::caps_hold ... ok
+test json_constraint::tests::guide_masks_to_allowed_tokens ... ok
+test json_constraint::tests::json_object_accepts_objects_only ... ok
+test json_constraint::tests::parse_shapes ... ok
+test json_constraint::tests::schema_keys_types_required_and_enum ... ok
+test json_constraint::tests::refs_unions_and_refusals ... ok
+test audio_decode::tests::refuses_what_it_does_not_decode ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 1086 filtered out; finished in 0.00s
+
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 3m 17s
+     Running tests/runtime_integration.rs (target/release/deps/runtime_integration-3ae0e8adbedf3f97)
+
+running 1 test
+test audio_routes_accept_the_openai_shapes_and_refuse_honestly ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 67 filtered out; finished in 0.01s
+

@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cargo test -p nexus-runtime --test fourth_mode_deep_grid_harness -- --test-threads=1 && cargo test -p nexus-runtime --lib fourth_mode_deep_grid -- --test-threads=1

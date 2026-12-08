@@ -2,6 +2,154 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-08 — Live telemetry panel, `/v1/nexus/telemetry/recent` and `telemetry tail`
+- **Type:** hardening (new read surface built with its controls)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-150, CWE-209, CWE-214, CWE-319, CWE-400, CWE-522, CWE-601
+- **Severity:** n/a (no vulnerability); EPSS n/a; KEV no
+- **Affected:** `crates/nexus-runtime/src/telemetry_bus.rs` (`since`, `handle_telemetry_recent`), `server.rs` route,
+  `crates/nexus-runtime/src/telemetry_tail.rs`, `main.rs` (`telemetry tail`), desktop `claude-ui` bridge action
+  `telemetryRecent` + `RuntimeTelemetry.tsx`, `claude-rust/core` endpoint twin.
+- **What changed:** a polling page of the shared telemetry bus for the desktop and the CLI. The route sits under the
+  existing management read prefix `/v1/nexus/telemetry/` (token required when configured, NIST AC-3). `after` must be
+  an unsigned integer and `topics` pass the `[a-z0-9_.:-]{1,64}` allow-list (max 32), else a fixed 400 text with
+  nothing echoed. A page holds at most 500 events. Both bridges (TypeScript and Rust) re-check the same rules before
+  a request. The CLI takes the token only from `NEXUS_MANAGEMENT_TOKEN` (not a flag or the URL), refuses plain http
+  to non-loopback hosts and URL credentials, turns redirects off, caps a page at 1 MiB, and prints `?` for a
+  topic/id that fails the allow-list. The desktop renders text through React only and drops malformed events.
+- **Why it is secure now:** least-privilege read of numbers only (no content), input allow-lists at both ends,
+  bounded memory, no token exposure (ASVS V5.1, V8.3; NIST AC-3, SC-8, SI-10).
+- **Verification:** `crates/nexus-runtime/tests/telemetry_recent_tail.rs`, unit tests in `telemetry_bus.rs` and
+  `telemetry_tail.rs`, `claude-ui/tests/telemetry.test.ts`, claude-rust core tests + parity fixtures; run folder in
+  the CHANGELOG entry of the same date. Run: `HistoryTest/runs/2026-12-08_035735Z_runtime-telemetry-panel_6002c5e` (pass).
+
+## 2026-12-08 — Fourth mode XII-XIII: bounded ELF/DWARF reader and extended-row gates
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; addresses CWE-125, CWE-190, CWE-400, CWE-409, CWE-117
+- **Severity:** n/a (opt-in library code, not reachable from the server)
+- **Affected:** `crates/nexus-runtime/src/fourth_mode_world_dwarf.rs`, `fourth_mode_world_swe_profiles.rs`
+- **What changed:** the ELF/DWARF reader reads through a bounds-checked cursor (every offset and size is checked
+  against the buffer, sizes use checked arithmetic), caps section count and decompressed `SHF_COMPRESSED` data, and
+  stops the line program at a step cap. The Airlock topic runs untrusted binary samples through the real Airlock
+  (binary payloads are archived, never passed to the model). Telemetry ids are hashes of the input and topic names
+  are allow-listed by the bus.
+- **Why it is secure now:** malformed ELF/DWARF input returns an error instead of reading out of bounds or looping
+  (NIST SI-10, ASVS V5.1); decompression bombs are capped (CWE-409); nothing from telemetry reaches logs unescaped.
+- **Verification:** `HistoryTest/runs/2026-12-08_034427Z_fourth-mode-caps_01416fd` (every FM-V test file, 0 failed,
+  including the gcc + llvm-dwarfdump cross-check).
+## 2026-12-08 — SQLite-NX transitions, SLA handler composition, frames, provenance, tenant scopes
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-362, CWE-400, CWE-125, CWE-190, CWE-639, CWE-276, CWE-532 addressed)
+- **Severity:** n/a (no vulnerability reported; design hardening)
+- **Affected:** `crates/nexus-store/src/conncell.rs` (new), `src/lib.rs`, `src/sqlite_nx/{mod,sandbox,qualities}.rs`
+  and the write paths of `ledger`, `hybrid`, `twin`, `views`, `entity`, `dp`, `gitidx`, `watch`.
+- **What changed:** (1) an owner gate in front of each store's connection: while one caller's transition or SLA
+  call is open, other threads wait, so their writes can never land inside (and be rolled back with) someone
+  else's transition; (2) the sandbox used to clear every progress handler when it finished, which would have
+  dropped an outer SLA deadline: there is now one composed handler (deadline + step budget); (3) frames from a
+  peer are fully bounds-, padding- and UTF-8-checked before any cell is read; (4) provenance receipts are
+  Ed25519 over a length-prefixed SHA-256 digest and verified against a pinned key; (5) tenant scopes derive
+  database tenant ids, object ids and AES-256-GCM keys by HMAC-SHA256 from a 0600 root key file.
+- **Why it is secure now:** NIST SI-7 (atomic rollback, digest-checked), SC-12/SC-13 (FIPS 140-3 algorithms via
+  `ring`), AC-4 (scope isolation), AU-10 (signed lineage), CWE-400 (deadline interrupts SQLite work).
+  The TPM / OS key store part of the root key is still a PC item (FM-PC-6). No new dependencies.
+- **Verification:** `cargo test -p nexus-store --features sqlite-nx --test fourth_mode_vii_profiles` (70 passed,
+  including a child process that aborts mid-transition) and the whole nexus-store suite with and without the
+  feature; evidence run in `HistoryTest/runs/` (2026-12-08, fourth-mode-caps).
+## 2026-12-08 — Dream verifier child sandbox (CAP-410)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-250, CWE-636, CWE-862, CWE-345, CWE-400, CWE-20 (no CVE)
+- **Severity:** none assigned (new feature with controls)
+- **Affected:** `crates/nexus-runtime/src/dreaming.rs`, `crates/nexus-runtime/src/main.rs` (`--dream-verify-v1`)
+- **What changed:** dreaming is off unless authorized and idle; candidates are scored in a child with empty env,
+  fixed argv, rlimits and the CPU-parser seccomp filter installed before parsing; the child proves the filter
+  (a file open fails) and the parent refuses answers without that proof; non-Linux builds refuse to spawn.
+- **Why it is secure now:** NIST AC-3, SC-39 process isolation, SI-7 integrity of consolidated steps; fail closed.
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_cap_contracts dream` (5 passed), archived in the fourth mode evidence run.
+
+## 2026-12-08 — Proprioception vector input validation (CAP-407)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-20, CWE-682, CWE-400, CWE-200 (no CVE)
+- **Severity:** none assigned (new library control)
+- **Affected:** `crates/nexus-runtime/src/proprioception.rs`
+- **What changed:** hardware readings that steer routing and early exit are range-checked and NaN/inf refused;
+  the modulation can only reduce work; no GPU probing (GPU safety rule); telemetry carries one number.
+- **Why it is secure now:** NIST SI-10 input validation, SC-5 resource limits; fail-closed on bad readings.
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_cap_contracts proprio` (6 passed), archived in the fourth mode evidence run.
+## 2026-12-08 — Mesh telemetry events
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-200, CWE-532 considered
+- **Severity:** none assigned
+- **Affected:** `crates/nexus-mesh/src/telemetry.rs`, emit points in transport, config, bundle, scrubber, skill, store,
+  diloco; `crates/nexus-runtime/src/mesh_routes.rs`, `server.rs`
+- **What changed:** mesh operations publish counts only, with ids cut to 16 public characters (namespace names, key
+  and capsule-id prefixes); no claim text, keys or paths. The sink is set once (OnceLock) and the runtime bus
+  re-validates names and rate-limits per (topic, id); the SSE route needs the management token.
+- **Why it is secure now:** NIST AU-9 / SI-11 (no sensitive content in telemetry), AC-3 (management-only stream).
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_mesh_profiles` (11 pass); evidence run in CHANGELOG.
+
+## 2026-12-08 — MCP-NX batch 2: WASI micro-tools, browser broker, Job Object, macros, desktop cards
+- **Type:** hardening (new opt-in code) + accepted risk (browser test `--no-sandbox` as root)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-74, CWE-79, CWE-94, CWE-209, CWE-345, CWE-400, CWE-532,
+  CWE-674, CWE-918 (SSRF), CWE-350 (DNS rebinding)
+- **Severity:** n/a (opt-in library; desktop features run tools through the existing `toolsExecute` path)
+- **Affected:** `crates/nexus-proxy/src/mcp_nx/{failure_gate,prefetch,wasi_tool,competence,resource_sync,job_windows,
+  browser,validator_store,cards,macros,telemetry}.rs`, `proc.rs`, `receipts.rs`; `claude-ui/src/shared/{tool-cards,
+  macros}.ts`, `components/ToolCards.tsx`, `views/{Tools,Workflows}.tsx`
+- **What changed:** new dependencies `wasmi =2.0.5` (features `std`, `validate`, `auto-dispatch`), `wat =1.264.0`,
+  Windows-only `windows-sys =0.61.2` (already locked); OSV.dev querybatch 2026-12-08 for these and every new
+  transitive crate (wasmi_core/ir/collections, wasmparser 0.228.0, wast 264.0.0, wasm-encoder 0.264.0, bumpalo
+  3.20.4, spin 0.9.9, libm 0.2.16, leb128fmt 0.1.0, unicode-width 0.2.3, memchr 2.8.4, bitflags 2.13.2): no
+  advisories. `auto-dispatch` is required: without it wasmi's tail-call dispatch overflowed the native stack in debug
+  builds (CWE-674; regression test on a 256 KiB thread). Micro-tools run with fuel, memory, input, output and module
+  caps and no ambient authority (no fs, env, args; clock/random/blobs only when granted); synthesized tools are
+  fixture-tested and mount only through a one-shot HMAC approval card. The browser broker uses a fresh 0700 profile,
+  DevTools over a pipe (no port), and a loopback egress proxy that enforces a domain allow-list and refuses private /
+  link-local / metadata addresses after resolution (rebinding). Windows tool trees run in a Job Object with
+  kill-on-close. Failure hints scrub secrets and control characters. Macros are SHA-256 sealed, structure-checked
+  (no cycles, no undefined parameters) and re-gated / pin-checked on every replay; placeholders are data, never
+  evaluated. Desktop cards render untrusted output as text nodes only; card actions are allow-listed.
+- **Why it is secure now:** NIST AC-3/AC-6 (least privilege, deny by default), SC-7 (egress boundary), SC-39
+  (process isolation), SI-7/SI-10 (integrity, input validation), AU-10 (signed receipts); OWASP LLM01/LLM08.
+- **Verification:** `cargo test -p nexus-proxy --test fourth_mode_mcp_nx_more_caps -- --test-threads=1` (16 pass),
+  `--test fourth_mode_mcp_nx_profiles` (37 pass), `cd claude-ui && npm test` (all pass), clippy clean for Linux and
+  `x86_64-pc-windows-gnu`; archived in the 2026-12-08 fourth-mode-caps HistoryTest run.
+- **Accepted risk (SECURITY-WARNING, INSECURE — DEV ONLY):** the CAP-306 test passes `--no-sandbox` to Chromium only
+  when the test process runs as root (cloud containers, where Chromium refuses to start sandboxed). Product code
+  never sets it by default; `BrowserConfig::no_sandbox` is documented as dev-only. Windows Job Object behaviour is
+  verified on the owner's PC (FM-PC-VIII-4).
+## 2026-12-08 — Compressed audio decoding (new dependency) and streamed transcripts
+- **Type:** hardening (new parser surface, new dependency)
+- **CVE / CWE / advisory:** CWE-409, CWE-400, CWE-20, CWE-209, CWE-200 (none filed); OSV.dev: no advisories for
+  `symphonia` 0.6.1, its 11 sub-crates or `extended` 0.1.0 (checked 2026-12-08)
+- **Severity:** no CVSS; new untrusted-input decoder
+- **Affected:** `crates/nexus-runtime/src/{audio_decode,speech_transcribe,speech_asr_candle,unx_routes,vision_input,embed_rerank}.rs`, `Cargo.toml`
+- **What changed:** compressed uploads are decoded by a pure-Rust library pinned exactly, with default features off
+  and only six codecs/containers built. The container is sniffed from bytes; decoding stops at 600 s of decoded
+  audio (decompression bomb guard); sample rate and channels are range-checked; errors are fixed reason strings.
+  Streamed transcripts pass the output content gate per delta and again as a whole before storage.
+- **Why it is secure now:** bounded expansion (CWE-409/400), allow-listed formats (CWE-20), no decoder internals in
+  responses (CWE-209), no ungated text leaves the server (CWE-200; NIST SI-10, SC-5).
+- **Verification:** `HistoryTest/runs/2026-12-08_033802Z_runtime-audio-formats_0c4433a` (11-minute FLAC silence
+  refused at 125 KB; all format and stream checks pass).
+
+## 2026-12-08 — Fourth mode deep-grid harness and III-V closure: new minijinja and fuser dependencies
+- **Type:** hardening
+- **CVE / CWE / advisory:** none open; RUSTSEC-2021-0154 / GHSA-cvmj-47v9-35m9 (fuser < 0.16) does not apply to 0.19.0;
+  CWE-22, CWE-59, CWE-89, CWE-117, CWE-200, CWE-328, CWE-400, CWE-532, CWE-693, CWE-918
+- **Severity:** n/a (new opt-in code)
+- **Affected:** `crates/nexus-runtime` (`fourth_mode_deep_grid.rs`, `fourth_mode_iii_v_closure.rs`), workspace `Cargo.toml`
+- **What changed:** added `minijinja =3.1.0` (fuel-limited chat template rendering, no filesystem loader) and optional
+  `fuser =0.19.0` (feature `fuse-mount`, read-only mount). OSV API queried 2026-12-08 for fuser 0.19.0, minijinja 3.1.0,
+  nix 0.31.4, num_enum(_derive) 0.7.6, page_size 0.6.0, proc-macro-crate 3.5.0, ref-cast(-impl) 1.0.27,
+  toml_edit 0.25.21, bindgen 0.73.2: no advisories. Harness: signed Merkle roots checked before state loads, deny-by-default
+  verifier gate, bound SQL parameters, outbound secret scrubbing, JSON-escaped logs, size caps, no `unsafe`. Closure:
+  host allow-list + https-only pulls with SHA-256 pinning and `.partial` + rename, loopback-only projection server
+  with connection/header/time caps, symlink-free repo walk under a canonical root, signed scorecards.
+- **Why it is secure now:** NIST SI-7, SI-10, SC-8, SC-28, AC-4, AU-9; OWASP ASVS V5/V12; fail closed.
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_deep_grid_harness`, `--lib fourth_mode_deep_grid`,
+  and the FM-V evidence run that follows this change (`HistoryTest/runs/*fourth-mode-caps*`).
+
+
 ## 2026-12-08 — Fourth mode XII-XIII: image-injection firewall, C2PA verification, PDF and sensor gates
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-74 (OWASP LLM01), CWE-347, CWE-295, CWE-409, CWE-400, CWE-190, CWE-125, CWE-79,

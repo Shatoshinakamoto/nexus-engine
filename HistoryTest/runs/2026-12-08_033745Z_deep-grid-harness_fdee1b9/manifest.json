@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "43506003b73722c25fa3fd31a679e1157f96965ca9371d788da5fe20397b3c24",
+   "size": 1536
+  },
+  "command.txt": {
+   "sha256": "b9aad20cedaaf59b6f64712e7f4613c9828b262efbe9e7ee2e9b16b9bc18f28b",
+   "size": 235
+  },
+  "environment.md": {
+   "sha256": "42f744481c2c2c4bff55907f5db1850b496f64ac285c5a0dec2596341c853c86",
+   "size": 207
+  },
+  "logs/output.log": {
+   "sha256": "2606a88429a94f65f7fedbe0fc18bc1334d980c1c30d74217f67dc9ae97642ec",
+   "size": 893
+  },
+  "results/summary.txt": {
+   "sha256": "08284f232201d2b7cbc2731a8e7d5b142ba3ffa87b1a4401e7fddee622006047",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "94d825ba9dc64abc9203779a62272c2162ff34e289d3fdb704004b9baf46ecf3",
+  "run_id": "2026-12-08_031912Z_fourth-mode-caps_86c869f"
+ },
+ "run": {
+  "area": "deep-grid-harness",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "fdee1b908bc219259f6a94b02ab80bc4d54d41f8",
+  "count_unit": "tests",
+  "date_utc": "2026-12-08T03:37:45Z",
+  "dirty": false,
+  "duration_s": 0.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_033745Z_deep-grid-harness_fdee1b9",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 5,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Fourth mode deep-grid harness self-tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

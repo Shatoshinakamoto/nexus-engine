@@ -55,17 +55,25 @@ nexus-ternary-kernels.workspace = true
 # Read-only model detection (universal .nxm plan, UNX-API-01): Tag Records for the
 # inspect, list, taxonomy and explain routes. Workspace crate; no new third-party code.
 nexus-detect.workspace = true
+# Fourth mode XII topic 0 (fourth_mode_world_swe_profiles.rs, 2026-12-08): the extended rows run the real Data
+# Airlock interception (magic-byte inspector) on an in-memory NexusStore. Both are workspace crates (no download);
+# neither depends on nexus-runtime, so there is no cycle.
+nexus-airlock.workspace = true
+nexus-store.workspace = true
 memmap2.workspace = true
 # Compressed `.nxu` transport (roadmap NT-13); see the workspace pin.
 miniz_oxide.workspace = true
 # NRT-1 JPEG pictures for vision models; see the workspace pin.
 zune-jpeg.workspace = true
+symphonia.workspace = true
 bytemuck.workspace = true
 axum.workspace = true
 tokio.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 regex.workspace = true
+# CAP-178 chat-template compilation (fourth_mode_iii_v_closure.rs); renders untrusted templates in a sandbox.
+minijinja.workspace = true
 thiserror.workspace = true
 clap.workspace = true
 sha2.workspace = true
@@ -103,6 +111,10 @@ blake3 = { version = "=1.8.9", default-features = false, features = ["std", "pur
 # OSV query 2026-12-07: no advisories for ciborium 0.2.2. Decoding is bounded by the 64-byte header length check first.
 ciborium = "=0.2.2"
 
+[features]
+# Opt-in FUSE mount of .nxm projections (CAP-200); Linux/macOS only.
+fuse-mount = ["dep:fuser"]
+
 [dev-dependencies]
 reqwest.workspace = true
 # TEST ONLY: tests/p2pg_stage.rs makes its mutual-TLS PKI at run time instead of committing private keys (docs test
@@ -114,6 +126,10 @@ rcgen = { version = "=0.14.12", default-features = false, features = ["crypto", 
 # lock (tokio, mio) and pinned the same way in claude-rust; no new crate is downloaded.
 [target.'cfg(unix)'.dependencies]
 libc = "=0.2.191"
+# CAP-200 (fourth_mode_iii_v_closure.rs): read-only FUSE mount exposing .nxm v2 as virtual .safetensors / .gguf.
+# Opt-in feature `fuse-mount` only. Pure-Rust build (no libfuse); exact pin. OSV 2026-12-08: the only advisory
+# (RUSTSEC-2021-0154 / GHSA-cvmj-47v9-35m9) is fixed since 0.16.0. Mounting needs /dev/fuse and mount rights.
+fuser = { version = "=0.19.0", default-features = false, optional = true }
 # Fourth mode OS primitives (fourth_mode_hw.rs, 2026-12-08): O_DIRECT, io_uring/IoRing arena, userfaultfd, shm, sensors.
 nexus-fm-sys.workspace = true
 # SECURITY: AES-256-XTS for selective per-segment encryption (NIST SP 800-38E). aes 0.8.4 is already in Cargo.lock
@@ -126,4 +142,4 @@ xts-mode = { version = "=0.5.1", default-features = false }
 # AppContainer + Job Object APIs. windows-sys 0.61.2 is already in the lock (tokio / mio); this only
 # enables the extra API modules (Win32_Storage_FileSystem: GetDiskFreeSpaceExW for growth_limits.rs). Microsoft's own bindings; no new crate is downloaded.
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_Security_Isolation", "Win32_System_JobObjects", "Win32_System_Pipes", "Win32_System_Threading", "Win32_Storage_FileSystem", "Win32_System_Memory", "Win32_System_SystemInformation"] }
+windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_Security_Isolation", "Win32_System_JobObjects", "Win32_System_Pipes", "Win32_System_Threading", "Win32_Storage_FileSystem", "Win32_System_Memory", "Win32_System_SystemInformation", "Win32_System_Power", "Win32_UI_Input_KeyboardAndMouse"] }
