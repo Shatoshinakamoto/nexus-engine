@@ -222,6 +222,10 @@ pub mod media_signing;
 // RTM-4 signed fit cards (machine / model / measured). Remove with src/fit_card.rs.
 pub mod fit_card;
 // RTM-3 + AR-19 predict-then-confirm recommender over fit cards. Remove with src/fit_recommend.rs.
+// Header-only fit facts shared by nexus-fit and GET /v1/nexus/fit (2026-12-08).
+pub mod fit_facts;
+// Read-only GET /v1/nexus/fit, off unless NEXUS_FIT_ROUTE=1 (IDE HX-13, 2026-12-08). Remove with the route line.
+pub mod fit_route_http;
 pub mod fit_recommend;
 // RTM-16 (opt-in, 2026-12-07): Auto settings with reasons. Remove this line and auto_plan.rs to drop it.
 pub mod auto_plan;
