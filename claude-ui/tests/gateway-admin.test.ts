@@ -12,7 +12,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { certWarning, nodeRows, parseCap } from "../src/components/GatewayAdmin";
-import { advancedFields, liveLines } from "../src/components/ShareCompute";
+import { advancedFields, isolationText, liveLines } from "../src/components/ShareCompute";
 import { RUNTIME_ENDPOINTS, resolveEndpoint } from "../src/shared/endpoints";
 
 const PEER = "0123456789abcdef0123456789abcdef01234567";
@@ -128,4 +128,12 @@ test("p2pGateway* actions map to the runtime routes and drop unknown keys", () =
     assert.equal(c.path, path, action);
     if (c.method === "POST") assert.deepEqual(Object.keys(c.body as object).sort(), [...keys].sort(), action);
   }
+});
+
+test("isolationText names a profile or says the node is a native process", () => {
+  assert.match(isolationText(null), /native process/);
+  assert.equal(isolationText("linux-seccomp"), "linux-seccomp");
+  assert.equal(isolationText({ name: "job-object" }), "job-object");
+  assert.equal(isolationText({ name: "<script>" }), "profile set");
+  assert.equal(isolationText("x".repeat(200)), "profile set");
 });

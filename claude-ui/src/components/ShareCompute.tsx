@@ -98,7 +98,7 @@ export function validNodeName(name: string): boolean {
 interface NodeStatus {
   prepared?: boolean;
   supervisor_enabled?: boolean;
-  running?: { state?: string; restarts?: number } | null;
+  running?: { state?: string; restarts?: number; isolation?: unknown } | null;
   model_engine?: string;
   native_lane?: boolean;
   live?: unknown;
@@ -153,6 +153,20 @@ export function advancedFields(a: AdvancedJoin): Record<string, unknown> | strin
   if (stun.length > 8 || stun.some((x) => !/^[A-Za-z0-9.-]{1,253}:\d{1,5}$/.test(x))) return "STUN servers are host:port, separated by commas (up to 8).";
   if (stun.length) out.stun = stun;
   return out;
+}
+
+/**
+ * The isolation readout (Phase D): the supervisor's isolation profile when one is set, otherwise the plain fact
+ * that the bundled node runs as a native process (P2P-AI's container isolation applies to its Docker setup only).
+ */
+export function isolationText(v: unknown): string {
+  if (typeof v === "string") return /^[A-Za-z0-9 ._:-]{1,60}$/.test(v) ? v : "profile set";
+  if (typeof v === "object" && v !== null) {
+    const name = (v as { name?: unknown; profile?: unknown }).name ?? (v as { profile?: unknown }).profile;
+    if (typeof name === "string" && /^[A-Za-z0-9 ._:-]{1,60}$/.test(name)) return name;
+    return "profile set";
+  }
+  return "none: native process, owner-only node folder (no container)";
 }
 
 /** Plain lines for the running node's own readings (bounded; these come from the node's status server). */
@@ -378,6 +392,7 @@ export function ShareCompute() {
                     ["Node", node.running?.state ?? "not running"],
                     ["Restarts", String(node.running?.restarts ?? 0)],
                     ["Program folder", node.supervisor_enabled ? "configured" : "not configured (NEXUS_SUPERVISOR_DIR)"],
+                    ["Isolation", isolationText(node.running?.isolation)],
                     ["Engine", node.native_lane ? `${node.model_engine ?? "ollama"} + native NEXUS lane` : (node.model_engine ?? "ollama")],
                     ...liveLines(node.live),
                   ]}

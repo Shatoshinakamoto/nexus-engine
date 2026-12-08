@@ -142,6 +142,10 @@ one STUN server (`stun[]`, `host:port`, up to 8); without it the answer is `reac
 `hardware` (CPU cores, RAM, GPUs), `loaded`, `jobs` and the configured bounds (`max_cpu/ram/gpu_util_pct`,
 default 95). The card shows them as "This computer" and "Bounds".
 
+The node card also shows an **Isolation** line: the supervisor's isolation profile when one is set, otherwise
+"native process, owner-only node folder (no container)". P2P-AI's Docker isolation applies to its compose setup,
+not to the bundled native node.
+
 Checked against the real Go node (`--print-capabilities` loads the ollama, nexus-proxy + native, relay and
 rendezvous + STUN configs) in `cargo test -p nexus-runtime --lib p2p_node_setup -- --include-ignored`.
 
