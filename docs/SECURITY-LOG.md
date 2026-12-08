@@ -2,6 +2,17 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-08 — Honest model listing and unknown-architecture refusal (page 09 section 6, changes 2 and 7)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20 (unknown input refused, not guessed), CWE-116 (superblock strings echoed only when short and printable)
+- **Severity:** none
+- **Affected:** `crates/nexus-runtime/src/server.rs` (`GET /v1/nexus/models`), `crates/nexus-ollama/src/arch.rs` (`classify_gguf`)
+- **What changed:** micro-cell `.nxm` listing values come from the file or read unknown/null; a GGUF with no
+  `general.architecture` is refused instead of being converted as `llama`.
+- **Why it is secure now:** fail closed on unknown architectures (UNX-INV-10); untrusted superblock text is bounded
+  to 64 printable ASCII characters before it reaches the desktop.
+- **Verification:** run `HistoryTest/runs/2026-12-08_044500Z_doc07-visible-changes_f5d52e9` (1106 passed; 1 pre-existing unrelated failure).
+
 ## 2026-12-08 — Vendored candle SD blocks (exact GELU) for SD 2.1
 - **Type:** hardening (supply-chain provenance of copied code)
 - **CVE / CWE / advisory:** none; CWE-20, CWE-617 (no `unimplemented!` panic left in the copied flash-attention stub)

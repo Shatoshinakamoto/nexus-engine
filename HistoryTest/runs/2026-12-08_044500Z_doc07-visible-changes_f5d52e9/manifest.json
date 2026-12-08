@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "45026e49d6d3f633bb3d6c51eaae21fda10d6f8ea586146cf5ce6180e498fdd0",
+   "size": 2265
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "87b414d7738f7087baa7e9a2b81058865f4cf3fcb676e62e1cd60d00a5cf94c9",
+   "size": 140
+  },
+  "logs/ollama.log": {
+   "sha256": "4d63665c1c2647291da0542fc9fe434bdbd586ae49337954c2bdb447617a2ca6",
+   "size": 1432
+  },
+  "logs/rtlib.log": {
+   "sha256": "ba33e1eb326a69b223b52468b373a6ece65dfe6ad79375c3ad79ff1708c35389",
+   "size": 98
+  },
+  "results/summary.txt": {
+   "sha256": "2cc39564c1b7717c9e3e32fc00b2d897fe7082c089e73b3aac08cad90123296c",
+   "size": 318
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9c1506eaed88b226de68ae869f7cb2717ed73bdd6889cbef3d617b4bec8e56b6",
+  "run_id": "2026-12-08_040302Z_fourth-mode-caps_d5dbd19"
+ },
+ "run": {
+  "area": "doc07-visible-changes",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-08T04:34:07Z",
+  "commit": "f5d52e96590a9c9d1b19785a740139d88a75b361",
+  "count_unit": "",
+  "date_utc": "2026-12-08T04:45:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_044500Z_doc07-visible-changes_f5d52e9",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1106,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "universal .nxm + NXLLM thread (UNX-DOC-07)",
+  "shortened_logs": [],
+  "skipped": 5,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Section-6 changes 2 and 7 landed with tests",
+  "verdict": "pass",
+  "verdict_reason": "New tests pass; the one failure is pre-existing and unrelated."
+ },
+ "schema": 1
+}

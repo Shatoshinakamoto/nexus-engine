@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 4719.
+      field: only 3 item(s) are marked independently verified, not 4720.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -464,7 +464,7 @@ docs/roadmap/universal-nxm/06-ecosystem-software-catalog.md | checkbox-only | to
 docs/roadmap/universal-nxm/07-nexus-parity-map.md | checkboxes + parity rows | total=181 | source-claimed complete=63 | needs review=118 | independently verified=0 | not independently verified=181
 docs/roadmap/universal-nxm/07-parity-status.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/universal-nxm/08-security-and-supply-chain.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md | checkboxes + UNX backlog | total=191 | source-claimed complete=173 | needs review=18 | independently verified=3 | not independently verified=188
+docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md | checkboxes + UNX backlog | total=191 | source-claimed complete=174 | needs review=17 | independently verified=3 | not independently verified=188
 docs/roadmap/universal-nxm/09_UNX-CON-13.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/universal-nxm/10-handoff-and-next-steps.md | checkboxes + registered plan section | total=2 | source-claimed complete=2 | needs review=0 | independently verified=0 | not independently verified=2
 docs/roadmap/universal-nxm/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -511,7 +511,7 @@ site/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs rev
 tests/e2e/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 
-===== UNX task backlog | total=191 | source-claimed complete=173 | needs review=18 | independently verified=3 | not independently verified=188 =====
+===== UNX task backlog | total=191 | source-claimed complete=174 | needs review=17 | independently verified=3 | not independently verified=188 =====
 [x] UNX-DOC-01 | Record owner decisions `UNX-D1` to `UNX-D18`
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:89 | source-claims-done | independently-verified=yes | phase=P0; dependencies=none; label=Done on 2026-11-24, recorded on 2026-11-26:
 [x] UNX-DOC-02 | Tag Record specification with a JSON Schema
@@ -524,8 +524,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:93 | source-claims-done | independently-verified=no | phase=each; dependencies=none; label=Met on 2026-11-28:
 [x] UNX-DOC-06 | Refresh the catalog and the advisory tables
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:94 | source-claims-done | independently-verified=no | phase=each; dependencies=none; label=Met on 2026-11-28:
-[ ] UNX-DOC-07 | Release notes for each visible behaviour change in section 6
-    source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:95 | source-partial | independently-verified=no | phase=P1, P2; dependencies=none; label=Partial on 2026-11-26:
+[x] UNX-DOC-07 | Release notes for each visible behaviour change in section 6
+    source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:95 | source-claims-done | independently-verified=no | phase=P1, P2; dependencies=none; label=Met on 2026-12-08:
 [x] UNX-DOC-08 | Bring the high-priority software of the review's part F to full fact sheets on page 06, starting with ComfyUI Desktop, the speech runtimes and the image front ends; add a coverage table per cluster (full sheet, one line, not reviewed)
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:96 | source-claims-done | independently-verified=no | phase=P1; dependencies=none; label=Done on 2026-11-24 for the high, medium and low items of part F (page 06, sections 2.8 to 6.5, coverage table in section 9).
 [x] UNX-DOC-09 | Format registry as a data file with a schema (page 02 tables, recognition rules, class, tier, action)
