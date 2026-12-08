@@ -1,3 +1,19 @@
+## 2026-12-08 - Video input for vision models (UNX-RUN-17)
+
+### Added
+- `input_video` chat part: animated GIF and Motion-JPEG AVI decoded natively (`crate::video_frames`), frames sampled with the `av.rs` policy and given to the model's native vision encoder with a note of the sample times; report in `nexus_vision.video_parts`. Docs `docs/features/video-input.md`.
+- Dependency `gif =0.14.2` (default features off).
+## 2026-12-08 - Knowledge mesh deep grid columns 2, 12 and 13 (Domain VI)
+
+### Added
+- `fourth_mode_mesh_deep.rs`: columns 2 (io_uring prefetch), 12 (Airlock interception) and 13 (512-D anchor) on all
+  five mesh engines x 8 copies (120 ids), reusing the shared checks in `fourth_mode_world_swe_deep.rs`; binary-output
+  engines use `check_airlock_binary` (always intercepted, archive byte-exact).
+- Evidence: HistoryTest/runs/2026-12-08_050524Z_fourth-mode-caps_6e7b9a4 (1,526 tests pass; FM-V 10,496 / 16,860; Domain VI 1,011).
+
+### Changed
+- `nexus_mesh::deep` bundle engine output now includes `added_ids` (SHA-256 prefixes of the newly added lines).
+
 ## 2026-12-08 - Draft-model speculative decoding (UNX-RUN-15)
 
 ### Added

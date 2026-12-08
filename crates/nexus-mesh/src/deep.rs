@@ -555,6 +555,15 @@ impl DeepMesh {
             }
         }
         let (_, removed_before) = self.bundle_node(&self.st.items, &self.st.revoked)?;
+        // The content ids of the lines that are new to this node (SHA-256 of the line, first 16
+        // hex chars), so a caller can see exactly what an import added. Bounded by MAX_ITEMS.
+        let mut added_ids: Vec<String> = Vec::new();
+        for it in &new {
+            let id = hex::encode(&<sha2::Sha256 as sha2::Digest>::digest(it.1.as_bytes())[..8]);
+            if !self.st.items.iter().any(|x| x.1 == it.1) && !added_ids.contains(&id) {
+                added_ids.push(id);
+            }
+        }
         let added = self.add_items(new)?;
         for p in revoke {
             if !self.st.revoked.contains(&p) {
@@ -563,7 +572,7 @@ impl DeepMesh {
         }
         let (st, removed_after) = self.bundle_node(&self.st.items, &self.st.revoked)?;
         self.st.count += 1;
-        serde_json::to_vec(&json!({"root": st.root(NS)?, "added": added, "removed": removed_after - removed_before.min(removed_after), "revoked": self.st.revoked})).map_err(|_| MeshError("encode"))
+        serde_json::to_vec(&json!({"root": st.root(NS)?, "added": added, "added_ids": added_ids, "removed": removed_after - removed_before.min(removed_after), "revoked": self.st.revoked})).map_err(|_| MeshError("encode"))
     }
 
     // ------------------------------------------------------------------ quality

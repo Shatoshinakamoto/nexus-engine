@@ -99,7 +99,27 @@ pub struct ChatPart {
     /// OpenAI `input_audio` part: `{"data": base64, "format": "wav"}` (NRT-8).
     #[serde(default)]
     pub input_audio: Option<InputAudioValue>,
+    /// `input_video` part (UNX-RUN-17): `{"data": base64, "format": "gif"|"avi", "fps"?, "frames"?}`.
+    #[serde(default)]
+    pub input_video: Option<InputVideoValue>,
 }
+
+/// `input_video` payload (UNX-RUN-17). `fps` and `frames` are the `av.rs` sampling policy (one or neither).
+#[derive(Debug, Clone, Deserialize)]
+pub struct InputVideoValue {
+    pub data: String,
+    #[serde(default)]
+    pub format: Option<String>,
+    #[serde(default)]
+    pub fps: Option<f64>,
+    #[serde(default)]
+    pub frames: Option<usize>,
+}
+
+/// Most video parts one request may carry (`CWE-400`, UNX-RUN-17).
+pub const MAX_VIDEO_PARTS: usize = 2;
+/// Base64 cap per video part (the decoded cap is `video_frames::MAX_VIDEO_BYTES`).
+pub const MAX_VIDEO_PART_BYTES: usize = 64 * 1024 * 1024;
 
 /// OpenAI `input_audio` payload.
 #[derive(Debug, Deserialize)]
@@ -168,10 +188,13 @@ pub fn flatten_chat_messages(
 pub fn flatten_chat_messages_with_images(
     msgs: Vec<ChatMessageCompatInput>,
 ) -> Result<(Vec<ChatMessageInput>, VisionReport, Vec<(usize, String)>), RuntimeError> {
-    let (out, report, data_urls, audio) = flatten_chat_messages_with_media(msgs)?;
+    let (out, report, data_urls, audio, video) = flatten_chat_messages_with_media(msgs)?;
     // Routes without audio support refuse audio parts instead of silently dropping them (CWE-20).
     if !audio.is_empty() {
         return Err(RuntimeError::InvalidInput("audio parts are not accepted on this route".into()));
+    }
+    if !video.is_empty() {
+        return Err(RuntimeError::InvalidInput("video parts are not accepted on this route".into()));
     }
     Ok((out, report, data_urls))
 }
@@ -185,8 +208,12 @@ pub fn flatten_chat_messages_with_images(
 #[allow(clippy::type_complexity)]
 pub fn flatten_chat_messages_with_media(
     msgs: Vec<ChatMessageCompatInput>,
-) -> Result<(Vec<ChatMessageInput>, VisionReport, Vec<(usize, String)>, Vec<(usize, String)>), RuntimeError> {
+) -> Result<
+    (Vec<ChatMessageInput>, VisionReport, Vec<(usize, String)>, Vec<(usize, String)>, Vec<(usize, InputVideoValue)>),
+    RuntimeError,
+> {
     let mut audio: Vec<(usize, String)> = Vec::new();
+    let mut video: Vec<(usize, InputVideoValue)> = Vec::new();
     let mut data_urls: Vec<(usize, String)> = Vec::new();
     let mut report = VisionReport {
         image_parts: 0,
@@ -275,9 +302,33 @@ pub fn flatten_chat_messages_with_media(
                             }
                             audio.push((out.len(), a.data));
                         }
+                        "input_video" => {
+                            let v = p.input_video.ok_or_else(|| {
+                                RuntimeError::InvalidInput("an input_video part requires the input_video field".into())
+                            })?;
+                            // SECURITY: label allow-list (the bytes are sniffed again at decode time), count and
+                            // size caps before keeping the payload (CWE-20, CWE-400).
+                            let fmt = v.format.as_deref().unwrap_or("gif").to_ascii_lowercase();
+                            if !matches!(fmt.as_str(), "gif" | "avi") {
+                                return Err(RuntimeError::InvalidInput(
+                                    "video parts must be an animated gif or a Motion-JPEG avi".into(),
+                                ));
+                            }
+                            if video.len() >= MAX_VIDEO_PARTS {
+                                return Err(RuntimeError::InvalidInput(format!(
+                                    "at most {MAX_VIDEO_PARTS} video parts are accepted per request"
+                                )));
+                            }
+                            if v.data.len() > MAX_VIDEO_PART_BYTES {
+                                return Err(RuntimeError::InvalidInput(format!(
+                                    "a video part exceeds the {MAX_VIDEO_PART_BYTES}-byte cap"
+                                )));
+                            }
+                            video.push((out.len(), v));
+                        }
                         other => {
                             return Err(RuntimeError::InvalidInput(format!(
-                                "unsupported content part type '{}'; the runtime accepts 'text', 'image_url' and 'input_audio'",
+                                "unsupported content part type '{}'; the runtime accepts 'text', 'image_url', 'input_audio' and 'input_video'",
                                 sanitize_part_label(other)
                             )));
                         }
@@ -308,7 +359,7 @@ pub fn flatten_chat_messages_with_media(
             content,
         });
     }
-    Ok((out, report, data_urls, audio))
+    Ok((out, report, data_urls, audio, video))
 }
 
 /// A display-safe fragment of an unknown part type for the refusal message:
@@ -525,12 +576,14 @@ mod tests {
                     kind: "text".to_string(),
                     text: Some("what is in".to_string()),
                     input_audio: None,
+                    input_video: None,
                     image_url: None,
                 },
                 ChatPart {
                     kind: "image_url".to_string(),
                     text: None,
                     input_audio: None,
+                    input_video: None,
                     image_url: Some(ImageUrlValue::Object {
                         url: "data:image/png;base64,aGVsbG8=".to_string(),
                     }),
@@ -539,6 +592,7 @@ mod tests {
                     kind: "text".to_string(),
                     text: Some("this image?".to_string()),
                     input_audio: None,
+                    input_video: None,
                     image_url: None,
                 },
             ]),
@@ -560,12 +614,14 @@ mod tests {
                     kind: "text".to_string(),
                     text: Some("see this".to_string()),
                     input_audio: None,
+                    input_video: None,
                     image_url: None,
                 },
                 ChatPart {
                     kind: "image_url".to_string(),
                     text: None,
                     input_audio: None,
+                    input_video: None,
                     image_url: Some(ImageUrlValue::Bare("https://example.com/i.png".to_string())),
                 },
             ]),
@@ -586,6 +642,7 @@ mod tests {
                 kind: "audio".to_string(),
                 text: None,
                 input_audio: None,
+                    input_video: None,
                 image_url: None,
             }]),
         }];
@@ -599,6 +656,7 @@ mod tests {
                 kind: "text".to_string(),
                 text: None,
                 input_audio: None,
+                    input_video: None,
                 image_url: None,
             }]),
         }];
@@ -612,6 +670,7 @@ mod tests {
                 kind: "image_url".to_string(),
                 text: None,
                 input_audio: None,
+                    input_video: None,
                 image_url: None,
             }]),
         }];
@@ -625,6 +684,7 @@ mod tests {
                 kind: "image_url".to_string(),
                 text: None,
                 input_audio: None,
+                    input_video: None,
                 image_url: Some(ImageUrlValue::Bare("file:///etc/passwd".to_string())),
             }]),
         }];
@@ -639,6 +699,7 @@ mod tests {
                 kind: "image_url".to_string(),
                 text: None,
                 input_audio: None,
+                    input_video: None,
                 image_url: Some(ImageUrlValue::Bare("data:image/png;base64,x".to_string())),
             });
         }
@@ -661,6 +722,7 @@ mod tests {
                 kind: "image_url".to_string(),
                 text: None,
                 input_audio: None,
+                    input_video: None,
                 image_url: Some(ImageUrlValue::Bare(big)),
             }]),
         }];

@@ -105,6 +105,8 @@ minijinja = { version = "=3.1.0", default-features = false, features = ["builtin
 # latest stable 0.5.15 (2026-03-26); OSV.dev: no advisories for zune-jpeg or zune-core (checked 2026-12-07).
 # Size limits are set by the caller before decoding (CWE-400, CWE-409). Default features off except std + x86 SIMD.
 zune-jpeg = { version = "=0.5.15", default-features = false, features = ["std", "x86"] }
+# UNX-RUN-17 (2026-12-08): animated GIF frames for video input; pure Rust, image-rs project. OSV: no advisories (checked 2026-12-08).
+gif = { version = "=0.14.2", default-features = false, features = ["std"] }
 # UNX-RUN-06 / UNX-API-07 (2026-12-08): non-WAV speech uploads (FLAC, MP3, Ogg Vorbis, MP4/AAC). Pure-Rust decoder,
 # MPL-2.0 (weak, file-level copyleft; used unmodified as a library, so no NEXUS file takes on MPL terms). Exact pin,
 # latest stable 0.6.1; OSV.dev: no advisories for symphonia (checked 2026-12-08). Default features off; Opus/WebM

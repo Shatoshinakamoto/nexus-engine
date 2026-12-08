@@ -1,6 +1,6 @@
 # Fourth mode capability verification (FM-V)
 
-Status 2026-12-08: **10,664 of 16,860** fourth mode capabilities (CAP ids) are verified at contract level. All other
+Status 2026-12-08: **10,784 of 16,860** fourth mode capabilities (CAP ids) are verified at contract level. All other
 CAP ids stay catalogued but unverified. This page explains how a CAP id gets its tick and why the count is small.
 
 ## 1. Overview
@@ -86,6 +86,7 @@ No new crates. The runtime uses the existing `serde_json`; the script uses only 
 
 ## 8. Test evidence
 
+- [`HistoryTest/runs/2026-12-08_050524Z_fourth-mode-caps_6e7b9a4`](../../HistoryTest/runs/2026-12-08_050524Z_fourth-mode-caps_6e7b9a4) (every TEST_FILES file except the real-model file, 1,526 tests pass; adds Domain VI deep columns 2, 12, 13; 10784 after merging main)
 - [`HistoryTest/runs/2026-12-08_051826Z_fourth-mode-caps_9a01d0f`](../../HistoryTest/runs/2026-12-08_051826Z_fourth-mode-caps_9a01d0f) (targeted: tests/fourth_mode_xiv_api.rs 6/6 + dialect/api_surface regressions; Domain XIV CAP-544, 550, 552, 554, 559, 560)
 - [`HistoryTest/runs/2026-12-08_045228Z_fourth-mode-caps_03ca40c`](../../HistoryTest/runs/2026-12-08_045228Z_fourth-mode-caps_03ca40c) (every TEST_FILES file except the real-model file, 1,305 tests, 8,668 ids; III-V deep grids CAP-3861..6860 (2,880 ids, 24 columns per cell, column 16 GPU open) and CAP-200)
 - [`HistoryTest/runs/2026-12-08_045303Z_fourth-mode-caps_7bd2bda`](../../HistoryTest/runs/2026-12-08_045303Z_fourth-mode-caps_7bd2bda) (every TEST_FILES file; adds Domain VII deep-grid columns 2, 12, 13 (120 ids), see [`docs/features/sqlite-nx.md`](./sqlite-nx.md))

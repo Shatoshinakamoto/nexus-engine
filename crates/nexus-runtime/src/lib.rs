@@ -29,6 +29,8 @@ pub mod api_surface;
 pub mod audio_musicgen_candle;
 pub mod audio_produce;
 pub mod av;
+/// UNX-RUN-17: short-video decode (animated GIF, Motion-JPEG AVI) and frame sampling for vision models.
+pub mod video_frames;
 pub mod backend_distribution;
 pub mod backend_first;
 pub mod backend_health;
