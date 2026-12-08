@@ -2,6 +2,51 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-08 — Memory arbiter enforces real engine loads (UNX-RUN-25)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-400, CWE-770, CWE-362 (none assigned)
+- **Severity:** none (no advisory; resource-exhaustion hardening)
+- **Affected:** `crates/nexus-runtime/src/server.rs` (`get_or_load_engine`, `unload_engine`), `crates/nexus-runtime/src/memory_arbiter.rs` (`plan_fit`), `jobs.rs`
+- **What changed:** with a `cpu` ceiling set, a model load is checked before any weight is read and refused with the arithmetic when it cannot fit; loaded engines are reserved and the arbiter's victims are unloaded under the engines write lock; engines a request holds are pinned for the decision; unloads release reservations. `plan_fit` no longer treats an over-ceiling device as having zero (rather than negative) headroom, which let it admit loads past the ceiling.
+- **Why it is secure now:** model memory is bounded by an operator ceiling and fails closed (NIST SC-5, SC-6; CWE-400/CWE-770); cache and arbiter change under one lock (CWE-362); owner labels are display-safe (CWE-117) and refusals carry no paths (CWE-209).
+- **Verification:** `cargo test -p nexus-runtime --test memory_arbiter_engine_loads` 4/4, `--lib` 1108 passed, `residency_budget` 3/3, `load_singleflight` 2/2, `direct_load` 14/14, live route test `memory_arbiter_refuses_or_evicts_and_tells_why` 1/1, `scripts/verify-run25-requirements.py` 11/11; HistoryTest run below.
+
+## 2026-12-08 — Fourth mode IX-X: confidence stream, zero-knowledge disclosure, Hoare solver, NLI loader, journal
+- **Type:** hardening (new opt-in surfaces built with their controls) + dependency addition
+- **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-59, CWE-129, CWE-200, CWE-327, CWE-330, CWE-345, CWE-400, CWE-754
+- **Severity:** n/a (no vulnerability); EPSS n/a; KEV no
+- **Affected:** `crates/nexus-runtime/src/{fourth_mode_confidence_stream,confidence,engine,server,fourth_mode_hoare,fourth_mode_nli,fourth_mode_profile_qualities,fourth_mode_audit_slices}.rs`, `crates/nexus-proxy/src/routes/chat.rs`, `crates/nexus-zk-audit` (new), `claude-rust/core/src/chat.rs`, `claude-ui/src/lib/confidence.ts`, `claude-ui/src/views/Chat.tsx`
+- **What changed:** `/api/chat` confidence colours are opt-in (`nexus_confidence`), carry positions/colours/numbers only (no context text echoed, CWE-200), cap the searched context at 1 MiB, copy runs at 64 KiB and queued tokens at 65,536 (CWE-400), and fail closed to red for unknown or non-finite probabilities (CWE-754); the proxy refuses the field for Ollama upstreams; the desktop shell allow-lists colours/origins, bounds numbers and spans per line (512) and the UI re-validates and renders text nodes only (CWE-79, CWE-20). New crate `nexus-zk-audit` uses vetted zkcrypto libraries pinned exactly (bellman =0.15.0, groth16 =0.2.2, bls12_381 =0.9.2, pairing =0.24.2, ff/group =0.14.0; transitive ff_derive 0.14.0, addchain 0.3.1, blake2s_simd 1.0.5, constant_time_eq 0.4.2), CSPRNG proving randomness, verifier-run setup with a verifying-key digest check, curve/subgroup checks on proof points, fixed-size field checks and 4 KiB / 16-pattern caps. NLI safetensors loader: bounds-checked header and offsets, relative-path-only citations with symlinks refused and 4 MiB / 200-line caps (CWE-22, CWE-59, CWE-400). Profile journal: SHA-256 per record, fsync on savepoint, symlink refused.
+- **Why it is secure now:** NIST SC-13 (vetted cryptography), SI-10 (input validation), SC-5 (resource bounds), AC-21 (selective disclosure), OWASP ASVS V5.1; zero-knowledge proofs disclose only length, digest and verdict.
+- **Verification:** OSV querybatch 2026-12-08 for every new Cargo.lock entry: no advisories. Tests: `fourth_mode_ix_x_slices` (confidence span rules), `fourth_mode_ix_x_real` (CAP-358 real-model stream), `nexus-zk-audit` forgery tests (flipped verdict, moved digest, false claim, foreign key, damaged proof, malformed fields all refused), claude-rust core and claude-ui malformed-span tests. Runs listed in the CHANGELOG entry of the same date.
+## 2026-12-08 — Native CLIP vision encoder input handling (UNX-RUN-16)
+- **Type:** hardening (new input surface)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-59, CWE-400, CWE-409, CWE-502, CWE-209
+- **Severity:** none
+- **Affected:** `crates/nexus-runtime/src/vision_clip.rs`, `unx_routes.rs`, `api_surface.rs`
+- **What changed:** model folder by plain name only (no paths, no symlinks); config values range-checked; weights
+  safetensors only with a 2.5 GB cap; labels, text and picture bounded; zero-shot body limit raised from 1 MiB to
+  4 MiB to carry a picture (same cap as text routes).
+- **Why it is secure now:** every untrusted value is validated before it sizes memory; errors are fixed codes.
+- **Verification:** run `HistoryTest/runs/2026-12-08_045600Z_vision-clip_dbe3544` (10/10).
+
+## 2026-12-08 — Deep-grid engines Domains 1-2 (fourth_mode_deep_i_ii.rs)
+- **Type:** hardening (new opt-in code that parses caller bytes and saved state)
+- **CVE / CWE / advisory:** CWE-20, CWE-22, CWE-89, CWE-129, CWE-400, CWE-502 (no CVE)
+- **Severity:** none assigned (no known vulnerability)
+- **Affected:** `crates/nexus-runtime/src/fourth_mode_deep_i_ii.rs`, `fourth_mode_sweep_finish::line_rule_flags`
+- **What changed:** ten engines with a fixed binary state layout validated in full (magic, ids, lengths, finite values) before use; inputs capped at 1 MiB; all indices reduced modulo sizes; SQLite cursor persistence with bound parameters; prefetch temp files in private dirs with numeric names, removed after use.
+- **Why it is secure now:** input validation and bounded resources (ASVS V5, NIST SI-10); no unsafe deserialisation; parameterised queries (CWE-89).
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_deep_i_ii_caps` (214 passed; includes a quote-injection probe on `resume`); evidence run listed in the checklist banner.
+
+## 2026-12-08 — Sweep topics on the telemetry stream (CAP-901..908)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-200, CWE-532, CWE-400 (no CVE)
+- **Severity:** none assigned (new data flow, no known vulnerability)
+- **Affected:** `crates/nexus-runtime/src/{fourth_mode.rs, fourth_mode_domains.rs, fourth_mode_sweep_engine.rs, fourth_mode_sweep_finish.rs, fourth_mode_api.rs}`
+- **What changed:** eight sweep code paths publish to `telemetry_bus`. Events carry counts and ids passed through `id_of` (lower-case allow-list, 64 chars) only; no findings text, file names, coverage bitmaps or query activations. Migration publishes `done` only after signature and findings-root checks pass.
+- **Why it is secure now:** the stream stays behind the management token (`/v1/nexus/telemetry/stream`, NIST AC-3); the bus's 60 Hz limit and bounded ring cap the cost of hot loops (CWE-400); minimal data leaves the process (NIST SC-8 data minimisation intent, CWE-200).
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_swarm_sweep_caps gridb_90` (9 passed: 401 without token, 400 on bad topic, own event over SSE, 60 Hz burst); evidence run listed in the checklist banner.
 ## 2026-12-08 — Generic deep record engine and III-V deep topics (input bounds, allow-listed ops)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-94, CWE-190, CWE-400, CWE-502, CWE-770

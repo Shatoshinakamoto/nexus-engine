@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "02282c1bbc0fb744adca6c488dac519c7fbc4e9c9550f51290e84a2b8e7248ab",
+   "size": 1560
+  },
+  "command.txt": {
+   "sha256": "04e9efb699adf9670137b29371328c53312072741ab944896eac625551f8fc74",
+   "size": 2419
+  },
+  "environment.md": {
+   "sha256": "1b37cd954299c828a5469841433d5a835a5238fd74f6849302a424237bb8dac1",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "cddfc88b22a6dcbcb66485d846e3c6b017f4db704e63156c030215655503fa02",
+   "size": 76175
+  },
+  "results/summary.txt": {
+   "sha256": "30843c57eae38c60c8bd5b47170251bb8c13f4828318733bffa1113f5c00dfbb",
+   "size": 262
+  }
+ },
+ "previous": {
+  "manifest_sha256": "30c1f6e2ae019ed2f32bb290c2a3b1f47d2174401ed33ec8a579b0826ba86174",
+  "run_id": "2026-12-08_035735Z_runtime-telemetry-panel_6002c5e"
+ },
+ "run": {
+  "area": "fourth-mode-caps",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "e5d820d508e8be6fea7c5104e429df0acabcbe3a",
+  "count_unit": "tests",
+  "date_utc": "2026-12-08T04:11:56Z",
+  "dirty": false,
+  "duration_s": 427.5,
+  "exit_code": 101,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_041156Z_fourth-mode-caps_e5d820d",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 0,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "FM-V evidence: every TEST_FILES file + nexus-fm-sys (adds grid B 901..932, CAP-033, deep grids Domains 1-2)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}

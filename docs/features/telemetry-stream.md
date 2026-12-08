@@ -45,7 +45,14 @@ flowchart LR
   [docs/commands/telemetry-tail.md](../commands/telemetry-tail.md).
 
 Topics wired today: `cognitive_git.fork`, `cognitive_git.revert`, `cognitive_git.merge`,
-`latent_bus.exchange`, `self_draft.verify`, and the private knowledge mesh topics (2026-12-08) `mesh.noise`,
+`latent_bus.exchange`, `self_draft.verify`, and (2026-12-08, fourth-mode sweeps, CAP-901..908)
+`sweep.cursor` (`step_turn`, visited / slices), `sweep.audit` (`run_exhaustive_full_sweep`, coverage),
+`sweep.heatmap` (`fourth_mode_api::heatmap_frame`, also used by the per-sweep heatmap SSE), `sweep.fast_skip`
+(`fourth_mode_sweep_finish::route_cells_with_telemetry`, skipped / cells), `sweep.quorum` (`AdversarialQuorum::run`),
+`sweep.coalesce` (`coalesce_batch_prompts_across_slices`), `sweep.migrate` (export, then `done` only after a
+verified import) and `sweep.resweep` (`cells_to_resweep`). They publish counts and sanitised sweep ids only, never
+findings text, file names, bitmaps or activations. Also
+the private knowledge mesh topics (2026-12-08) `mesh.noise`,
 `mesh.acl`, `mesh.sync`, `mesh.skill`, `mesh.scrub`, `mesh.quarantine`, `mesh.diloco`, `mesh.tombstone`. The mesh
 publishes through `nexus_mesh::telemetry` (a sink hook, so nexus-mesh does not depend on the runtime);
 `build_router` installs the forwarding sink once (`mesh_routes::install_mesh_telemetry`). Mesh ids are at most

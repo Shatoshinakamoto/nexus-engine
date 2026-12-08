@@ -350,6 +350,8 @@ fn check_think_budget(
     check_linger(obj, upstream)?;
     // LIC-10b: licence-pool exclusions are checked at the same forward sites.
     check_licence_pool(obj, upstream)?;
+    // CAP-358: confidence colours are checked at the same forward sites.
+    check_confidence(obj, upstream)?;
     let Some(v) = obj.get("nexus_min_think_tokens") else {
         return Ok(());
     };
@@ -367,6 +369,21 @@ fn check_think_budget(
         ));
     }
     Ok(())
+}
+
+/// CAP-358: `nexus_confidence` (per-span confidence colours of a streamed reply) must be a boolean, and `true` needs a
+/// model the NEXUS runtime serves: Ollama does not know the field, so it is refused instead of silently ignored.
+///
+/// Security: strict type allow-list at the proxy boundary (CWE-20); honest refusal instead of a silent no-op (CWE-754).
+fn check_confidence(obj: &serde_json::Map<String, Value>, upstream: &crate::upstream::Upstream) -> Result<(), ProxyError> {
+    match obj.get("nexus_confidence") {
+        None | Some(Value::Null) | Some(Value::Bool(false)) => Ok(()),
+        Some(Value::Bool(true)) if matches!(upstream, crate::upstream::Upstream::Ollama(_)) => Err(ProxyError::BadRequest(
+            "nexus_confidence needs a model the NEXUS runtime serves".to_string(),
+        )),
+        Some(Value::Bool(true)) => Ok(()),
+        Some(_) => Err(ProxyError::BadRequest("nexus_confidence must be true or false".to_string())),
+    }
 }
 
 /// MPX-10: longest `nexus_linger_secs` the proxy passes on (the runtime's `MAX_LINGER_SECS`).
@@ -2181,6 +2198,23 @@ mod tests {
             assert!(check_think_budget(&body(bad.clone()), &rt).is_err(), "{bad}");
         }
         let e = check_think_budget(&body(json!(256)), &ol).unwrap_err().to_string();
+        assert!(e.contains("NEXUS runtime"), "{e}");
+    }
+
+    /// CAP-358: `nexus_confidence` must be a boolean; `true` is refused for Ollama-served models (no silent no-op).
+    #[test]
+    fn confidence_field_is_checked_and_refused_for_ollama() {
+        use crate::upstream::Upstream;
+        let rt = Upstream::Runtime("http://127.0.0.1:11436".into());
+        let ol = Upstream::Ollama("http://127.0.0.1:11434".into());
+        let body = |v: Value| json!({"model": "m", "nexus_confidence": v}).as_object().unwrap().clone();
+        assert!(check_think_budget(&body(json!(true)), &rt).is_ok());
+        assert!(check_think_budget(&body(json!(false)), &ol).is_ok());
+        assert!(check_think_budget(&body(Value::Null), &ol).is_ok());
+        for bad in [json!(1), json!("true"), json!([true])] {
+            assert!(check_think_budget(&body(bad.clone()), &rt).is_err(), "{bad}");
+        }
+        let e = check_think_budget(&body(json!(true)), &ol).unwrap_err().to_string();
         assert!(e.contains("NEXUS runtime"), "{e}");
     }
 

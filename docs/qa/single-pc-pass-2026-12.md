@@ -166,6 +166,22 @@ Numbered from 20 so parallel fourth mode threads do not collide.
 - [ ] FM-PC-21: start `nexus-runtime` on the PC with a management token and call `POST /v1/nexus/contracts/trap`,
   `/contracts/trap/invoke`, `/verify/proof` and `GET /v1/nexus/verify/key` from PowerShell (`Invoke-RestMethod`);
   confirm 401 without the token. Note for later: the oracle signing key is per process (not persisted yet).
+- [ ] FM-PC-IX-1 (added 2026-12-08): on Windows, run every IX-X test file of the evidence list
+  (`fourth_mode_ix_x_{contracts,close,ephemeral,hoare,slices,profiles}`) plus, in release with
+  `NEXUS_REAL_MODELS=A:\nexus-tests\fm-ix-x\models`, `fourth_mode_ix_x_real` (fetch the three pinned models with
+  `scripts/real/fetch_models.py` onto A: first). Archive the run. Checks the CDCL solver, the safetensors NLI loader,
+  the journal fsync path and the real-model tests on x86-64 Windows.
+- [ ] FM-PC-IX-2: CAP-340 at the scale the title names: a large expert (the 671B DeepSeek .nxm on A:, or the largest
+  model that shares a tokenizer with a small one) against a small amateur, `contrastive_generate` 32 tokens; record
+  tokens/s and peak RAM. The cloud test used a 1.5B / 0.5B Qwen pair only.
+- [ ] FM-PC-IX-3: CAP-358 click-through in NEXUS Desktop: pick a direct (runtime) model, tick "Confidence colours",
+  ask it to quote a pasted paragraph and to invent something; check green on the quote, yellow / red elsewhere, the
+  legend percentages, the dotted / wavy underlines (colour is not the only cue) and that an Ollama model hides the
+  checkbox. Screenshot to the run folder.
+- [ ] FM-PC-IX-4: CAP-396 on the PC: `cargo test --release -p nexus-zk-audit --test fourth_mode_zk_disclosure`;
+  record setup / prove / verify seconds for 512 bytes and one 4 KiB file (the size cap). CPU only, no GPU.
+- [ ] FM-PC-IX-5: Windows has no `mlock` path for the profile journal savepoint buffers (`VirtualLock` is not called);
+  confirm the journal tests pass and note the gap in the run.
 
 ## Fourth mode Domains III–V: backbones, self-growth, assimilation (added 2026-12-07)
 

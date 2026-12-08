@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "152aaa2a85bf9e9504de27e097e2877c3f8e7624775af1f9069c27e769cfc25b",
+   "size": 2079
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "b3977a32d782df50876c19639baf99fd3e0e8f95de5658bc27e75684bce52f0d",
+   "size": 136
+  },
+  "logs/log.txt": {
+   "sha256": "3946e205413c9fde93f5f99a447852429d4584ee83d0863a9f18c3e94201a696",
+   "size": 2594
+  },
+  "results/summary.txt": {
+   "sha256": "5862b1720176d4750e3b196784d3848d7cb6cb92bf58cc861c72c6421f1e2763",
+   "size": 341
+  }
+ },
+ "previous": {
+  "manifest_sha256": "fd467af89347a9d59dbf9b5963c26027cf86dd8771b5da119d09ce65e63c6dd1",
+  "run_id": "2026-12-08_045600Z_vision-clip_dbe3544"
+ },
+ "run": {
+  "area": "unx-run25-arbiter",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-08T05:09:21Z",
+  "commit": "736801d5d82f77e28f66714ec76fd3586a828d8c",
+  "count_unit": "",
+  "date_utc": "2026-12-08T05:05:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_050500Z_unx-run25-arbiter_736801d",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 35,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "UNX-RUN-25 memory arbiter wired into real engine loads",
+  "verdict": "pass",
+  "verdict_reason": "All arbiter wiring tests pass on real engines; existing residency and load tests unchanged."
+ },
+ "schema": 1
+}

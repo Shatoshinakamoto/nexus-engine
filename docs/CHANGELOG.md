@@ -1,3 +1,52 @@
+## 2026-12-08 - Memory arbiter wired into engine loads (UNX-RUN-25)
+
+### Added
+- Real model loads go through the `UNX-RUN-25` memory arbiter once a `cpu` ceiling is set: a pre-load fit check (file size) refuses before any weight is read, and after the load the engine's RAM estimate is reserved as `engine:<name>:<hash>`; arbiter victims that are engines are really unloaded (LRU). Engines in use are never victims. Test `crates/nexus-runtime/tests/memory_arbiter_engine_loads.rs`.
+
+### Changed
+- Unloads (Ollama `keep_alive: 0`, re-convert under the same name, RTM-9 residency eviction) release the arbiter reservation (`RuntimeAppState::unload_engine`).
+
+### Fixed
+- `MemoryArbiter::plan_fit` used a saturating zero for free space, so a device whose ceiling had been lowered below its reserved total could admit a load it cannot hold; it now uses signed headroom.
+
+## 2026-12-08 - Fourth mode IX-X: CAP-358 confidence colours, CAP-396 zero-knowledge disclosure, CAP-340/376/382/399, 114 profile rows
+
+### Added
+- CAP-358: `"nexus_confidence": true` on the runtime's `POST /api/chat` stream adds token-level `nexus_epistemic`
+  spans (green = verbatim copy of 24+ bytes from the caller's system/user/tool text, yellow = token probability
+  >= 0.5, red = below or unknown) (`crates/nexus-runtime/src/fourth_mode_confidence_stream.rs`; per-token
+  probability via `confidence::TokenProbGuard`, recorded by the engine only while a guard is set). Proxy refuses
+  the field for Ollama models (`check_confidence`). Desktop: claude-rust core forwards validated spans as an
+  `epistemic` event; claude-ui `src/lib/confidence.ts` maps them onto turns (follow-ups, rollbacks) and the chat
+  view shows coloured runs with a legend and a "Confidence colours" checkbox for direct runtime models.
+- CAP-396: new opt-in crate `crates/nexus-zk-audit` - Groth16 (bellman 0.15 / groth16 0.2.2 / BLS12-381) proof that a
+  CWE pattern check passed or failed on a file with a public SHA-256, without the file
+  ([features/zk-audit-disclosure.md](features/zk-audit-disclosure.md)).
+- CAP-399 `fourth_mode_hoare.rs` (CDCL solver, Hoare contracts on a loop-free Rust subset, edit check over callers);
+  CAP-340 / CAP-382 `fourth_mode_audit_slices.rs`; CAP-376 `fourth_mode_nli.rs` (native RoBERTa NLI from
+  safetensors, pinned `nli-minilm2-l6-h768` in `scripts/real/fetch_models.py`, float64 reference
+  `scripts/real/nli_ref.py`); profile qualities P4/P5/P6/P7/P9/P10 in `fourth_mode_profile_qualities.rs`.
+- Tests: `fourth_mode_ix_x_{hoare,slices,profiles,real}.rs` (runtime; `_real` needs `--release` and
+  `NEXUS_REAL_MODELS`), `nexus-zk-audit/tests/fourth_mode_zk_disclosure.rs` (release), claude-ui
+  `tests/chat-confidence.test.ts`, claude-rust core `chat::tests::confidence_spans_are_requested_validated_and_forwarded`.
+- PC checks FM-PC-IX-1..5 in `docs/qa/single-pc-pass-2026-12.md`.
+
+### Evidence
+- Run `HistoryTest/runs/2026-12-08_040726Z_fourth-mode-caps_34f9a78` (verdict fail, kept): every IX-X test passed;
+  the Domain VIII timing test `cap1358_validator_savepoint_rollback_and_recovery` failed (median rollback 1.15 ms
+  vs a 1 ms bound) while another build loaded the CPU. The ticking run follows in the next entry / commit.
+## 2026-12-08 - Native CLIP vision encoder (UNX-RUN-16)
+
+### Added
+- `crates/nexus-runtime/src/vision_clip.rs`: CLIP image and text embeddings and zero-shot labels in the runtime;
+  `POST /v1/nexus/vision/embed`; native mode on `POST /v1/nexus/vision/zero-shot` (picture + text labels).
+- Fetch ids `clip-vit-base-patch32` and `clip-vit-base-patch32-tokenizer`; `scripts/real/clip_reference.py`;
+  `tests/real/production/live_vision_clip.py`. Page: `docs/features/native-clip-vision.md`.
+
+### Changed
+- The zero-shot route now accepts bodies up to 4 MiB (it can carry a picture); its contract `decode_status` names the
+  native backend.
+
 ## 2026-12-08 - Fourth mode III-V deep grids on a generic record engine
 
 ### Added
@@ -325,6 +374,16 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 ## 2026-12-08 - Fourth mode hardware primitives and remaining Domain I-II rows
 
 ### Added
+- Deep grids Domains 1-2 (`nexus_runtime::fourth_mode_deep_i_ii`): ten streaming engines (Cell-Major tiles,
+  co-located FFN, Horizon-K ring, shared-trunk arena, T2 codec, sweep cursor with SQLite persistence, coverage
+  heatmap, repo auditor, quorum judge, batch coalescer), 8 distinct copies each, plus the prefetch column check
+  on the io_uring / IoRing ring arena. Tests `tests/fourth_mode_deep_i_ii_caps.rs` (210 column tests, 21 columns).
+- Sweep telemetry rows also checked through `GET /v1/nexus/telemetry/recent` (desktop Live telemetry / CLI tail);
+  "Sweeps" quick filter in the desktop telemetry tab.
+- Grid B qualities on the shared modules: sweep topics publish to the telemetry stream (`sweep.cursor`,
+  `sweep.audit`, `sweep.heatmap`, `sweep.fast_skip`, `sweep.quorum`, `sweep.coalesce`, `sweep.migrate`,
+  `sweep.resweep`; CAP-901..908), power-budget rows CAP-925..932 and tenant rows CAP-909..916.
+  `fourth_mode_api::heatmap_frame` now builds the heatmap SSE frame.
 - New opt-in crate `crates/nexus-fm-sys`:
   - O_DIRECT / FILE_FLAG_NO_BUFFERING opens and `preadv2(RWF_NOWAIT)` scatter-gather cell reads.
   - Double-buffered ring arena on io_uring (Linux), IoRing (Windows 11) or a reader thread.

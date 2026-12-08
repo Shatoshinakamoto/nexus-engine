@@ -11,6 +11,12 @@ All code is **opt-in**: nothing in the default generate path calls it. Verificat
 | [`crates/nexus-runtime/src/fourth_mode_provenance.rs`](../../crates/nexus-runtime/src/fourth_mode_provenance.rs) | contradiction ledger, near-duplicate damper + MMR, supersession index, ablation gate, root-cause walk, constraint sentinel, requirement ledger, chain confidence, entropy quarantine, signed approval broker, quote limiter, calibration ledger, generation bisection, type-state machine, numeric ledger, Markdown hash-chain seal, circular justification finder, declassification gate, provenance zoom, retry breaker, perturbation stability, assumption ledger, model identity header value, OOD guard, dangling-edge pruning, policy kernel |
 | [`crates/nexus-runtime/src/fourth_mode_routes.rs`](../../crates/nexus-runtime/src/fourth_mode_routes.rs) | HTTP handlers for custom traps (CAP-542) and the verification oracle (CAP-548) |
 | [`crates/nexus-runtime/src/fourth_mode_profiles.rs`](../../crates/nexus-runtime/src/fourth_mode_profiles.rs) | extended-id profiles: 64-byte binary frames, pre-execution gate, signed lineage, 60 FPS telemetry, canary revert |
+| [`crates/nexus-runtime/src/fourth_mode_hoare.rs`](../../crates/nexus-runtime/src/fourth_mode_hoare.rs) | CAP-399: CDCL SAT solver, Tseitin bit-vector circuits, a loop-free unsigned Rust subset with `/// requires:` / `/// ensures:` contracts, Hoare-style verification and an edit check over the call graph |
+| [`crates/nexus-runtime/src/fourth_mode_audit_slices.rs`](../../crates/nexus-runtime/src/fourth_mode_audit_slices.rs) | CAP-340 contrastive decoding (expert / amateur), CAP-382 devil's-advocate assumption audit with an orthogonal slice |
+| [`crates/nexus-runtime/src/fourth_mode_nli.rs`](../../crates/nexus-runtime/src/fourth_mode_nli.rs) | CAP-376: native RoBERTa / BERT NLI classifier from safetensors (float and 1.58-bit) and citation entailment |
+| [`crates/nexus-runtime/src/fourth_mode_profile_qualities.rs`](../../crates/nexus-runtime/src/fourth_mode_profile_qualities.rs) | extended profiles P4 SLA, P5 rollback journal, P6 telemetry publish, P7 tenant log, P9 power scaling, P10 divergence |
+| [`crates/nexus-runtime/src/fourth_mode_confidence_stream.rs`](../../crates/nexus-runtime/src/fourth_mode_confidence_stream.rs) | CAP-358: per-span confidence colours streamed on `/api/chat` (`nexus_confidence`), shown by NEXUS Desktop |
+| [`crates/nexus-zk-audit`](../../crates/nexus-zk-audit/src/lib.rs) | CAP-396: Groth16 zero-knowledge disclosure of a CWE check ([zk-audit-disclosure.md](./zk-audit-disclosure.md)) |
 | [`crates/nexus-airlock/src/lib.rs`](../../crates/nexus-airlock/src/lib.rs) `strip_invisible_controls` | CAP-381: invisible tag / bidi / zero-width characters removed from pass-through tool output |
 | Tests: [`crates/nexus-runtime/tests/fourth_mode_ix_x_contracts.rs`](../../crates/nexus-runtime/tests/fourth_mode_ix_x_contracts.rs) (59), CAP-381 in `crates/nexus-airlock/tests/fourth_mode_cap_contracts.rs`, CAP-363 in `crates/nexus-proxy/tests/fourth_mode_cap_contracts.rs` | |
 
@@ -34,15 +40,27 @@ CAP ids verified at contract level by this work (first `///` line of a passing t
   1418, 1419, 1420, 1422, 1493, 1496, 1497, 1499, 1500; canary self-healing CAP-1456, 1458, 1459, 1460, 1462, 1533,
   1536, 1537, 1539, 1540.
 
-**Not ticked on purpose** (the title promises a part that is not built): CAP-330 (full type checker), 335/336
-(layer skip / ponder in a real model), 340 (600B contrastive decoding), 343 (FIM head), 352 (SIMD/WGPU < 2 µs),
-358 (colours in the desktop UI; classifier built), 370, 376 (NLI model), 382, 383, 388 (seal not applied to the real
-logs; seal built), 395 (header not sent on every response; header value built), 396 (zero-knowledge disclosure),
-399 (formal Hoare proofs). Extended telemetry ids CAP-1440..1446 / 1517..1524 stay open: the 60 FPS publisher is
-built and tested but not wired into the desktop app or the CLI. Profiles needing heap / latency bounds, SQLite
-WAL < 1 ms, hardware keys, hardware proprioception or fuzzy scoring are not built.
+**Closed 2026-12-08** (second pass, owner goal "no items remaining"): CAP-330, 335, 336, 343, 352, 370, 383, 388,
+395 (base batch), CAP-399 (Hoare proofs on a CDCL solver), CAP-340 (real expert / amateur pair), CAP-376 (real NLI
+model, max |diff| 4.75e-6 against a float64 reference, 39/40 labelled pairs), CAP-382 (real advocate model),
+CAP-358 (confidence colours from a real model through `/api/chat` into NEXUS Desktop), CAP-396 (Groth16) and all
+114 remaining extended rows CAP-1400..1553 (P4 SLA, P5 rollback, P6 telemetry, P7 tenant, P9 power, P10
+divergence, plus P1/P2/P3/P8 for the interrupt, type-checker, contrastive, abstain, EC-05 and unlearn bases). The
+run that ticks them is named in the CHANGELOG. Real-model tests are in `fourth_mode_ix_x_real.rs` and must run with
+`--release` and `NEXUS_REAL_MODELS` (they fail, never skip, without the models).
 
-## 2. How it works
+### CAP-358 confidence colours
+
+`POST /api/chat` with `"stream": true, "nexus_confidence": true` adds `nexus_epistemic: [{start, end, h, o, p}]` to
+each text line (positions in code points of the streamed text). `h` is **green** when the run of answer text ending
+there occurs word for word (24 bytes or more) in the system / user / tool messages the caller sent (checked by
+substring search, not claimed by the model), **yellow** when every token in the piece had probability >= 0.5 under
+the model's raw logits, **red** otherwise or when no probability is known (forced or drafted tokens fail closed).
+The proxy refuses the field for Ollama models; NEXUS Desktop shows a "Confidence colours" checkbox for direct
+runtime models and renders the reply as coloured runs with a legend (dotted / wavy underlines so colour is not the
+only cue). Without the field the reply is byte-identical (tested).
+
+## 2. How it works## 2. How it works
 
 ```mermaid
 flowchart LR

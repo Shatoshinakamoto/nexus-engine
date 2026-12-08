@@ -50,6 +50,8 @@ TEST_FILES = [
     # Real models, run with --release and NEXUS_REAL_MODELS (see the file header); without the
     # models its tests FAIL, so a run lacking them adds none of its ids.
     ROOT / "crates/nexus-runtime/tests/fourth_mode_ix_x_real.rs",
+    # CAP-396 Groth16 disclosure (2026-12-08): run with --release (0.3M-constraint proofs).
+    ROOT / "crates/nexus-zk-audit/tests/fourth_mode_zk_disclosure.rs",
     # Domain VI private knowledge mesh (2026-12-07): docs/features/knowledge-mesh.md
     ROOT / "crates/nexus-mesh/tests/fourth_mode_cap_contracts.rs",
     # Domain VI live mesh: Noise_IK transport, gossip, consultation, sweeps, threshold cells (2026-12-08).
@@ -74,6 +76,8 @@ TEST_FILES = [
     ROOT / "crates/nexus-runtime/tests/fourth_mode_swarm_sweep_caps.rs",
     # Domains I-II finishing rows, hardware primitives (2026-12-08): docs/features/fourth-mode-hw-primitives.md
     ROOT / "crates/nexus-runtime/tests/fourth_mode_domain_i_ii_finish.rs",
+    # Deep grids Domains 1-2 (CAP-1861..3860) on the shared harness fourth_mode_deep_grid.rs (2026-12-08).
+    ROOT / "crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs",
     # Domain XI multi-agent coordination on the task graph (CAP-418..420).
     ROOT / "crates/nexus-store/tests/fourth_mode_coordination_caps.rs",
     # Domain XI working memory and skill transfer in the context packer (CAP-414, CAP-417).

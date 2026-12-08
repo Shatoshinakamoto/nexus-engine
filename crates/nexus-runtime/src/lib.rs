@@ -110,6 +110,8 @@ pub mod fourth_mode_hoare;
 pub mod fourth_mode_audit_slices;
 pub mod fourth_mode_nli;
 pub mod fourth_mode_profile_qualities;
+// Fourth mode CAP-358: per-span confidence colours streamed next to `/api/chat` text (opt-in `nexus_confidence`).
+pub mod fourth_mode_confidence_stream;
 // Fourth mode Domains III-V (2026-12-07, opt-in): beyond-transformer backbone primitives,
 // self-growth and cross-model assimilation. Nothing in the default runtime calls these modules.
 pub mod fourth_mode_backbones;
@@ -119,6 +121,7 @@ pub mod fourth_mode_assimilation;
 pub mod fourth_mode_iii_v_closure;
 // Shared deep-expansion grid harness (CAP-1861..16860) used by every fourth-mode domain thread.
 pub mod fourth_mode_deep_grid;
+pub mod fourth_mode_deep_i_ii;
 // Generic framed-record deep engine for the shared harness (any domain plugs a topic in).
 pub mod fourth_mode_deep_record;
 // Fourth mode Domains III-V deep rows CAP-3861..6860 (2026-12-08, opt-in).
@@ -231,6 +234,7 @@ pub mod neuro_frame_reuse;
 pub mod neuro_token_reuse;
 pub mod neuro_trained_predictor;
 pub mod sd_blocks;
+pub mod vision_clip;
 pub mod unet_deepcache;
 pub mod neuro_thalamus;
 pub mod nxn;
