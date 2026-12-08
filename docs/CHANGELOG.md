@@ -5,6 +5,11 @@
   1 MiB body cap, offline switch honoured, 404 `swarm_off` without a runtime upstream.
 - `tests/real/runtime/swarm_chat_e2e.sh` runs three more checks through the proxy when `nexus-proxy` is built.
   Run `HistoryTest/runs/2026-12-08_112000Z_nxllm-n4-proxy-swarm_85867d8`: 10/10.
+## 2026-12-08 - PC pass batch 2: clean-clone build, stale conformance test, Windows hash/LF
+- Fixed: `crates/nexus-p2p-core/tests/data/test-ca.pem` (public throwaway test CA, no key) was hidden by `*.pem` in .gitignore so clean clones could not compile the tests; a narrow exception now tracks it (hash matches UPSTREAM.json).
+- Fixed: `runtime_integration` conformance test still expected "not implemented" for response_format after UNX-RUN-05 mapped it; it now checks the json_schema text, like the unit test.
+- Fixed: `.gitattributes` keeps `deploy/volunteer/options.json` and `crates/nexus-p2p-core/**` at LF so the recorded SHA-256 matches on Windows with autocrlf.
+- Changed: two `energy` unit tests are `cfg(unix)` (":" in RAPL zone names is illegal in Windows paths).
 
 ## 2026-12-08 - Measured studies for the mechanism matrix M cells (UNX-QA-09)
 
