@@ -1798,3 +1798,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-08_044500Z_doc07-visible-changes_f5d52e9,2026-12-08T04:45:00Z,doc07-visible-changes,f5d52e9,,cloud container,pass,1106,1,5,Section-6 changes 2 and 7 landed with tests
 2026-12-08_044540Z_documents-embed_0c596b1,2026-12-08T04:45:40Z,documents-embed,0c596b1,,cloud container,pass,14,0,0,Documents embedded by the native embedder; re-index job on embedder change
 2026-12-08_045600Z_vision-clip_dbe3544,2026-12-08T04:56:00Z,vision-clip,dbe3544,,cloud container,pass,10,0,0,Native CLIP image embeddings and zero-shot labels vs transformers
+2026-12-08_050500Z_unx-run25-arbiter_736801d,2026-12-08T05:05:00Z,unx-run25-arbiter,736801d,,cloud container,pass,35,0,0,UNX-RUN-25 memory arbiter wired into real engine loads
