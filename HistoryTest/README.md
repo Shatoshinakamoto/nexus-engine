@@ -167,6 +167,7 @@ runs.
 |---|---|---|---|---|
 | 2026-12-08 04:45:00 | doc07-visible-changes | `f5d52e9` | pass | [Section-6 changes 2 and 7 landed with tests](runs/2026-12-08_044500Z_doc07-visible-changes_f5d52e9/RUN.md) |
 | 2026-12-08 04:28:39 | licence | `c42d48c` | pass | [Licence registry: MNPL + ADR-056 flags](runs/2026-12-08_042839Z_licence_c42d48c/RUN.md) |
+| 2026-12-08 04:22:29 | fourth-mode-caps | `b5ce6e6` | pass | [Fourth mode CAP evidence: all TEST_FILES (III-V profile rows)](runs/2026-12-08_042229Z_fourth-mode-caps_b5ce6e6/RUN.md) |
 | 2026-12-08 04:20:51 | fourth-mode-caps | `863d20f` | fail | [Fourth mode CAP evidence: all 32 TEST_FILES (Domain VI deep grid)](runs/2026-12-08_042051Z_fourth-mode-caps_863d20f/RUN.md) |
 | 2026-12-08 04:03:02 | fourth-mode-caps | `d5dbd19` | pass | [Fourth mode CAP evidence: all 26 TEST_FILES (Domain VI telemetry rows)](runs/2026-12-08_040302Z_fourth-mode-caps_d5dbd19/RUN.md) |
 | 2026-12-08 04:03:01 | fourth-mode-caps | `ecc1027` | pass | [Fourth mode CAP contracts: XII-XIII deep-expansion rows](runs/2026-12-08_040301Z_fourth-mode-caps_ecc1027/RUN.md) |

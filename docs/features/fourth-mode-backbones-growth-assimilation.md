@@ -102,11 +102,13 @@ introduced (checked 2026-12-07 by diffing `Cargo.lock`: no change).
   conversion, tokens per second, memory at scale) are verified.
 - **Not wired in.** No route, CLI command or desktop panel uses these modules yet.
 - **Closed 2026-12-08 (`fourth_mode_iii_v_closure.rs`):** CAP-098, 142, 155, 166, 177, 178, 183, 184, 190, 191,
-  193, 196 and 200. See section 9.
+  193 and 196 (see section 9), plus every profile row CAP-938..1168 (section 10). CAP-200 has passing tests
+  (HTTP projection and a real FUSE mount) but its first evidence run did not count it, because the FUSE test's
+  `#[cfg]` sat between its doc line and `#[test]`; fixed, it ticks with the next evidence run.
 - **Still open:** CAP-114 (live 3D neural firing view in the desktop; the ring, frames and SSE event exist, the 3D
-  view does not); grid topics FFN k-means decomposer (1094) and background compile (1099); the profile-row
-  telemetry, multi-tenant, power and divergence columns; the deep grids CAP-3861..6860. The deep grids use the
-  shared harness in `docs/features/fourth-mode-deep-grid-harness.md`.
+  view does not; it was ticked by an earlier run of another thread before the claim was withdrawn and was
+  removed from the evidence map by hand on 2026-12-08); the deep grids CAP-3861..6860 (in progress on the
+  shared harness, `docs/features/fourth-mode-deep-grid-harness.md`).
 - `fourth_mode_domains::linearize_attention_to_ssm_weights` (older code) is a placeholder; CAP-165 is ticked by
   the new `linearized_attention_parallel`, not by it.
 - The growth module does not run a background trainer; a future one must use `growth_limits.rs`.
@@ -122,6 +124,9 @@ introduced (checked 2026-12-07 by diffing `Cargo.lock`: no change).
 
 - [`HistoryTest/runs/2026-12-07_231323Z_fourth-mode-caps_d721e0b`](../../HistoryTest/runs/2026-12-07_231323Z_fourth-mode-caps_d721e0b)
   (all 336 tests of every FM-V TEST_FILES file, including the 102 new ones; 708 ids).
+- [`HistoryTest/runs/2026-12-08_042229Z_fourth-mode-caps_b5ce6e6`](../../HistoryTest/runs/2026-12-08_042229Z_fourth-mode-caps_b5ce6e6)
+  (every TEST_FILES file except the real-model one, 970 tests pass; adds the core closures and all III-V
+  profile rows, 221 ids).
 - PC checks: FM-PC-III-1, FM-PC-IV-1, FM-PC-V-1 in [`docs/qa/single-pc-pass-2026-12.md`](../qa/single-pc-pass-2026-12.md).
 
 ## 9. Core closure (2026-12-08): what each closed id does and what it does not
@@ -146,3 +151,22 @@ Module `crates/nexus-runtime/src/fourth_mode_iii_v_closure.rs` (opt-in). Tests a
 | 200 | Virtual `.safetensors` / `.gguf` projections of `.nxm` v2; loopback HTTP Range server; read-only FUSE mount (feature `fuse-mount`) | Engine loaders open the mounted files by path with exact tensors; writes refused | Windows mount (WinFsp) is PC check FM-PC-V-4; on Windows the HTTP projection is the fallback |
 
 Evidence: the FM-V run listed in section 8.
+
+## 10. Profile rows (2026-12-08): CAP-938..1168
+
+Every III-V topic (8 per domain) is checked against every profile quality in
+`tests/fourth_mode_iii_v_caps.rs` (`grid_*` and `profile_*` tests). Formula: id = domain base (III 938,
+IV 1015, V 1092) + quality offset (wire 0, gate 8, provenance 16, SLA 24, savepoint 32, telemetry 40,
+tenant 48, canary 56, power 64, divergence 72; divergence exists for topics 0..4 only) + topic.
+
+| Quality | What the test proves on the topic's real state |
+|---|---|
+| Telemetry (40) | Six progress events published on the shared bus reach `GET /v1/nexus/telemetry/recent` (the route the desktop Live telemetry tab and `nexus-runtime telemetry tail` read) with the bearer token; 401 without it; the last event is the `done` one |
+| Tenant (48) | Two tenants' states under one logical key are sealed separately; the other tenant cannot open a blob; a flipped byte is refused; the state restores exactly |
+| Power (64) | Batch size scales with the fake sysfs budget (full, low memory, hot, on battery) and the scaled run gives the same result as the full one |
+| Divergence (72) | Two replicas that apply the same steps score 0 divergence; a diverged replica is detected and named |
+
+New code for this pass: `balanced_kmeans_decompose` (V topic 2: capacity-constrained cosine k-means over
+gate rows, each cluster compiled to page-rounded Cell-Major micro-cells, routed forward over all clusters
+equals the dense FFN) and `BackgroundTileCompile` (V topic 7: a worker thread compiles tiles while the
+foreground keeps answering through the dense path; resumable state whose digests equal a fresh compile).

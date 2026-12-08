@@ -3254,8 +3254,8 @@ fn cap200_legacy_projection_http() {
     assert!(cl::serve_projections(open, files, Arc::new(AtomicBool::new(true)), false).is_err());
 }
 
-/// CAP-200: a .nxm v2 is mounted read-only through FUSE as virtual model.safetensors and model.gguf files that the engine's own loaders open by path with the exact source tensors (no weights copied to disk); writes into the mount are refused. Run with `--features fuse-mount` (Linux /dev/fuse; Windows WinFsp is a PC check).
 #[cfg(all(unix, feature = "fuse-mount"))]
+/// CAP-200: a .nxm v2 is mounted read-only through FUSE as virtual model.safetensors and model.gguf files that the engine's own loaders open by path with the exact source tensors (no weights copied to disk); writes into the mount are refused. Run with `--features fuse-mount` (Linux /dev/fuse; Windows WinFsp is a PC check).
 #[test]
 fn cap200_legacy_projection_fuse_mount() {
     use std::sync::Arc;
