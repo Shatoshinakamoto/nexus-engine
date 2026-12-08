@@ -1,0 +1,16 @@
+{"id": "DM-001", "pass": true, "detail": [[200, "The first five prime numbers are: 2, 3, 5, 7, and 11."], [200, "Certainly! Below is a Python function that takes a number as"], [200, "The capital of France is Paris."]]}
+{"id": "DM-002", "pass": true, "detail": {"status": 200, "body": {"draft": "qwen-coder-0.5b", "draft_stats_before": {"accepted": 0, "proposed": 0, "rounds": 0}, "model": "qwen-0.5b", "note": "greedy (temperature 0) requests outside the batching scheduler draft with this model; the target verifies every draft, so answers are unchanged", "ok": true, "vocab_size": 151936}}}
+{"id": "DM-003", "pass": true, "detail": {"attached": true, "draft_stats": {"accepted": 0, "proposed": 0, "rounds": 0}, "model": "qwen-0.5b"}}
+{"id": "DM-004", "pass": true, "detail": {"identical": [true, true, true], "drafted": ["The first five prime numbers are: 2, 3, 5, 7, and 11.", "Certainly! Below is a Python function that takes a number as", "The capital of France is Paris."]}}
+{"id": "DM-005", "pass": true, "detail": {"accepted": 61, "proposed": 82, "rounds": 21}}
+{"id": "DM-006", "pass": true, "detail": {"acceptance_rate": 0.744, "rounds": 21, "plain_s": [1.69, 1.86, 0.44], "drafted_s": [1.76, 2.87, 0.76]}}
+{"id": "DM-007", "pass": true, "detail": {"ps_before_attach": {"models": [{"details": {"family": "qwen2", "format": "nexus"}, "digest": "4ccece6b56d62286d5df66420813fcd41ecc89492e45226b182b3ceaba1bbd5f", "expires_at": "", "model": "qwen-0.5b", "name": "qwen-0.5b", "nexus_serving": {"batching": null, "kv_page_tokens": 16, "matvec_threads": 4, "prefix_cache": {"cached_tokens": 96, "cold_overlaps": 0, "duplicate_fills": 0, "duplicate_tokens": 0, "entries": 3, "flight_followers": 0, "flight_wait_ticks": 0, "hits": 2, "late_hits": 0, "misses": 1, "overlap_tokens": 0, "ready_count": 3, "ready_ms_max": 432, "ready_ms_total": 957, "reused_tokens": 32}, "sharded_matvecs": 13182}, "size": 673672256, "size_vram": 0}]}}}
+{"id": "DM-008", "pass": true, "detail": {"status": 200, "body": {"draft": null, "draft_stats_before": {"accepted": 61, "proposed": 82, "rounds": 21}, "model": "qwen-0.5b", "note": "greedy (temperature 0) requests outside the batching scheduler draft with this model; the target verifies every draft, so answers are unchanged", "ok": true, "vocab_size": 151936}}}
+{"id": "DM-009", "pass": true, "detail": {"stats": {"attached": false, "draft_stats": {"accepted": 61, "proposed": 82, "rounds": 21}, "model": "qwen-0.5b"}, "same_as_plain": [true, true, true]}}
+{"id": "DM-010", "pass": true, "detail": {"status": 422, "body": {"error": "a model cannot be its own draft"}}}
+{"id": "DM-011", "pass": true, "detail": {"status": 422, "body": {"error": "Model not found: model 'no-such-model' not found in models directory"}}}
+{"id": "DM-012", "pass": true, "detail": {"status": 422, "body": {"error": "Security violation: rejected unsafe model name '../../etc/passwd' (path traversal / separator forbidden)"}}}
+{"id": "DM-013", "pass": true, "detail": {"status": 401}}
+{"id": "DM-014", "pass": true, "detail": {"status": 401}}
+{"id": "DM-015", "pass": true, "detail": {"status": 422}}
+{"summary": "live_draft_model", "checks": 15, "failed": 0, "findings": 0}

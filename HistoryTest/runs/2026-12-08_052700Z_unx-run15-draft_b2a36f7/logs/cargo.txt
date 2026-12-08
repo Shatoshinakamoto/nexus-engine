@@ -1,0 +1,27 @@
+
+running 3 tests
+test self_drafts_and_chains_are_refused ... ok
+test an_identical_draft_is_accepted_and_the_output_is_unchanged ... ok
+differing draft: 5/72 drafts accepted
+test a_differing_draft_is_verified_and_rejections_roll_back ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.63s
+
+
+test result: ok. 1108 passed; 0 failed; 5 ignored; 0 measured; 0 filtered out; finished in 23.79s
+
+
+running 10 tests
+test serving_session::kv_pages_are_claimed_per_page_and_released_on_truncate ... ok
+test serving_session::forward_batch_is_bit_identical_to_forward_token ... ok
+test serving_session::prefix_flight_counters_see_cold_duplicate_fills ... ok
+test serving_session::interleaved_chunked_sessions_match_serial_runs ... ok
+test serving_session::late_prefix_lookup_attaches_pages_filled_after_session_creation ... ok
+test serving_session::speculation_is_disabled_for_sampling_and_penalties ... ok
+test serving_session::compressed_kv_pages_shrink_memory_and_keep_generating ... ok
+test serving_session::prefix_flight_follower_waits_then_reuses_pages ... ok
+test serving_session::speculative_greedy_output_equals_plain_and_rolls_back_kv ... ok
+test serving_session::prefix_sharing_reuses_pages_and_equals_cold_runs ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 58 filtered out; finished in 0.74s
+

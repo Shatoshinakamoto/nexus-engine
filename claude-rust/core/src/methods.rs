@@ -172,7 +172,7 @@ pub const PROXY_ACTIONS: [&str; 47] = [
 ];
 
 /// nexus-runtime routes the window may ask the shell to call.
-pub const RUNTIME_ACTIONS: [&str; 118] = [
+pub const RUNTIME_ACTIONS: [&str; 120] = [
     "health",
     "models",
     "safeguardsGet",
@@ -259,6 +259,9 @@ pub const RUNTIME_ACTIONS: [&str; 118] = [
     "storageReports",
     // Live telemetry (shared fourth mode quality, 2026-12-08): events after a cursor (read only).
     "telemetryRecent",
+    // Neural firing (fourth mode CAP-114): firing page after a cursor (read) and the capture switch.
+    "firingRecent",
+    "firingCapture",
     "meshSkillPreview",
     "meshSkillApprove",
     // Desktop parity part 2 (owner 2026-12-01): peer swarm settings, consent, kill switch and fetch (SWM-5/SWM-9).

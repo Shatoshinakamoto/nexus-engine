@@ -4144,7 +4144,7 @@ async fn dialect_adapters_are_off_by_default_and_translate_when_enabled() {
     let body: serde_json::Value = resp.json().await.unwrap();
     assert_eq!(body["refused"], "dialect-disabled:anthropic-messages");
 
-    // The declared list carries the three adapters with their parity rows.
+    // The declared list carries the five adapters with their parity rows (CAP-560 added two).
     let resp = client
         .get(format!("{base}/v1/nexus/dialects"))
         .send()
@@ -4152,12 +4152,12 @@ async fn dialect_adapters_are_off_by_default_and_translate_when_enabled() {
         .unwrap();
     let body: serde_json::Value = resp.json().await.unwrap();
     let adapters = body["adapters"].as_array().unwrap();
-    assert_eq!(adapters.len(), 3);
+    assert_eq!(adapters.len(), 5);
     let parities: Vec<&str> = adapters
         .iter()
         .map(|a| a["parity"].as_str().unwrap())
         .collect();
-    assert_eq!(parities, vec!["PAR-B3", "PAR-B4", "J1"]);
+    assert_eq!(parities, vec!["PAR-B3", "PAR-B4", "J1", "CAP-560", "CAP-560"]);
     assert_eq!(body["enabled"].as_array().unwrap().len(), 0);
 
     // An unknown adapter id is refused.

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "209917b46eec5d34c1e1e757fb0cb34024d6fc6277c9612d5e28a2052f1d16a4",
+   "size": 2257
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "40bbbb0314977928c35985e01cedc8410fb52c85224313354edb3a595af4c527",
+   "size": 139
+  },
+  "logs/log.txt": {
+   "sha256": "84e7267cda80b1e25689dfd4a91193c05f5e6a8940ff79f1f7cfc8310b414dab",
+   "size": 3190
+  },
+  "results/summary.txt": {
+   "sha256": "af1f94de66fa880888d006102bab6bc5c1c9180f40c93c9d6ebf540bc35c8082",
+   "size": 392
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5da8ced83e7904696a7b97a1515a28248deca1510f3a18bf33ae2d504575ff31",
+  "run_id": "2026-12-08_052700Z_unx-run15-draft_b2a36f7"
+ },
+ "run": {
+  "area": "unx-run15-draft-live",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-08T05:29:44Z",
+  "commit": "b2a36f739824908cff87ec0782aaa898ccfb57af",
+  "count_unit": "",
+  "date_utc": "2026-12-08T05:25:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_052500Z_unx-run15-draft-live_b2a36f7",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 15,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "UNX-RUN-15 draft model on real Qwen models (live HTTP)",
+  "verdict": "pass",
+  "verdict_reason": "Draft attaches without reload, is used, and never changes an answer; the first run's DM-014 found the GET unguarded, fixed before this run."
+ },
+ "schema": 1
+}

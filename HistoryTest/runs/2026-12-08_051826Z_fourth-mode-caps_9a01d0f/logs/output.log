@@ -1,0 +1,45 @@
+    Updating crates.io index
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2m 34s
+     Running tests/fourth_mode_xiv_api.rs (target/debug/deps/fourth_mode_xiv_api-bbeb99d2f0246872)
+
+running 6 tests
+test cap544_state_patch_stream_is_atomic_schema_checked_and_persisted ... ok
+test cap550_breakpoint_debugger_pauses_steps_edits_and_streams ... ok
+test cap552_tuner_profile_measures_trials_and_reports_infeasibility ... ok
+test cap554_atlas_map_lists_slices_centroids_and_growth ... ok
+test cap559_nexus_wire_multiplexes_typed_channels ... ok
+test cap560_polyglot_gateway_assistants_and_mcp ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.50s
+
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2m 01s
+     Running unittests src/lib.rs (target/debug/deps/nexus_runtime-d8ea7d8d88ab234f)
+
+running 13 tests
+test api_surface::tests::limits_match_by_longest_prefix_and_method ... ok
+test api_surface::tests::any_rows_match_every_method_but_exact_rows_win_ties ... ok
+test api_surface::tests::table_invariants_hold ... ok
+test api_surface::tests::media_parts_cross_text_only_stages_as_digests ... ok
+test api_surface::tests::upload_names_are_digest_keyed_with_whitelisted_extensions ... ok
+test dialects::tests::adapters_are_declared_with_parity_rows_and_off_by_default ... ok
+test api_surface::tests::file_handles_stay_inside_the_media_root ... ok
+test api_surface::tests::finish_upload_is_idempotent_and_private ... ok
+test dialects::tests::compat_anthropic_messages_translates_and_maps_back ... ok
+test api_surface::tests::upload_stream_enforces_the_cap_chunk_wise ... ok
+test production_routes::api16_tests::every_production_route_is_management_guarded ... ok
+test dialects::tests::compat_responses_translates_and_maps_back ... ok
+test dialects::tests::compat_txt2img_translates_and_refuses_unknown_fields ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 1100 filtered out; finished in 0.00s
+
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 9.20s
+     Running tests/runtime_integration.rs (target/debug/deps/runtime_integration-e7cfdd3904fcfc4c)
+
+running 1 test
+test dialect_adapters_are_off_by_default_and_translate_when_enabled ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 67 filtered out; finished in 0.06s
+

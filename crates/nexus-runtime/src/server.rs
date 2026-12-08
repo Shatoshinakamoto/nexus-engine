@@ -662,6 +662,7 @@ impl RuntimeAppState {
             let guard = self.engines.read().await;
             if let Some(eng) = guard.get(&clean) {
                 self.residency.touch(&clean);
+                self.arbiter_touch(&clean);
                 return Ok(Arc::clone(eng));
             }
         }
@@ -684,6 +685,131 @@ impl RuntimeAppState {
         }
         self.load_flight_counts.0.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         self.load_engine_uncached(model_name, clean).await
+    }
+
+    /// UNX-RUN-25: bumps a loaded engine's last-use order in the memory arbiter (the LRU input).
+    ///
+    /// Best effort and non-blocking: when the arbiter lock is busy the bump is skipped, which can only make the
+    /// engine look a little older to the eviction rule; it never changes a fit decision's arithmetic.
+    fn arbiter_touch(&self, clean: &str) {
+        if let Ok(mut arb) = self.memory_arbiter.try_write() {
+            // An engine loaded while no ceiling was set has no reservation: "reservation-unknown" is expected.
+            let _ = arb.touch(&engine_arbiter_owner(clean));
+        }
+    }
+
+    /// UNX-RUN-25: the pre-load fit check. Runs only when an operator has set a `cpu` ceiling through
+    /// `POST /v1/nexus/memory/policy`; without one the arbiter stays bookkeeping-only and loads behave as before.
+    ///
+    /// `estimate_bytes` is the model file size (the weights the load will read). Engines that a request is using
+    /// right now are pinned for the check so they are never planned as victims.
+    ///
+    /// SECURITY: fails closed before any weight is read when the load cannot fit even after evicting every idle,
+    /// unpinned reservation (CWE-400 / CWE-770); the refusal carries the arbiter's arithmetic, not a path (CWE-209).
+    async fn arbiter_precheck(&self, clean: &str, estimate_bytes: u64) -> Result<()> {
+        let busy: Vec<String> = {
+            let guard = self.engines.read().await;
+            guard
+                .iter()
+                .filter(|(_, e)| Arc::strong_count(e) > 1)
+                .map(|(n, _)| engine_arbiter_owner(n))
+                .collect()
+        };
+        let arb = self.memory_arbiter.read().await;
+        if arb.budget_of(ARBITER_ENGINE_DEVICE).is_none() {
+            return Ok(());
+        }
+        // Plan on a copy so the temporary pins never leak into the shared state.
+        let mut scratch = arb.clone();
+        drop(arb);
+        for owner in &busy {
+            let _ = scratch.set_pin(owner, true);
+        }
+        let plan = scratch
+            .plan_fit(
+                &engine_arbiter_owner(clean),
+                ARBITER_ENGINE_DEVICE,
+                estimate_bytes.max(1),
+                crate::memory_arbiter::ArbiterPolicy::Lru,
+            )
+            .map_err(RuntimeError::Security)?;
+        if plan.refused {
+            return Err(RuntimeError::Security(format!("memory arbiter refused the load: {}", plan.explain)));
+        }
+        Ok(())
+    }
+
+    /// UNX-RUN-25: records a freshly loaded engine in the memory arbiter and unloads the engines the arbiter
+    /// evicts to make room. The caller holds the engines write lock (`guard`), so the cache and the arbiter
+    /// change together (lock order: engines, then arbiter; the memory routes take only the arbiter).
+    ///
+    /// SECURITY: the reservation uses the engine's own RAM estimate; a load that cannot fit is refused and the
+    /// new engine dropped before it is cached (CWE-400 / CWE-770, decided under one lock, CWE-362).
+    async fn arbiter_admit(
+        &self,
+        guard: &mut std::collections::HashMap<String, Arc<NexusEngine>>,
+        clean: &str,
+        need_bytes: u64,
+    ) -> Result<()> {
+        let mut arb = self.memory_arbiter.write().await;
+        if arb.budget_of(ARBITER_ENGINE_DEVICE).is_none() {
+            return Ok(());
+        }
+        // Pin engines a request holds for the duration of the decision, then restore their earlier pin.
+        let pinned_before: std::collections::HashSet<String> = arb
+            .reservations_on(ARBITER_ENGINE_DEVICE)
+            .into_iter()
+            .filter(|r| r.pinned)
+            .map(|r| r.owner.clone())
+            .collect();
+        let busy: Vec<String> = guard
+            .iter()
+            .filter(|(_, e)| Arc::strong_count(e) > 1)
+            .map(|(n, _)| engine_arbiter_owner(n))
+            .filter(|o| !pinned_before.contains(o))
+            .collect();
+        for owner in &busy {
+            let _ = arb.set_pin(owner, true);
+        }
+        let outcome = arb.reserve(
+            &engine_arbiter_owner(clean),
+            ARBITER_ENGINE_DEVICE,
+            need_bytes.max(1),
+            false,
+            crate::memory_arbiter::ArbiterPolicy::Lru,
+        );
+        for owner in &busy {
+            let _ = arb.set_pin(owner, false);
+        }
+        drop(arb);
+        let plan = outcome.map_err(|reason| {
+            RuntimeError::Security(format!("memory arbiter refused the load: {reason}"))
+        })?;
+        for victim in &plan.evict {
+            // Victims that are engines leave the cache; other owners (components reserved through the memory
+            // routes) only lose their bookkeeping, as `reserve` already did.
+            let names: Vec<String> = guard
+                .keys()
+                .filter(|n| &engine_arbiter_owner(n) == victim)
+                .cloned()
+                .collect();
+            for n in names {
+                guard.remove(&n);
+                self.residency.evicted(&n);
+                // Names are validated model names (no paths, CWE-532).
+                eprintln!("[nexus-runtime] memory arbiter: unloaded idle model {n} to load {clean}");
+            }
+        }
+        Ok(())
+    }
+
+    /// Unloads a cached engine (Ollama `keep_alive: 0`, a re-convert under the same name) and releases its
+    /// memory-arbiter reservation (UNX-RUN-25). A model that is not loaded is a no-op.
+    pub(crate) async fn unload_engine(&self, clean: &str) {
+        let removed = self.engines.write().await.remove(clean).is_some();
+        if removed {
+            let _ = self.memory_arbiter.write().await.release(&engine_arbiter_owner(clean));
+        }
     }
 
     /// AR-01: `(loads started, requests that reused another request's load)` since start (tests, diagnostics).
@@ -710,6 +836,9 @@ impl RuntimeAppState {
                 // LIC-6 (opt-in): refuse a model whose licence is outside NEXUS_LICENCE_ACCEPTED before any
                 // weight is read. Off unless the operator sets the variable. SECURITY: NIST AC-3, CWE-863.
                 licence_gate_check(&clean, &path).await?;
+                // UNX-RUN-25: pre-load fit check against the arbiter's cpu ceiling, before any weight is read.
+                let estimate = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(1);
+                self.arbiter_precheck(&clean, estimate).await?;
                 tokio::task::spawn_blocking(move || NexusEngine::load_universal(&path, budget))
                     .await
                     .map_err(|e| {
@@ -722,9 +851,17 @@ impl RuntimeAppState {
             Err(RuntimeError::ModelNotFound(msg)) => {
                 let dir = self.models_dir.clone();
                 let name = clean.clone();
+                // UNX-RUN-25: resolve first so the fit check can size the file before the load reads it.
+                let (dir2, name2) = (dir.clone(), name.clone());
+                let m = tokio::task::spawn_blocking(move || {
+                    crate::direct_load::resolve_direct_name(&dir2, &name2)
+                })
+                .await
+                .map_err(|e| RuntimeError::InvalidInput(format!("engine load task panicked: {e}")))?
+                .ok_or(RuntimeError::ModelNotFound(msg))?;
+                let estimate = std::fs::metadata(&m.path).map(|md| md.len()).unwrap_or(1);
+                self.arbiter_precheck(&clean, estimate).await?;
                 tokio::task::spawn_blocking(move || -> Result<NexusEngine> {
-                    let m = crate::direct_load::resolve_direct_name(&dir, &name)
-                        .ok_or(RuntimeError::ModelNotFound(msg))?;
                     // LIC-6 (opt-in): same licence gate for direct models; Ollama models by their licence layer.
                     let is_ollama = matches!(m.source, crate::direct_load::DirectSource::Ollama);
                     licence_gate_decide(
@@ -768,6 +905,8 @@ impl RuntimeAppState {
                     for n in evict {
                         guard.remove(&n);
                         self.residency.evicted(&n);
+                        // UNX-RUN-25: the unloaded engine's arbiter reservation goes with it.
+                        let _ = self.memory_arbiter.write().await.release(&engine_arbiter_owner(&n));
                         // Names are validated model names (no paths, CWE-532).
                         eprintln!("[nexus-runtime] residency budget: unloaded idle model {n} to load {clean}");
                     }
@@ -775,6 +914,9 @@ impl RuntimeAppState {
                 Err(no_room) => return Err(RuntimeError::Security(no_room.to_string())),
             }
         }
+        // UNX-RUN-25: the memory arbiter admits the engine (or refuses it) with the engine's own RAM estimate.
+        self.arbiter_admit(&mut *guard, &clean, arc.tier_plan().estimated_ram_footprint_bytes)
+            .await?;
         // Continuous batching (`NEXUS_BATCHING=1`): requests to this engine go through the KV-budgeted scheduler.
         let batching = crate::serving::BatchingConfig::from_env();
         // LC-40: chats re-send their whole history every turn; reuse the earlier turns' KV (bounded by entries,
@@ -890,6 +1032,35 @@ impl RuntimeAppState {
 ///
 /// Strips an optional trailing `.nexus` or `.nxm` extension and accepts only `[A-Za-z0-9._-]`
 /// with no leading `.`, no `..`, no path separators, and no NUL bytes.
+/// UNX-RUN-25: the memory-arbiter device engine loads are charged to (host RAM).
+pub(crate) const ARBITER_ENGINE_DEVICE: &str = "cpu";
+
+/// UNX-RUN-25: the memory-arbiter owner label for a loaded engine: `engine:<name>:<8 hex>`.
+///
+/// The arbiter's labels allow only lowercase letters, digits and `.-_:` (at most 128 characters), so the
+/// validated model name is lower-cased and every other character becomes `_`, cut to 100 characters. The suffix
+/// is the first 8 hex digits of the SHA-256 of the exact name, so `Qwen` and `qwen` never share a reservation.
+///
+/// SECURITY: display-safe label (CWE-117); SHA-256 is used for uniqueness, not as a security control.
+pub(crate) fn engine_arbiter_owner(clean: &str) -> String {
+    use sha2::Digest;
+    let body: String = clean
+        .chars()
+        .take(100)
+        .map(|c| {
+            let c = c.to_ascii_lowercase();
+            if c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, '.' | '_' | '-') {
+                c
+            } else {
+                '_'
+            }
+        })
+        .collect();
+    let digest = sha2::Sha256::digest(clean.as_bytes());
+    let tag: String = digest.iter().take(4).map(|b| format!("{b:02x}")).collect();
+    format!("engine:{body}:{tag}")
+}
+
 pub fn validate_model_name(raw: &str) -> Result<String> {
     let trimmed = raw.trim();
     if trimmed.is_empty() || trimmed.len() > MAX_MODEL_NAME_LEN {
@@ -1112,6 +1283,11 @@ const MANAGEMENT_READ_PREFIXES: &[&str] = &[
     // SECURITY: the telemetry stream reveals what the machine is working on (shared fourth mode
     // telemetry quality, CWE-200/CWE-306): token required, cross-origin refused.
     "/v1/nexus/telemetry/",
+    // SECURITY: the debugger WebSocket shows live tokens and logits of a paused generation, the atlas map
+    // describes local model files, and NEXUS-Wire drives generation over a socket (CAP-550/554/559, CWE-306/200).
+    "/v1/nexus/debug/",
+    "/v1/nexus/atlas/",
+    "/v1/nexus/wire",
 ];
 /// Exact production read paths (the job list has no trailing segment).
 const MANAGEMENT_READ_EXACT: &[&str] = &[
@@ -1124,6 +1300,8 @@ const MANAGEMENT_READ_EXACT: &[&str] = &[
     "/v1/nexus/adapters",
     // RCR-5 part 2: the adapter library listing reveals which updates are installed.
     "/v1/nexus/adapters/library",
+    // UNX-RUN-15: which draft model is attached and its speculation counters (CWE-200).
+    "/v1/nexus/adapters/draft",
     // NT-08: network training status shows subscriptions, inbox counters and published update ids.
     "/v1/nexus/network/training",
     // NT-05: the generations listing shows which updates each model keeps and which one is enabled.
@@ -1139,6 +1317,9 @@ const MANAGEMENT_READ_EXACT: &[&str] = &[
 
 /// The POST management route families (`UNX-API-06`).
 const MANAGEMENT_PREFIXES: &[&str] = &[
+    // SECURITY: switching neural firing capture on or off changes what the runtime records (fourth mode CAP-114,
+    // CWE-306); the reads under the same prefix are in MANAGEMENT_READ_PREFIXES.
+    "/v1/nexus/telemetry/",
     // SECURITY: registering or invoking custom compute traps and running the verification oracle (fourth mode
     // CAP-542 / CAP-548, 2026-12-07) change server state or spend CPU on caller input (CWE-306, CWE-400).
     "/v1/nexus/contracts/",
@@ -1208,6 +1389,11 @@ const MANAGEMENT_PREFIXES: &[&str] = &[
     "/v1/nexus/diagnostics/",
     "/v1/nexus/speculative/preview",
     "/v1/nexus/state/",
+    // SECURITY: state-patch streams write a SQLite store, the debugger pauses/edits generations and the tuner
+    // spends minutes of CPU on trials (CAP-544/550/552, CWE-306, CWE-400).
+    "/v1/nexus/stream/",
+    "/v1/nexus/debug/",
+    "/v1/nexus/tuner/",
     // SECURITY: the latent bus carries agents' internal state between slices (CAP-543, CWE-306).
     "/v1/nexus/latent/",
     "/v1/nexus/sweeps/step",
@@ -1744,6 +1930,11 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route(
             "/v1/nexus/adapters/validate",
             post(crate::unx_routes::handle_v1_nexus_adapters_validate),
+        )
+        .route(
+            "/v1/nexus/adapters/draft",
+            get(crate::unx_routes::handle_v1_nexus_adapters_draft_get)
+                .post(crate::unx_routes::handle_v1_nexus_adapters_draft),
         )
         .route(
             "/v1/nexus/handoff/plan",
@@ -2386,9 +2577,33 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/latent/exchange", post(handle_v1_nexus_latent_exchange))
         // Fourth mode CAP-553: one-click .nxrepro failure-reproduction bundle (management route).
         .route("/v1/nexus/repro/pack", post(crate::repro_route::handle_v1_nexus_repro_pack))
+        // Fourth mode Domain XIV (2026-12-08, fourth_mode_xiv_api.rs). CAP-544 streaming state patches, CAP-550
+        // breakpoint debugger (+ WebSocket), CAP-552 tuner profile, CAP-554 atlas map and CAP-559 NEXUS-Wire are
+        // management routes (token + local Origin); CAP-560 Assistants/MCP are dialect adapters, off by default.
+        .route("/v1/nexus/stream/state-patch", post(crate::fourth_mode_xiv_api::handle_state_patch))
+        .route("/v1/nexus/debug/breakpoint", post(crate::fourth_mode_xiv_api::handle_debug))
+        .route("/v1/nexus/debug/breakpoint/ws", get(crate::fourth_mode_xiv_api::handle_debug_ws))
+        .route("/v1/nexus/tuner/profile", post(crate::fourth_mode_xiv_api::handle_tuner_profile))
+        .route("/v1/nexus/atlas/map", get(crate::fourth_mode_xiv_api::handle_atlas_map))
+        .route("/v1/nexus/wire", get(crate::fourth_mode_xiv_api::handle_wire))
+        .route("/v1/assistants", post(crate::fourth_mode_xiv_api::handle_assistant_create))
+        .route("/v1/assistants/:id", get(crate::fourth_mode_xiv_api::handle_assistant_get))
+        .route("/v1/threads", post(crate::fourth_mode_xiv_api::handle_thread_create))
+        .route(
+            "/v1/threads/:id/messages",
+            post(crate::fourth_mode_xiv_api::handle_thread_message_add)
+                .get(crate::fourth_mode_xiv_api::handle_thread_messages),
+        )
+        .route("/v1/threads/:id/runs", post(crate::fourth_mode_xiv_api::handle_thread_run))
+        .route("/v1/threads/:id/runs/:run_id", get(crate::fourth_mode_xiv_api::handle_thread_run_get))
+        .route("/mcp", post(crate::fourth_mode_xiv_api::handle_mcp))
         // Shared fourth mode telemetry quality: 60 Hz-limited SSE stream (management route).
         .route("/v1/nexus/telemetry/stream", get(crate::telemetry_bus::handle_telemetry_stream))
         .route("/v1/nexus/telemetry/recent", get(crate::telemetry_bus::handle_telemetry_recent))
+        // Fourth mode CAP-114: live neural firing capture (management routes; capture is off by default).
+        .route("/v1/nexus/telemetry/firing", get(crate::firing_capture::handle_firing_page))
+        .route("/v1/nexus/telemetry/firing/stream", get(crate::firing_capture::handle_firing_stream))
+        .route("/v1/nexus/telemetry/firing/capture", post(crate::firing_capture::handle_firing_capture))
         .route(
             "/v1/nexus/state/commits",
             get(handle_v1_nexus_state_commits),
@@ -4721,7 +4936,7 @@ async fn handle_api_generate(
         if unload {
             // SECURITY: only the validated name is used as the cache key (CWE-20); a model that is not loaded is a
             // no-op, not an error, as in Ollama.
-            state.engines.write().await.remove(&clean_model);
+            state.unload_engine(&clean_model).await;
         } else {
             state.get_or_load_engine(&clean_model).await?;
         }
@@ -5502,7 +5717,7 @@ async fn handle_nexus_models_convert(
     let (manifest, lineage, gate_record) = outcome;
 
     // Invalidate any cached engine under the same name so reloads pick up the fresh file.
-    state.engines.write().await.remove(&clean_out);
+    state.unload_engine(&clean_out).await;
 
     Ok(Json(serde_json::json!({
         "status": "ok",

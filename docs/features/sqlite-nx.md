@@ -112,10 +112,13 @@ Each input byte is one real database operation on the copy's own in-memory datab
 
 Saved state holds the weights, the recurrent state and the operations that changed the database; loading
 rebuilds a fresh database and refuses a twin path outside the copy's slots or slicer payloads that do not
-reproduce the saved content-addressed artifact id. 21 of the 25 columns are verified per engine copy (840 ids);
-column 24 (60 Hz telemetry) is checked against the store's own telemetry bus: every database operation of the
-run is accounted for in delivered plus coalesced events. Columns 2 (io_uring prefetch), 12 (Airlock >250-token
-interception as a quality), 13 (512-D anchors) and 16 (WebGPU / Vulkan, owner's PC only) stay open (160 ids).
+reproduce the saved content-addressed artifact id. 24 of the 25 columns are verified per engine copy (960 ids).
+Column 24 (60 Hz telemetry) is checked against the store's own telemetry bus: every database operation of the
+run is accounted for in delivered plus coalesced events. Columns 2 (io_uring / IoRing prefetch of the saved state
+through the nexus-fm-sys ring arena), 12 (Airlock >250-token interception) and 13 (512-D anchors) use the shared
+checks in nexus-runtime `fourth_mode_world_swe_deep.rs`; each output byte is written as one three-letter word so
+outputs are text. Column 16 (WebGPU / Vulkan) needs the owner's GPU and their yes (GPU rule): its 40 ids stay open
+for the PC pass.
 
 ## 3. How it is secure
 
@@ -289,5 +292,5 @@ Part 1 added no crates; part 2 added `zstd` (+ `zstd-safe`, `zstd-sys`).
   desktop endpoint rule in `claude-ui/tests/telemetry.test.ts` plus the Rust parity fixtures. Evidence run: the
   newest 2026-12-08 `HistoryTest/runs/*_fourth-mode-caps_*` folder named in `docs/track2/fourth-mode-cap-evidence.json`.
 - Deep grid (CAP-7861..8860, 840 ids): [`crates/nexus-proxy/tests/fourth_mode_vii_deep_grid.rs`](../../crates/nexus-proxy/tests/fourth_mode_vii_deep_grid.rs)
-  (105 column tests + a sanity test). Evidence run: as above.
+  (120 column tests + a sanity test, 960 ids). Evidence run: as above.
 - PC checks: [`docs/qa/single-pc-pass-2026-12.md`](../qa/single-pc-pass-2026-12.md) (FM-PC-4..6, FM-PC-VII-1, FM-PC-VII-2).

@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cargo test -p nexus-runtime --test fourth_mode_xiv_api -- --test-threads=1 && cargo test -p nexus-runtime --lib -- dialects api_surface is_management && cargo test -p nexus-runtime --test runtime_integration dialect_adapters
