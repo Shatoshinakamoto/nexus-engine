@@ -1,3 +1,13 @@
+## 2026-12-08 - Fourth mode Domain XI deep grid (CAP-11861..12860)
+
+### Added
+- `crates/nexus-runtime/src/fourth_mode_xi_deep.rs`: five Domain XI deep engines (cognitive git, latent thought bus,
+  speculative self-draft, dreaming + idle suspension, ContextPacker + budgeter) on the generic record engine, each with an
+  independent verifier; `tests/fourth_mode_xi_deep.rs` (40 generated cells). 960 ids verified (GPU column 16 open).
+  FM-V total 13,935 / 16,860. Page: `docs/features/fourth-mode-xi-deep.md`.
+
+### Changed
+- `nexus-runtime` depends on the workspace crate `nexus-packer`.
 ## 2026-12-08 - Federated virtual tables and Arrow/DuckDB analytics (CAP-255, CAP-263)
 
 ### Added

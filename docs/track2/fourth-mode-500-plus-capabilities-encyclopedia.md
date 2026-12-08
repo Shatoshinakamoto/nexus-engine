@@ -35787,3004 +35787,3004 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 
 ## Domain 11 Deep-Expansion (`CAP-11861`–`CAP-12860`): +1,000 Additional Domain XI (Cognitive OS Primitives: `Cognitive Git`, Latent Bus & Proprioception) Capabilities
 
-11861. [ ] **`CAP-11861` — Cognitive Git fork() / revert() / merge() / diff() Engine #1 × Zero-Copy Page-Aligned Memory Layout**:
+11861. [x] **`CAP-11861` — Cognitive Git fork() / revert() / merge() / diff() Engine #1 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in cognitive git fork() / revert() / merge() / diff() engine #1 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `Cognitive Git fork() / revert() / merge() / diff() Engine #1` under Mode 4 governance.
-11862. [ ] **`CAP-11862` — Cognitive Git fork() / revert() / merge() / diff() Engine #1 × 1.58-Bit Ternary Register LUT Execution**:
+11862. [x] **`CAP-11862` — Cognitive Git fork() / revert() / merge() / diff() Engine #1 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in cognitive git fork() / revert() / merge() / diff() engine #1 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Cognitive Git fork() / revert() / merge() / diff() Engine #1` under Mode 4 governance.
-11863. [ ] **`CAP-11863` — Cognitive Git fork() / revert() / merge() / diff() Engine #1 × Asynchronous io_uring / DirectStorage Prefetching**:
+11863. [x] **`CAP-11863` — Cognitive Git fork() / revert() / merge() / diff() Engine #1 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in cognitive git fork() / revert() / merge() / diff() engine #1 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Cognitive Git fork() / revert() / merge() / diff() Engine #1` under Mode 4 governance.
-11864. [ ] **`CAP-11864` — Cognitive Git fork() / revert() / merge() / diff() Engine #1 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+11864. [x] **`CAP-11864` — Cognitive Git fork() / revert() / merge() / diff() Engine #1 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in cognitive git fork() / revert() / merge() / diff() engine #1 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `Cognitive Git fork() / revert() / merge() / diff() Engine #1` under Mode 4 governance.
-11865. [ ] **`CAP-11865` — Cognitive Git fork() / revert() / merge() / diff() Engine #1 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+11865. [x] **`CAP-11865` — Cognitive Git fork() / revert() / merge() / diff() Engine #1 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in cognitive git fork() / revert() / merge() / diff() engine #1 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `Cognitive Git fork() / revert() / merge() / diff() Engine #1` under Mode 4 governance.
-11866. [ ] **`CAP-11866` — Cognitive Git fork() / revert() / merge() / diff() Engine #1 × Copy-on-Write .nxdelta Overlay Isolation**:
+11866. [x] **`CAP-11866` — Cognitive Git fork() / revert() / merge() / diff() Engine #1 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in cognitive git fork() / revert() / merge() / diff() engine #1 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `Cognitive Git fork() / revert() / merge() / diff() Engine #1` under Mode 4 governance.
-11867. [ ] **`CAP-11867` — Cognitive Git fork() / revert() / merge() / diff() Engine #1 × Deterministic Pre-Execution Verifier Gate**:
+11867. [x] **`CAP-11867` — Cognitive Git fork() / revert() / merge() / diff() Engine #1 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in cognitive git fork() / revert() / merge() / diff() engine #1 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `Cognitive Git fork() / revert() / merge() / diff() Engine #1` under Mode 4 governance.
-11868. [ ] **`CAP-11868` — Cognitive Git fork() / revert() / merge() / diff() Engine #1 × Multi-Tenant Cryptographic Workspace Scoping**:
+11868. [x] **`CAP-11868` — Cognitive Git fork() / revert() / merge() / diff() Engine #1 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in cognitive git fork() / revert() / merge() / diff() engine #1 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `Cognitive Git fork() / revert() / merge() / diff() Engine #1` under Mode 4 governance.
-11869. [ ] **`CAP-11869` — Cognitive Git fork() / revert() / merge() / diff() Engine #1 × Hardware Proprioception & Thermal/RAM Throttling**:
+11869. [x] **`CAP-11869` — Cognitive Git fork() / revert() / merge() / diff() Engine #1 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in cognitive git fork() / revert() / merge() / diff() engine #1 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `Cognitive Git fork() / revert() / merge() / diff() Engine #1` under Mode 4 governance.
-11870. [ ] **`CAP-11870` — Cognitive Git fork() / revert() / merge() / diff() Engine #1 × Cognitive Git Fork / Revert Savepoint Binding**:
+11870. [x] **`CAP-11870` — Cognitive Git fork() / revert() / merge() / diff() Engine #1 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in cognitive git fork() / revert() / merge() / diff() engine #1 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `Cognitive Git fork() / revert() / merge() / diff() Engine #1` under Mode 4 governance.
-11871. [ ] **`CAP-11871` — Cognitive Git fork() / revert() / merge() / diff() Engine #1 × Epistemic Uncertainty & Divergence Calibration**:
+11871. [x] **`CAP-11871` — Cognitive Git fork() / revert() / merge() / diff() Engine #1 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in cognitive git fork() / revert() / merge() / diff() engine #1 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `Cognitive Git fork() / revert() / merge() / diff() Engine #1` under Mode 4 governance.
-11872. [ ] **`CAP-11872` — Cognitive Git fork() / revert() / merge() / diff() Engine #1 × SQLite-NX ACID Transactional Persistence**:
+11872. [x] **`CAP-11872` — Cognitive Git fork() / revert() / merge() / diff() Engine #1 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in cognitive git fork() / revert() / merge() / diff() engine #1 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `Cognitive Git fork() / revert() / merge() / diff() Engine #1` under Mode 4 governance.
-11873. [ ] **`CAP-11873` — Cognitive Git fork() / revert() / merge() / diff() Engine #1 × Airlock >250-Token Interception & Concept Mapping**:
+11873. [x] **`CAP-11873` — Cognitive Git fork() / revert() / merge() / diff() Engine #1 × Airlock >250-Token Interception & Concept Mapping**:
      - *Gap Today*: Standard open-source LLM stacks lack airlock >250-token interception & concept mapping in cognitive git fork() / revert() / merge() / diff() engine #1 (large outputs flood the context window).
      - *NEXUS Mechanism*: Enforces lossless SHA-256 `art_<hash12>` archival returning ~30-token structural Concept Maps within `Cognitive Git fork() / revert() / merge() / diff() Engine #1` under Mode 4 governance.
-11874. [ ] **`CAP-11874` — Cognitive Git fork() / revert() / merge() / diff() Engine #1 × Universal Anchor Subspace (512-D) Latent Alignment**:
+11874. [x] **`CAP-11874` — Cognitive Git fork() / revert() / merge() / diff() Engine #1 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in cognitive git fork() / revert() / merge() / diff() engine #1 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `Cognitive Git fork() / revert() / merge() / diff() Engine #1` under Mode 4 governance.
-11875. [ ] **`CAP-11875` — Cognitive Git fork() / revert() / merge() / diff() Engine #1 × Canary Regression & Self-Healing Fallback Guard**:
+11875. [x] **`CAP-11875` — Cognitive Git fork() / revert() / merge() / diff() Engine #1 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in cognitive git fork() / revert() / merge() / diff() engine #1 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `Cognitive Git fork() / revert() / merge() / diff() Engine #1` under Mode 4 governance.
-11876. [ ] **`CAP-11876` — Cognitive Git fork() / revert() / merge() / diff() Engine #1 × Novelty-First Centroid Priority Scheduling**:
+11876. [x] **`CAP-11876` — Cognitive Git fork() / revert() / merge() / diff() Engine #1 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in cognitive git fork() / revert() / merge() / diff() engine #1 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `Cognitive Git fork() / revert() / merge() / diff() Engine #1` under Mode 4 governance.
 11877. [ ] **`CAP-11877` — Cognitive Git fork() / revert() / merge() / diff() Engine #1 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in cognitive git fork() / revert() / merge() / diff() engine #1 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `Cognitive Git fork() / revert() / merge() / diff() Engine #1` under Mode 4 governance.
-11878. [ ] **`CAP-11878` — Cognitive Git fork() / revert() / merge() / diff() Engine #1 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+11878. [x] **`CAP-11878` — Cognitive Git fork() / revert() / merge() / diff() Engine #1 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in cognitive git fork() / revert() / merge() / diff() engine #1 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `Cognitive Git fork() / revert() / merge() / diff() Engine #1` under Mode 4 governance.
-11879. [ ] **`CAP-11879` — Cognitive Git fork() / revert() / merge() / diff() Engine #1 × Outbound Airlock Secret & PII Scrubbing Filter**:
+11879. [x] **`CAP-11879` — Cognitive Git fork() / revert() / merge() / diff() Engine #1 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in cognitive git fork() / revert() / merge() / diff() engine #1 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `Cognitive Git fork() / revert() / merge() / diff() Engine #1` under Mode 4 governance.
-11880. [ ] **`CAP-11880` — Cognitive Git fork() / revert() / merge() / diff() Engine #1 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+11880. [x] **`CAP-11880` — Cognitive Git fork() / revert() / merge() / diff() Engine #1 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in cognitive git fork() / revert() / merge() / diff() engine #1 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `Cognitive Git fork() / revert() / merge() / diff() Engine #1` under Mode 4 governance.
-11881. [ ] **`CAP-11881` — Cognitive Git fork() / revert() / merge() / diff() Engine #1 × Proof-Carrying Execution Receipt Generation**:
+11881. [x] **`CAP-11881` — Cognitive Git fork() / revert() / merge() / diff() Engine #1 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in cognitive git fork() / revert() / merge() / diff() engine #1 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `Cognitive Git fork() / revert() / merge() / diff() Engine #1` under Mode 4 governance.
-11882. [ ] **`CAP-11882` — Cognitive Git fork() / revert() / merge() / diff() Engine #1 × Per-Request Programmable SLA Contract Governor**:
+11882. [x] **`CAP-11882` — Cognitive Git fork() / revert() / merge() / diff() Engine #1 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in cognitive git fork() / revert() / merge() / diff() engine #1 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `Cognitive Git fork() / revert() / merge() / diff() Engine #1` under Mode 4 governance.
-11883. [ ] **`CAP-11883` — Cognitive Git fork() / revert() / merge() / diff() Engine #1 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+11883. [x] **`CAP-11883` — Cognitive Git fork() / revert() / merge() / diff() Engine #1 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in cognitive git fork() / revert() / merge() / diff() engine #1 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `Cognitive Git fork() / revert() / merge() / diff() Engine #1` under Mode 4 governance.
-11884. [ ] **`CAP-11884` — Cognitive Git fork() / revert() / merge() / diff() Engine #1 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+11884. [x] **`CAP-11884` — Cognitive Git fork() / revert() / merge() / diff() Engine #1 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in cognitive git fork() / revert() / merge() / diff() engine #1 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `Cognitive Git fork() / revert() / merge() / diff() Engine #1` under Mode 4 governance.
-11885. [ ] **`CAP-11885` — Cognitive Git fork() / revert() / merge() / diff() Engine #1 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
+11885. [x] **`CAP-11885` — Cognitive Git fork() / revert() / merge() / diff() Engine #1 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in cognitive git fork() / revert() / merge() / diff() engine #1 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within `Cognitive Git fork() / revert() / merge() / diff() Engine #1` under Mode 4 governance.
-11886. [ ] **`CAP-11886` — Cognitive Git fork() / revert() / merge() / diff() Engine #2 × Zero-Copy Page-Aligned Memory Layout**:
+11886. [x] **`CAP-11886` — Cognitive Git fork() / revert() / merge() / diff() Engine #2 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in cognitive git fork() / revert() / merge() / diff() engine #2 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `Cognitive Git fork() / revert() / merge() / diff() Engine #2` under Mode 4 governance.
-11887. [ ] **`CAP-11887` — Cognitive Git fork() / revert() / merge() / diff() Engine #2 × 1.58-Bit Ternary Register LUT Execution**:
+11887. [x] **`CAP-11887` — Cognitive Git fork() / revert() / merge() / diff() Engine #2 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in cognitive git fork() / revert() / merge() / diff() engine #2 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Cognitive Git fork() / revert() / merge() / diff() Engine #2` under Mode 4 governance.
-11888. [ ] **`CAP-11888` — Cognitive Git fork() / revert() / merge() / diff() Engine #2 × Asynchronous io_uring / DirectStorage Prefetching**:
+11888. [x] **`CAP-11888` — Cognitive Git fork() / revert() / merge() / diff() Engine #2 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in cognitive git fork() / revert() / merge() / diff() engine #2 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Cognitive Git fork() / revert() / merge() / diff() Engine #2` under Mode 4 governance.
-11889. [ ] **`CAP-11889` — Cognitive Git fork() / revert() / merge() / diff() Engine #2 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+11889. [x] **`CAP-11889` — Cognitive Git fork() / revert() / merge() / diff() Engine #2 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in cognitive git fork() / revert() / merge() / diff() engine #2 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `Cognitive Git fork() / revert() / merge() / diff() Engine #2` under Mode 4 governance.
-11890. [ ] **`CAP-11890` — Cognitive Git fork() / revert() / merge() / diff() Engine #2 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+11890. [x] **`CAP-11890` — Cognitive Git fork() / revert() / merge() / diff() Engine #2 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in cognitive git fork() / revert() / merge() / diff() engine #2 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `Cognitive Git fork() / revert() / merge() / diff() Engine #2` under Mode 4 governance.
-11891. [ ] **`CAP-11891` — Cognitive Git fork() / revert() / merge() / diff() Engine #2 × Copy-on-Write .nxdelta Overlay Isolation**:
+11891. [x] **`CAP-11891` — Cognitive Git fork() / revert() / merge() / diff() Engine #2 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in cognitive git fork() / revert() / merge() / diff() engine #2 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `Cognitive Git fork() / revert() / merge() / diff() Engine #2` under Mode 4 governance.
-11892. [ ] **`CAP-11892` — Cognitive Git fork() / revert() / merge() / diff() Engine #2 × Deterministic Pre-Execution Verifier Gate**:
+11892. [x] **`CAP-11892` — Cognitive Git fork() / revert() / merge() / diff() Engine #2 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in cognitive git fork() / revert() / merge() / diff() engine #2 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `Cognitive Git fork() / revert() / merge() / diff() Engine #2` under Mode 4 governance.
-11893. [ ] **`CAP-11893` — Cognitive Git fork() / revert() / merge() / diff() Engine #2 × Multi-Tenant Cryptographic Workspace Scoping**:
+11893. [x] **`CAP-11893` — Cognitive Git fork() / revert() / merge() / diff() Engine #2 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in cognitive git fork() / revert() / merge() / diff() engine #2 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `Cognitive Git fork() / revert() / merge() / diff() Engine #2` under Mode 4 governance.
-11894. [ ] **`CAP-11894` — Cognitive Git fork() / revert() / merge() / diff() Engine #2 × Hardware Proprioception & Thermal/RAM Throttling**:
+11894. [x] **`CAP-11894` — Cognitive Git fork() / revert() / merge() / diff() Engine #2 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in cognitive git fork() / revert() / merge() / diff() engine #2 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `Cognitive Git fork() / revert() / merge() / diff() Engine #2` under Mode 4 governance.
-11895. [ ] **`CAP-11895` — Cognitive Git fork() / revert() / merge() / diff() Engine #2 × Cognitive Git Fork / Revert Savepoint Binding**:
+11895. [x] **`CAP-11895` — Cognitive Git fork() / revert() / merge() / diff() Engine #2 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in cognitive git fork() / revert() / merge() / diff() engine #2 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `Cognitive Git fork() / revert() / merge() / diff() Engine #2` under Mode 4 governance.
-11896. [ ] **`CAP-11896` — Cognitive Git fork() / revert() / merge() / diff() Engine #2 × Epistemic Uncertainty & Divergence Calibration**:
+11896. [x] **`CAP-11896` — Cognitive Git fork() / revert() / merge() / diff() Engine #2 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in cognitive git fork() / revert() / merge() / diff() engine #2 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `Cognitive Git fork() / revert() / merge() / diff() Engine #2` under Mode 4 governance.
-11897. [ ] **`CAP-11897` — Cognitive Git fork() / revert() / merge() / diff() Engine #2 × SQLite-NX ACID Transactional Persistence**:
+11897. [x] **`CAP-11897` — Cognitive Git fork() / revert() / merge() / diff() Engine #2 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in cognitive git fork() / revert() / merge() / diff() engine #2 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `Cognitive Git fork() / revert() / merge() / diff() Engine #2` under Mode 4 governance.
-11898. [ ] **`CAP-11898` — Cognitive Git fork() / revert() / merge() / diff() Engine #2 × Airlock >250-Token Interception & Concept Mapping**:
+11898. [x] **`CAP-11898` — Cognitive Git fork() / revert() / merge() / diff() Engine #2 × Airlock >250-Token Interception & Concept Mapping**:
      - *Gap Today*: Standard open-source LLM stacks lack airlock >250-token interception & concept mapping in cognitive git fork() / revert() / merge() / diff() engine #2 (large outputs flood the context window).
      - *NEXUS Mechanism*: Enforces lossless SHA-256 `art_<hash12>` archival returning ~30-token structural Concept Maps within `Cognitive Git fork() / revert() / merge() / diff() Engine #2` under Mode 4 governance.
-11899. [ ] **`CAP-11899` — Cognitive Git fork() / revert() / merge() / diff() Engine #2 × Universal Anchor Subspace (512-D) Latent Alignment**:
+11899. [x] **`CAP-11899` — Cognitive Git fork() / revert() / merge() / diff() Engine #2 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in cognitive git fork() / revert() / merge() / diff() engine #2 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `Cognitive Git fork() / revert() / merge() / diff() Engine #2` under Mode 4 governance.
-11900. [ ] **`CAP-11900` — Cognitive Git fork() / revert() / merge() / diff() Engine #2 × Canary Regression & Self-Healing Fallback Guard**:
+11900. [x] **`CAP-11900` — Cognitive Git fork() / revert() / merge() / diff() Engine #2 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in cognitive git fork() / revert() / merge() / diff() engine #2 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `Cognitive Git fork() / revert() / merge() / diff() Engine #2` under Mode 4 governance.
-11901. [ ] **`CAP-11901` — Cognitive Git fork() / revert() / merge() / diff() Engine #2 × Novelty-First Centroid Priority Scheduling**:
+11901. [x] **`CAP-11901` — Cognitive Git fork() / revert() / merge() / diff() Engine #2 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in cognitive git fork() / revert() / merge() / diff() engine #2 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `Cognitive Git fork() / revert() / merge() / diff() Engine #2` under Mode 4 governance.
 11902. [ ] **`CAP-11902` — Cognitive Git fork() / revert() / merge() / diff() Engine #2 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in cognitive git fork() / revert() / merge() / diff() engine #2 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `Cognitive Git fork() / revert() / merge() / diff() Engine #2` under Mode 4 governance.
-11903. [ ] **`CAP-11903` — Cognitive Git fork() / revert() / merge() / diff() Engine #2 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+11903. [x] **`CAP-11903` — Cognitive Git fork() / revert() / merge() / diff() Engine #2 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in cognitive git fork() / revert() / merge() / diff() engine #2 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `Cognitive Git fork() / revert() / merge() / diff() Engine #2` under Mode 4 governance.
-11904. [ ] **`CAP-11904` — Cognitive Git fork() / revert() / merge() / diff() Engine #2 × Outbound Airlock Secret & PII Scrubbing Filter**:
+11904. [x] **`CAP-11904` — Cognitive Git fork() / revert() / merge() / diff() Engine #2 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in cognitive git fork() / revert() / merge() / diff() engine #2 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `Cognitive Git fork() / revert() / merge() / diff() Engine #2` under Mode 4 governance.
-11905. [ ] **`CAP-11905` — Cognitive Git fork() / revert() / merge() / diff() Engine #2 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+11905. [x] **`CAP-11905` — Cognitive Git fork() / revert() / merge() / diff() Engine #2 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in cognitive git fork() / revert() / merge() / diff() engine #2 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `Cognitive Git fork() / revert() / merge() / diff() Engine #2` under Mode 4 governance.
-11906. [ ] **`CAP-11906` — Cognitive Git fork() / revert() / merge() / diff() Engine #2 × Proof-Carrying Execution Receipt Generation**:
+11906. [x] **`CAP-11906` — Cognitive Git fork() / revert() / merge() / diff() Engine #2 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in cognitive git fork() / revert() / merge() / diff() engine #2 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `Cognitive Git fork() / revert() / merge() / diff() Engine #2` under Mode 4 governance.
-11907. [ ] **`CAP-11907` — Cognitive Git fork() / revert() / merge() / diff() Engine #2 × Per-Request Programmable SLA Contract Governor**:
+11907. [x] **`CAP-11907` — Cognitive Git fork() / revert() / merge() / diff() Engine #2 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in cognitive git fork() / revert() / merge() / diff() engine #2 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `Cognitive Git fork() / revert() / merge() / diff() Engine #2` under Mode 4 governance.
-11908. [ ] **`CAP-11908` — Cognitive Git fork() / revert() / merge() / diff() Engine #2 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+11908. [x] **`CAP-11908` — Cognitive Git fork() / revert() / merge() / diff() Engine #2 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in cognitive git fork() / revert() / merge() / diff() engine #2 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `Cognitive Git fork() / revert() / merge() / diff() Engine #2` under Mode 4 governance.
-11909. [ ] **`CAP-11909` — Cognitive Git fork() / revert() / merge() / diff() Engine #2 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+11909. [x] **`CAP-11909` — Cognitive Git fork() / revert() / merge() / diff() Engine #2 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in cognitive git fork() / revert() / merge() / diff() engine #2 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `Cognitive Git fork() / revert() / merge() / diff() Engine #2` under Mode 4 governance.
-11910. [ ] **`CAP-11910` — Cognitive Git fork() / revert() / merge() / diff() Engine #2 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
+11910. [x] **`CAP-11910` — Cognitive Git fork() / revert() / merge() / diff() Engine #2 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in cognitive git fork() / revert() / merge() / diff() engine #2 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within `Cognitive Git fork() / revert() / merge() / diff() Engine #2` under Mode 4 governance.
-11911. [ ] **`CAP-11911` — Cognitive Git fork() / revert() / merge() / diff() Engine #3 × Zero-Copy Page-Aligned Memory Layout**:
+11911. [x] **`CAP-11911` — Cognitive Git fork() / revert() / merge() / diff() Engine #3 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in cognitive git fork() / revert() / merge() / diff() engine #3 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `Cognitive Git fork() / revert() / merge() / diff() Engine #3` under Mode 4 governance.
-11912. [ ] **`CAP-11912` — Cognitive Git fork() / revert() / merge() / diff() Engine #3 × 1.58-Bit Ternary Register LUT Execution**:
+11912. [x] **`CAP-11912` — Cognitive Git fork() / revert() / merge() / diff() Engine #3 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in cognitive git fork() / revert() / merge() / diff() engine #3 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Cognitive Git fork() / revert() / merge() / diff() Engine #3` under Mode 4 governance.
-11913. [ ] **`CAP-11913` — Cognitive Git fork() / revert() / merge() / diff() Engine #3 × Asynchronous io_uring / DirectStorage Prefetching**:
+11913. [x] **`CAP-11913` — Cognitive Git fork() / revert() / merge() / diff() Engine #3 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in cognitive git fork() / revert() / merge() / diff() engine #3 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Cognitive Git fork() / revert() / merge() / diff() Engine #3` under Mode 4 governance.
-11914. [ ] **`CAP-11914` — Cognitive Git fork() / revert() / merge() / diff() Engine #3 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+11914. [x] **`CAP-11914` — Cognitive Git fork() / revert() / merge() / diff() Engine #3 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in cognitive git fork() / revert() / merge() / diff() engine #3 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `Cognitive Git fork() / revert() / merge() / diff() Engine #3` under Mode 4 governance.
-11915. [ ] **`CAP-11915` — Cognitive Git fork() / revert() / merge() / diff() Engine #3 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+11915. [x] **`CAP-11915` — Cognitive Git fork() / revert() / merge() / diff() Engine #3 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in cognitive git fork() / revert() / merge() / diff() engine #3 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `Cognitive Git fork() / revert() / merge() / diff() Engine #3` under Mode 4 governance.
-11916. [ ] **`CAP-11916` — Cognitive Git fork() / revert() / merge() / diff() Engine #3 × Copy-on-Write .nxdelta Overlay Isolation**:
+11916. [x] **`CAP-11916` — Cognitive Git fork() / revert() / merge() / diff() Engine #3 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in cognitive git fork() / revert() / merge() / diff() engine #3 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `Cognitive Git fork() / revert() / merge() / diff() Engine #3` under Mode 4 governance.
-11917. [ ] **`CAP-11917` — Cognitive Git fork() / revert() / merge() / diff() Engine #3 × Deterministic Pre-Execution Verifier Gate**:
+11917. [x] **`CAP-11917` — Cognitive Git fork() / revert() / merge() / diff() Engine #3 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in cognitive git fork() / revert() / merge() / diff() engine #3 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `Cognitive Git fork() / revert() / merge() / diff() Engine #3` under Mode 4 governance.
-11918. [ ] **`CAP-11918` — Cognitive Git fork() / revert() / merge() / diff() Engine #3 × Multi-Tenant Cryptographic Workspace Scoping**:
+11918. [x] **`CAP-11918` — Cognitive Git fork() / revert() / merge() / diff() Engine #3 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in cognitive git fork() / revert() / merge() / diff() engine #3 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `Cognitive Git fork() / revert() / merge() / diff() Engine #3` under Mode 4 governance.
-11919. [ ] **`CAP-11919` — Cognitive Git fork() / revert() / merge() / diff() Engine #3 × Hardware Proprioception & Thermal/RAM Throttling**:
+11919. [x] **`CAP-11919` — Cognitive Git fork() / revert() / merge() / diff() Engine #3 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in cognitive git fork() / revert() / merge() / diff() engine #3 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `Cognitive Git fork() / revert() / merge() / diff() Engine #3` under Mode 4 governance.
-11920. [ ] **`CAP-11920` — Cognitive Git fork() / revert() / merge() / diff() Engine #3 × Cognitive Git Fork / Revert Savepoint Binding**:
+11920. [x] **`CAP-11920` — Cognitive Git fork() / revert() / merge() / diff() Engine #3 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in cognitive git fork() / revert() / merge() / diff() engine #3 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `Cognitive Git fork() / revert() / merge() / diff() Engine #3` under Mode 4 governance.
-11921. [ ] **`CAP-11921` — Cognitive Git fork() / revert() / merge() / diff() Engine #3 × Epistemic Uncertainty & Divergence Calibration**:
+11921. [x] **`CAP-11921` — Cognitive Git fork() / revert() / merge() / diff() Engine #3 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in cognitive git fork() / revert() / merge() / diff() engine #3 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `Cognitive Git fork() / revert() / merge() / diff() Engine #3` under Mode 4 governance.
-11922. [ ] **`CAP-11922` — Cognitive Git fork() / revert() / merge() / diff() Engine #3 × SQLite-NX ACID Transactional Persistence**:
+11922. [x] **`CAP-11922` — Cognitive Git fork() / revert() / merge() / diff() Engine #3 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in cognitive git fork() / revert() / merge() / diff() engine #3 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `Cognitive Git fork() / revert() / merge() / diff() Engine #3` under Mode 4 governance.
-11923. [ ] **`CAP-11923` — Cognitive Git fork() / revert() / merge() / diff() Engine #3 × Airlock >250-Token Interception & Concept Mapping**:
+11923. [x] **`CAP-11923` — Cognitive Git fork() / revert() / merge() / diff() Engine #3 × Airlock >250-Token Interception & Concept Mapping**:
      - *Gap Today*: Standard open-source LLM stacks lack airlock >250-token interception & concept mapping in cognitive git fork() / revert() / merge() / diff() engine #3 (large outputs flood the context window).
      - *NEXUS Mechanism*: Enforces lossless SHA-256 `art_<hash12>` archival returning ~30-token structural Concept Maps within `Cognitive Git fork() / revert() / merge() / diff() Engine #3` under Mode 4 governance.
-11924. [ ] **`CAP-11924` — Cognitive Git fork() / revert() / merge() / diff() Engine #3 × Universal Anchor Subspace (512-D) Latent Alignment**:
+11924. [x] **`CAP-11924` — Cognitive Git fork() / revert() / merge() / diff() Engine #3 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in cognitive git fork() / revert() / merge() / diff() engine #3 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `Cognitive Git fork() / revert() / merge() / diff() Engine #3` under Mode 4 governance.
-11925. [ ] **`CAP-11925` — Cognitive Git fork() / revert() / merge() / diff() Engine #3 × Canary Regression & Self-Healing Fallback Guard**:
+11925. [x] **`CAP-11925` — Cognitive Git fork() / revert() / merge() / diff() Engine #3 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in cognitive git fork() / revert() / merge() / diff() engine #3 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `Cognitive Git fork() / revert() / merge() / diff() Engine #3` under Mode 4 governance.
-11926. [ ] **`CAP-11926` — Cognitive Git fork() / revert() / merge() / diff() Engine #3 × Novelty-First Centroid Priority Scheduling**:
+11926. [x] **`CAP-11926` — Cognitive Git fork() / revert() / merge() / diff() Engine #3 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in cognitive git fork() / revert() / merge() / diff() engine #3 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `Cognitive Git fork() / revert() / merge() / diff() Engine #3` under Mode 4 governance.
 11927. [ ] **`CAP-11927` — Cognitive Git fork() / revert() / merge() / diff() Engine #3 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in cognitive git fork() / revert() / merge() / diff() engine #3 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `Cognitive Git fork() / revert() / merge() / diff() Engine #3` under Mode 4 governance.
-11928. [ ] **`CAP-11928` — Cognitive Git fork() / revert() / merge() / diff() Engine #3 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+11928. [x] **`CAP-11928` — Cognitive Git fork() / revert() / merge() / diff() Engine #3 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in cognitive git fork() / revert() / merge() / diff() engine #3 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `Cognitive Git fork() / revert() / merge() / diff() Engine #3` under Mode 4 governance.
-11929. [ ] **`CAP-11929` — Cognitive Git fork() / revert() / merge() / diff() Engine #3 × Outbound Airlock Secret & PII Scrubbing Filter**:
+11929. [x] **`CAP-11929` — Cognitive Git fork() / revert() / merge() / diff() Engine #3 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in cognitive git fork() / revert() / merge() / diff() engine #3 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `Cognitive Git fork() / revert() / merge() / diff() Engine #3` under Mode 4 governance.
-11930. [ ] **`CAP-11930` — Cognitive Git fork() / revert() / merge() / diff() Engine #3 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+11930. [x] **`CAP-11930` — Cognitive Git fork() / revert() / merge() / diff() Engine #3 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in cognitive git fork() / revert() / merge() / diff() engine #3 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `Cognitive Git fork() / revert() / merge() / diff() Engine #3` under Mode 4 governance.
-11931. [ ] **`CAP-11931` — Cognitive Git fork() / revert() / merge() / diff() Engine #3 × Proof-Carrying Execution Receipt Generation**:
+11931. [x] **`CAP-11931` — Cognitive Git fork() / revert() / merge() / diff() Engine #3 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in cognitive git fork() / revert() / merge() / diff() engine #3 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `Cognitive Git fork() / revert() / merge() / diff() Engine #3` under Mode 4 governance.
-11932. [ ] **`CAP-11932` — Cognitive Git fork() / revert() / merge() / diff() Engine #3 × Per-Request Programmable SLA Contract Governor**:
+11932. [x] **`CAP-11932` — Cognitive Git fork() / revert() / merge() / diff() Engine #3 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in cognitive git fork() / revert() / merge() / diff() engine #3 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `Cognitive Git fork() / revert() / merge() / diff() Engine #3` under Mode 4 governance.
-11933. [ ] **`CAP-11933` — Cognitive Git fork() / revert() / merge() / diff() Engine #3 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+11933. [x] **`CAP-11933` — Cognitive Git fork() / revert() / merge() / diff() Engine #3 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in cognitive git fork() / revert() / merge() / diff() engine #3 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `Cognitive Git fork() / revert() / merge() / diff() Engine #3` under Mode 4 governance.
-11934. [ ] **`CAP-11934` — Cognitive Git fork() / revert() / merge() / diff() Engine #3 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+11934. [x] **`CAP-11934` — Cognitive Git fork() / revert() / merge() / diff() Engine #3 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in cognitive git fork() / revert() / merge() / diff() engine #3 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `Cognitive Git fork() / revert() / merge() / diff() Engine #3` under Mode 4 governance.
-11935. [ ] **`CAP-11935` — Cognitive Git fork() / revert() / merge() / diff() Engine #3 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
+11935. [x] **`CAP-11935` — Cognitive Git fork() / revert() / merge() / diff() Engine #3 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in cognitive git fork() / revert() / merge() / diff() engine #3 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within `Cognitive Git fork() / revert() / merge() / diff() Engine #3` under Mode 4 governance.
-11936. [ ] **`CAP-11936` — Cognitive Git fork() / revert() / merge() / diff() Engine #4 × Zero-Copy Page-Aligned Memory Layout**:
+11936. [x] **`CAP-11936` — Cognitive Git fork() / revert() / merge() / diff() Engine #4 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in cognitive git fork() / revert() / merge() / diff() engine #4 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `Cognitive Git fork() / revert() / merge() / diff() Engine #4` under Mode 4 governance.
-11937. [ ] **`CAP-11937` — Cognitive Git fork() / revert() / merge() / diff() Engine #4 × 1.58-Bit Ternary Register LUT Execution**:
+11937. [x] **`CAP-11937` — Cognitive Git fork() / revert() / merge() / diff() Engine #4 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in cognitive git fork() / revert() / merge() / diff() engine #4 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Cognitive Git fork() / revert() / merge() / diff() Engine #4` under Mode 4 governance.
-11938. [ ] **`CAP-11938` — Cognitive Git fork() / revert() / merge() / diff() Engine #4 × Asynchronous io_uring / DirectStorage Prefetching**:
+11938. [x] **`CAP-11938` — Cognitive Git fork() / revert() / merge() / diff() Engine #4 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in cognitive git fork() / revert() / merge() / diff() engine #4 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Cognitive Git fork() / revert() / merge() / diff() Engine #4` under Mode 4 governance.
-11939. [ ] **`CAP-11939` — Cognitive Git fork() / revert() / merge() / diff() Engine #4 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+11939. [x] **`CAP-11939` — Cognitive Git fork() / revert() / merge() / diff() Engine #4 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in cognitive git fork() / revert() / merge() / diff() engine #4 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `Cognitive Git fork() / revert() / merge() / diff() Engine #4` under Mode 4 governance.
-11940. [ ] **`CAP-11940` — Cognitive Git fork() / revert() / merge() / diff() Engine #4 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+11940. [x] **`CAP-11940` — Cognitive Git fork() / revert() / merge() / diff() Engine #4 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in cognitive git fork() / revert() / merge() / diff() engine #4 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `Cognitive Git fork() / revert() / merge() / diff() Engine #4` under Mode 4 governance.
-11941. [ ] **`CAP-11941` — Cognitive Git fork() / revert() / merge() / diff() Engine #4 × Copy-on-Write .nxdelta Overlay Isolation**:
+11941. [x] **`CAP-11941` — Cognitive Git fork() / revert() / merge() / diff() Engine #4 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in cognitive git fork() / revert() / merge() / diff() engine #4 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `Cognitive Git fork() / revert() / merge() / diff() Engine #4` under Mode 4 governance.
-11942. [ ] **`CAP-11942` — Cognitive Git fork() / revert() / merge() / diff() Engine #4 × Deterministic Pre-Execution Verifier Gate**:
+11942. [x] **`CAP-11942` — Cognitive Git fork() / revert() / merge() / diff() Engine #4 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in cognitive git fork() / revert() / merge() / diff() engine #4 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `Cognitive Git fork() / revert() / merge() / diff() Engine #4` under Mode 4 governance.
-11943. [ ] **`CAP-11943` — Cognitive Git fork() / revert() / merge() / diff() Engine #4 × Multi-Tenant Cryptographic Workspace Scoping**:
+11943. [x] **`CAP-11943` — Cognitive Git fork() / revert() / merge() / diff() Engine #4 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in cognitive git fork() / revert() / merge() / diff() engine #4 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `Cognitive Git fork() / revert() / merge() / diff() Engine #4` under Mode 4 governance.
-11944. [ ] **`CAP-11944` — Cognitive Git fork() / revert() / merge() / diff() Engine #4 × Hardware Proprioception & Thermal/RAM Throttling**:
+11944. [x] **`CAP-11944` — Cognitive Git fork() / revert() / merge() / diff() Engine #4 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in cognitive git fork() / revert() / merge() / diff() engine #4 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `Cognitive Git fork() / revert() / merge() / diff() Engine #4` under Mode 4 governance.
-11945. [ ] **`CAP-11945` — Cognitive Git fork() / revert() / merge() / diff() Engine #4 × Cognitive Git Fork / Revert Savepoint Binding**:
+11945. [x] **`CAP-11945` — Cognitive Git fork() / revert() / merge() / diff() Engine #4 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in cognitive git fork() / revert() / merge() / diff() engine #4 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `Cognitive Git fork() / revert() / merge() / diff() Engine #4` under Mode 4 governance.
-11946. [ ] **`CAP-11946` — Cognitive Git fork() / revert() / merge() / diff() Engine #4 × Epistemic Uncertainty & Divergence Calibration**:
+11946. [x] **`CAP-11946` — Cognitive Git fork() / revert() / merge() / diff() Engine #4 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in cognitive git fork() / revert() / merge() / diff() engine #4 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `Cognitive Git fork() / revert() / merge() / diff() Engine #4` under Mode 4 governance.
-11947. [ ] **`CAP-11947` — Cognitive Git fork() / revert() / merge() / diff() Engine #4 × SQLite-NX ACID Transactional Persistence**:
+11947. [x] **`CAP-11947` — Cognitive Git fork() / revert() / merge() / diff() Engine #4 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in cognitive git fork() / revert() / merge() / diff() engine #4 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `Cognitive Git fork() / revert() / merge() / diff() Engine #4` under Mode 4 governance.
-11948. [ ] **`CAP-11948` — Cognitive Git fork() / revert() / merge() / diff() Engine #4 × Airlock >250-Token Interception & Concept Mapping**:
+11948. [x] **`CAP-11948` — Cognitive Git fork() / revert() / merge() / diff() Engine #4 × Airlock >250-Token Interception & Concept Mapping**:
      - *Gap Today*: Standard open-source LLM stacks lack airlock >250-token interception & concept mapping in cognitive git fork() / revert() / merge() / diff() engine #4 (large outputs flood the context window).
      - *NEXUS Mechanism*: Enforces lossless SHA-256 `art_<hash12>` archival returning ~30-token structural Concept Maps within `Cognitive Git fork() / revert() / merge() / diff() Engine #4` under Mode 4 governance.
-11949. [ ] **`CAP-11949` — Cognitive Git fork() / revert() / merge() / diff() Engine #4 × Universal Anchor Subspace (512-D) Latent Alignment**:
+11949. [x] **`CAP-11949` — Cognitive Git fork() / revert() / merge() / diff() Engine #4 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in cognitive git fork() / revert() / merge() / diff() engine #4 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `Cognitive Git fork() / revert() / merge() / diff() Engine #4` under Mode 4 governance.
-11950. [ ] **`CAP-11950` — Cognitive Git fork() / revert() / merge() / diff() Engine #4 × Canary Regression & Self-Healing Fallback Guard**:
+11950. [x] **`CAP-11950` — Cognitive Git fork() / revert() / merge() / diff() Engine #4 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in cognitive git fork() / revert() / merge() / diff() engine #4 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `Cognitive Git fork() / revert() / merge() / diff() Engine #4` under Mode 4 governance.
-11951. [ ] **`CAP-11951` — Cognitive Git fork() / revert() / merge() / diff() Engine #4 × Novelty-First Centroid Priority Scheduling**:
+11951. [x] **`CAP-11951` — Cognitive Git fork() / revert() / merge() / diff() Engine #4 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in cognitive git fork() / revert() / merge() / diff() engine #4 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `Cognitive Git fork() / revert() / merge() / diff() Engine #4` under Mode 4 governance.
 11952. [ ] **`CAP-11952` — Cognitive Git fork() / revert() / merge() / diff() Engine #4 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in cognitive git fork() / revert() / merge() / diff() engine #4 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `Cognitive Git fork() / revert() / merge() / diff() Engine #4` under Mode 4 governance.
-11953. [ ] **`CAP-11953` — Cognitive Git fork() / revert() / merge() / diff() Engine #4 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+11953. [x] **`CAP-11953` — Cognitive Git fork() / revert() / merge() / diff() Engine #4 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in cognitive git fork() / revert() / merge() / diff() engine #4 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `Cognitive Git fork() / revert() / merge() / diff() Engine #4` under Mode 4 governance.
-11954. [ ] **`CAP-11954` — Cognitive Git fork() / revert() / merge() / diff() Engine #4 × Outbound Airlock Secret & PII Scrubbing Filter**:
+11954. [x] **`CAP-11954` — Cognitive Git fork() / revert() / merge() / diff() Engine #4 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in cognitive git fork() / revert() / merge() / diff() engine #4 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `Cognitive Git fork() / revert() / merge() / diff() Engine #4` under Mode 4 governance.
-11955. [ ] **`CAP-11955` — Cognitive Git fork() / revert() / merge() / diff() Engine #4 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+11955. [x] **`CAP-11955` — Cognitive Git fork() / revert() / merge() / diff() Engine #4 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in cognitive git fork() / revert() / merge() / diff() engine #4 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `Cognitive Git fork() / revert() / merge() / diff() Engine #4` under Mode 4 governance.
-11956. [ ] **`CAP-11956` — Cognitive Git fork() / revert() / merge() / diff() Engine #4 × Proof-Carrying Execution Receipt Generation**:
+11956. [x] **`CAP-11956` — Cognitive Git fork() / revert() / merge() / diff() Engine #4 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in cognitive git fork() / revert() / merge() / diff() engine #4 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `Cognitive Git fork() / revert() / merge() / diff() Engine #4` under Mode 4 governance.
-11957. [ ] **`CAP-11957` — Cognitive Git fork() / revert() / merge() / diff() Engine #4 × Per-Request Programmable SLA Contract Governor**:
+11957. [x] **`CAP-11957` — Cognitive Git fork() / revert() / merge() / diff() Engine #4 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in cognitive git fork() / revert() / merge() / diff() engine #4 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `Cognitive Git fork() / revert() / merge() / diff() Engine #4` under Mode 4 governance.
-11958. [ ] **`CAP-11958` — Cognitive Git fork() / revert() / merge() / diff() Engine #4 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+11958. [x] **`CAP-11958` — Cognitive Git fork() / revert() / merge() / diff() Engine #4 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in cognitive git fork() / revert() / merge() / diff() engine #4 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `Cognitive Git fork() / revert() / merge() / diff() Engine #4` under Mode 4 governance.
-11959. [ ] **`CAP-11959` — Cognitive Git fork() / revert() / merge() / diff() Engine #4 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+11959. [x] **`CAP-11959` — Cognitive Git fork() / revert() / merge() / diff() Engine #4 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in cognitive git fork() / revert() / merge() / diff() engine #4 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `Cognitive Git fork() / revert() / merge() / diff() Engine #4` under Mode 4 governance.
-11960. [ ] **`CAP-11960` — Cognitive Git fork() / revert() / merge() / diff() Engine #4 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
+11960. [x] **`CAP-11960` — Cognitive Git fork() / revert() / merge() / diff() Engine #4 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in cognitive git fork() / revert() / merge() / diff() engine #4 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within `Cognitive Git fork() / revert() / merge() / diff() Engine #4` under Mode 4 governance.
-11961. [ ] **`CAP-11961` — Cognitive Git fork() / revert() / merge() / diff() Engine #5 × Zero-Copy Page-Aligned Memory Layout**:
+11961. [x] **`CAP-11961` — Cognitive Git fork() / revert() / merge() / diff() Engine #5 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in cognitive git fork() / revert() / merge() / diff() engine #5 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `Cognitive Git fork() / revert() / merge() / diff() Engine #5` under Mode 4 governance.
-11962. [ ] **`CAP-11962` — Cognitive Git fork() / revert() / merge() / diff() Engine #5 × 1.58-Bit Ternary Register LUT Execution**:
+11962. [x] **`CAP-11962` — Cognitive Git fork() / revert() / merge() / diff() Engine #5 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in cognitive git fork() / revert() / merge() / diff() engine #5 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Cognitive Git fork() / revert() / merge() / diff() Engine #5` under Mode 4 governance.
-11963. [ ] **`CAP-11963` — Cognitive Git fork() / revert() / merge() / diff() Engine #5 × Asynchronous io_uring / DirectStorage Prefetching**:
+11963. [x] **`CAP-11963` — Cognitive Git fork() / revert() / merge() / diff() Engine #5 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in cognitive git fork() / revert() / merge() / diff() engine #5 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Cognitive Git fork() / revert() / merge() / diff() Engine #5` under Mode 4 governance.
-11964. [ ] **`CAP-11964` — Cognitive Git fork() / revert() / merge() / diff() Engine #5 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+11964. [x] **`CAP-11964` — Cognitive Git fork() / revert() / merge() / diff() Engine #5 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in cognitive git fork() / revert() / merge() / diff() engine #5 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `Cognitive Git fork() / revert() / merge() / diff() Engine #5` under Mode 4 governance.
-11965. [ ] **`CAP-11965` — Cognitive Git fork() / revert() / merge() / diff() Engine #5 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+11965. [x] **`CAP-11965` — Cognitive Git fork() / revert() / merge() / diff() Engine #5 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in cognitive git fork() / revert() / merge() / diff() engine #5 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `Cognitive Git fork() / revert() / merge() / diff() Engine #5` under Mode 4 governance.
-11966. [ ] **`CAP-11966` — Cognitive Git fork() / revert() / merge() / diff() Engine #5 × Copy-on-Write .nxdelta Overlay Isolation**:
+11966. [x] **`CAP-11966` — Cognitive Git fork() / revert() / merge() / diff() Engine #5 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in cognitive git fork() / revert() / merge() / diff() engine #5 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `Cognitive Git fork() / revert() / merge() / diff() Engine #5` under Mode 4 governance.
-11967. [ ] **`CAP-11967` — Cognitive Git fork() / revert() / merge() / diff() Engine #5 × Deterministic Pre-Execution Verifier Gate**:
+11967. [x] **`CAP-11967` — Cognitive Git fork() / revert() / merge() / diff() Engine #5 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in cognitive git fork() / revert() / merge() / diff() engine #5 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `Cognitive Git fork() / revert() / merge() / diff() Engine #5` under Mode 4 governance.
-11968. [ ] **`CAP-11968` — Cognitive Git fork() / revert() / merge() / diff() Engine #5 × Multi-Tenant Cryptographic Workspace Scoping**:
+11968. [x] **`CAP-11968` — Cognitive Git fork() / revert() / merge() / diff() Engine #5 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in cognitive git fork() / revert() / merge() / diff() engine #5 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `Cognitive Git fork() / revert() / merge() / diff() Engine #5` under Mode 4 governance.
-11969. [ ] **`CAP-11969` — Cognitive Git fork() / revert() / merge() / diff() Engine #5 × Hardware Proprioception & Thermal/RAM Throttling**:
+11969. [x] **`CAP-11969` — Cognitive Git fork() / revert() / merge() / diff() Engine #5 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in cognitive git fork() / revert() / merge() / diff() engine #5 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `Cognitive Git fork() / revert() / merge() / diff() Engine #5` under Mode 4 governance.
-11970. [ ] **`CAP-11970` — Cognitive Git fork() / revert() / merge() / diff() Engine #5 × Cognitive Git Fork / Revert Savepoint Binding**:
+11970. [x] **`CAP-11970` — Cognitive Git fork() / revert() / merge() / diff() Engine #5 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in cognitive git fork() / revert() / merge() / diff() engine #5 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `Cognitive Git fork() / revert() / merge() / diff() Engine #5` under Mode 4 governance.
-11971. [ ] **`CAP-11971` — Cognitive Git fork() / revert() / merge() / diff() Engine #5 × Epistemic Uncertainty & Divergence Calibration**:
+11971. [x] **`CAP-11971` — Cognitive Git fork() / revert() / merge() / diff() Engine #5 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in cognitive git fork() / revert() / merge() / diff() engine #5 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `Cognitive Git fork() / revert() / merge() / diff() Engine #5` under Mode 4 governance.
-11972. [ ] **`CAP-11972` — Cognitive Git fork() / revert() / merge() / diff() Engine #5 × SQLite-NX ACID Transactional Persistence**:
+11972. [x] **`CAP-11972` — Cognitive Git fork() / revert() / merge() / diff() Engine #5 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in cognitive git fork() / revert() / merge() / diff() engine #5 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `Cognitive Git fork() / revert() / merge() / diff() Engine #5` under Mode 4 governance.
-11973. [ ] **`CAP-11973` — Cognitive Git fork() / revert() / merge() / diff() Engine #5 × Airlock >250-Token Interception & Concept Mapping**:
+11973. [x] **`CAP-11973` — Cognitive Git fork() / revert() / merge() / diff() Engine #5 × Airlock >250-Token Interception & Concept Mapping**:
      - *Gap Today*: Standard open-source LLM stacks lack airlock >250-token interception & concept mapping in cognitive git fork() / revert() / merge() / diff() engine #5 (large outputs flood the context window).
      - *NEXUS Mechanism*: Enforces lossless SHA-256 `art_<hash12>` archival returning ~30-token structural Concept Maps within `Cognitive Git fork() / revert() / merge() / diff() Engine #5` under Mode 4 governance.
-11974. [ ] **`CAP-11974` — Cognitive Git fork() / revert() / merge() / diff() Engine #5 × Universal Anchor Subspace (512-D) Latent Alignment**:
+11974. [x] **`CAP-11974` — Cognitive Git fork() / revert() / merge() / diff() Engine #5 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in cognitive git fork() / revert() / merge() / diff() engine #5 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `Cognitive Git fork() / revert() / merge() / diff() Engine #5` under Mode 4 governance.
-11975. [ ] **`CAP-11975` — Cognitive Git fork() / revert() / merge() / diff() Engine #5 × Canary Regression & Self-Healing Fallback Guard**:
+11975. [x] **`CAP-11975` — Cognitive Git fork() / revert() / merge() / diff() Engine #5 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in cognitive git fork() / revert() / merge() / diff() engine #5 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `Cognitive Git fork() / revert() / merge() / diff() Engine #5` under Mode 4 governance.
-11976. [ ] **`CAP-11976` — Cognitive Git fork() / revert() / merge() / diff() Engine #5 × Novelty-First Centroid Priority Scheduling**:
+11976. [x] **`CAP-11976` — Cognitive Git fork() / revert() / merge() / diff() Engine #5 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in cognitive git fork() / revert() / merge() / diff() engine #5 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `Cognitive Git fork() / revert() / merge() / diff() Engine #5` under Mode 4 governance.
 11977. [ ] **`CAP-11977` — Cognitive Git fork() / revert() / merge() / diff() Engine #5 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in cognitive git fork() / revert() / merge() / diff() engine #5 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `Cognitive Git fork() / revert() / merge() / diff() Engine #5` under Mode 4 governance.
-11978. [ ] **`CAP-11978` — Cognitive Git fork() / revert() / merge() / diff() Engine #5 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+11978. [x] **`CAP-11978` — Cognitive Git fork() / revert() / merge() / diff() Engine #5 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in cognitive git fork() / revert() / merge() / diff() engine #5 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `Cognitive Git fork() / revert() / merge() / diff() Engine #5` under Mode 4 governance.
-11979. [ ] **`CAP-11979` — Cognitive Git fork() / revert() / merge() / diff() Engine #5 × Outbound Airlock Secret & PII Scrubbing Filter**:
+11979. [x] **`CAP-11979` — Cognitive Git fork() / revert() / merge() / diff() Engine #5 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in cognitive git fork() / revert() / merge() / diff() engine #5 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `Cognitive Git fork() / revert() / merge() / diff() Engine #5` under Mode 4 governance.
-11980. [ ] **`CAP-11980` — Cognitive Git fork() / revert() / merge() / diff() Engine #5 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+11980. [x] **`CAP-11980` — Cognitive Git fork() / revert() / merge() / diff() Engine #5 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in cognitive git fork() / revert() / merge() / diff() engine #5 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `Cognitive Git fork() / revert() / merge() / diff() Engine #5` under Mode 4 governance.
-11981. [ ] **`CAP-11981` — Cognitive Git fork() / revert() / merge() / diff() Engine #5 × Proof-Carrying Execution Receipt Generation**:
+11981. [x] **`CAP-11981` — Cognitive Git fork() / revert() / merge() / diff() Engine #5 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in cognitive git fork() / revert() / merge() / diff() engine #5 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `Cognitive Git fork() / revert() / merge() / diff() Engine #5` under Mode 4 governance.
-11982. [ ] **`CAP-11982` — Cognitive Git fork() / revert() / merge() / diff() Engine #5 × Per-Request Programmable SLA Contract Governor**:
+11982. [x] **`CAP-11982` — Cognitive Git fork() / revert() / merge() / diff() Engine #5 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in cognitive git fork() / revert() / merge() / diff() engine #5 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `Cognitive Git fork() / revert() / merge() / diff() Engine #5` under Mode 4 governance.
-11983. [ ] **`CAP-11983` — Cognitive Git fork() / revert() / merge() / diff() Engine #5 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+11983. [x] **`CAP-11983` — Cognitive Git fork() / revert() / merge() / diff() Engine #5 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in cognitive git fork() / revert() / merge() / diff() engine #5 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `Cognitive Git fork() / revert() / merge() / diff() Engine #5` under Mode 4 governance.
-11984. [ ] **`CAP-11984` — Cognitive Git fork() / revert() / merge() / diff() Engine #5 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+11984. [x] **`CAP-11984` — Cognitive Git fork() / revert() / merge() / diff() Engine #5 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in cognitive git fork() / revert() / merge() / diff() engine #5 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `Cognitive Git fork() / revert() / merge() / diff() Engine #5` under Mode 4 governance.
-11985. [ ] **`CAP-11985` — Cognitive Git fork() / revert() / merge() / diff() Engine #5 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
+11985. [x] **`CAP-11985` — Cognitive Git fork() / revert() / merge() / diff() Engine #5 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in cognitive git fork() / revert() / merge() / diff() engine #5 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within `Cognitive Git fork() / revert() / merge() / diff() Engine #5` under Mode 4 governance.
-11986. [ ] **`CAP-11986` — Cognitive Git fork() / revert() / merge() / diff() Engine #6 × Zero-Copy Page-Aligned Memory Layout**:
+11986. [x] **`CAP-11986` — Cognitive Git fork() / revert() / merge() / diff() Engine #6 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in cognitive git fork() / revert() / merge() / diff() engine #6 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `Cognitive Git fork() / revert() / merge() / diff() Engine #6` under Mode 4 governance.
-11987. [ ] **`CAP-11987` — Cognitive Git fork() / revert() / merge() / diff() Engine #6 × 1.58-Bit Ternary Register LUT Execution**:
+11987. [x] **`CAP-11987` — Cognitive Git fork() / revert() / merge() / diff() Engine #6 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in cognitive git fork() / revert() / merge() / diff() engine #6 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Cognitive Git fork() / revert() / merge() / diff() Engine #6` under Mode 4 governance.
-11988. [ ] **`CAP-11988` — Cognitive Git fork() / revert() / merge() / diff() Engine #6 × Asynchronous io_uring / DirectStorage Prefetching**:
+11988. [x] **`CAP-11988` — Cognitive Git fork() / revert() / merge() / diff() Engine #6 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in cognitive git fork() / revert() / merge() / diff() engine #6 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Cognitive Git fork() / revert() / merge() / diff() Engine #6` under Mode 4 governance.
-11989. [ ] **`CAP-11989` — Cognitive Git fork() / revert() / merge() / diff() Engine #6 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+11989. [x] **`CAP-11989` — Cognitive Git fork() / revert() / merge() / diff() Engine #6 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in cognitive git fork() / revert() / merge() / diff() engine #6 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `Cognitive Git fork() / revert() / merge() / diff() Engine #6` under Mode 4 governance.
-11990. [ ] **`CAP-11990` — Cognitive Git fork() / revert() / merge() / diff() Engine #6 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+11990. [x] **`CAP-11990` — Cognitive Git fork() / revert() / merge() / diff() Engine #6 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in cognitive git fork() / revert() / merge() / diff() engine #6 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `Cognitive Git fork() / revert() / merge() / diff() Engine #6` under Mode 4 governance.
-11991. [ ] **`CAP-11991` — Cognitive Git fork() / revert() / merge() / diff() Engine #6 × Copy-on-Write .nxdelta Overlay Isolation**:
+11991. [x] **`CAP-11991` — Cognitive Git fork() / revert() / merge() / diff() Engine #6 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in cognitive git fork() / revert() / merge() / diff() engine #6 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `Cognitive Git fork() / revert() / merge() / diff() Engine #6` under Mode 4 governance.
-11992. [ ] **`CAP-11992` — Cognitive Git fork() / revert() / merge() / diff() Engine #6 × Deterministic Pre-Execution Verifier Gate**:
+11992. [x] **`CAP-11992` — Cognitive Git fork() / revert() / merge() / diff() Engine #6 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in cognitive git fork() / revert() / merge() / diff() engine #6 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `Cognitive Git fork() / revert() / merge() / diff() Engine #6` under Mode 4 governance.
-11993. [ ] **`CAP-11993` — Cognitive Git fork() / revert() / merge() / diff() Engine #6 × Multi-Tenant Cryptographic Workspace Scoping**:
+11993. [x] **`CAP-11993` — Cognitive Git fork() / revert() / merge() / diff() Engine #6 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in cognitive git fork() / revert() / merge() / diff() engine #6 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `Cognitive Git fork() / revert() / merge() / diff() Engine #6` under Mode 4 governance.
-11994. [ ] **`CAP-11994` — Cognitive Git fork() / revert() / merge() / diff() Engine #6 × Hardware Proprioception & Thermal/RAM Throttling**:
+11994. [x] **`CAP-11994` — Cognitive Git fork() / revert() / merge() / diff() Engine #6 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in cognitive git fork() / revert() / merge() / diff() engine #6 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `Cognitive Git fork() / revert() / merge() / diff() Engine #6` under Mode 4 governance.
-11995. [ ] **`CAP-11995` — Cognitive Git fork() / revert() / merge() / diff() Engine #6 × Cognitive Git Fork / Revert Savepoint Binding**:
+11995. [x] **`CAP-11995` — Cognitive Git fork() / revert() / merge() / diff() Engine #6 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in cognitive git fork() / revert() / merge() / diff() engine #6 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `Cognitive Git fork() / revert() / merge() / diff() Engine #6` under Mode 4 governance.
-11996. [ ] **`CAP-11996` — Cognitive Git fork() / revert() / merge() / diff() Engine #6 × Epistemic Uncertainty & Divergence Calibration**:
+11996. [x] **`CAP-11996` — Cognitive Git fork() / revert() / merge() / diff() Engine #6 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in cognitive git fork() / revert() / merge() / diff() engine #6 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `Cognitive Git fork() / revert() / merge() / diff() Engine #6` under Mode 4 governance.
-11997. [ ] **`CAP-11997` — Cognitive Git fork() / revert() / merge() / diff() Engine #6 × SQLite-NX ACID Transactional Persistence**:
+11997. [x] **`CAP-11997` — Cognitive Git fork() / revert() / merge() / diff() Engine #6 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in cognitive git fork() / revert() / merge() / diff() engine #6 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `Cognitive Git fork() / revert() / merge() / diff() Engine #6` under Mode 4 governance.
-11998. [ ] **`CAP-11998` — Cognitive Git fork() / revert() / merge() / diff() Engine #6 × Airlock >250-Token Interception & Concept Mapping**:
+11998. [x] **`CAP-11998` — Cognitive Git fork() / revert() / merge() / diff() Engine #6 × Airlock >250-Token Interception & Concept Mapping**:
      - *Gap Today*: Standard open-source LLM stacks lack airlock >250-token interception & concept mapping in cognitive git fork() / revert() / merge() / diff() engine #6 (large outputs flood the context window).
      - *NEXUS Mechanism*: Enforces lossless SHA-256 `art_<hash12>` archival returning ~30-token structural Concept Maps within `Cognitive Git fork() / revert() / merge() / diff() Engine #6` under Mode 4 governance.
-11999. [ ] **`CAP-11999` — Cognitive Git fork() / revert() / merge() / diff() Engine #6 × Universal Anchor Subspace (512-D) Latent Alignment**:
+11999. [x] **`CAP-11999` — Cognitive Git fork() / revert() / merge() / diff() Engine #6 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in cognitive git fork() / revert() / merge() / diff() engine #6 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `Cognitive Git fork() / revert() / merge() / diff() Engine #6` under Mode 4 governance.
-12000. [ ] **`CAP-12000` — Cognitive Git fork() / revert() / merge() / diff() Engine #6 × Canary Regression & Self-Healing Fallback Guard**:
+12000. [x] **`CAP-12000` — Cognitive Git fork() / revert() / merge() / diff() Engine #6 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in cognitive git fork() / revert() / merge() / diff() engine #6 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `Cognitive Git fork() / revert() / merge() / diff() Engine #6` under Mode 4 governance.
-12001. [ ] **`CAP-12001` — Cognitive Git fork() / revert() / merge() / diff() Engine #6 × Novelty-First Centroid Priority Scheduling**:
+12001. [x] **`CAP-12001` — Cognitive Git fork() / revert() / merge() / diff() Engine #6 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in cognitive git fork() / revert() / merge() / diff() engine #6 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `Cognitive Git fork() / revert() / merge() / diff() Engine #6` under Mode 4 governance.
 12002. [ ] **`CAP-12002` — Cognitive Git fork() / revert() / merge() / diff() Engine #6 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in cognitive git fork() / revert() / merge() / diff() engine #6 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `Cognitive Git fork() / revert() / merge() / diff() Engine #6` under Mode 4 governance.
-12003. [ ] **`CAP-12003` — Cognitive Git fork() / revert() / merge() / diff() Engine #6 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+12003. [x] **`CAP-12003` — Cognitive Git fork() / revert() / merge() / diff() Engine #6 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in cognitive git fork() / revert() / merge() / diff() engine #6 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `Cognitive Git fork() / revert() / merge() / diff() Engine #6` under Mode 4 governance.
-12004. [ ] **`CAP-12004` — Cognitive Git fork() / revert() / merge() / diff() Engine #6 × Outbound Airlock Secret & PII Scrubbing Filter**:
+12004. [x] **`CAP-12004` — Cognitive Git fork() / revert() / merge() / diff() Engine #6 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in cognitive git fork() / revert() / merge() / diff() engine #6 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `Cognitive Git fork() / revert() / merge() / diff() Engine #6` under Mode 4 governance.
-12005. [ ] **`CAP-12005` — Cognitive Git fork() / revert() / merge() / diff() Engine #6 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+12005. [x] **`CAP-12005` — Cognitive Git fork() / revert() / merge() / diff() Engine #6 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in cognitive git fork() / revert() / merge() / diff() engine #6 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `Cognitive Git fork() / revert() / merge() / diff() Engine #6` under Mode 4 governance.
-12006. [ ] **`CAP-12006` — Cognitive Git fork() / revert() / merge() / diff() Engine #6 × Proof-Carrying Execution Receipt Generation**:
+12006. [x] **`CAP-12006` — Cognitive Git fork() / revert() / merge() / diff() Engine #6 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in cognitive git fork() / revert() / merge() / diff() engine #6 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `Cognitive Git fork() / revert() / merge() / diff() Engine #6` under Mode 4 governance.
-12007. [ ] **`CAP-12007` — Cognitive Git fork() / revert() / merge() / diff() Engine #6 × Per-Request Programmable SLA Contract Governor**:
+12007. [x] **`CAP-12007` — Cognitive Git fork() / revert() / merge() / diff() Engine #6 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in cognitive git fork() / revert() / merge() / diff() engine #6 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `Cognitive Git fork() / revert() / merge() / diff() Engine #6` under Mode 4 governance.
-12008. [ ] **`CAP-12008` — Cognitive Git fork() / revert() / merge() / diff() Engine #6 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+12008. [x] **`CAP-12008` — Cognitive Git fork() / revert() / merge() / diff() Engine #6 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in cognitive git fork() / revert() / merge() / diff() engine #6 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `Cognitive Git fork() / revert() / merge() / diff() Engine #6` under Mode 4 governance.
-12009. [ ] **`CAP-12009` — Cognitive Git fork() / revert() / merge() / diff() Engine #6 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+12009. [x] **`CAP-12009` — Cognitive Git fork() / revert() / merge() / diff() Engine #6 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in cognitive git fork() / revert() / merge() / diff() engine #6 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `Cognitive Git fork() / revert() / merge() / diff() Engine #6` under Mode 4 governance.
-12010. [ ] **`CAP-12010` — Cognitive Git fork() / revert() / merge() / diff() Engine #6 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
+12010. [x] **`CAP-12010` — Cognitive Git fork() / revert() / merge() / diff() Engine #6 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in cognitive git fork() / revert() / merge() / diff() engine #6 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within `Cognitive Git fork() / revert() / merge() / diff() Engine #6` under Mode 4 governance.
-12011. [ ] **`CAP-12011` — Cognitive Git fork() / revert() / merge() / diff() Engine #7 × Zero-Copy Page-Aligned Memory Layout**:
+12011. [x] **`CAP-12011` — Cognitive Git fork() / revert() / merge() / diff() Engine #7 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in cognitive git fork() / revert() / merge() / diff() engine #7 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `Cognitive Git fork() / revert() / merge() / diff() Engine #7` under Mode 4 governance.
-12012. [ ] **`CAP-12012` — Cognitive Git fork() / revert() / merge() / diff() Engine #7 × 1.58-Bit Ternary Register LUT Execution**:
+12012. [x] **`CAP-12012` — Cognitive Git fork() / revert() / merge() / diff() Engine #7 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in cognitive git fork() / revert() / merge() / diff() engine #7 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Cognitive Git fork() / revert() / merge() / diff() Engine #7` under Mode 4 governance.
-12013. [ ] **`CAP-12013` — Cognitive Git fork() / revert() / merge() / diff() Engine #7 × Asynchronous io_uring / DirectStorage Prefetching**:
+12013. [x] **`CAP-12013` — Cognitive Git fork() / revert() / merge() / diff() Engine #7 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in cognitive git fork() / revert() / merge() / diff() engine #7 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Cognitive Git fork() / revert() / merge() / diff() Engine #7` under Mode 4 governance.
-12014. [ ] **`CAP-12014` — Cognitive Git fork() / revert() / merge() / diff() Engine #7 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+12014. [x] **`CAP-12014` — Cognitive Git fork() / revert() / merge() / diff() Engine #7 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in cognitive git fork() / revert() / merge() / diff() engine #7 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `Cognitive Git fork() / revert() / merge() / diff() Engine #7` under Mode 4 governance.
-12015. [ ] **`CAP-12015` — Cognitive Git fork() / revert() / merge() / diff() Engine #7 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+12015. [x] **`CAP-12015` — Cognitive Git fork() / revert() / merge() / diff() Engine #7 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in cognitive git fork() / revert() / merge() / diff() engine #7 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `Cognitive Git fork() / revert() / merge() / diff() Engine #7` under Mode 4 governance.
-12016. [ ] **`CAP-12016` — Cognitive Git fork() / revert() / merge() / diff() Engine #7 × Copy-on-Write .nxdelta Overlay Isolation**:
+12016. [x] **`CAP-12016` — Cognitive Git fork() / revert() / merge() / diff() Engine #7 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in cognitive git fork() / revert() / merge() / diff() engine #7 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `Cognitive Git fork() / revert() / merge() / diff() Engine #7` under Mode 4 governance.
-12017. [ ] **`CAP-12017` — Cognitive Git fork() / revert() / merge() / diff() Engine #7 × Deterministic Pre-Execution Verifier Gate**:
+12017. [x] **`CAP-12017` — Cognitive Git fork() / revert() / merge() / diff() Engine #7 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in cognitive git fork() / revert() / merge() / diff() engine #7 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `Cognitive Git fork() / revert() / merge() / diff() Engine #7` under Mode 4 governance.
-12018. [ ] **`CAP-12018` — Cognitive Git fork() / revert() / merge() / diff() Engine #7 × Multi-Tenant Cryptographic Workspace Scoping**:
+12018. [x] **`CAP-12018` — Cognitive Git fork() / revert() / merge() / diff() Engine #7 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in cognitive git fork() / revert() / merge() / diff() engine #7 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `Cognitive Git fork() / revert() / merge() / diff() Engine #7` under Mode 4 governance.
-12019. [ ] **`CAP-12019` — Cognitive Git fork() / revert() / merge() / diff() Engine #7 × Hardware Proprioception & Thermal/RAM Throttling**:
+12019. [x] **`CAP-12019` — Cognitive Git fork() / revert() / merge() / diff() Engine #7 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in cognitive git fork() / revert() / merge() / diff() engine #7 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `Cognitive Git fork() / revert() / merge() / diff() Engine #7` under Mode 4 governance.
-12020. [ ] **`CAP-12020` — Cognitive Git fork() / revert() / merge() / diff() Engine #7 × Cognitive Git Fork / Revert Savepoint Binding**:
+12020. [x] **`CAP-12020` — Cognitive Git fork() / revert() / merge() / diff() Engine #7 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in cognitive git fork() / revert() / merge() / diff() engine #7 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `Cognitive Git fork() / revert() / merge() / diff() Engine #7` under Mode 4 governance.
-12021. [ ] **`CAP-12021` — Cognitive Git fork() / revert() / merge() / diff() Engine #7 × Epistemic Uncertainty & Divergence Calibration**:
+12021. [x] **`CAP-12021` — Cognitive Git fork() / revert() / merge() / diff() Engine #7 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in cognitive git fork() / revert() / merge() / diff() engine #7 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `Cognitive Git fork() / revert() / merge() / diff() Engine #7` under Mode 4 governance.
-12022. [ ] **`CAP-12022` — Cognitive Git fork() / revert() / merge() / diff() Engine #7 × SQLite-NX ACID Transactional Persistence**:
+12022. [x] **`CAP-12022` — Cognitive Git fork() / revert() / merge() / diff() Engine #7 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in cognitive git fork() / revert() / merge() / diff() engine #7 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `Cognitive Git fork() / revert() / merge() / diff() Engine #7` under Mode 4 governance.
-12023. [ ] **`CAP-12023` — Cognitive Git fork() / revert() / merge() / diff() Engine #7 × Airlock >250-Token Interception & Concept Mapping**:
+12023. [x] **`CAP-12023` — Cognitive Git fork() / revert() / merge() / diff() Engine #7 × Airlock >250-Token Interception & Concept Mapping**:
      - *Gap Today*: Standard open-source LLM stacks lack airlock >250-token interception & concept mapping in cognitive git fork() / revert() / merge() / diff() engine #7 (large outputs flood the context window).
      - *NEXUS Mechanism*: Enforces lossless SHA-256 `art_<hash12>` archival returning ~30-token structural Concept Maps within `Cognitive Git fork() / revert() / merge() / diff() Engine #7` under Mode 4 governance.
-12024. [ ] **`CAP-12024` — Cognitive Git fork() / revert() / merge() / diff() Engine #7 × Universal Anchor Subspace (512-D) Latent Alignment**:
+12024. [x] **`CAP-12024` — Cognitive Git fork() / revert() / merge() / diff() Engine #7 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in cognitive git fork() / revert() / merge() / diff() engine #7 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `Cognitive Git fork() / revert() / merge() / diff() Engine #7` under Mode 4 governance.
-12025. [ ] **`CAP-12025` — Cognitive Git fork() / revert() / merge() / diff() Engine #7 × Canary Regression & Self-Healing Fallback Guard**:
+12025. [x] **`CAP-12025` — Cognitive Git fork() / revert() / merge() / diff() Engine #7 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in cognitive git fork() / revert() / merge() / diff() engine #7 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `Cognitive Git fork() / revert() / merge() / diff() Engine #7` under Mode 4 governance.
-12026. [ ] **`CAP-12026` — Cognitive Git fork() / revert() / merge() / diff() Engine #7 × Novelty-First Centroid Priority Scheduling**:
+12026. [x] **`CAP-12026` — Cognitive Git fork() / revert() / merge() / diff() Engine #7 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in cognitive git fork() / revert() / merge() / diff() engine #7 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `Cognitive Git fork() / revert() / merge() / diff() Engine #7` under Mode 4 governance.
 12027. [ ] **`CAP-12027` — Cognitive Git fork() / revert() / merge() / diff() Engine #7 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in cognitive git fork() / revert() / merge() / diff() engine #7 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `Cognitive Git fork() / revert() / merge() / diff() Engine #7` under Mode 4 governance.
-12028. [ ] **`CAP-12028` — Cognitive Git fork() / revert() / merge() / diff() Engine #7 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+12028. [x] **`CAP-12028` — Cognitive Git fork() / revert() / merge() / diff() Engine #7 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in cognitive git fork() / revert() / merge() / diff() engine #7 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `Cognitive Git fork() / revert() / merge() / diff() Engine #7` under Mode 4 governance.
-12029. [ ] **`CAP-12029` — Cognitive Git fork() / revert() / merge() / diff() Engine #7 × Outbound Airlock Secret & PII Scrubbing Filter**:
+12029. [x] **`CAP-12029` — Cognitive Git fork() / revert() / merge() / diff() Engine #7 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in cognitive git fork() / revert() / merge() / diff() engine #7 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `Cognitive Git fork() / revert() / merge() / diff() Engine #7` under Mode 4 governance.
-12030. [ ] **`CAP-12030` — Cognitive Git fork() / revert() / merge() / diff() Engine #7 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+12030. [x] **`CAP-12030` — Cognitive Git fork() / revert() / merge() / diff() Engine #7 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in cognitive git fork() / revert() / merge() / diff() engine #7 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `Cognitive Git fork() / revert() / merge() / diff() Engine #7` under Mode 4 governance.
-12031. [ ] **`CAP-12031` — Cognitive Git fork() / revert() / merge() / diff() Engine #7 × Proof-Carrying Execution Receipt Generation**:
+12031. [x] **`CAP-12031` — Cognitive Git fork() / revert() / merge() / diff() Engine #7 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in cognitive git fork() / revert() / merge() / diff() engine #7 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `Cognitive Git fork() / revert() / merge() / diff() Engine #7` under Mode 4 governance.
-12032. [ ] **`CAP-12032` — Cognitive Git fork() / revert() / merge() / diff() Engine #7 × Per-Request Programmable SLA Contract Governor**:
+12032. [x] **`CAP-12032` — Cognitive Git fork() / revert() / merge() / diff() Engine #7 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in cognitive git fork() / revert() / merge() / diff() engine #7 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `Cognitive Git fork() / revert() / merge() / diff() Engine #7` under Mode 4 governance.
-12033. [ ] **`CAP-12033` — Cognitive Git fork() / revert() / merge() / diff() Engine #7 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+12033. [x] **`CAP-12033` — Cognitive Git fork() / revert() / merge() / diff() Engine #7 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in cognitive git fork() / revert() / merge() / diff() engine #7 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `Cognitive Git fork() / revert() / merge() / diff() Engine #7` under Mode 4 governance.
-12034. [ ] **`CAP-12034` — Cognitive Git fork() / revert() / merge() / diff() Engine #7 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+12034. [x] **`CAP-12034` — Cognitive Git fork() / revert() / merge() / diff() Engine #7 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in cognitive git fork() / revert() / merge() / diff() engine #7 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `Cognitive Git fork() / revert() / merge() / diff() Engine #7` under Mode 4 governance.
-12035. [ ] **`CAP-12035` — Cognitive Git fork() / revert() / merge() / diff() Engine #7 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
+12035. [x] **`CAP-12035` — Cognitive Git fork() / revert() / merge() / diff() Engine #7 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in cognitive git fork() / revert() / merge() / diff() engine #7 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within `Cognitive Git fork() / revert() / merge() / diff() Engine #7` under Mode 4 governance.
-12036. [ ] **`CAP-12036` — Cognitive Git fork() / revert() / merge() / diff() Engine #8 × Zero-Copy Page-Aligned Memory Layout**:
+12036. [x] **`CAP-12036` — Cognitive Git fork() / revert() / merge() / diff() Engine #8 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in cognitive git fork() / revert() / merge() / diff() engine #8 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `Cognitive Git fork() / revert() / merge() / diff() Engine #8` under Mode 4 governance.
-12037. [ ] **`CAP-12037` — Cognitive Git fork() / revert() / merge() / diff() Engine #8 × 1.58-Bit Ternary Register LUT Execution**:
+12037. [x] **`CAP-12037` — Cognitive Git fork() / revert() / merge() / diff() Engine #8 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in cognitive git fork() / revert() / merge() / diff() engine #8 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Cognitive Git fork() / revert() / merge() / diff() Engine #8` under Mode 4 governance.
-12038. [ ] **`CAP-12038` — Cognitive Git fork() / revert() / merge() / diff() Engine #8 × Asynchronous io_uring / DirectStorage Prefetching**:
+12038. [x] **`CAP-12038` — Cognitive Git fork() / revert() / merge() / diff() Engine #8 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in cognitive git fork() / revert() / merge() / diff() engine #8 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Cognitive Git fork() / revert() / merge() / diff() Engine #8` under Mode 4 governance.
-12039. [ ] **`CAP-12039` — Cognitive Git fork() / revert() / merge() / diff() Engine #8 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+12039. [x] **`CAP-12039` — Cognitive Git fork() / revert() / merge() / diff() Engine #8 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in cognitive git fork() / revert() / merge() / diff() engine #8 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `Cognitive Git fork() / revert() / merge() / diff() Engine #8` under Mode 4 governance.
-12040. [ ] **`CAP-12040` — Cognitive Git fork() / revert() / merge() / diff() Engine #8 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+12040. [x] **`CAP-12040` — Cognitive Git fork() / revert() / merge() / diff() Engine #8 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in cognitive git fork() / revert() / merge() / diff() engine #8 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `Cognitive Git fork() / revert() / merge() / diff() Engine #8` under Mode 4 governance.
-12041. [ ] **`CAP-12041` — Cognitive Git fork() / revert() / merge() / diff() Engine #8 × Copy-on-Write .nxdelta Overlay Isolation**:
+12041. [x] **`CAP-12041` — Cognitive Git fork() / revert() / merge() / diff() Engine #8 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in cognitive git fork() / revert() / merge() / diff() engine #8 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `Cognitive Git fork() / revert() / merge() / diff() Engine #8` under Mode 4 governance.
-12042. [ ] **`CAP-12042` — Cognitive Git fork() / revert() / merge() / diff() Engine #8 × Deterministic Pre-Execution Verifier Gate**:
+12042. [x] **`CAP-12042` — Cognitive Git fork() / revert() / merge() / diff() Engine #8 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in cognitive git fork() / revert() / merge() / diff() engine #8 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `Cognitive Git fork() / revert() / merge() / diff() Engine #8` under Mode 4 governance.
-12043. [ ] **`CAP-12043` — Cognitive Git fork() / revert() / merge() / diff() Engine #8 × Multi-Tenant Cryptographic Workspace Scoping**:
+12043. [x] **`CAP-12043` — Cognitive Git fork() / revert() / merge() / diff() Engine #8 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in cognitive git fork() / revert() / merge() / diff() engine #8 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `Cognitive Git fork() / revert() / merge() / diff() Engine #8` under Mode 4 governance.
-12044. [ ] **`CAP-12044` — Cognitive Git fork() / revert() / merge() / diff() Engine #8 × Hardware Proprioception & Thermal/RAM Throttling**:
+12044. [x] **`CAP-12044` — Cognitive Git fork() / revert() / merge() / diff() Engine #8 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in cognitive git fork() / revert() / merge() / diff() engine #8 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `Cognitive Git fork() / revert() / merge() / diff() Engine #8` under Mode 4 governance.
-12045. [ ] **`CAP-12045` — Cognitive Git fork() / revert() / merge() / diff() Engine #8 × Cognitive Git Fork / Revert Savepoint Binding**:
+12045. [x] **`CAP-12045` — Cognitive Git fork() / revert() / merge() / diff() Engine #8 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in cognitive git fork() / revert() / merge() / diff() engine #8 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `Cognitive Git fork() / revert() / merge() / diff() Engine #8` under Mode 4 governance.
-12046. [ ] **`CAP-12046` — Cognitive Git fork() / revert() / merge() / diff() Engine #8 × Epistemic Uncertainty & Divergence Calibration**:
+12046. [x] **`CAP-12046` — Cognitive Git fork() / revert() / merge() / diff() Engine #8 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in cognitive git fork() / revert() / merge() / diff() engine #8 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `Cognitive Git fork() / revert() / merge() / diff() Engine #8` under Mode 4 governance.
-12047. [ ] **`CAP-12047` — Cognitive Git fork() / revert() / merge() / diff() Engine #8 × SQLite-NX ACID Transactional Persistence**:
+12047. [x] **`CAP-12047` — Cognitive Git fork() / revert() / merge() / diff() Engine #8 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in cognitive git fork() / revert() / merge() / diff() engine #8 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `Cognitive Git fork() / revert() / merge() / diff() Engine #8` under Mode 4 governance.
-12048. [ ] **`CAP-12048` — Cognitive Git fork() / revert() / merge() / diff() Engine #8 × Airlock >250-Token Interception & Concept Mapping**:
+12048. [x] **`CAP-12048` — Cognitive Git fork() / revert() / merge() / diff() Engine #8 × Airlock >250-Token Interception & Concept Mapping**:
      - *Gap Today*: Standard open-source LLM stacks lack airlock >250-token interception & concept mapping in cognitive git fork() / revert() / merge() / diff() engine #8 (large outputs flood the context window).
      - *NEXUS Mechanism*: Enforces lossless SHA-256 `art_<hash12>` archival returning ~30-token structural Concept Maps within `Cognitive Git fork() / revert() / merge() / diff() Engine #8` under Mode 4 governance.
-12049. [ ] **`CAP-12049` — Cognitive Git fork() / revert() / merge() / diff() Engine #8 × Universal Anchor Subspace (512-D) Latent Alignment**:
+12049. [x] **`CAP-12049` — Cognitive Git fork() / revert() / merge() / diff() Engine #8 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in cognitive git fork() / revert() / merge() / diff() engine #8 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `Cognitive Git fork() / revert() / merge() / diff() Engine #8` under Mode 4 governance.
-12050. [ ] **`CAP-12050` — Cognitive Git fork() / revert() / merge() / diff() Engine #8 × Canary Regression & Self-Healing Fallback Guard**:
+12050. [x] **`CAP-12050` — Cognitive Git fork() / revert() / merge() / diff() Engine #8 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in cognitive git fork() / revert() / merge() / diff() engine #8 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `Cognitive Git fork() / revert() / merge() / diff() Engine #8` under Mode 4 governance.
-12051. [ ] **`CAP-12051` — Cognitive Git fork() / revert() / merge() / diff() Engine #8 × Novelty-First Centroid Priority Scheduling**:
+12051. [x] **`CAP-12051` — Cognitive Git fork() / revert() / merge() / diff() Engine #8 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in cognitive git fork() / revert() / merge() / diff() engine #8 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `Cognitive Git fork() / revert() / merge() / diff() Engine #8` under Mode 4 governance.
 12052. [ ] **`CAP-12052` — Cognitive Git fork() / revert() / merge() / diff() Engine #8 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in cognitive git fork() / revert() / merge() / diff() engine #8 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `Cognitive Git fork() / revert() / merge() / diff() Engine #8` under Mode 4 governance.
-12053. [ ] **`CAP-12053` — Cognitive Git fork() / revert() / merge() / diff() Engine #8 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+12053. [x] **`CAP-12053` — Cognitive Git fork() / revert() / merge() / diff() Engine #8 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in cognitive git fork() / revert() / merge() / diff() engine #8 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `Cognitive Git fork() / revert() / merge() / diff() Engine #8` under Mode 4 governance.
-12054. [ ] **`CAP-12054` — Cognitive Git fork() / revert() / merge() / diff() Engine #8 × Outbound Airlock Secret & PII Scrubbing Filter**:
+12054. [x] **`CAP-12054` — Cognitive Git fork() / revert() / merge() / diff() Engine #8 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in cognitive git fork() / revert() / merge() / diff() engine #8 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `Cognitive Git fork() / revert() / merge() / diff() Engine #8` under Mode 4 governance.
-12055. [ ] **`CAP-12055` — Cognitive Git fork() / revert() / merge() / diff() Engine #8 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+12055. [x] **`CAP-12055` — Cognitive Git fork() / revert() / merge() / diff() Engine #8 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in cognitive git fork() / revert() / merge() / diff() engine #8 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `Cognitive Git fork() / revert() / merge() / diff() Engine #8` under Mode 4 governance.
-12056. [ ] **`CAP-12056` — Cognitive Git fork() / revert() / merge() / diff() Engine #8 × Proof-Carrying Execution Receipt Generation**:
+12056. [x] **`CAP-12056` — Cognitive Git fork() / revert() / merge() / diff() Engine #8 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in cognitive git fork() / revert() / merge() / diff() engine #8 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `Cognitive Git fork() / revert() / merge() / diff() Engine #8` under Mode 4 governance.
-12057. [ ] **`CAP-12057` — Cognitive Git fork() / revert() / merge() / diff() Engine #8 × Per-Request Programmable SLA Contract Governor**:
+12057. [x] **`CAP-12057` — Cognitive Git fork() / revert() / merge() / diff() Engine #8 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in cognitive git fork() / revert() / merge() / diff() engine #8 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `Cognitive Git fork() / revert() / merge() / diff() Engine #8` under Mode 4 governance.
-12058. [ ] **`CAP-12058` — Cognitive Git fork() / revert() / merge() / diff() Engine #8 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+12058. [x] **`CAP-12058` — Cognitive Git fork() / revert() / merge() / diff() Engine #8 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in cognitive git fork() / revert() / merge() / diff() engine #8 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `Cognitive Git fork() / revert() / merge() / diff() Engine #8` under Mode 4 governance.
-12059. [ ] **`CAP-12059` — Cognitive Git fork() / revert() / merge() / diff() Engine #8 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+12059. [x] **`CAP-12059` — Cognitive Git fork() / revert() / merge() / diff() Engine #8 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in cognitive git fork() / revert() / merge() / diff() engine #8 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `Cognitive Git fork() / revert() / merge() / diff() Engine #8` under Mode 4 governance.
-12060. [ ] **`CAP-12060` — Cognitive Git fork() / revert() / merge() / diff() Engine #8 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
+12060. [x] **`CAP-12060` — Cognitive Git fork() / revert() / merge() / diff() Engine #8 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in cognitive git fork() / revert() / merge() / diff() engine #8 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within `Cognitive Git fork() / revert() / merge() / diff() Engine #8` under Mode 4 governance.
-12061. [ ] **`CAP-12061` — Binary Latent Thought Packet Bus (100x Text Speed) #1 × Zero-Copy Page-Aligned Memory Layout**:
+12061. [x] **`CAP-12061` — Binary Latent Thought Packet Bus (100x Text Speed) #1 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in binary latent thought packet bus (100x text speed) #1 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `Binary Latent Thought Packet Bus (100x Text Speed) #1` under Mode 4 governance.
-12062. [ ] **`CAP-12062` — Binary Latent Thought Packet Bus (100x Text Speed) #1 × 1.58-Bit Ternary Register LUT Execution**:
+12062. [x] **`CAP-12062` — Binary Latent Thought Packet Bus (100x Text Speed) #1 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in binary latent thought packet bus (100x text speed) #1 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Binary Latent Thought Packet Bus (100x Text Speed) #1` under Mode 4 governance.
-12063. [ ] **`CAP-12063` — Binary Latent Thought Packet Bus (100x Text Speed) #1 × Asynchronous io_uring / DirectStorage Prefetching**:
+12063. [x] **`CAP-12063` — Binary Latent Thought Packet Bus (100x Text Speed) #1 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in binary latent thought packet bus (100x text speed) #1 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Binary Latent Thought Packet Bus (100x Text Speed) #1` under Mode 4 governance.
-12064. [ ] **`CAP-12064` — Binary Latent Thought Packet Bus (100x Text Speed) #1 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+12064. [x] **`CAP-12064` — Binary Latent Thought Packet Bus (100x Text Speed) #1 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in binary latent thought packet bus (100x text speed) #1 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `Binary Latent Thought Packet Bus (100x Text Speed) #1` under Mode 4 governance.
-12065. [ ] **`CAP-12065` — Binary Latent Thought Packet Bus (100x Text Speed) #1 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+12065. [x] **`CAP-12065` — Binary Latent Thought Packet Bus (100x Text Speed) #1 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in binary latent thought packet bus (100x text speed) #1 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `Binary Latent Thought Packet Bus (100x Text Speed) #1` under Mode 4 governance.
-12066. [ ] **`CAP-12066` — Binary Latent Thought Packet Bus (100x Text Speed) #1 × Copy-on-Write .nxdelta Overlay Isolation**:
+12066. [x] **`CAP-12066` — Binary Latent Thought Packet Bus (100x Text Speed) #1 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in binary latent thought packet bus (100x text speed) #1 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `Binary Latent Thought Packet Bus (100x Text Speed) #1` under Mode 4 governance.
-12067. [ ] **`CAP-12067` — Binary Latent Thought Packet Bus (100x Text Speed) #1 × Deterministic Pre-Execution Verifier Gate**:
+12067. [x] **`CAP-12067` — Binary Latent Thought Packet Bus (100x Text Speed) #1 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in binary latent thought packet bus (100x text speed) #1 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `Binary Latent Thought Packet Bus (100x Text Speed) #1` under Mode 4 governance.
-12068. [ ] **`CAP-12068` — Binary Latent Thought Packet Bus (100x Text Speed) #1 × Multi-Tenant Cryptographic Workspace Scoping**:
+12068. [x] **`CAP-12068` — Binary Latent Thought Packet Bus (100x Text Speed) #1 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in binary latent thought packet bus (100x text speed) #1 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `Binary Latent Thought Packet Bus (100x Text Speed) #1` under Mode 4 governance.
-12069. [ ] **`CAP-12069` — Binary Latent Thought Packet Bus (100x Text Speed) #1 × Hardware Proprioception & Thermal/RAM Throttling**:
+12069. [x] **`CAP-12069` — Binary Latent Thought Packet Bus (100x Text Speed) #1 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in binary latent thought packet bus (100x text speed) #1 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `Binary Latent Thought Packet Bus (100x Text Speed) #1` under Mode 4 governance.
-12070. [ ] **`CAP-12070` — Binary Latent Thought Packet Bus (100x Text Speed) #1 × Cognitive Git Fork / Revert Savepoint Binding**:
+12070. [x] **`CAP-12070` — Binary Latent Thought Packet Bus (100x Text Speed) #1 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in binary latent thought packet bus (100x text speed) #1 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `Binary Latent Thought Packet Bus (100x Text Speed) #1` under Mode 4 governance.
-12071. [ ] **`CAP-12071` — Binary Latent Thought Packet Bus (100x Text Speed) #1 × Epistemic Uncertainty & Divergence Calibration**:
+12071. [x] **`CAP-12071` — Binary Latent Thought Packet Bus (100x Text Speed) #1 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in binary latent thought packet bus (100x text speed) #1 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `Binary Latent Thought Packet Bus (100x Text Speed) #1` under Mode 4 governance.
-12072. [ ] **`CAP-12072` — Binary Latent Thought Packet Bus (100x Text Speed) #1 × SQLite-NX ACID Transactional Persistence**:
+12072. [x] **`CAP-12072` — Binary Latent Thought Packet Bus (100x Text Speed) #1 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in binary latent thought packet bus (100x text speed) #1 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `Binary Latent Thought Packet Bus (100x Text Speed) #1` under Mode 4 governance.
-12073. [ ] **`CAP-12073` — Binary Latent Thought Packet Bus (100x Text Speed) #1 × Airlock >250-Token Interception & Concept Mapping**:
+12073. [x] **`CAP-12073` — Binary Latent Thought Packet Bus (100x Text Speed) #1 × Airlock >250-Token Interception & Concept Mapping**:
      - *Gap Today*: Standard open-source LLM stacks lack airlock >250-token interception & concept mapping in binary latent thought packet bus (100x text speed) #1 (large outputs flood the context window).
      - *NEXUS Mechanism*: Enforces lossless SHA-256 `art_<hash12>` archival returning ~30-token structural Concept Maps within `Binary Latent Thought Packet Bus (100x Text Speed) #1` under Mode 4 governance.
-12074. [ ] **`CAP-12074` — Binary Latent Thought Packet Bus (100x Text Speed) #1 × Universal Anchor Subspace (512-D) Latent Alignment**:
+12074. [x] **`CAP-12074` — Binary Latent Thought Packet Bus (100x Text Speed) #1 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in binary latent thought packet bus (100x text speed) #1 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `Binary Latent Thought Packet Bus (100x Text Speed) #1` under Mode 4 governance.
-12075. [ ] **`CAP-12075` — Binary Latent Thought Packet Bus (100x Text Speed) #1 × Canary Regression & Self-Healing Fallback Guard**:
+12075. [x] **`CAP-12075` — Binary Latent Thought Packet Bus (100x Text Speed) #1 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in binary latent thought packet bus (100x text speed) #1 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `Binary Latent Thought Packet Bus (100x Text Speed) #1` under Mode 4 governance.
-12076. [ ] **`CAP-12076` — Binary Latent Thought Packet Bus (100x Text Speed) #1 × Novelty-First Centroid Priority Scheduling**:
+12076. [x] **`CAP-12076` — Binary Latent Thought Packet Bus (100x Text Speed) #1 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in binary latent thought packet bus (100x text speed) #1 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `Binary Latent Thought Packet Bus (100x Text Speed) #1` under Mode 4 governance.
 12077. [ ] **`CAP-12077` — Binary Latent Thought Packet Bus (100x Text Speed) #1 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in binary latent thought packet bus (100x text speed) #1 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `Binary Latent Thought Packet Bus (100x Text Speed) #1` under Mode 4 governance.
-12078. [ ] **`CAP-12078` — Binary Latent Thought Packet Bus (100x Text Speed) #1 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+12078. [x] **`CAP-12078` — Binary Latent Thought Packet Bus (100x Text Speed) #1 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in binary latent thought packet bus (100x text speed) #1 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `Binary Latent Thought Packet Bus (100x Text Speed) #1` under Mode 4 governance.
-12079. [ ] **`CAP-12079` — Binary Latent Thought Packet Bus (100x Text Speed) #1 × Outbound Airlock Secret & PII Scrubbing Filter**:
+12079. [x] **`CAP-12079` — Binary Latent Thought Packet Bus (100x Text Speed) #1 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in binary latent thought packet bus (100x text speed) #1 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `Binary Latent Thought Packet Bus (100x Text Speed) #1` under Mode 4 governance.
-12080. [ ] **`CAP-12080` — Binary Latent Thought Packet Bus (100x Text Speed) #1 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+12080. [x] **`CAP-12080` — Binary Latent Thought Packet Bus (100x Text Speed) #1 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in binary latent thought packet bus (100x text speed) #1 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `Binary Latent Thought Packet Bus (100x Text Speed) #1` under Mode 4 governance.
-12081. [ ] **`CAP-12081` — Binary Latent Thought Packet Bus (100x Text Speed) #1 × Proof-Carrying Execution Receipt Generation**:
+12081. [x] **`CAP-12081` — Binary Latent Thought Packet Bus (100x Text Speed) #1 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in binary latent thought packet bus (100x text speed) #1 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `Binary Latent Thought Packet Bus (100x Text Speed) #1` under Mode 4 governance.
-12082. [ ] **`CAP-12082` — Binary Latent Thought Packet Bus (100x Text Speed) #1 × Per-Request Programmable SLA Contract Governor**:
+12082. [x] **`CAP-12082` — Binary Latent Thought Packet Bus (100x Text Speed) #1 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in binary latent thought packet bus (100x text speed) #1 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `Binary Latent Thought Packet Bus (100x Text Speed) #1` under Mode 4 governance.
-12083. [ ] **`CAP-12083` — Binary Latent Thought Packet Bus (100x Text Speed) #1 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+12083. [x] **`CAP-12083` — Binary Latent Thought Packet Bus (100x Text Speed) #1 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in binary latent thought packet bus (100x text speed) #1 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `Binary Latent Thought Packet Bus (100x Text Speed) #1` under Mode 4 governance.
-12084. [ ] **`CAP-12084` — Binary Latent Thought Packet Bus (100x Text Speed) #1 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+12084. [x] **`CAP-12084` — Binary Latent Thought Packet Bus (100x Text Speed) #1 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in binary latent thought packet bus (100x text speed) #1 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `Binary Latent Thought Packet Bus (100x Text Speed) #1` under Mode 4 governance.
-12085. [ ] **`CAP-12085` — Binary Latent Thought Packet Bus (100x Text Speed) #1 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
+12085. [x] **`CAP-12085` — Binary Latent Thought Packet Bus (100x Text Speed) #1 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in binary latent thought packet bus (100x text speed) #1 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within `Binary Latent Thought Packet Bus (100x Text Speed) #1` under Mode 4 governance.
-12086. [ ] **`CAP-12086` — Binary Latent Thought Packet Bus (100x Text Speed) #2 × Zero-Copy Page-Aligned Memory Layout**:
+12086. [x] **`CAP-12086` — Binary Latent Thought Packet Bus (100x Text Speed) #2 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in binary latent thought packet bus (100x text speed) #2 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `Binary Latent Thought Packet Bus (100x Text Speed) #2` under Mode 4 governance.
-12087. [ ] **`CAP-12087` — Binary Latent Thought Packet Bus (100x Text Speed) #2 × 1.58-Bit Ternary Register LUT Execution**:
+12087. [x] **`CAP-12087` — Binary Latent Thought Packet Bus (100x Text Speed) #2 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in binary latent thought packet bus (100x text speed) #2 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Binary Latent Thought Packet Bus (100x Text Speed) #2` under Mode 4 governance.
-12088. [ ] **`CAP-12088` — Binary Latent Thought Packet Bus (100x Text Speed) #2 × Asynchronous io_uring / DirectStorage Prefetching**:
+12088. [x] **`CAP-12088` — Binary Latent Thought Packet Bus (100x Text Speed) #2 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in binary latent thought packet bus (100x text speed) #2 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Binary Latent Thought Packet Bus (100x Text Speed) #2` under Mode 4 governance.
-12089. [ ] **`CAP-12089` — Binary Latent Thought Packet Bus (100x Text Speed) #2 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+12089. [x] **`CAP-12089` — Binary Latent Thought Packet Bus (100x Text Speed) #2 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in binary latent thought packet bus (100x text speed) #2 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `Binary Latent Thought Packet Bus (100x Text Speed) #2` under Mode 4 governance.
-12090. [ ] **`CAP-12090` — Binary Latent Thought Packet Bus (100x Text Speed) #2 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+12090. [x] **`CAP-12090` — Binary Latent Thought Packet Bus (100x Text Speed) #2 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in binary latent thought packet bus (100x text speed) #2 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `Binary Latent Thought Packet Bus (100x Text Speed) #2` under Mode 4 governance.
-12091. [ ] **`CAP-12091` — Binary Latent Thought Packet Bus (100x Text Speed) #2 × Copy-on-Write .nxdelta Overlay Isolation**:
+12091. [x] **`CAP-12091` — Binary Latent Thought Packet Bus (100x Text Speed) #2 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in binary latent thought packet bus (100x text speed) #2 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `Binary Latent Thought Packet Bus (100x Text Speed) #2` under Mode 4 governance.
-12092. [ ] **`CAP-12092` — Binary Latent Thought Packet Bus (100x Text Speed) #2 × Deterministic Pre-Execution Verifier Gate**:
+12092. [x] **`CAP-12092` — Binary Latent Thought Packet Bus (100x Text Speed) #2 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in binary latent thought packet bus (100x text speed) #2 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `Binary Latent Thought Packet Bus (100x Text Speed) #2` under Mode 4 governance.
-12093. [ ] **`CAP-12093` — Binary Latent Thought Packet Bus (100x Text Speed) #2 × Multi-Tenant Cryptographic Workspace Scoping**:
+12093. [x] **`CAP-12093` — Binary Latent Thought Packet Bus (100x Text Speed) #2 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in binary latent thought packet bus (100x text speed) #2 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `Binary Latent Thought Packet Bus (100x Text Speed) #2` under Mode 4 governance.
-12094. [ ] **`CAP-12094` — Binary Latent Thought Packet Bus (100x Text Speed) #2 × Hardware Proprioception & Thermal/RAM Throttling**:
+12094. [x] **`CAP-12094` — Binary Latent Thought Packet Bus (100x Text Speed) #2 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in binary latent thought packet bus (100x text speed) #2 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `Binary Latent Thought Packet Bus (100x Text Speed) #2` under Mode 4 governance.
-12095. [ ] **`CAP-12095` — Binary Latent Thought Packet Bus (100x Text Speed) #2 × Cognitive Git Fork / Revert Savepoint Binding**:
+12095. [x] **`CAP-12095` — Binary Latent Thought Packet Bus (100x Text Speed) #2 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in binary latent thought packet bus (100x text speed) #2 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `Binary Latent Thought Packet Bus (100x Text Speed) #2` under Mode 4 governance.
-12096. [ ] **`CAP-12096` — Binary Latent Thought Packet Bus (100x Text Speed) #2 × Epistemic Uncertainty & Divergence Calibration**:
+12096. [x] **`CAP-12096` — Binary Latent Thought Packet Bus (100x Text Speed) #2 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in binary latent thought packet bus (100x text speed) #2 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `Binary Latent Thought Packet Bus (100x Text Speed) #2` under Mode 4 governance.
-12097. [ ] **`CAP-12097` — Binary Latent Thought Packet Bus (100x Text Speed) #2 × SQLite-NX ACID Transactional Persistence**:
+12097. [x] **`CAP-12097` — Binary Latent Thought Packet Bus (100x Text Speed) #2 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in binary latent thought packet bus (100x text speed) #2 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `Binary Latent Thought Packet Bus (100x Text Speed) #2` under Mode 4 governance.
-12098. [ ] **`CAP-12098` — Binary Latent Thought Packet Bus (100x Text Speed) #2 × Airlock >250-Token Interception & Concept Mapping**:
+12098. [x] **`CAP-12098` — Binary Latent Thought Packet Bus (100x Text Speed) #2 × Airlock >250-Token Interception & Concept Mapping**:
      - *Gap Today*: Standard open-source LLM stacks lack airlock >250-token interception & concept mapping in binary latent thought packet bus (100x text speed) #2 (large outputs flood the context window).
      - *NEXUS Mechanism*: Enforces lossless SHA-256 `art_<hash12>` archival returning ~30-token structural Concept Maps within `Binary Latent Thought Packet Bus (100x Text Speed) #2` under Mode 4 governance.
-12099. [ ] **`CAP-12099` — Binary Latent Thought Packet Bus (100x Text Speed) #2 × Universal Anchor Subspace (512-D) Latent Alignment**:
+12099. [x] **`CAP-12099` — Binary Latent Thought Packet Bus (100x Text Speed) #2 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in binary latent thought packet bus (100x text speed) #2 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `Binary Latent Thought Packet Bus (100x Text Speed) #2` under Mode 4 governance.
-12100. [ ] **`CAP-12100` — Binary Latent Thought Packet Bus (100x Text Speed) #2 × Canary Regression & Self-Healing Fallback Guard**:
+12100. [x] **`CAP-12100` — Binary Latent Thought Packet Bus (100x Text Speed) #2 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in binary latent thought packet bus (100x text speed) #2 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `Binary Latent Thought Packet Bus (100x Text Speed) #2` under Mode 4 governance.
-12101. [ ] **`CAP-12101` — Binary Latent Thought Packet Bus (100x Text Speed) #2 × Novelty-First Centroid Priority Scheduling**:
+12101. [x] **`CAP-12101` — Binary Latent Thought Packet Bus (100x Text Speed) #2 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in binary latent thought packet bus (100x text speed) #2 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `Binary Latent Thought Packet Bus (100x Text Speed) #2` under Mode 4 governance.
 12102. [ ] **`CAP-12102` — Binary Latent Thought Packet Bus (100x Text Speed) #2 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in binary latent thought packet bus (100x text speed) #2 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `Binary Latent Thought Packet Bus (100x Text Speed) #2` under Mode 4 governance.
-12103. [ ] **`CAP-12103` — Binary Latent Thought Packet Bus (100x Text Speed) #2 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+12103. [x] **`CAP-12103` — Binary Latent Thought Packet Bus (100x Text Speed) #2 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in binary latent thought packet bus (100x text speed) #2 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `Binary Latent Thought Packet Bus (100x Text Speed) #2` under Mode 4 governance.
-12104. [ ] **`CAP-12104` — Binary Latent Thought Packet Bus (100x Text Speed) #2 × Outbound Airlock Secret & PII Scrubbing Filter**:
+12104. [x] **`CAP-12104` — Binary Latent Thought Packet Bus (100x Text Speed) #2 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in binary latent thought packet bus (100x text speed) #2 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `Binary Latent Thought Packet Bus (100x Text Speed) #2` under Mode 4 governance.
-12105. [ ] **`CAP-12105` — Binary Latent Thought Packet Bus (100x Text Speed) #2 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+12105. [x] **`CAP-12105` — Binary Latent Thought Packet Bus (100x Text Speed) #2 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in binary latent thought packet bus (100x text speed) #2 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `Binary Latent Thought Packet Bus (100x Text Speed) #2` under Mode 4 governance.
-12106. [ ] **`CAP-12106` — Binary Latent Thought Packet Bus (100x Text Speed) #2 × Proof-Carrying Execution Receipt Generation**:
+12106. [x] **`CAP-12106` — Binary Latent Thought Packet Bus (100x Text Speed) #2 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in binary latent thought packet bus (100x text speed) #2 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `Binary Latent Thought Packet Bus (100x Text Speed) #2` under Mode 4 governance.
-12107. [ ] **`CAP-12107` — Binary Latent Thought Packet Bus (100x Text Speed) #2 × Per-Request Programmable SLA Contract Governor**:
+12107. [x] **`CAP-12107` — Binary Latent Thought Packet Bus (100x Text Speed) #2 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in binary latent thought packet bus (100x text speed) #2 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `Binary Latent Thought Packet Bus (100x Text Speed) #2` under Mode 4 governance.
-12108. [ ] **`CAP-12108` — Binary Latent Thought Packet Bus (100x Text Speed) #2 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+12108. [x] **`CAP-12108` — Binary Latent Thought Packet Bus (100x Text Speed) #2 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in binary latent thought packet bus (100x text speed) #2 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `Binary Latent Thought Packet Bus (100x Text Speed) #2` under Mode 4 governance.
-12109. [ ] **`CAP-12109` — Binary Latent Thought Packet Bus (100x Text Speed) #2 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+12109. [x] **`CAP-12109` — Binary Latent Thought Packet Bus (100x Text Speed) #2 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in binary latent thought packet bus (100x text speed) #2 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `Binary Latent Thought Packet Bus (100x Text Speed) #2` under Mode 4 governance.
-12110. [ ] **`CAP-12110` — Binary Latent Thought Packet Bus (100x Text Speed) #2 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
+12110. [x] **`CAP-12110` — Binary Latent Thought Packet Bus (100x Text Speed) #2 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in binary latent thought packet bus (100x text speed) #2 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within `Binary Latent Thought Packet Bus (100x Text Speed) #2` under Mode 4 governance.
-12111. [ ] **`CAP-12111` — Binary Latent Thought Packet Bus (100x Text Speed) #3 × Zero-Copy Page-Aligned Memory Layout**:
+12111. [x] **`CAP-12111` — Binary Latent Thought Packet Bus (100x Text Speed) #3 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in binary latent thought packet bus (100x text speed) #3 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `Binary Latent Thought Packet Bus (100x Text Speed) #3` under Mode 4 governance.
-12112. [ ] **`CAP-12112` — Binary Latent Thought Packet Bus (100x Text Speed) #3 × 1.58-Bit Ternary Register LUT Execution**:
+12112. [x] **`CAP-12112` — Binary Latent Thought Packet Bus (100x Text Speed) #3 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in binary latent thought packet bus (100x text speed) #3 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Binary Latent Thought Packet Bus (100x Text Speed) #3` under Mode 4 governance.
-12113. [ ] **`CAP-12113` — Binary Latent Thought Packet Bus (100x Text Speed) #3 × Asynchronous io_uring / DirectStorage Prefetching**:
+12113. [x] **`CAP-12113` — Binary Latent Thought Packet Bus (100x Text Speed) #3 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in binary latent thought packet bus (100x text speed) #3 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Binary Latent Thought Packet Bus (100x Text Speed) #3` under Mode 4 governance.
-12114. [ ] **`CAP-12114` — Binary Latent Thought Packet Bus (100x Text Speed) #3 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+12114. [x] **`CAP-12114` — Binary Latent Thought Packet Bus (100x Text Speed) #3 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in binary latent thought packet bus (100x text speed) #3 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `Binary Latent Thought Packet Bus (100x Text Speed) #3` under Mode 4 governance.
-12115. [ ] **`CAP-12115` — Binary Latent Thought Packet Bus (100x Text Speed) #3 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+12115. [x] **`CAP-12115` — Binary Latent Thought Packet Bus (100x Text Speed) #3 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in binary latent thought packet bus (100x text speed) #3 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `Binary Latent Thought Packet Bus (100x Text Speed) #3` under Mode 4 governance.
-12116. [ ] **`CAP-12116` — Binary Latent Thought Packet Bus (100x Text Speed) #3 × Copy-on-Write .nxdelta Overlay Isolation**:
+12116. [x] **`CAP-12116` — Binary Latent Thought Packet Bus (100x Text Speed) #3 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in binary latent thought packet bus (100x text speed) #3 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `Binary Latent Thought Packet Bus (100x Text Speed) #3` under Mode 4 governance.
-12117. [ ] **`CAP-12117` — Binary Latent Thought Packet Bus (100x Text Speed) #3 × Deterministic Pre-Execution Verifier Gate**:
+12117. [x] **`CAP-12117` — Binary Latent Thought Packet Bus (100x Text Speed) #3 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in binary latent thought packet bus (100x text speed) #3 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `Binary Latent Thought Packet Bus (100x Text Speed) #3` under Mode 4 governance.
-12118. [ ] **`CAP-12118` — Binary Latent Thought Packet Bus (100x Text Speed) #3 × Multi-Tenant Cryptographic Workspace Scoping**:
+12118. [x] **`CAP-12118` — Binary Latent Thought Packet Bus (100x Text Speed) #3 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in binary latent thought packet bus (100x text speed) #3 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `Binary Latent Thought Packet Bus (100x Text Speed) #3` under Mode 4 governance.
-12119. [ ] **`CAP-12119` — Binary Latent Thought Packet Bus (100x Text Speed) #3 × Hardware Proprioception & Thermal/RAM Throttling**:
+12119. [x] **`CAP-12119` — Binary Latent Thought Packet Bus (100x Text Speed) #3 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in binary latent thought packet bus (100x text speed) #3 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `Binary Latent Thought Packet Bus (100x Text Speed) #3` under Mode 4 governance.
-12120. [ ] **`CAP-12120` — Binary Latent Thought Packet Bus (100x Text Speed) #3 × Cognitive Git Fork / Revert Savepoint Binding**:
+12120. [x] **`CAP-12120` — Binary Latent Thought Packet Bus (100x Text Speed) #3 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in binary latent thought packet bus (100x text speed) #3 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `Binary Latent Thought Packet Bus (100x Text Speed) #3` under Mode 4 governance.
-12121. [ ] **`CAP-12121` — Binary Latent Thought Packet Bus (100x Text Speed) #3 × Epistemic Uncertainty & Divergence Calibration**:
+12121. [x] **`CAP-12121` — Binary Latent Thought Packet Bus (100x Text Speed) #3 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in binary latent thought packet bus (100x text speed) #3 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `Binary Latent Thought Packet Bus (100x Text Speed) #3` under Mode 4 governance.
-12122. [ ] **`CAP-12122` — Binary Latent Thought Packet Bus (100x Text Speed) #3 × SQLite-NX ACID Transactional Persistence**:
+12122. [x] **`CAP-12122` — Binary Latent Thought Packet Bus (100x Text Speed) #3 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in binary latent thought packet bus (100x text speed) #3 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `Binary Latent Thought Packet Bus (100x Text Speed) #3` under Mode 4 governance.
-12123. [ ] **`CAP-12123` — Binary Latent Thought Packet Bus (100x Text Speed) #3 × Airlock >250-Token Interception & Concept Mapping**:
+12123. [x] **`CAP-12123` — Binary Latent Thought Packet Bus (100x Text Speed) #3 × Airlock >250-Token Interception & Concept Mapping**:
      - *Gap Today*: Standard open-source LLM stacks lack airlock >250-token interception & concept mapping in binary latent thought packet bus (100x text speed) #3 (large outputs flood the context window).
      - *NEXUS Mechanism*: Enforces lossless SHA-256 `art_<hash12>` archival returning ~30-token structural Concept Maps within `Binary Latent Thought Packet Bus (100x Text Speed) #3` under Mode 4 governance.
-12124. [ ] **`CAP-12124` — Binary Latent Thought Packet Bus (100x Text Speed) #3 × Universal Anchor Subspace (512-D) Latent Alignment**:
+12124. [x] **`CAP-12124` — Binary Latent Thought Packet Bus (100x Text Speed) #3 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in binary latent thought packet bus (100x text speed) #3 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `Binary Latent Thought Packet Bus (100x Text Speed) #3` under Mode 4 governance.
-12125. [ ] **`CAP-12125` — Binary Latent Thought Packet Bus (100x Text Speed) #3 × Canary Regression & Self-Healing Fallback Guard**:
+12125. [x] **`CAP-12125` — Binary Latent Thought Packet Bus (100x Text Speed) #3 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in binary latent thought packet bus (100x text speed) #3 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `Binary Latent Thought Packet Bus (100x Text Speed) #3` under Mode 4 governance.
-12126. [ ] **`CAP-12126` — Binary Latent Thought Packet Bus (100x Text Speed) #3 × Novelty-First Centroid Priority Scheduling**:
+12126. [x] **`CAP-12126` — Binary Latent Thought Packet Bus (100x Text Speed) #3 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in binary latent thought packet bus (100x text speed) #3 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `Binary Latent Thought Packet Bus (100x Text Speed) #3` under Mode 4 governance.
 12127. [ ] **`CAP-12127` — Binary Latent Thought Packet Bus (100x Text Speed) #3 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in binary latent thought packet bus (100x text speed) #3 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `Binary Latent Thought Packet Bus (100x Text Speed) #3` under Mode 4 governance.
-12128. [ ] **`CAP-12128` — Binary Latent Thought Packet Bus (100x Text Speed) #3 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+12128. [x] **`CAP-12128` — Binary Latent Thought Packet Bus (100x Text Speed) #3 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in binary latent thought packet bus (100x text speed) #3 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `Binary Latent Thought Packet Bus (100x Text Speed) #3` under Mode 4 governance.
-12129. [ ] **`CAP-12129` — Binary Latent Thought Packet Bus (100x Text Speed) #3 × Outbound Airlock Secret & PII Scrubbing Filter**:
+12129. [x] **`CAP-12129` — Binary Latent Thought Packet Bus (100x Text Speed) #3 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in binary latent thought packet bus (100x text speed) #3 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `Binary Latent Thought Packet Bus (100x Text Speed) #3` under Mode 4 governance.
-12130. [ ] **`CAP-12130` — Binary Latent Thought Packet Bus (100x Text Speed) #3 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+12130. [x] **`CAP-12130` — Binary Latent Thought Packet Bus (100x Text Speed) #3 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in binary latent thought packet bus (100x text speed) #3 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `Binary Latent Thought Packet Bus (100x Text Speed) #3` under Mode 4 governance.
-12131. [ ] **`CAP-12131` — Binary Latent Thought Packet Bus (100x Text Speed) #3 × Proof-Carrying Execution Receipt Generation**:
+12131. [x] **`CAP-12131` — Binary Latent Thought Packet Bus (100x Text Speed) #3 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in binary latent thought packet bus (100x text speed) #3 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `Binary Latent Thought Packet Bus (100x Text Speed) #3` under Mode 4 governance.
-12132. [ ] **`CAP-12132` — Binary Latent Thought Packet Bus (100x Text Speed) #3 × Per-Request Programmable SLA Contract Governor**:
+12132. [x] **`CAP-12132` — Binary Latent Thought Packet Bus (100x Text Speed) #3 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in binary latent thought packet bus (100x text speed) #3 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `Binary Latent Thought Packet Bus (100x Text Speed) #3` under Mode 4 governance.
-12133. [ ] **`CAP-12133` — Binary Latent Thought Packet Bus (100x Text Speed) #3 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+12133. [x] **`CAP-12133` — Binary Latent Thought Packet Bus (100x Text Speed) #3 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in binary latent thought packet bus (100x text speed) #3 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `Binary Latent Thought Packet Bus (100x Text Speed) #3` under Mode 4 governance.
-12134. [ ] **`CAP-12134` — Binary Latent Thought Packet Bus (100x Text Speed) #3 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+12134. [x] **`CAP-12134` — Binary Latent Thought Packet Bus (100x Text Speed) #3 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in binary latent thought packet bus (100x text speed) #3 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `Binary Latent Thought Packet Bus (100x Text Speed) #3` under Mode 4 governance.
-12135. [ ] **`CAP-12135` — Binary Latent Thought Packet Bus (100x Text Speed) #3 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
+12135. [x] **`CAP-12135` — Binary Latent Thought Packet Bus (100x Text Speed) #3 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in binary latent thought packet bus (100x text speed) #3 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within `Binary Latent Thought Packet Bus (100x Text Speed) #3` under Mode 4 governance.
-12136. [ ] **`CAP-12136` — Binary Latent Thought Packet Bus (100x Text Speed) #4 × Zero-Copy Page-Aligned Memory Layout**:
+12136. [x] **`CAP-12136` — Binary Latent Thought Packet Bus (100x Text Speed) #4 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in binary latent thought packet bus (100x text speed) #4 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `Binary Latent Thought Packet Bus (100x Text Speed) #4` under Mode 4 governance.
-12137. [ ] **`CAP-12137` — Binary Latent Thought Packet Bus (100x Text Speed) #4 × 1.58-Bit Ternary Register LUT Execution**:
+12137. [x] **`CAP-12137` — Binary Latent Thought Packet Bus (100x Text Speed) #4 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in binary latent thought packet bus (100x text speed) #4 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Binary Latent Thought Packet Bus (100x Text Speed) #4` under Mode 4 governance.
-12138. [ ] **`CAP-12138` — Binary Latent Thought Packet Bus (100x Text Speed) #4 × Asynchronous io_uring / DirectStorage Prefetching**:
+12138. [x] **`CAP-12138` — Binary Latent Thought Packet Bus (100x Text Speed) #4 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in binary latent thought packet bus (100x text speed) #4 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Binary Latent Thought Packet Bus (100x Text Speed) #4` under Mode 4 governance.
-12139. [ ] **`CAP-12139` — Binary Latent Thought Packet Bus (100x Text Speed) #4 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+12139. [x] **`CAP-12139` — Binary Latent Thought Packet Bus (100x Text Speed) #4 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in binary latent thought packet bus (100x text speed) #4 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `Binary Latent Thought Packet Bus (100x Text Speed) #4` under Mode 4 governance.
-12140. [ ] **`CAP-12140` — Binary Latent Thought Packet Bus (100x Text Speed) #4 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+12140. [x] **`CAP-12140` — Binary Latent Thought Packet Bus (100x Text Speed) #4 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in binary latent thought packet bus (100x text speed) #4 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `Binary Latent Thought Packet Bus (100x Text Speed) #4` under Mode 4 governance.
-12141. [ ] **`CAP-12141` — Binary Latent Thought Packet Bus (100x Text Speed) #4 × Copy-on-Write .nxdelta Overlay Isolation**:
+12141. [x] **`CAP-12141` — Binary Latent Thought Packet Bus (100x Text Speed) #4 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in binary latent thought packet bus (100x text speed) #4 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `Binary Latent Thought Packet Bus (100x Text Speed) #4` under Mode 4 governance.
-12142. [ ] **`CAP-12142` — Binary Latent Thought Packet Bus (100x Text Speed) #4 × Deterministic Pre-Execution Verifier Gate**:
+12142. [x] **`CAP-12142` — Binary Latent Thought Packet Bus (100x Text Speed) #4 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in binary latent thought packet bus (100x text speed) #4 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `Binary Latent Thought Packet Bus (100x Text Speed) #4` under Mode 4 governance.
-12143. [ ] **`CAP-12143` — Binary Latent Thought Packet Bus (100x Text Speed) #4 × Multi-Tenant Cryptographic Workspace Scoping**:
+12143. [x] **`CAP-12143` — Binary Latent Thought Packet Bus (100x Text Speed) #4 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in binary latent thought packet bus (100x text speed) #4 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `Binary Latent Thought Packet Bus (100x Text Speed) #4` under Mode 4 governance.
-12144. [ ] **`CAP-12144` — Binary Latent Thought Packet Bus (100x Text Speed) #4 × Hardware Proprioception & Thermal/RAM Throttling**:
+12144. [x] **`CAP-12144` — Binary Latent Thought Packet Bus (100x Text Speed) #4 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in binary latent thought packet bus (100x text speed) #4 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `Binary Latent Thought Packet Bus (100x Text Speed) #4` under Mode 4 governance.
-12145. [ ] **`CAP-12145` — Binary Latent Thought Packet Bus (100x Text Speed) #4 × Cognitive Git Fork / Revert Savepoint Binding**:
+12145. [x] **`CAP-12145` — Binary Latent Thought Packet Bus (100x Text Speed) #4 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in binary latent thought packet bus (100x text speed) #4 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `Binary Latent Thought Packet Bus (100x Text Speed) #4` under Mode 4 governance.
-12146. [ ] **`CAP-12146` — Binary Latent Thought Packet Bus (100x Text Speed) #4 × Epistemic Uncertainty & Divergence Calibration**:
+12146. [x] **`CAP-12146` — Binary Latent Thought Packet Bus (100x Text Speed) #4 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in binary latent thought packet bus (100x text speed) #4 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `Binary Latent Thought Packet Bus (100x Text Speed) #4` under Mode 4 governance.
-12147. [ ] **`CAP-12147` — Binary Latent Thought Packet Bus (100x Text Speed) #4 × SQLite-NX ACID Transactional Persistence**:
+12147. [x] **`CAP-12147` — Binary Latent Thought Packet Bus (100x Text Speed) #4 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in binary latent thought packet bus (100x text speed) #4 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `Binary Latent Thought Packet Bus (100x Text Speed) #4` under Mode 4 governance.
-12148. [ ] **`CAP-12148` — Binary Latent Thought Packet Bus (100x Text Speed) #4 × Airlock >250-Token Interception & Concept Mapping**:
+12148. [x] **`CAP-12148` — Binary Latent Thought Packet Bus (100x Text Speed) #4 × Airlock >250-Token Interception & Concept Mapping**:
      - *Gap Today*: Standard open-source LLM stacks lack airlock >250-token interception & concept mapping in binary latent thought packet bus (100x text speed) #4 (large outputs flood the context window).
      - *NEXUS Mechanism*: Enforces lossless SHA-256 `art_<hash12>` archival returning ~30-token structural Concept Maps within `Binary Latent Thought Packet Bus (100x Text Speed) #4` under Mode 4 governance.
-12149. [ ] **`CAP-12149` — Binary Latent Thought Packet Bus (100x Text Speed) #4 × Universal Anchor Subspace (512-D) Latent Alignment**:
+12149. [x] **`CAP-12149` — Binary Latent Thought Packet Bus (100x Text Speed) #4 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in binary latent thought packet bus (100x text speed) #4 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `Binary Latent Thought Packet Bus (100x Text Speed) #4` under Mode 4 governance.
-12150. [ ] **`CAP-12150` — Binary Latent Thought Packet Bus (100x Text Speed) #4 × Canary Regression & Self-Healing Fallback Guard**:
+12150. [x] **`CAP-12150` — Binary Latent Thought Packet Bus (100x Text Speed) #4 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in binary latent thought packet bus (100x text speed) #4 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `Binary Latent Thought Packet Bus (100x Text Speed) #4` under Mode 4 governance.
-12151. [ ] **`CAP-12151` — Binary Latent Thought Packet Bus (100x Text Speed) #4 × Novelty-First Centroid Priority Scheduling**:
+12151. [x] **`CAP-12151` — Binary Latent Thought Packet Bus (100x Text Speed) #4 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in binary latent thought packet bus (100x text speed) #4 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `Binary Latent Thought Packet Bus (100x Text Speed) #4` under Mode 4 governance.
 12152. [ ] **`CAP-12152` — Binary Latent Thought Packet Bus (100x Text Speed) #4 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in binary latent thought packet bus (100x text speed) #4 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `Binary Latent Thought Packet Bus (100x Text Speed) #4` under Mode 4 governance.
-12153. [ ] **`CAP-12153` — Binary Latent Thought Packet Bus (100x Text Speed) #4 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+12153. [x] **`CAP-12153` — Binary Latent Thought Packet Bus (100x Text Speed) #4 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in binary latent thought packet bus (100x text speed) #4 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `Binary Latent Thought Packet Bus (100x Text Speed) #4` under Mode 4 governance.
-12154. [ ] **`CAP-12154` — Binary Latent Thought Packet Bus (100x Text Speed) #4 × Outbound Airlock Secret & PII Scrubbing Filter**:
+12154. [x] **`CAP-12154` — Binary Latent Thought Packet Bus (100x Text Speed) #4 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in binary latent thought packet bus (100x text speed) #4 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `Binary Latent Thought Packet Bus (100x Text Speed) #4` under Mode 4 governance.
-12155. [ ] **`CAP-12155` — Binary Latent Thought Packet Bus (100x Text Speed) #4 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+12155. [x] **`CAP-12155` — Binary Latent Thought Packet Bus (100x Text Speed) #4 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in binary latent thought packet bus (100x text speed) #4 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `Binary Latent Thought Packet Bus (100x Text Speed) #4` under Mode 4 governance.
-12156. [ ] **`CAP-12156` — Binary Latent Thought Packet Bus (100x Text Speed) #4 × Proof-Carrying Execution Receipt Generation**:
+12156. [x] **`CAP-12156` — Binary Latent Thought Packet Bus (100x Text Speed) #4 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in binary latent thought packet bus (100x text speed) #4 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `Binary Latent Thought Packet Bus (100x Text Speed) #4` under Mode 4 governance.
-12157. [ ] **`CAP-12157` — Binary Latent Thought Packet Bus (100x Text Speed) #4 × Per-Request Programmable SLA Contract Governor**:
+12157. [x] **`CAP-12157` — Binary Latent Thought Packet Bus (100x Text Speed) #4 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in binary latent thought packet bus (100x text speed) #4 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `Binary Latent Thought Packet Bus (100x Text Speed) #4` under Mode 4 governance.
-12158. [ ] **`CAP-12158` — Binary Latent Thought Packet Bus (100x Text Speed) #4 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+12158. [x] **`CAP-12158` — Binary Latent Thought Packet Bus (100x Text Speed) #4 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in binary latent thought packet bus (100x text speed) #4 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `Binary Latent Thought Packet Bus (100x Text Speed) #4` under Mode 4 governance.
-12159. [ ] **`CAP-12159` — Binary Latent Thought Packet Bus (100x Text Speed) #4 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+12159. [x] **`CAP-12159` — Binary Latent Thought Packet Bus (100x Text Speed) #4 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in binary latent thought packet bus (100x text speed) #4 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `Binary Latent Thought Packet Bus (100x Text Speed) #4` under Mode 4 governance.
-12160. [ ] **`CAP-12160` — Binary Latent Thought Packet Bus (100x Text Speed) #4 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
+12160. [x] **`CAP-12160` — Binary Latent Thought Packet Bus (100x Text Speed) #4 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in binary latent thought packet bus (100x text speed) #4 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within `Binary Latent Thought Packet Bus (100x Text Speed) #4` under Mode 4 governance.
-12161. [ ] **`CAP-12161` — Binary Latent Thought Packet Bus (100x Text Speed) #5 × Zero-Copy Page-Aligned Memory Layout**:
+12161. [x] **`CAP-12161` — Binary Latent Thought Packet Bus (100x Text Speed) #5 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in binary latent thought packet bus (100x text speed) #5 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `Binary Latent Thought Packet Bus (100x Text Speed) #5` under Mode 4 governance.
-12162. [ ] **`CAP-12162` — Binary Latent Thought Packet Bus (100x Text Speed) #5 × 1.58-Bit Ternary Register LUT Execution**:
+12162. [x] **`CAP-12162` — Binary Latent Thought Packet Bus (100x Text Speed) #5 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in binary latent thought packet bus (100x text speed) #5 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Binary Latent Thought Packet Bus (100x Text Speed) #5` under Mode 4 governance.
-12163. [ ] **`CAP-12163` — Binary Latent Thought Packet Bus (100x Text Speed) #5 × Asynchronous io_uring / DirectStorage Prefetching**:
+12163. [x] **`CAP-12163` — Binary Latent Thought Packet Bus (100x Text Speed) #5 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in binary latent thought packet bus (100x text speed) #5 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Binary Latent Thought Packet Bus (100x Text Speed) #5` under Mode 4 governance.
-12164. [ ] **`CAP-12164` — Binary Latent Thought Packet Bus (100x Text Speed) #5 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+12164. [x] **`CAP-12164` — Binary Latent Thought Packet Bus (100x Text Speed) #5 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in binary latent thought packet bus (100x text speed) #5 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `Binary Latent Thought Packet Bus (100x Text Speed) #5` under Mode 4 governance.
-12165. [ ] **`CAP-12165` — Binary Latent Thought Packet Bus (100x Text Speed) #5 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+12165. [x] **`CAP-12165` — Binary Latent Thought Packet Bus (100x Text Speed) #5 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in binary latent thought packet bus (100x text speed) #5 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `Binary Latent Thought Packet Bus (100x Text Speed) #5` under Mode 4 governance.
-12166. [ ] **`CAP-12166` — Binary Latent Thought Packet Bus (100x Text Speed) #5 × Copy-on-Write .nxdelta Overlay Isolation**:
+12166. [x] **`CAP-12166` — Binary Latent Thought Packet Bus (100x Text Speed) #5 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in binary latent thought packet bus (100x text speed) #5 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `Binary Latent Thought Packet Bus (100x Text Speed) #5` under Mode 4 governance.
-12167. [ ] **`CAP-12167` — Binary Latent Thought Packet Bus (100x Text Speed) #5 × Deterministic Pre-Execution Verifier Gate**:
+12167. [x] **`CAP-12167` — Binary Latent Thought Packet Bus (100x Text Speed) #5 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in binary latent thought packet bus (100x text speed) #5 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `Binary Latent Thought Packet Bus (100x Text Speed) #5` under Mode 4 governance.
-12168. [ ] **`CAP-12168` — Binary Latent Thought Packet Bus (100x Text Speed) #5 × Multi-Tenant Cryptographic Workspace Scoping**:
+12168. [x] **`CAP-12168` — Binary Latent Thought Packet Bus (100x Text Speed) #5 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in binary latent thought packet bus (100x text speed) #5 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `Binary Latent Thought Packet Bus (100x Text Speed) #5` under Mode 4 governance.
-12169. [ ] **`CAP-12169` — Binary Latent Thought Packet Bus (100x Text Speed) #5 × Hardware Proprioception & Thermal/RAM Throttling**:
+12169. [x] **`CAP-12169` — Binary Latent Thought Packet Bus (100x Text Speed) #5 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in binary latent thought packet bus (100x text speed) #5 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `Binary Latent Thought Packet Bus (100x Text Speed) #5` under Mode 4 governance.
-12170. [ ] **`CAP-12170` — Binary Latent Thought Packet Bus (100x Text Speed) #5 × Cognitive Git Fork / Revert Savepoint Binding**:
+12170. [x] **`CAP-12170` — Binary Latent Thought Packet Bus (100x Text Speed) #5 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in binary latent thought packet bus (100x text speed) #5 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `Binary Latent Thought Packet Bus (100x Text Speed) #5` under Mode 4 governance.
-12171. [ ] **`CAP-12171` — Binary Latent Thought Packet Bus (100x Text Speed) #5 × Epistemic Uncertainty & Divergence Calibration**:
+12171. [x] **`CAP-12171` — Binary Latent Thought Packet Bus (100x Text Speed) #5 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in binary latent thought packet bus (100x text speed) #5 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `Binary Latent Thought Packet Bus (100x Text Speed) #5` under Mode 4 governance.
-12172. [ ] **`CAP-12172` — Binary Latent Thought Packet Bus (100x Text Speed) #5 × SQLite-NX ACID Transactional Persistence**:
+12172. [x] **`CAP-12172` — Binary Latent Thought Packet Bus (100x Text Speed) #5 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in binary latent thought packet bus (100x text speed) #5 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `Binary Latent Thought Packet Bus (100x Text Speed) #5` under Mode 4 governance.
-12173. [ ] **`CAP-12173` — Binary Latent Thought Packet Bus (100x Text Speed) #5 × Airlock >250-Token Interception & Concept Mapping**:
+12173. [x] **`CAP-12173` — Binary Latent Thought Packet Bus (100x Text Speed) #5 × Airlock >250-Token Interception & Concept Mapping**:
      - *Gap Today*: Standard open-source LLM stacks lack airlock >250-token interception & concept mapping in binary latent thought packet bus (100x text speed) #5 (large outputs flood the context window).
      - *NEXUS Mechanism*: Enforces lossless SHA-256 `art_<hash12>` archival returning ~30-token structural Concept Maps within `Binary Latent Thought Packet Bus (100x Text Speed) #5` under Mode 4 governance.
-12174. [ ] **`CAP-12174` — Binary Latent Thought Packet Bus (100x Text Speed) #5 × Universal Anchor Subspace (512-D) Latent Alignment**:
+12174. [x] **`CAP-12174` — Binary Latent Thought Packet Bus (100x Text Speed) #5 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in binary latent thought packet bus (100x text speed) #5 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `Binary Latent Thought Packet Bus (100x Text Speed) #5` under Mode 4 governance.
-12175. [ ] **`CAP-12175` — Binary Latent Thought Packet Bus (100x Text Speed) #5 × Canary Regression & Self-Healing Fallback Guard**:
+12175. [x] **`CAP-12175` — Binary Latent Thought Packet Bus (100x Text Speed) #5 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in binary latent thought packet bus (100x text speed) #5 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `Binary Latent Thought Packet Bus (100x Text Speed) #5` under Mode 4 governance.
-12176. [ ] **`CAP-12176` — Binary Latent Thought Packet Bus (100x Text Speed) #5 × Novelty-First Centroid Priority Scheduling**:
+12176. [x] **`CAP-12176` — Binary Latent Thought Packet Bus (100x Text Speed) #5 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in binary latent thought packet bus (100x text speed) #5 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `Binary Latent Thought Packet Bus (100x Text Speed) #5` under Mode 4 governance.
 12177. [ ] **`CAP-12177` — Binary Latent Thought Packet Bus (100x Text Speed) #5 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in binary latent thought packet bus (100x text speed) #5 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `Binary Latent Thought Packet Bus (100x Text Speed) #5` under Mode 4 governance.
-12178. [ ] **`CAP-12178` — Binary Latent Thought Packet Bus (100x Text Speed) #5 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+12178. [x] **`CAP-12178` — Binary Latent Thought Packet Bus (100x Text Speed) #5 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in binary latent thought packet bus (100x text speed) #5 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `Binary Latent Thought Packet Bus (100x Text Speed) #5` under Mode 4 governance.
-12179. [ ] **`CAP-12179` — Binary Latent Thought Packet Bus (100x Text Speed) #5 × Outbound Airlock Secret & PII Scrubbing Filter**:
+12179. [x] **`CAP-12179` — Binary Latent Thought Packet Bus (100x Text Speed) #5 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in binary latent thought packet bus (100x text speed) #5 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `Binary Latent Thought Packet Bus (100x Text Speed) #5` under Mode 4 governance.
-12180. [ ] **`CAP-12180` — Binary Latent Thought Packet Bus (100x Text Speed) #5 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+12180. [x] **`CAP-12180` — Binary Latent Thought Packet Bus (100x Text Speed) #5 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in binary latent thought packet bus (100x text speed) #5 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `Binary Latent Thought Packet Bus (100x Text Speed) #5` under Mode 4 governance.
-12181. [ ] **`CAP-12181` — Binary Latent Thought Packet Bus (100x Text Speed) #5 × Proof-Carrying Execution Receipt Generation**:
+12181. [x] **`CAP-12181` — Binary Latent Thought Packet Bus (100x Text Speed) #5 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in binary latent thought packet bus (100x text speed) #5 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `Binary Latent Thought Packet Bus (100x Text Speed) #5` under Mode 4 governance.
-12182. [ ] **`CAP-12182` — Binary Latent Thought Packet Bus (100x Text Speed) #5 × Per-Request Programmable SLA Contract Governor**:
+12182. [x] **`CAP-12182` — Binary Latent Thought Packet Bus (100x Text Speed) #5 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in binary latent thought packet bus (100x text speed) #5 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `Binary Latent Thought Packet Bus (100x Text Speed) #5` under Mode 4 governance.
-12183. [ ] **`CAP-12183` — Binary Latent Thought Packet Bus (100x Text Speed) #5 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+12183. [x] **`CAP-12183` — Binary Latent Thought Packet Bus (100x Text Speed) #5 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in binary latent thought packet bus (100x text speed) #5 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `Binary Latent Thought Packet Bus (100x Text Speed) #5` under Mode 4 governance.
-12184. [ ] **`CAP-12184` — Binary Latent Thought Packet Bus (100x Text Speed) #5 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+12184. [x] **`CAP-12184` — Binary Latent Thought Packet Bus (100x Text Speed) #5 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in binary latent thought packet bus (100x text speed) #5 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `Binary Latent Thought Packet Bus (100x Text Speed) #5` under Mode 4 governance.
-12185. [ ] **`CAP-12185` — Binary Latent Thought Packet Bus (100x Text Speed) #5 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
+12185. [x] **`CAP-12185` — Binary Latent Thought Packet Bus (100x Text Speed) #5 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in binary latent thought packet bus (100x text speed) #5 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within `Binary Latent Thought Packet Bus (100x Text Speed) #5` under Mode 4 governance.
-12186. [ ] **`CAP-12186` — Binary Latent Thought Packet Bus (100x Text Speed) #6 × Zero-Copy Page-Aligned Memory Layout**:
+12186. [x] **`CAP-12186` — Binary Latent Thought Packet Bus (100x Text Speed) #6 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in binary latent thought packet bus (100x text speed) #6 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `Binary Latent Thought Packet Bus (100x Text Speed) #6` under Mode 4 governance.
-12187. [ ] **`CAP-12187` — Binary Latent Thought Packet Bus (100x Text Speed) #6 × 1.58-Bit Ternary Register LUT Execution**:
+12187. [x] **`CAP-12187` — Binary Latent Thought Packet Bus (100x Text Speed) #6 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in binary latent thought packet bus (100x text speed) #6 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Binary Latent Thought Packet Bus (100x Text Speed) #6` under Mode 4 governance.
-12188. [ ] **`CAP-12188` — Binary Latent Thought Packet Bus (100x Text Speed) #6 × Asynchronous io_uring / DirectStorage Prefetching**:
+12188. [x] **`CAP-12188` — Binary Latent Thought Packet Bus (100x Text Speed) #6 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in binary latent thought packet bus (100x text speed) #6 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Binary Latent Thought Packet Bus (100x Text Speed) #6` under Mode 4 governance.
-12189. [ ] **`CAP-12189` — Binary Latent Thought Packet Bus (100x Text Speed) #6 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+12189. [x] **`CAP-12189` — Binary Latent Thought Packet Bus (100x Text Speed) #6 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in binary latent thought packet bus (100x text speed) #6 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `Binary Latent Thought Packet Bus (100x Text Speed) #6` under Mode 4 governance.
-12190. [ ] **`CAP-12190` — Binary Latent Thought Packet Bus (100x Text Speed) #6 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+12190. [x] **`CAP-12190` — Binary Latent Thought Packet Bus (100x Text Speed) #6 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in binary latent thought packet bus (100x text speed) #6 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `Binary Latent Thought Packet Bus (100x Text Speed) #6` under Mode 4 governance.
-12191. [ ] **`CAP-12191` — Binary Latent Thought Packet Bus (100x Text Speed) #6 × Copy-on-Write .nxdelta Overlay Isolation**:
+12191. [x] **`CAP-12191` — Binary Latent Thought Packet Bus (100x Text Speed) #6 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in binary latent thought packet bus (100x text speed) #6 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `Binary Latent Thought Packet Bus (100x Text Speed) #6` under Mode 4 governance.
-12192. [ ] **`CAP-12192` — Binary Latent Thought Packet Bus (100x Text Speed) #6 × Deterministic Pre-Execution Verifier Gate**:
+12192. [x] **`CAP-12192` — Binary Latent Thought Packet Bus (100x Text Speed) #6 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in binary latent thought packet bus (100x text speed) #6 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `Binary Latent Thought Packet Bus (100x Text Speed) #6` under Mode 4 governance.
-12193. [ ] **`CAP-12193` — Binary Latent Thought Packet Bus (100x Text Speed) #6 × Multi-Tenant Cryptographic Workspace Scoping**:
+12193. [x] **`CAP-12193` — Binary Latent Thought Packet Bus (100x Text Speed) #6 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in binary latent thought packet bus (100x text speed) #6 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `Binary Latent Thought Packet Bus (100x Text Speed) #6` under Mode 4 governance.
-12194. [ ] **`CAP-12194` — Binary Latent Thought Packet Bus (100x Text Speed) #6 × Hardware Proprioception & Thermal/RAM Throttling**:
+12194. [x] **`CAP-12194` — Binary Latent Thought Packet Bus (100x Text Speed) #6 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in binary latent thought packet bus (100x text speed) #6 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `Binary Latent Thought Packet Bus (100x Text Speed) #6` under Mode 4 governance.
-12195. [ ] **`CAP-12195` — Binary Latent Thought Packet Bus (100x Text Speed) #6 × Cognitive Git Fork / Revert Savepoint Binding**:
+12195. [x] **`CAP-12195` — Binary Latent Thought Packet Bus (100x Text Speed) #6 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in binary latent thought packet bus (100x text speed) #6 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `Binary Latent Thought Packet Bus (100x Text Speed) #6` under Mode 4 governance.
-12196. [ ] **`CAP-12196` — Binary Latent Thought Packet Bus (100x Text Speed) #6 × Epistemic Uncertainty & Divergence Calibration**:
+12196. [x] **`CAP-12196` — Binary Latent Thought Packet Bus (100x Text Speed) #6 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in binary latent thought packet bus (100x text speed) #6 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `Binary Latent Thought Packet Bus (100x Text Speed) #6` under Mode 4 governance.
-12197. [ ] **`CAP-12197` — Binary Latent Thought Packet Bus (100x Text Speed) #6 × SQLite-NX ACID Transactional Persistence**:
+12197. [x] **`CAP-12197` — Binary Latent Thought Packet Bus (100x Text Speed) #6 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in binary latent thought packet bus (100x text speed) #6 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `Binary Latent Thought Packet Bus (100x Text Speed) #6` under Mode 4 governance.
-12198. [ ] **`CAP-12198` — Binary Latent Thought Packet Bus (100x Text Speed) #6 × Airlock >250-Token Interception & Concept Mapping**:
+12198. [x] **`CAP-12198` — Binary Latent Thought Packet Bus (100x Text Speed) #6 × Airlock >250-Token Interception & Concept Mapping**:
      - *Gap Today*: Standard open-source LLM stacks lack airlock >250-token interception & concept mapping in binary latent thought packet bus (100x text speed) #6 (large outputs flood the context window).
      - *NEXUS Mechanism*: Enforces lossless SHA-256 `art_<hash12>` archival returning ~30-token structural Concept Maps within `Binary Latent Thought Packet Bus (100x Text Speed) #6` under Mode 4 governance.
-12199. [ ] **`CAP-12199` — Binary Latent Thought Packet Bus (100x Text Speed) #6 × Universal Anchor Subspace (512-D) Latent Alignment**:
+12199. [x] **`CAP-12199` — Binary Latent Thought Packet Bus (100x Text Speed) #6 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in binary latent thought packet bus (100x text speed) #6 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `Binary Latent Thought Packet Bus (100x Text Speed) #6` under Mode 4 governance.
-12200. [ ] **`CAP-12200` — Binary Latent Thought Packet Bus (100x Text Speed) #6 × Canary Regression & Self-Healing Fallback Guard**:
+12200. [x] **`CAP-12200` — Binary Latent Thought Packet Bus (100x Text Speed) #6 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in binary latent thought packet bus (100x text speed) #6 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `Binary Latent Thought Packet Bus (100x Text Speed) #6` under Mode 4 governance.
-12201. [ ] **`CAP-12201` — Binary Latent Thought Packet Bus (100x Text Speed) #6 × Novelty-First Centroid Priority Scheduling**:
+12201. [x] **`CAP-12201` — Binary Latent Thought Packet Bus (100x Text Speed) #6 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in binary latent thought packet bus (100x text speed) #6 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `Binary Latent Thought Packet Bus (100x Text Speed) #6` under Mode 4 governance.
 12202. [ ] **`CAP-12202` — Binary Latent Thought Packet Bus (100x Text Speed) #6 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in binary latent thought packet bus (100x text speed) #6 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `Binary Latent Thought Packet Bus (100x Text Speed) #6` under Mode 4 governance.
-12203. [ ] **`CAP-12203` — Binary Latent Thought Packet Bus (100x Text Speed) #6 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+12203. [x] **`CAP-12203` — Binary Latent Thought Packet Bus (100x Text Speed) #6 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in binary latent thought packet bus (100x text speed) #6 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `Binary Latent Thought Packet Bus (100x Text Speed) #6` under Mode 4 governance.
-12204. [ ] **`CAP-12204` — Binary Latent Thought Packet Bus (100x Text Speed) #6 × Outbound Airlock Secret & PII Scrubbing Filter**:
+12204. [x] **`CAP-12204` — Binary Latent Thought Packet Bus (100x Text Speed) #6 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in binary latent thought packet bus (100x text speed) #6 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `Binary Latent Thought Packet Bus (100x Text Speed) #6` under Mode 4 governance.
-12205. [ ] **`CAP-12205` — Binary Latent Thought Packet Bus (100x Text Speed) #6 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+12205. [x] **`CAP-12205` — Binary Latent Thought Packet Bus (100x Text Speed) #6 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in binary latent thought packet bus (100x text speed) #6 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `Binary Latent Thought Packet Bus (100x Text Speed) #6` under Mode 4 governance.
-12206. [ ] **`CAP-12206` — Binary Latent Thought Packet Bus (100x Text Speed) #6 × Proof-Carrying Execution Receipt Generation**:
+12206. [x] **`CAP-12206` — Binary Latent Thought Packet Bus (100x Text Speed) #6 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in binary latent thought packet bus (100x text speed) #6 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `Binary Latent Thought Packet Bus (100x Text Speed) #6` under Mode 4 governance.
-12207. [ ] **`CAP-12207` — Binary Latent Thought Packet Bus (100x Text Speed) #6 × Per-Request Programmable SLA Contract Governor**:
+12207. [x] **`CAP-12207` — Binary Latent Thought Packet Bus (100x Text Speed) #6 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in binary latent thought packet bus (100x text speed) #6 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `Binary Latent Thought Packet Bus (100x Text Speed) #6` under Mode 4 governance.
-12208. [ ] **`CAP-12208` — Binary Latent Thought Packet Bus (100x Text Speed) #6 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+12208. [x] **`CAP-12208` — Binary Latent Thought Packet Bus (100x Text Speed) #6 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in binary latent thought packet bus (100x text speed) #6 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `Binary Latent Thought Packet Bus (100x Text Speed) #6` under Mode 4 governance.
-12209. [ ] **`CAP-12209` — Binary Latent Thought Packet Bus (100x Text Speed) #6 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+12209. [x] **`CAP-12209` — Binary Latent Thought Packet Bus (100x Text Speed) #6 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in binary latent thought packet bus (100x text speed) #6 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `Binary Latent Thought Packet Bus (100x Text Speed) #6` under Mode 4 governance.
-12210. [ ] **`CAP-12210` — Binary Latent Thought Packet Bus (100x Text Speed) #6 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
+12210. [x] **`CAP-12210` — Binary Latent Thought Packet Bus (100x Text Speed) #6 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in binary latent thought packet bus (100x text speed) #6 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within `Binary Latent Thought Packet Bus (100x Text Speed) #6` under Mode 4 governance.
-12211. [ ] **`CAP-12211` — Binary Latent Thought Packet Bus (100x Text Speed) #7 × Zero-Copy Page-Aligned Memory Layout**:
+12211. [x] **`CAP-12211` — Binary Latent Thought Packet Bus (100x Text Speed) #7 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in binary latent thought packet bus (100x text speed) #7 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `Binary Latent Thought Packet Bus (100x Text Speed) #7` under Mode 4 governance.
-12212. [ ] **`CAP-12212` — Binary Latent Thought Packet Bus (100x Text Speed) #7 × 1.58-Bit Ternary Register LUT Execution**:
+12212. [x] **`CAP-12212` — Binary Latent Thought Packet Bus (100x Text Speed) #7 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in binary latent thought packet bus (100x text speed) #7 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Binary Latent Thought Packet Bus (100x Text Speed) #7` under Mode 4 governance.
-12213. [ ] **`CAP-12213` — Binary Latent Thought Packet Bus (100x Text Speed) #7 × Asynchronous io_uring / DirectStorage Prefetching**:
+12213. [x] **`CAP-12213` — Binary Latent Thought Packet Bus (100x Text Speed) #7 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in binary latent thought packet bus (100x text speed) #7 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Binary Latent Thought Packet Bus (100x Text Speed) #7` under Mode 4 governance.
-12214. [ ] **`CAP-12214` — Binary Latent Thought Packet Bus (100x Text Speed) #7 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+12214. [x] **`CAP-12214` — Binary Latent Thought Packet Bus (100x Text Speed) #7 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in binary latent thought packet bus (100x text speed) #7 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `Binary Latent Thought Packet Bus (100x Text Speed) #7` under Mode 4 governance.
-12215. [ ] **`CAP-12215` — Binary Latent Thought Packet Bus (100x Text Speed) #7 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+12215. [x] **`CAP-12215` — Binary Latent Thought Packet Bus (100x Text Speed) #7 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in binary latent thought packet bus (100x text speed) #7 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `Binary Latent Thought Packet Bus (100x Text Speed) #7` under Mode 4 governance.
-12216. [ ] **`CAP-12216` — Binary Latent Thought Packet Bus (100x Text Speed) #7 × Copy-on-Write .nxdelta Overlay Isolation**:
+12216. [x] **`CAP-12216` — Binary Latent Thought Packet Bus (100x Text Speed) #7 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in binary latent thought packet bus (100x text speed) #7 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `Binary Latent Thought Packet Bus (100x Text Speed) #7` under Mode 4 governance.
-12217. [ ] **`CAP-12217` — Binary Latent Thought Packet Bus (100x Text Speed) #7 × Deterministic Pre-Execution Verifier Gate**:
+12217. [x] **`CAP-12217` — Binary Latent Thought Packet Bus (100x Text Speed) #7 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in binary latent thought packet bus (100x text speed) #7 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `Binary Latent Thought Packet Bus (100x Text Speed) #7` under Mode 4 governance.
-12218. [ ] **`CAP-12218` — Binary Latent Thought Packet Bus (100x Text Speed) #7 × Multi-Tenant Cryptographic Workspace Scoping**:
+12218. [x] **`CAP-12218` — Binary Latent Thought Packet Bus (100x Text Speed) #7 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in binary latent thought packet bus (100x text speed) #7 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `Binary Latent Thought Packet Bus (100x Text Speed) #7` under Mode 4 governance.
-12219. [ ] **`CAP-12219` — Binary Latent Thought Packet Bus (100x Text Speed) #7 × Hardware Proprioception & Thermal/RAM Throttling**:
+12219. [x] **`CAP-12219` — Binary Latent Thought Packet Bus (100x Text Speed) #7 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in binary latent thought packet bus (100x text speed) #7 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `Binary Latent Thought Packet Bus (100x Text Speed) #7` under Mode 4 governance.
-12220. [ ] **`CAP-12220` — Binary Latent Thought Packet Bus (100x Text Speed) #7 × Cognitive Git Fork / Revert Savepoint Binding**:
+12220. [x] **`CAP-12220` — Binary Latent Thought Packet Bus (100x Text Speed) #7 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in binary latent thought packet bus (100x text speed) #7 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `Binary Latent Thought Packet Bus (100x Text Speed) #7` under Mode 4 governance.
-12221. [ ] **`CAP-12221` — Binary Latent Thought Packet Bus (100x Text Speed) #7 × Epistemic Uncertainty & Divergence Calibration**:
+12221. [x] **`CAP-12221` — Binary Latent Thought Packet Bus (100x Text Speed) #7 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in binary latent thought packet bus (100x text speed) #7 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `Binary Latent Thought Packet Bus (100x Text Speed) #7` under Mode 4 governance.
-12222. [ ] **`CAP-12222` — Binary Latent Thought Packet Bus (100x Text Speed) #7 × SQLite-NX ACID Transactional Persistence**:
+12222. [x] **`CAP-12222` — Binary Latent Thought Packet Bus (100x Text Speed) #7 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in binary latent thought packet bus (100x text speed) #7 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `Binary Latent Thought Packet Bus (100x Text Speed) #7` under Mode 4 governance.
-12223. [ ] **`CAP-12223` — Binary Latent Thought Packet Bus (100x Text Speed) #7 × Airlock >250-Token Interception & Concept Mapping**:
+12223. [x] **`CAP-12223` — Binary Latent Thought Packet Bus (100x Text Speed) #7 × Airlock >250-Token Interception & Concept Mapping**:
      - *Gap Today*: Standard open-source LLM stacks lack airlock >250-token interception & concept mapping in binary latent thought packet bus (100x text speed) #7 (large outputs flood the context window).
      - *NEXUS Mechanism*: Enforces lossless SHA-256 `art_<hash12>` archival returning ~30-token structural Concept Maps within `Binary Latent Thought Packet Bus (100x Text Speed) #7` under Mode 4 governance.
-12224. [ ] **`CAP-12224` — Binary Latent Thought Packet Bus (100x Text Speed) #7 × Universal Anchor Subspace (512-D) Latent Alignment**:
+12224. [x] **`CAP-12224` — Binary Latent Thought Packet Bus (100x Text Speed) #7 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in binary latent thought packet bus (100x text speed) #7 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `Binary Latent Thought Packet Bus (100x Text Speed) #7` under Mode 4 governance.
-12225. [ ] **`CAP-12225` — Binary Latent Thought Packet Bus (100x Text Speed) #7 × Canary Regression & Self-Healing Fallback Guard**:
+12225. [x] **`CAP-12225` — Binary Latent Thought Packet Bus (100x Text Speed) #7 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in binary latent thought packet bus (100x text speed) #7 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `Binary Latent Thought Packet Bus (100x Text Speed) #7` under Mode 4 governance.
-12226. [ ] **`CAP-12226` — Binary Latent Thought Packet Bus (100x Text Speed) #7 × Novelty-First Centroid Priority Scheduling**:
+12226. [x] **`CAP-12226` — Binary Latent Thought Packet Bus (100x Text Speed) #7 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in binary latent thought packet bus (100x text speed) #7 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `Binary Latent Thought Packet Bus (100x Text Speed) #7` under Mode 4 governance.
 12227. [ ] **`CAP-12227` — Binary Latent Thought Packet Bus (100x Text Speed) #7 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in binary latent thought packet bus (100x text speed) #7 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `Binary Latent Thought Packet Bus (100x Text Speed) #7` under Mode 4 governance.
-12228. [ ] **`CAP-12228` — Binary Latent Thought Packet Bus (100x Text Speed) #7 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+12228. [x] **`CAP-12228` — Binary Latent Thought Packet Bus (100x Text Speed) #7 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in binary latent thought packet bus (100x text speed) #7 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `Binary Latent Thought Packet Bus (100x Text Speed) #7` under Mode 4 governance.
-12229. [ ] **`CAP-12229` — Binary Latent Thought Packet Bus (100x Text Speed) #7 × Outbound Airlock Secret & PII Scrubbing Filter**:
+12229. [x] **`CAP-12229` — Binary Latent Thought Packet Bus (100x Text Speed) #7 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in binary latent thought packet bus (100x text speed) #7 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `Binary Latent Thought Packet Bus (100x Text Speed) #7` under Mode 4 governance.
-12230. [ ] **`CAP-12230` — Binary Latent Thought Packet Bus (100x Text Speed) #7 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+12230. [x] **`CAP-12230` — Binary Latent Thought Packet Bus (100x Text Speed) #7 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in binary latent thought packet bus (100x text speed) #7 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `Binary Latent Thought Packet Bus (100x Text Speed) #7` under Mode 4 governance.
-12231. [ ] **`CAP-12231` — Binary Latent Thought Packet Bus (100x Text Speed) #7 × Proof-Carrying Execution Receipt Generation**:
+12231. [x] **`CAP-12231` — Binary Latent Thought Packet Bus (100x Text Speed) #7 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in binary latent thought packet bus (100x text speed) #7 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `Binary Latent Thought Packet Bus (100x Text Speed) #7` under Mode 4 governance.
-12232. [ ] **`CAP-12232` — Binary Latent Thought Packet Bus (100x Text Speed) #7 × Per-Request Programmable SLA Contract Governor**:
+12232. [x] **`CAP-12232` — Binary Latent Thought Packet Bus (100x Text Speed) #7 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in binary latent thought packet bus (100x text speed) #7 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `Binary Latent Thought Packet Bus (100x Text Speed) #7` under Mode 4 governance.
-12233. [ ] **`CAP-12233` — Binary Latent Thought Packet Bus (100x Text Speed) #7 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+12233. [x] **`CAP-12233` — Binary Latent Thought Packet Bus (100x Text Speed) #7 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in binary latent thought packet bus (100x text speed) #7 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `Binary Latent Thought Packet Bus (100x Text Speed) #7` under Mode 4 governance.
-12234. [ ] **`CAP-12234` — Binary Latent Thought Packet Bus (100x Text Speed) #7 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+12234. [x] **`CAP-12234` — Binary Latent Thought Packet Bus (100x Text Speed) #7 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in binary latent thought packet bus (100x text speed) #7 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `Binary Latent Thought Packet Bus (100x Text Speed) #7` under Mode 4 governance.
-12235. [ ] **`CAP-12235` — Binary Latent Thought Packet Bus (100x Text Speed) #7 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
+12235. [x] **`CAP-12235` — Binary Latent Thought Packet Bus (100x Text Speed) #7 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in binary latent thought packet bus (100x text speed) #7 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within `Binary Latent Thought Packet Bus (100x Text Speed) #7` under Mode 4 governance.
-12236. [ ] **`CAP-12236` — Binary Latent Thought Packet Bus (100x Text Speed) #8 × Zero-Copy Page-Aligned Memory Layout**:
+12236. [x] **`CAP-12236` — Binary Latent Thought Packet Bus (100x Text Speed) #8 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in binary latent thought packet bus (100x text speed) #8 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `Binary Latent Thought Packet Bus (100x Text Speed) #8` under Mode 4 governance.
-12237. [ ] **`CAP-12237` — Binary Latent Thought Packet Bus (100x Text Speed) #8 × 1.58-Bit Ternary Register LUT Execution**:
+12237. [x] **`CAP-12237` — Binary Latent Thought Packet Bus (100x Text Speed) #8 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in binary latent thought packet bus (100x text speed) #8 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Binary Latent Thought Packet Bus (100x Text Speed) #8` under Mode 4 governance.
-12238. [ ] **`CAP-12238` — Binary Latent Thought Packet Bus (100x Text Speed) #8 × Asynchronous io_uring / DirectStorage Prefetching**:
+12238. [x] **`CAP-12238` — Binary Latent Thought Packet Bus (100x Text Speed) #8 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in binary latent thought packet bus (100x text speed) #8 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Binary Latent Thought Packet Bus (100x Text Speed) #8` under Mode 4 governance.
-12239. [ ] **`CAP-12239` — Binary Latent Thought Packet Bus (100x Text Speed) #8 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+12239. [x] **`CAP-12239` — Binary Latent Thought Packet Bus (100x Text Speed) #8 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in binary latent thought packet bus (100x text speed) #8 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `Binary Latent Thought Packet Bus (100x Text Speed) #8` under Mode 4 governance.
-12240. [ ] **`CAP-12240` — Binary Latent Thought Packet Bus (100x Text Speed) #8 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+12240. [x] **`CAP-12240` — Binary Latent Thought Packet Bus (100x Text Speed) #8 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in binary latent thought packet bus (100x text speed) #8 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `Binary Latent Thought Packet Bus (100x Text Speed) #8` under Mode 4 governance.
-12241. [ ] **`CAP-12241` — Binary Latent Thought Packet Bus (100x Text Speed) #8 × Copy-on-Write .nxdelta Overlay Isolation**:
+12241. [x] **`CAP-12241` — Binary Latent Thought Packet Bus (100x Text Speed) #8 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in binary latent thought packet bus (100x text speed) #8 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `Binary Latent Thought Packet Bus (100x Text Speed) #8` under Mode 4 governance.
-12242. [ ] **`CAP-12242` — Binary Latent Thought Packet Bus (100x Text Speed) #8 × Deterministic Pre-Execution Verifier Gate**:
+12242. [x] **`CAP-12242` — Binary Latent Thought Packet Bus (100x Text Speed) #8 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in binary latent thought packet bus (100x text speed) #8 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `Binary Latent Thought Packet Bus (100x Text Speed) #8` under Mode 4 governance.
-12243. [ ] **`CAP-12243` — Binary Latent Thought Packet Bus (100x Text Speed) #8 × Multi-Tenant Cryptographic Workspace Scoping**:
+12243. [x] **`CAP-12243` — Binary Latent Thought Packet Bus (100x Text Speed) #8 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in binary latent thought packet bus (100x text speed) #8 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `Binary Latent Thought Packet Bus (100x Text Speed) #8` under Mode 4 governance.
-12244. [ ] **`CAP-12244` — Binary Latent Thought Packet Bus (100x Text Speed) #8 × Hardware Proprioception & Thermal/RAM Throttling**:
+12244. [x] **`CAP-12244` — Binary Latent Thought Packet Bus (100x Text Speed) #8 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in binary latent thought packet bus (100x text speed) #8 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `Binary Latent Thought Packet Bus (100x Text Speed) #8` under Mode 4 governance.
-12245. [ ] **`CAP-12245` — Binary Latent Thought Packet Bus (100x Text Speed) #8 × Cognitive Git Fork / Revert Savepoint Binding**:
+12245. [x] **`CAP-12245` — Binary Latent Thought Packet Bus (100x Text Speed) #8 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in binary latent thought packet bus (100x text speed) #8 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `Binary Latent Thought Packet Bus (100x Text Speed) #8` under Mode 4 governance.
-12246. [ ] **`CAP-12246` — Binary Latent Thought Packet Bus (100x Text Speed) #8 × Epistemic Uncertainty & Divergence Calibration**:
+12246. [x] **`CAP-12246` — Binary Latent Thought Packet Bus (100x Text Speed) #8 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in binary latent thought packet bus (100x text speed) #8 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `Binary Latent Thought Packet Bus (100x Text Speed) #8` under Mode 4 governance.
-12247. [ ] **`CAP-12247` — Binary Latent Thought Packet Bus (100x Text Speed) #8 × SQLite-NX ACID Transactional Persistence**:
+12247. [x] **`CAP-12247` — Binary Latent Thought Packet Bus (100x Text Speed) #8 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in binary latent thought packet bus (100x text speed) #8 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `Binary Latent Thought Packet Bus (100x Text Speed) #8` under Mode 4 governance.
-12248. [ ] **`CAP-12248` — Binary Latent Thought Packet Bus (100x Text Speed) #8 × Airlock >250-Token Interception & Concept Mapping**:
+12248. [x] **`CAP-12248` — Binary Latent Thought Packet Bus (100x Text Speed) #8 × Airlock >250-Token Interception & Concept Mapping**:
      - *Gap Today*: Standard open-source LLM stacks lack airlock >250-token interception & concept mapping in binary latent thought packet bus (100x text speed) #8 (large outputs flood the context window).
      - *NEXUS Mechanism*: Enforces lossless SHA-256 `art_<hash12>` archival returning ~30-token structural Concept Maps within `Binary Latent Thought Packet Bus (100x Text Speed) #8` under Mode 4 governance.
-12249. [ ] **`CAP-12249` — Binary Latent Thought Packet Bus (100x Text Speed) #8 × Universal Anchor Subspace (512-D) Latent Alignment**:
+12249. [x] **`CAP-12249` — Binary Latent Thought Packet Bus (100x Text Speed) #8 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in binary latent thought packet bus (100x text speed) #8 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `Binary Latent Thought Packet Bus (100x Text Speed) #8` under Mode 4 governance.
-12250. [ ] **`CAP-12250` — Binary Latent Thought Packet Bus (100x Text Speed) #8 × Canary Regression & Self-Healing Fallback Guard**:
+12250. [x] **`CAP-12250` — Binary Latent Thought Packet Bus (100x Text Speed) #8 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in binary latent thought packet bus (100x text speed) #8 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `Binary Latent Thought Packet Bus (100x Text Speed) #8` under Mode 4 governance.
-12251. [ ] **`CAP-12251` — Binary Latent Thought Packet Bus (100x Text Speed) #8 × Novelty-First Centroid Priority Scheduling**:
+12251. [x] **`CAP-12251` — Binary Latent Thought Packet Bus (100x Text Speed) #8 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in binary latent thought packet bus (100x text speed) #8 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `Binary Latent Thought Packet Bus (100x Text Speed) #8` under Mode 4 governance.
 12252. [ ] **`CAP-12252` — Binary Latent Thought Packet Bus (100x Text Speed) #8 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in binary latent thought packet bus (100x text speed) #8 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `Binary Latent Thought Packet Bus (100x Text Speed) #8` under Mode 4 governance.
-12253. [ ] **`CAP-12253` — Binary Latent Thought Packet Bus (100x Text Speed) #8 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+12253. [x] **`CAP-12253` — Binary Latent Thought Packet Bus (100x Text Speed) #8 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in binary latent thought packet bus (100x text speed) #8 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `Binary Latent Thought Packet Bus (100x Text Speed) #8` under Mode 4 governance.
-12254. [ ] **`CAP-12254` — Binary Latent Thought Packet Bus (100x Text Speed) #8 × Outbound Airlock Secret & PII Scrubbing Filter**:
+12254. [x] **`CAP-12254` — Binary Latent Thought Packet Bus (100x Text Speed) #8 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in binary latent thought packet bus (100x text speed) #8 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `Binary Latent Thought Packet Bus (100x Text Speed) #8` under Mode 4 governance.
-12255. [ ] **`CAP-12255` — Binary Latent Thought Packet Bus (100x Text Speed) #8 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+12255. [x] **`CAP-12255` — Binary Latent Thought Packet Bus (100x Text Speed) #8 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in binary latent thought packet bus (100x text speed) #8 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `Binary Latent Thought Packet Bus (100x Text Speed) #8` under Mode 4 governance.
-12256. [ ] **`CAP-12256` — Binary Latent Thought Packet Bus (100x Text Speed) #8 × Proof-Carrying Execution Receipt Generation**:
+12256. [x] **`CAP-12256` — Binary Latent Thought Packet Bus (100x Text Speed) #8 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in binary latent thought packet bus (100x text speed) #8 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `Binary Latent Thought Packet Bus (100x Text Speed) #8` under Mode 4 governance.
-12257. [ ] **`CAP-12257` — Binary Latent Thought Packet Bus (100x Text Speed) #8 × Per-Request Programmable SLA Contract Governor**:
+12257. [x] **`CAP-12257` — Binary Latent Thought Packet Bus (100x Text Speed) #8 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in binary latent thought packet bus (100x text speed) #8 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `Binary Latent Thought Packet Bus (100x Text Speed) #8` under Mode 4 governance.
-12258. [ ] **`CAP-12258` — Binary Latent Thought Packet Bus (100x Text Speed) #8 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+12258. [x] **`CAP-12258` — Binary Latent Thought Packet Bus (100x Text Speed) #8 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in binary latent thought packet bus (100x text speed) #8 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `Binary Latent Thought Packet Bus (100x Text Speed) #8` under Mode 4 governance.
-12259. [ ] **`CAP-12259` — Binary Latent Thought Packet Bus (100x Text Speed) #8 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+12259. [x] **`CAP-12259` — Binary Latent Thought Packet Bus (100x Text Speed) #8 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in binary latent thought packet bus (100x text speed) #8 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `Binary Latent Thought Packet Bus (100x Text Speed) #8` under Mode 4 governance.
-12260. [ ] **`CAP-12260` — Binary Latent Thought Packet Bus (100x Text Speed) #8 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
+12260. [x] **`CAP-12260` — Binary Latent Thought Packet Bus (100x Text Speed) #8 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in binary latent thought packet bus (100x text speed) #8 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within `Binary Latent Thought Packet Bus (100x Text Speed) #8` under Mode 4 governance.
-12261. [ ] **`CAP-12261` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1 × Zero-Copy Page-Aligned Memory Layout**:
+12261. [x] **`CAP-12261` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in 1b-core-drafts / 600b-verifies speculative self-drafter #1 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1` under Mode 4 governance.
-12262. [ ] **`CAP-12262` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1 × 1.58-Bit Ternary Register LUT Execution**:
+12262. [x] **`CAP-12262` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in 1b-core-drafts / 600b-verifies speculative self-drafter #1 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1` under Mode 4 governance.
-12263. [ ] **`CAP-12263` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1 × Asynchronous io_uring / DirectStorage Prefetching**:
+12263. [x] **`CAP-12263` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in 1b-core-drafts / 600b-verifies speculative self-drafter #1 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1` under Mode 4 governance.
-12264. [ ] **`CAP-12264` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+12264. [x] **`CAP-12264` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in 1b-core-drafts / 600b-verifies speculative self-drafter #1 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1` under Mode 4 governance.
-12265. [ ] **`CAP-12265` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+12265. [x] **`CAP-12265` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in 1b-core-drafts / 600b-verifies speculative self-drafter #1 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1` under Mode 4 governance.
-12266. [ ] **`CAP-12266` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1 × Copy-on-Write .nxdelta Overlay Isolation**:
+12266. [x] **`CAP-12266` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in 1b-core-drafts / 600b-verifies speculative self-drafter #1 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1` under Mode 4 governance.
-12267. [ ] **`CAP-12267` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1 × Deterministic Pre-Execution Verifier Gate**:
+12267. [x] **`CAP-12267` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in 1b-core-drafts / 600b-verifies speculative self-drafter #1 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1` under Mode 4 governance.
-12268. [ ] **`CAP-12268` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1 × Multi-Tenant Cryptographic Workspace Scoping**:
+12268. [x] **`CAP-12268` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in 1b-core-drafts / 600b-verifies speculative self-drafter #1 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1` under Mode 4 governance.
-12269. [ ] **`CAP-12269` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1 × Hardware Proprioception & Thermal/RAM Throttling**:
+12269. [x] **`CAP-12269` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in 1b-core-drafts / 600b-verifies speculative self-drafter #1 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1` under Mode 4 governance.
-12270. [ ] **`CAP-12270` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1 × Cognitive Git Fork / Revert Savepoint Binding**:
+12270. [x] **`CAP-12270` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in 1b-core-drafts / 600b-verifies speculative self-drafter #1 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1` under Mode 4 governance.
-12271. [ ] **`CAP-12271` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1 × Epistemic Uncertainty & Divergence Calibration**:
+12271. [x] **`CAP-12271` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in 1b-core-drafts / 600b-verifies speculative self-drafter #1 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1` under Mode 4 governance.
-12272. [ ] **`CAP-12272` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1 × SQLite-NX ACID Transactional Persistence**:
+12272. [x] **`CAP-12272` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in 1b-core-drafts / 600b-verifies speculative self-drafter #1 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1` under Mode 4 governance.
-12273. [ ] **`CAP-12273` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1 × Airlock >250-Token Interception & Concept Mapping**:
+12273. [x] **`CAP-12273` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1 × Airlock >250-Token Interception & Concept Mapping**:
      - *Gap Today*: Standard open-source LLM stacks lack airlock >250-token interception & concept mapping in 1b-core-drafts / 600b-verifies speculative self-drafter #1 (large outputs flood the context window).
      - *NEXUS Mechanism*: Enforces lossless SHA-256 `art_<hash12>` archival returning ~30-token structural Concept Maps within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1` under Mode 4 governance.
-12274. [ ] **`CAP-12274` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1 × Universal Anchor Subspace (512-D) Latent Alignment**:
+12274. [x] **`CAP-12274` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in 1b-core-drafts / 600b-verifies speculative self-drafter #1 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1` under Mode 4 governance.
-12275. [ ] **`CAP-12275` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1 × Canary Regression & Self-Healing Fallback Guard**:
+12275. [x] **`CAP-12275` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in 1b-core-drafts / 600b-verifies speculative self-drafter #1 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1` under Mode 4 governance.
-12276. [ ] **`CAP-12276` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1 × Novelty-First Centroid Priority Scheduling**:
+12276. [x] **`CAP-12276` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in 1b-core-drafts / 600b-verifies speculative self-drafter #1 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1` under Mode 4 governance.
 12277. [ ] **`CAP-12277` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in 1b-core-drafts / 600b-verifies speculative self-drafter #1 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1` under Mode 4 governance.
-12278. [ ] **`CAP-12278` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+12278. [x] **`CAP-12278` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in 1b-core-drafts / 600b-verifies speculative self-drafter #1 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1` under Mode 4 governance.
-12279. [ ] **`CAP-12279` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1 × Outbound Airlock Secret & PII Scrubbing Filter**:
+12279. [x] **`CAP-12279` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in 1b-core-drafts / 600b-verifies speculative self-drafter #1 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1` under Mode 4 governance.
-12280. [ ] **`CAP-12280` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+12280. [x] **`CAP-12280` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in 1b-core-drafts / 600b-verifies speculative self-drafter #1 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1` under Mode 4 governance.
-12281. [ ] **`CAP-12281` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1 × Proof-Carrying Execution Receipt Generation**:
+12281. [x] **`CAP-12281` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in 1b-core-drafts / 600b-verifies speculative self-drafter #1 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1` under Mode 4 governance.
-12282. [ ] **`CAP-12282` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1 × Per-Request Programmable SLA Contract Governor**:
+12282. [x] **`CAP-12282` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in 1b-core-drafts / 600b-verifies speculative self-drafter #1 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1` under Mode 4 governance.
-12283. [ ] **`CAP-12283` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+12283. [x] **`CAP-12283` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in 1b-core-drafts / 600b-verifies speculative self-drafter #1 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1` under Mode 4 governance.
-12284. [ ] **`CAP-12284` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+12284. [x] **`CAP-12284` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in 1b-core-drafts / 600b-verifies speculative self-drafter #1 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1` under Mode 4 governance.
-12285. [ ] **`CAP-12285` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
+12285. [x] **`CAP-12285` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in 1b-core-drafts / 600b-verifies speculative self-drafter #1 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #1` under Mode 4 governance.
-12286. [ ] **`CAP-12286` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2 × Zero-Copy Page-Aligned Memory Layout**:
+12286. [x] **`CAP-12286` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in 1b-core-drafts / 600b-verifies speculative self-drafter #2 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2` under Mode 4 governance.
-12287. [ ] **`CAP-12287` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2 × 1.58-Bit Ternary Register LUT Execution**:
+12287. [x] **`CAP-12287` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in 1b-core-drafts / 600b-verifies speculative self-drafter #2 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2` under Mode 4 governance.
-12288. [ ] **`CAP-12288` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2 × Asynchronous io_uring / DirectStorage Prefetching**:
+12288. [x] **`CAP-12288` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in 1b-core-drafts / 600b-verifies speculative self-drafter #2 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2` under Mode 4 governance.
-12289. [ ] **`CAP-12289` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+12289. [x] **`CAP-12289` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in 1b-core-drafts / 600b-verifies speculative self-drafter #2 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2` under Mode 4 governance.
-12290. [ ] **`CAP-12290` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+12290. [x] **`CAP-12290` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in 1b-core-drafts / 600b-verifies speculative self-drafter #2 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2` under Mode 4 governance.
-12291. [ ] **`CAP-12291` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2 × Copy-on-Write .nxdelta Overlay Isolation**:
+12291. [x] **`CAP-12291` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in 1b-core-drafts / 600b-verifies speculative self-drafter #2 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2` under Mode 4 governance.
-12292. [ ] **`CAP-12292` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2 × Deterministic Pre-Execution Verifier Gate**:
+12292. [x] **`CAP-12292` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in 1b-core-drafts / 600b-verifies speculative self-drafter #2 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2` under Mode 4 governance.
-12293. [ ] **`CAP-12293` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2 × Multi-Tenant Cryptographic Workspace Scoping**:
+12293. [x] **`CAP-12293` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in 1b-core-drafts / 600b-verifies speculative self-drafter #2 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2` under Mode 4 governance.
-12294. [ ] **`CAP-12294` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2 × Hardware Proprioception & Thermal/RAM Throttling**:
+12294. [x] **`CAP-12294` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in 1b-core-drafts / 600b-verifies speculative self-drafter #2 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2` under Mode 4 governance.
-12295. [ ] **`CAP-12295` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2 × Cognitive Git Fork / Revert Savepoint Binding**:
+12295. [x] **`CAP-12295` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in 1b-core-drafts / 600b-verifies speculative self-drafter #2 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2` under Mode 4 governance.
-12296. [ ] **`CAP-12296` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2 × Epistemic Uncertainty & Divergence Calibration**:
+12296. [x] **`CAP-12296` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in 1b-core-drafts / 600b-verifies speculative self-drafter #2 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2` under Mode 4 governance.
-12297. [ ] **`CAP-12297` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2 × SQLite-NX ACID Transactional Persistence**:
+12297. [x] **`CAP-12297` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in 1b-core-drafts / 600b-verifies speculative self-drafter #2 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2` under Mode 4 governance.
-12298. [ ] **`CAP-12298` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2 × Airlock >250-Token Interception & Concept Mapping**:
+12298. [x] **`CAP-12298` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2 × Airlock >250-Token Interception & Concept Mapping**:
      - *Gap Today*: Standard open-source LLM stacks lack airlock >250-token interception & concept mapping in 1b-core-drafts / 600b-verifies speculative self-drafter #2 (large outputs flood the context window).
      - *NEXUS Mechanism*: Enforces lossless SHA-256 `art_<hash12>` archival returning ~30-token structural Concept Maps within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2` under Mode 4 governance.
-12299. [ ] **`CAP-12299` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2 × Universal Anchor Subspace (512-D) Latent Alignment**:
+12299. [x] **`CAP-12299` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in 1b-core-drafts / 600b-verifies speculative self-drafter #2 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2` under Mode 4 governance.
-12300. [ ] **`CAP-12300` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2 × Canary Regression & Self-Healing Fallback Guard**:
+12300. [x] **`CAP-12300` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in 1b-core-drafts / 600b-verifies speculative self-drafter #2 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2` under Mode 4 governance.
-12301. [ ] **`CAP-12301` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2 × Novelty-First Centroid Priority Scheduling**:
+12301. [x] **`CAP-12301` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in 1b-core-drafts / 600b-verifies speculative self-drafter #2 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2` under Mode 4 governance.
 12302. [ ] **`CAP-12302` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in 1b-core-drafts / 600b-verifies speculative self-drafter #2 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2` under Mode 4 governance.
-12303. [ ] **`CAP-12303` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+12303. [x] **`CAP-12303` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in 1b-core-drafts / 600b-verifies speculative self-drafter #2 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2` under Mode 4 governance.
-12304. [ ] **`CAP-12304` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2 × Outbound Airlock Secret & PII Scrubbing Filter**:
+12304. [x] **`CAP-12304` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in 1b-core-drafts / 600b-verifies speculative self-drafter #2 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2` under Mode 4 governance.
-12305. [ ] **`CAP-12305` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+12305. [x] **`CAP-12305` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in 1b-core-drafts / 600b-verifies speculative self-drafter #2 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2` under Mode 4 governance.
-12306. [ ] **`CAP-12306` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2 × Proof-Carrying Execution Receipt Generation**:
+12306. [x] **`CAP-12306` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in 1b-core-drafts / 600b-verifies speculative self-drafter #2 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2` under Mode 4 governance.
-12307. [ ] **`CAP-12307` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2 × Per-Request Programmable SLA Contract Governor**:
+12307. [x] **`CAP-12307` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in 1b-core-drafts / 600b-verifies speculative self-drafter #2 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2` under Mode 4 governance.
-12308. [ ] **`CAP-12308` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+12308. [x] **`CAP-12308` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in 1b-core-drafts / 600b-verifies speculative self-drafter #2 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2` under Mode 4 governance.
-12309. [ ] **`CAP-12309` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+12309. [x] **`CAP-12309` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in 1b-core-drafts / 600b-verifies speculative self-drafter #2 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2` under Mode 4 governance.
-12310. [ ] **`CAP-12310` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
+12310. [x] **`CAP-12310` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in 1b-core-drafts / 600b-verifies speculative self-drafter #2 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #2` under Mode 4 governance.
-12311. [ ] **`CAP-12311` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3 × Zero-Copy Page-Aligned Memory Layout**:
+12311. [x] **`CAP-12311` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in 1b-core-drafts / 600b-verifies speculative self-drafter #3 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3` under Mode 4 governance.
-12312. [ ] **`CAP-12312` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3 × 1.58-Bit Ternary Register LUT Execution**:
+12312. [x] **`CAP-12312` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in 1b-core-drafts / 600b-verifies speculative self-drafter #3 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3` under Mode 4 governance.
-12313. [ ] **`CAP-12313` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3 × Asynchronous io_uring / DirectStorage Prefetching**:
+12313. [x] **`CAP-12313` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in 1b-core-drafts / 600b-verifies speculative self-drafter #3 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3` under Mode 4 governance.
-12314. [ ] **`CAP-12314` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+12314. [x] **`CAP-12314` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in 1b-core-drafts / 600b-verifies speculative self-drafter #3 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3` under Mode 4 governance.
-12315. [ ] **`CAP-12315` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+12315. [x] **`CAP-12315` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in 1b-core-drafts / 600b-verifies speculative self-drafter #3 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3` under Mode 4 governance.
-12316. [ ] **`CAP-12316` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3 × Copy-on-Write .nxdelta Overlay Isolation**:
+12316. [x] **`CAP-12316` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in 1b-core-drafts / 600b-verifies speculative self-drafter #3 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3` under Mode 4 governance.
-12317. [ ] **`CAP-12317` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3 × Deterministic Pre-Execution Verifier Gate**:
+12317. [x] **`CAP-12317` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in 1b-core-drafts / 600b-verifies speculative self-drafter #3 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3` under Mode 4 governance.
-12318. [ ] **`CAP-12318` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3 × Multi-Tenant Cryptographic Workspace Scoping**:
+12318. [x] **`CAP-12318` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in 1b-core-drafts / 600b-verifies speculative self-drafter #3 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3` under Mode 4 governance.
-12319. [ ] **`CAP-12319` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3 × Hardware Proprioception & Thermal/RAM Throttling**:
+12319. [x] **`CAP-12319` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in 1b-core-drafts / 600b-verifies speculative self-drafter #3 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3` under Mode 4 governance.
-12320. [ ] **`CAP-12320` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3 × Cognitive Git Fork / Revert Savepoint Binding**:
+12320. [x] **`CAP-12320` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in 1b-core-drafts / 600b-verifies speculative self-drafter #3 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3` under Mode 4 governance.
-12321. [ ] **`CAP-12321` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3 × Epistemic Uncertainty & Divergence Calibration**:
+12321. [x] **`CAP-12321` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in 1b-core-drafts / 600b-verifies speculative self-drafter #3 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3` under Mode 4 governance.
-12322. [ ] **`CAP-12322` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3 × SQLite-NX ACID Transactional Persistence**:
+12322. [x] **`CAP-12322` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in 1b-core-drafts / 600b-verifies speculative self-drafter #3 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3` under Mode 4 governance.
-12323. [ ] **`CAP-12323` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3 × Airlock >250-Token Interception & Concept Mapping**:
+12323. [x] **`CAP-12323` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3 × Airlock >250-Token Interception & Concept Mapping**:
      - *Gap Today*: Standard open-source LLM stacks lack airlock >250-token interception & concept mapping in 1b-core-drafts / 600b-verifies speculative self-drafter #3 (large outputs flood the context window).
      - *NEXUS Mechanism*: Enforces lossless SHA-256 `art_<hash12>` archival returning ~30-token structural Concept Maps within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3` under Mode 4 governance.
-12324. [ ] **`CAP-12324` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3 × Universal Anchor Subspace (512-D) Latent Alignment**:
+12324. [x] **`CAP-12324` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in 1b-core-drafts / 600b-verifies speculative self-drafter #3 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3` under Mode 4 governance.
-12325. [ ] **`CAP-12325` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3 × Canary Regression & Self-Healing Fallback Guard**:
+12325. [x] **`CAP-12325` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in 1b-core-drafts / 600b-verifies speculative self-drafter #3 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3` under Mode 4 governance.
-12326. [ ] **`CAP-12326` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3 × Novelty-First Centroid Priority Scheduling**:
+12326. [x] **`CAP-12326` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in 1b-core-drafts / 600b-verifies speculative self-drafter #3 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3` under Mode 4 governance.
 12327. [ ] **`CAP-12327` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in 1b-core-drafts / 600b-verifies speculative self-drafter #3 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3` under Mode 4 governance.
-12328. [ ] **`CAP-12328` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+12328. [x] **`CAP-12328` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in 1b-core-drafts / 600b-verifies speculative self-drafter #3 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3` under Mode 4 governance.
-12329. [ ] **`CAP-12329` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3 × Outbound Airlock Secret & PII Scrubbing Filter**:
+12329. [x] **`CAP-12329` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in 1b-core-drafts / 600b-verifies speculative self-drafter #3 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3` under Mode 4 governance.
-12330. [ ] **`CAP-12330` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+12330. [x] **`CAP-12330` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in 1b-core-drafts / 600b-verifies speculative self-drafter #3 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3` under Mode 4 governance.
-12331. [ ] **`CAP-12331` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3 × Proof-Carrying Execution Receipt Generation**:
+12331. [x] **`CAP-12331` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in 1b-core-drafts / 600b-verifies speculative self-drafter #3 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3` under Mode 4 governance.
-12332. [ ] **`CAP-12332` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3 × Per-Request Programmable SLA Contract Governor**:
+12332. [x] **`CAP-12332` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in 1b-core-drafts / 600b-verifies speculative self-drafter #3 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3` under Mode 4 governance.
-12333. [ ] **`CAP-12333` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+12333. [x] **`CAP-12333` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in 1b-core-drafts / 600b-verifies speculative self-drafter #3 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3` under Mode 4 governance.
-12334. [ ] **`CAP-12334` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+12334. [x] **`CAP-12334` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in 1b-core-drafts / 600b-verifies speculative self-drafter #3 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3` under Mode 4 governance.
-12335. [ ] **`CAP-12335` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
+12335. [x] **`CAP-12335` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in 1b-core-drafts / 600b-verifies speculative self-drafter #3 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #3` under Mode 4 governance.
-12336. [ ] **`CAP-12336` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4 × Zero-Copy Page-Aligned Memory Layout**:
+12336. [x] **`CAP-12336` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in 1b-core-drafts / 600b-verifies speculative self-drafter #4 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4` under Mode 4 governance.
-12337. [ ] **`CAP-12337` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4 × 1.58-Bit Ternary Register LUT Execution**:
+12337. [x] **`CAP-12337` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in 1b-core-drafts / 600b-verifies speculative self-drafter #4 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4` under Mode 4 governance.
-12338. [ ] **`CAP-12338` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4 × Asynchronous io_uring / DirectStorage Prefetching**:
+12338. [x] **`CAP-12338` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in 1b-core-drafts / 600b-verifies speculative self-drafter #4 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4` under Mode 4 governance.
-12339. [ ] **`CAP-12339` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+12339. [x] **`CAP-12339` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in 1b-core-drafts / 600b-verifies speculative self-drafter #4 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4` under Mode 4 governance.
-12340. [ ] **`CAP-12340` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+12340. [x] **`CAP-12340` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in 1b-core-drafts / 600b-verifies speculative self-drafter #4 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4` under Mode 4 governance.
-12341. [ ] **`CAP-12341` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4 × Copy-on-Write .nxdelta Overlay Isolation**:
+12341. [x] **`CAP-12341` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in 1b-core-drafts / 600b-verifies speculative self-drafter #4 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4` under Mode 4 governance.
-12342. [ ] **`CAP-12342` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4 × Deterministic Pre-Execution Verifier Gate**:
+12342. [x] **`CAP-12342` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in 1b-core-drafts / 600b-verifies speculative self-drafter #4 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4` under Mode 4 governance.
-12343. [ ] **`CAP-12343` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4 × Multi-Tenant Cryptographic Workspace Scoping**:
+12343. [x] **`CAP-12343` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in 1b-core-drafts / 600b-verifies speculative self-drafter #4 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4` under Mode 4 governance.
-12344. [ ] **`CAP-12344` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4 × Hardware Proprioception & Thermal/RAM Throttling**:
+12344. [x] **`CAP-12344` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in 1b-core-drafts / 600b-verifies speculative self-drafter #4 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4` under Mode 4 governance.
-12345. [ ] **`CAP-12345` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4 × Cognitive Git Fork / Revert Savepoint Binding**:
+12345. [x] **`CAP-12345` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in 1b-core-drafts / 600b-verifies speculative self-drafter #4 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4` under Mode 4 governance.
-12346. [ ] **`CAP-12346` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4 × Epistemic Uncertainty & Divergence Calibration**:
+12346. [x] **`CAP-12346` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in 1b-core-drafts / 600b-verifies speculative self-drafter #4 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4` under Mode 4 governance.
-12347. [ ] **`CAP-12347` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4 × SQLite-NX ACID Transactional Persistence**:
+12347. [x] **`CAP-12347` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in 1b-core-drafts / 600b-verifies speculative self-drafter #4 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4` under Mode 4 governance.
-12348. [ ] **`CAP-12348` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4 × Airlock >250-Token Interception & Concept Mapping**:
+12348. [x] **`CAP-12348` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4 × Airlock >250-Token Interception & Concept Mapping**:
      - *Gap Today*: Standard open-source LLM stacks lack airlock >250-token interception & concept mapping in 1b-core-drafts / 600b-verifies speculative self-drafter #4 (large outputs flood the context window).
      - *NEXUS Mechanism*: Enforces lossless SHA-256 `art_<hash12>` archival returning ~30-token structural Concept Maps within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4` under Mode 4 governance.
-12349. [ ] **`CAP-12349` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4 × Universal Anchor Subspace (512-D) Latent Alignment**:
+12349. [x] **`CAP-12349` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in 1b-core-drafts / 600b-verifies speculative self-drafter #4 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4` under Mode 4 governance.
-12350. [ ] **`CAP-12350` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4 × Canary Regression & Self-Healing Fallback Guard**:
+12350. [x] **`CAP-12350` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in 1b-core-drafts / 600b-verifies speculative self-drafter #4 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4` under Mode 4 governance.
-12351. [ ] **`CAP-12351` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4 × Novelty-First Centroid Priority Scheduling**:
+12351. [x] **`CAP-12351` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in 1b-core-drafts / 600b-verifies speculative self-drafter #4 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4` under Mode 4 governance.
 12352. [ ] **`CAP-12352` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in 1b-core-drafts / 600b-verifies speculative self-drafter #4 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4` under Mode 4 governance.
-12353. [ ] **`CAP-12353` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+12353. [x] **`CAP-12353` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in 1b-core-drafts / 600b-verifies speculative self-drafter #4 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4` under Mode 4 governance.
-12354. [ ] **`CAP-12354` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4 × Outbound Airlock Secret & PII Scrubbing Filter**:
+12354. [x] **`CAP-12354` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in 1b-core-drafts / 600b-verifies speculative self-drafter #4 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4` under Mode 4 governance.
-12355. [ ] **`CAP-12355` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+12355. [x] **`CAP-12355` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in 1b-core-drafts / 600b-verifies speculative self-drafter #4 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4` under Mode 4 governance.
-12356. [ ] **`CAP-12356` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4 × Proof-Carrying Execution Receipt Generation**:
+12356. [x] **`CAP-12356` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in 1b-core-drafts / 600b-verifies speculative self-drafter #4 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4` under Mode 4 governance.
-12357. [ ] **`CAP-12357` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4 × Per-Request Programmable SLA Contract Governor**:
+12357. [x] **`CAP-12357` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in 1b-core-drafts / 600b-verifies speculative self-drafter #4 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4` under Mode 4 governance.
-12358. [ ] **`CAP-12358` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+12358. [x] **`CAP-12358` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in 1b-core-drafts / 600b-verifies speculative self-drafter #4 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4` under Mode 4 governance.
-12359. [ ] **`CAP-12359` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+12359. [x] **`CAP-12359` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in 1b-core-drafts / 600b-verifies speculative self-drafter #4 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4` under Mode 4 governance.
-12360. [ ] **`CAP-12360` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
+12360. [x] **`CAP-12360` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in 1b-core-drafts / 600b-verifies speculative self-drafter #4 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #4` under Mode 4 governance.
-12361. [ ] **`CAP-12361` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5 × Zero-Copy Page-Aligned Memory Layout**:
+12361. [x] **`CAP-12361` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in 1b-core-drafts / 600b-verifies speculative self-drafter #5 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5` under Mode 4 governance.
-12362. [ ] **`CAP-12362` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5 × 1.58-Bit Ternary Register LUT Execution**:
+12362. [x] **`CAP-12362` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in 1b-core-drafts / 600b-verifies speculative self-drafter #5 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5` under Mode 4 governance.
-12363. [ ] **`CAP-12363` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5 × Asynchronous io_uring / DirectStorage Prefetching**:
+12363. [x] **`CAP-12363` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in 1b-core-drafts / 600b-verifies speculative self-drafter #5 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5` under Mode 4 governance.
-12364. [ ] **`CAP-12364` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+12364. [x] **`CAP-12364` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in 1b-core-drafts / 600b-verifies speculative self-drafter #5 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5` under Mode 4 governance.
-12365. [ ] **`CAP-12365` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+12365. [x] **`CAP-12365` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in 1b-core-drafts / 600b-verifies speculative self-drafter #5 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5` under Mode 4 governance.
-12366. [ ] **`CAP-12366` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5 × Copy-on-Write .nxdelta Overlay Isolation**:
+12366. [x] **`CAP-12366` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in 1b-core-drafts / 600b-verifies speculative self-drafter #5 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5` under Mode 4 governance.
-12367. [ ] **`CAP-12367` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5 × Deterministic Pre-Execution Verifier Gate**:
+12367. [x] **`CAP-12367` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in 1b-core-drafts / 600b-verifies speculative self-drafter #5 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5` under Mode 4 governance.
-12368. [ ] **`CAP-12368` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5 × Multi-Tenant Cryptographic Workspace Scoping**:
+12368. [x] **`CAP-12368` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in 1b-core-drafts / 600b-verifies speculative self-drafter #5 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5` under Mode 4 governance.
-12369. [ ] **`CAP-12369` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5 × Hardware Proprioception & Thermal/RAM Throttling**:
+12369. [x] **`CAP-12369` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in 1b-core-drafts / 600b-verifies speculative self-drafter #5 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5` under Mode 4 governance.
-12370. [ ] **`CAP-12370` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5 × Cognitive Git Fork / Revert Savepoint Binding**:
+12370. [x] **`CAP-12370` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in 1b-core-drafts / 600b-verifies speculative self-drafter #5 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5` under Mode 4 governance.
-12371. [ ] **`CAP-12371` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5 × Epistemic Uncertainty & Divergence Calibration**:
+12371. [x] **`CAP-12371` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in 1b-core-drafts / 600b-verifies speculative self-drafter #5 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5` under Mode 4 governance.
-12372. [ ] **`CAP-12372` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5 × SQLite-NX ACID Transactional Persistence**:
+12372. [x] **`CAP-12372` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in 1b-core-drafts / 600b-verifies speculative self-drafter #5 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5` under Mode 4 governance.
-12373. [ ] **`CAP-12373` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5 × Airlock >250-Token Interception & Concept Mapping**:
+12373. [x] **`CAP-12373` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5 × Airlock >250-Token Interception & Concept Mapping**:
      - *Gap Today*: Standard open-source LLM stacks lack airlock >250-token interception & concept mapping in 1b-core-drafts / 600b-verifies speculative self-drafter #5 (large outputs flood the context window).
      - *NEXUS Mechanism*: Enforces lossless SHA-256 `art_<hash12>` archival returning ~30-token structural Concept Maps within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5` under Mode 4 governance.
-12374. [ ] **`CAP-12374` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5 × Universal Anchor Subspace (512-D) Latent Alignment**:
+12374. [x] **`CAP-12374` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in 1b-core-drafts / 600b-verifies speculative self-drafter #5 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5` under Mode 4 governance.
-12375. [ ] **`CAP-12375` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5 × Canary Regression & Self-Healing Fallback Guard**:
+12375. [x] **`CAP-12375` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in 1b-core-drafts / 600b-verifies speculative self-drafter #5 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5` under Mode 4 governance.
-12376. [ ] **`CAP-12376` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5 × Novelty-First Centroid Priority Scheduling**:
+12376. [x] **`CAP-12376` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in 1b-core-drafts / 600b-verifies speculative self-drafter #5 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5` under Mode 4 governance.
 12377. [ ] **`CAP-12377` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in 1b-core-drafts / 600b-verifies speculative self-drafter #5 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5` under Mode 4 governance.
-12378. [ ] **`CAP-12378` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+12378. [x] **`CAP-12378` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in 1b-core-drafts / 600b-verifies speculative self-drafter #5 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5` under Mode 4 governance.
-12379. [ ] **`CAP-12379` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5 × Outbound Airlock Secret & PII Scrubbing Filter**:
+12379. [x] **`CAP-12379` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in 1b-core-drafts / 600b-verifies speculative self-drafter #5 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5` under Mode 4 governance.
-12380. [ ] **`CAP-12380` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+12380. [x] **`CAP-12380` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in 1b-core-drafts / 600b-verifies speculative self-drafter #5 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5` under Mode 4 governance.
-12381. [ ] **`CAP-12381` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5 × Proof-Carrying Execution Receipt Generation**:
+12381. [x] **`CAP-12381` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in 1b-core-drafts / 600b-verifies speculative self-drafter #5 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5` under Mode 4 governance.
-12382. [ ] **`CAP-12382` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5 × Per-Request Programmable SLA Contract Governor**:
+12382. [x] **`CAP-12382` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in 1b-core-drafts / 600b-verifies speculative self-drafter #5 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5` under Mode 4 governance.
-12383. [ ] **`CAP-12383` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+12383. [x] **`CAP-12383` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in 1b-core-drafts / 600b-verifies speculative self-drafter #5 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5` under Mode 4 governance.
-12384. [ ] **`CAP-12384` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+12384. [x] **`CAP-12384` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in 1b-core-drafts / 600b-verifies speculative self-drafter #5 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5` under Mode 4 governance.
-12385. [ ] **`CAP-12385` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
+12385. [x] **`CAP-12385` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in 1b-core-drafts / 600b-verifies speculative self-drafter #5 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #5` under Mode 4 governance.
-12386. [ ] **`CAP-12386` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6 × Zero-Copy Page-Aligned Memory Layout**:
+12386. [x] **`CAP-12386` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in 1b-core-drafts / 600b-verifies speculative self-drafter #6 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6` under Mode 4 governance.
-12387. [ ] **`CAP-12387` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6 × 1.58-Bit Ternary Register LUT Execution**:
+12387. [x] **`CAP-12387` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in 1b-core-drafts / 600b-verifies speculative self-drafter #6 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6` under Mode 4 governance.
-12388. [ ] **`CAP-12388` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6 × Asynchronous io_uring / DirectStorage Prefetching**:
+12388. [x] **`CAP-12388` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in 1b-core-drafts / 600b-verifies speculative self-drafter #6 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6` under Mode 4 governance.
-12389. [ ] **`CAP-12389` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+12389. [x] **`CAP-12389` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in 1b-core-drafts / 600b-verifies speculative self-drafter #6 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6` under Mode 4 governance.
-12390. [ ] **`CAP-12390` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+12390. [x] **`CAP-12390` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in 1b-core-drafts / 600b-verifies speculative self-drafter #6 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6` under Mode 4 governance.
-12391. [ ] **`CAP-12391` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6 × Copy-on-Write .nxdelta Overlay Isolation**:
+12391. [x] **`CAP-12391` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in 1b-core-drafts / 600b-verifies speculative self-drafter #6 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6` under Mode 4 governance.
-12392. [ ] **`CAP-12392` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6 × Deterministic Pre-Execution Verifier Gate**:
+12392. [x] **`CAP-12392` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in 1b-core-drafts / 600b-verifies speculative self-drafter #6 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6` under Mode 4 governance.
-12393. [ ] **`CAP-12393` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6 × Multi-Tenant Cryptographic Workspace Scoping**:
+12393. [x] **`CAP-12393` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in 1b-core-drafts / 600b-verifies speculative self-drafter #6 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6` under Mode 4 governance.
-12394. [ ] **`CAP-12394` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6 × Hardware Proprioception & Thermal/RAM Throttling**:
+12394. [x] **`CAP-12394` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in 1b-core-drafts / 600b-verifies speculative self-drafter #6 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6` under Mode 4 governance.
-12395. [ ] **`CAP-12395` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6 × Cognitive Git Fork / Revert Savepoint Binding**:
+12395. [x] **`CAP-12395` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in 1b-core-drafts / 600b-verifies speculative self-drafter #6 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6` under Mode 4 governance.
-12396. [ ] **`CAP-12396` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6 × Epistemic Uncertainty & Divergence Calibration**:
+12396. [x] **`CAP-12396` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in 1b-core-drafts / 600b-verifies speculative self-drafter #6 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6` under Mode 4 governance.
-12397. [ ] **`CAP-12397` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6 × SQLite-NX ACID Transactional Persistence**:
+12397. [x] **`CAP-12397` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in 1b-core-drafts / 600b-verifies speculative self-drafter #6 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6` under Mode 4 governance.
-12398. [ ] **`CAP-12398` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6 × Airlock >250-Token Interception & Concept Mapping**:
+12398. [x] **`CAP-12398` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6 × Airlock >250-Token Interception & Concept Mapping**:
      - *Gap Today*: Standard open-source LLM stacks lack airlock >250-token interception & concept mapping in 1b-core-drafts / 600b-verifies speculative self-drafter #6 (large outputs flood the context window).
      - *NEXUS Mechanism*: Enforces lossless SHA-256 `art_<hash12>` archival returning ~30-token structural Concept Maps within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6` under Mode 4 governance.
-12399. [ ] **`CAP-12399` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6 × Universal Anchor Subspace (512-D) Latent Alignment**:
+12399. [x] **`CAP-12399` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in 1b-core-drafts / 600b-verifies speculative self-drafter #6 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6` under Mode 4 governance.
-12400. [ ] **`CAP-12400` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6 × Canary Regression & Self-Healing Fallback Guard**:
+12400. [x] **`CAP-12400` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in 1b-core-drafts / 600b-verifies speculative self-drafter #6 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6` under Mode 4 governance.
-12401. [ ] **`CAP-12401` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6 × Novelty-First Centroid Priority Scheduling**:
+12401. [x] **`CAP-12401` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in 1b-core-drafts / 600b-verifies speculative self-drafter #6 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6` under Mode 4 governance.
 12402. [ ] **`CAP-12402` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in 1b-core-drafts / 600b-verifies speculative self-drafter #6 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6` under Mode 4 governance.
-12403. [ ] **`CAP-12403` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+12403. [x] **`CAP-12403` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in 1b-core-drafts / 600b-verifies speculative self-drafter #6 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6` under Mode 4 governance.
-12404. [ ] **`CAP-12404` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6 × Outbound Airlock Secret & PII Scrubbing Filter**:
+12404. [x] **`CAP-12404` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in 1b-core-drafts / 600b-verifies speculative self-drafter #6 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6` under Mode 4 governance.
-12405. [ ] **`CAP-12405` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+12405. [x] **`CAP-12405` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in 1b-core-drafts / 600b-verifies speculative self-drafter #6 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6` under Mode 4 governance.
-12406. [ ] **`CAP-12406` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6 × Proof-Carrying Execution Receipt Generation**:
+12406. [x] **`CAP-12406` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in 1b-core-drafts / 600b-verifies speculative self-drafter #6 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6` under Mode 4 governance.
-12407. [ ] **`CAP-12407` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6 × Per-Request Programmable SLA Contract Governor**:
+12407. [x] **`CAP-12407` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in 1b-core-drafts / 600b-verifies speculative self-drafter #6 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6` under Mode 4 governance.
-12408. [ ] **`CAP-12408` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+12408. [x] **`CAP-12408` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in 1b-core-drafts / 600b-verifies speculative self-drafter #6 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6` under Mode 4 governance.
-12409. [ ] **`CAP-12409` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+12409. [x] **`CAP-12409` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in 1b-core-drafts / 600b-verifies speculative self-drafter #6 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6` under Mode 4 governance.
-12410. [ ] **`CAP-12410` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
+12410. [x] **`CAP-12410` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in 1b-core-drafts / 600b-verifies speculative self-drafter #6 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #6` under Mode 4 governance.
-12411. [ ] **`CAP-12411` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7 × Zero-Copy Page-Aligned Memory Layout**:
+12411. [x] **`CAP-12411` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in 1b-core-drafts / 600b-verifies speculative self-drafter #7 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7` under Mode 4 governance.
-12412. [ ] **`CAP-12412` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7 × 1.58-Bit Ternary Register LUT Execution**:
+12412. [x] **`CAP-12412` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in 1b-core-drafts / 600b-verifies speculative self-drafter #7 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7` under Mode 4 governance.
-12413. [ ] **`CAP-12413` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7 × Asynchronous io_uring / DirectStorage Prefetching**:
+12413. [x] **`CAP-12413` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in 1b-core-drafts / 600b-verifies speculative self-drafter #7 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7` under Mode 4 governance.
-12414. [ ] **`CAP-12414` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+12414. [x] **`CAP-12414` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in 1b-core-drafts / 600b-verifies speculative self-drafter #7 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7` under Mode 4 governance.
-12415. [ ] **`CAP-12415` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+12415. [x] **`CAP-12415` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in 1b-core-drafts / 600b-verifies speculative self-drafter #7 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7` under Mode 4 governance.
-12416. [ ] **`CAP-12416` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7 × Copy-on-Write .nxdelta Overlay Isolation**:
+12416. [x] **`CAP-12416` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in 1b-core-drafts / 600b-verifies speculative self-drafter #7 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7` under Mode 4 governance.
-12417. [ ] **`CAP-12417` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7 × Deterministic Pre-Execution Verifier Gate**:
+12417. [x] **`CAP-12417` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in 1b-core-drafts / 600b-verifies speculative self-drafter #7 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7` under Mode 4 governance.
-12418. [ ] **`CAP-12418` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7 × Multi-Tenant Cryptographic Workspace Scoping**:
+12418. [x] **`CAP-12418` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in 1b-core-drafts / 600b-verifies speculative self-drafter #7 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7` under Mode 4 governance.
-12419. [ ] **`CAP-12419` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7 × Hardware Proprioception & Thermal/RAM Throttling**:
+12419. [x] **`CAP-12419` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in 1b-core-drafts / 600b-verifies speculative self-drafter #7 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7` under Mode 4 governance.
-12420. [ ] **`CAP-12420` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7 × Cognitive Git Fork / Revert Savepoint Binding**:
+12420. [x] **`CAP-12420` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in 1b-core-drafts / 600b-verifies speculative self-drafter #7 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7` under Mode 4 governance.
-12421. [ ] **`CAP-12421` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7 × Epistemic Uncertainty & Divergence Calibration**:
+12421. [x] **`CAP-12421` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in 1b-core-drafts / 600b-verifies speculative self-drafter #7 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7` under Mode 4 governance.
-12422. [ ] **`CAP-12422` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7 × SQLite-NX ACID Transactional Persistence**:
+12422. [x] **`CAP-12422` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in 1b-core-drafts / 600b-verifies speculative self-drafter #7 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7` under Mode 4 governance.
-12423. [ ] **`CAP-12423` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7 × Airlock >250-Token Interception & Concept Mapping**:
+12423. [x] **`CAP-12423` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7 × Airlock >250-Token Interception & Concept Mapping**:
      - *Gap Today*: Standard open-source LLM stacks lack airlock >250-token interception & concept mapping in 1b-core-drafts / 600b-verifies speculative self-drafter #7 (large outputs flood the context window).
      - *NEXUS Mechanism*: Enforces lossless SHA-256 `art_<hash12>` archival returning ~30-token structural Concept Maps within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7` under Mode 4 governance.
-12424. [ ] **`CAP-12424` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7 × Universal Anchor Subspace (512-D) Latent Alignment**:
+12424. [x] **`CAP-12424` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in 1b-core-drafts / 600b-verifies speculative self-drafter #7 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7` under Mode 4 governance.
-12425. [ ] **`CAP-12425` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7 × Canary Regression & Self-Healing Fallback Guard**:
+12425. [x] **`CAP-12425` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in 1b-core-drafts / 600b-verifies speculative self-drafter #7 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7` under Mode 4 governance.
-12426. [ ] **`CAP-12426` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7 × Novelty-First Centroid Priority Scheduling**:
+12426. [x] **`CAP-12426` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in 1b-core-drafts / 600b-verifies speculative self-drafter #7 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7` under Mode 4 governance.
 12427. [ ] **`CAP-12427` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in 1b-core-drafts / 600b-verifies speculative self-drafter #7 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7` under Mode 4 governance.
-12428. [ ] **`CAP-12428` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+12428. [x] **`CAP-12428` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in 1b-core-drafts / 600b-verifies speculative self-drafter #7 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7` under Mode 4 governance.
-12429. [ ] **`CAP-12429` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7 × Outbound Airlock Secret & PII Scrubbing Filter**:
+12429. [x] **`CAP-12429` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in 1b-core-drafts / 600b-verifies speculative self-drafter #7 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7` under Mode 4 governance.
-12430. [ ] **`CAP-12430` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+12430. [x] **`CAP-12430` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in 1b-core-drafts / 600b-verifies speculative self-drafter #7 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7` under Mode 4 governance.
-12431. [ ] **`CAP-12431` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7 × Proof-Carrying Execution Receipt Generation**:
+12431. [x] **`CAP-12431` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in 1b-core-drafts / 600b-verifies speculative self-drafter #7 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7` under Mode 4 governance.
-12432. [ ] **`CAP-12432` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7 × Per-Request Programmable SLA Contract Governor**:
+12432. [x] **`CAP-12432` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in 1b-core-drafts / 600b-verifies speculative self-drafter #7 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7` under Mode 4 governance.
-12433. [ ] **`CAP-12433` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+12433. [x] **`CAP-12433` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in 1b-core-drafts / 600b-verifies speculative self-drafter #7 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7` under Mode 4 governance.
-12434. [ ] **`CAP-12434` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+12434. [x] **`CAP-12434` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in 1b-core-drafts / 600b-verifies speculative self-drafter #7 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7` under Mode 4 governance.
-12435. [ ] **`CAP-12435` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
+12435. [x] **`CAP-12435` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in 1b-core-drafts / 600b-verifies speculative self-drafter #7 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #7` under Mode 4 governance.
-12436. [ ] **`CAP-12436` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8 × Zero-Copy Page-Aligned Memory Layout**:
+12436. [x] **`CAP-12436` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in 1b-core-drafts / 600b-verifies speculative self-drafter #8 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8` under Mode 4 governance.
-12437. [ ] **`CAP-12437` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8 × 1.58-Bit Ternary Register LUT Execution**:
+12437. [x] **`CAP-12437` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in 1b-core-drafts / 600b-verifies speculative self-drafter #8 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8` under Mode 4 governance.
-12438. [ ] **`CAP-12438` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8 × Asynchronous io_uring / DirectStorage Prefetching**:
+12438. [x] **`CAP-12438` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in 1b-core-drafts / 600b-verifies speculative self-drafter #8 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8` under Mode 4 governance.
-12439. [ ] **`CAP-12439` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+12439. [x] **`CAP-12439` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in 1b-core-drafts / 600b-verifies speculative self-drafter #8 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8` under Mode 4 governance.
-12440. [ ] **`CAP-12440` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+12440. [x] **`CAP-12440` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in 1b-core-drafts / 600b-verifies speculative self-drafter #8 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8` under Mode 4 governance.
-12441. [ ] **`CAP-12441` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8 × Copy-on-Write .nxdelta Overlay Isolation**:
+12441. [x] **`CAP-12441` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in 1b-core-drafts / 600b-verifies speculative self-drafter #8 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8` under Mode 4 governance.
-12442. [ ] **`CAP-12442` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8 × Deterministic Pre-Execution Verifier Gate**:
+12442. [x] **`CAP-12442` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in 1b-core-drafts / 600b-verifies speculative self-drafter #8 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8` under Mode 4 governance.
-12443. [ ] **`CAP-12443` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8 × Multi-Tenant Cryptographic Workspace Scoping**:
+12443. [x] **`CAP-12443` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in 1b-core-drafts / 600b-verifies speculative self-drafter #8 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8` under Mode 4 governance.
-12444. [ ] **`CAP-12444` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8 × Hardware Proprioception & Thermal/RAM Throttling**:
+12444. [x] **`CAP-12444` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in 1b-core-drafts / 600b-verifies speculative self-drafter #8 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8` under Mode 4 governance.
-12445. [ ] **`CAP-12445` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8 × Cognitive Git Fork / Revert Savepoint Binding**:
+12445. [x] **`CAP-12445` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in 1b-core-drafts / 600b-verifies speculative self-drafter #8 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8` under Mode 4 governance.
-12446. [ ] **`CAP-12446` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8 × Epistemic Uncertainty & Divergence Calibration**:
+12446. [x] **`CAP-12446` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in 1b-core-drafts / 600b-verifies speculative self-drafter #8 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8` under Mode 4 governance.
-12447. [ ] **`CAP-12447` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8 × SQLite-NX ACID Transactional Persistence**:
+12447. [x] **`CAP-12447` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in 1b-core-drafts / 600b-verifies speculative self-drafter #8 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8` under Mode 4 governance.
-12448. [ ] **`CAP-12448` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8 × Airlock >250-Token Interception & Concept Mapping**:
+12448. [x] **`CAP-12448` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8 × Airlock >250-Token Interception & Concept Mapping**:
      - *Gap Today*: Standard open-source LLM stacks lack airlock >250-token interception & concept mapping in 1b-core-drafts / 600b-verifies speculative self-drafter #8 (large outputs flood the context window).
      - *NEXUS Mechanism*: Enforces lossless SHA-256 `art_<hash12>` archival returning ~30-token structural Concept Maps within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8` under Mode 4 governance.
-12449. [ ] **`CAP-12449` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8 × Universal Anchor Subspace (512-D) Latent Alignment**:
+12449. [x] **`CAP-12449` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in 1b-core-drafts / 600b-verifies speculative self-drafter #8 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8` under Mode 4 governance.
-12450. [ ] **`CAP-12450` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8 × Canary Regression & Self-Healing Fallback Guard**:
+12450. [x] **`CAP-12450` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in 1b-core-drafts / 600b-verifies speculative self-drafter #8 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8` under Mode 4 governance.
-12451. [ ] **`CAP-12451` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8 × Novelty-First Centroid Priority Scheduling**:
+12451. [x] **`CAP-12451` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in 1b-core-drafts / 600b-verifies speculative self-drafter #8 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8` under Mode 4 governance.
 12452. [ ] **`CAP-12452` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in 1b-core-drafts / 600b-verifies speculative self-drafter #8 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8` under Mode 4 governance.
-12453. [ ] **`CAP-12453` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+12453. [x] **`CAP-12453` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in 1b-core-drafts / 600b-verifies speculative self-drafter #8 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8` under Mode 4 governance.
-12454. [ ] **`CAP-12454` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8 × Outbound Airlock Secret & PII Scrubbing Filter**:
+12454. [x] **`CAP-12454` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in 1b-core-drafts / 600b-verifies speculative self-drafter #8 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8` under Mode 4 governance.
-12455. [ ] **`CAP-12455` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+12455. [x] **`CAP-12455` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in 1b-core-drafts / 600b-verifies speculative self-drafter #8 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8` under Mode 4 governance.
-12456. [ ] **`CAP-12456` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8 × Proof-Carrying Execution Receipt Generation**:
+12456. [x] **`CAP-12456` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in 1b-core-drafts / 600b-verifies speculative self-drafter #8 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8` under Mode 4 governance.
-12457. [ ] **`CAP-12457` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8 × Per-Request Programmable SLA Contract Governor**:
+12457. [x] **`CAP-12457` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in 1b-core-drafts / 600b-verifies speculative self-drafter #8 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8` under Mode 4 governance.
-12458. [ ] **`CAP-12458` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+12458. [x] **`CAP-12458` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in 1b-core-drafts / 600b-verifies speculative self-drafter #8 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8` under Mode 4 governance.
-12459. [ ] **`CAP-12459` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+12459. [x] **`CAP-12459` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in 1b-core-drafts / 600b-verifies speculative self-drafter #8 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8` under Mode 4 governance.
-12460. [ ] **`CAP-12460` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
+12460. [x] **`CAP-12460` — 1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in 1b-core-drafts / 600b-verifies speculative self-drafter #8 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within `1B-Core-Drafts / 600B-Verifies Speculative Self-Drafter #8` under Mode 4 governance.
-12461. [ ] **`CAP-12461` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1 × Zero-Copy Page-Aligned Memory Layout**:
+12461. [x] **`CAP-12461` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in sleep-cycle counterfactual dreaming & 0mb idle mmap #1 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1` under Mode 4 governance.
-12462. [ ] **`CAP-12462` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1 × 1.58-Bit Ternary Register LUT Execution**:
+12462. [x] **`CAP-12462` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in sleep-cycle counterfactual dreaming & 0mb idle mmap #1 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1` under Mode 4 governance.
-12463. [ ] **`CAP-12463` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1 × Asynchronous io_uring / DirectStorage Prefetching**:
+12463. [x] **`CAP-12463` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in sleep-cycle counterfactual dreaming & 0mb idle mmap #1 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1` under Mode 4 governance.
-12464. [ ] **`CAP-12464` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+12464. [x] **`CAP-12464` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in sleep-cycle counterfactual dreaming & 0mb idle mmap #1 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1` under Mode 4 governance.
-12465. [ ] **`CAP-12465` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+12465. [x] **`CAP-12465` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in sleep-cycle counterfactual dreaming & 0mb idle mmap #1 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1` under Mode 4 governance.
-12466. [ ] **`CAP-12466` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1 × Copy-on-Write .nxdelta Overlay Isolation**:
+12466. [x] **`CAP-12466` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in sleep-cycle counterfactual dreaming & 0mb idle mmap #1 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1` under Mode 4 governance.
-12467. [ ] **`CAP-12467` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1 × Deterministic Pre-Execution Verifier Gate**:
+12467. [x] **`CAP-12467` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in sleep-cycle counterfactual dreaming & 0mb idle mmap #1 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1` under Mode 4 governance.
-12468. [ ] **`CAP-12468` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1 × Multi-Tenant Cryptographic Workspace Scoping**:
+12468. [x] **`CAP-12468` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in sleep-cycle counterfactual dreaming & 0mb idle mmap #1 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1` under Mode 4 governance.
-12469. [ ] **`CAP-12469` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1 × Hardware Proprioception & Thermal/RAM Throttling**:
+12469. [x] **`CAP-12469` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in sleep-cycle counterfactual dreaming & 0mb idle mmap #1 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1` under Mode 4 governance.
-12470. [ ] **`CAP-12470` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1 × Cognitive Git Fork / Revert Savepoint Binding**:
+12470. [x] **`CAP-12470` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in sleep-cycle counterfactual dreaming & 0mb idle mmap #1 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1` under Mode 4 governance.
-12471. [ ] **`CAP-12471` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1 × Epistemic Uncertainty & Divergence Calibration**:
+12471. [x] **`CAP-12471` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in sleep-cycle counterfactual dreaming & 0mb idle mmap #1 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1` under Mode 4 governance.
-12472. [ ] **`CAP-12472` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1 × SQLite-NX ACID Transactional Persistence**:
+12472. [x] **`CAP-12472` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in sleep-cycle counterfactual dreaming & 0mb idle mmap #1 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1` under Mode 4 governance.
-12473. [ ] **`CAP-12473` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1 × Airlock >250-Token Interception & Concept Mapping**:
+12473. [x] **`CAP-12473` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1 × Airlock >250-Token Interception & Concept Mapping**:
      - *Gap Today*: Standard open-source LLM stacks lack airlock >250-token interception & concept mapping in sleep-cycle counterfactual dreaming & 0mb idle mmap #1 (large outputs flood the context window).
      - *NEXUS Mechanism*: Enforces lossless SHA-256 `art_<hash12>` archival returning ~30-token structural Concept Maps within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1` under Mode 4 governance.
-12474. [ ] **`CAP-12474` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1 × Universal Anchor Subspace (512-D) Latent Alignment**:
+12474. [x] **`CAP-12474` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in sleep-cycle counterfactual dreaming & 0mb idle mmap #1 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1` under Mode 4 governance.
-12475. [ ] **`CAP-12475` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1 × Canary Regression & Self-Healing Fallback Guard**:
+12475. [x] **`CAP-12475` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in sleep-cycle counterfactual dreaming & 0mb idle mmap #1 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1` under Mode 4 governance.
-12476. [ ] **`CAP-12476` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1 × Novelty-First Centroid Priority Scheduling**:
+12476. [x] **`CAP-12476` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in sleep-cycle counterfactual dreaming & 0mb idle mmap #1 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1` under Mode 4 governance.
 12477. [ ] **`CAP-12477` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in sleep-cycle counterfactual dreaming & 0mb idle mmap #1 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1` under Mode 4 governance.
-12478. [ ] **`CAP-12478` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+12478. [x] **`CAP-12478` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in sleep-cycle counterfactual dreaming & 0mb idle mmap #1 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1` under Mode 4 governance.
-12479. [ ] **`CAP-12479` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1 × Outbound Airlock Secret & PII Scrubbing Filter**:
+12479. [x] **`CAP-12479` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in sleep-cycle counterfactual dreaming & 0mb idle mmap #1 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1` under Mode 4 governance.
-12480. [ ] **`CAP-12480` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+12480. [x] **`CAP-12480` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in sleep-cycle counterfactual dreaming & 0mb idle mmap #1 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1` under Mode 4 governance.
-12481. [ ] **`CAP-12481` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1 × Proof-Carrying Execution Receipt Generation**:
+12481. [x] **`CAP-12481` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in sleep-cycle counterfactual dreaming & 0mb idle mmap #1 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1` under Mode 4 governance.
-12482. [ ] **`CAP-12482` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1 × Per-Request Programmable SLA Contract Governor**:
+12482. [x] **`CAP-12482` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in sleep-cycle counterfactual dreaming & 0mb idle mmap #1 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1` under Mode 4 governance.
-12483. [ ] **`CAP-12483` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+12483. [x] **`CAP-12483` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in sleep-cycle counterfactual dreaming & 0mb idle mmap #1 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1` under Mode 4 governance.
-12484. [ ] **`CAP-12484` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+12484. [x] **`CAP-12484` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in sleep-cycle counterfactual dreaming & 0mb idle mmap #1 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1` under Mode 4 governance.
-12485. [ ] **`CAP-12485` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
+12485. [x] **`CAP-12485` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in sleep-cycle counterfactual dreaming & 0mb idle mmap #1 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #1` under Mode 4 governance.
-12486. [ ] **`CAP-12486` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2 × Zero-Copy Page-Aligned Memory Layout**:
+12486. [x] **`CAP-12486` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in sleep-cycle counterfactual dreaming & 0mb idle mmap #2 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2` under Mode 4 governance.
-12487. [ ] **`CAP-12487` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2 × 1.58-Bit Ternary Register LUT Execution**:
+12487. [x] **`CAP-12487` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in sleep-cycle counterfactual dreaming & 0mb idle mmap #2 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2` under Mode 4 governance.
-12488. [ ] **`CAP-12488` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2 × Asynchronous io_uring / DirectStorage Prefetching**:
+12488. [x] **`CAP-12488` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in sleep-cycle counterfactual dreaming & 0mb idle mmap #2 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2` under Mode 4 governance.
-12489. [ ] **`CAP-12489` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+12489. [x] **`CAP-12489` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in sleep-cycle counterfactual dreaming & 0mb idle mmap #2 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2` under Mode 4 governance.
-12490. [ ] **`CAP-12490` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+12490. [x] **`CAP-12490` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in sleep-cycle counterfactual dreaming & 0mb idle mmap #2 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2` under Mode 4 governance.
-12491. [ ] **`CAP-12491` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2 × Copy-on-Write .nxdelta Overlay Isolation**:
+12491. [x] **`CAP-12491` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in sleep-cycle counterfactual dreaming & 0mb idle mmap #2 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2` under Mode 4 governance.
-12492. [ ] **`CAP-12492` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2 × Deterministic Pre-Execution Verifier Gate**:
+12492. [x] **`CAP-12492` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in sleep-cycle counterfactual dreaming & 0mb idle mmap #2 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2` under Mode 4 governance.
-12493. [ ] **`CAP-12493` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2 × Multi-Tenant Cryptographic Workspace Scoping**:
+12493. [x] **`CAP-12493` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in sleep-cycle counterfactual dreaming & 0mb idle mmap #2 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2` under Mode 4 governance.
-12494. [ ] **`CAP-12494` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2 × Hardware Proprioception & Thermal/RAM Throttling**:
+12494. [x] **`CAP-12494` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in sleep-cycle counterfactual dreaming & 0mb idle mmap #2 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2` under Mode 4 governance.
-12495. [ ] **`CAP-12495` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2 × Cognitive Git Fork / Revert Savepoint Binding**:
+12495. [x] **`CAP-12495` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in sleep-cycle counterfactual dreaming & 0mb idle mmap #2 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2` under Mode 4 governance.
-12496. [ ] **`CAP-12496` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2 × Epistemic Uncertainty & Divergence Calibration**:
+12496. [x] **`CAP-12496` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in sleep-cycle counterfactual dreaming & 0mb idle mmap #2 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2` under Mode 4 governance.
-12497. [ ] **`CAP-12497` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2 × SQLite-NX ACID Transactional Persistence**:
+12497. [x] **`CAP-12497` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in sleep-cycle counterfactual dreaming & 0mb idle mmap #2 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2` under Mode 4 governance.
-12498. [ ] **`CAP-12498` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2 × Airlock >250-Token Interception & Concept Mapping**:
+12498. [x] **`CAP-12498` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2 × Airlock >250-Token Interception & Concept Mapping**:
      - *Gap Today*: Standard open-source LLM stacks lack airlock >250-token interception & concept mapping in sleep-cycle counterfactual dreaming & 0mb idle mmap #2 (large outputs flood the context window).
      - *NEXUS Mechanism*: Enforces lossless SHA-256 `art_<hash12>` archival returning ~30-token structural Concept Maps within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2` under Mode 4 governance.
-12499. [ ] **`CAP-12499` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2 × Universal Anchor Subspace (512-D) Latent Alignment**:
+12499. [x] **`CAP-12499` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in sleep-cycle counterfactual dreaming & 0mb idle mmap #2 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2` under Mode 4 governance.
-12500. [ ] **`CAP-12500` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2 × Canary Regression & Self-Healing Fallback Guard**:
+12500. [x] **`CAP-12500` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in sleep-cycle counterfactual dreaming & 0mb idle mmap #2 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2` under Mode 4 governance.
-12501. [ ] **`CAP-12501` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2 × Novelty-First Centroid Priority Scheduling**:
+12501. [x] **`CAP-12501` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in sleep-cycle counterfactual dreaming & 0mb idle mmap #2 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2` under Mode 4 governance.
 12502. [ ] **`CAP-12502` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in sleep-cycle counterfactual dreaming & 0mb idle mmap #2 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2` under Mode 4 governance.
-12503. [ ] **`CAP-12503` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+12503. [x] **`CAP-12503` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in sleep-cycle counterfactual dreaming & 0mb idle mmap #2 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2` under Mode 4 governance.
-12504. [ ] **`CAP-12504` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2 × Outbound Airlock Secret & PII Scrubbing Filter**:
+12504. [x] **`CAP-12504` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in sleep-cycle counterfactual dreaming & 0mb idle mmap #2 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2` under Mode 4 governance.
-12505. [ ] **`CAP-12505` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+12505. [x] **`CAP-12505` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in sleep-cycle counterfactual dreaming & 0mb idle mmap #2 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2` under Mode 4 governance.
-12506. [ ] **`CAP-12506` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2 × Proof-Carrying Execution Receipt Generation**:
+12506. [x] **`CAP-12506` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in sleep-cycle counterfactual dreaming & 0mb idle mmap #2 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2` under Mode 4 governance.
-12507. [ ] **`CAP-12507` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2 × Per-Request Programmable SLA Contract Governor**:
+12507. [x] **`CAP-12507` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in sleep-cycle counterfactual dreaming & 0mb idle mmap #2 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2` under Mode 4 governance.
-12508. [ ] **`CAP-12508` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+12508. [x] **`CAP-12508` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in sleep-cycle counterfactual dreaming & 0mb idle mmap #2 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2` under Mode 4 governance.
-12509. [ ] **`CAP-12509` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+12509. [x] **`CAP-12509` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in sleep-cycle counterfactual dreaming & 0mb idle mmap #2 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2` under Mode 4 governance.
-12510. [ ] **`CAP-12510` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
+12510. [x] **`CAP-12510` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in sleep-cycle counterfactual dreaming & 0mb idle mmap #2 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #2` under Mode 4 governance.
-12511. [ ] **`CAP-12511` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3 × Zero-Copy Page-Aligned Memory Layout**:
+12511. [x] **`CAP-12511` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in sleep-cycle counterfactual dreaming & 0mb idle mmap #3 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3` under Mode 4 governance.
-12512. [ ] **`CAP-12512` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3 × 1.58-Bit Ternary Register LUT Execution**:
+12512. [x] **`CAP-12512` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in sleep-cycle counterfactual dreaming & 0mb idle mmap #3 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3` under Mode 4 governance.
-12513. [ ] **`CAP-12513` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3 × Asynchronous io_uring / DirectStorage Prefetching**:
+12513. [x] **`CAP-12513` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in sleep-cycle counterfactual dreaming & 0mb idle mmap #3 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3` under Mode 4 governance.
-12514. [ ] **`CAP-12514` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+12514. [x] **`CAP-12514` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in sleep-cycle counterfactual dreaming & 0mb idle mmap #3 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3` under Mode 4 governance.
-12515. [ ] **`CAP-12515` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+12515. [x] **`CAP-12515` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in sleep-cycle counterfactual dreaming & 0mb idle mmap #3 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3` under Mode 4 governance.
-12516. [ ] **`CAP-12516` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3 × Copy-on-Write .nxdelta Overlay Isolation**:
+12516. [x] **`CAP-12516` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in sleep-cycle counterfactual dreaming & 0mb idle mmap #3 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3` under Mode 4 governance.
-12517. [ ] **`CAP-12517` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3 × Deterministic Pre-Execution Verifier Gate**:
+12517. [x] **`CAP-12517` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in sleep-cycle counterfactual dreaming & 0mb idle mmap #3 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3` under Mode 4 governance.
-12518. [ ] **`CAP-12518` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3 × Multi-Tenant Cryptographic Workspace Scoping**:
+12518. [x] **`CAP-12518` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in sleep-cycle counterfactual dreaming & 0mb idle mmap #3 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3` under Mode 4 governance.
-12519. [ ] **`CAP-12519` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3 × Hardware Proprioception & Thermal/RAM Throttling**:
+12519. [x] **`CAP-12519` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in sleep-cycle counterfactual dreaming & 0mb idle mmap #3 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3` under Mode 4 governance.
-12520. [ ] **`CAP-12520` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3 × Cognitive Git Fork / Revert Savepoint Binding**:
+12520. [x] **`CAP-12520` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in sleep-cycle counterfactual dreaming & 0mb idle mmap #3 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3` under Mode 4 governance.
-12521. [ ] **`CAP-12521` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3 × Epistemic Uncertainty & Divergence Calibration**:
+12521. [x] **`CAP-12521` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in sleep-cycle counterfactual dreaming & 0mb idle mmap #3 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3` under Mode 4 governance.
-12522. [ ] **`CAP-12522` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3 × SQLite-NX ACID Transactional Persistence**:
+12522. [x] **`CAP-12522` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in sleep-cycle counterfactual dreaming & 0mb idle mmap #3 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3` under Mode 4 governance.
-12523. [ ] **`CAP-12523` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3 × Airlock >250-Token Interception & Concept Mapping**:
+12523. [x] **`CAP-12523` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3 × Airlock >250-Token Interception & Concept Mapping**:
      - *Gap Today*: Standard open-source LLM stacks lack airlock >250-token interception & concept mapping in sleep-cycle counterfactual dreaming & 0mb idle mmap #3 (large outputs flood the context window).
      - *NEXUS Mechanism*: Enforces lossless SHA-256 `art_<hash12>` archival returning ~30-token structural Concept Maps within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3` under Mode 4 governance.
-12524. [ ] **`CAP-12524` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3 × Universal Anchor Subspace (512-D) Latent Alignment**:
+12524. [x] **`CAP-12524` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in sleep-cycle counterfactual dreaming & 0mb idle mmap #3 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3` under Mode 4 governance.
-12525. [ ] **`CAP-12525` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3 × Canary Regression & Self-Healing Fallback Guard**:
+12525. [x] **`CAP-12525` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in sleep-cycle counterfactual dreaming & 0mb idle mmap #3 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3` under Mode 4 governance.
-12526. [ ] **`CAP-12526` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3 × Novelty-First Centroid Priority Scheduling**:
+12526. [x] **`CAP-12526` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in sleep-cycle counterfactual dreaming & 0mb idle mmap #3 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3` under Mode 4 governance.
 12527. [ ] **`CAP-12527` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in sleep-cycle counterfactual dreaming & 0mb idle mmap #3 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3` under Mode 4 governance.
-12528. [ ] **`CAP-12528` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+12528. [x] **`CAP-12528` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in sleep-cycle counterfactual dreaming & 0mb idle mmap #3 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3` under Mode 4 governance.
-12529. [ ] **`CAP-12529` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3 × Outbound Airlock Secret & PII Scrubbing Filter**:
+12529. [x] **`CAP-12529` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in sleep-cycle counterfactual dreaming & 0mb idle mmap #3 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3` under Mode 4 governance.
-12530. [ ] **`CAP-12530` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+12530. [x] **`CAP-12530` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in sleep-cycle counterfactual dreaming & 0mb idle mmap #3 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3` under Mode 4 governance.
-12531. [ ] **`CAP-12531` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3 × Proof-Carrying Execution Receipt Generation**:
+12531. [x] **`CAP-12531` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in sleep-cycle counterfactual dreaming & 0mb idle mmap #3 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3` under Mode 4 governance.
-12532. [ ] **`CAP-12532` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3 × Per-Request Programmable SLA Contract Governor**:
+12532. [x] **`CAP-12532` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in sleep-cycle counterfactual dreaming & 0mb idle mmap #3 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3` under Mode 4 governance.
-12533. [ ] **`CAP-12533` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+12533. [x] **`CAP-12533` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in sleep-cycle counterfactual dreaming & 0mb idle mmap #3 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3` under Mode 4 governance.
-12534. [ ] **`CAP-12534` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+12534. [x] **`CAP-12534` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in sleep-cycle counterfactual dreaming & 0mb idle mmap #3 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3` under Mode 4 governance.
-12535. [ ] **`CAP-12535` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
+12535. [x] **`CAP-12535` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in sleep-cycle counterfactual dreaming & 0mb idle mmap #3 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #3` under Mode 4 governance.
-12536. [ ] **`CAP-12536` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4 × Zero-Copy Page-Aligned Memory Layout**:
+12536. [x] **`CAP-12536` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in sleep-cycle counterfactual dreaming & 0mb idle mmap #4 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4` under Mode 4 governance.
-12537. [ ] **`CAP-12537` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4 × 1.58-Bit Ternary Register LUT Execution**:
+12537. [x] **`CAP-12537` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in sleep-cycle counterfactual dreaming & 0mb idle mmap #4 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4` under Mode 4 governance.
-12538. [ ] **`CAP-12538` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4 × Asynchronous io_uring / DirectStorage Prefetching**:
+12538. [x] **`CAP-12538` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in sleep-cycle counterfactual dreaming & 0mb idle mmap #4 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4` under Mode 4 governance.
-12539. [ ] **`CAP-12539` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+12539. [x] **`CAP-12539` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in sleep-cycle counterfactual dreaming & 0mb idle mmap #4 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4` under Mode 4 governance.
-12540. [ ] **`CAP-12540` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+12540. [x] **`CAP-12540` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in sleep-cycle counterfactual dreaming & 0mb idle mmap #4 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4` under Mode 4 governance.
-12541. [ ] **`CAP-12541` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4 × Copy-on-Write .nxdelta Overlay Isolation**:
+12541. [x] **`CAP-12541` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in sleep-cycle counterfactual dreaming & 0mb idle mmap #4 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4` under Mode 4 governance.
-12542. [ ] **`CAP-12542` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4 × Deterministic Pre-Execution Verifier Gate**:
+12542. [x] **`CAP-12542` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in sleep-cycle counterfactual dreaming & 0mb idle mmap #4 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4` under Mode 4 governance.
-12543. [ ] **`CAP-12543` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4 × Multi-Tenant Cryptographic Workspace Scoping**:
+12543. [x] **`CAP-12543` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in sleep-cycle counterfactual dreaming & 0mb idle mmap #4 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4` under Mode 4 governance.
-12544. [ ] **`CAP-12544` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4 × Hardware Proprioception & Thermal/RAM Throttling**:
+12544. [x] **`CAP-12544` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in sleep-cycle counterfactual dreaming & 0mb idle mmap #4 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4` under Mode 4 governance.
-12545. [ ] **`CAP-12545` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4 × Cognitive Git Fork / Revert Savepoint Binding**:
+12545. [x] **`CAP-12545` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in sleep-cycle counterfactual dreaming & 0mb idle mmap #4 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4` under Mode 4 governance.
-12546. [ ] **`CAP-12546` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4 × Epistemic Uncertainty & Divergence Calibration**:
+12546. [x] **`CAP-12546` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in sleep-cycle counterfactual dreaming & 0mb idle mmap #4 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4` under Mode 4 governance.
-12547. [ ] **`CAP-12547` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4 × SQLite-NX ACID Transactional Persistence**:
+12547. [x] **`CAP-12547` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in sleep-cycle counterfactual dreaming & 0mb idle mmap #4 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4` under Mode 4 governance.
-12548. [ ] **`CAP-12548` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4 × Airlock >250-Token Interception & Concept Mapping**:
+12548. [x] **`CAP-12548` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4 × Airlock >250-Token Interception & Concept Mapping**:
      - *Gap Today*: Standard open-source LLM stacks lack airlock >250-token interception & concept mapping in sleep-cycle counterfactual dreaming & 0mb idle mmap #4 (large outputs flood the context window).
      - *NEXUS Mechanism*: Enforces lossless SHA-256 `art_<hash12>` archival returning ~30-token structural Concept Maps within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4` under Mode 4 governance.
-12549. [ ] **`CAP-12549` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4 × Universal Anchor Subspace (512-D) Latent Alignment**:
+12549. [x] **`CAP-12549` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in sleep-cycle counterfactual dreaming & 0mb idle mmap #4 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4` under Mode 4 governance.
-12550. [ ] **`CAP-12550` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4 × Canary Regression & Self-Healing Fallback Guard**:
+12550. [x] **`CAP-12550` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in sleep-cycle counterfactual dreaming & 0mb idle mmap #4 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4` under Mode 4 governance.
-12551. [ ] **`CAP-12551` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4 × Novelty-First Centroid Priority Scheduling**:
+12551. [x] **`CAP-12551` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in sleep-cycle counterfactual dreaming & 0mb idle mmap #4 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4` under Mode 4 governance.
 12552. [ ] **`CAP-12552` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in sleep-cycle counterfactual dreaming & 0mb idle mmap #4 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4` under Mode 4 governance.
-12553. [ ] **`CAP-12553` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+12553. [x] **`CAP-12553` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in sleep-cycle counterfactual dreaming & 0mb idle mmap #4 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4` under Mode 4 governance.
-12554. [ ] **`CAP-12554` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4 × Outbound Airlock Secret & PII Scrubbing Filter**:
+12554. [x] **`CAP-12554` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in sleep-cycle counterfactual dreaming & 0mb idle mmap #4 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4` under Mode 4 governance.
-12555. [ ] **`CAP-12555` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+12555. [x] **`CAP-12555` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in sleep-cycle counterfactual dreaming & 0mb idle mmap #4 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4` under Mode 4 governance.
-12556. [ ] **`CAP-12556` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4 × Proof-Carrying Execution Receipt Generation**:
+12556. [x] **`CAP-12556` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in sleep-cycle counterfactual dreaming & 0mb idle mmap #4 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4` under Mode 4 governance.
-12557. [ ] **`CAP-12557` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4 × Per-Request Programmable SLA Contract Governor**:
+12557. [x] **`CAP-12557` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in sleep-cycle counterfactual dreaming & 0mb idle mmap #4 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4` under Mode 4 governance.
-12558. [ ] **`CAP-12558` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+12558. [x] **`CAP-12558` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in sleep-cycle counterfactual dreaming & 0mb idle mmap #4 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4` under Mode 4 governance.
-12559. [ ] **`CAP-12559` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+12559. [x] **`CAP-12559` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in sleep-cycle counterfactual dreaming & 0mb idle mmap #4 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4` under Mode 4 governance.
-12560. [ ] **`CAP-12560` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
+12560. [x] **`CAP-12560` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in sleep-cycle counterfactual dreaming & 0mb idle mmap #4 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #4` under Mode 4 governance.
-12561. [ ] **`CAP-12561` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5 × Zero-Copy Page-Aligned Memory Layout**:
+12561. [x] **`CAP-12561` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in sleep-cycle counterfactual dreaming & 0mb idle mmap #5 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5` under Mode 4 governance.
-12562. [ ] **`CAP-12562` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5 × 1.58-Bit Ternary Register LUT Execution**:
+12562. [x] **`CAP-12562` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in sleep-cycle counterfactual dreaming & 0mb idle mmap #5 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5` under Mode 4 governance.
-12563. [ ] **`CAP-12563` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5 × Asynchronous io_uring / DirectStorage Prefetching**:
+12563. [x] **`CAP-12563` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in sleep-cycle counterfactual dreaming & 0mb idle mmap #5 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5` under Mode 4 governance.
-12564. [ ] **`CAP-12564` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+12564. [x] **`CAP-12564` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in sleep-cycle counterfactual dreaming & 0mb idle mmap #5 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5` under Mode 4 governance.
-12565. [ ] **`CAP-12565` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+12565. [x] **`CAP-12565` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in sleep-cycle counterfactual dreaming & 0mb idle mmap #5 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5` under Mode 4 governance.
-12566. [ ] **`CAP-12566` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5 × Copy-on-Write .nxdelta Overlay Isolation**:
+12566. [x] **`CAP-12566` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in sleep-cycle counterfactual dreaming & 0mb idle mmap #5 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5` under Mode 4 governance.
-12567. [ ] **`CAP-12567` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5 × Deterministic Pre-Execution Verifier Gate**:
+12567. [x] **`CAP-12567` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in sleep-cycle counterfactual dreaming & 0mb idle mmap #5 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5` under Mode 4 governance.
-12568. [ ] **`CAP-12568` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5 × Multi-Tenant Cryptographic Workspace Scoping**:
+12568. [x] **`CAP-12568` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in sleep-cycle counterfactual dreaming & 0mb idle mmap #5 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5` under Mode 4 governance.
-12569. [ ] **`CAP-12569` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5 × Hardware Proprioception & Thermal/RAM Throttling**:
+12569. [x] **`CAP-12569` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in sleep-cycle counterfactual dreaming & 0mb idle mmap #5 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5` under Mode 4 governance.
-12570. [ ] **`CAP-12570` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5 × Cognitive Git Fork / Revert Savepoint Binding**:
+12570. [x] **`CAP-12570` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in sleep-cycle counterfactual dreaming & 0mb idle mmap #5 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5` under Mode 4 governance.
-12571. [ ] **`CAP-12571` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5 × Epistemic Uncertainty & Divergence Calibration**:
+12571. [x] **`CAP-12571` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in sleep-cycle counterfactual dreaming & 0mb idle mmap #5 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5` under Mode 4 governance.
-12572. [ ] **`CAP-12572` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5 × SQLite-NX ACID Transactional Persistence**:
+12572. [x] **`CAP-12572` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in sleep-cycle counterfactual dreaming & 0mb idle mmap #5 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5` under Mode 4 governance.
-12573. [ ] **`CAP-12573` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5 × Airlock >250-Token Interception & Concept Mapping**:
+12573. [x] **`CAP-12573` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5 × Airlock >250-Token Interception & Concept Mapping**:
      - *Gap Today*: Standard open-source LLM stacks lack airlock >250-token interception & concept mapping in sleep-cycle counterfactual dreaming & 0mb idle mmap #5 (large outputs flood the context window).
      - *NEXUS Mechanism*: Enforces lossless SHA-256 `art_<hash12>` archival returning ~30-token structural Concept Maps within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5` under Mode 4 governance.
-12574. [ ] **`CAP-12574` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5 × Universal Anchor Subspace (512-D) Latent Alignment**:
+12574. [x] **`CAP-12574` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in sleep-cycle counterfactual dreaming & 0mb idle mmap #5 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5` under Mode 4 governance.
-12575. [ ] **`CAP-12575` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5 × Canary Regression & Self-Healing Fallback Guard**:
+12575. [x] **`CAP-12575` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in sleep-cycle counterfactual dreaming & 0mb idle mmap #5 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5` under Mode 4 governance.
-12576. [ ] **`CAP-12576` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5 × Novelty-First Centroid Priority Scheduling**:
+12576. [x] **`CAP-12576` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in sleep-cycle counterfactual dreaming & 0mb idle mmap #5 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5` under Mode 4 governance.
 12577. [ ] **`CAP-12577` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in sleep-cycle counterfactual dreaming & 0mb idle mmap #5 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5` under Mode 4 governance.
-12578. [ ] **`CAP-12578` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+12578. [x] **`CAP-12578` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in sleep-cycle counterfactual dreaming & 0mb idle mmap #5 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5` under Mode 4 governance.
-12579. [ ] **`CAP-12579` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5 × Outbound Airlock Secret & PII Scrubbing Filter**:
+12579. [x] **`CAP-12579` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in sleep-cycle counterfactual dreaming & 0mb idle mmap #5 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5` under Mode 4 governance.
-12580. [ ] **`CAP-12580` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+12580. [x] **`CAP-12580` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in sleep-cycle counterfactual dreaming & 0mb idle mmap #5 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5` under Mode 4 governance.
-12581. [ ] **`CAP-12581` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5 × Proof-Carrying Execution Receipt Generation**:
+12581. [x] **`CAP-12581` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in sleep-cycle counterfactual dreaming & 0mb idle mmap #5 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5` under Mode 4 governance.
-12582. [ ] **`CAP-12582` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5 × Per-Request Programmable SLA Contract Governor**:
+12582. [x] **`CAP-12582` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in sleep-cycle counterfactual dreaming & 0mb idle mmap #5 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5` under Mode 4 governance.
-12583. [ ] **`CAP-12583` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+12583. [x] **`CAP-12583` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in sleep-cycle counterfactual dreaming & 0mb idle mmap #5 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5` under Mode 4 governance.
-12584. [ ] **`CAP-12584` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+12584. [x] **`CAP-12584` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in sleep-cycle counterfactual dreaming & 0mb idle mmap #5 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5` under Mode 4 governance.
-12585. [ ] **`CAP-12585` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
+12585. [x] **`CAP-12585` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in sleep-cycle counterfactual dreaming & 0mb idle mmap #5 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #5` under Mode 4 governance.
-12586. [ ] **`CAP-12586` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6 × Zero-Copy Page-Aligned Memory Layout**:
+12586. [x] **`CAP-12586` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in sleep-cycle counterfactual dreaming & 0mb idle mmap #6 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6` under Mode 4 governance.
-12587. [ ] **`CAP-12587` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6 × 1.58-Bit Ternary Register LUT Execution**:
+12587. [x] **`CAP-12587` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in sleep-cycle counterfactual dreaming & 0mb idle mmap #6 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6` under Mode 4 governance.
-12588. [ ] **`CAP-12588` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6 × Asynchronous io_uring / DirectStorage Prefetching**:
+12588. [x] **`CAP-12588` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in sleep-cycle counterfactual dreaming & 0mb idle mmap #6 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6` under Mode 4 governance.
-12589. [ ] **`CAP-12589` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+12589. [x] **`CAP-12589` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in sleep-cycle counterfactual dreaming & 0mb idle mmap #6 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6` under Mode 4 governance.
-12590. [ ] **`CAP-12590` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+12590. [x] **`CAP-12590` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in sleep-cycle counterfactual dreaming & 0mb idle mmap #6 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6` under Mode 4 governance.
-12591. [ ] **`CAP-12591` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6 × Copy-on-Write .nxdelta Overlay Isolation**:
+12591. [x] **`CAP-12591` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in sleep-cycle counterfactual dreaming & 0mb idle mmap #6 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6` under Mode 4 governance.
-12592. [ ] **`CAP-12592` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6 × Deterministic Pre-Execution Verifier Gate**:
+12592. [x] **`CAP-12592` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in sleep-cycle counterfactual dreaming & 0mb idle mmap #6 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6` under Mode 4 governance.
-12593. [ ] **`CAP-12593` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6 × Multi-Tenant Cryptographic Workspace Scoping**:
+12593. [x] **`CAP-12593` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in sleep-cycle counterfactual dreaming & 0mb idle mmap #6 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6` under Mode 4 governance.
-12594. [ ] **`CAP-12594` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6 × Hardware Proprioception & Thermal/RAM Throttling**:
+12594. [x] **`CAP-12594` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in sleep-cycle counterfactual dreaming & 0mb idle mmap #6 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6` under Mode 4 governance.
-12595. [ ] **`CAP-12595` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6 × Cognitive Git Fork / Revert Savepoint Binding**:
+12595. [x] **`CAP-12595` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in sleep-cycle counterfactual dreaming & 0mb idle mmap #6 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6` under Mode 4 governance.
-12596. [ ] **`CAP-12596` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6 × Epistemic Uncertainty & Divergence Calibration**:
+12596. [x] **`CAP-12596` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in sleep-cycle counterfactual dreaming & 0mb idle mmap #6 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6` under Mode 4 governance.
-12597. [ ] **`CAP-12597` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6 × SQLite-NX ACID Transactional Persistence**:
+12597. [x] **`CAP-12597` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in sleep-cycle counterfactual dreaming & 0mb idle mmap #6 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6` under Mode 4 governance.
-12598. [ ] **`CAP-12598` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6 × Airlock >250-Token Interception & Concept Mapping**:
+12598. [x] **`CAP-12598` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6 × Airlock >250-Token Interception & Concept Mapping**:
      - *Gap Today*: Standard open-source LLM stacks lack airlock >250-token interception & concept mapping in sleep-cycle counterfactual dreaming & 0mb idle mmap #6 (large outputs flood the context window).
      - *NEXUS Mechanism*: Enforces lossless SHA-256 `art_<hash12>` archival returning ~30-token structural Concept Maps within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6` under Mode 4 governance.
-12599. [ ] **`CAP-12599` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6 × Universal Anchor Subspace (512-D) Latent Alignment**:
+12599. [x] **`CAP-12599` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in sleep-cycle counterfactual dreaming & 0mb idle mmap #6 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6` under Mode 4 governance.
-12600. [ ] **`CAP-12600` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6 × Canary Regression & Self-Healing Fallback Guard**:
+12600. [x] **`CAP-12600` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in sleep-cycle counterfactual dreaming & 0mb idle mmap #6 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6` under Mode 4 governance.
-12601. [ ] **`CAP-12601` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6 × Novelty-First Centroid Priority Scheduling**:
+12601. [x] **`CAP-12601` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in sleep-cycle counterfactual dreaming & 0mb idle mmap #6 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6` under Mode 4 governance.
 12602. [ ] **`CAP-12602` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in sleep-cycle counterfactual dreaming & 0mb idle mmap #6 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6` under Mode 4 governance.
-12603. [ ] **`CAP-12603` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+12603. [x] **`CAP-12603` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in sleep-cycle counterfactual dreaming & 0mb idle mmap #6 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6` under Mode 4 governance.
-12604. [ ] **`CAP-12604` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6 × Outbound Airlock Secret & PII Scrubbing Filter**:
+12604. [x] **`CAP-12604` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in sleep-cycle counterfactual dreaming & 0mb idle mmap #6 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6` under Mode 4 governance.
-12605. [ ] **`CAP-12605` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+12605. [x] **`CAP-12605` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in sleep-cycle counterfactual dreaming & 0mb idle mmap #6 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6` under Mode 4 governance.
-12606. [ ] **`CAP-12606` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6 × Proof-Carrying Execution Receipt Generation**:
+12606. [x] **`CAP-12606` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in sleep-cycle counterfactual dreaming & 0mb idle mmap #6 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6` under Mode 4 governance.
-12607. [ ] **`CAP-12607` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6 × Per-Request Programmable SLA Contract Governor**:
+12607. [x] **`CAP-12607` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in sleep-cycle counterfactual dreaming & 0mb idle mmap #6 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6` under Mode 4 governance.
-12608. [ ] **`CAP-12608` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+12608. [x] **`CAP-12608` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in sleep-cycle counterfactual dreaming & 0mb idle mmap #6 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6` under Mode 4 governance.
-12609. [ ] **`CAP-12609` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+12609. [x] **`CAP-12609` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in sleep-cycle counterfactual dreaming & 0mb idle mmap #6 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6` under Mode 4 governance.
-12610. [ ] **`CAP-12610` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
+12610. [x] **`CAP-12610` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in sleep-cycle counterfactual dreaming & 0mb idle mmap #6 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #6` under Mode 4 governance.
-12611. [ ] **`CAP-12611` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7 × Zero-Copy Page-Aligned Memory Layout**:
+12611. [x] **`CAP-12611` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in sleep-cycle counterfactual dreaming & 0mb idle mmap #7 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7` under Mode 4 governance.
-12612. [ ] **`CAP-12612` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7 × 1.58-Bit Ternary Register LUT Execution**:
+12612. [x] **`CAP-12612` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in sleep-cycle counterfactual dreaming & 0mb idle mmap #7 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7` under Mode 4 governance.
-12613. [ ] **`CAP-12613` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7 × Asynchronous io_uring / DirectStorage Prefetching**:
+12613. [x] **`CAP-12613` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in sleep-cycle counterfactual dreaming & 0mb idle mmap #7 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7` under Mode 4 governance.
-12614. [ ] **`CAP-12614` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+12614. [x] **`CAP-12614` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in sleep-cycle counterfactual dreaming & 0mb idle mmap #7 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7` under Mode 4 governance.
-12615. [ ] **`CAP-12615` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+12615. [x] **`CAP-12615` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in sleep-cycle counterfactual dreaming & 0mb idle mmap #7 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7` under Mode 4 governance.
-12616. [ ] **`CAP-12616` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7 × Copy-on-Write .nxdelta Overlay Isolation**:
+12616. [x] **`CAP-12616` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in sleep-cycle counterfactual dreaming & 0mb idle mmap #7 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7` under Mode 4 governance.
-12617. [ ] **`CAP-12617` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7 × Deterministic Pre-Execution Verifier Gate**:
+12617. [x] **`CAP-12617` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in sleep-cycle counterfactual dreaming & 0mb idle mmap #7 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7` under Mode 4 governance.
-12618. [ ] **`CAP-12618` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7 × Multi-Tenant Cryptographic Workspace Scoping**:
+12618. [x] **`CAP-12618` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in sleep-cycle counterfactual dreaming & 0mb idle mmap #7 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7` under Mode 4 governance.
-12619. [ ] **`CAP-12619` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7 × Hardware Proprioception & Thermal/RAM Throttling**:
+12619. [x] **`CAP-12619` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in sleep-cycle counterfactual dreaming & 0mb idle mmap #7 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7` under Mode 4 governance.
-12620. [ ] **`CAP-12620` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7 × Cognitive Git Fork / Revert Savepoint Binding**:
+12620. [x] **`CAP-12620` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in sleep-cycle counterfactual dreaming & 0mb idle mmap #7 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7` under Mode 4 governance.
-12621. [ ] **`CAP-12621` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7 × Epistemic Uncertainty & Divergence Calibration**:
+12621. [x] **`CAP-12621` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in sleep-cycle counterfactual dreaming & 0mb idle mmap #7 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7` under Mode 4 governance.
-12622. [ ] **`CAP-12622` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7 × SQLite-NX ACID Transactional Persistence**:
+12622. [x] **`CAP-12622` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in sleep-cycle counterfactual dreaming & 0mb idle mmap #7 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7` under Mode 4 governance.
-12623. [ ] **`CAP-12623` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7 × Airlock >250-Token Interception & Concept Mapping**:
+12623. [x] **`CAP-12623` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7 × Airlock >250-Token Interception & Concept Mapping**:
      - *Gap Today*: Standard open-source LLM stacks lack airlock >250-token interception & concept mapping in sleep-cycle counterfactual dreaming & 0mb idle mmap #7 (large outputs flood the context window).
      - *NEXUS Mechanism*: Enforces lossless SHA-256 `art_<hash12>` archival returning ~30-token structural Concept Maps within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7` under Mode 4 governance.
-12624. [ ] **`CAP-12624` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7 × Universal Anchor Subspace (512-D) Latent Alignment**:
+12624. [x] **`CAP-12624` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in sleep-cycle counterfactual dreaming & 0mb idle mmap #7 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7` under Mode 4 governance.
-12625. [ ] **`CAP-12625` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7 × Canary Regression & Self-Healing Fallback Guard**:
+12625. [x] **`CAP-12625` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in sleep-cycle counterfactual dreaming & 0mb idle mmap #7 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7` under Mode 4 governance.
-12626. [ ] **`CAP-12626` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7 × Novelty-First Centroid Priority Scheduling**:
+12626. [x] **`CAP-12626` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in sleep-cycle counterfactual dreaming & 0mb idle mmap #7 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7` under Mode 4 governance.
 12627. [ ] **`CAP-12627` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in sleep-cycle counterfactual dreaming & 0mb idle mmap #7 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7` under Mode 4 governance.
-12628. [ ] **`CAP-12628` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+12628. [x] **`CAP-12628` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in sleep-cycle counterfactual dreaming & 0mb idle mmap #7 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7` under Mode 4 governance.
-12629. [ ] **`CAP-12629` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7 × Outbound Airlock Secret & PII Scrubbing Filter**:
+12629. [x] **`CAP-12629` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in sleep-cycle counterfactual dreaming & 0mb idle mmap #7 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7` under Mode 4 governance.
-12630. [ ] **`CAP-12630` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+12630. [x] **`CAP-12630` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in sleep-cycle counterfactual dreaming & 0mb idle mmap #7 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7` under Mode 4 governance.
-12631. [ ] **`CAP-12631` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7 × Proof-Carrying Execution Receipt Generation**:
+12631. [x] **`CAP-12631` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in sleep-cycle counterfactual dreaming & 0mb idle mmap #7 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7` under Mode 4 governance.
-12632. [ ] **`CAP-12632` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7 × Per-Request Programmable SLA Contract Governor**:
+12632. [x] **`CAP-12632` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in sleep-cycle counterfactual dreaming & 0mb idle mmap #7 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7` under Mode 4 governance.
-12633. [ ] **`CAP-12633` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+12633. [x] **`CAP-12633` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in sleep-cycle counterfactual dreaming & 0mb idle mmap #7 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7` under Mode 4 governance.
-12634. [ ] **`CAP-12634` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+12634. [x] **`CAP-12634` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in sleep-cycle counterfactual dreaming & 0mb idle mmap #7 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7` under Mode 4 governance.
-12635. [ ] **`CAP-12635` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
+12635. [x] **`CAP-12635` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in sleep-cycle counterfactual dreaming & 0mb idle mmap #7 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #7` under Mode 4 governance.
-12636. [ ] **`CAP-12636` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8 × Zero-Copy Page-Aligned Memory Layout**:
+12636. [x] **`CAP-12636` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in sleep-cycle counterfactual dreaming & 0mb idle mmap #8 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8` under Mode 4 governance.
-12637. [ ] **`CAP-12637` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8 × 1.58-Bit Ternary Register LUT Execution**:
+12637. [x] **`CAP-12637` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in sleep-cycle counterfactual dreaming & 0mb idle mmap #8 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8` under Mode 4 governance.
-12638. [ ] **`CAP-12638` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8 × Asynchronous io_uring / DirectStorage Prefetching**:
+12638. [x] **`CAP-12638` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in sleep-cycle counterfactual dreaming & 0mb idle mmap #8 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8` under Mode 4 governance.
-12639. [ ] **`CAP-12639` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+12639. [x] **`CAP-12639` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in sleep-cycle counterfactual dreaming & 0mb idle mmap #8 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8` under Mode 4 governance.
-12640. [ ] **`CAP-12640` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+12640. [x] **`CAP-12640` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in sleep-cycle counterfactual dreaming & 0mb idle mmap #8 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8` under Mode 4 governance.
-12641. [ ] **`CAP-12641` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8 × Copy-on-Write .nxdelta Overlay Isolation**:
+12641. [x] **`CAP-12641` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in sleep-cycle counterfactual dreaming & 0mb idle mmap #8 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8` under Mode 4 governance.
-12642. [ ] **`CAP-12642` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8 × Deterministic Pre-Execution Verifier Gate**:
+12642. [x] **`CAP-12642` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in sleep-cycle counterfactual dreaming & 0mb idle mmap #8 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8` under Mode 4 governance.
-12643. [ ] **`CAP-12643` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8 × Multi-Tenant Cryptographic Workspace Scoping**:
+12643. [x] **`CAP-12643` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in sleep-cycle counterfactual dreaming & 0mb idle mmap #8 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8` under Mode 4 governance.
-12644. [ ] **`CAP-12644` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8 × Hardware Proprioception & Thermal/RAM Throttling**:
+12644. [x] **`CAP-12644` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in sleep-cycle counterfactual dreaming & 0mb idle mmap #8 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8` under Mode 4 governance.
-12645. [ ] **`CAP-12645` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8 × Cognitive Git Fork / Revert Savepoint Binding**:
+12645. [x] **`CAP-12645` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in sleep-cycle counterfactual dreaming & 0mb idle mmap #8 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8` under Mode 4 governance.
-12646. [ ] **`CAP-12646` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8 × Epistemic Uncertainty & Divergence Calibration**:
+12646. [x] **`CAP-12646` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in sleep-cycle counterfactual dreaming & 0mb idle mmap #8 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8` under Mode 4 governance.
-12647. [ ] **`CAP-12647` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8 × SQLite-NX ACID Transactional Persistence**:
+12647. [x] **`CAP-12647` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in sleep-cycle counterfactual dreaming & 0mb idle mmap #8 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8` under Mode 4 governance.
-12648. [ ] **`CAP-12648` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8 × Airlock >250-Token Interception & Concept Mapping**:
+12648. [x] **`CAP-12648` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8 × Airlock >250-Token Interception & Concept Mapping**:
      - *Gap Today*: Standard open-source LLM stacks lack airlock >250-token interception & concept mapping in sleep-cycle counterfactual dreaming & 0mb idle mmap #8 (large outputs flood the context window).
      - *NEXUS Mechanism*: Enforces lossless SHA-256 `art_<hash12>` archival returning ~30-token structural Concept Maps within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8` under Mode 4 governance.
-12649. [ ] **`CAP-12649` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8 × Universal Anchor Subspace (512-D) Latent Alignment**:
+12649. [x] **`CAP-12649` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in sleep-cycle counterfactual dreaming & 0mb idle mmap #8 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8` under Mode 4 governance.
-12650. [ ] **`CAP-12650` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8 × Canary Regression & Self-Healing Fallback Guard**:
+12650. [x] **`CAP-12650` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in sleep-cycle counterfactual dreaming & 0mb idle mmap #8 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8` under Mode 4 governance.
-12651. [ ] **`CAP-12651` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8 × Novelty-First Centroid Priority Scheduling**:
+12651. [x] **`CAP-12651` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in sleep-cycle counterfactual dreaming & 0mb idle mmap #8 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8` under Mode 4 governance.
 12652. [ ] **`CAP-12652` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in sleep-cycle counterfactual dreaming & 0mb idle mmap #8 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8` under Mode 4 governance.
-12653. [ ] **`CAP-12653` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+12653. [x] **`CAP-12653` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in sleep-cycle counterfactual dreaming & 0mb idle mmap #8 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8` under Mode 4 governance.
-12654. [ ] **`CAP-12654` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8 × Outbound Airlock Secret & PII Scrubbing Filter**:
+12654. [x] **`CAP-12654` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in sleep-cycle counterfactual dreaming & 0mb idle mmap #8 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8` under Mode 4 governance.
-12655. [ ] **`CAP-12655` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+12655. [x] **`CAP-12655` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in sleep-cycle counterfactual dreaming & 0mb idle mmap #8 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8` under Mode 4 governance.
-12656. [ ] **`CAP-12656` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8 × Proof-Carrying Execution Receipt Generation**:
+12656. [x] **`CAP-12656` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in sleep-cycle counterfactual dreaming & 0mb idle mmap #8 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8` under Mode 4 governance.
-12657. [ ] **`CAP-12657` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8 × Per-Request Programmable SLA Contract Governor**:
+12657. [x] **`CAP-12657` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in sleep-cycle counterfactual dreaming & 0mb idle mmap #8 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8` under Mode 4 governance.
-12658. [ ] **`CAP-12658` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+12658. [x] **`CAP-12658` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in sleep-cycle counterfactual dreaming & 0mb idle mmap #8 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8` under Mode 4 governance.
-12659. [ ] **`CAP-12659` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+12659. [x] **`CAP-12659` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in sleep-cycle counterfactual dreaming & 0mb idle mmap #8 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8` under Mode 4 governance.
-12660. [ ] **`CAP-12660` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
+12660. [x] **`CAP-12660` — Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in sleep-cycle counterfactual dreaming & 0mb idle mmap #8 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within `Sleep-Cycle Counterfactual Dreaming & 0MB Idle Mmap #8` under Mode 4 governance.
-12661. [ ] **`CAP-12661` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #1 × Zero-Copy Page-Aligned Memory Layout**:
+12661. [x] **`CAP-12661` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #1 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in  deterministic 6-section contextpacker & ~500-word budgeter #1 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #1` under Mode 4 governance.
-12662. [ ] **`CAP-12662` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #1 × 1.58-Bit Ternary Register LUT Execution**:
+12662. [x] **`CAP-12662` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #1 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in  deterministic 6-section contextpacker & ~500-word budgeter #1 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #1` under Mode 4 governance.
-12663. [ ] **`CAP-12663` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #1 × Asynchronous io_uring / DirectStorage Prefetching**:
+12663. [x] **`CAP-12663` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #1 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in  deterministic 6-section contextpacker & ~500-word budgeter #1 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #1` under Mode 4 governance.
-12664. [ ] **`CAP-12664` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #1 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+12664. [x] **`CAP-12664` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #1 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in  deterministic 6-section contextpacker & ~500-word budgeter #1 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #1` under Mode 4 governance.
-12665. [ ] **`CAP-12665` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #1 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+12665. [x] **`CAP-12665` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #1 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in  deterministic 6-section contextpacker & ~500-word budgeter #1 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #1` under Mode 4 governance.
-12666. [ ] **`CAP-12666` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #1 × Copy-on-Write .nxdelta Overlay Isolation**:
+12666. [x] **`CAP-12666` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #1 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in  deterministic 6-section contextpacker & ~500-word budgeter #1 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #1` under Mode 4 governance.
-12667. [ ] **`CAP-12667` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #1 × Deterministic Pre-Execution Verifier Gate**:
+12667. [x] **`CAP-12667` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #1 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in  deterministic 6-section contextpacker & ~500-word budgeter #1 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #1` under Mode 4 governance.
-12668. [ ] **`CAP-12668` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #1 × Multi-Tenant Cryptographic Workspace Scoping**:
+12668. [x] **`CAP-12668` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #1 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in  deterministic 6-section contextpacker & ~500-word budgeter #1 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #1` under Mode 4 governance.
-12669. [ ] **`CAP-12669` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #1 × Hardware Proprioception & Thermal/RAM Throttling**:
+12669. [x] **`CAP-12669` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #1 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in  deterministic 6-section contextpacker & ~500-word budgeter #1 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #1` under Mode 4 governance.
-12670. [ ] **`CAP-12670` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #1 × Cognitive Git Fork / Revert Savepoint Binding**:
+12670. [x] **`CAP-12670` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #1 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in  deterministic 6-section contextpacker & ~500-word budgeter #1 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #1` under Mode 4 governance.
-12671. [ ] **`CAP-12671` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #1 × Epistemic Uncertainty & Divergence Calibration**:
+12671. [x] **`CAP-12671` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #1 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in  deterministic 6-section contextpacker & ~500-word budgeter #1 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #1` under Mode 4 governance.
-12672. [ ] **`CAP-12672` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #1 × SQLite-NX ACID Transactional Persistence**:
+12672. [x] **`CAP-12672` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #1 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in  deterministic 6-section contextpacker & ~500-word budgeter #1 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #1` under Mode 4 governance.
-12673. [ ] **`CAP-12673` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #1 × Airlock >250-Token Interception & Concept Mapping**:
+12673. [x] **`CAP-12673` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #1 × Airlock >250-Token Interception & Concept Mapping**:
      - *Gap Today*: Standard open-source LLM stacks lack airlock >250-token interception & concept mapping in  deterministic 6-section contextpacker & ~500-word budgeter #1 (large outputs flood the context window).
      - *NEXUS Mechanism*: Enforces lossless SHA-256 `art_<hash12>` archival returning ~30-token structural Concept Maps within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #1` under Mode 4 governance.
-12674. [ ] **`CAP-12674` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #1 × Universal Anchor Subspace (512-D) Latent Alignment**:
+12674. [x] **`CAP-12674` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #1 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in  deterministic 6-section contextpacker & ~500-word budgeter #1 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #1` under Mode 4 governance.
-12675. [ ] **`CAP-12675` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #1 × Canary Regression & Self-Healing Fallback Guard**:
+12675. [x] **`CAP-12675` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #1 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in  deterministic 6-section contextpacker & ~500-word budgeter #1 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #1` under Mode 4 governance.
-12676. [ ] **`CAP-12676` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #1 × Novelty-First Centroid Priority Scheduling**:
+12676. [x] **`CAP-12676` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #1 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in  deterministic 6-section contextpacker & ~500-word budgeter #1 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #1` under Mode 4 governance.
 12677. [ ] **`CAP-12677` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #1 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in  deterministic 6-section contextpacker & ~500-word budgeter #1 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #1` under Mode 4 governance.
-12678. [ ] **`CAP-12678` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #1 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+12678. [x] **`CAP-12678` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #1 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in  deterministic 6-section contextpacker & ~500-word budgeter #1 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #1` under Mode 4 governance.
-12679. [ ] **`CAP-12679` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #1 × Outbound Airlock Secret & PII Scrubbing Filter**:
+12679. [x] **`CAP-12679` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #1 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in  deterministic 6-section contextpacker & ~500-word budgeter #1 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #1` under Mode 4 governance.
-12680. [ ] **`CAP-12680` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #1 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+12680. [x] **`CAP-12680` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #1 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in  deterministic 6-section contextpacker & ~500-word budgeter #1 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #1` under Mode 4 governance.
-12681. [ ] **`CAP-12681` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #1 × Proof-Carrying Execution Receipt Generation**:
+12681. [x] **`CAP-12681` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #1 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in  deterministic 6-section contextpacker & ~500-word budgeter #1 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #1` under Mode 4 governance.
-12682. [ ] **`CAP-12682` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #1 × Per-Request Programmable SLA Contract Governor**:
+12682. [x] **`CAP-12682` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #1 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in  deterministic 6-section contextpacker & ~500-word budgeter #1 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #1` under Mode 4 governance.
-12683. [ ] **`CAP-12683` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #1 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+12683. [x] **`CAP-12683` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #1 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in  deterministic 6-section contextpacker & ~500-word budgeter #1 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #1` under Mode 4 governance.
-12684. [ ] **`CAP-12684` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #1 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+12684. [x] **`CAP-12684` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #1 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in  deterministic 6-section contextpacker & ~500-word budgeter #1 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #1` under Mode 4 governance.
-12685. [ ] **`CAP-12685` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #1 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
+12685. [x] **`CAP-12685` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #1 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in  deterministic 6-section contextpacker & ~500-word budgeter #1 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #1` under Mode 4 governance.
-12686. [ ] **`CAP-12686` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #2 × Zero-Copy Page-Aligned Memory Layout**:
+12686. [x] **`CAP-12686` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #2 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in  deterministic 6-section contextpacker & ~500-word budgeter #2 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #2` under Mode 4 governance.
-12687. [ ] **`CAP-12687` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #2 × 1.58-Bit Ternary Register LUT Execution**:
+12687. [x] **`CAP-12687` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #2 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in  deterministic 6-section contextpacker & ~500-word budgeter #2 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #2` under Mode 4 governance.
-12688. [ ] **`CAP-12688` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #2 × Asynchronous io_uring / DirectStorage Prefetching**:
+12688. [x] **`CAP-12688` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #2 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in  deterministic 6-section contextpacker & ~500-word budgeter #2 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #2` under Mode 4 governance.
-12689. [ ] **`CAP-12689` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #2 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+12689. [x] **`CAP-12689` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #2 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in  deterministic 6-section contextpacker & ~500-word budgeter #2 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #2` under Mode 4 governance.
-12690. [ ] **`CAP-12690` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #2 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+12690. [x] **`CAP-12690` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #2 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in  deterministic 6-section contextpacker & ~500-word budgeter #2 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #2` under Mode 4 governance.
-12691. [ ] **`CAP-12691` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #2 × Copy-on-Write .nxdelta Overlay Isolation**:
+12691. [x] **`CAP-12691` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #2 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in  deterministic 6-section contextpacker & ~500-word budgeter #2 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #2` under Mode 4 governance.
-12692. [ ] **`CAP-12692` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #2 × Deterministic Pre-Execution Verifier Gate**:
+12692. [x] **`CAP-12692` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #2 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in  deterministic 6-section contextpacker & ~500-word budgeter #2 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #2` under Mode 4 governance.
-12693. [ ] **`CAP-12693` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #2 × Multi-Tenant Cryptographic Workspace Scoping**:
+12693. [x] **`CAP-12693` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #2 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in  deterministic 6-section contextpacker & ~500-word budgeter #2 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #2` under Mode 4 governance.
-12694. [ ] **`CAP-12694` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #2 × Hardware Proprioception & Thermal/RAM Throttling**:
+12694. [x] **`CAP-12694` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #2 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in  deterministic 6-section contextpacker & ~500-word budgeter #2 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #2` under Mode 4 governance.
-12695. [ ] **`CAP-12695` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #2 × Cognitive Git Fork / Revert Savepoint Binding**:
+12695. [x] **`CAP-12695` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #2 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in  deterministic 6-section contextpacker & ~500-word budgeter #2 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #2` under Mode 4 governance.
-12696. [ ] **`CAP-12696` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #2 × Epistemic Uncertainty & Divergence Calibration**:
+12696. [x] **`CAP-12696` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #2 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in  deterministic 6-section contextpacker & ~500-word budgeter #2 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #2` under Mode 4 governance.
-12697. [ ] **`CAP-12697` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #2 × SQLite-NX ACID Transactional Persistence**:
+12697. [x] **`CAP-12697` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #2 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in  deterministic 6-section contextpacker & ~500-word budgeter #2 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #2` under Mode 4 governance.
-12698. [ ] **`CAP-12698` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #2 × Airlock >250-Token Interception & Concept Mapping**:
+12698. [x] **`CAP-12698` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #2 × Airlock >250-Token Interception & Concept Mapping**:
      - *Gap Today*: Standard open-source LLM stacks lack airlock >250-token interception & concept mapping in  deterministic 6-section contextpacker & ~500-word budgeter #2 (large outputs flood the context window).
      - *NEXUS Mechanism*: Enforces lossless SHA-256 `art_<hash12>` archival returning ~30-token structural Concept Maps within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #2` under Mode 4 governance.
-12699. [ ] **`CAP-12699` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #2 × Universal Anchor Subspace (512-D) Latent Alignment**:
+12699. [x] **`CAP-12699` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #2 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in  deterministic 6-section contextpacker & ~500-word budgeter #2 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #2` under Mode 4 governance.
-12700. [ ] **`CAP-12700` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #2 × Canary Regression & Self-Healing Fallback Guard**:
+12700. [x] **`CAP-12700` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #2 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in  deterministic 6-section contextpacker & ~500-word budgeter #2 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #2` under Mode 4 governance.
-12701. [ ] **`CAP-12701` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #2 × Novelty-First Centroid Priority Scheduling**:
+12701. [x] **`CAP-12701` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #2 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in  deterministic 6-section contextpacker & ~500-word budgeter #2 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #2` under Mode 4 governance.
 12702. [ ] **`CAP-12702` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #2 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in  deterministic 6-section contextpacker & ~500-word budgeter #2 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #2` under Mode 4 governance.
-12703. [ ] **`CAP-12703` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #2 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+12703. [x] **`CAP-12703` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #2 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in  deterministic 6-section contextpacker & ~500-word budgeter #2 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #2` under Mode 4 governance.
-12704. [ ] **`CAP-12704` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #2 × Outbound Airlock Secret & PII Scrubbing Filter**:
+12704. [x] **`CAP-12704` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #2 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in  deterministic 6-section contextpacker & ~500-word budgeter #2 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #2` under Mode 4 governance.
-12705. [ ] **`CAP-12705` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #2 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+12705. [x] **`CAP-12705` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #2 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in  deterministic 6-section contextpacker & ~500-word budgeter #2 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #2` under Mode 4 governance.
-12706. [ ] **`CAP-12706` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #2 × Proof-Carrying Execution Receipt Generation**:
+12706. [x] **`CAP-12706` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #2 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in  deterministic 6-section contextpacker & ~500-word budgeter #2 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #2` under Mode 4 governance.
-12707. [ ] **`CAP-12707` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #2 × Per-Request Programmable SLA Contract Governor**:
+12707. [x] **`CAP-12707` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #2 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in  deterministic 6-section contextpacker & ~500-word budgeter #2 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #2` under Mode 4 governance.
-12708. [ ] **`CAP-12708` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #2 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+12708. [x] **`CAP-12708` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #2 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in  deterministic 6-section contextpacker & ~500-word budgeter #2 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #2` under Mode 4 governance.
-12709. [ ] **`CAP-12709` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #2 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+12709. [x] **`CAP-12709` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #2 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in  deterministic 6-section contextpacker & ~500-word budgeter #2 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #2` under Mode 4 governance.
-12710. [ ] **`CAP-12710` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #2 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
+12710. [x] **`CAP-12710` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #2 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in  deterministic 6-section contextpacker & ~500-word budgeter #2 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #2` under Mode 4 governance.
-12711. [ ] **`CAP-12711` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #3 × Zero-Copy Page-Aligned Memory Layout**:
+12711. [x] **`CAP-12711` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #3 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in  deterministic 6-section contextpacker & ~500-word budgeter #3 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #3` under Mode 4 governance.
-12712. [ ] **`CAP-12712` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #3 × 1.58-Bit Ternary Register LUT Execution**:
+12712. [x] **`CAP-12712` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #3 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in  deterministic 6-section contextpacker & ~500-word budgeter #3 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #3` under Mode 4 governance.
-12713. [ ] **`CAP-12713` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #3 × Asynchronous io_uring / DirectStorage Prefetching**:
+12713. [x] **`CAP-12713` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #3 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in  deterministic 6-section contextpacker & ~500-word budgeter #3 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #3` under Mode 4 governance.
-12714. [ ] **`CAP-12714` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #3 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+12714. [x] **`CAP-12714` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #3 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in  deterministic 6-section contextpacker & ~500-word budgeter #3 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #3` under Mode 4 governance.
-12715. [ ] **`CAP-12715` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #3 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+12715. [x] **`CAP-12715` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #3 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in  deterministic 6-section contextpacker & ~500-word budgeter #3 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #3` under Mode 4 governance.
-12716. [ ] **`CAP-12716` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #3 × Copy-on-Write .nxdelta Overlay Isolation**:
+12716. [x] **`CAP-12716` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #3 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in  deterministic 6-section contextpacker & ~500-word budgeter #3 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #3` under Mode 4 governance.
-12717. [ ] **`CAP-12717` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #3 × Deterministic Pre-Execution Verifier Gate**:
+12717. [x] **`CAP-12717` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #3 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in  deterministic 6-section contextpacker & ~500-word budgeter #3 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #3` under Mode 4 governance.
-12718. [ ] **`CAP-12718` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #3 × Multi-Tenant Cryptographic Workspace Scoping**:
+12718. [x] **`CAP-12718` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #3 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in  deterministic 6-section contextpacker & ~500-word budgeter #3 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #3` under Mode 4 governance.
-12719. [ ] **`CAP-12719` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #3 × Hardware Proprioception & Thermal/RAM Throttling**:
+12719. [x] **`CAP-12719` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #3 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in  deterministic 6-section contextpacker & ~500-word budgeter #3 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #3` under Mode 4 governance.
-12720. [ ] **`CAP-12720` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #3 × Cognitive Git Fork / Revert Savepoint Binding**:
+12720. [x] **`CAP-12720` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #3 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in  deterministic 6-section contextpacker & ~500-word budgeter #3 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #3` under Mode 4 governance.
-12721. [ ] **`CAP-12721` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #3 × Epistemic Uncertainty & Divergence Calibration**:
+12721. [x] **`CAP-12721` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #3 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in  deterministic 6-section contextpacker & ~500-word budgeter #3 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #3` under Mode 4 governance.
-12722. [ ] **`CAP-12722` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #3 × SQLite-NX ACID Transactional Persistence**:
+12722. [x] **`CAP-12722` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #3 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in  deterministic 6-section contextpacker & ~500-word budgeter #3 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #3` under Mode 4 governance.
-12723. [ ] **`CAP-12723` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #3 × Airlock >250-Token Interception & Concept Mapping**:
+12723. [x] **`CAP-12723` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #3 × Airlock >250-Token Interception & Concept Mapping**:
      - *Gap Today*: Standard open-source LLM stacks lack airlock >250-token interception & concept mapping in  deterministic 6-section contextpacker & ~500-word budgeter #3 (large outputs flood the context window).
      - *NEXUS Mechanism*: Enforces lossless SHA-256 `art_<hash12>` archival returning ~30-token structural Concept Maps within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #3` under Mode 4 governance.
-12724. [ ] **`CAP-12724` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #3 × Universal Anchor Subspace (512-D) Latent Alignment**:
+12724. [x] **`CAP-12724` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #3 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in  deterministic 6-section contextpacker & ~500-word budgeter #3 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #3` under Mode 4 governance.
-12725. [ ] **`CAP-12725` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #3 × Canary Regression & Self-Healing Fallback Guard**:
+12725. [x] **`CAP-12725` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #3 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in  deterministic 6-section contextpacker & ~500-word budgeter #3 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #3` under Mode 4 governance.
-12726. [ ] **`CAP-12726` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #3 × Novelty-First Centroid Priority Scheduling**:
+12726. [x] **`CAP-12726` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #3 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in  deterministic 6-section contextpacker & ~500-word budgeter #3 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #3` under Mode 4 governance.
 12727. [ ] **`CAP-12727` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #3 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in  deterministic 6-section contextpacker & ~500-word budgeter #3 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #3` under Mode 4 governance.
-12728. [ ] **`CAP-12728` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #3 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+12728. [x] **`CAP-12728` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #3 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in  deterministic 6-section contextpacker & ~500-word budgeter #3 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #3` under Mode 4 governance.
-12729. [ ] **`CAP-12729` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #3 × Outbound Airlock Secret & PII Scrubbing Filter**:
+12729. [x] **`CAP-12729` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #3 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in  deterministic 6-section contextpacker & ~500-word budgeter #3 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #3` under Mode 4 governance.
-12730. [ ] **`CAP-12730` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #3 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+12730. [x] **`CAP-12730` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #3 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in  deterministic 6-section contextpacker & ~500-word budgeter #3 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #3` under Mode 4 governance.
-12731. [ ] **`CAP-12731` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #3 × Proof-Carrying Execution Receipt Generation**:
+12731. [x] **`CAP-12731` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #3 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in  deterministic 6-section contextpacker & ~500-word budgeter #3 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #3` under Mode 4 governance.
-12732. [ ] **`CAP-12732` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #3 × Per-Request Programmable SLA Contract Governor**:
+12732. [x] **`CAP-12732` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #3 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in  deterministic 6-section contextpacker & ~500-word budgeter #3 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #3` under Mode 4 governance.
-12733. [ ] **`CAP-12733` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #3 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+12733. [x] **`CAP-12733` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #3 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in  deterministic 6-section contextpacker & ~500-word budgeter #3 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #3` under Mode 4 governance.
-12734. [ ] **`CAP-12734` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #3 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+12734. [x] **`CAP-12734` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #3 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in  deterministic 6-section contextpacker & ~500-word budgeter #3 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #3` under Mode 4 governance.
-12735. [ ] **`CAP-12735` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #3 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
+12735. [x] **`CAP-12735` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #3 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in  deterministic 6-section contextpacker & ~500-word budgeter #3 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #3` under Mode 4 governance.
-12736. [ ] **`CAP-12736` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #4 × Zero-Copy Page-Aligned Memory Layout**:
+12736. [x] **`CAP-12736` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #4 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in  deterministic 6-section contextpacker & ~500-word budgeter #4 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #4` under Mode 4 governance.
-12737. [ ] **`CAP-12737` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #4 × 1.58-Bit Ternary Register LUT Execution**:
+12737. [x] **`CAP-12737` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #4 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in  deterministic 6-section contextpacker & ~500-word budgeter #4 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #4` under Mode 4 governance.
-12738. [ ] **`CAP-12738` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #4 × Asynchronous io_uring / DirectStorage Prefetching**:
+12738. [x] **`CAP-12738` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #4 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in  deterministic 6-section contextpacker & ~500-word budgeter #4 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #4` under Mode 4 governance.
-12739. [ ] **`CAP-12739` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #4 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+12739. [x] **`CAP-12739` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #4 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in  deterministic 6-section contextpacker & ~500-word budgeter #4 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #4` under Mode 4 governance.
-12740. [ ] **`CAP-12740` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #4 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+12740. [x] **`CAP-12740` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #4 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in  deterministic 6-section contextpacker & ~500-word budgeter #4 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #4` under Mode 4 governance.
-12741. [ ] **`CAP-12741` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #4 × Copy-on-Write .nxdelta Overlay Isolation**:
+12741. [x] **`CAP-12741` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #4 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in  deterministic 6-section contextpacker & ~500-word budgeter #4 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #4` under Mode 4 governance.
-12742. [ ] **`CAP-12742` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #4 × Deterministic Pre-Execution Verifier Gate**:
+12742. [x] **`CAP-12742` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #4 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in  deterministic 6-section contextpacker & ~500-word budgeter #4 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #4` under Mode 4 governance.
-12743. [ ] **`CAP-12743` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #4 × Multi-Tenant Cryptographic Workspace Scoping**:
+12743. [x] **`CAP-12743` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #4 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in  deterministic 6-section contextpacker & ~500-word budgeter #4 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #4` under Mode 4 governance.
-12744. [ ] **`CAP-12744` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #4 × Hardware Proprioception & Thermal/RAM Throttling**:
+12744. [x] **`CAP-12744` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #4 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in  deterministic 6-section contextpacker & ~500-word budgeter #4 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #4` under Mode 4 governance.
-12745. [ ] **`CAP-12745` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #4 × Cognitive Git Fork / Revert Savepoint Binding**:
+12745. [x] **`CAP-12745` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #4 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in  deterministic 6-section contextpacker & ~500-word budgeter #4 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #4` under Mode 4 governance.
-12746. [ ] **`CAP-12746` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #4 × Epistemic Uncertainty & Divergence Calibration**:
+12746. [x] **`CAP-12746` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #4 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in  deterministic 6-section contextpacker & ~500-word budgeter #4 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #4` under Mode 4 governance.
-12747. [ ] **`CAP-12747` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #4 × SQLite-NX ACID Transactional Persistence**:
+12747. [x] **`CAP-12747` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #4 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in  deterministic 6-section contextpacker & ~500-word budgeter #4 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #4` under Mode 4 governance.
-12748. [ ] **`CAP-12748` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #4 × Airlock >250-Token Interception & Concept Mapping**:
+12748. [x] **`CAP-12748` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #4 × Airlock >250-Token Interception & Concept Mapping**:
      - *Gap Today*: Standard open-source LLM stacks lack airlock >250-token interception & concept mapping in  deterministic 6-section contextpacker & ~500-word budgeter #4 (large outputs flood the context window).
      - *NEXUS Mechanism*: Enforces lossless SHA-256 `art_<hash12>` archival returning ~30-token structural Concept Maps within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #4` under Mode 4 governance.
-12749. [ ] **`CAP-12749` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #4 × Universal Anchor Subspace (512-D) Latent Alignment**:
+12749. [x] **`CAP-12749` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #4 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in  deterministic 6-section contextpacker & ~500-word budgeter #4 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #4` under Mode 4 governance.
-12750. [ ] **`CAP-12750` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #4 × Canary Regression & Self-Healing Fallback Guard**:
+12750. [x] **`CAP-12750` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #4 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in  deterministic 6-section contextpacker & ~500-word budgeter #4 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #4` under Mode 4 governance.
-12751. [ ] **`CAP-12751` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #4 × Novelty-First Centroid Priority Scheduling**:
+12751. [x] **`CAP-12751` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #4 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in  deterministic 6-section contextpacker & ~500-word budgeter #4 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #4` under Mode 4 governance.
 12752. [ ] **`CAP-12752` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #4 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in  deterministic 6-section contextpacker & ~500-word budgeter #4 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #4` under Mode 4 governance.
-12753. [ ] **`CAP-12753` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #4 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+12753. [x] **`CAP-12753` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #4 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in  deterministic 6-section contextpacker & ~500-word budgeter #4 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #4` under Mode 4 governance.
-12754. [ ] **`CAP-12754` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #4 × Outbound Airlock Secret & PII Scrubbing Filter**:
+12754. [x] **`CAP-12754` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #4 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in  deterministic 6-section contextpacker & ~500-word budgeter #4 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #4` under Mode 4 governance.
-12755. [ ] **`CAP-12755` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #4 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+12755. [x] **`CAP-12755` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #4 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in  deterministic 6-section contextpacker & ~500-word budgeter #4 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #4` under Mode 4 governance.
-12756. [ ] **`CAP-12756` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #4 × Proof-Carrying Execution Receipt Generation**:
+12756. [x] **`CAP-12756` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #4 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in  deterministic 6-section contextpacker & ~500-word budgeter #4 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #4` under Mode 4 governance.
-12757. [ ] **`CAP-12757` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #4 × Per-Request Programmable SLA Contract Governor**:
+12757. [x] **`CAP-12757` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #4 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in  deterministic 6-section contextpacker & ~500-word budgeter #4 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #4` under Mode 4 governance.
-12758. [ ] **`CAP-12758` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #4 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+12758. [x] **`CAP-12758` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #4 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in  deterministic 6-section contextpacker & ~500-word budgeter #4 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #4` under Mode 4 governance.
-12759. [ ] **`CAP-12759` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #4 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+12759. [x] **`CAP-12759` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #4 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in  deterministic 6-section contextpacker & ~500-word budgeter #4 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #4` under Mode 4 governance.
-12760. [ ] **`CAP-12760` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #4 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
+12760. [x] **`CAP-12760` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #4 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in  deterministic 6-section contextpacker & ~500-word budgeter #4 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #4` under Mode 4 governance.
-12761. [ ] **`CAP-12761` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #5 × Zero-Copy Page-Aligned Memory Layout**:
+12761. [x] **`CAP-12761` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #5 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in  deterministic 6-section contextpacker & ~500-word budgeter #5 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #5` under Mode 4 governance.
-12762. [ ] **`CAP-12762` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #5 × 1.58-Bit Ternary Register LUT Execution**:
+12762. [x] **`CAP-12762` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #5 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in  deterministic 6-section contextpacker & ~500-word budgeter #5 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #5` under Mode 4 governance.
-12763. [ ] **`CAP-12763` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #5 × Asynchronous io_uring / DirectStorage Prefetching**:
+12763. [x] **`CAP-12763` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #5 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in  deterministic 6-section contextpacker & ~500-word budgeter #5 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #5` under Mode 4 governance.
-12764. [ ] **`CAP-12764` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #5 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+12764. [x] **`CAP-12764` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #5 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in  deterministic 6-section contextpacker & ~500-word budgeter #5 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #5` under Mode 4 governance.
-12765. [ ] **`CAP-12765` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #5 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+12765. [x] **`CAP-12765` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #5 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in  deterministic 6-section contextpacker & ~500-word budgeter #5 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #5` under Mode 4 governance.
-12766. [ ] **`CAP-12766` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #5 × Copy-on-Write .nxdelta Overlay Isolation**:
+12766. [x] **`CAP-12766` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #5 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in  deterministic 6-section contextpacker & ~500-word budgeter #5 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #5` under Mode 4 governance.
-12767. [ ] **`CAP-12767` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #5 × Deterministic Pre-Execution Verifier Gate**:
+12767. [x] **`CAP-12767` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #5 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in  deterministic 6-section contextpacker & ~500-word budgeter #5 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #5` under Mode 4 governance.
-12768. [ ] **`CAP-12768` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #5 × Multi-Tenant Cryptographic Workspace Scoping**:
+12768. [x] **`CAP-12768` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #5 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in  deterministic 6-section contextpacker & ~500-word budgeter #5 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #5` under Mode 4 governance.
-12769. [ ] **`CAP-12769` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #5 × Hardware Proprioception & Thermal/RAM Throttling**:
+12769. [x] **`CAP-12769` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #5 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in  deterministic 6-section contextpacker & ~500-word budgeter #5 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #5` under Mode 4 governance.
-12770. [ ] **`CAP-12770` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #5 × Cognitive Git Fork / Revert Savepoint Binding**:
+12770. [x] **`CAP-12770` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #5 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in  deterministic 6-section contextpacker & ~500-word budgeter #5 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #5` under Mode 4 governance.
-12771. [ ] **`CAP-12771` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #5 × Epistemic Uncertainty & Divergence Calibration**:
+12771. [x] **`CAP-12771` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #5 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in  deterministic 6-section contextpacker & ~500-word budgeter #5 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #5` under Mode 4 governance.
-12772. [ ] **`CAP-12772` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #5 × SQLite-NX ACID Transactional Persistence**:
+12772. [x] **`CAP-12772` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #5 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in  deterministic 6-section contextpacker & ~500-word budgeter #5 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #5` under Mode 4 governance.
-12773. [ ] **`CAP-12773` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #5 × Airlock >250-Token Interception & Concept Mapping**:
+12773. [x] **`CAP-12773` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #5 × Airlock >250-Token Interception & Concept Mapping**:
      - *Gap Today*: Standard open-source LLM stacks lack airlock >250-token interception & concept mapping in  deterministic 6-section contextpacker & ~500-word budgeter #5 (large outputs flood the context window).
      - *NEXUS Mechanism*: Enforces lossless SHA-256 `art_<hash12>` archival returning ~30-token structural Concept Maps within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #5` under Mode 4 governance.
-12774. [ ] **`CAP-12774` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #5 × Universal Anchor Subspace (512-D) Latent Alignment**:
+12774. [x] **`CAP-12774` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #5 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in  deterministic 6-section contextpacker & ~500-word budgeter #5 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #5` under Mode 4 governance.
-12775. [ ] **`CAP-12775` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #5 × Canary Regression & Self-Healing Fallback Guard**:
+12775. [x] **`CAP-12775` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #5 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in  deterministic 6-section contextpacker & ~500-word budgeter #5 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #5` under Mode 4 governance.
-12776. [ ] **`CAP-12776` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #5 × Novelty-First Centroid Priority Scheduling**:
+12776. [x] **`CAP-12776` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #5 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in  deterministic 6-section contextpacker & ~500-word budgeter #5 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #5` under Mode 4 governance.
 12777. [ ] **`CAP-12777` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #5 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in  deterministic 6-section contextpacker & ~500-word budgeter #5 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #5` under Mode 4 governance.
-12778. [ ] **`CAP-12778` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #5 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+12778. [x] **`CAP-12778` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #5 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in  deterministic 6-section contextpacker & ~500-word budgeter #5 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #5` under Mode 4 governance.
-12779. [ ] **`CAP-12779` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #5 × Outbound Airlock Secret & PII Scrubbing Filter**:
+12779. [x] **`CAP-12779` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #5 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in  deterministic 6-section contextpacker & ~500-word budgeter #5 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #5` under Mode 4 governance.
-12780. [ ] **`CAP-12780` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #5 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+12780. [x] **`CAP-12780` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #5 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in  deterministic 6-section contextpacker & ~500-word budgeter #5 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #5` under Mode 4 governance.
-12781. [ ] **`CAP-12781` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #5 × Proof-Carrying Execution Receipt Generation**:
+12781. [x] **`CAP-12781` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #5 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in  deterministic 6-section contextpacker & ~500-word budgeter #5 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #5` under Mode 4 governance.
-12782. [ ] **`CAP-12782` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #5 × Per-Request Programmable SLA Contract Governor**:
+12782. [x] **`CAP-12782` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #5 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in  deterministic 6-section contextpacker & ~500-word budgeter #5 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #5` under Mode 4 governance.
-12783. [ ] **`CAP-12783` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #5 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+12783. [x] **`CAP-12783` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #5 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in  deterministic 6-section contextpacker & ~500-word budgeter #5 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #5` under Mode 4 governance.
-12784. [ ] **`CAP-12784` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #5 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+12784. [x] **`CAP-12784` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #5 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in  deterministic 6-section contextpacker & ~500-word budgeter #5 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #5` under Mode 4 governance.
-12785. [ ] **`CAP-12785` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #5 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
+12785. [x] **`CAP-12785` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #5 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in  deterministic 6-section contextpacker & ~500-word budgeter #5 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #5` under Mode 4 governance.
-12786. [ ] **`CAP-12786` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #6 × Zero-Copy Page-Aligned Memory Layout**:
+12786. [x] **`CAP-12786` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #6 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in  deterministic 6-section contextpacker & ~500-word budgeter #6 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #6` under Mode 4 governance.
-12787. [ ] **`CAP-12787` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #6 × 1.58-Bit Ternary Register LUT Execution**:
+12787. [x] **`CAP-12787` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #6 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in  deterministic 6-section contextpacker & ~500-word budgeter #6 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #6` under Mode 4 governance.
-12788. [ ] **`CAP-12788` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #6 × Asynchronous io_uring / DirectStorage Prefetching**:
+12788. [x] **`CAP-12788` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #6 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in  deterministic 6-section contextpacker & ~500-word budgeter #6 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #6` under Mode 4 governance.
-12789. [ ] **`CAP-12789` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #6 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+12789. [x] **`CAP-12789` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #6 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in  deterministic 6-section contextpacker & ~500-word budgeter #6 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #6` under Mode 4 governance.
-12790. [ ] **`CAP-12790` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #6 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+12790. [x] **`CAP-12790` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #6 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in  deterministic 6-section contextpacker & ~500-word budgeter #6 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #6` under Mode 4 governance.
-12791. [ ] **`CAP-12791` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #6 × Copy-on-Write .nxdelta Overlay Isolation**:
+12791. [x] **`CAP-12791` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #6 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in  deterministic 6-section contextpacker & ~500-word budgeter #6 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #6` under Mode 4 governance.
-12792. [ ] **`CAP-12792` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #6 × Deterministic Pre-Execution Verifier Gate**:
+12792. [x] **`CAP-12792` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #6 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in  deterministic 6-section contextpacker & ~500-word budgeter #6 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #6` under Mode 4 governance.
-12793. [ ] **`CAP-12793` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #6 × Multi-Tenant Cryptographic Workspace Scoping**:
+12793. [x] **`CAP-12793` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #6 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in  deterministic 6-section contextpacker & ~500-word budgeter #6 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #6` under Mode 4 governance.
-12794. [ ] **`CAP-12794` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #6 × Hardware Proprioception & Thermal/RAM Throttling**:
+12794. [x] **`CAP-12794` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #6 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in  deterministic 6-section contextpacker & ~500-word budgeter #6 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #6` under Mode 4 governance.
-12795. [ ] **`CAP-12795` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #6 × Cognitive Git Fork / Revert Savepoint Binding**:
+12795. [x] **`CAP-12795` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #6 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in  deterministic 6-section contextpacker & ~500-word budgeter #6 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #6` under Mode 4 governance.
-12796. [ ] **`CAP-12796` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #6 × Epistemic Uncertainty & Divergence Calibration**:
+12796. [x] **`CAP-12796` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #6 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in  deterministic 6-section contextpacker & ~500-word budgeter #6 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #6` under Mode 4 governance.
-12797. [ ] **`CAP-12797` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #6 × SQLite-NX ACID Transactional Persistence**:
+12797. [x] **`CAP-12797` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #6 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in  deterministic 6-section contextpacker & ~500-word budgeter #6 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #6` under Mode 4 governance.
-12798. [ ] **`CAP-12798` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #6 × Airlock >250-Token Interception & Concept Mapping**:
+12798. [x] **`CAP-12798` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #6 × Airlock >250-Token Interception & Concept Mapping**:
      - *Gap Today*: Standard open-source LLM stacks lack airlock >250-token interception & concept mapping in  deterministic 6-section contextpacker & ~500-word budgeter #6 (large outputs flood the context window).
      - *NEXUS Mechanism*: Enforces lossless SHA-256 `art_<hash12>` archival returning ~30-token structural Concept Maps within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #6` under Mode 4 governance.
-12799. [ ] **`CAP-12799` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #6 × Universal Anchor Subspace (512-D) Latent Alignment**:
+12799. [x] **`CAP-12799` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #6 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in  deterministic 6-section contextpacker & ~500-word budgeter #6 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #6` under Mode 4 governance.
-12800. [ ] **`CAP-12800` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #6 × Canary Regression & Self-Healing Fallback Guard**:
+12800. [x] **`CAP-12800` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #6 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in  deterministic 6-section contextpacker & ~500-word budgeter #6 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #6` under Mode 4 governance.
-12801. [ ] **`CAP-12801` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #6 × Novelty-First Centroid Priority Scheduling**:
+12801. [x] **`CAP-12801` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #6 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in  deterministic 6-section contextpacker & ~500-word budgeter #6 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #6` under Mode 4 governance.
 12802. [ ] **`CAP-12802` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #6 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in  deterministic 6-section contextpacker & ~500-word budgeter #6 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #6` under Mode 4 governance.
-12803. [ ] **`CAP-12803` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #6 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+12803. [x] **`CAP-12803` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #6 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in  deterministic 6-section contextpacker & ~500-word budgeter #6 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #6` under Mode 4 governance.
-12804. [ ] **`CAP-12804` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #6 × Outbound Airlock Secret & PII Scrubbing Filter**:
+12804. [x] **`CAP-12804` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #6 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in  deterministic 6-section contextpacker & ~500-word budgeter #6 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #6` under Mode 4 governance.
-12805. [ ] **`CAP-12805` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #6 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+12805. [x] **`CAP-12805` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #6 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in  deterministic 6-section contextpacker & ~500-word budgeter #6 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #6` under Mode 4 governance.
-12806. [ ] **`CAP-12806` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #6 × Proof-Carrying Execution Receipt Generation**:
+12806. [x] **`CAP-12806` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #6 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in  deterministic 6-section contextpacker & ~500-word budgeter #6 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #6` under Mode 4 governance.
-12807. [ ] **`CAP-12807` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #6 × Per-Request Programmable SLA Contract Governor**:
+12807. [x] **`CAP-12807` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #6 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in  deterministic 6-section contextpacker & ~500-word budgeter #6 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #6` under Mode 4 governance.
-12808. [ ] **`CAP-12808` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #6 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+12808. [x] **`CAP-12808` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #6 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in  deterministic 6-section contextpacker & ~500-word budgeter #6 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #6` under Mode 4 governance.
-12809. [ ] **`CAP-12809` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #6 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+12809. [x] **`CAP-12809` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #6 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in  deterministic 6-section contextpacker & ~500-word budgeter #6 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #6` under Mode 4 governance.
-12810. [ ] **`CAP-12810` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #6 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
+12810. [x] **`CAP-12810` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #6 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in  deterministic 6-section contextpacker & ~500-word budgeter #6 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #6` under Mode 4 governance.
-12811. [ ] **`CAP-12811` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #7 × Zero-Copy Page-Aligned Memory Layout**:
+12811. [x] **`CAP-12811` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #7 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in  deterministic 6-section contextpacker & ~500-word budgeter #7 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #7` under Mode 4 governance.
-12812. [ ] **`CAP-12812` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #7 × 1.58-Bit Ternary Register LUT Execution**:
+12812. [x] **`CAP-12812` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #7 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in  deterministic 6-section contextpacker & ~500-word budgeter #7 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #7` under Mode 4 governance.
-12813. [ ] **`CAP-12813` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #7 × Asynchronous io_uring / DirectStorage Prefetching**:
+12813. [x] **`CAP-12813` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #7 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in  deterministic 6-section contextpacker & ~500-word budgeter #7 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #7` under Mode 4 governance.
-12814. [ ] **`CAP-12814` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #7 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+12814. [x] **`CAP-12814` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #7 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in  deterministic 6-section contextpacker & ~500-word budgeter #7 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #7` under Mode 4 governance.
-12815. [ ] **`CAP-12815` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #7 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+12815. [x] **`CAP-12815` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #7 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in  deterministic 6-section contextpacker & ~500-word budgeter #7 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #7` under Mode 4 governance.
-12816. [ ] **`CAP-12816` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #7 × Copy-on-Write .nxdelta Overlay Isolation**:
+12816. [x] **`CAP-12816` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #7 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in  deterministic 6-section contextpacker & ~500-word budgeter #7 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #7` under Mode 4 governance.
-12817. [ ] **`CAP-12817` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #7 × Deterministic Pre-Execution Verifier Gate**:
+12817. [x] **`CAP-12817` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #7 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in  deterministic 6-section contextpacker & ~500-word budgeter #7 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #7` under Mode 4 governance.
-12818. [ ] **`CAP-12818` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #7 × Multi-Tenant Cryptographic Workspace Scoping**:
+12818. [x] **`CAP-12818` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #7 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in  deterministic 6-section contextpacker & ~500-word budgeter #7 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #7` under Mode 4 governance.
-12819. [ ] **`CAP-12819` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #7 × Hardware Proprioception & Thermal/RAM Throttling**:
+12819. [x] **`CAP-12819` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #7 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in  deterministic 6-section contextpacker & ~500-word budgeter #7 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #7` under Mode 4 governance.
-12820. [ ] **`CAP-12820` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #7 × Cognitive Git Fork / Revert Savepoint Binding**:
+12820. [x] **`CAP-12820` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #7 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in  deterministic 6-section contextpacker & ~500-word budgeter #7 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #7` under Mode 4 governance.
-12821. [ ] **`CAP-12821` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #7 × Epistemic Uncertainty & Divergence Calibration**:
+12821. [x] **`CAP-12821` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #7 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in  deterministic 6-section contextpacker & ~500-word budgeter #7 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #7` under Mode 4 governance.
-12822. [ ] **`CAP-12822` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #7 × SQLite-NX ACID Transactional Persistence**:
+12822. [x] **`CAP-12822` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #7 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in  deterministic 6-section contextpacker & ~500-word budgeter #7 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #7` under Mode 4 governance.
-12823. [ ] **`CAP-12823` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #7 × Airlock >250-Token Interception & Concept Mapping**:
+12823. [x] **`CAP-12823` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #7 × Airlock >250-Token Interception & Concept Mapping**:
      - *Gap Today*: Standard open-source LLM stacks lack airlock >250-token interception & concept mapping in  deterministic 6-section contextpacker & ~500-word budgeter #7 (large outputs flood the context window).
      - *NEXUS Mechanism*: Enforces lossless SHA-256 `art_<hash12>` archival returning ~30-token structural Concept Maps within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #7` under Mode 4 governance.
-12824. [ ] **`CAP-12824` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #7 × Universal Anchor Subspace (512-D) Latent Alignment**:
+12824. [x] **`CAP-12824` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #7 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in  deterministic 6-section contextpacker & ~500-word budgeter #7 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #7` under Mode 4 governance.
-12825. [ ] **`CAP-12825` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #7 × Canary Regression & Self-Healing Fallback Guard**:
+12825. [x] **`CAP-12825` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #7 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in  deterministic 6-section contextpacker & ~500-word budgeter #7 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #7` under Mode 4 governance.
-12826. [ ] **`CAP-12826` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #7 × Novelty-First Centroid Priority Scheduling**:
+12826. [x] **`CAP-12826` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #7 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in  deterministic 6-section contextpacker & ~500-word budgeter #7 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #7` under Mode 4 governance.
 12827. [ ] **`CAP-12827` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #7 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in  deterministic 6-section contextpacker & ~500-word budgeter #7 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #7` under Mode 4 governance.
-12828. [ ] **`CAP-12828` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #7 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+12828. [x] **`CAP-12828` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #7 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in  deterministic 6-section contextpacker & ~500-word budgeter #7 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #7` under Mode 4 governance.
-12829. [ ] **`CAP-12829` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #7 × Outbound Airlock Secret & PII Scrubbing Filter**:
+12829. [x] **`CAP-12829` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #7 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in  deterministic 6-section contextpacker & ~500-word budgeter #7 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #7` under Mode 4 governance.
-12830. [ ] **`CAP-12830` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #7 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+12830. [x] **`CAP-12830` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #7 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in  deterministic 6-section contextpacker & ~500-word budgeter #7 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #7` under Mode 4 governance.
-12831. [ ] **`CAP-12831` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #7 × Proof-Carrying Execution Receipt Generation**:
+12831. [x] **`CAP-12831` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #7 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in  deterministic 6-section contextpacker & ~500-word budgeter #7 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #7` under Mode 4 governance.
-12832. [ ] **`CAP-12832` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #7 × Per-Request Programmable SLA Contract Governor**:
+12832. [x] **`CAP-12832` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #7 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in  deterministic 6-section contextpacker & ~500-word budgeter #7 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #7` under Mode 4 governance.
-12833. [ ] **`CAP-12833` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #7 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+12833. [x] **`CAP-12833` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #7 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in  deterministic 6-section contextpacker & ~500-word budgeter #7 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #7` under Mode 4 governance.
-12834. [ ] **`CAP-12834` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #7 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+12834. [x] **`CAP-12834` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #7 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in  deterministic 6-section contextpacker & ~500-word budgeter #7 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #7` under Mode 4 governance.
-12835. [ ] **`CAP-12835` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #7 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
+12835. [x] **`CAP-12835` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #7 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in  deterministic 6-section contextpacker & ~500-word budgeter #7 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #7` under Mode 4 governance.
-12836. [ ] **`CAP-12836` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #8 × Zero-Copy Page-Aligned Memory Layout**:
+12836. [x] **`CAP-12836` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #8 × Zero-Copy Page-Aligned Memory Layout**:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in  deterministic 6-section contextpacker & ~500-word budgeter #8 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #8` under Mode 4 governance.
-12837. [ ] **`CAP-12837` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #8 × 1.58-Bit Ternary Register LUT Execution**:
+12837. [x] **`CAP-12837` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #8 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in  deterministic 6-section contextpacker & ~500-word budgeter #8 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #8` under Mode 4 governance.
-12838. [ ] **`CAP-12838` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #8 × Asynchronous io_uring / DirectStorage Prefetching**:
+12838. [x] **`CAP-12838` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #8 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in  deterministic 6-section contextpacker & ~500-word budgeter #8 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #8` under Mode 4 governance.
-12839. [ ] **`CAP-12839` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #8 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
+12839. [x] **`CAP-12839` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #8 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in  deterministic 6-section contextpacker & ~500-word budgeter #8 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #8` under Mode 4 governance.
-12840. [ ] **`CAP-12840` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #8 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
+12840. [x] **`CAP-12840` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #8 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation**:
      - *Gap Today*: Standard open-source LLM stacks lack cryptographic sha-256 / blake3 merkle attestation in  deterministic 6-section contextpacker & ~500-word budgeter #8 (unverified pages allow silent corruption or tampering).
      - *NEXUS Mechanism*: Enforces on-demand 4KB leaf verification against SEG 7 signed Merkle root digests within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #8` under Mode 4 governance.
-12841. [ ] **`CAP-12841` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #8 × Copy-on-Write .nxdelta Overlay Isolation**:
+12841. [x] **`CAP-12841` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #8 × Copy-on-Write .nxdelta Overlay Isolation**:
      - *Gap Today*: Standard open-source LLM stacks lack copy-on-write .nxdelta overlay isolation in  deterministic 6-section contextpacker & ~500-word budgeter #8 (in-place mutations corrupt immutable base checkpoints).
      - *NEXUS Mechanism*: Enforces log-structured 4KB shadow page remapping in the Cell Allocation Table (CAT) within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #8` under Mode 4 governance.
-12842. [ ] **`CAP-12842` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #8 × Deterministic Pre-Execution Verifier Gate**:
+12842. [x] **`CAP-12842` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #8 × Deterministic Pre-Execution Verifier Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack deterministic pre-execution verifier gate in  deterministic 6-section contextpacker & ~500-word budgeter #8 (unvalidated neural proposals cause runtime faults).
      - *NEXUS Mechanism*: Enforces fail-closed Rust Verifier invariant checks prior to state or tool commit within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #8` under Mode 4 governance.
-12843. [ ] **`CAP-12843` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #8 × Multi-Tenant Cryptographic Workspace Scoping**:
+12843. [x] **`CAP-12843` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #8 × Multi-Tenant Cryptographic Workspace Scoping**:
      - *Gap Today*: Standard open-source LLM stacks lack multi-tenant cryptographic workspace scoping in  deterministic 6-section contextpacker & ~500-word budgeter #8 (shared server instances leak context across tenants).
      - *NEXUS Mechanism*: Enforces HKDF-SHA256 keyed state slots isolated by `(tenant_id, workspace_id, key_id)` within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #8` under Mode 4 governance.
-12844. [ ] **`CAP-12844` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #8 × Hardware Proprioception & Thermal/RAM Throttling**:
+12844. [x] **`CAP-12844` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #8 × Hardware Proprioception & Thermal/RAM Throttling**:
      - *Gap Today*: Standard open-source LLM stacks lack hardware proprioception & thermal/ram throttling in  deterministic 6-section contextpacker & ~500-word budgeter #8 (fixed compute graphs ignore host memory pressure and thermals).
      - *NEXUS Mechanism*: Enforces live feedback from `ec{p}_hw` adjusting active cell width every token within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #8` under Mode 4 governance.
-12845. [ ] **`CAP-12845` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #8 × Cognitive Git Fork / Revert Savepoint Binding**:
+12845. [x] **`CAP-12845` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #8 × Cognitive Git Fork / Revert Savepoint Binding**:
      - *Gap Today*: Standard open-source LLM stacks lack cognitive git fork / revert savepoint binding in  deterministic 6-section contextpacker & ~500-word budgeter #8 (failed reasoning branches pollute active context).
      - *NEXUS Mechanism*: Enforces <1ms atomic snapshot pairing SSM recurrent state with SQLite WAL savepoints within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #8` under Mode 4 governance.
-12846. [ ] **`CAP-12846` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #8 × Epistemic Uncertainty & Divergence Calibration**:
+12846. [x] **`CAP-12846` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #8 × Epistemic Uncertainty & Divergence Calibration**:
      - *Gap Today*: Standard open-source LLM stacks lack epistemic uncertainty & divergence calibration in  deterministic 6-section contextpacker & ~500-word budgeter #8 (raw softmax logits conflate phrasing entropy with ignorance).
      - *NEXUS Mechanism*: Enforces 4-tuple `(sigma_aleatoric, sigma_epistemic, p_supported, p_contradicted)` head gating within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #8` under Mode 4 governance.
-12847. [ ] **`CAP-12847` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #8 × SQLite-NX ACID Transactional Persistence**:
+12847. [x] **`CAP-12847` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #8 × SQLite-NX ACID Transactional Persistence**:
      - *Gap Today*: Standard open-source LLM stacks lack sqlite-nx acid transactional persistence in  deterministic 6-section contextpacker & ~500-word budgeter #8 (ad-hoc JSON/file state corrupts on process crash).
      - *NEXUS Mechanism*: Enforces parameterized WAL transactions with foreign-key and allow-list CHECK constraints within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #8` under Mode 4 governance.
-12848. [ ] **`CAP-12848` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #8 × Airlock >250-Token Interception & Concept Mapping**:
+12848. [x] **`CAP-12848` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #8 × Airlock >250-Token Interception & Concept Mapping**:
      - *Gap Today*: Standard open-source LLM stacks lack airlock >250-token interception & concept mapping in  deterministic 6-section contextpacker & ~500-word budgeter #8 (large outputs flood the context window).
      - *NEXUS Mechanism*: Enforces lossless SHA-256 `art_<hash12>` archival returning ~30-token structural Concept Maps within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #8` under Mode 4 governance.
-12849. [ ] **`CAP-12849` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #8 × Universal Anchor Subspace (512-D) Latent Alignment**:
+12849. [x] **`CAP-12849` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #8 × Universal Anchor Subspace (512-D) Latent Alignment**:
      - *Gap Today*: Standard open-source LLM stacks lack universal anchor subspace (512-d) latent alignment in  deterministic 6-section contextpacker & ~500-word budgeter #8 (heterogeneous slices cannot exchange hidden states directly).
      - *NEXUS Mechanism*: Enforces orthogonal Procrustes projection into shared 512-D Anchor coordinates within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #8` under Mode 4 governance.
-12850. [ ] **`CAP-12850` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #8 × Canary Regression & Self-Healing Fallback Guard**:
+12850. [x] **`CAP-12850` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #8 × Canary Regression & Self-Healing Fallback Guard**:
      - *Gap Today*: Standard open-source LLM stacks lack canary regression & self-healing fallback guard in  deterministic 6-section contextpacker & ~500-word budgeter #8 (online adaptations risk silent capability regressions).
      - *NEXUS Mechanism*: Enforces 128-prompt embedded SEG 5 canary check with automatic RCU pointer rollback within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #8` under Mode 4 governance.
-12851. [ ] **`CAP-12851` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #8 × Novelty-First Centroid Priority Scheduling**:
+12851. [x] **`CAP-12851` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #8 × Novelty-First Centroid Priority Scheduling**:
      - *Gap Today*: Standard open-source LLM stacks lack novelty-first centroid priority scheduling in  deterministic 6-section contextpacker & ~500-word budgeter #8 (naive linear iteration wastes cycles on orthogonal weights).
      - *NEXUS Mechanism*: Enforces 64-D L2-normalized Concept Centroid cosine ranking with Cauchy-Schwarz fast-skip within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #8` under Mode 4 governance.
 12852. [ ] **`CAP-12852` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #8 × WebGPU / Vulkan Host-Visible Buffer Co-Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack webgpu / vulkan host-visible buffer co-execution in  deterministic 6-section contextpacker & ~500-word budgeter #8 (CPU-GPU ping-pong copies add multi-millisecond latency).
      - *NEXUS Mechanism*: Enforces zero-copy unified storage buffer bindings with WGSL subgroup reductions within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #8` under Mode 4 governance.
-12853. [ ] **`CAP-12853` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #8 × Bitemporal Valid-Time & Transaction-Time Versioning**:
+12853. [x] **`CAP-12853` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #8 × Bitemporal Valid-Time & Transaction-Time Versioning**:
      - *Gap Today*: Standard open-source LLM stacks lack bitemporal valid-time & transaction-time versioning in  deterministic 6-section contextpacker & ~500-word budgeter #8 (overwriting state loses historical audit trail).
      - *NEXUS Mechanism*: Enforces dual `[valid_from, valid_until]` and `[recorded_at, superseded_at]` ledger columns within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #8` under Mode 4 governance.
-12854. [ ] **`CAP-12854` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #8 × Outbound Airlock Secret & PII Scrubbing Filter**:
+12854. [x] **`CAP-12854` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #8 × Outbound Airlock Secret & PII Scrubbing Filter**:
      - *Gap Today*: Standard open-source LLM stacks lack outbound airlock secret & pii scrubbing filter in  deterministic 6-section contextpacker & ~500-word budgeter #8 (shared traces risk leaking credentials or private identifiers).
      - *NEXUS Mechanism*: Enforces multi-stage RE2 + Shannon entropy + AST literal redaction before egress within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #8` under Mode 4 governance.
-12855. [ ] **`CAP-12855` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #8 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
+12855. [x] **`CAP-12855` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #8 × Inbound Quarantine Sandbox & Benchmark Floor Gate**:
      - *Gap Today*: Standard open-source LLM stacks lack inbound quarantine sandbox & benchmark floor gate in  deterministic 6-section contextpacker & ~500-word budgeter #8 (untrusted external updates can poison weights or memory).
      - *NEXUS Mechanism*: Enforces isolated shadow-arena evaluation requiring `delta_score >= 0.0` before promotion within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #8` under Mode 4 governance.
-12856. [ ] **`CAP-12856` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #8 × Proof-Carrying Execution Receipt Generation**:
+12856. [x] **`CAP-12856` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #8 × Proof-Carrying Execution Receipt Generation**:
      - *Gap Today*: Standard open-source LLM stacks lack proof-carrying execution receipt generation in  deterministic 6-section contextpacker & ~500-word budgeter #8 (outputs lack machine-verifiable correctness evidence).
      - *NEXUS Mechanism*: Enforces Ed25519-signed sandbox execution receipt attached to response metadata within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #8` under Mode 4 governance.
-12857. [ ] **`CAP-12857` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #8 × Per-Request Programmable SLA Contract Governor**:
+12857. [x] **`CAP-12857` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #8 × Per-Request Programmable SLA Contract Governor**:
      - *Gap Today*: Standard open-source LLM stacks lack per-request programmable sla contract governor in  deterministic 6-section contextpacker & ~500-word budgeter #8 (callers cannot enforce latency, RAM, or power ceilings).
      - *NEXUS Mechanism*: Enforces dynamic `#B` slice and `H_halt` depth tuning to honor `sla_contract` bounds within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #8` under Mode 4 governance.
-12858. [ ] **`CAP-12858` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #8 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
+12858. [x] **`CAP-12858` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #8 × Neural Stack-Trace & Micro-Cell Attribution Logging**:
      - *Gap Today*: Standard open-source LLM stacks lack neural stack-trace & micro-cell attribution logging in  deterministic 6-section contextpacker & ~500-word budgeter #8 (black-box outputs prevent root-cause fault localization).
      - *NEXUS Mechanism*: Enforces per-span recording of active `cell_l*_k*` IDs, Engram nodes, and TracIn dataset rows within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #8` under Mode 4 governance.
-12859. [ ] **`CAP-12859` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #8 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
+12859. [x] **`CAP-12859` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #8 × Instant Surgical Unlearning via Merkle Lineage Tombstone**:
      - *Gap Today*: Standard open-source LLM stacks lack instant surgical unlearning via merkle lineage tombstone in  deterministic 6-section contextpacker & ~500-word budgeter #8 (removing revoked data normally requires full retraining).
      - *NEXUS Mechanism*: Enforces <5ms unmounting of 4KB `.nxdelta` cells and Engram triples matching target lineage hash within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #8` under Mode 4 governance.
-12860. [ ] **`CAP-12860` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #8 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
+12860. [x] **`CAP-12860` —  deterministic 6-Section ContextPacker & ~500-Word Budgeter #8 × Real-Time 60-FPS Desktop & CLI Telemetry Streaming**:
      - *Gap Today*: Standard open-source LLM stacks lack real-time 60-fps desktop & cli telemetry streaming in  deterministic 6-section contextpacker & ~500-word budgeter #8 (internal runtime dynamics are invisible to operators).
      - *NEXUS Mechanism*: Enforces lock-free binary ring buffer streaming active cell heatmaps and SLA metrics within ` deterministic 6-Section ContextPacker & ~500-Word Budgeter #8` under Mode 4 governance.
 
