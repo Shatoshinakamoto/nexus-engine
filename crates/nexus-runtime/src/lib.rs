@@ -384,6 +384,7 @@ pub mod convert_repack;
 pub mod catdb_routes;
 /// Opt-in site learning routes (`/v1/nexus/catdb/sites*`) and background updater (crate nexus-sitelearn).
 pub mod sitelearn_routes;
+pub mod sitelearn_share;
 pub mod swarm_grants;
 pub mod swarm_node;
 pub mod swarm_chat;

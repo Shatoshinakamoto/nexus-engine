@@ -123,6 +123,9 @@ pub struct SiteLearnConfig {
     /// Hex Ed25519 public keys whose signed site bundles may be imported (SL-7). Empty = import nothing.
     /// SECURITY: allow-list of publishers (deny by default, NIST SI-7 / CWE-345).
     pub trusted_bundle_keys: Vec<String>,
+    /// Catdb database that site bundles received over the swarm (`share_sites`, SL-7b) are imported into. `None`
+    /// (default) = received bundles are not imported. Only bundles from `trusted_bundle_keys` are ever imported.
+    pub swarm_import_catdb: Option<String>,
 }
 
 impl Default for SiteLearnConfig {
@@ -155,6 +158,7 @@ impl Default for SiteLearnConfig {
             chunk_chars: 4000,
             pages_per_user_per_day: 2000,
             trusted_bundle_keys: Vec::new(),
+            swarm_import_catdb: None,
         }
     }
 }
@@ -215,6 +219,8 @@ impl SiteLearnConfig {
             // SECURITY: keys must be exactly 64 lowercase/uppercase hex chars, at most 256 of them.
             || self.trusted_bundle_keys.len() > 256
             || self.trusted_bundle_keys.iter().any(|k| k.len() != 64 || !k.bytes().all(|b| b.is_ascii_hexdigit()))
+            // SECURITY: the import target is a plain catdb name (no paths, CWE-22).
+            || self.swarm_import_catdb.as_deref().is_some_and(|n| nexus_catdb::validate_db_name(n).is_err())
         {
             return bad;
         }

@@ -395,6 +395,8 @@ pub async fn run_loop(state: Arc<RuntimeAppState>) {
     {
         return;
     }
+    // SL-7b: what this node shares on the swarm sites topic (lives as long as the loop).
+    let mut share = crate::sitelearn_share::ShareState::default();
     loop {
         let period = load_config(&state.models_dir)
             .map(|c| c.tick_secs)
@@ -402,12 +404,15 @@ pub async fn run_loop(state: Arc<RuntimeAppState>) {
             .clamp(5, 3600);
         tokio::time::sleep(Duration::from_secs(period)).await;
         let Ok(cfg) = gate(&state).await else {
+            crate::sitelearn_share::stop(&mut share);
             continue;
         };
         let Ok(mut sl) = open(&state.models_dir, cfg) else {
             continue;
         };
         let tick_report = sl.tick(Duration::from_secs(period).mul_f32(0.8)).await;
+        // SL-7b: publish own learned sites / import trusted peers' bundles while `share_sites` is on.
+        crate::sitelearn_share::step(&mut share, &mut sl);
         match &tick_report {
             Ok(r) if r.requests > 0 || r.refreshes_started > 0 => eprintln!(
                 "[nexus-runtime] sitelearn tick: requests={} learned={} unchanged={} skipped={} failed={} completed_sites={} budget_exhausted={}",

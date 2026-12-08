@@ -13,6 +13,7 @@
 //   - PublicDiagnostics: the DIAG-6 public report shared on the swarm (`diagnostics_public`) -> refuse.
 //   - LatentPacket: slice and provenance ids in a latent thought packet sent over P2PG (`p2pg_latent`) -> refuse.
 //   - ToolShareResult: a local tool's result sent to another member's agent run (`tool_share_connector`) -> refuse.
+//   - SiteBundle: a signed site-learning bundle shared on the swarm sites topic (`sitelearn_share`, SL-7b) -> refuse.
 //   Not text, so not here: swarm stage traffic (residual activations, SWM-D7), slice pieces (weights),
 //   `.nxu` / `.nxn` blobs (signed tensors; their manifests carry hashes, tensor names and keys only).
 // Security controls:
@@ -69,16 +70,19 @@ pub enum EgressPath {
     LatentPacket,
     /// A local tool's result returned to another member's agent run (Phase 10, `tool_share_connector`).
     ToolShareResult,
+    /// A signed site-learning bundle on the swarm sites topic (SL-7b, `sitelearn_share`).
+    SiteBundle,
 }
 
 impl EgressPath {
     /// All outbound text paths, in a fixed order.
-    pub const ALL: [EgressPath; 5] = [
+    pub const ALL: [EgressPath; 6] = [
         EgressPath::MeshDelta,
         EgressPath::LedgerExport,
         EgressPath::PublicDiagnostics,
         EgressPath::LatentPacket,
         EgressPath::ToolShareResult,
+        EgressPath::SiteBundle,
     ];
 
     /// Fixed name used in refusals and logs.
@@ -89,6 +93,7 @@ impl EgressPath {
             EgressPath::PublicDiagnostics => "public_diagnostics",
             EgressPath::LatentPacket => "latent_packet",
             EgressPath::ToolShareResult => "tool_share_result",
+            EgressPath::SiteBundle => "site_bundle",
         }
     }
 
@@ -101,7 +106,9 @@ impl EgressPath {
             EgressPath::LedgerExport
             | EgressPath::PublicDiagnostics
             | EgressPath::LatentPacket
-            | EgressPath::ToolShareResult => EgressAction::Refuse,
+            | EgressPath::ToolShareResult
+            // SECURITY: a bundle is signed as built; a hit means the crawl's scrubber missed a secret: share nothing.
+            | EgressPath::SiteBundle => EgressAction::Refuse,
         }
     }
 }

@@ -100,6 +100,9 @@ pub struct SwarmSettings {
     /// Share this node's redacted public diagnostics report and collect others' (DIAG-6). Off by default; the
     /// report is public to every authenticated peer.
     pub share_diag: bool,
+    /// Share this node's learned-site bundles and collect others' (SL-7b). Off by default. Bundles hold text of
+    /// public web pages; receivers import only bundles from publisher keys they listed in `sitelearn.json`.
+    pub share_sites: bool,
     /// Distributed inference.
     pub inference: ComputeSharing,
     /// Swarmed training.
@@ -140,6 +143,7 @@ impl Default for SwarmSettings {
             share_nxn: false,
             share_nxu: false,
             share_diag: false,
+            share_sites: false,
             inference: ComputeSharing::default(),
             training: ComputeSharing::default(),
             stun_servers: DEFAULT_STUN_SERVERS.iter().map(|s| s.to_string()).collect(),
@@ -274,6 +278,7 @@ impl SwarmSettings {
             share_nxn: on && self.share_nxn,
             share_nxu: on && self.share_nxu,
             share_diag: on && self.share_diag,
+            share_sites: on && self.share_sites,
             inference: if on { scope(&self.inference) } else { None },
             training: if on { scope(&self.training) } else { None },
             ogec_gate_ready,
