@@ -2,7 +2,7 @@ NEXUS MASTER ROADMAP - COMBINED RECURSIVE CHECKLIST
 Source snapshot: current checkout; run python3 -I scripts/master-roadmap-inventory.py
 
 SCOPE AND COUNTING
-466 reachable local Markdown documents traced recursively from
+467 reachable local Markdown documents traced recursively from
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md; HistoryTest, external URLs and generated/dependency
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
@@ -151,6 +151,7 @@ docs/commands/swarm.md | checkbox-only | total=0 | source-claimed complete=0 | n
 docs/commands/sweep.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/sync-p2p-core.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/sync-project-memory.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/commands/telemetry-tail.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/tensor-dedup.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/train-lora.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/unx-fetch-headers.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -2419,7 +2420,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/qa/single-pc-pass-2026-12.md:79 | source-unchecked | independently-verified=no | section=Fourth mode checks (FM-V, added 2026-12-07)
 [ ] docs/qa/single-pc-pass-2026-12.md:80 | FM-PC-XI-13: dream verifier on Windows: today the verifier refuses to spawn outside Linux x86_64 (no seccomp). Build/run a Job Object + restricted token verifier and check a dream cycle consolidates on the PC, and that the child cannot open files.
     source=docs/qa/single-pc-pass-2026-12.md:80 | source-unchecked | independently-verified=no | section=Fourth mode checks (FM-V, added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:81 | FM-PC-XI-12: desktop telemetry view: open the desktop, run a cognitive git merge and a latent exchange, and check a live telemetry strip (or `curl -N` against `/v1/nexus/telemetry/stream` with the management token) shows the events at most 60 per second without UI stutter.
+[ ] docs/qa/single-pc-pass-2026-12.md:81 | FM-PC-XI-12: desktop telemetry view: open the desktop (Electron and Tauri), Runtime > **Live telemetry** tab, run a cognitive git merge, a latent exchange and a mesh sync, and check the tab shows the events (topic filter, quick filters, coalesced counts, counters, Pause/Clear) without UI stutter; also run `nexus-runtime telemetry tail --topics mesh.sync --stats` in a terminal and `curl -N` against `/v1/nexus/telemetry/stream` with the management token (at most 60 events per second per id). Built 2026-12-08 by the knowledge mesh thread.
     source=docs/qa/single-pc-pass-2026-12.md:81 | source-unchecked | independently-verified=no | section=Fourth mode checks (FM-V, added 2026-12-07)
 [ ] docs/qa/single-pc-pass-2026-12.md:85 | FM-PC-4: on Windows, `cargo test -p nexus-store --features sqlite-nx --test fourth_mode_cap_contracts` and
     source=docs/qa/single-pc-pass-2026-12.md:85 | source-unchecked | independently-verified=no | section=Fourth mode Domain VII: SQLite-NX (added 2026-12-07)

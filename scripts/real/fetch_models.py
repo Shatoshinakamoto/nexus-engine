@@ -141,6 +141,10 @@ SPEC = {
                              files=["config.json", "model.safetensors", "tokenizer.json", "tokenizer_config.json", "special_tokens_map.json",
                                     "vocab.txt", "modules.json", "sentence_bert_config.json", "1_Pooling/config.json"],
                              role="embedding model"),
+    "nli-minilm2-l6-h768": dict(repo="cross-encoder/nli-MiniLM2-L6-H768",
+                                files=["config.json", "model.safetensors", "tokenizer.json", "tokenizer_config.json", "special_tokens_map.json"],
+                                role="NLI cross-encoder (RoBERTa-style MiniLMv2, 6 layers, labels contradiction/entailment/neutral) for the "
+                                     "native citation-to-claim entailment check (fourth mode CAP-376)"),
     "all-minilm-l6-v2-gguf": dict(repo="second-state/All-MiniLM-L6-v2-Embedding-GGUF",
                                   files=["all-MiniLM-L6-v2-ggml-model-f16.gguf", "all-MiniLM-L6-v2-Q8_0.gguf"],
                                   role="the embedding model above as llama.cpp 'bert' GGUF F16 / Q8_0 (plain BERT: learned positions, "
