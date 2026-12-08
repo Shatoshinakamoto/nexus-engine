@@ -1842,3 +1842,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-08_092506Z_fourth-mode-caps_590bc9c,2026-12-08T09:25:06Z,fourth-mode-caps,590bc9c,,cloud container,pass,15,0,0,Domain XIV: CAP-534/535/536 + quality layer over 39 endpoints (targeted)
 2026-12-08_093130Z_fourth-mode-caps_604d772,2026-12-08T09:31:30Z,fourth-mode-caps,604d772,,cloud container,pass,18,0,0,"CAP-435 ring IPC (proxy, runtime, Node gateway)"
 2026-12-08_093731Z_fourth-mode-caps_2a5f18a,2026-12-08T09:37:31Z,fourth-mode-caps,2a5f18a,,cloud container,pass,18,0,0,"CAP-435 ring IPC (proxy, runtime, Node gateway) rerun"
+2026-12-08_094257Z_mcp-nx-routes_b6fea94,2026-12-08T09:42:57Z,mcp-nx-routes,b6fea94,,cloud container,pass,2,0,0,MCP-NX tool listing + execute approval routes

@@ -27,7 +27,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **Affected:** `src/mcp_nx/exec_gate.rs`, `src/routes/tools.rs`.
 - **What changed:** with `NEXUS_MCP_NX_EXEC=1`, writes need a signed one-shot approval card, destructive tools are refused unless the operator opts in, and every decision is audited.
 - **Why it is secure now:** trusted level only, per-process CSPRNG HMAC key, args-bound single-use cards, management gate.
-- **Verification:** `cargo test -p nexus-proxy --test mcp_nx_exec_route` passed 2026-12-08.
+- **Verification:** `cargo test -p nexus-proxy --test mcp_nx_exec_route` passed 2026-12-08 (HistoryTest/runs/2026-12-08_094257Z_mcp-nx-routes_b6fea94).
 
 ## 2026-12-08 — MCP-NX read-only tool listing route
 - **Type:** hardening (new opt-in read-only surface)
@@ -36,7 +36,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **Affected:** `crates/nexus-proxy/src/routes/mcp_nx.rs`, `src/server.rs` route table.
 - **What changed:** `GET /v1/nexus/mcp/tools` returns tool name, description, schema and read/write class only.
 - **Why it is secure now:** opt-in env flag; Origin + management-token gate (constant-time); filters allow-listed; output capped; no embeddings or tags.
-- **Verification:** `cargo test -p nexus-proxy --test mcp_nx_tools_route` passed (1/1) on 2026-12-08; no HistoryTest folder in this repo.
+- **Verification:** `cargo test -p nexus-proxy --test mcp_nx_tools_route` passed (1/1) on 2026-12-08; HistoryTest/runs/2026-12-08_094257Z_mcp-nx-routes_b6fea94.
 
 ## 2026-12-08 — Federated read-only database access and DuckDB analytics (CAP-255, CAP-263)
 - **Type:** hardening (new opt-in capability with its own controls) and dependency addition
