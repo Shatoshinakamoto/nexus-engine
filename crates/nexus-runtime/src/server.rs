@@ -1309,6 +1309,8 @@ const MANAGEMENT_READ_EXACT: &[&str] = &[
     "/v1/nexus/adapters",
     // RCR-5 part 2: the adapter library listing reveals which updates are installed.
     "/v1/nexus/adapters/library",
+    // SECURITY: UNX-RUN-11 - the realtime voice channel runs models on caller audio (CWE-306, CWE-400).
+    "/v1/nexus/realtime/ws",
     // UNX-RUN-15: which draft model is attached and its speculation counters (CWE-200).
     "/v1/nexus/adapters/draft",
     // NT-08: network training status shows subscriptions, inbox counters and published update ids.
@@ -2324,6 +2326,11 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route(
             "/v1/nexus/realtime/channel",
             post(handle_realtime_channel_post),
+        )
+        // UNX-RUN-11 (2026-12-08): the realtime voice channel (WebSocket; management read route).
+        .route(
+            crate::realtime_ws::WS_PATH,
+            get(crate::realtime_ws::handle_realtime_ws),
         )
         .route("/v1/nexus/jobs/events", get(handle_jobs_events))
         .route("/v1/nexus/jobs/scan", post(handle_jobs_scan_post))
@@ -8586,13 +8593,26 @@ async fn handle_realtime_contract_get(
 /// voice channel. Refused honestly until a conformant speech backend
 /// serves it (`UNX-D6`) - never a fake conversation; the event
 /// contract, the barge-in semantics and the delay measurement are real.
+///
+/// Since 2026-12-08 the channel is served when both speech halves are installed
+/// (a Whisper folder and a native voice): the answer names the WebSocket path.
+/// Without them the honest refusal stands.
 async fn handle_realtime_channel_post(
     State(state): State<Arc<RuntimeAppState>>,
-) -> std::result::Result<StatusCode, ApiError> {
-    let _ = state;
-    Err(ApiError(RuntimeError::InvalidInput(
-        crate::realtime::channel_refusal().to_string(),
-    )))
+) -> std::result::Result<Json<serde_json::Value>, ApiError> {
+    if !crate::realtime_ws::backends_installed(&state.models_dir) {
+        return Err(ApiError(RuntimeError::InvalidInput(
+            crate::realtime::channel_refusal().to_string(),
+        )));
+    }
+    Ok(Json(serde_json::json!({
+        "channel": "websocket",
+        "path": crate::realtime_ws::WS_PATH,
+        "query": {"model": "chat model name (required)", "asr_model": "Whisper folder (optional)"},
+        "input_audio": {"format": "pcm16", "sample_rate": crate::realtime_ws::INPUT_SAMPLE_RATE, "channels": 1},
+        "client_events": crate::realtime_ws::CLIENT_EVENTS,
+        "auth": "management token (Authorization: Bearer), same origin",
+    })))
 }
 
 /// `POST /v1/nexus/jobs/image` body (`UNX-API-08`).

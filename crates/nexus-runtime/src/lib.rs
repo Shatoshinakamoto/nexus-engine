@@ -302,6 +302,7 @@ pub mod qa_eval_gate;
 pub mod quant_convert_backend;
 pub mod quantize_native;
 pub mod realtime;
+pub mod realtime_ws;
 pub mod remote_records;
 pub mod retrieval_settings;
 pub mod reuse_cache;

@@ -1503,6 +1503,17 @@ static ROUTE_TABLE: &[RoutePolicy] = &[
         media_passthrough: false,
     },
     // ---- Image job route (`UNX-API-08`, runtime only, management) ----
+    // UNX-RUN-11 (2026-12-08): realtime voice channel WebSocket upgrade (messages <= 128 KiB).
+    RoutePolicy {
+        method: "GET",
+        path: "/v1/nexus/realtime/ws",
+        placement: RoutePlacement::Runtime,
+        modality: RouteModality::Control,
+        body_limit_bytes: None,
+        streamed_upload: false,
+        output: RouteOutput::Json,
+        media_passthrough: false,
+    },
     // ---- Video/audio job routes and the realtime channel (`UNX-API-09`, runtime only, management) ----
     RoutePolicy {
         method: "POST",
