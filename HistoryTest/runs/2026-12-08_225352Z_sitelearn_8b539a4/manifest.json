@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "dafc1de36dc6373fe7d89b9f7dc4f66e226ba0548e4a7d3620f6779808a04e0c",
+   "size": 1784
+  },
+  "command.txt": {
+   "sha256": "4faee7530541466741171a247e1c10b77567c671c26a0379eccc85bc9af48bab",
+   "size": 98
+  },
+  "environment.md": {
+   "sha256": "19479afbab91ca7eaeee8f65e8c41e064c3b5843233d39b104e407836395d305",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "396c84027a58b1564f0e7bcd48c75eb348182e2e40dd9d72d376af89b2bd9663",
+   "size": 1031
+  },
+  "results/summary.txt": {
+   "sha256": "03ef0b4405502934bcd385a4d706795a4da5eaea936198393ec673e4934d6bd2",
+   "size": 289
+  }
+ },
+ "previous": {
+  "manifest_sha256": "deb8e45645616513d744da974bbf76fbae0f3f954217fbc0f6e83c1aa7072fb6",
+  "run_id": "2026-12-08_225308Z_sitelearn_8b539a4"
+ },
+ "run": {
+  "area": "sitelearn",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "8b539a4a2d96d1a3c1918459c7dca289010ed9c2",
+  "count_unit": "",
+  "date_utc": "2026-12-08T22:53:52Z",
+  "dirty": false,
+  "duration_s": 0.3,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_225352Z_sitelearn_8b539a4",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "SL-9 .dbrt parity: Rust exporter vs arena Python builder and Runtime",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

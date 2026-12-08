@@ -53,6 +53,7 @@ card: merges only `enabled`, `refresh_days`, `auto_refresh`, `max_pages_per_site
 | `chunk_chars` | int | `4000` | 500..=64000 | no | Target passage size when a page is split at headings (SL-5); at most 64 passages per page | none |
 | `pages_per_user_per_day` | int | `2000` | 1..=100000 | no | Pages fetched per requester label per 24 h, across their sites (SL-6) | Fair share between users of one runtime (CWE-770) |
 | `trusted_bundle_keys` | string list | `[]` | ≤256, each 64 hex chars (Ed25519 public key) | no | Publishers whose signed site bundles may be imported (SL-7). Empty = import nothing (this node's own key is always accepted) | Deny by default (NIST SI-7, CWE-345). A listed key is trusted for content: list only nodes you control or trust. Public keys are not secrets |
+| `swarm_import_catdb` | string or null | `null` | catdb name `[a-z0-9_-]{1,48}` | no | Database that site bundles received over the swarm (`share_sites`, SL-7b) are imported into. `null` = received bundles are not imported | Deny by default: only bundles signed by `trusted_bundle_keys` are ever imported, after the same checks as `op: "import"`. A plain name, never a path (CWE-22) |
 
 Built-in deny list (cannot be removed): `localhost`, `*.localhost`, `*.local`, `*.internal`, `*.intranet`, `*.lan`,
 `*.home.arpa`, `*.corp`, `metadata`, `metadata.google.internal`, `instance-data`, `*.in-addr.arpa`, `*.ip6.arpa`, and
@@ -94,6 +95,7 @@ JSON has no comments; each line is explained in the table above.
   "max_sitemaps_per_site": 10,
   "chunk_chars": 4000,
   "pages_per_user_per_day": 2000,
-  "trusted_bundle_keys": ["0000000000000000000000000000000000000000000000000000000000000000"]
+  "trusted_bundle_keys": ["0000000000000000000000000000000000000000000000000000000000000000"],
+  "swarm_import_catdb": null
 }
 ```

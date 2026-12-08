@@ -1,0 +1,338 @@
+   Compiling thiserror-impl v2.0.21
+   Compiling futures-util v0.3.34
+   Compiling nexus-catdb v0.1.0 (/home/user/nexus-engine/crates/nexus-catdb)
+   Compiling thiserror v2.0.21
+   Compiling quinn-proto v0.11.19
+   Compiling tower v0.5.3
+   Compiling hyper-util v0.1.21
+   Compiling tower-http v0.6.11
+   Compiling hyper-rustls v0.27.10
+   Compiling reqwest v0.12.28
+   Compiling quinn v0.11.12
+   Compiling nexus-sitelearn v0.1.0 (/home/user/nexus-engine/crates/nexus-sitelearn)
+   Compiling nexus-swarm v0.1.0 (/home/user/nexus-engine/crates/nexus-swarm)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 18.20s
+     Running unittests src/lib.rs (target/debug/deps/nexus_catdb-205b58b35f3e6e71)
+
+running 7 tests
+test research::tests::hostile_urls_are_refused ... ok
+test dbrt_export::tests::token_hash_matches_python_blake2b_64 ... ok
+test text::tests::fts_query_quotes_every_token ... ok
+test research::tests::spellings_of_one_page_share_a_key ... ok
+test text::tests::tokens_are_lowercase_alnum_without_stopwords ... ok
+test text::tests::long_runs_are_dropped_and_count_capped ... ok
+test dbrt_export::tests::lindex_finds_every_key_within_eps ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running unittests src/bin/nexus_catdb.rs (target/debug/deps/nexus_catdb-9c8aabff8ff695ef)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/catdb_contracts.rs (target/debug/deps/catdb_contracts-685819181e78fbb4)
+
+running 9 tests
+test foreign_sqlite_files_are_not_adopted ... ok
+test database_file_is_owner_only ... ok
+test hostile_categories_and_sizes_are_refused ... ok
+test context_prefers_the_routed_category_and_fills_from_global ... ok
+test injection_text_is_data ... ok
+test tampered_counts_do_not_drain_other_categories ... ok
+test research_cache_answers_without_a_second_fetch ... ok
+test routes_prompts_to_the_taught_category ... ok
+test teach_then_forget_restores_counts_exactly ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running tests/dbrt_export.rs (target/debug/deps/dbrt_export-845393c5082e00b5)
+
+running 4 tests
+test token_hash_is_arena_blake2b_64_little_endian ... ok
+test sub_tree_export_reroots_and_f32_halves_the_weights ... ok
+test whole_tree_export_is_equal_depth_with_self_and_pad_leaves ... ok
+test refusals_hold ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running unittests src/lib.rs (target/debug/deps/nexus_sitelearn-6968497b39a2b00f)
+
+running 32 tests
+test config::tests::category_refresh_uses_longest_prefix ... ok
+test chunk::tests::splits_on_headings_and_size ... ok
+test config::tests::ceilings_are_enforced ... ok
+test config::tests::defaults_are_valid_and_off ... ok
+test config::tests::unknown_keys_are_refused ... ok
+test extract::tests::html_to_text_drops_active_content ... ok
+test extract::tests::main_content_preferred_and_chrome_dropped ... ok
+test extract::tests::robots_meta ... ok
+test bundle::tests::tampered_or_untrusted_bundles_are_refused ... ok
+test intent::tests::caps_links_and_ignores_duplicates ... ok
+test intent::tests::refuses_unsafe_links_without_fetching ... ok
+test intent::tests::finds_links_and_the_learn_verb ... ok
+test learner::tests::github_sections ... ok
+test learner::tests::requester_allow_list ... ok
+test net::tests::internal_ranges_are_not_public ... ok
+test net::tests::one_private_answer_refuses_the_host ... ok
+test robots::tests::empty_disallow_and_ties ... ok
+test robots::tests::hostile_patterns_finish_fast ... ok
+test robots::tests::our_group_beats_star ... ok
+test robots::tests::rfc9309_examples ... ok
+test scope::tests::allow_and_deny_lists ... ok
+test chunk::tests::short_page_is_one_chunk_and_huge_line_is_cut ... ok
+test scope::tests::folder_scope ... ok
+test scope::tests::github_repo_scope ... ok
+test scope::tests::hostile_links_are_refused ... ok
+test mcp::tests::learn_tool_is_off_by_default_and_validates ... ok
+test sitemap::tests::dates ... ok
+test sitemap::tests::text_sitemap_and_hostile_xml ... ok
+test sitemap::tests::urlset_and_index ... ok
+test extract::tests::broken_html_terminates ... ok
+test scrub::tests::ordinary_prose_is_kept ... ok
+test scrub::tests::known_shapes_are_removed ... ok
+
+test result: ok. 32 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+
+     Running unittests src/bin/nexus_sitelearn.rs (target/debug/deps/nexus_sitelearn-bb1a283abad9975e)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/site_learning_batch2.rs (target/debug/deps/site_learning_batch2-bfadaee2970f8d0d)
+
+running 3 tests
+test per_requester_daily_page_quota ... ok
+test signed_bundle_shares_a_crawl_between_nodes ... ok
+test sitemaps_chunks_changes_and_lastmod_refresh ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.08s
+
+     Running tests/site_learning_e2e.rs (target/debug/deps/site_learning_e2e-a8bc8022cbedb5ed)
+
+running 5 tests
+test quota_switch_and_validation ... ok
+test ssrf_targets_are_refused_before_any_request ... ok
+test hourly_budget_stops_a_tick ... ok
+test a_crawl_that_learns_nothing_can_be_retried_at_once ... ok
+test learns_a_site_politely_once_per_window ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 19.27s
+
+     Running unittests src/lib.rs (target/debug/deps/nexus_swarm-a6cd47647562c576)
+
+running 80 tests
+test addr::tests::classifies_reserved_and_public ... ok
+test addr::tests::buckets_by_prefix ... ok
+test addr::tests::redaction_keeps_no_address_bits ... ok
+test advert::tests::book_refuses_replays_and_caps_size ... ok
+test advert::tests::time_rules ... ok
+test capability::tests::default_denies_everything ... ok
+test capability::tests::names_round_trip_and_unknowns_are_refused ... ok
+test capability::tests::scopes_and_switches ... ok
+test advert::tests::build_verify_and_filter_by_switches ... ok
+test advert::tests::foreign_network_and_mismatched_node_are_refused ... ok
+test advert::tests::work_stamp_is_optional_counted_and_signed ... ok
+test discovery::tests::wire_helpers_are_strict ... ok
+test envelope::tests::canonical_form_is_sorted_and_strict ... ok
+test envelope::tests::seal_and_open_round_trip_and_tamper ... ok
+test discovery::tests::seq_counter_only_goes_up ... ok
+test exchange::tests::pieces_map_slice_offsets_to_files ... ok
+test discovery::tests::a_work_requirement_drops_unstamped_adverts ... ok
+test exchange::tests::requests_round_trip_and_bad_ones_are_refused ... ok
+test discovery::tests::table_verifies_replays_and_caps ... ok
+test fit_route::tests::bad_fit_is_refused_when_building_and_reading ... ok
+test envelope::tests::signatures_from_other_domains_never_verify ... ok
+test fit_route::tests::fit_round_trips_through_a_signed_advert ... ok
+test frame::tests::round_trips_and_compresses_only_when_smaller ... ok
+test grant::tests::hostile_inputs_never_panic ... ok
+test fit_route::tests::heavy_goes_fastest_light_goes_cheapest_unknown_last ... ok
+test grant::tests::member_rules ... ok
+test grant::tests::shared_vector_matches_go_issuer ... ok
+test grant::tests::store_rules_replay_and_revoke ... ok
+test grant::tests::single_use_ends_and_training_topic_rule ... ok
+test grant::tests::valid_grant_verifies_and_round_trips ... ok
+test identity::tests::creates_once_and_reloads_the_same_key ... ok
+test manager::tests::lan_ip_is_private_or_none ... ok
+test grant::tests::refusals ... ok
+test manager::tests::stun_server_address_matches_the_socket_family ... ok
+test manifest::tests::build_refuses_bad_ranges ... ok
+test manager::tests::needs_consent ... ok
+test manifest::tests::covers_every_byte_and_round_trips ... ok
+test identity::tests::signs_and_verifies ... ok
+test manifest::tests::decode_refuses_malformed ... ok
+test manifest::tests::have_maps_and_rarest_first ... ok
+test relay::tests::quota_slots_are_released ... ok
+test relay::tests::records_round_trip_layout ... ok
+test relay::tests::status_codes_map_to_errors ... ok
+test responder::tests::answers_a_binding_request_with_the_source ... ok
+test responder::tests::drops_reserved_sources_in_public_mode_only ... ok
+test responder::tests::drops_responses_indications_garbage_and_oversize ... ok
+test responder::tests::minimal_request_gets_a_bounded_answer ... ok
+test responder::tests::global_limit_and_table_cap_fail_closed ... ok
+test responder::tests::rate_limits_per_prefix_and_refills ... ok
+test manifest::tests::swarm_id_is_stable_and_content_bound ... ok
+test servers::tests::bad_lists_are_not_signed_or_accepted ... ok
+test settings::tests::enabling_needs_current_consent ... ok
+test settings::tests::kill_switch_overrides_everything ... ok
+test settings::tests::defaults_are_off_and_missing_file_is_default ... ok
+test settings::tests::own_peering_needs_grants_on_and_an_issuer ... ok
+test settings::tests::validation_rules ... ok
+test servers::tests::signed_lists_verify_only_from_pinned_keys_in_their_window ... ok
+test stage::tests::gate_settings_are_checked_and_refused_by_backends_without_gates ... ok
+test settings::tests::save_load_round_trip_and_fail_closed ... ok
+test stage::tests::grant_decides_alone_for_its_swarm_and_single_use_ends_on_close ... ok
+test stun::tests::build_and_parse_round_trip ... ok
+test stun::tests::crc32_check_value ... ok
+test stun::tests::decodes_error_code ... ok
+test stun::tests::refuses_malformed_input ... ok
+test stun::tests::rfc5769_request_vector ... ok
+test stage::tests::stage_lifecycle_scope_and_refusals ... ok
+test stun::tests::rfc5769_response_vectors ... ok
+test stage::tests::stages_per_peer_are_capped_and_audit_fires_once ... ok
+test topic::tests::denied_without_share_nxu ... ok
+test topic::tests::diag_topic_has_its_own_switch_cap_and_domain ... ok
+test topic::tests::have_and_get_answer_within_bounds ... ok
+test topic::tests::profile_topics_have_their_own_switch_cap_and_domain ... ok
+test topic::tests::sites_topic_has_its_own_switch_cap_domain_and_remove ... ok
+test topic::tests::topics_are_domain_separated ... ok
+test transport::tests::spki_round_trip_and_strict_parse ... ok
+test topic::tests::training_grant_limits_its_topic_to_members ... ok
+test topic::tests::caps_hold ... ok
+test work::tests::limits_are_enforced ... ok
+test work::tests::a_minted_stamp_checks_and_is_bound_to_its_key ... ok
+test frame::tests::refuses_bombs_and_bad_frames ... ok
+
+test result: ok. 80 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+
+     Running unittests src/bin/nexus-stuns.rs (target/debug/deps/nexus_stuns-c99e884b377d153c)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/discovery_lab.rs (target/debug/deps/discovery_lab-51f29bf28fde128b)
+
+running 4 tests
+test a_directory_cannot_invent_or_alter_peers ... ok
+test rendezvous_introduces_two_nodes_and_refuses_forgeries ... ok
+test nodes_find_each_other_on_the_lan_and_connect ... ok
+test no_announcing_without_consent ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.20s
+
+     Running tests/exchange_lab.rs (target/debug/deps/exchange_lab-ed987fc3a7adeb67)
+
+running 5 tests
+test download_options_are_checked ... ok
+test the_server_refuses_bad_unauthorized_and_over_cap_requests ... ok
+test completes_from_two_peers_one_partial ... ok
+test a_download_resumes_and_fetches_only_what_is_missing ... ok
+test a_lying_peer_is_caught_banned_and_its_slices_refetched ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.75s
+
+     Running tests/manager_kill.rs (target/debug/deps/manager_kill-d5fbcea84191fcca)
+
+running 1 test
+test kill_stops_the_manager_and_blocks_a_restart ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
+
+     Running tests/manager_lab.rs (target/debug/deps/manager_lab-952c6eca933f62ca)
+
+running 3 tests
+test a_manager_without_peers_says_so ... ok
+test rendezvous_introduces_managers_and_the_disk_cap_holds ... ok
+test three_managers_share_over_the_lan_and_leave ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.69s
+
+     Running tests/private_servers.rs (target/debug/deps/private_servers-61575dcf61b5cf77)
+
+running 1 test
+test private_server_switch_admits_lan_but_never_loopback ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.80s
+
+     Running tests/relay_lab.rs (target/debug/deps/relay_lab-185f5fbef1292bef)
+
+running 5 tests
+test relay_forwards_ciphertext_only ... ok
+test unknown_targets_and_untrusted_callers_are_refused ... ok
+test managers_fetch_a_model_through_the_relay ... ok
+test training_updates_travel_through_the_relay ... ok
+test relay_quotas_hold ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.92s
+
+     Running tests/stun_loopback.rs (target/debug/deps/stun_loopback-4a542d5be67cb432)
+
+running 6 tests
+test client_learns_its_address_from_the_nexus_responder ... ok
+test private_servers_are_refused_outside_lab_mode ... ok
+test two_responders_classify_the_mapping ... ok
+test retransmits_after_a_lost_request ... ok
+test public_mode_responder_ignores_loopback_clients ... ok
+test forged_answers_are_ignored_and_the_query_times_out ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.70s
+
+     Running tests/stuns_bin.rs (target/debug/deps/stuns_bin-5a54f3260c147b63)
+
+running 6 tests
+test bad_flags_are_refused ... ok
+test relay_mode_splices_two_nodes ... ok
+test server_lists_are_signed_and_verified_with_a_pinned_key ... ok
+test rendezvous_mode_introduces_two_managers ... ok
+test public_mode_ignores_private_sources ... ok
+test stun_answers_and_survives_abuse ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.73s
+
+     Running tests/topic_lab.rs (target/debug/deps/topic_lab-19593148bec54a27)
+
+running 3 tests
+test nothing_flows_without_share_nxu ... ok
+test a_peer_serving_bad_bytes_is_struck_out ... ok
+test a_published_update_reaches_every_subscriber_once_verified ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.89s
+
+     Running tests/transport_kill.rs (target/debug/deps/transport_kill-d83df60b4f58e190)
+
+running 1 test
+test kill_switch_closes_sessions_and_blocks_new_endpoints ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/transport_lab.rs (target/debug/deps/transport_lab-45337ead9bfa2707)
+
+running 5 tests
+test no_endpoint_without_consent_and_message_caps_hold ... ok
+test simultaneous_punch_through_nats_connects_both_ways ... ok
+test wrong_key_untrusted_caller_and_private_addresses_are_refused ... ok
+test mutual_auth_and_compressed_round_trip ... ok
+test one_sided_dial_through_nats_times_out ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.00s
+
+   Doc-tests nexus_catdb
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests nexus_sitelearn
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests nexus_swarm
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

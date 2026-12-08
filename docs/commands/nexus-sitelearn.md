@@ -96,6 +96,30 @@ this node). Every page is re-checked against the scope and URL rules. Fetches no
 pages, passages, publisher, next refresh) or `local_is_newer`. Errors: `bad_bundle`, `untrusted_publisher`,
 `disabled`.
 
+### `export-dbrt <site> --out <file> [--f32]`
+
+SL-9. Compiles the category the site was learned into as an arena `.dbrt` model file (kind `dbrt-from-catdb-v1`).
+`--out` must not exist (files and links are never overwritten; created 0600). `--f32` stores 32-bit weights (half
+the size). Prints the report (`sha256`, `bytes`, `vocab`, `leaves`, `depth`, `skipped_non_ascii`). Errors:
+`not_found`, `not_learned`, `exists`, `nothing_learned`, `export_too_large`. The file holds the whole category,
+including passages taught there by hand or by other sites.
+
+### `mcp [--allow-learn] [--requester <label>] [--catdb <name>]`
+
+SL-2 agent tool: an MCP server on stdio (JSON-RPC 2.0, protocol `2025-06-18`, one message per line, 1 MiB cap).
+
+| Flag | Type | Default | What it does |
+|---|---|---|---|
+| `--allow-learn` | switch | off | Also list and accept `learn_site` (queues a site). **Gives agents a way to start network reads**: keep it off unless the gateway asks you before each call |
+| `--requester` | `[A-Za-z0-9_.@-]{1,64}` | `agent` | Requester label for quotas and provenance; the model cannot change it |
+| `--catdb` | catdb name | none | Default target database when a call names none |
+
+Tools: `site_status {url}` (read-only) and `learn_site {url, catdb?, category?}` (only with `--allow-learn`).
+Register it in the gateway (format in docs/MCP-GATEWAY.md), for example
+`NEXUS_MCP_SERVERS='[{"name":"sitelearn","options":{"type":"stdio","command":"nexus-sitelearn","args":["--dir","<models>/.nexus-catdb","mcp"],"env":{}}}]'`,
+and list `learn_site` in `NEXUS_MCP_APPROVAL_TOOLS` and
+`NEXUS_ALLOW_WRITE_TOOLS` only if agents should queue sites.
+
 ## Security implications
 
 - Nothing here can turn robots.txt off or exceed the config ceilings.
@@ -144,6 +168,11 @@ nexus-sitelearn --dir models/.nexus-catdb changes 1
 ```
 
 ## Runtime API equivalent
+
+`op: "export_dbrt"` (`site_id`, optional `f32`) writes `<catdb folder>/exports/site-<id>-<time>.dbrt` and returns
+`{file, sha256, bytes, kind, vocab, leaves, depth, category, skipped_non_ascii}`; the request cannot choose a path.
+Works offline; needs catdb on. Not in the desktop's `sitesOp` allow-list.
+
 
 `GET /v1/nexus/catdb/sites`, `POST /v1/nexus/catdb/sites/config`, `POST /v1/nexus/catdb/sites/op` with `op` one of
 `learn` (`{"learn": {url, requested_by, catdb, ...}}`), `pages`, `set_refresh`, `pause`, `resume`, `forget`, `tick`,

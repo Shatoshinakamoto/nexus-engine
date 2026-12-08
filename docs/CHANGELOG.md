@@ -1,3 +1,19 @@
+## 2026-12-08 - Site learning batch 3 (SL-7b, SL-2 agent tool, SL-9)
+### Added
+- SL-7b: swarm capability `share.sites` (`swarm.json` `share_sites`, off by default) and a sites topic; the runtime
+  shares signed bundles of sites it crawled and imports trusted peers' bundles into `sitelearn.json`
+  `swarm_import_catdb` (`crates/nexus-runtime/src/sitelearn_share.rs`, `mesh_egress` path `site_bundle`).
+- SL-2: `nexus-sitelearn mcp`, an MCP stdio server with `site_status` and (only with `--allow-learn`) `learn_site`.
+- SL-9: `.dbrt` export of the category tree as arena kind `dbrt-from-catdb-v1` (`nexus-catdb export-dbrt`,
+  `nexus-sitelearn export-dbrt`, runtime op `export_dbrt`; `crates/nexus-catdb/src/dbrt_export.rs`) and
+  `scripts/sitelearn_dbrt_parity.py` (tensor parity with arena's Python builder).
+### Changed
+- `nexus-catdb` uses `blake2` =0.11.0 (already in `Cargo.lock`) for the `.dbrt` vocabulary keys.
+### Tests
+- [`2026-12-08_225140Z_sitelearn_8b539a4`](../HistoryTest/runs/2026-12-08_225140Z_sitelearn_8b539a4/RUN.md) 180/180,
+  [`2026-12-08_225308Z_sitelearn_8b539a4`](../HistoryTest/runs/2026-12-08_225308Z_sitelearn_8b539a4/RUN.md) 2/2 (runtime HTTP + two-node swarm lab),
+  [`2026-12-08_225352Z_sitelearn_8b539a4`](../HistoryTest/runs/2026-12-08_225352Z_sitelearn_8b539a4/RUN.md) `.dbrt` parity 0 mismatches.
+
 ## 2026-12-08 - Site learning SL-1: desktop Learned sites card
 ### Added
 - Model Workshop › Category database › Learned sites (`claude-ui/src/components/LearnedSites.tsx`,

@@ -1,3 +1,12 @@
+## 2026-12-08 — Site learning batch 3: swarm sharing, agent tool, .dbrt export
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; controls for CWE-347, CWE-345, CWE-400, CWE-200, CWE-639, CWE-59, CWE-367, CWE-22, CWE-732, CWE-789, CWE-190
+- **Severity:** n/a (new opt-in features)
+- **Affected:** nexus-swarm (capability `share.sites`, sites topic), nexus-runtime (`sitelearn_share.rs`, `mesh_egress`, op `export_dbrt`), nexus-sitelearn (`mcp.rs`, `export_dbrt`), nexus-catdb (`dbrt_export.rs`)
+- **What changed:** swarm sharing of signed site bundles (off by default; import only into a named catdb and only from trusted keys; bad bundles strike the peer; outbound bundles pass the wire secret check, refuse); an MCP agent tool whose write tool exists only with `--allow-learn` and uses an owner-fixed requester; a `.dbrt` exporter that never overwrites or follows links, writes 0600 via temp file + rename, checks size caps with checked arithmetic before allocating, and records SHA-256 per tensor. `blake2` =0.11.0 (OSV.dev 2026-12-08: no advisories) used only for vocabulary keys, not as a security boundary. SL-10 (headless browser) deliberately not built in the cloud because it would need Chromium's sandbox turned off.
+- **Why it is secure now:** deny by default (NIST AC-3, AC-6), signature + allow-list before content (SI-7), bounded inputs (SC-5), OWASP LLM06 for the agent tool.
+- **Verification:** `cargo test -p nexus-catdb -p nexus-sitelearn -p nexus-swarm` 180/180 (HistoryTest/runs/2026-12-08_225140Z_sitelearn_8b539a4); runtime HTTP + two-node swarm lab 2/2 (HistoryTest/runs/2026-12-08_225308Z_sitelearn_8b539a4); `.dbrt` parity (HistoryTest/runs/2026-12-08_225352Z_sitelearn_8b539a4).
+
 ## 2026-12-08 - Site learning desktop card: narrow settings route
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-915, CWE-918, CWE-79, CWE-601

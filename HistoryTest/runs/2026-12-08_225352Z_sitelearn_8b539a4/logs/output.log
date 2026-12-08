@@ -1,0 +1,58 @@
+{
+  "tensors": 16,
+  "mismatch": [],
+  "leaf_paths_equal": true,
+  "queries": [
+    {
+      "want": "web/rust/async",
+      "greedy": "web/rust/async",
+      "flat": "web/rust/async"
+    },
+    {
+      "want": "web/python",
+      "greedy": "web/python",
+      "flat": "web/python"
+    },
+    {
+      "want": "science/space",
+      "greedy": "science/space",
+      "flat": "science/space"
+    },
+    {
+      "want": "web/rust/memory",
+      "greedy": "web/rust/memory",
+      "flat": "web/rust/memory"
+    },
+    {
+      "want": "web/rust",
+      "greedy": "web/rust",
+      "flat": "web/rust"
+    },
+    {
+      "want": "science",
+      "greedy": "science",
+      "flat": "science"
+    }
+  ],
+  "greedy_hits": 6,
+  "ok": true
+}
+{
+  "tensors": 12,
+  "mismatch": [],
+  "leaf_paths_equal": true,
+  "queries": [
+    {
+      "want": "rust/async",
+      "greedy": "rust/async",
+      "flat": "rust/async"
+    },
+    {
+      "want": "python",
+      "greedy": "python",
+      "flat": "python"
+    }
+  ],
+  "greedy_hits": 2,
+  "ok": true
+}

@@ -35,6 +35,7 @@ nexus-catdb --db <FILE> <COMMAND> [ARGS]
 | `research-lookup <URL>` | `URL`: `http`/`https` only | `fresh` (with text), `stale` or `missing` |
 | `research-remember <URL>` | `--category PATH` (required), `--file FILE` (required; `-` = stdin), `--title TEXT` (default empty, cut to 300), `--ttl-days N` (default 0 = never stale, ≤ 3,650) | Stores what was read from the link and learns it; a changed page replaces its old passage |
 | `bind [MODEL]` | `MODEL`: model name (≤ 256 chars); `--clear` removes the binding | Sets which model's chats get this database with `auto_bound` |
+| `export-dbrt` | `--out FILE` (required; must not exist), `--category PATH` (optional sub-tree, becomes the root), `--f32` (32-bit weights) | Compiles the tree into an arena `.dbrt` model (kind `dbrt-from-catdb-v1`, SL-9; see docs/features/site-learning.md 2.2). Created 0600 via a temp file + rename; never overwrites or follows a link. Errors `exists`, `unknown_category`, `nothing_learned`, `export_too_large`, `hash_collision` |
 
 Text is read from a file or stdin, never from a flag, so private text does not appear in process lists (CWE-214).
 Input files are read up to 256 KiB + 1 byte; larger text is refused (`text_too_large`).

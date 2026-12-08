@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6c39634326550858e96cf0543043301bb20bea9cf6b1a48fb84639d8afa7b6a4",
+   "size": 1470
+  },
+  "command.txt": {
+   "sha256": "a62ec3de8ae28e5c0b7365910955d8e49d6987edbe072f22493fb9fd58b47820",
+   "size": 123
+  },
+  "environment.md": {
+   "sha256": "5b8c1a912b3a72e94b853237940b959afe1e913898e89982d41817ae1851cd69",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "d708ded4b0617c46a65095a68679faeebee12f3f29853f3fe667ad03b49c26b1",
+   "size": 15613
+  },
+  "results/summary.txt": {
+   "sha256": "be6d41848b64ac78ea78bbcd7d5e979a72ab4e3ecfca62368ff011d550d3dd5b",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b6eb4608042f0b611254e451a473c39e9a682febabfc55ee385bb2d6b31c3877",
+  "run_id": "2026-12-08_222941Z_sitelearn_f3f1bdb"
+ },
+ "run": {
+  "area": "sitelearn",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "8b539a4a2d96d1a3c1918459c7dca289010ed9c2",
+  "count_unit": "tests",
+  "date_utc": "2026-12-08T22:51:40Z",
+  "dirty": false,
+  "duration_s": 72.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_225140Z_sitelearn_8b539a4",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 180,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "SL-7b/SL-2/SL-9 Rust tests: nexus-catdb, nexus-sitelearn, nexus-swarm",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
