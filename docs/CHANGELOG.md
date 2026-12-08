@@ -1,3 +1,14 @@
+## 2026-12-08 - Live 3D neural firing view (fourth mode CAP-114)
+
+### Added
+- `nexus-runtime` `firing_capture.rs`: opt-in capture of the 16 strongest 64-value cells per dense FFN layer per token
+  (activation norm + forward-only surprise) into a bounded ring; engine hook after the SwiGLU / GeGLU activation.
+- Management routes `GET /v1/nexus/telemetry/firing?after=N` (checksummed `NXFT` frame, base64),
+  `GET /v1/nexus/telemetry/firing/stream` (SSE, 60 Hz grid) and `POST /v1/nexus/telemetry/firing/capture`.
+- Desktop Runtime > Neural firing tab (`RuntimeFiring.tsx`, `lib/firing.ts`): live 3D view on a canvas; bridge actions
+  `firingRecent` / `firingCapture` in claude-ui and claude-rust (parity fixtures regenerated).
+- Tests: `cap114_live_neural_firing_view` (real compiled model) and `claude-ui/tests/firing.test.ts`.
+  Page `docs/features/neural-firing-view.md`; PC check FM-PC-III-3.
 ## 2026-12-08 - Memory arbiter wired into engine loads (UNX-RUN-25)
 
 ### Added

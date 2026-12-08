@@ -809,6 +809,11 @@ export function createMockBridge(): Bridge {
       case "diagnosticsGet":
         // Honest preview (mock audit rule): the browser preview records nothing, so the log is off and empty.
         return ok({ enabled: false, switch: "diagnostics_local_log", max_records: 2000, records: [] });
+      case "firingRecent":
+        // Honest preview (mock audit rule): no model runs in the browser, so nothing fires and capture stays off.
+        return ok({ enabled: false, frame: "", events: 0, last_id: 0, oldest_id: 1, missed: 0, cell_size: 64, top_cells: 16, ring_cap: 65536, stats: { layers_seen: 0 } });
+      case "firingCapture":
+        return { ok: false, error: "The browser preview has no runtime to capture from.", code: "E_UNAVAILABLE" };
       case "telemetryRecent":
         // Honest preview (mock audit rule): no runtime runs in the browser, so nothing publishes.
         return ok({ events: [], stats: { published: 0, delivered: 0, coalesced: 0, dropped_invalid: 0 }, last_seq: 0, ring_cap: 4096 });

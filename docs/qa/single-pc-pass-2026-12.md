@@ -200,6 +200,10 @@ CPU only, no GPU. Page: `docs/features/fourth-mode-backbones-growth-assimilation
 - [ ] FM-PC-III-2 (2026-12-08): on Windows, `cargo test -p nexus-runtime --test fourth_mode_iii_v_caps cap142`
   passes, then unplug AC on a laptop (or note "desktop, AC only") and touch the mouse while a
   `ConsolidationScheduler` with `SystemPowerProbe` runs; record that it pauses. CPU only.
+- [ ] FM-PC-III-3 (2026-12-08, CAP-114): desktop Runtime > Neural firing: Start capture, chat with a real local
+  dense model loaded in the runtime, and record a short screen capture of the 3D view (points appear per layer,
+  fade, turn smoothly, no stutter on the display GPU; canvas 2D only, no GPU compute). Stop capture and check that
+  tokens per second return to the capture-off value. Note any MoE model shows nothing (documented limit).
 - [ ] FM-PC-V-2 (2026-12-08): real pull: `pull_and_transcode` of a small HF safetensors file (e.g. a 100M
   model) and an Ollama blob into `A:\nexus-tests\fmv\pull\` with the pinned SHA-256; record bytes, time and
   peak memory; delete the outputs afterwards.

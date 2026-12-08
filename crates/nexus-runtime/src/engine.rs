@@ -6126,6 +6126,8 @@ impl NexusEngine {
         if nns.profile {
             crate::neuro_gate::record_profile(&swiglu);
         }
+        // Fourth mode CAP-114: live neural firing capture (off by default; one atomic load when off).
+        crate::firing_capture::observe(layer.index, &swiglu);
         // Element-level measurement mode (dense kernel on a sparsified input); a no-op in every other mode.
         crate::neuro_gate::apply_elements(&nns, &mut swiglu);
         let mut active = Vec::new();

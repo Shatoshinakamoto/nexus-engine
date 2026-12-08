@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-08 — Live neural firing capture (CAP-114): management-only routes, bounded ring, checked frames
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-200, CWE-209, CWE-306, CWE-345, CWE-400, CWE-770, CWE-915
+- **Severity:** n/a (new opt-in feature, capture off by default)
+- **Affected:** `crates/nexus-runtime/src/firing_capture.rs`, `engine.rs` (dense FFN hook), `server.rs` (routes, `/v1/nexus/telemetry/` added to the POST management prefixes), `claude-ui/src/lib/firing.ts`, `claude-ui/src/views/RuntimeFiring.tsx`, both shells' endpoint tables
+- **What changed:** new routes `GET /v1/nexus/telemetry/firing`, `GET /v1/nexus/telemetry/firing/stream` and `POST /v1/nexus/telemetry/firing/capture` require the management token and refuse cross-origin calls; capture is off by default and the switch is logged; every buffer is bounded (ring 65,536 events, 16 cells per layer, 1 Mi surprise entries, 4,096 events per page, 4,096 desktop points); non-finite values are refused; queries and bodies refuse unknown keys with fixed messages; frames carry a SHA-256 tag checked by the Rust and desktop decoders, which also check magic, version, count and exact length.
+- **Why it is secure now:** firing patterns (which reveal what the machine works on) are readable only by the owner's management token holder (NIST AC-3); no content leaves the engine (CWE-200); memory stays bounded under load (NIST SC-5); corrupted frames are dropped (NIST SI-7).
+- **Verification:** `cargo test -p nexus-runtime --features fuse-mount --test fourth_mode_iii_v_caps cap114` and `npx tsx --import ./tests/support/register.mjs --test tests/firing.test.ts` in claude-ui; runs listed in `docs/features/neural-firing-view.md` section 8.
+
 ## 2026-12-08 — Memory arbiter enforces real engine loads (UNX-RUN-25)
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-400, CWE-770, CWE-362 (none assigned)

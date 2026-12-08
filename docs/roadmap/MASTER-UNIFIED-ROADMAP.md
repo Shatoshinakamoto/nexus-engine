@@ -262,6 +262,7 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [Multi-tenant namespace and key isolation (fourth mode shared quality)](../features/tenant-isolation.md)
 - [Fourth mode Domain XI profile rows](../features/fourth-mode-domain-xi-profiles.md)
 - [Fourth mode Domains III-V: backbones, growth, assimilation](../features/fourth-mode-backbones-growth-assimilation.md)
+- [Live 3D neural firing view (fourth mode CAP-114)](../features/neural-firing-view.md)
 - [Fourth mode Domain VIII: MCP-NX tool layer](../features/mcp-nx.md)
 - [Fourth mode Domains XII-XIII: world state and software agents](../features/fourth-mode-world-state-and-software-agents.md)
 - [Native tool calls (NRT-6 per-family tool-call parsing)](../features/native-tool-calls.md)

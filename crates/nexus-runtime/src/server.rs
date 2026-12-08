@@ -1310,6 +1310,9 @@ const MANAGEMENT_READ_EXACT: &[&str] = &[
 
 /// The POST management route families (`UNX-API-06`).
 const MANAGEMENT_PREFIXES: &[&str] = &[
+    // SECURITY: switching neural firing capture on or off changes what the runtime records (fourth mode CAP-114,
+    // CWE-306); the reads under the same prefix are in MANAGEMENT_READ_PREFIXES.
+    "/v1/nexus/telemetry/",
     // SECURITY: registering or invoking custom compute traps and running the verification oracle (fourth mode
     // CAP-542 / CAP-548, 2026-12-07) change server state or spend CPU on caller input (CWE-306, CWE-400).
     "/v1/nexus/contracts/",
@@ -2560,6 +2563,10 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         // Shared fourth mode telemetry quality: 60 Hz-limited SSE stream (management route).
         .route("/v1/nexus/telemetry/stream", get(crate::telemetry_bus::handle_telemetry_stream))
         .route("/v1/nexus/telemetry/recent", get(crate::telemetry_bus::handle_telemetry_recent))
+        // Fourth mode CAP-114: live neural firing capture (management routes; capture is off by default).
+        .route("/v1/nexus/telemetry/firing", get(crate::firing_capture::handle_firing_page))
+        .route("/v1/nexus/telemetry/firing/stream", get(crate::firing_capture::handle_firing_stream))
+        .route("/v1/nexus/telemetry/firing/capture", post(crate::firing_capture::handle_firing_capture))
         .route(
             "/v1/nexus/state/commits",
             get(handle_v1_nexus_state_commits),

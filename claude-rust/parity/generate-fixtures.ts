@@ -531,6 +531,8 @@ const POST_FREEZE_ACTIONS: ReadonlySet<string> = new Set([
   "catdbList",
   "catdbOp",
   "telemetryRecent",
+  "firingRecent",
+  "firingCapture",
 ]);
 // SECURITY: hostile bodies for the new actions too: a path-like session id, a non-string root, extra keys that must be dropped.
 const POST_FREEZE_BODIES: unknown[] = [
@@ -553,6 +555,8 @@ const POST_FREEZE_BODIES: unknown[] = [
   { topics: "mesh sync" }, { topics: "a".repeat(65) }, { topics: Array.from({ length: 33 }, (_, i) => `t${i}`).join(",") },
   { topics: ["mesh.sync"] }, { topics: "mesh.sync%2F..", after: 1 }, { topics: "mesh.sync", after: -1 }, { topics: "mesh.sync", after: 1.5 },
   { topics: "mesh.sync", after: "9" }, { topics: "mesh.sync", after: 2 ** 53 },
+  // Neural firing bodies (CAP-114): booleans pass, anything else for `enabled` is refused; extra keys are dropped.
+  { enabled: false }, { enabled: "true" }, { enabled: 1 }, { enabled: true, after: 5, path: "/etc/passwd" },
 ];
 const resolve = (table: "proxy" | "runtime", action: unknown, body: unknown) => {
   try {
