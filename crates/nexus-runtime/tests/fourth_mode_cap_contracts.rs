@@ -5358,3 +5358,275 @@ async fn cap439_encrypted_tray_and_companion_push() {
     server.abort();
     let _ = std::fs::remove_dir_all(dir);
 }
+
+// ----------------------------------------------------------------------------- Domain XIV growth plane
+
+const XIV_SOL_A: &str = "add an explicit lifetime parameter to parse_header and return a borrowed slice";
+const XIV_SOL_B: &str = "pip install pyyaml inside the project venv then rerun the import";
+
+/// Appends 12 verified rows (6 Rust borrow-checker rows, lineage `linA`, peer `peerA`; 6 Python import rows,
+/// lineage `linB`, peer `peerB`) and returns (row ids A, row ids B, inputs map).
+async fn xiv_growth_rows(base: &str) -> (Vec<String>, Vec<String>, serde_json::Map<String, serde_json::Value>) {
+    use serde_json::json;
+    let (mut a, mut b, mut inputs) = (Vec::new(), Vec::new(), serde_json::Map::new());
+    for i in 0..12 {
+        let fam_a = i % 2 == 0;
+        let (dom, sol, lin, peer) = if fam_a { ("rust", XIV_SOL_A, "linA", "peerA") } else { ("python", XIV_SOL_B, "linB", "peerB") };
+        let row = json!({"row": {
+            "row_id": "", "domain_tags": [dom], "problem_ast_hash": format!("ast-{i}"),
+            "failed_attempt_dpo_negative": null, "verified_solution_dpo_positive": sol,
+            "verifier_proof_hash": format!("proof-{i}"), "origin_trust": "VERIFIED_SANDBOX_TEST", "surprise_score": 0.5,
+            "spdx_license": "MIT", "merkle_lineage_hash": lin, "origin_peer_pubkey": peer
+        }, "verifier_passed": true});
+        let (s, v) = xiv_call("POST", format!("{base}/v1/nexus/datasets/append"), Some(row), true).await;
+        assert_eq!(s, 200, "{v}");
+        let id = v["row_id"].as_str().unwrap().to_string();
+        let text = if fam_a {
+            format!("rust error E0106 borrow checker missing lifetime specifier in parse_header case {i}")
+        } else {
+            format!("python ModuleNotFoundError no module named yaml when importing config case {i}")
+        };
+        inputs.insert(id.clone(), json!(text));
+        if fam_a { a.push(id) } else { b.push(id) }
+    }
+    (a, b, inputs)
+}
+
+fn xiv_canary() -> serde_json::Value {
+    serde_json::json!([
+        {"prompt": "rust borrow checker says missing lifetime specifier in parse_header", "expect": XIV_SOL_A},
+        {"prompt": "python import fails: no module named yaml", "expect": XIV_SOL_B}
+    ])
+}
+
+/// CAP-531: POST /v1/nexus/growth/consolidate trains 4 KiB micro-cells in-process over verified .nxdataset rows inside a 64 MiB trainer budget, splits a parent cell into two specialised children by expert mitosis (each child fits its cluster better than the parent did), runs the sealed canary suite on the candidate plane, hot-swaps the cells into the live plane and a hash-chained .nxdelta file only when the gate passes (a failing canary leaves the plane and file unchanged), keeps serving other requests during the pass, runs again on a background schedule that can be listed and cancelled, and refuses bad parameters and calls without the management token.
+#[tokio::test]
+async fn cap531_growth_consolidate_mitosis_canary_hot_swap() {
+    use serde_json::json;
+    let (base, dir, server) = xiv_server("grow531", false).await;
+    let (_a, _b, inputs) = xiv_growth_rows(&base).await;
+    let url = format!("{base}/v1/nexus/growth/consolidate");
+    let body = json!({"inputs": inputs, "layer": 14, "epochs": 300, "lr": 0.5, "mitosis_loss": 1e-9, "canary": xiv_canary(), "baseline_pass_rate": 1.0, "tolerance": 0.0});
+    assert_eq!(xiv_call("POST", url.clone(), Some(body.clone()), false).await.0, 401);
+    assert_eq!(xiv_call("POST", url.clone(), Some(json!({"epochs": 0})), true).await.0, 400);
+    // A failing canary: nothing is swapped in, no overlay file is written.
+    let mut bad = body.clone();
+    bad["canary"] = json!([{"prompt": "rust borrow checker lifetime parse_header", "expect": "reformat the disk"}]);
+    let (s, r) = xiv_call("POST", url.clone(), Some(bad), true).await;
+    assert_eq!(s, 200, "{r}");
+    assert_eq!(r["hot_swapped"], false, "{r}");
+    assert_eq!(r["cells_added"].as_array().unwrap().len(), 0);
+    let ov = dir.join(".growth").join("plane.nxdelta");
+    assert!(!ov.exists());
+    // Passing canary, with a concurrent request served while the pass runs.
+    let health = async { reqwest::get(format!("{base}/health")).await.unwrap().status().as_u16() };
+    let ((s, r), h) = tokio::join!(xiv_call("POST", url.clone(), Some(body.clone()), true), health);
+    assert_eq!((s, h), (200, 200), "{r}");
+    assert_eq!(r["hot_swapped"], true, "{r}");
+    assert_eq!(r["mitosis"], true, "{r}");
+    assert_eq!(r["canary"]["passed"], true);
+    assert_eq!(r["canary"]["pass_rate"], 1.0);
+    assert_eq!(r["canary"]["sealed_sha256"].as_str().unwrap().len(), 64);
+    let cells: Vec<String> = r["cells_added"].as_array().unwrap().iter().map(|c| c.as_str().unwrap().to_string()).collect();
+    assert_eq!(cells, vec!["cell_l14_k000".to_string(), "cell_l14_k001".to_string()]);
+    let parent = r["parent_loss"].as_f64().unwrap();
+    for c in r["child_losses"].as_array().unwrap() {
+        assert!(c.as_f64().unwrap() < parent, "child must fit its cluster better than the parent: {r}");
+    }
+    assert_eq!(r["cell_bytes"], 4096);
+    let peak = r["peak_train_bytes"].as_u64().unwrap();
+    assert!(peak > 0 && peak < 64 * 1024 * 1024, "{peak}");
+    assert_eq!(r["ram_budget_bytes"], 64 * 1024 * 1024);
+    // The overlay file is a verified hash chain with one 4 KiB record per cell.
+    let o: serde_json::Value = serde_json::from_slice(&std::fs::read(&ov).unwrap()).unwrap();
+    assert_eq!(o["records"].as_array().unwrap().len(), 2);
+    assert_eq!(o["records"][0]["tensor"], "cell_l14_k000");
+    assert_eq!(o["records"][0]["bytes"].as_str().unwrap().len(), 8192);
+    let parsed = nexus_runtime::fourth_mode_core::NxDeltaOverlay::from_sidecar_bytes(&std::fs::read(&ov).unwrap(), o["base_sha256"].as_str().unwrap()).unwrap();
+    assert_eq!(parsed.records.len(), 2);
+    // The live plane answers with the new cells.
+    let (s, a) = xiv_call("POST", format!("{base}/v1/nexus/growth/respond"), Some(json!({"prompt": "python no module named yaml on import"})), true).await;
+    assert_eq!(s, 200, "{a}");
+    assert_eq!(a["answer"], XIV_SOL_B);
+    // Background schedule: runs again, is listed, can be cancelled.
+    let mut sched = body.clone();
+    sched["every_secs"] = json!(1);
+    sched["layer"] = json!(15);
+    let (s, r) = xiv_call("POST", url.clone(), Some(sched), true).await;
+    assert_eq!(s, 200, "{r}");
+    let id = r["schedule_id"].as_str().unwrap().to_string();
+    let mut runs = 0;
+    for _ in 0..40 {
+        tokio::time::sleep(std::time::Duration::from_millis(250)).await;
+        let (_, l) = xiv_call("GET", format!("{base}/v1/nexus/growth/schedules"), None, true).await;
+        runs = l["schedules"][0]["runs"].as_u64().unwrap_or(0);
+        if runs >= 1 {
+            assert_eq!(l["schedules"][0]["last"]["ok"], true, "{l}");
+            break;
+        }
+    }
+    assert!(runs >= 1, "the schedule never ran");
+    assert_eq!(xiv_call("GET", format!("{base}/v1/nexus/growth/schedules"), None, false).await.0, 401);
+    assert_eq!(xiv_call("POST", format!("{base}/v1/nexus/growth/schedules/cancel"), Some(json!({"id": id})), true).await.0, 200);
+    let (_, l) = xiv_call("GET", format!("{base}/v1/nexus/growth/schedules"), None, true).await;
+    assert_eq!(l["schedules"].as_array().unwrap().len(), 0);
+    assert_eq!(xiv_call("POST", format!("{base}/v1/nexus/growth/schedules/cancel"), Some(json!({"id": id})), true).await.0, 404);
+    server.abort();
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+/// CAP-532: POST /v1/nexus/growth/unlearn revokes lineage in one timed call: listing a Merkle lineage hash unmounts every micro-cell trained on it (a zeroing record is appended to the hash-chained .nxdelta), purges its .nxdataset rows and drops its answers, so the plane no longer gives that answer; a source document id tombstones the SEG 4 engram keys built from it so queries stop returning them; a peer key revokes that peer's cells and rows; the older lineage_or_peer body still works; empty requests and calls without the token are refused.
+#[tokio::test]
+async fn cap532_growth_unlearn_lineage_revocation() {
+    use serde_json::json;
+    let (base, dir, server) = xiv_server("grow532", false).await;
+    let (a_ids, _b_ids, inputs) = xiv_growth_rows(&base).await;
+    let body = json!({"inputs": inputs, "layer": 3, "epochs": 300, "mitosis_loss": 1e-9, "canary": xiv_canary(), "baseline_pass_rate": 1.0});
+    let (s, r) = xiv_call("POST", format!("{base}/v1/nexus/growth/consolidate"), Some(body), true).await;
+    assert_eq!((s, &r["hot_swapped"]), (200, &json!(true)), "{r}");
+    let (s, p) = xiv_call("POST", format!("{base}/v1/nexus/engrams/build"), Some(json!({"name": "rust-std", "facts": [
+        {"key": "lifetime elision", "value": "rules that let the compiler infer lifetimes", "doc_id": "doc-rust-book", "lineage": "linDoc"},
+        {"key": "borrow checker", "value": "enforces aliasing xor mutation", "doc_id": "doc-nomicon", "lineage": "linDoc2"}
+    ]})), true).await;
+    assert_eq!(s, 200, "{p}");
+    assert_eq!(xiv_call("POST", format!("{base}/v1/nexus/engrams/mount"), Some(json!({"name": "rust-std"})), true).await.0, 200);
+    let url = format!("{base}/v1/nexus/growth/unlearn");
+    assert_eq!(xiv_call("POST", url.clone(), Some(json!({"merkle_lineage_hashes": ["linA"]})), false).await.0, 401);
+    assert_eq!(xiv_call("POST", url.clone(), Some(json!({})), true).await.0, 400);
+    let prompt = json!({"prompt": "rust missing lifetime specifier in parse_header"});
+    let (_, before) = xiv_call("POST", format!("{base}/v1/nexus/growth/respond"), Some(prompt.clone()), true).await;
+    assert_eq!(before["answer"], XIV_SOL_A);
+    // 1. Lineage: the Rust cell, rows and answer go.
+    let (s, u) = xiv_call("POST", url.clone(), Some(json!({"merkle_lineage_hashes": ["linA"]})), true).await;
+    assert_eq!(s, 200, "{u}");
+    assert_eq!(u["removed_rows"], 6);
+    assert_eq!(u["unmounted_cells"].as_array().unwrap().len(), 1, "{u}");
+    assert_eq!(u["removes_weights"], true);
+    assert!(u["elapsed_ms"].as_f64().unwrap() < 1000.0);
+    let (_, after) = xiv_call("POST", format!("{base}/v1/nexus/growth/respond"), Some(prompt.clone()), true).await;
+    assert_ne!(after["answer"], XIV_SOL_A, "{after}");
+    let (_, led) = xiv_call("GET", format!("{base}/v1/nexus/datasets/ledger?limit=500"), None, true).await;
+    assert_eq!(led["total_rows"], 6);
+    assert!(led["rows"].as_array().unwrap().iter().all(|r| !a_ids.contains(&r["row_id"].as_str().unwrap().to_string())));
+    let o: serde_json::Value = serde_json::from_slice(&std::fs::read(dir.join(".growth/plane.nxdelta")).unwrap()).unwrap();
+    let recs = o["records"].as_array().unwrap();
+    assert_eq!(recs.len(), 3);
+    assert!(recs[2]["bytes"].as_str().unwrap().chars().all(|c| c == '0'), "revocation zeroes the cell");
+    // 2. Source document: its engram key is tombstoned.
+    let q = json!({"text": "explain lifetime elision and the borrow checker"});
+    let (_, h) = xiv_call("POST", format!("{base}/v1/nexus/engrams/query"), Some(q.clone()), true).await;
+    assert_eq!(h["hits"].as_array().unwrap().len(), 2, "{h}");
+    let (s, u) = xiv_call("POST", url.clone(), Some(json!({"source_doc_ids": ["doc-rust-book"]})), true).await;
+    assert_eq!((s, &u["tombstoned_engrams"]), (200, &json!(1)), "{u}");
+    let (_, h) = xiv_call("POST", format!("{base}/v1/nexus/engrams/query"), Some(q.clone()), true).await;
+    let hits = h["hits"].as_array().unwrap();
+    assert_eq!(hits.len(), 1, "{h}");
+    assert_eq!(hits[0]["doc_id"], "doc-nomicon");
+    // The tombstone survives an unmount + mount.
+    assert_eq!(xiv_call("POST", format!("{base}/v1/nexus/engrams/unmount"), Some(json!({"name": "rust-std"})), true).await.0, 200);
+    assert_eq!(xiv_call("POST", format!("{base}/v1/nexus/engrams/mount"), Some(json!({"name": "rust-std"})), true).await.0, 200);
+    let (_, h) = xiv_call("POST", format!("{base}/v1/nexus/engrams/query"), Some(q), true).await;
+    assert_eq!(h["hits"].as_array().unwrap().len(), 1, "{h}");
+    // 3. Peer key: the Python cell and rows go.
+    let (s, u) = xiv_call("POST", url.clone(), Some(json!({"peer_pubkeys": ["peerB"]})), true).await;
+    assert_eq!(s, 200, "{u}");
+    assert_eq!((u["removed_rows"].as_u64(), u["unmounted_cells"].as_array().unwrap().len()), (Some(6), 1));
+    assert_eq!(xiv_call("POST", format!("{base}/v1/nexus/growth/respond"), Some(prompt), true).await.0, 409);
+    // 4. Older single-value body.
+    let (s, u) = xiv_call("POST", url, Some(json!({"lineage_or_peer": "nothing-here"})), true).await;
+    assert_eq!((s, &u["removed_rows"]), (200, &json!(0)), "{u}");
+    server.abort();
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+/// CAP-533: GET /v1/nexus/growth/stacktrace/{response_id} returns the neural stack trace of a plane response: the activated micro-cell ids in order (cell_lLL_kNNN) with activation and concept-centroid similarity, the SEG 4 engram citations hit by the prompt with their source document ids, and TracIn influence scores whose strongest rows are the training rows of the answering cell's own lineage; unknown ids are 404, malformed ids 400, a response before any cell is mounted 409, and calls without the token 401.
+#[tokio::test]
+async fn cap533_growth_neural_stacktrace() {
+    use serde_json::json;
+    let (base, dir, server) = xiv_server("grow533", false).await;
+    assert_eq!(xiv_call("POST", format!("{base}/v1/nexus/growth/respond"), Some(json!({"prompt": "x"})), true).await.0, 409);
+    let (a_ids, _b, inputs) = xiv_growth_rows(&base).await;
+    let (s, r) = xiv_call("POST", format!("{base}/v1/nexus/growth/consolidate"), Some(json!({"inputs": inputs, "layer": 14, "epochs": 300, "mitosis_loss": 1e-9, "canary": xiv_canary(), "baseline_pass_rate": 1.0})), true).await;
+    assert_eq!((s, &r["hot_swapped"]), (200, &json!(true)), "{r}");
+    xiv_call("POST", format!("{base}/v1/nexus/engrams/build"), Some(json!({"name": "rust-errors", "facts": [{"key": "lifetime specifier", "value": "E0106 needs a named lifetime", "doc_id": "doc-e0106"}]})), true).await;
+    assert_eq!(xiv_call("POST", format!("{base}/v1/nexus/engrams/mount"), Some(json!({"name": "rust-errors"})), true).await.0, 200);
+    let (s, a) = xiv_call("POST", format!("{base}/v1/nexus/growth/respond"), Some(json!({"prompt": "rust borrow checker missing lifetime specifier in parse_header", "top_k": 4})), true).await;
+    assert_eq!(s, 200, "{a}");
+    assert_eq!(a["answer"], XIV_SOL_A);
+    let id = a["response_id"].as_str().unwrap();
+    assert_eq!(xiv_call("GET", format!("{base}/v1/nexus/growth/stacktrace/{id}"), None, false).await.0, 401);
+    let (s, t) = xiv_call("GET", format!("{base}/v1/nexus/growth/stacktrace/{id}"), None, true).await;
+    assert_eq!(s, 200, "{t}");
+    let cells = t["activated_cells"].as_array().unwrap();
+    assert_eq!(cells.len(), 2);
+    for c in cells {
+        let cid = c["cell_id"].as_str().unwrap();
+        assert!(cid.starts_with("cell_l14_k") && cid.len() == 13, "{cid}");
+        let sim = c["centroid_similarity"].as_f64().unwrap();
+        assert!((-1.0..=1.0).contains(&sim));
+    }
+    assert!(cells[0]["activation"].as_f64().unwrap() >= cells[1]["activation"].as_f64().unwrap());
+    assert!(cells[0]["centroid_similarity"].as_f64().unwrap() > cells[1]["centroid_similarity"].as_f64().unwrap());
+    let tr = t["tracin"].as_array().unwrap();
+    assert_eq!(tr.len(), 4);
+    for row in tr {
+        assert!(a_ids.contains(&row["row_id"].as_str().unwrap().to_string()), "influence rows come from the answering cell's lineage: {t}");
+        assert!(row["influence"].as_f64().unwrap().is_finite());
+    }
+    let cites = t["engram_citations"].as_array().unwrap();
+    assert_eq!(cites.len(), 1, "{t}");
+    assert_eq!((cites[0]["doc_id"].as_str(), cites[0]["pack"].as_str()), (Some("doc-e0106"), Some("rust-errors")));
+    assert_eq!(xiv_call("GET", format!("{base}/v1/nexus/growth/stacktrace/resp_000000000000000000000000"), None, true).await.0, 404);
+    assert_eq!(xiv_call("GET", format!("{base}/v1/nexus/growth/stacktrace/..%2Fetc"), None, true).await.0, 400);
+    server.abort();
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+/// CAP-557: POST /v1/nexus/engrams/{build,mount,unmount,query}: facts compile into a SEG 4 .nxengram pack plus a meta file holding its SHA-256; mount memory-maps and verifies the pack in under 10 ms; a query looks up the prompt's 1-3 word n-grams by binary search in the mapped key column and returns the facts, and a caller hidden state is mixed with the hit values through a sigmoid cross-attention gate; unmount removes the pack at once; a pack whose bytes changed after build is refused (422), bad names (400), missing packs (404) and calls without the token (401).
+#[tokio::test]
+async fn cap557_engram_pack_hot_mount_query() {
+    use serde_json::json;
+    let (base, dir, server) = xiv_server("engram557", false).await;
+    let facts = json!({"name": "nist-800-53-rev5", "d": 64, "facts": [
+        {"key": "AC-6", "value": "least privilege: grant only the access needed", "doc_id": "sp800-53-ac6"},
+        {"key": "SC-13", "value": "use approved cryptography", "doc_id": "sp800-53-sc13"},
+        {"key": "audit records", "value": "AU-3 content of audit records", "doc_id": "sp800-53-au3"}
+    ]});
+    assert_eq!(xiv_call("POST", format!("{base}/v1/nexus/engrams/build"), Some(facts.clone()), false).await.0, 401);
+    assert_eq!(xiv_call("POST", format!("{base}/v1/nexus/engrams/build"), Some(json!({"name": "../x", "facts": [{"key": "a", "value": "b"}]})), true).await.0, 400);
+    let (s, b) = xiv_call("POST", format!("{base}/v1/nexus/engrams/build"), Some(facts), true).await;
+    assert_eq!(s, 200, "{b}");
+    assert_eq!(b["keys"], 3);
+    assert_eq!(b["bytes"].as_u64().unwrap(), 20 + 3 * 8 + 3 * 64 * 4);
+    assert_eq!(xiv_call("POST", format!("{base}/v1/nexus/engrams/mount"), Some(json!({"name": "missing"})), true).await.0, 404);
+    let (s, m) = xiv_call("POST", format!("{base}/v1/nexus/engrams/mount"), Some(json!({"name": "nist-800-53-rev5"})), true).await;
+    assert_eq!(s, 200, "{m}");
+    assert!(m["mount_ms"].as_f64().unwrap() < 10.0, "{m}");
+    let hidden: Vec<f32> = (0..64).map(|i| ((i as f32) * 0.37).sin() * 0.1).collect();
+    let (s, q) = xiv_call("POST", format!("{base}/v1/nexus/engrams/query"), Some(json!({"text": "which control covers audit records and AC-6?", "hidden": hidden}))
+, true).await;
+    assert_eq!(s, 200, "{q}");
+    let hits = q["hits"].as_array().unwrap();
+    let docs: Vec<&str> = hits.iter().map(|h| h["doc_id"].as_str().unwrap()).collect();
+    assert!(docs.contains(&"sp800-53-au3") && docs.contains(&"sp800-53-ac6") && !docs.contains(&"sp800-53-sc13"), "{q}");
+    let g = q["gate"].as_f64().unwrap();
+    assert!(g > 0.0 && g < 1.0);
+    let fused: Vec<f64> = q["fused_hidden"].as_array().unwrap().iter().map(|v| v.as_f64().unwrap()).collect();
+    assert_eq!(fused.len(), 64);
+    assert!(fused.iter().zip(&hidden).any(|(f, h)| (f - *h as f64).abs() > 1e-4), "the gate must add the hit values");
+    let (s, u) = xiv_call("POST", format!("{base}/v1/nexus/engrams/unmount"), Some(json!({"name": "nist-800-53-rev5"})), true).await;
+    assert_eq!(s, 200, "{u}");
+    let (_, q) = xiv_call("POST", format!("{base}/v1/nexus/engrams/query"), Some(json!({"text": "audit records"})), true).await;
+    assert_eq!(q["hits"].as_array().unwrap().len(), 0);
+    assert_eq!(xiv_call("POST", format!("{base}/v1/nexus/engrams/unmount"), Some(json!({"name": "nist-800-53-rev5"})), true).await.0, 404);
+    // Tamper with one value byte: the digest no longer matches the meta.
+    let p = dir.join(".engrams").join("nist-800-53-rev5.nxengram");
+    let mut bytes = std::fs::read(&p).unwrap();
+    let last = bytes.len() - 1;
+    bytes[last] ^= 0x40;
+    std::fs::write(&p, bytes).unwrap();
+    let (s, e) = xiv_call("POST", format!("{base}/v1/nexus/engrams/mount"), Some(json!({"name": "nist-800-53-rev5"})), true).await;
+    assert_eq!(s, 422, "{e}");
+    server.abort();
+    let _ = std::fs::remove_dir_all(dir);
+}

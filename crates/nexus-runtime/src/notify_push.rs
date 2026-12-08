@@ -183,6 +183,14 @@ impl NotifyHub {
         if !self.devices.contains_key(id) && self.devices.len() >= MAX_DEVICES {
             return Err(bad("too many devices (max 32)"));
         }
+        // A new device gets only events from now on: telemetry from before it registered is either
+        // delivered to the devices that already existed or, with no devices yet, skipped (no stale
+        // backlog is pushed to a fresh tray).
+        if self.devices.is_empty() {
+            self.telemetry_after = crate::telemetry_bus::since(u64::MAX, &[], 0).1;
+        } else {
+            self.pump_telemetry()?;
+        }
         let queue = self.devices.remove(id).map(|d| d.queue).unwrap_or_default();
         self.devices.insert(id.to_string(), Device { kind, public, queue });
         Ok(())

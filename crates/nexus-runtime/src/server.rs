@@ -1294,6 +1294,9 @@ const MANAGEMENT_READ_PREFIXES: &[&str] = &[
     "/v1/nexus/daemon/",
     // SECURITY: device queues are ciphertext, but the device list is the owner's (CAP-439, CWE-200).
     "/v1/nexus/notify/",
+    // SECURITY: stack traces name training rows and cells; schedules show training activity (CAP-531, CAP-533).
+    "/v1/nexus/growth/stacktrace/",
+    "/v1/nexus/growth/schedules",
 ];
 /// Exact production read paths (the job list has no trailing segment).
 const MANAGEMENT_READ_EXACT: &[&str] = &[
@@ -1367,6 +1370,12 @@ const MANAGEMENT_PREFIXES: &[&str] = &[
     "/v1/nexus/pipe/",
     // SECURITY: registering a device decides who receives status pushes (CAP-439, CWE-306).
     "/v1/nexus/notify/",
+    // SECURITY: consolidation trains and hot-swaps micro-cells, responses are recorded with their traces,
+    // engram packs are written and mounted (CAP-531 / CAP-533 / CAP-557, CWE-306, CWE-400).
+    "/v1/nexus/growth/consolidate",
+    "/v1/nexus/growth/respond",
+    "/v1/nexus/growth/schedules",
+    "/v1/nexus/engrams/",
     // SECURITY: changing the growth limits is a policy change (CWE-306).
     "/v1/nexus/growth/limits",
     // SECURITY: turning passive training on or off for a model is a policy change (CWE-306).
@@ -2638,6 +2647,16 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/notify/devices", post(crate::notify_push::handle_register))
         .route("/v1/nexus/notify/revoke", post(crate::notify_push::handle_revoke))
         .route("/v1/nexus/notify/poll", get(crate::notify_push::handle_poll))
+        // CAP-531 / CAP-533 / CAP-557 growth plane (xiv_growth.rs).
+        .route("/v1/nexus/growth/consolidate", post(crate::xiv_growth::handle_consolidate))
+        .route("/v1/nexus/growth/schedules", get(crate::xiv_growth::handle_schedules))
+        .route("/v1/nexus/growth/schedules/cancel", post(crate::xiv_growth::handle_schedule_cancel))
+        .route("/v1/nexus/growth/respond", post(crate::xiv_growth::handle_respond))
+        .route("/v1/nexus/growth/stacktrace/:response_id", get(crate::xiv_growth::handle_stacktrace))
+        .route("/v1/nexus/engrams/build", post(crate::xiv_growth::handle_engram_build))
+        .route("/v1/nexus/engrams/mount", post(crate::xiv_growth::handle_engram_mount))
+        .route("/v1/nexus/engrams/unmount", post(crate::xiv_growth::handle_engram_unmount))
+        .route("/v1/nexus/engrams/query", post(crate::xiv_growth::handle_engram_query))
         .route(
             "/v1/nexus/state/commits",
             get(handle_v1_nexus_state_commits),
@@ -2670,13 +2689,11 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             "/v1/nexus/datasets/unlearn",
             post(handle_v1_nexus_datasets_unlearn),
         )
-        // DEPRECATED NAME (UNX-GAP-22 / UNX-DOC-12): this path removes `.nxdataset`
-        // ledger rows only — it never unlearns weights. Kept for compatibility with
-        // clients that used the misleading "growth" name; prefer
-        // `/v1/nexus/datasets/unlearn`.
+        // CAP-532: full lineage revocation (dataset rows + micro-cells + engram keys). The older
+        // `{"lineage_or_peer"}` body is still accepted; `/v1/nexus/datasets/unlearn` stays rows-only.
         .route(
             "/v1/nexus/growth/unlearn",
-            post(handle_v1_nexus_datasets_unlearn),
+            post(crate::xiv_growth::handle_unlearn),
         )
         .route(
             "/v1/nexus/grow/determined-size",

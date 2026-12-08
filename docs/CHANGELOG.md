@@ -1,3 +1,16 @@
+## 2026-12-08 - Fourth mode growth plane: CAP-531 consolidate, CAP-532 unlearn, CAP-533 stack trace, CAP-557 engram packs
+
+### Added
+- `xiv_growth.rs`: `/v1/nexus/growth/{consolidate,schedules,schedules/cancel,respond,stacktrace/:id}` and
+  `/v1/nexus/engrams/{build,mount,unmount,query}`.
+
+### Changed
+- `/v1/nexus/growth/unlearn` revokes micro-cells and engram keys as well as dataset rows (older body still accepted);
+  `/v1/nexus/datasets/unlearn` stays rows-only.
+
+### Fixed
+- Notify hub: a newly registered device no longer receives telemetry published before it registered.
+
 ## 2026-12-08 - Fourth mode CAP-439 sealed push, CAP-546 workspaces, CAP-547 daemon, CAP-558 slice pipes
 
 ### Added

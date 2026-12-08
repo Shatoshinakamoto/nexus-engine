@@ -2,6 +2,20 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-08 — Domain XIV growth plane: gated hot swap, lineage revocation, verified engram packs
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-22, CWE-125, CWE-306, CWE-345, CWE-400 (no CVE)
+- **Severity:** n/a (new routes)
+- **Affected:** nexus-runtime xiv_growth.rs, server.rs (`/v1/nexus/growth/*`, `/v1/nexus/engrams/*`), api_surface.rs
+- **What changed:** micro-cells only enter the live plane after a sealed canary gate and are recorded in a
+  hash-chained overlay; `growth/unlearn` now revokes rows, cells and engram keys together; engram packs are bound to
+  a SHA-256 in their meta and layout-checked before a read-only map is used; all inputs are capped; notify hub no
+  longer pushes telemetry published before a device registered.
+- **Why it is secure now:** NIST SI-7 (integrity), SI-10 (input validation), AC-3 (management token), SC-5 (caps).
+- **Accepted risk:** a mounted pack is memory-mapped (see the feature page SECURITY-WARNING).
+- **Verification:** cap531, cap532, cap533, cap557 and cap439 in nexus-runtime fourth_mode_cap_contracts, archived in
+  the FM-V evidence run. No new dependency (memmap2 is an existing workspace pin).
+
 ## 2026-12-08 — Domain XI/XIV: sealed device push, tenant-sealed workspaces, allow-listed daemon roots
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-20, CWE-22, CWE-59, CWE-200, CWE-294, CWE-345, CWE-400, CWE-639; dependency check
