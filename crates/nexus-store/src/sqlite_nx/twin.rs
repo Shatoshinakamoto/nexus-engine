@@ -105,6 +105,18 @@ pub struct ParsedFile {
     pub symbols: Vec<Symbol>,
     pub calls: Vec<CallEdge>,
     pub taint: Vec<TaintFlow>,
+    /// Named struct fields with their type text (CAP-275 cross-repo contract checks).
+    pub fields: Vec<StructField>,
+}
+
+/// One named field of a struct, with its type as written in the source.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StructField {
+    pub struct_name: String,
+    pub field: String,
+    /// Type text with whitespace removed (e.g. `Option<u64>`).
+    pub ty: String,
+    pub line: usize,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -453,6 +465,15 @@ impl<'ast> Visit<'ast> for ItemWalker<'_> {
     fn visit_item_struct(&mut self, s: &'ast syn::ItemStruct) {
         self.node("struct", &s.ident.to_string(), s.span());
         self.symbol("struct", &s.ident);
+        if let syn::Fields::Named(named) = &s.fields {
+            for f in named.named.iter().take(512) {
+                if let Some(id) = &f.ident {
+                    // Type text straight from the source span (span-locations), spaces removed.
+                    let ty: String = f.ty.span().source_text().unwrap_or_else(|| "_".into()).chars().filter(|c| !c.is_whitespace()).take(256).collect();
+                    self.out.fields.push(StructField { struct_name: s.ident.to_string(), field: id.to_string(), ty, line: id.span().start().line });
+                }
+            }
+        }
     }
     fn visit_item_enum(&mut self, e: &'ast syn::ItemEnum) {
         self.node("enum", &e.ident.to_string(), e.span());
@@ -607,8 +628,9 @@ impl SqliteNx {
     }
 
     fn twin_delete_file(tx: &rusqlite::Transaction<'_>, tenant: &str, path: &str) -> Result<(), StoreError> {
-        for t in ["nx_twin_files", "nx_twin_ast", "nx_twin_symbols", "nx_twin_calls", "nx_twin_taint"] {
+        for t in ["nx_twin_files", "nx_twin_ast", "nx_twin_symbols", "nx_twin_calls", "nx_twin_taint", "nx_twin_fields"] {
             // Table names come from the fixed list above, never from input.
+            // SECURITY: table names are constants from the loop list; values bound (CWE-89).
             tx.execute(&format!("DELETE FROM {t} WHERE tenant = ?1 AND path = ?2"), params![tenant, path])?;
         }
         Ok(())
@@ -648,6 +670,12 @@ impl SqliteNx {
         )?;
         for t in &p.taint {
             st.execute(params![tenant, path, t.function, t.variable, t.source, t.sink, t.line as i64])?;
+        }
+        let mut st = tx.prepare_cached(
+            "INSERT INTO nx_twin_fields (tenant, path, struct_name, field, ty, line) VALUES (?1,?2,?3,?4,?5,?6)",
+        )?;
+        for f in &p.fields {
+            st.execute(params![tenant, path, f.struct_name, f.field, f.ty, f.line as i64])?;
         }
         Ok(())
     }

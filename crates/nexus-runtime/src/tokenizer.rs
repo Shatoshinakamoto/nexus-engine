@@ -987,6 +987,32 @@ impl RuntimeTokenizer {
         }
     }
 
+    /// Raw output bytes of one token for constrained decoding (`json_constraint`, 2026-12-08): `None` for BOS,
+    /// stop tokens, chat/control markers (`<...>` entries other than byte-fallback tokens) and empty pieces, which a
+    /// constrained answer may never contain.
+    ///
+    /// Security: keeps control tokens out of constrained JSON, so the answer cannot end or open a turn (CWE-74).
+    pub fn constraint_bytes(&self, token_id: u32) -> Option<Vec<u8>> {
+        if Some(token_id) == self.bos_token_id || self.is_stop_token(token_id) {
+            return None;
+        }
+        let tok = self.vocab.get(token_id as usize)?;
+        let bytes = if let Some(b) = parse_hex_byte_token(tok) {
+            vec![b]
+        } else if tok.starts_with('<') && tok.ends_with('>') && tok.len() >= 3 && !tok.contains(' ') {
+            return None;
+        } else if self.uses_gpt2_byte_encoding {
+            gpt2_token_bytes(tok)
+        } else {
+            tok.replace(SPIECE_UNDERLINE, " ").into_bytes()
+        };
+        if bytes.is_empty() {
+            None
+        } else {
+            Some(bytes)
+        }
+    }
+
     /// Decodes a single token ID into its display text piece (omitting BOS/EOS markers).
     pub fn decode_token(&self, token_id: u32) -> String {
         if Some(token_id) == self.bos_token_id || Some(token_id) == self.eos_token_id {

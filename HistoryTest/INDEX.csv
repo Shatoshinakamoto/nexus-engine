@@ -1756,3 +1756,11 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_234838Z_fourth-mode-caps_8bb71d8,2026-12-07T23:48:38Z,fourth-mode-caps,8bb71d8,,cloud container,pass,474,0,0,"Fourth mode CAP contracts, all TEST_FILES; adds CAP-555 context pack and CAP-556 raw Airlock ingest routes"
 2026-12-07_235453Z_fourth-mode-caps_8c768df,2026-12-07T23:54:53Z,fourth-mode-caps,8c768df,,cloud container,pass,475,0,0,"Fourth mode CAP contracts, all TEST_FILES; adds CAP-553 repro pack route"
 2026-12-08_011143Z_qa03-conformance_39bae0e,2026-12-08T01:11:43Z,qa03-conformance,39bae0e,,cloud container,pass,,,,"UNX-QA-03 conformance: every suite live (chat, FIM, embeddings, TTS, image)"
+2026-12-08_025649Z_fourth-mode-caps_3f62ac4,2026-12-08T02:56:49Z,fourth-mode-caps,3f62ac4,,cloud container,pass,479,0,0,"Fourth mode CAP contracts, all TEST_FILES; adds shared divergence scoring and Domain XI rows CAP-1626..1629"
+2026-12-08_030018Z_runtime-json-constraint-unit_a076a90,2026-12-08T03:00:18Z,runtime-json-constraint-unit,a076a90,,cloud container,pass,16,0,0,UNX-RUN-05 response_format: json_constraint + backend_first unit tests
+2026-12-08_030351Z_qa03-conformance_f316bce,2026-12-08T03:03:51Z,qa03-conformance,f316bce,,cloud container,pass,,,,UNX-QA-03 conformance with real structured output
+2026-12-08_030413Z_fourth-mode-caps_8a78918,2026-12-08T03:04:13Z,fourth-mode-caps,8a78918,,cloud container,pass,484,0,0,"Fourth mode CAP contracts, all TEST_FILES; adds shared power-budget scaling and Domain XI power rows"
+2026-12-08_031059Z_fourth-mode-caps_3e0e69a,2026-12-08T03:10:59Z,fourth-mode-caps,3e0e69a,,cloud container,pass,498,0,0,"Fourth mode CAP contracts, all 16 TEST_FILES; adds shared tenant isolation and Domain XI tenant rows"
+2026-12-08_031123Z_qa03-conformance_321979b,2026-12-08T03:11:23Z,qa03-conformance,321979b,,cloud container,pass,,,,UNX-QA-03 conformance: structured output on OpenAI and Ollama dialects
+2026-12-08_031912Z_fourth-mode-caps_86c869f,2026-12-08T03:19:12Z,fourth-mode-caps,86c869f,,cloud container,pass,520,0,0,FM-V evidence: all TEST_FILES incl. Domain VII part 2 (SQLite-NX)
+2026-12-08_032307Z_fourth-mode-caps_fe21c23,2026-12-08T03:23:07Z,fourth-mode-caps,fe21c23,,cloud container,pass,503,0,0,"Fourth mode CAP evidence: shared telemetry stream, Domain XI telemetry rows"

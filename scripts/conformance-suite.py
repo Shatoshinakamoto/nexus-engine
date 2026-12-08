@@ -71,8 +71,9 @@ SUITES = {
         "kind": "blocked-without-model",
         "route": "POST /v1/chat/completions",
         "checks": [
-            "structured output stays inside the grammar surface the capability names",
-            "the OpenAI response_format dialect is refused with its named reason (API-13)",
+            "a json_schema response_format answer parses and matches the schema (constrained decoding, RUN-05)",
+            "the Ollama format field takes the same schema on /api/chat",
+            "an unsupported schema keyword is refused with its named reason, never ignored (API-13)",
         ],
     },
     "reasoning": {
@@ -341,13 +342,45 @@ def suite_live_model(task, t, model):
                 body["tools"] = [{"type": "function", "function": {"name": "get_time", "description": "Current time",
                                                                     "parameters": {"type": "object", "properties": {}}}}]
             if task == "structured-output":
-                body["response_format"] = {"type": "json_schema", "json_schema": {"name": "x", "schema": {"type": "object"}}}
+                # RUN-05 (2026-12-08): a schema the answer must match, decoded under the constraint.
+                body["messages"] = [{"role": "user", "content": "Give the capital of France and its country as JSON."}]
+                body["max_tokens"] = 64
+                body["response_format"] = {"type": "json_schema", "json_schema": {"name": "capital", "schema": {
+                    "type": "object", "additionalProperties": False, "required": ["city", "country"],
+                    "properties": {"city": {"type": "string", "maxLength": 40},
+                                   "country": {"type": "string", "maxLength": 40}}}}}
             path = "/v1/chat/completions"
         status, resp = t.post(path, body)
         if task == "structured-output":
-            # API-13: the dialect is refused with a named reason, never silently ignored
-            ok = status >= 400 and isinstance(resp, (dict, str)) and "error" in json.dumps(resp)
-            checks.append(("live: response_format is refused with a named reason", ok, f"status={status}"))
+            text = ""
+            if isinstance(resp, dict) and resp.get("choices"):
+                text = (resp["choices"][0].get("message") or {}).get("content") or ""
+            try:
+                obj = json.loads(text)
+            except ValueError:
+                obj = None
+            ok = (status == 200 and isinstance(obj, dict) and set(obj) == {"city", "country"}
+                  and all(isinstance(v, str) for v in obj.values()))
+            checks.append(("live: a json_schema answer parses and matches the schema", ok,
+                           f"status={status} text={text[:80]!r}"))
+            # Ollama dialect: `format` takes the same schema object on /api/chat.
+            status, resp = t.post("/api/chat", {"model": model, "stream": False, "messages": body["messages"],
+                                                "format": body["response_format"]["json_schema"]["schema"],
+                                                "options": {"num_predict": 64, "temperature": 0}})
+            text = (resp.get("message") or {}).get("content", "") if isinstance(resp, dict) else ""
+            try:
+                obj = json.loads(text)
+            except ValueError:
+                obj = None
+            checks.append(("live: Ollama format schema answer parses and matches the schema",
+                           status == 200 and isinstance(obj, dict) and set(obj) == {"city", "country"},
+                           f"status={status} text={text[:80]!r}"))
+            # API-13: a keyword the runtime cannot enforce is refused by name, never silently ignored.
+            bad = dict(body, response_format={"type": "json_schema", "json_schema": {"name": "x", "schema": {
+                "type": "object", "properties": {"a": {"type": "string", "pattern": "^x+$"}}}}})
+            status, resp = t.post(path, bad)
+            ok = status == 400 and "pattern" in json.dumps(resp)
+            checks.append(("live: an unsupported schema keyword is refused with its named reason", ok, f"status={status}"))
             return checks
         text = ""
         if isinstance(resp, dict):

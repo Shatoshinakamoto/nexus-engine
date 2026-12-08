@@ -507,6 +507,40 @@ impl ContextPacker {
         Ok((fact_id, memory_id))
     }
 
+    /// Word cap of the verified episodic summary fact a scrubbed subgoal leaves behind (`CAP-260`).
+    pub const SUBGOAL_SUMMARY_WORDS: usize = 25;
+
+    /// Sub-goal working-memory scrubber with episodic compaction (fourth mode `CAP-260`).
+    ///
+    /// When a sub-goal is done and its result is backed by provenance (`EC-05`), this marks its
+    /// task node completed with one `Fact` node, removes every intermediate working-memory turn
+    /// tagged with the sub-goal, and stores ONE episodic summary of at most
+    /// [`Self::SUBGOAL_SUMMARY_WORDS`] words in SQLite (longer summaries are cut at the word
+    /// cap; the full text never enters the store). Returns `(fact_id, memory_id, summary)`.
+    ///
+    /// # Errors
+    /// The errors of [`Self::scrub_subgoal_to_memory`]; an empty summary is refused.
+    ///
+    /// # Security
+    /// Provenance stays mandatory (`CWE-345`, `NIST AU-10`); the word cap bounds what one
+    /// sub-goal can leave in long-term memory (`CWE-400`).
+    pub fn scrub_subgoal_compact(
+        &mut self,
+        session_id: &str,
+        subgoal_id: &str,
+        summary: &str,
+        provenance_id: &str,
+        store: &NexusStore,
+    ) -> Result<(String, String, String), PackerError> {
+        let words: Vec<&str> = summary.split_whitespace().take(Self::SUBGOAL_SUMMARY_WORDS).collect();
+        if words.is_empty() {
+            return Err(PackerError::InvalidToolArguments("summary must not be empty".to_string()));
+        }
+        let compact = words.join(" ");
+        let (fact_id, memory_id) = self.scrub_subgoal_to_memory(session_id, subgoal_id, &compact, provenance_id, store)?;
+        Ok((fact_id, memory_id, compact))
+    }
+
     /// Most episodes one task start brings over from earlier sessions (`CAP-417`).
     pub const MAX_TRANSFERRED_SKILLS: usize = 3;
 
