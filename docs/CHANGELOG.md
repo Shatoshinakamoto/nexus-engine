@@ -1,9 +1,38 @@
+## 2026-12-08 - MCP-NX execute-path approval (HX-17, opt-in)
+
+### Added
+- `NEXUS_MCP_NX_EXEC=1` turns on per-call approval for `POST /nexus/tools/execute` (`src/mcp_nx/exec_gate.rs`): readonly runs,
+  write needs a signed one-shot HMAC card in `mcp_nx_approval` (202 `approval_required` first), destructive is refused unless
+  `NEXUS_MCP_NX_ALLOW_DESTRUCTIVE=1` and then also needs a card. Management gate applies; caller approved/allow_* flags are ignored;
+  hash-chained audit log. Off by default. Tests: `tests/mcp_nx_exec_route.rs`, unit tests in `exec_gate.rs`.
+
+## 2026-12-08 - CAP-435 memory-mapped ring IPC (proxy, runtime, mcp-gateway)
+
+### Added
+- `nexus-fm-sys::ipc_ring` (POSIX): lock-free SPSC ring in a file mapping with per-slot commit sequence + CRC-32,
+  `RingClient`/`RingServer` request/response. `nexus-runtime::ipc_ring_server` answers requests over rings through the
+  same router (opt-in `NEXUS_IPC_RING_DIR`). `nexus-proxy` fetches the runtime catalog over the ring when
+  `NEXUS_RUNTIME_RING_DIR` is set (HTTP fallback). Node client `packages/mcp-gateway/src/ipc/ring.ts`. Page:
+  `docs/features/fourth-mode-ring-ipc.md`. FM-V 14,196 / 16,860.
+
+### Changed
+- `nexus-runtime` depends on `tower` (already in the lock via axum); `nexus-proxy` depends on `nexus-fm-sys` (unix).
+
 ## 2026-12-08 - Fourth mode Domain XIV: convert/harvest/graft routes and the quality layer
 
 ### Added
 - `POST /v1/nexus/convert/stream` (SSE, CAP-534), `POST /v1/nexus/harvest/teacher` (CAP-535), `POST /v1/nexus/chimera/graft` (CAP-536); `xiv_growth.rs` refactored to `train_items`; new `xiv_models.rs`.
 - `xiv_layer.rs`: opt-in header-driven idempotency, dry run, signed receipts, tenant namespaces, token-bucket budgets and W3C traces for every `/v1/nexus/*` route; `GET /v1/nexus/layer/{spans,metrics,stats}`.
 - 260 Domain XIV ids verified (FM-V 13,233 / 16,860); see `docs/features/fourth-mode-domain-xiv-quality-layer.md`.
+
+## 2026-12-08 - MCP-NX read-only tool listing route (IDE HX-17)
+
+### Added
+- `GET /v1/nexus/mcp/tools[?server=&class=]` (`crates/nexus-proxy/src/routes/mcp_nx.rs`): lists registered tool cards as
+  `{id, server, name, description, input_schema, class, read_only}`. Opt-in (`NEXUS_MCP_NX=1`, else 404 `mcp_nx_off`),
+  loopback management gate (foreign Origin 403, `NEXUS_MANAGEMENT_TOKEN` 401). Read-only; embeddings/tags not returned.
+  Test: `crates/nexus-proxy/tests/mcp_nx_tools_route.rs`. Docs: `docs/features/mcp-nx.md` section 9.
+
 ## 2026-12-08 - Fourth mode Domain XI deep grid (CAP-11861..12860)
 - Batch 2: 20 more grid routes (sweeps steer/certificate/checkpoint aliases, state registers/suspend-idle, models manifest/verify-merkle, growth mitosis/apoptosis/bisect/certificate, convert scorecard, datasets export-eval/compact, chimera align-vocab, skills/compose, slices/telemetry); 130 more ids verified (FM-V 14,325 / 16,860).
 

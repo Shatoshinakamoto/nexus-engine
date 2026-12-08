@@ -8456,6 +8456,7 @@
     "CAP-4347": "2026-12-08_070859Z_fourth-mode-caps_0e6e76c",
     "CAP-4348": "2026-12-08_070859Z_fourth-mode-caps_0e6e76c",
     "CAP-4349": "2026-12-08_070859Z_fourth-mode-caps_0e6e76c",
+    "CAP-435": "2026-12-08_093731Z_fourth-mode-caps_2a5f18a",
     "CAP-4350": "2026-12-08_070859Z_fourth-mode-caps_0e6e76c",
     "CAP-4351": "2026-12-08_070859Z_fourth-mode-caps_0e6e76c",
     "CAP-4353": "2026-12-08_070859Z_fourth-mode-caps_0e6e76c",
@@ -22783,6 +22784,7 @@
     "CAP-4347": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
     "CAP-4348": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
     "CAP-4349": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
+    "CAP-435": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
     "CAP-4350": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
     "CAP-4351": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
     "CAP-4353": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
@@ -54039,6 +54041,9 @@
     ],
     "CAP-4349": [
       "deep_titans_c4"
+    ],
+    "CAP-435": [
+      "cap435_ring_ipc_between_proxy_runtime_and_mcp_gateway"
     ],
     "CAP-4350": [
       "deep_titans_c4"

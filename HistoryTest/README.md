@@ -167,6 +167,9 @@ runs.
 |---|---|---|---|---|
 | 2026-12-08 09:46:21 | fourth-mode-caps | `110ad5f` | pass | [Domain XIV batch 2: quality columns over 59 endpoints (targeted)](runs/2026-12-08_094621Z_fourth-mode-caps_110ad5f/RUN.md) |
 | 2026-12-08 09:45:32 | fourth-mode-caps | `051b14b` | pass | [Domain XIV batch 2: quality columns over 59 endpoints (targeted)](runs/2026-12-08_094532Z_fourth-mode-caps_051b14b/RUN.md) |
+| 2026-12-08 09:42:57 | mcp-nx-routes | `b6fea94` | pass | [MCP-NX tool listing + execute approval routes](runs/2026-12-08_094257Z_mcp-nx-routes_b6fea94/RUN.md) |
+| 2026-12-08 09:37:31 | fourth-mode-caps | `2a5f18a` | pass | [CAP-435 ring IPC (proxy, runtime, Node gateway) rerun](runs/2026-12-08_093731Z_fourth-mode-caps_2a5f18a/RUN.md) |
+| 2026-12-08 09:31:30 | fourth-mode-caps | `604d772` | pass | [CAP-435 ring IPC (proxy, runtime, Node gateway)](runs/2026-12-08_093130Z_fourth-mode-caps_604d772/RUN.md) |
 | 2026-12-08 09:25:06 | fourth-mode-caps | `590bc9c` | pass | [Domain XIV: CAP-534/535/536 + quality layer over 39 endpoints (targeted)](runs/2026-12-08_092506Z_fourth-mode-caps_590bc9c/RUN.md) |
 | 2026-12-08 09:15:06 | fourth-mode-caps | `ed10747` | pass | [CAP-255 / CAP-263 federation tests (real DuckDB, Postgres 16, MariaDB 11.4, git)](runs/2026-12-08_091506Z_fourth-mode-caps_ed10747/RUN.md) |
 | 2026-12-08 09:14:17 | fourth-mode-caps | `38e209d` | pass | [Domain XI deep grid CAP-11861..12860 (targeted)](runs/2026-12-08_091417Z_fourth-mode-caps_38e209d/RUN.md) |

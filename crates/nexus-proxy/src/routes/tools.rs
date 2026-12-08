@@ -33,8 +33,19 @@ struct GatewayToolResponse {
 /// `POST /nexus/tools/execute` handler.
 pub async fn tools_execute_handler(
     State(state): State<AppState>,
-    Json(raw_body): Json<Value>,
-) -> Result<impl IntoResponse, ProxyError> {
+    headers: axum::http::HeaderMap,
+    Json(mut raw_body): Json<Value>,
+) -> Result<axum::response::Response, ProxyError> {
+    // HX-17 (opt-in, NEXUS_MCP_NX_EXEC=1): the management gate (Origin + token) applies to the execute path, and
+    // the approval card travels in `mcp_nx_approval`, never inside the typed request (so it cannot be mistaken
+    // for a caller-controlled risk field).
+    let exec_gate_on = crate::mcp_nx::exec_gate::enabled();
+    if exec_gate_on {
+        if let Some(refusal) = crate::routes::mcp_nx::guard(&headers) {
+            return Ok(refusal);
+        }
+    }
+    let approval_card = raw_body.as_object_mut().and_then(|o| o.remove("mcp_nx_approval"));
     let obj = raw_body
         .as_object()
         .ok_or_else(|| ProxyError::BadRequest("Request body must be a JSON object".to_string()))?;
@@ -48,15 +59,50 @@ pub async fn tools_execute_handler(
             ProxyError::BadRequest("Missing or empty required field 'tool_name'".to_string())
         })?;
 
-    let req: ToolExecuteRequest = serde_json::from_value(raw_body)
+    let mut req: ToolExecuteRequest = serde_json::from_value(raw_body)
         .map_err(|e| ProxyError::BadRequest(format!("Failed to parse ToolExecuteRequest: {e}")))?;
+
+    if exec_gate_on {
+        // SECURITY: the level is the TRUSTED one (registry/policy), never the request's; the caller's own
+        // approved/allow_* flags are discarded and set only from the server's decision (CWE-863).
+        let level = trusted_side_effect_level(&req.tool_name, &state.store);
+        let session_id = req.session_id.clone().unwrap_or_else(|| "default-session".to_string());
+        req.approved = None;
+        req.allow_write = None;
+        req.allow_destructive = None;
+        match crate::mcp_nx::exec_gate::decide(
+            &session_id,
+            req.tool_name.trim(),
+            &level,
+            &req.args,
+            approval_card.as_ref(),
+            now_epoch_ms().max(0) as u64,
+        ) {
+            crate::mcp_nx::exec_gate::ExecDecision::Proceed => {
+                if level != "readonly" {
+                    req.approved = Some(true);
+                    req.allow_write = Some(true);
+                    req.allow_destructive = Some(level == "destructive");
+                }
+            }
+            crate::mcp_nx::exec_gate::ExecDecision::NeedsApproval(card) => {
+                return Ok((
+                    axum::http::StatusCode::ACCEPTED,
+                    Json(json!({"status": "approval_required", "side_effect_level": level, "card": card,
+                                "how": "show the person the tool and arguments, then resend the same call with the card in `mcp_nx_approval`"})),
+                )
+                    .into_response());
+            }
+            crate::mcp_nx::exec_gate::ExecDecision::Deny { message, .. } => return Err(ProxyError::PermissionDenied(message)),
+        }
+    }
 
     // ARX-6: opt-in guardrail gate (NEXUS_GUARDRAIL=1). Enforces per-session usage budgets
     // and records a hash-chained audit entry for every tool call, BEFORE dispatch. It does
     // not replace the registry allow-list, trusted side-effect level or approval-id flow
     // below (those stay authoritative); it only adds budgets + audit. SECURITY: the level
     // is the TRUSTED one from the registry, never the request's self-declared field.
-    if crate::mcp_nx::tool_gate::enabled() {
+    if crate::mcp_nx::tool_gate::enabled() || exec_gate_on {
         let level = trusted_side_effect_level(&req.tool_name, &state.store);
         let est = crate::mcp_nx::estimate_tokens(&req.args.to_string());
         let session_id = req.session_id.clone().unwrap_or_else(|| "default-session".to_string());
@@ -75,7 +121,7 @@ pub async fn tools_execute_handler(
                     "Live MCP tool names must use the exact server:tool registry ID".to_string(),
                 ));
             }
-            return Ok(Json(execute_gateway_tool(req, card, &state).await?));
+            return Ok(Json(execute_gateway_tool(req, card, &state).await?).into_response());
         }
         if !is_virtual_tool(&req.tool_name) {
             return Err(ProxyError::NotFound(
@@ -95,7 +141,7 @@ pub async fn tools_execute_handler(
         &tuning,
     );
 
-    Ok(Json(resp))
+    Ok(Json(resp).into_response())
 }
 
 pub(crate) async fn execute_gateway_tool(

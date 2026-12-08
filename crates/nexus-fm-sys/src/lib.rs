@@ -10,6 +10,7 @@
 //     everywhere else): compute reads buffer A while the kernel fills buffer B.
 //   - [`fault`]: userfaultfd (Linux) cold-page interception and VirtualAlloc2 placeholders (Windows).
 //   - [`shm`]: one physical copy of read-only weights shared by many processes (memfd / FileMapping).
+//   - [`ipc_ring`]: CAP-435 memory-mapped SPSC ring buffers + request/response between local processes (POSIX).
 //   - [`sensors`]: thermal zones, battery discharge, RAPL energy and per-process I/O counters.
 //   - [`numa`]: NUMA node topology and CPU-affinity pinning.
 // Trust boundaries: file contents and sensor files are untrusted bytes; every length and offset is checked
@@ -21,6 +22,8 @@
 pub mod arena;
 pub mod direct;
 pub mod fault;
+#[cfg(unix)]
+pub mod ipc_ring;
 pub mod numa;
 pub mod sensors;
 pub mod shm;

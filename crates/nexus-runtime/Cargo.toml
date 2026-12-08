@@ -63,6 +63,8 @@ nexus-airlock.workspace = true
 nexus-store.workspace = true
 # Fourth mode Domain XI deep rows (CAP-11861..12860) drive the 6-section ContextPacker and its budgeter; workspace crate, no new third-party code.
 nexus-packer.workspace = true
+# CAP-435: the runtime answers requests over mmap rings by calling the router in-process (tower::ServiceExt::oneshot); tower 0.5.3 is already in the lock via axum.
+tower = { version = "0.5.3", features = ["util"] }
 memmap2.workspace = true
 # Compressed `.nxu` transport (roadmap NT-13); see the workspace pin.
 miniz_oxide.workspace = true

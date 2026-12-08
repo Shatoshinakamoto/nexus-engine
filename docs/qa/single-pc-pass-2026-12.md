@@ -85,6 +85,8 @@ The fourth mode contract tests run in the cloud on Linux only. On the PC (Window
 
 ## Fourth mode Domain VII: SQLite-NX (added 2026-12-07)
 
+- [ ] FM-PC-XI-17: CAP-435 ring IPC off the cloud box: on the Linux server (owner's P2P-AI master host) set `NEXUS_IPC_RING_DIR` for the runtime and `NEXUS_RUNTIME_RING_DIR` for the proxy and run `cargo test -p nexus-proxy --test fourth_mode_ring_ipc -- --nocapture`; note the Node p50/p99 line. On Windows the ring is NOT built (the listener is `cfg(unix)`): decide named pipes vs WSL2 (the PC check is only "the HTTP path still works with the env vars unset").
+- [ ] FM-PC-XI-18: Domain XI deep grid column 16 (WebGPU / Vulkan co-execution, CAP-11877 + 25 per copy, 40 ids) and the DMA-BUF profile rows CAP-1638/1646/1654/1662/1670: GPU work needs the owner's yes and the GPU safety rules (`docs/security/gpu-safety-rules.md`); run after the PC GPU harness exists.
 - [ ] FM-PC-4: on Windows, `cargo test -p nexus-store --features sqlite-nx --test fourth_mode_cap_contracts` and
   `cargo test -p nexus-proxy --test fourth_mode_cap_contracts -- --test-threads=1`; archive the run. Checks WAL
   snapshot isolation, temp-file cleanup and the page codec on NTFS / x86-64 Windows.

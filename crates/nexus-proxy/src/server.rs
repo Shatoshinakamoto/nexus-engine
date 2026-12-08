@@ -482,6 +482,8 @@ pub fn build_router(state: AppState) -> Router {
                 crate::routes::airlock::RAW_INGEST_MAX_BYTES,
             )),
         )
+        // Fourth mode Domain VIII: opt-in read-only MCP-NX tool listing for IDE/ADE clients (NEXUS_MCP_NX=1).
+        .route("/v1/nexus/mcp/tools", get(crate::routes::mcp_nx::tools_handler))
         .route("/nexus/tools", get(tools_list_handler))
         .route("/nexus/tools/route", get(tools_route_handler))
         .route("/nexus/tools/execute", post(tools_execute_handler))

@@ -161,6 +161,9 @@ pub mod fourth_mode_iii_v_deep;
 pub mod fourth_mode_ix_x_deep;
 // Fourth mode Domain XI deep rows CAP-11861..12860 (2026-12-08, opt-in).
 pub mod fourth_mode_xi_deep;
+// CAP-435: answers requests over memory-mapped rings (opt-in, NEXUS_IPC_RING_DIR; unix only).
+#[cfg(unix)]
+pub mod ipc_ring_server;
 // Fourth mode Domains XII-XIII (2026-12-07, opt-in; nothing in the default runtime path calls these).
 pub mod fourth_mode_world_state;
 pub mod fourth_mode_world_parsers;

@@ -116,6 +116,42 @@ async fn read_capped(mut resp: reqwest::Response, cap: usize) -> Option<Vec<u8>>
     Some(buf)
 }
 
+/// CAP-435 ring client shared by the proxy (one per process, created on first use, replaced if the
+/// directory setting changes). `None` while the ring is not configured or not reachable.
+#[cfg(unix)]
+static RING: Mutex<Option<(String, nexus_fm_sys::ipc_ring::RingClient)>> = Mutex::new(None);
+
+/// GET `path` from the runtime over the ring (`NEXUS_RUNTIME_RING_DIR`); the body when the runtime answered 200.
+///
+/// # Security
+/// The path is a constant chosen by the caller (never user input); the request carries no credentials, so
+/// only routes the runtime serves without the management token can answer (it applies the same middleware as
+/// HTTP). The reply is capped by the ring slot size; blocking spins run on the blocking pool, not on a worker.
+#[cfg(unix)]
+async fn ring_get(path: &'static str) -> Option<Vec<u8>> {
+    let dir = std::env::var("NEXUS_RUNTIME_RING_DIR").ok().filter(|d| !d.trim().is_empty())?;
+    tokio::task::spawn_blocking(move || {
+        let mut g = RING.lock().ok()?;
+        if g.as_ref().map(|(d, _)| d != &dir).unwrap_or(true) {
+            let id = format!("proxy-{}", std::process::id());
+            *g = nexus_fm_sys::ipc_ring::RingClient::connect(std::path::Path::new(&dir), &id).ok().map(|c| (dir.clone(), c));
+        }
+        let (_, c) = g.as_mut()?;
+        let msg = serde_json::to_vec(&json!({"method": "GET", "path": path, "headers": {}, "body": ""})).ok()?;
+        let out = c.call(&msg, Duration::from_millis(1500)).ok()??;
+        let v: Value = serde_json::from_slice(&out).ok()?;
+        (v.get("status").and_then(Value::as_u64) == Some(200)).then(|| v.get("body").and_then(Value::as_str).map(|s| s.as_bytes().to_vec()))?
+    })
+    .await
+    .ok()
+    .flatten()
+}
+
+#[cfg(not(unix))]
+async fn ring_get(_path: &'static str) -> Option<Vec<u8>> {
+    None
+}
+
 /// The native runtime's models (sanitized), or an empty list when there is no runtime upstream or it does not
 /// answer. Cached for [`CATALOG_TTL`].
 pub async fn runtime_models(state: &AppState) -> Vec<Value> {
@@ -131,7 +167,12 @@ pub async fn runtime_models(state: &AppState) -> Vec<Value> {
         }
     }
     let url = format!("{rt}/api/tags");
-    let models = if state.gate_upstream(&url).await.is_err() {
+    // CAP-435: when NEXUS_RUNTIME_RING_DIR is set the catalog comes over the memory-mapped ring (no TCP hop);
+    // any ring failure falls back to the HTTP path below, so the ring is purely an accelerator.
+    let via_ring = ring_get("/api/tags").await.and_then(|b| serde_json::from_slice::<Value>(&b).ok()).map(|v| sanitize_catalog(&v));
+    let models = if let Some(m) = via_ring {
+        m
+    } else if state.gate_upstream(&url).await.is_err() {
         Vec::new()
     } else {
         match state.http_client.get(&url).timeout(CATALOG_TIMEOUT).send().await {

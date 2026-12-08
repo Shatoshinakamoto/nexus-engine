@@ -1,3 +1,12 @@
+## 2026-12-08 - Opt-in ring IPC listener (CAP-435)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-276, CWE-59, CWE-345, CWE-787, CWE-918, CWE-113, CWE-400 (no CVE)
+- **Severity:** n/a (new opt-in local surface, off by default)
+- **Affected:** `crates/nexus-fm-sys/src/ipc_ring.rs`, `crates/nexus-runtime/src/ipc_ring_server.rs`, `crates/nexus-proxy/src/upstream.rs`, `packages/mcp-gateway/src/ipc/ring.ts`
+- **What changed:** a local shared-memory request path into the runtime router, enabled only by `NEXUS_IPC_RING_DIR`.
+- **Why it is secure now:** directory must be owner-only 0700, ring files O_EXCL|O_NOFOLLOW 0600 (other users cannot attach); header, size and ids validated; torn/forged slots dropped by CRC; no overrun; same router so the management token still applies (tested 401 without / 200 with); only GET/POST, origin-form paths, allow-listed headers, 10 s cap. Accepted risk: any process of the SAME user can use the ring (same trust as the loopback HTTP port without a token); set `NEXUS_MANAGEMENT_TOKEN` for management routes.
+- **Verification:** `cargo test -p nexus-fm-sys`, `cargo test -p nexus-proxy --test fourth_mode_ring_ipc`; HistoryTest run `2026-12-08_093731Z_fourth-mode-caps_2a5f18a`.
+
 # Security Log (`docs/SECURITY-LOG.md`)
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
@@ -10,6 +19,25 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** per-request opt-in headers; Ed25519 execution receipts (NIST SC-13, AU-10); HMAC-SHA-256 tenant namespaces; token-bucket budgets (SC-5); new routes `convert/stream`, `harvest/teacher`, `chimera/graft` registered as management routes.
 - **Why it is secure now:** untouched pass-through without the headers; every input validated before use; 5xx never cached; per-process CSPRNG keys.
 - **Verification:** `cargo test -p nexus-runtime --test fourth_mode_xiv_layer` 7/7 and `fourth_mode_cap_contracts cap53` pass; run `HistoryTest/runs/2026-12-08_092506Z_fourth-mode-caps_590bc9c`. No new dependencies, so no new CVE lookup.
+
+## 2026-12-08 — MCP-NX execute-path approval
+- **Type:** hardening (new opt-in control)
+- **CVE / CWE / advisory:** none. CWE-863, CWE-345, CWE-294, CWE-532; NIST AC-3, AC-6, AU-10.
+- **Severity:** n/a (off by default, no new dependencies).
+- **Affected:** `src/mcp_nx/exec_gate.rs`, `src/routes/tools.rs`.
+- **What changed:** with `NEXUS_MCP_NX_EXEC=1`, writes need a signed one-shot approval card, destructive tools are refused unless the operator opts in, and every decision is audited.
+- **Why it is secure now:** trusted level only, per-process CSPRNG HMAC key, args-bound single-use cards, management gate.
+- **Verification:** `cargo test -p nexus-proxy --test mcp_nx_exec_route` passed 2026-12-08 (HistoryTest/runs/2026-12-08_094257Z_mcp-nx-routes_b6fea94).
+
+## 2026-12-08 — MCP-NX read-only tool listing route
+- **Type:** hardening (new opt-in read-only surface)
+- **CVE / CWE / advisory:** none. Controls for CWE-306, CWE-352, CWE-208, CWE-200, CWE-209, CWE-20, CWE-400; NIST CM-7, AC-3.
+- **Severity:** n/a (preventive; off by default, no new dependencies).
+- **Affected:** `crates/nexus-proxy/src/routes/mcp_nx.rs`, `src/server.rs` route table.
+- **What changed:** `GET /v1/nexus/mcp/tools` returns tool name, description, schema and read/write class only.
+- **Why it is secure now:** opt-in env flag; Origin + management-token gate (constant-time); filters allow-listed; output capped; no embeddings or tags.
+- **Verification:** `cargo test -p nexus-proxy --test mcp_nx_tools_route` passed (1/1) on 2026-12-08; HistoryTest/runs/2026-12-08_094257Z_mcp-nx-routes_b6fea94.
+
 ## 2026-12-08 — Federated read-only database access and DuckDB analytics (CAP-255, CAP-263)
 - **Type:** hardening (new opt-in capability with its own controls) and dependency addition
 - **CVE / CWE / advisory:** none found. Controls for CWE-89, CWE-943, CWE-22, CWE-59, CWE-73, CWE-400, CWE-522, CWE-319 (remote hosts refused), CWE-532, NIST AC-3, AC-6, SC-5, SI-10, AU-2.

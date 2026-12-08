@@ -1,0 +1,18 @@
+   Compiling nexus-fm-sys v0.1.0 (/home/user/ne2/crates/nexus-fm-sys)
+   Compiling nexus-proxy v0.1.0 (/home/user/ne2/crates/nexus-proxy)
+   Compiling nexus-runtime v0.1.0 (/home/user/ne2/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 1m 43s
+     Running tests/mcp_nx_exec_route.rs (target/debug/deps/mcp_nx_exec_route-2833bd27ff526bf0)
+
+running 1 test
+test execute_route_approval_flow ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/mcp_nx_tools_route.rs (target/debug/deps/mcp_nx_tools_route-fab237fb141560da)
+
+running 1 test
+test mcp_tools_route_is_opt_in_gated_and_read_only ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
