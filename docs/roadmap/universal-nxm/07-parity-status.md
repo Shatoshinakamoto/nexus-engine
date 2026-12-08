@@ -5,7 +5,7 @@ script header: BR rows take the state of the page-09 tasks they name, DR rows ne
 that claims done plus desktop code and tests that cite the id, PAR rows take the state of the BR and
 DR rows that cite them. `claims-done` is the source's own claim, not independent verification.
 
-Totals: claims-done 66, partial 109, unmarked 6
+Totals: claims-done 70, partial 105, unmarked 6
 
 | Id | Derived state | Basis |
 |---|---|---|
@@ -28,7 +28,7 @@ Totals: claims-done 66, partial 109, unmarked 6
 | `BR-17` | claims-done | tasks UNX-RUN-05, UNX-API-05 |
 | `BR-18` | claims-done | tasks UNX-FMT-06, UNX-RUN-05, UNX-API-05 |
 | `BR-19` | claims-done | tasks UNX-API-06 |
-| `BR-20` | partial | tasks UNX-RUN-14; open: UNX-RUN-14 |
+| `BR-20` | claims-done | tasks UNX-RUN-14 |
 | `BR-21` | claims-done | tasks UNX-RUN-06, UNX-API-07 |
 | `BR-22` | claims-done | tasks UNX-RUN-07 |
 | `BR-23` | claims-done | tasks UNX-RUN-08, UNX-API-08 |
@@ -48,8 +48,8 @@ Totals: claims-done 66, partial 109, unmarked 6
 | `BR-37` | claims-done | tasks UNX-RUN-15 |
 | `BR-38` | claims-done | tasks UNX-RUN-01 |
 | `BR-39` | claims-done | tasks UNX-RUN-16 |
-| `BR-40` | partial | tasks UNX-RUN-14; open: UNX-RUN-14 |
-| `BR-41` | partial | tasks UNX-RUN-14; open: UNX-RUN-14 |
+| `BR-40` | claims-done | tasks UNX-RUN-14 |
+| `BR-41` | claims-done | tasks UNX-RUN-14 |
 | `BR-42` | claims-done | tasks UNX-RUN-17 |
 | `BR-43` | claims-done | tasks UNX-RUN-08 |
 | `BR-44` | claims-done | tasks UNX-CMP-10 |
@@ -117,7 +117,7 @@ Totals: claims-done 66, partial 109, unmarked 6
 | `DR-52` | partial | handover UNX-DSK-08 (claims done); desktop code cites it: no; desktop tests cite it: no |
 | `PAR-A1` | claims-done | from BR-01, DR-04 |
 | `PAR-B1` | unmarked | no BR or DR row cites it |
-| `PAR-C1` | partial | from BR-20, DR-16, DR-35; open: BR-20, DR-16, DR-35 |
+| `PAR-C1` | partial | from BR-20, DR-16, DR-35; open: DR-16, DR-35 |
 | `PAR-D1` | unmarked | no BR or DR row cites it |
 | `PAR-E1` | partial | from BR-18, DR-15; open: DR-15 |
 | `PAR-F1` | partial | from BR-21, DR-18; open: DR-18 |
@@ -129,7 +129,7 @@ Totals: claims-done 66, partial 109, unmarked 6
 | `PAR-L1` | partial | from BR-45, BR-46, DR-41; open: DR-41 |
 | `PAR-A2` | claims-done | from BR-02, BR-04, BR-05, DR-01, DR-02, DR-03, DR-04 |
 | `PAR-B2` | claims-done | from BR-05 |
-| `PAR-C2` | partial | from BR-20, DR-16; open: BR-20, DR-16 |
+| `PAR-C2` | partial | from BR-20, DR-16; open: DR-16 |
 | `PAR-D2` | claims-done | from BR-02, DR-01 |
 | `PAR-E2` | partial | from BR-18, DR-15; open: DR-15 |
 | `PAR-F2` | partial | from BR-21, DR-19; open: DR-19 |
@@ -141,7 +141,7 @@ Totals: claims-done 66, partial 109, unmarked 6
 | `PAR-L2` | partial | from BR-46, BR-51, DR-42; open: DR-42 |
 | `PAR-A3` | claims-done | from BR-03, DR-05 |
 | `PAR-B3` | claims-done | from BR-32 |
-| `PAR-C3` | partial | from BR-40, DR-35; open: BR-40, DR-35 |
+| `PAR-C3` | partial | from BR-40, DR-35; open: DR-35 |
 | `PAR-D3` | partial | from BR-27, DR-24; open: DR-24 |
 | `PAR-E3` | partial | from BR-42, DR-38; open: DR-38 |
 | `PAR-F3` | partial | from BR-22, BR-29, DR-19; open: BR-29, DR-19 |
@@ -153,7 +153,7 @@ Totals: claims-done 66, partial 109, unmarked 6
 | `PAR-L3` | partial | from BR-45, BR-47, DR-41; open: DR-41 |
 | `PAR-A4` | partial | from BR-14, DR-31, DR-50; open: DR-31, DR-50 |
 | `PAR-B4` | claims-done | from BR-32 |
-| `PAR-C4` | partial | from BR-41; open: BR-41 |
+| `PAR-C4` | claims-done | from BR-41 |
 | `PAR-D4` | unmarked | no BR or DR row cites it |
 | `PAR-E4` | partial | from BR-39, DR-36; open: DR-36 |
 | `PAR-F4` | partial | from BR-26, DR-25; open: DR-25 |

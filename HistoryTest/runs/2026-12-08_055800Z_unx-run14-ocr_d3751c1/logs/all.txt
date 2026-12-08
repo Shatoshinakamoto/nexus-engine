@@ -1,0 +1,25 @@
+test documents::tests::binary_formats_are_helper_required_and_images_unreadable ... ok
+test documents::tests::chunks_are_bounded_with_valid_overlapping_ranges ... ok
+test documents::tests::embedding_space_owns_the_index_and_a_new_space_reindexes ... ok
+test documents::tests::full_text_search_ranks_and_cites_passages ... ok
+test documents::tests::memories_remember_recall_and_caps ... ok
+test documents::tests::recognized_pages_are_stored_searchable_and_bounded ... ok
+test documents::tests::vector_search_is_cosine_topk_with_dimension_and_zero_gates ... ok
+test ocr::tests::byte_level_decoding_maps_the_space_marker ... ok
+test documents::tests::caps_and_dedupe_are_honest ... ok
+test ocr::tests::folder_lookup_refuses_paths ... ok
+test ocr::tests::lines_are_found_top_to_bottom_and_padded ... ok
+test ocr::tests::bilinear_keeps_flat_pictures_flat ... ok
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 1110 filtered out; finished in 0.03s
+{"id": "OC-page_a-lines", "pass": true, "detail": {"status": 200, "got": ["THE QUICK BROWN FOX JUMPS OVER THE LAY DOG.", "INVOICE NUMBER 4821 IS DUE ON 12 MARCH 2026.", "NATIVE TEXT RECOGNITION READS SCANNED PAGES."], "truth": ["The quick brown fox jumps over the lazy dog.", "Invoice number 4821 is due on 12 March 2026.", "Native text recognition reads scanned pages."]}}
+{"id": "OC-page_b-lines", "pass": true, "detail": {"status": 200, "got": ["LIGHTHOUSES GUIDE SHIPS ALONG ROCKY COASTS.", "TOTAL AMOUNT: 1,250.00 EUR"], "truth": ["Lighthouses guide ships along rocky coasts.", "Total amount: 1,250.00 EUR"]}}
+{"id": "OC-010", "pass": true, "detail": {"mean_cer_case_insensitive": 0.0045, "per_line": [0.0227, 0.0, 0.0, 0.0, 0.0], "elapsed_ms": [16648, 8901]}}
+{"id": "OC-011", "pass": true, "detail": {"identical_to_transformers": [true, true]}}
+{"id": "OC-020", "pass": true, "detail": {"status": 200, "outcome": {"chars": 133, "chunk_count": 2, "digest": "2c896e2c9009ce719c1ad1fca852652f01ae367c866ae252e46e9f33d18cae76", "doc_id": "doc:2c896e2c9009ce71", "name": "scan-a.png", "notes": ["ocr:trocr-base-printed"], "unreadable_pages": []}, "refused": null}}
+{"id": "OC-021", "pass": true, "detail": {"status": 200, "first": [{"chunk": 0, "doc_id": "doc:2c896e2c9009ce71", "end": 89, "name": "scan-a.png", "score": 1.0, "snippet": "THE QUICK BROWN FOX JUMPS OVER THE LAY DOG.\nINVOICE NUMBER 4821 IS DUE ON 12 MARCH 2026.\n", "source": "document", "start": 0}]}}
+{"id": "OC-030", "pass": true, "detail": {"status": 422, "body": {"ok": false, "refused": "ocr-model-name-invalid"}}}
+{"id": "OC-031", "pass": true, "detail": {"status": 422, "body": {"ok": false, "refused": "ocr-model-not-found"}}}
+{"id": "OC-032", "pass": true, "detail": {"status": 422, "body": {"ok": false, "refused": "image-invalid"}}}
+{"id": "OC-033", "pass": true, "detail": {"status": 422}}
+{"id": "OC-034", "pass": true, "detail": {"status": 200, "body": {"ok": false, "refused": "image-page-unreadable:no-nx-ocr-backend"}}}
+{"summary": "live_ocr", "checks": 11, "failed": 0, "findings": 0}

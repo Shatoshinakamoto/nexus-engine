@@ -108,4 +108,4 @@ No new crates.
 - Live `tests/real/production/live_ocr.py` 11/11 on two rendered pages (DejaVu Sans and Liberation Sans): every line
   found, case-insensitive character error rate 0.45% (one wrong letter in 5 lines), **identical** to the transformers
   TrOCR reading of the same boxes (`scripts/real/trocr_reference.py`), an ingested `scan-a.png` found by "invoice"
-  with a citation, refusals named. HistoryTest run under area `unx-run14-ocr` (see `HistoryTest/INDEX.csv`).
+  with a citation, refusals named. HistoryTest run `HistoryTest/runs/2026-12-08_055800Z_unx-run14-ocr_d3751c1`.
