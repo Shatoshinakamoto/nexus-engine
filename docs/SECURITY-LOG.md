@@ -2,6 +2,44 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-07 — Repro capsule route (CAP-553)
+- **Type:** hardening (new management route)
+- **CVE / CWE / advisory:** CWE-306, CWE-200, CWE-532, CWE-22, CWE-400 (no CVE)
+- **Severity:** none assigned
+- **Affected:** `crates/nexus-runtime/src/repro_route.rs`, `server.rs` (MANAGEMENT_PATHS, route), `api_surface.rs`
+- **What changed:** `POST /v1/nexus/repro/pack` is a management route (token required when configured); body
+  limited to 4 MiB by its api_surface row; fixture text scrubbed with the outbound secret scrubber before packing;
+  prompts with credential-like strings refused (422); model resolved inside the models folder only; generation on
+  a blocking thread.
+- **Why it is secure now:** capsules hold prompts and tool output, so creating one needs management rights
+  (CWE-306) and known secret shapes never enter it (CWE-200/532); path traversal is refused (CWE-22); input sizes
+  are bounded (CWE-400). Residual risk: the scrubber is pattern based; review capsules before sharing.
+- **Verification:** `cap553_repro_pack_route_returns_scrubbed_replayable_capsule`; run folder in
+  `docs/features/fourth-mode-verification.md`.
+
+## 2026-12-07 — Context pack route (CAP-555)
+- **Type:** hardening (new route with its own limits)
+- **CVE / CWE / advisory:** CWE-400, CWE-20, CWE-209 (no CVE)
+- **Severity:** none assigned
+- **Affected:** `crates/nexus-proxy/src/routes/context_pack.rs`, `crates/nexus-proxy/src/server.rs`
+- **What changed:** new `POST /v1/nexus/context/pack`: 256 KiB body cap, ≤64 turns of ≤32 KiB, roles and session
+  ids allow-listed, budgets range-checked; a fresh packer per request (no shared mutable state); reads the store only.
+- **Why it is secure now:** bounded input (CWE-400), validated fields (CWE-20, NIST SI-10), fixed error text (CWE-209).
+- **Verification:** `cap555_context_pack_route_is_deterministic_with_prefix_hash` in
+  `crates/nexus-proxy/tests/fourth_mode_cap_contracts.rs`; run folder in `docs/features/fourth-mode-verification.md`.
+
+## 2026-12-07 — Raw Airlock ingest route (CAP-556)
+- **Type:** hardening (new route with its own limits)
+- **CVE / CWE / advisory:** CWE-400, CWE-20, CWE-532, CWE-89 (no CVE)
+- **Severity:** none assigned
+- **Affected:** `crates/nexus-proxy/src/routes/airlock.rs`, `crates/nexus-proxy/src/server.rs`
+- **What changed:** new `POST /v1/nexus/airlock/ingest` takes a raw body. Body capped at 16 MiB per route
+  (413 above), `source` label allow-listed, `ttl_ms` range-checked, payload never echoed or logged (ids only),
+  headers come from magic-byte sniffing, not the declared Content-Type; store write stays parameterized.
+- **Why it is secure now:** bounded input (CWE-400), validated query (CWE-20, NIST SI-10), no payload in logs
+  or responses (CWE-532), no SQL built from input (CWE-89). Same proxy auth/bind rules as every other route.
+- **Verification:** `cap556_raw_airlock_ingest_is_lossless_with_concept_map` in
+  `crates/nexus-proxy/tests/fourth_mode_cap_contracts.rs`; run folder in `docs/features/fourth-mode-verification.md`.
 ## 2026-12-07 — Fill-in-the-middle `suffix` on /v1/completions
 - **Type:** hardening (new input field)
 - **CVE / CWE / advisory:** CWE-74, CWE-400 (none filed)

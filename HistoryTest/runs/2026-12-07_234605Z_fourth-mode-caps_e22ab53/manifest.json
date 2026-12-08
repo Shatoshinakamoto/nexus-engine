@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7878678ab5b88801edcd5066557f626d9b63251ed0eb97400cdf94e898bc9d80",
+   "size": 1451
+  },
+  "command.txt": {
+   "sha256": "e6c5fbbc36ce2dd40da24e48626df14f12a6866bc0c25128d75764494c488ec8",
+   "size": 1198
+  },
+  "environment.md": {
+   "sha256": "1ee29c3fc5c27d7ea76741dbdc593571cdc60a89f004ee5c7ae08e92de6dbd42",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "67ba4f178327ecb756251d3e607e41f4168a8d7320a882258cf024f5749f1f98",
+   "size": 28306
+  },
+  "results/summary.txt": {
+   "sha256": "7d7c74d91daac25cfbb358d3c534087da9c11d1ef21181fda7e53ec0b8baf4ac",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "19590b8911d8307efb258d5802c65d9c0ca45231aef9e03ec863129a9a6252fa",
+  "run_id": "2026-12-07_234237Z_qa03-conformance_b435a91"
+ },
+ "run": {
+  "area": "fourth-mode-caps",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "e22ab5327783fe5ac6e455a236766550dbf2a6eb",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T23:46:05Z",
+  "dirty": true,
+  "duration_s": 132.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_234605Z_fourth-mode-caps_e22ab53",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 473,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Fourth mode CAP contracts, all TEST_FILES; adds CAP-555 context pack and CAP-556 raw Airlock ingest routes",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

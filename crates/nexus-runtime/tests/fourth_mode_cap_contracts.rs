@@ -2916,3 +2916,86 @@ fn grid_xi_speculative_self_draft() {
         |s, _| verify_speculative_self_draft(&s.draft, &s.verifier_top),
     );
 }
+
+/// CAP-553: `POST /v1/nexus/repro/pack` packs one failing step into a `.nxrepro` capsule over HTTP:
+/// the RNG seed, slice ids, a state checkpoint and the tool fixture recordings travel in the
+/// capsule, secrets in fixtures are scrubbed before packing, a prompt containing a secret is
+/// refused (422), the route needs the management token, and the returned capsule loads with its
+/// digest checks and replays to the identical token trajectory on a fresh engine.
+#[tokio::test]
+async fn cap553_repro_pack_route_returns_scrubbed_replayable_capsule() {
+    use base64::Engine as _;
+    use nexus_ollama::{build_synthetic_transformer_gguf, compile_gguf, CompileOptions, QuantPolicy};
+    use nexus_runtime::repro_capsule::ReproCapsule;
+    use nexus_runtime::server::{build_router, RuntimeAppState};
+    use nexus_runtime::NexusEngine;
+    use serde_json::{json, Value};
+    use std::sync::Arc;
+
+    let dir = std::env::temp_dir().join(format!("nexus_fmv_repro_route_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let gguf = dir.join("m.gguf");
+    build_synthetic_transformer_gguf(&gguf).unwrap();
+    let model = dir.join("m.nexus");
+    compile_gguf(&gguf, &model, &CompileOptions { policy: QuantPolicy::Q8_0, group_size: 32, verify_digest: false }).unwrap();
+    std::fs::remove_file(&gguf).unwrap();
+
+    let mut st = RuntimeAppState::new(&dir, Some(512));
+    st.management_token = Some("fmv-repro-token".into());
+    let app = build_router(Arc::new(st));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    let client = reqwest::Client::new();
+    let post = |body: Value, auth: bool| {
+        let mut r = client.post(format!("{base}/v1/nexus/repro/pack")).json(&body);
+        if auth {
+            r = r.bearer_auth("fmv-repro-token");
+        }
+        async move {
+            let r = r.send().await.unwrap();
+            let s = r.status().as_u16();
+            (s, r.json::<Value>().await.unwrap_or(Value::Null))
+        }
+    };
+
+    let ckpt = vec![7u8; 300];
+    let body = json!({
+        "model": "m.nexus",
+        "prompt": "w3 x3 page boundary bug",
+        "max_tokens": 16, "temperature": 0.9, "seed": 4242,
+        "slice_ids": ["1b:parser", "1b:cwe-auditor"],
+        "artifacts": [
+            {"id": "fixture:cargo_test", "text": "cargo test: 1 failed\nAuthorization: Bearer abcDEF123secret\nok"},
+            {"id": "art_0123456789ab", "text": "plain concept map, no secret here"}
+        ],
+        "checkpoint_b64": base64::engine::general_purpose::STANDARD.encode(&ckpt),
+    });
+    assert_eq!(post(body.clone(), false).await.0, 401);
+    let (s, v) = post(json!({"model": "m.nexus", "prompt": "use key sk-live1234567890abcdef please"}), true).await;
+    assert_eq!(s, 422, "{v}");
+    assert_eq!(post(json!({"model": "m.nexus", "prompt": "x", "max_tokens": 0}), true).await.0, 400);
+    assert_eq!(post(json!({"model": "../etc/passwd", "prompt": "x"}), true).await.0, 400);
+
+    let (s, v) = post(body, true).await;
+    assert_eq!(s, 200, "{v}");
+    assert_eq!(v["format"], "nexus-repro-v1");
+    assert_eq!(v["artifacts_scrubbed"], 1);
+    let cap_bytes = serde_json::to_vec(&v["capsule"]).unwrap();
+    assert!(!String::from_utf8_lossy(&cap_bytes).contains("abcDEF123secret"), "secret must be scrubbed");
+    let cap = ReproCapsule::from_bytes(&cap_bytes).expect("capsule digest checks pass");
+    assert_eq!(cap.body.params.seed, 4242);
+    assert_eq!(cap.body.slice_ids, vec!["1b:parser".to_string(), "1b:cwe-auditor".to_string()]);
+    assert_eq!(cap.body.checkpoint.as_ref().unwrap().bytes().unwrap(), ckpt);
+    assert_eq!(cap.body.artifacts.len(), 2);
+    assert_eq!(cap.body.artifacts[1].bytes().unwrap(), b"plain concept map, no secret here");
+    assert_eq!(v["output_tokens"].as_u64().unwrap() as usize, cap.body.output_token_ids.len());
+    assert!(!cap.body.output_token_ids.is_empty());
+    // Replay on a fresh engine (independent of the server's) reproduces the trajectory exactly.
+    let engine = NexusEngine::load(&model, Some(512)).unwrap();
+    let report = cap.replay(&engine, &model).unwrap();
+    assert!(report.identical, "diverged at {:?}", report.first_divergence);
+    server.abort();
+    let _ = std::fs::remove_dir_all(&dir);
+}

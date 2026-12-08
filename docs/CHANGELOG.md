@@ -10,6 +10,20 @@
 - `HistoryTest/runs/2026-12-07_234255Z_qa04-speech-measure_b435a91`: LibriSpeech test-clean WER 8.83% (2,620
   utterances), VITS RTF 0.343; one check fails because 10 transcripts were blocked by the child-safety text filter
   (false positives, see the run notes).
+## 2026-12-07 - One-click repro capsule route (fourth mode CAP-553)
+
+### Added
+- `POST /v1/nexus/repro/pack` (runtime, management route): runs one step and returns a secret-scrubbed `.nxrepro`
+  capsule (seed, slice ids, checkpoint, tool fixtures, token trajectory). Page: `docs/features/nxrepro-capsule.md`.
+
+## 2026-12-07 - Direct raw Airlock ingest and context pack routes (fourth mode CAP-555, CAP-556)
+
+### Added
+- `POST /v1/nexus/context/pack` (fourth mode CAP-555): the deterministic 6-section context packer over HTTP with
+  `prefix_hash`, ToolCard ids and a token budget breakdown.
+- `POST /v1/nexus/airlock/ingest` in nexus-proxy: raw body (any bytes, 16 MiB cap) archived losslessly by content
+  id, with concept map, token counts and magic-byte headers (`mime:`, `dimensions:`). Documented in
+  `docs/features/nexus-proxy.md` and `docs/features/nexus-airlock.md`.
 
 ## 2026-12-07 - Fill-in-the-middle on /v1/completions (UNX-QA-03, UNX-RUN-05)
 

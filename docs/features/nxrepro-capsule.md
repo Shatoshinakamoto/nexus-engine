@@ -1,4 +1,4 @@
-# `.nxrepro` replay capsule (fourth mode CAP-426)
+# `.nxrepro` replay capsule (fourth mode CAP-426, HTTP route CAP-553)
 
 ## 1. Overview
 
@@ -46,6 +46,26 @@ let report = cap.replay(&engine, &model_path)?;
 assert!(report.identical);
 ```
 
+### HTTP: `POST /v1/nexus/repro/pack` (CAP-553, 2026-12-07)
+Management route (needs the management token when one is set). Body (JSON): `model` (name in the models
+folder), `prompt` (1..64 KiB, must not contain a credential-like string), `max_tokens` (1..512, default 64),
+`temperature` (0..2, default 0.7), `top_k` (0..1000), `top_p` (0..1], `seed` (default 0), `slice_ids` (≤64,
+`[A-Za-z0-9_:.-]`, ≤128 bytes), `artifacts` (≤64 of `{id, text}`, text ≤1 MiB: tool fixture recordings, concept
+maps), `checkpoint_b64` (optional, ≤4 MiB decoded). The route runs the step once and returns `capsule` (save it
+as `file_name`, a `.nxrepro`), `capsule_sha256`, `capsule_bytes`, `output_tokens` and `artifacts_scrubbed`.
+
+```bash
+curl -s -H "Authorization: Bearer $NEXUS_MANAGEMENT_TOKEN" -H 'content-type: application/json' \
+  -d '{"model":"m.nexus","prompt":"w3 x3 page boundary bug","seed":4242,"slice_ids":["1b:parser"],
+       "artifacts":[{"id":"fixture:cargo_test","text":"cargo test: 1 failed"}]}' \
+  http://127.0.0.1:8080/v1/nexus/repro/pack | jq .capsule > bug.nxrepro
+```
+
+Secrets: fixture text goes through the outbound secret scrubber (PEM blocks, bearer/basic tokens, common
+API-key prefixes) before packing and the count is reported. A prompt containing such a string is refused with
+422, because redacting it would change the token ids and the capsule would no longer replay. The scrubber is
+pattern based: review a capsule before sharing it.
+
 ## 5. Dependencies
 
 No new crates: `sha2`, `hex`, `base64` 0.22.1, `serde_json`.
@@ -67,6 +87,9 @@ No new crates: `sha2`, `hex`, `base64` 0.22.1, `serde_json`.
 | `body does not match body_sha256` | capsule edited or truncated | get the original file |
 
 ## 8. Test evidence
+Route: `cap553_repro_pack_route_returns_scrubbed_replayable_capsule` (runtime `fourth_mode_cap_contracts`), run listed in
+[fourth-mode-verification.md](fourth-mode-verification.md).
+
 
 `cap426_nxrepro_capsule_replays_exactly` in `crates/nexus-runtime/tests/fourth_mode_cap_contracts.rs`; evidence run
 listed in [`fourth-mode-verification.md`](./fourth-mode-verification.md).

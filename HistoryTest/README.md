@@ -166,6 +166,9 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-08 01:11:43 | qa03-conformance | `39bae0e` | pass | [UNX-QA-03 conformance: every suite live (chat, FIM, embeddings, TTS, image)](runs/2026-12-08_011143Z_qa03-conformance_39bae0e/RUN.md) |
+| 2026-12-07 23:54:53 | fourth-mode-caps | `8c768df` | pass | [Fourth mode CAP contracts, all TEST_FILES; adds CAP-553 repro pack route](runs/2026-12-07_235453Z_fourth-mode-caps_8c768df/RUN.md) |
+| 2026-12-07 23:48:38 | fourth-mode-caps | `8bb71d8` | pass | [Fourth mode CAP contracts, all TEST_FILES; adds CAP-555 context pack and CAP-556 raw Airlock ingest routes](runs/2026-12-07_234838Z_fourth-mode-caps_8bb71d8/RUN.md) |
+| 2026-12-07 23:46:05 | fourth-mode-caps | `e22ab53` | invalid | [INVALID (Recorded by mistake while a git rebase was stopped on a conflict: the working tree was upstream e22ab532 without this thread's CAP-555/556 commits, so it is not evidence for them.): Fourth mo](runs/2026-12-07_234605Z_fourth-mode-caps_e22ab53/RUN.md) |
 | 2026-12-07 23:42:55 | qa04-speech-measure | `b435a91` | fail | [UNX-QA-04 speech measures: LibriSpeech test-clean (2,620) + 100 LJSpeech lines](runs/2026-12-07_234255Z_qa04-speech-measure_b435a91/RUN.md) |
 | 2026-12-07 23:42:37 | qa03-conformance | `b435a91` | pass | [UNX-QA-03 conformance with FIM suffix (Qwen2.5-Coder-0.5B for fill-in-middle)](runs/2026-12-07_234237Z_qa03-conformance_b435a91/RUN.md) |
 | 2026-12-07 23:39:39 | fourth-mode-caps | `6a3cbb4` | pass | [Fourth mode CAP contracts, all TEST_FILES incl. Domains XII-XIII; adds CAP-430 stagnation escape](runs/2026-12-07_233939Z_fourth-mode-caps_6a3cbb4/RUN.md) |
