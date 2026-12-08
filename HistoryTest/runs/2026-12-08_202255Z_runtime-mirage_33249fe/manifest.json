@@ -1,0 +1,86 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "fbed19c452d51c4d038b8afcd2a19a118e129a28429d4d2358d485396be2f974",
+   "size": 2641
+  },
+  "artifacts/native_outputs_of_run_202237Z/coco_231049.jpg.json": {
+   "sha256": "9eb24f720647770fa5e55cbe5e3870407459d59cbe73f1a3308ffcb87e777f73",
+   "size": 1935
+  },
+  "artifacts/native_outputs_of_run_202237Z/compare_coco_231049.jpg.json": {
+   "sha256": "1719f8e5b70ecd529865bae1a40a73e11f6237abb21e4d6d9a08dce7d6475f0a",
+   "size": 2316
+  },
+  "artifacts/native_outputs_of_run_202237Z/compare_gray.png.json": {
+   "sha256": "9fbd1170292022a030d22cf28ee2f51acb52caeffb3902bb528244c524257bb7",
+   "size": 844
+  },
+  "artifacts/native_outputs_of_run_202237Z/compare_synth1.png.json": {
+   "sha256": "e29d286343ff770ce04b27990e6f2366ebf5d8ff3109f5fad832305168ade5b3",
+   "size": 1654
+  },
+  "artifacts/native_outputs_of_run_202237Z/gray.png.json": {
+   "sha256": "d2dd13a7094a2f360b2f6eaf0b190d4b4e35d094402124e7869efd7e8e17056c",
+   "size": 355
+  },
+  "artifacts/native_outputs_of_run_202237Z/synth1.png.json": {
+   "sha256": "a17292d7dc7db60a430d478918c4b86ed5702cc34488a856eb8d829d55642a9b",
+   "size": 1406
+  },
+  "artifacts/native_outputs_of_run_202237Z/synth1_from_nxm.json": {
+   "sha256": "2885a25ea2eca25e315ff718807092310373d07c9ab4511af47c841725676d30",
+   "size": 1406
+  },
+  "command.txt": {
+   "sha256": "44f8771bab1f10e1fd03b96023fca2aaaeb15b3b2aa304a768fd168c4fa12fb4",
+   "size": 141
+  },
+  "environment.md": {
+   "sha256": "baf2cc4f878e41142dbc2d7d537012438e47c04785e6ed7fc5bd4ca180816b71",
+   "size": 317
+  },
+  "logs/output.log": {
+   "sha256": "b6a02962ebf4c93f64c2df88bd10ef173644d6f895e9a107fad2a3aada6a3142",
+   "size": 196
+  },
+  "results/summary.txt": {
+   "sha256": "eaee51548a0d95ad5fe1f4adf4c65fb0ed4f8e6240b167fcb3d66eae81fb8b19",
+   "size": 294
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a8b8f7119bba639ca335de5e38b9506e0786c213b3b5a451718c994e2847aa39",
+  "run_id": "2026-12-08_202237Z_runtime-mirage_33249fe"
+ },
+ "run": {
+  "area": "runtime-mirage",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "33249fe9e70fbeaab277aed758d0d248a3737eed",
+  "count_unit": "",
+  "date_utc": "2026-12-08T20:22:55Z",
+  "dirty": true,
+  "duration_s": 0.3,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_202255Z_runtime-mirage_33249fe",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Mirage vision thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Mirage CQ 2-bit codec: native re-quantisation vs released mirage.cact",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

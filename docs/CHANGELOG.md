@@ -9,6 +9,27 @@
   `toolShareStart`, `toolShareStop`, `toolShareDecide`.
 - `scripts/p2p-desktop-gateway-e2e.py` now also starts a share on the real gateway (TLS, pasted CA) and stops it (25 checks).
   PC check 17 (NR-21a). Runs `HistoryTest/runs/2026-12-08_204305Z_tool-share_f4441f6`, `..._204506Z_...`, `..._204620Z_...`.
+## 2026-12-08 — Mirage vision: native Rust engine + official Cactus engine side by side
+
+### Added
+- `crates/nexus-runtime/src/vision_mirage.rs`: native implementation of Cactus Compute's Mirage (51M, Apache-2.0
+  weights). It covers the letterbox, stem, HConvGLU body, attention with 2-D RoPE and registers, gated level memory,
+  neck, the 10-channel object/text detector and the windowed CTC text reader (307-class alphabet). Deploy precision
+  applies the 2-bit CQ weights the model was trained for.
+- `vision_mirage_cq.rs`: CQ (Cactus Quants) codec (128-wide Hadamard groups, FP16 norms, Lloyd-Max levels) and a
+  bounds-checked `.cact` reader. `vision_mirage_official.rs`: arm's-length adapter for the operator-installed
+  `cactus-compute` package (no shell, isolated Python, allow-listed options, size/time caps).
+- CLI `nexus-mirage` (`describe --engine native|official|both`, `.nxm` input, `verify-cact`, `official-status`).
+- Study `docs/research/mirage-vision-techniques-study.md` (HConvGLU, single-pass heads, CQ 2-bit vs NEXUS Q2A
+  measured). Feature page `docs/features/mirage-vision.md` and command page `docs/commands/nexus-mirage.md`.
+  Research scripts are in `scripts/research/mirage/`.
+- Licence: `third_party/licenses/cactus-mirage-Apache-2.0.txt`, NOTICE and CREDITS entries.
+- Results:
+  - Synthetic sign picture matches the official engine 6/6. COCO street picture matches 7/9, including "ARRET".
+    Evidence: [`2026-12-08_202237Z`](../HistoryTest/runs/2026-12-08_202237Z_runtime-mirage_33249fe/RUN.md).
+  - CQ codec reproduces 99.995% of the released 2-bit codes:
+    [`2026-12-08_202255Z`](../HistoryTest/runs/2026-12-08_202255Z_runtime-mirage_33249fe/RUN.md).
+  - Unit tests 11/11: [`2026-12-08_201744Z`](../HistoryTest/runs/2026-12-08_201744Z_runtime-mirage_33249fe/RUN.md).
 
 ## 2026-12-08 - P2P porting Phase D: isolation readout
 ### Added

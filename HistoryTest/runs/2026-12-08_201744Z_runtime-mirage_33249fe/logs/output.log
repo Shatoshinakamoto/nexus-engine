@@ -1,0 +1,19 @@
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 4m 15s
+     Running unittests src/lib.rs (target/release/deps/nexus_runtime-bb309609e79b6839)
+
+running 11 tests
+test vision_mirage::tests::charset_matches_release_size_and_order ... ok
+test vision_mirage::tests::band_zero_pads_edges ... ok
+test vision_mirage::tests::safetensors_parser_refuses_bad_offsets ... ok
+test vision_mirage::tests::walsh_sequency_is_self_inverse_and_row1_has_one_sign_change ... ok
+test vision_mirage_cq::tests::fwht_is_self_inverse ... ok
+test vision_mirage_cq::tests::cq2_preserves_group_norm_and_uses_four_levels ... ok
+test vision_mirage_cq::tests::parse_refuses_garbage ... ok
+test vision_mirage_official::tests::options_allow_list ... ok
+test vision_mirage_official::tests::refuses_missing_image ... ok
+test vision_mirage_official::tests::script_has_no_request_interpolation ... ok
+test vision_mirage::tests::load_refuses_wrong_config_and_missing_files ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 1139 filtered out; finished in 0.00s
+

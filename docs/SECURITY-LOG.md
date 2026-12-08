@@ -14,6 +14,29 @@
 - **Verification:** `HistoryTest/runs/2026-12-08_204305Z_tool-share_f4441f6` (runtime 9 + flow 1 pass),
   `HistoryTest/runs/2026-12-08_204506Z_tool-share_f4441f6` (UI 429, core 363, parity 13 pass),
   `HistoryTest/runs/2026-12-08_204620Z_tool-share_f4441f6` (real gateway e2e 25/25); gitleaks clean on all three.
+## 2026-12-08 — Mirage vision: untrusted weights, pictures and an external engine
+- **Type:** hardening (new untrusted-input parsers + external-process adapter)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-59, CWE-78, CWE-94, CWE-125, CWE-209, CWE-400, CWE-427 addressed by design
+- **Severity:** n/a (no known vulnerability)
+- **Affected:** `crates/nexus-runtime/src/vision_mirage.rs`, `vision_mirage_cq.rs`, `vision_mirage_official.rs`,
+  `src/bin/nexus-mirage.rs`
+- **What changed:**
+  - Native engine: `mirage.safetensors` is capped at 400 MB and must be a regular file (no symlink). Header offsets
+    are bounds-checked and every tensor shape is checked against the pinned geometry. The `.cact` reader caps file
+    size and tensor count and bounds-checks every record.
+  - Outputs are capped (64 objects, 32 text lines, 10,000 px text strips). Results carry the weights' sha256.
+  - Official adapter: Python runs in isolated mode `-I` with a constant script, and the request travels as JSON on
+    stdin (no shell, no interpolation). Options are allow-listed. Output is capped at 16 MB, with a wall-clock
+    kill and stderr discarded. `NEXUS_MIRAGE_PYTHON` must be an absolute path.
+  - Cactus's prebuilt binaries are never run in the cloud sandbox; the official engine is a PC-pass check.
+- **Why it is secure now:** input validation at trust boundaries (NIST SP 800-53 SI-10, OWASP ASVS V5.1), no command
+  construction from input (CWE-78, ASVS V5.3.8), bounded resources (CWE-400), generic errors (CWE-209), weight
+  provenance recorded (NIST SI-7). The licence is kept intact (Apache-2.0 §4 NOTICE travels with the weights).
+- **Dependencies:** no new crates. Optional operator-installed `cactus-compute` 4.3.1: the OSV.dev query on
+  2026-12-08 returned no advisories.
+- **Verification:** unit tests (garbage `.cact`, bad safetensors offsets, option allow-list, constant script, missing
+  image) [`2026-12-08_201744Z_runtime-mirage_33249fe`](../HistoryTest/runs/2026-12-08_201744Z_runtime-mirage_33249fe/RUN.md);
+  end-to-end run including the missing-engine fallback [`2026-12-08_202237Z_runtime-mirage_33249fe`](../HistoryTest/runs/2026-12-08_202237Z_runtime-mirage_33249fe/RUN.md).
 
 ## 2026-12-08 - Latent packets between NEXUS peers (P2PG extension)
 - **Type:** hardening

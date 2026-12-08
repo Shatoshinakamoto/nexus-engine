@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a57aa010472dfb407b96792b4eccbd3b1fa030655bf083d78b933a333e3f56e4",
+   "size": 3380
+  },
+  "artifacts/official/coco_231049.jpg.json": {
+   "sha256": "02c87597c9110d5cf8e6193ba068b7a1c4719af6f9d66267433d138488aad29f",
+   "size": 10303
+  },
+  "artifacts/official/gray.png.json": {
+   "sha256": "06a86a55364b99e59d794e522bf323fa093ff475c523a0053bd8c4c130b3bc68",
+   "size": 6788
+  },
+  "artifacts/official/synth1.png.json": {
+   "sha256": "91ddec58a27d756645a5f731454162e1964135705c80d33ad0d990988d7e9840",
+   "size": 5585
+  },
+  "command.txt": {
+   "sha256": "b5a724de92682e015603f8ed1afd12cae34746a46b061805eb2f7d84528641f7",
+   "size": 265
+  },
+  "environment.md": {
+   "sha256": "467de2d6c796bf6f1ca3efcfc461e98284e38df5aedae48032e4c37b90fbe83b",
+   "size": 943
+  },
+  "logs/output.log": {
+   "sha256": "21db6c83e51a00a36c04ace6cb262d721d1ca01b9a5377655b49b2b444d3664e",
+   "size": 960
+  },
+  "results/summary.txt": {
+   "sha256": "e06783ca847a03dc1ee93350a64761975f969a6ee11c1ef331afe4ccb885f39c",
+   "size": 297
+  }
+ },
+ "previous": {
+  "manifest_sha256": "cb517957de79a1d6aeab6475c1dd201854d736f680682ecbd4a20edeecdb2333",
+  "run_id": "2026-12-08_201744Z_runtime-mirage_33249fe"
+ },
+ "run": {
+  "area": "runtime-mirage",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "33249fe9e70fbeaab277aed758d0d248a3737eed",
+  "count_unit": "",
+  "date_utc": "2026-12-08T20:22:37Z",
+  "dirty": true,
+  "duration_s": 5.6,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_202237Z_runtime-mirage_33249fe",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Mirage vision thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Mirage native Rust vs official Cactus engine (detection + OCR) on 3 pictures",
+  "verdict": "partial",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

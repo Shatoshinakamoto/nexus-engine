@@ -1,0 +1,26 @@
+synth1.png: compare exit 0
+  object  0.606 -> 0.605 iou 0.998 OK
+  object  0.716 -> 0.718 iou 0.997 OK
+  object  0.808 -> 0.808 iou 0.943 OK
+  object  0.419 -> 0.425 iou 1.0 OK
+  text OPEN 24HOURS 0.576 -> 0.577 iou 0.981 OK
+  text Exit 0.56 -> 0.564 iou 1.0 OK
+  native extra boxes: 1
+gray.png: compare exit 1
+  text S 0.34 -> None iou 0.0 DIFF
+  text . 0.396 -> None iou 0.0 DIFF
+  text . 0.324 -> None iou 0.0 DIFF
+  native extra boxes: 0
+coco_231049.jpg: compare exit 1
+  object  0.536 -> 0.538 iou 0.946 OK
+  object  0.624 -> 0.561 iou 0.941 DIFF
+  object  0.56 -> 0.565 iou 0.907 OK
+  object  0.499 -> 0.487 iou 0.925 OK
+  object  0.639 -> 0.598 iou 0.968 OK
+  object  0.352 -> 0.356 iou 0.552 OK
+  object  0.566 -> 0.505 iou 0.08 DIFF
+  object  0.426 -> 0.379 iou 0.961 OK
+  text ARRET 0.87 -> 0.81 iou 0.957 OK
+  native extra boxes: 2
+.nxm run identical to folder run
+engine both, official part: {'available': False, 'error': 'mirage-official-failed'}

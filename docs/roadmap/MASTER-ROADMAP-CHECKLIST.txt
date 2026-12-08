@@ -2,7 +2,7 @@ NEXUS MASTER ROADMAP - COMBINED RECURSIVE CHECKLIST
 Source snapshot: current checkout; run python3 -I scripts/master-roadmap-inventory.py
 
 SCOPE AND COUNTING
-496 reachable local Markdown documents traced recursively from
+500 reachable local Markdown documents traced recursively from
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md; HistoryTest, external URLs and generated/dependency
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 15244.
+      field: only 3 item(s) are marked independently verified, not 15245.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -76,7 +76,7 @@ docs/RELEASE-VALIDATION.md | checkbox-only | total=20 | source-claimed complete=
 docs/ROADMAP_STATUS.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/SECURITY-LOG.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/architecture/chat-template-and-tool-call-rendering.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/architecture/claude-desktop-redesign-plan.md | checkboxes + registered plan section | total=35 | source-claimed complete=23 | needs review=12 | independently verified=0 | not independently verified=35
+docs/architecture/claude-desktop-redesign-plan.md | checkboxes + registered plan section | total=35 | source-claimed complete=24 | needs review=11 | independently verified=0 | not independently verified=35
 docs/architecture/network-training-design.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/architecture/p2p-ai-porting-and-orchestration-plan.md | checkboxes + registered plan section | total=20 | source-claimed complete=16 | needs review=4 | independently verified=0 | not independently verified=20
 docs/architecture/p2p-ai-universal-sandbox-and-flows.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -128,6 +128,7 @@ docs/commands/nexus-fit.md | checkbox-only | total=0 | source-claimed complete=0
 docs/commands/nexus-gpu-bench.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/nexus-ir.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/nexus-mesh.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/commands/nexus-mirage.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/nexus-ollama-big-model.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/nexus-ollama-compile.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/nexus-ollama-dbrt.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -246,6 +247,7 @@ docs/features/mcp-nx.md | checkbox-only | total=0 | source-claimed complete=0 | 
 docs/features/mesh-egress.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/mid-prompt-extensions.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/mid-prompt-injection.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/mirage-vision.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/model-growth.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/model-load-singleflight.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/model-residency-budget.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -321,6 +323,7 @@ docs/features/swarm-grants.md | checkbox-only | total=0 | source-claimed complet
 docs/features/sweep-modes.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/telemetry-stream.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/tenant-isolation.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/tool-share-connector.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/unified-container-loader.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/unx-composite-and-production.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/unx-tag-routes.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -447,6 +450,7 @@ docs/research/lowbit-asr-study.md | checkbox-only | total=0 | source-claimed com
 docs/research/lowbit-dit-study.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/lowbit-ffn-tiling-study.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/lowbit-outside-engine-comparison.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/research/mirage-vision-techniques-study.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/n10-feasibility-notebook.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/nt12-diloco.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/nt12-secure-aggregation.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -1750,7 +1754,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] SWP-B6 | Windows: pre-existing `voice_clone_worker::tests::the_arguments_hold_only_runtime_made_paths` fails on a path separator (`/s\\reference.wav`)
     source=docs/roadmap/SWEEP-MODES-ROADMAP.md:89 | source-claims-done | independently-verified=no | status=Done (2026-12-02: fixed `crates/nexus-runtime/src/voice_clone_worker.rs:272` + `#[cfg(unix)]`/`#[cfg(windows)]` symlink guard in `crates/nexus-runtime/src/image
 
-===== Unmarked plan actions and milestones | total=115 | source-claimed complete=19 | needs review=96 | independently verified=0 | not independently verified=115 =====
+===== Unmarked plan actions and milestones | total=115 | source-claimed complete=20 | needs review=95 | independently verified=0 | not independently verified=115 =====
 [x] docs/architecture/claude-desktop-redesign-plan.md:944 | **1** | This plan and the whole shared UI: design system, layout, command palette, every view on the mock bridge, Help center with the bundled docs (P29, section 5.7), browser preview, screenshots | Builds, unit tests, UI smoke + a11y + contrast pass, screenshots in `docs/screenshots/claude-desktop/`
     source=docs/architecture/claude-desktop-redesign-plan.md:944 | source-claims-done | independently-verified=no | section=11. Delivery plan (reviewable PRs)
 [x] docs/architecture/claude-desktop-redesign-plan.md:945 | **2** | `claude-electron`: main process, preload bridge, supervisor for all services, proxy/runtime clients, streaming chat, models, settings, keychain | Electron unit tests + headless Electron smoke under Xvfb
@@ -1769,8 +1773,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/architecture/claude-desktop-redesign-plan.md:976 | source-claims-done | independently-verified=no | section=11.1 Later phases (after the first release)
 [ ] docs/architecture/claude-desktop-redesign-plan.md:977 | **9** | Missions with acceptance checks (P24) and sandboxed runs (P23). **Done 2026-11-24** (commit `84c67bb`): Workflows › Missions with plain-text acceptance checks that fail closed; the Sandboxed runs card stays off until a sandbox adapter exists. | Partial: Missions done (`84c67bb`); the Sandboxed runs card is still off (`claude-ui/src/views/Workflows.tsx`)
     source=docs/architecture/claude-desktop-redesign-plan.md:977 | source-partial | independently-verified=no | section=11.1 Later phases (after the first release)
-[ ] docs/architecture/claude-desktop-redesign-plan.md:978 | **10** | Tool-share connector (P28) once the P2P-AI gateway side lands. **Shown as planned 2026-11-24** (commit `520397d`): Tools › Share (planned) previews what would be offered or held, behind a disabled switch with a Planned badge; the connector itself waits for the P2P-AI gateway side. | Planned: waits on the P2P-AI gateway's tool share side (P2P-AI integration design N6), which P2P-AI has not built yet
-    source=docs/architecture/claude-desktop-redesign-plan.md:978 | source-unchecked | independently-verified=no | section=11.1 Later phases (after the first release)
+[x] docs/architecture/claude-desktop-redesign-plan.md:978 | **10** | Tool-share connector (P28) once the P2P-AI gateway side lands. **Shown as planned 2026-11-24** (commit `520397d`): Tools › Share (planned) previews what would be offered or held, behind a disabled switch with a Planned badge; the connector itself waits for the P2P-AI gateway side. | **Done 2026-12-08**: runtime `tool_share_connector.rs` (`/v1/nexus/p2p/control/tool-share*`, long-poll, approval gate for write/destructive and `ask_owner` calls, egress check on results) and Tools › Share (`ToolShare.tsx`); real P2P-AI gateway e2e 25/25 (`HistoryTest/runs/2026-12-08_204620Z_tool-share_f4441f6`). Feature page `docs/features/tool-share-connector.md`. Left: desktop click-through with a second machine's agent run (PC check 17, NR-21a)
+    source=docs/architecture/claude-desktop-redesign-plan.md:978 | source-claims-done | independently-verified=no | section=11.1 Later phases (after the first release)
 [x] docs/architecture/claude-desktop-redesign-plan.md:979 | **11** | Tags in the Models view (`UNX-DSK-01`, accepted 2026-11-25): badges, evidence drawer, unknown and user labels, detected format and disagreements, found-on-this-computer groups, licence and integrity, taxonomy filters, offline switch. See section 11.3. Not started. | Done: `claude-ui/src/views/Models.tsx` implements `DR-01`..`DR-08` and `DR-28` against the tag routes (bridge `models.inspect`/`explain`/`taxonomy`/`label`); covered by `claude-ui` tests (356 pass, `HistoryTest/runs/2026-12-07_211759Z_claude-ui_bed7bea`)
     source=docs/architecture/claude-desktop-redesign-plan.md:979 | source-claims-done | independently-verified=no | section=11.1 Later phases (after the first release)
 [x] docs/architecture/claude-desktop-redesign-plan.md:1017 | N1 | Gateway without a system Node.js: a Node.js single-executable (SEA) build of the gateway bundle per system, bundled as a Tauri resource and started by the supervisor instead of `node gateway.js`, with its SHA-256 in the manifest | The installed deb and the Windows installer run the gateway on a machine without Node.js
@@ -2593,22 +2597,22 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/qa/single-pc-pass-2026-12.md:269 | source-unchecked | independently-verified=no | section=`.dbrt` store and architecture (added 2026-12-08)
 [ ] docs/qa/single-pc-pass-2026-12.md:273 | DBA-PC-2 (needs DBA-1): chat-quality check of routed context with a real local model: the same 50 questions
     source=docs/qa/single-pc-pass-2026-12.md:273 | source-unchecked | independently-verified=no | section=`.dbrt` store and architecture (added 2026-12-08)
-[ ] docs/qa/single-pc-pass-2026-12.md:292 | FM-PC-VIII-1: on Windows, `cargo test -p nexus-proxy --test fourth_mode_mcp_nx_caps -- --test-threads=1`;
-    source=docs/qa/single-pc-pass-2026-12.md:292 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:296 | FM-PC-VIII-2: CAP-314 on Windows: start `cmd /c "start /b ping -n 60 127.0.0.1 & ping -n 60 127.0.0.1"` through
-    source=docs/qa/single-pc-pass-2026-12.md:296 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:301 | FM-PC-VIII-3: CAP-300/304 on Windows: same as the Unix tests with `cmd /c` scripts (stream lines, sentinel
-    source=docs/qa/single-pc-pass-2026-12.md:301 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:303 | FM-PC-VIII-4 (added 2026-12-08): CAP-314 Job Object. On Windows run
+[ ] docs/qa/single-pc-pass-2026-12.md:294 | FM-PC-VIII-1: on Windows, `cargo test -p nexus-proxy --test fourth_mode_mcp_nx_caps -- --test-threads=1`;
+    source=docs/qa/single-pc-pass-2026-12.md:294 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:298 | FM-PC-VIII-2: CAP-314 on Windows: start `cmd /c "start /b ping -n 60 127.0.0.1 & ping -n 60 127.0.0.1"` through
+    source=docs/qa/single-pc-pass-2026-12.md:298 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:303 | FM-PC-VIII-3: CAP-300/304 on Windows: same as the Unix tests with `cmd /c` scripts (stream lines, sentinel
     source=docs/qa/single-pc-pass-2026-12.md:303 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:308 | FM-PC-VIII-5 (added 2026-12-08): desktop cards and macros (CAP-292, CAP-320) in the real NEXUS Desktop on
-    source=docs/qa/single-pc-pass-2026-12.md:308 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:313 | FM-PC-VIII-6 (added 2026-12-08): CAP-306 browser broker on Windows is not supported (the DevTools pipe uses
-    source=docs/qa/single-pc-pass-2026-12.md:313 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:317 | FM-PC-VIII-7 (added 2026-12-08): deep-grid column 16 (WebGPU), the 40 rows CAP-8861..9860 with column 16
-    source=docs/qa/single-pc-pass-2026-12.md:317 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:322 | ARX-PC-1 (added 2026-12-08): live test of the arm's-length ARTEX adapter against a REAL,
-    source=docs/qa/single-pc-pass-2026-12.md:322 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:305 | FM-PC-VIII-4 (added 2026-12-08): CAP-314 Job Object. On Windows run
+    source=docs/qa/single-pc-pass-2026-12.md:305 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:310 | FM-PC-VIII-5 (added 2026-12-08): desktop cards and macros (CAP-292, CAP-320) in the real NEXUS Desktop on
+    source=docs/qa/single-pc-pass-2026-12.md:310 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:315 | FM-PC-VIII-6 (added 2026-12-08): CAP-306 browser broker on Windows is not supported (the DevTools pipe uses
+    source=docs/qa/single-pc-pass-2026-12.md:315 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:319 | FM-PC-VIII-7 (added 2026-12-08): deep-grid column 16 (WebGPU), the 40 rows CAP-8861..9860 with column 16
+    source=docs/qa/single-pc-pass-2026-12.md:319 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:324 | ARX-PC-1 (added 2026-12-08): live test of the arm's-length ARTEX adapter against a REAL,
+    source=docs/qa/single-pc-pass-2026-12.md:324 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
 [x] docs/reports/20261120-comprehensive-remediation-plan.md:92 | 1. **Contain now:** trusted single-user/separate stores, external authenticated access control, no untrusted code execution or host Docker socket; avoid deploying mock/synthetic endpoints as real services. Use external side-effect controls and backups. *(2026-12-07: met for the single-user design: loopback binds and the management token/Origin/Host guard (AUD-NEX-01, AUD-NEX-05), the container needs a bearer token (p2p-ai profile), no Docker socket in `docker-compose.yml`, mock answers labelled `nexus_execution_mode: mock`.)*
     source=docs/reports/20261120-comprehensive-remediation-plan.md:92 | source-checked | independently-verified=no | section=Resolution sequence and acceptance evidence
 [x] docs/reports/20261120-comprehensive-remediation-plan.md:93 | 2. **Release reproducibility (A1, A12, A15, A16):** clean revision, binary hashes, full commands, dependencies/driver/backend, model digests, opt-in/redacted evidence and cross-platform subprocess tests. Keep expected failures, skipped tests and blocked cases separate. *(2026-12-07: met by `scripts/history_test.py` (commit, command, environment, SHA-256 manifest chain, verdicts incl. invalid), `package-manifest.json` + SBOM + SHA256SUMS for installers, and Windows PC + cloud runs of the same suites.)*

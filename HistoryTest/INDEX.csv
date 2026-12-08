@@ -1882,6 +1882,9 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-08_195207Z_runtime-rcr-bench_33249fe,2026-12-08T19:52:07Z,runtime-rcr-bench,33249fe,,cloud container,pass,2,0,0,RCR-11 shared U-Net pass and RCR-12 batched Whisper (serial rerun)
 2026-12-08_195359Z_p2p-latent_e6bf279,2026-12-08T19:53:59Z,p2p-latent,e6bf279,,cloud container,pass,36,0,0,C1 latent thought packets over P2PG mutual TLS
 2026-12-08_200003Z_claude-ui_38f5c1a,2026-12-08T20:00:03Z,claude-ui,38f5c1a,,cloud container,pass,426,0,3,claude-ui full suite after Phase D isolation readout
+2026-12-08_201744Z_runtime-mirage_33249fe,2026-12-08T20:17:44Z,runtime-mirage,33249fe,,cloud container,pass,11,0,0,"Mirage native modules: unit tests (vision_mirage, _cq, _official)"
+2026-12-08_202237Z_runtime-mirage_33249fe,2026-12-08T20:22:37Z,runtime-mirage,33249fe,,cloud container,partial,,,,Mirage native Rust vs official Cactus engine (detection + OCR) on 3 pictures
+2026-12-08_202255Z_runtime-mirage_33249fe,2026-12-08T20:22:55Z,runtime-mirage,33249fe,,cloud container,pass,,,,Mirage CQ 2-bit codec: native re-quantisation vs released mirage.cact
 2026-12-08_204305Z_tool-share_f4441f6,2026-12-08T20:43:05Z,tool-share,f4441f6,,cloud container,pass,10,0,0,Phase 10 tool-share connector: runtime unit + flow tests
 2026-12-08_204506Z_tool-share_f4441f6,2026-12-08T20:45:06Z,tool-share,f4441f6,,cloud container,pass,429,0,3,Phase 10 desktop: claude-ui suite + core/parity
 2026-12-08_204620Z_tool-share_f4441f6,2026-12-08T20:46:20Z,tool-share,f4441f6,,cloud container,pass,,,,Desktop gateway e2e incl. Phase 10 tool share on a real P2P-AI gateway

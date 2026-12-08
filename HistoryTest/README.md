@@ -168,6 +168,9 @@ runs.
 | 2026-12-08 20:46:20 | tool-share | `f4441f6` | pass | [Desktop gateway e2e incl. Phase 10 tool share on a real P2P-AI gateway](runs/2026-12-08_204620Z_tool-share_f4441f6/RUN.md) |
 | 2026-12-08 20:45:06 | tool-share | `f4441f6` | pass | [Phase 10 desktop: claude-ui suite + core/parity](runs/2026-12-08_204506Z_tool-share_f4441f6/RUN.md) |
 | 2026-12-08 20:43:05 | tool-share | `f4441f6` | pass | [Phase 10 tool-share connector: runtime unit + flow tests](runs/2026-12-08_204305Z_tool-share_f4441f6/RUN.md) |
+| 2026-12-08 20:22:55 | runtime-mirage | `33249fe` | pass | [Mirage CQ 2-bit codec: native re-quantisation vs released mirage.cact](runs/2026-12-08_202255Z_runtime-mirage_33249fe/RUN.md) |
+| 2026-12-08 20:22:37 | runtime-mirage | `33249fe` | partial | [Mirage native Rust vs official Cactus engine (detection + OCR) on 3 pictures](runs/2026-12-08_202237Z_runtime-mirage_33249fe/RUN.md) |
+| 2026-12-08 20:17:44 | runtime-mirage | `33249fe` | pass | [Mirage native modules: unit tests (vision_mirage, _cq, _official)](runs/2026-12-08_201744Z_runtime-mirage_33249fe/RUN.md) |
 | 2026-12-08 20:00:03 | claude-ui | `38f5c1a` | pass | [claude-ui full suite after Phase D isolation readout](runs/2026-12-08_200003Z_claude-ui_38f5c1a/RUN.md) |
 | 2026-12-08 19:53:59 | p2p-latent | `e6bf279` | pass | [C1 latent thought packets over P2PG mutual TLS](runs/2026-12-08_195359Z_p2p-latent_e6bf279/RUN.md) |
 | 2026-12-08 19:52:07 | runtime-rcr-bench | `33249fe` | pass | [RCR-11 shared U-Net pass and RCR-12 batched Whisper (serial rerun)](runs/2026-12-08_195207Z_runtime-rcr-bench_33249fe/RUN.md) |

@@ -1,0 +1,13 @@
+{
+  "native": {
+    "encode_ms": 465,
+    "engine": "nexus-native",
+    "licence_note": "native NEXUS code; Mirage weights (c) Cactus Compute, Apache-2.0",
+    "load_ms": 513,
+    "objects": [],
+    "precision": "Deploy2Bit",
+    "read_ms": 0,
+    "text": [],
+    "weights_sha256": "6ba97c5c1bef661c9b0c80782135682b38b4312fb33e0b645c93c10604bb16cd"
+  }
+}

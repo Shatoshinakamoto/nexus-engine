@@ -1,0 +1,180 @@
+{
+ "image": "coco_231049.jpg",
+ "rows": [
+  {
+   "kind": "object",
+   "official_bbox": [
+    10,
+    71,
+    248,
+    380
+   ],
+   "official_score": 0.536,
+   "native_bbox": [
+    8,
+    74,
+    255,
+    377
+   ],
+   "native_score": 0.538,
+   "iou": 0.946,
+   "match": true
+  },
+  {
+   "kind": "object",
+   "official_bbox": [
+    380,
+    0,
+    956,
+    441
+   ],
+   "official_score": 0.624,
+   "native_bbox": [
+    368,
+    0,
+    979,
+    442
+   ],
+   "native_score": 0.561,
+   "iou": 0.941,
+   "match": false
+  },
+  {
+   "kind": "object",
+   "official_bbox": [
+    269,
+    212,
+    390,
+    368
+   ],
+   "official_score": 0.56,
+   "native_bbox": [
+    275,
+    213,
+    395,
+    368
+   ],
+   "native_score": 0.565,
+   "iou": 0.907,
+   "match": true
+  },
+  {
+   "kind": "object",
+   "official_bbox": [
+    87,
+    328,
+    167,
+    375
+   ],
+   "official_score": 0.499,
+   "native_bbox": [
+    86,
+    330,
+    167,
+    374
+   ],
+   "native_score": 0.487,
+   "iou": 0.925,
+   "match": true
+  },
+  {
+   "kind": "object",
+   "official_bbox": [
+    377,
+    238,
+    643,
+    436
+   ],
+   "official_score": 0.639,
+   "native_bbox": [
+    374,
+    237,
+    646,
+    437
+   ],
+   "native_score": 0.598,
+   "iou": 0.968,
+   "match": true
+  },
+  {
+   "kind": "object",
+   "official_bbox": [
+    848,
+    367,
+    993,
+    434
+   ],
+   "official_score": 0.352,
+   "native_bbox": [
+    864,
+    330,
+    1000,
+    432
+   ],
+   "native_score": 0.356,
+   "iou": 0.552,
+   "match": true
+  },
+  {
+   "kind": "object",
+   "official_bbox": [
+    487,
+    407,
+    534,
+    984
+   ],
+   "official_score": 0.566,
+   "native_bbox": [
+    222,
+    406,
+    812,
+    984
+   ],
+   "native_score": 0.505,
+   "iou": 0.08,
+   "match": false
+  },
+  {
+   "kind": "object",
+   "official_bbox": [
+    1,
+    655,
+    1000,
+    987
+   ],
+   "official_score": 0.426,
+   "native_bbox": [
+    17,
+    650,
+    1000,
+    990
+   ],
+   "native_score": 0.379,
+   "iou": 0.961,
+   "match": true
+  },
+  {
+   "kind": "text",
+   "official_bbox": [
+    364,
+    297,
+    657,
+    379
+   ],
+   "official_score": 0.87,
+   "native_bbox": [
+    367,
+    296,
+    654,
+    380
+   ],
+   "native_score": 0.81,
+   "iou": 0.957,
+   "official_string": "ARRET",
+   "native_string": "ARRET",
+   "match": true
+  }
+ ],
+ "native_extra_boxes": 2,
+ "all_match": false
+}
