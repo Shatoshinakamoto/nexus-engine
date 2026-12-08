@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "03e06405820f48b51e845cc6a35cab23fe868680580db43f3bd01fadc69ed5a7",
+   "size": 1658
+  },
+  "command.txt": {
+   "sha256": "8c2b1dc63dfff21d73c9c4c3a9be581498aa67165efc2307bdb55545e3434186",
+   "size": 239
+  },
+  "environment.md": {
+   "sha256": "24c4bbebc2cc8219f9359eb31f5b2d9d0378421819cecc7db41547d59486651e",
+   "size": 211
+  },
+  "logs/output.log": {
+   "sha256": "4b0c41d8c49574112e243baa8bb658b1245366cd64a92e1314fec81f0225eaad",
+   "size": 2339
+  },
+  "results/results.json": {
+   "sha256": "8c9d1441579469cde6b47b3760249d2ff5c8eaefa252ca0b8dfbd81781297849",
+   "size": 38429
+  },
+  "results/summary.txt": {
+   "sha256": "5f1c4d2085829983e55b63d76907fa414211017f664d3da44b2da299976cc77a",
+   "size": 303
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5db85f052f6eabc4412b4414f3dbf265b00a687cfb654aa233573ccea89100a7",
+  "run_id": "2026-12-08_032656Z_runtime-audio-decode-unit_8e2dc83"
+ },
+ "run": {
+  "area": "runtime-audio-formats",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "0c4433af51ff4fd015b89f30a4efb769dcbb6eea",
+  "count_unit": "",
+  "date_utc": "2026-12-08T03:38:02Z",
+  "dirty": false,
+  "duration_s": 356.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_033802Z_runtime-audio-formats_0c4433a",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "UNX-RUN-06/API-07 non-WAV uploads and streaming transcription",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

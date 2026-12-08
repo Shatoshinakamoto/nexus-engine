@@ -1,3 +1,19 @@
+## 2026-12-08 - Compressed speech uploads and streaming transcription (UNX-RUN-06, UNX-API-07)
+
+### Added
+- `crates/nexus-runtime/src/audio_decode.rs`: FLAC, MP3, Ogg Vorbis and MP4/M4A AAC to 16-bit mono WAV
+  (`symphonia` =0.6.1), used by transcription, translation, the voice cascade and chat `input_audio` parts.
+- `stream=true` on `/v1/audio/transcriptions` and `/v1/audio/translations`: `transcript.text.delta` per window,
+  `transcript.text.done` at the end (`WhisperAsr::run_with`, `speech_transcribe::transcribe_upload`).
+- `tests/real/production/live_audio_formats.py`.
+
+### Changed
+- WebM/Opus uploads get `415 audio-format-unsupported` instead of a misleading `backend-unavailable`.
+
+### Evidence
+- `HistoryTest/runs/2026-12-08_033802Z_runtime-audio-formats_0c4433a` (all checks pass).
+- `HistoryTest/runs/2026-12-08_032656Z_runtime-audio-decode-unit_8e2dc83` (unit + route tests pass).
+
 ## 2026-12-08 - Structured output: response_format and Ollama format (UNX-RUN-05)
 
 ### Added

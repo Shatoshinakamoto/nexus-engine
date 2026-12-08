@@ -2,6 +2,21 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-08 — Compressed audio decoding (new dependency) and streamed transcripts
+- **Type:** hardening (new parser surface, new dependency)
+- **CVE / CWE / advisory:** CWE-409, CWE-400, CWE-20, CWE-209, CWE-200 (none filed); OSV.dev: no advisories for
+  `symphonia` 0.6.1, its 11 sub-crates or `extended` 0.1.0 (checked 2026-12-08)
+- **Severity:** no CVSS; new untrusted-input decoder
+- **Affected:** `crates/nexus-runtime/src/{audio_decode,speech_transcribe,speech_asr_candle,unx_routes,vision_input,embed_rerank}.rs`, `Cargo.toml`
+- **What changed:** compressed uploads are decoded by a pure-Rust library pinned exactly, with default features off
+  and only six codecs/containers built. The container is sniffed from bytes; decoding stops at 600 s of decoded
+  audio (decompression bomb guard); sample rate and channels are range-checked; errors are fixed reason strings.
+  Streamed transcripts pass the output content gate per delta and again as a whole before storage.
+- **Why it is secure now:** bounded expansion (CWE-409/400), allow-listed formats (CWE-20), no decoder internals in
+  responses (CWE-209), no ungated text leaves the server (CWE-200; NIST SI-10, SC-5).
+- **Verification:** `HistoryTest/runs/2026-12-08_033802Z_runtime-audio-formats_0c4433a` (11-minute FLAC silence
+  refused at 125 KB; all format and stream checks pass).
+
 ## 2026-12-08 — Schema-constrained output and the silently ignored Ollama `format`
 - **Type:** hardening (new input surface) + patch (ignored security-relevant field)
 - **CVE / CWE / advisory:** CWE-20, CWE-400, CWE-674, CWE-1333, CWE-74 (none filed)
