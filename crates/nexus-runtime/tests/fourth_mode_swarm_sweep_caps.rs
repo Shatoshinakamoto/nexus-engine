@@ -1148,81 +1148,157 @@ fn check_all_techniques(topic: GridTopic) {
     assert_eq!(wb2, 2);
 }
 
-/// CAP-561 CAP-564 CAP-565 CAP-566 CAP-568 CAP-569 CAP-570 CAP-572 CAP-573 CAP-575 CAP-576 CAP-577 CAP-578 CAP-579 CAP-580: cell-major tile header topic x 15 techniques.
-/// (Related, NOT verified by this test: CAP-562, CAP-563, CAP-567, CAP-571, CAP-574.)
+/// Columns 1, 2, 10, 13 (added 2026-12-08): O_DIRECT preadv2 scatter-gather read, userfaultfd cold paging,
+/// thermal / battery slice throttling and selective AES-256-XTS, each over the topic's real tile.
+fn check_hw_columns(topic: GridTopic) {
+    use nexus_runtime::fourth_mode_hw as hw;
+    let t = build_topic_tile(topic, 42).unwrap();
+    // Nine copies of the tile: three 4 KB cells, so the read is multi-cell and scattered.
+    let payload: Vec<u8> = (0..9).flat_map(|_| t.to_bytes()).collect();
+    // T1 O_DIRECT vectored read: bytes identical, one preadv2 per non-contiguous cell.
+    let dir = tmpdir(&format!("gridhw_{}", topic as u32));
+    let (got, rep, _direct) = hw::grid_direct_vectored(&payload, &dir).unwrap();
+    assert_eq!(got, payload);
+    assert_eq!(rep.runs, 3);
+    // T2 userfaultfd paging: identical bytes, only touched pages become resident.
+    #[cfg(target_os = "linux")]
+    {
+        let (got, faults, before, after) = hw::grid_cold_region(&payload, 8).unwrap();
+        assert_eq!(got, payload);
+        assert_eq!((faults, before, after), (3, 0, 3));
+    }
+    // T10 thermal / battery throttling of this topic's slice width.
+    let g = hw::DutyCycleGovernor::default();
+    let cool = nexus_fm_sys::sensors::SensorSnapshot { max_temp_c: Some(50.0), on_battery: Some(false), ..Default::default() };
+    let hot = nexus_fm_sys::sensors::SensorSnapshot { max_temp_c: Some(80.0), ..Default::default() };
+    let batt = nexus_fm_sys::sensors::SensorSnapshot { max_temp_c: Some(50.0), on_battery: Some(true), discharge_w: Some(40.0), ..Default::default() };
+    assert_eq!(g.decide(&cool, 8.0, 40).slice_b, 8.0);
+    assert!(g.decide(&hot, 8.0, 40).slice_b < 8.0 && g.decide(&hot, 8.0, 40).sleep_ms > 0);
+    assert!(g.decide(&batt, 8.0, 40).slice_b < 8.0);
+    // T13 selective AES-256-XTS: only the payload segment is encrypted; header/metadata untouched.
+    let (c, key) = hw::XtsSegmentCipher::generate().unwrap();
+    let segs = hw::grid_xts_container(&c, &payload, &[1]).unwrap();
+    assert_eq!(segs[0], vec![0x11u8; 4096]);
+    assert_eq!(segs[2], vec![0x22u8; 4096]);
+    let mut plain = payload.clone();
+    plain.resize(segs[1].len(), 0);
+    assert_ne!(segs[1], plain);
+    let mut back = segs[1].clone();
+    hw::XtsSegmentCipher::from_key(&key).unwrap().decrypt_segment(&mut back, 1).unwrap();
+    assert_eq!(back, plain);
+    let mut wrong_pos = segs[1].clone();
+    hw::XtsSegmentCipher::from_key(&key).unwrap().decrypt_segment(&mut wrong_pos, 2).unwrap();
+    assert_ne!(wrong_pos, plain, "tweak binds each sector to its position");
+}
+
+/// CAP-561 CAP-562 CAP-563 CAP-564 CAP-565 CAP-566 CAP-568 CAP-569 CAP-570 CAP-571 CAP-572 CAP-573 CAP-574 CAP-575 CAP-576 CAP-577 CAP-578 CAP-579 CAP-580: cell-major tile header topic x 19 techniques (incl. O_DIRECT, userfaultfd, thermal, AES-XTS).
+/// (Related, NOT verified by this test: CAP-567, PCIe congestion valve: needs a GPU, PC pass.)
 #[test]
 fn grid_561_cell_major_tile() {
     check_all_techniques(GridTopic::CellMajorTile);
+    check_hw_columns(GridTopic::CellMajorTile);
 }
 
-/// CAP-581 CAP-584 CAP-585 CAP-586 CAP-588 CAP-589 CAP-590 CAP-592 CAP-593 CAP-595 CAP-596 CAP-597 CAP-598 CAP-599 CAP-600: T2_GROUPED packing topic x 15 techniques.
-/// (Related, NOT verified by this test: CAP-582, CAP-583, CAP-587, CAP-591, CAP-594.)
+/// CAP-581 CAP-582 CAP-583 CAP-584 CAP-585 CAP-586 CAP-588 CAP-589 CAP-590 CAP-591 CAP-592 CAP-593 CAP-594 CAP-595 CAP-596 CAP-597 CAP-598 CAP-599 CAP-600: T2_GROUPED packing topic x 19 techniques (incl. O_DIRECT, userfaultfd, thermal, AES-XTS).
+/// (Related, NOT verified by this test: CAP-587, PCIe congestion valve: needs a GPU, PC pass.)
 #[test]
 fn grid_581_t2_grouped() {
     check_all_techniques(GridTopic::T2Grouped);
+    check_hw_columns(GridTopic::T2Grouped);
 }
 
-/// CAP-601 CAP-604 CAP-605 CAP-606 CAP-608 CAP-609 CAP-610 CAP-612 CAP-613 CAP-615 CAP-616 CAP-617 CAP-618 CAP-619 CAP-620: dual-transposed down-projection topic x 15 techniques.
-/// (Related, NOT verified by this test: CAP-602, CAP-603, CAP-607, CAP-611, CAP-614.)
+/// CAP-601 CAP-602 CAP-603 CAP-604 CAP-605 CAP-606 CAP-608 CAP-609 CAP-610 CAP-611 CAP-612 CAP-613 CAP-614 CAP-615 CAP-616 CAP-617 CAP-618 CAP-619 CAP-620: dual-transposed down-projection topic x 19 techniques (incl. O_DIRECT, userfaultfd, thermal, AES-XTS).
+/// (Related, NOT verified by this test: CAP-607, PCIe congestion valve: needs a GPU, PC pass.)
 #[test]
 fn grid_601_dual_transposed_down() {
     check_all_techniques(GridTopic::DualTransposedDown);
+    check_hw_columns(GridTopic::DualTransposedDown);
 }
 
-/// CAP-621 CAP-624 CAP-625 CAP-626 CAP-628 CAP-629 CAP-630 CAP-632 CAP-633 CAP-635 CAP-636 CAP-637 CAP-638 CAP-639 CAP-640: Horizon-K router topic x 15 techniques.
-/// (Related, NOT verified by this test: CAP-622, CAP-623, CAP-627, CAP-631, CAP-634.)
+/// CAP-621 CAP-622 CAP-623 CAP-624 CAP-625 CAP-626 CAP-628 CAP-629 CAP-630 CAP-631 CAP-632 CAP-633 CAP-634 CAP-635 CAP-636 CAP-637 CAP-638 CAP-639 CAP-640: Horizon-K router topic x 19 techniques (incl. O_DIRECT, userfaultfd, thermal, AES-XTS).
+/// (Related, NOT verified by this test: CAP-627, PCIe congestion valve: needs a GPU, PC pass.)
 #[test]
 fn grid_621_horizon_router() {
     check_all_techniques(GridTopic::HorizonRouter);
+    check_hw_columns(GridTopic::HorizonRouter);
 }
 
-/// CAP-661 CAP-664 CAP-665 CAP-666 CAP-668 CAP-669 CAP-670 CAP-672 CAP-673 CAP-675 CAP-676 CAP-677 CAP-678 CAP-679 CAP-680: SSM section handoff topic x 15 techniques.
-/// (Related, NOT verified by this test: CAP-662, CAP-663, CAP-667, CAP-671, CAP-674.)
+/// CAP-661 CAP-662 CAP-663 CAP-664 CAP-665 CAP-666 CAP-668 CAP-669 CAP-670 CAP-671 CAP-672 CAP-673 CAP-674 CAP-675 CAP-676 CAP-677 CAP-678 CAP-679 CAP-680: SSM section handoff topic x 19 techniques (incl. O_DIRECT, userfaultfd, thermal, AES-XTS).
+/// (Related, NOT verified by this test: CAP-667, PCIe congestion valve: needs a GPU, PC pass.)
 #[test]
 fn grid_661_ssm_handoff() {
     check_all_techniques(GridTopic::SsmHandoff);
+    check_hw_columns(GridTopic::SsmHandoff);
 }
 
-/// CAP-701 CAP-704 CAP-705 CAP-706 CAP-708 CAP-709 CAP-710 CAP-712 CAP-713 CAP-715 CAP-716 CAP-717 CAP-718 CAP-719 CAP-720: .nxdelta overlay topic x 15 techniques.
-/// (Related, NOT verified by this test: CAP-702, CAP-703, CAP-707, CAP-711, CAP-714.)
+/// CAP-701 CAP-702 CAP-703 CAP-704 CAP-705 CAP-706 CAP-708 CAP-709 CAP-710 CAP-711 CAP-712 CAP-713 CAP-714 CAP-715 CAP-716 CAP-717 CAP-718 CAP-719 CAP-720: .nxdelta overlay topic x 19 techniques (incl. O_DIRECT, userfaultfd, thermal, AES-XTS).
+/// (Related, NOT verified by this test: CAP-707, PCIe congestion valve: needs a GPU, PC pass.)
 #[test]
 fn grid_701_nxdelta_overlay() {
     check_all_techniques(GridTopic::NxDeltaOverlay);
+    check_hw_columns(GridTopic::NxDeltaOverlay);
 }
 
-/// CAP-721 CAP-724 CAP-725 CAP-726 CAP-728 CAP-729 CAP-730 CAP-732 CAP-733 CAP-735 CAP-736 CAP-737 CAP-738 CAP-739 CAP-740: Matryoshka prefix slicing topic x 15 techniques.
-/// (Related, NOT verified by this test: CAP-722, CAP-723, CAP-727, CAP-731, CAP-734.)
+/// CAP-721 CAP-722 CAP-723 CAP-724 CAP-725 CAP-726 CAP-728 CAP-729 CAP-730 CAP-731 CAP-732 CAP-733 CAP-734 CAP-735 CAP-736 CAP-737 CAP-738 CAP-739 CAP-740: Matryoshka prefix slicing topic x 19 techniques (incl. O_DIRECT, userfaultfd, thermal, AES-XTS).
+/// (Related, NOT verified by this test: CAP-727, PCIe congestion valve: needs a GPU, PC pass.)
 #[test]
 fn grid_721_matryoshka() {
     check_all_techniques(GridTopic::Matryoshka);
+    check_hw_columns(GridTopic::Matryoshka);
 }
 
-/// CAP-761 CAP-764 CAP-765 CAP-766 CAP-768 CAP-769 CAP-770 CAP-772 CAP-773 CAP-775 CAP-776 CAP-777 CAP-778 CAP-779 CAP-780: SIMD swizzle profile topic x 15 techniques.
-/// (Related, NOT verified by this test: CAP-762, CAP-763, CAP-767, CAP-771, CAP-774.)
+/// CAP-761 CAP-762 CAP-763 CAP-764 CAP-765 CAP-766 CAP-768 CAP-769 CAP-770 CAP-771 CAP-772 CAP-773 CAP-774 CAP-775 CAP-776 CAP-777 CAP-778 CAP-779 CAP-780: SIMD swizzle profile topic x 19 techniques (incl. O_DIRECT, userfaultfd, thermal, AES-XTS).
+/// (Related, NOT verified by this test: CAP-767, PCIe congestion valve: needs a GPU, PC pass.)
 #[test]
 fn grid_761_swizzle_profiles() {
     check_all_techniques(GridTopic::SwizzleProfiles);
+    check_hw_columns(GridTopic::SwizzleProfiles);
 }
 
-/// CAP-801 CAP-804 CAP-805 CAP-806 CAP-808 CAP-809 CAP-810 CAP-812 CAP-813 CAP-815 CAP-816 CAP-817 CAP-818 CAP-819 CAP-820: sub-model carving topic x 15 techniques.
-/// (Related, NOT verified by this test: CAP-802, CAP-803, CAP-807, CAP-811, CAP-814.)
+/// CAP-801 CAP-802 CAP-803 CAP-804 CAP-805 CAP-806 CAP-808 CAP-809 CAP-810 CAP-811 CAP-812 CAP-813 CAP-814 CAP-815 CAP-816 CAP-817 CAP-818 CAP-819 CAP-820: sub-model carving topic x 19 techniques (incl. O_DIRECT, userfaultfd, thermal, AES-XTS).
+/// (Related, NOT verified by this test: CAP-807, PCIe congestion valve: needs a GPU, PC pass.)
 #[test]
 fn grid_801_carving() {
     check_all_techniques(GridTopic::Carving);
+    check_hw_columns(GridTopic::Carving);
 }
 
-/// CAP-821 CAP-824 CAP-825 CAP-826 CAP-828 CAP-829 CAP-830 CAP-832 CAP-833 CAP-835 CAP-836 CAP-837 CAP-838 CAP-839 CAP-840: super-weight COO lane topic x 15 techniques.
-/// (Related, NOT verified by this test: CAP-822, CAP-823, CAP-827, CAP-831, CAP-834.)
+/// CAP-821 CAP-822 CAP-823 CAP-824 CAP-825 CAP-826 CAP-828 CAP-829 CAP-830 CAP-831 CAP-832 CAP-833 CAP-834 CAP-835 CAP-836 CAP-837 CAP-838 CAP-839 CAP-840: super-weight COO lane topic x 19 techniques (incl. O_DIRECT, userfaultfd, thermal, AES-XTS).
+/// (Related, NOT verified by this test: CAP-827, PCIe congestion valve: needs a GPU, PC pass.)
 #[test]
 fn grid_821_super_weight_coo() {
     check_all_techniques(GridTopic::SuperWeightCoo);
+    check_hw_columns(GridTopic::SuperWeightCoo);
 }
 
-/// CAP-841 CAP-844 CAP-845 CAP-846 CAP-848 CAP-849 CAP-850 CAP-852 CAP-853 CAP-855 CAP-856 CAP-857 CAP-858 CAP-859 CAP-860: CAS dedup pool topic x 15 techniques.
-/// (Related, NOT verified by this test: CAP-842, CAP-843, CAP-847, CAP-851, CAP-854.)
+/// CAP-841 CAP-842 CAP-843 CAP-844 CAP-845 CAP-846 CAP-848 CAP-849 CAP-850 CAP-851 CAP-852 CAP-853 CAP-854 CAP-855 CAP-856 CAP-857 CAP-858 CAP-859 CAP-860: CAS dedup pool topic x 19 techniques (incl. O_DIRECT, userfaultfd, thermal, AES-XTS).
+/// (Related, NOT verified by this test: CAP-847, PCIe congestion valve: needs a GPU, PC pass.)
 #[test]
 fn grid_841_cas_pool() {
     check_all_techniques(GridTopic::CasPool);
+    check_hw_columns(GridTopic::CasPool);
+}
+
+/// CAP-641 CAP-642 CAP-643 CAP-644 CAP-645 CAP-646 CAP-648 CAP-649 CAP-650 CAP-651 CAP-652 CAP-653 CAP-654 CAP-655 CAP-656 CAP-657 CAP-658 CAP-659 CAP-660: shared-trunk zero-duplication arena topic x 19 techniques.
+/// (Related, NOT verified by this test: CAP-647, PCIe congestion valve: needs a GPU, PC pass.)
+#[test]
+fn grid_641_shared_trunk() {
+    // Topic structure: M slices share one trunk allocation; resident bytes are trunk + own cells only.
+    let a = nexus_runtime::fourth_mode_hw::SharedTrunkArena::mount(vec![1.0; 4096], 8, 64).unwrap();
+    assert!(a.zero_duplication());
+    assert_eq!(a.resident_bytes(), 4096 * 4 + 8 * 64 * 4);
+    assert_eq!(a.duplicated_bytes(), 8 * (4096 + 64) * 4);
+    assert_eq!(std::sync::Arc::strong_count(&a.trunk), 9);
+    check_all_techniques(GridTopic::SharedTrunk);
+    check_hw_columns(GridTopic::SharedTrunk);
+}
+
+/// CAP-681 CAP-682 CAP-683 CAP-684 CAP-685 CAP-686 CAP-688 CAP-689 CAP-690 CAP-691 CAP-692 CAP-693 CAP-694 CAP-695 CAP-696 CAP-697 CAP-698 CAP-699 CAP-700: per-tile SHA-256 & BLAKE3 Merkle verification topic x 19 techniques.
+/// (Related, NOT verified by this test: CAP-687, PCIe congestion valve: needs a GPU, PC pass.)
+#[test]
+fn grid_681_merkle_verify() {
+    check_all_techniques(GridTopic::MerkleVerify);
+    check_hw_columns(GridTopic::MerkleVerify);
 }
 
 // ============================================================================ Grid B (CAP-861..977)
@@ -1318,7 +1394,7 @@ fn cycler_canaries(c: &ProgressiveModelCycler) -> Vec<(usize, usize)> {
 }
 
 /// CAP-861 CAP-869 CAP-877 CAP-885 CAP-893 CAP-917: turn-over-turn cursor stride optimizer x wire frame, invariant gate, provenance, SLA, savepoint rollback, canary fallback.
-/// (Related, NOT verified by this test: CAP-901, CAP-909, CAP-925, CAP-933.)
+/// (Related, NOT verified by this test: CAP-901, CAP-909, CAP-925; divergence CAP-933 is gridb_933_cursor_stride_divergence.)
 #[test]
 fn gridb_861_cursor_stride() {
     let mut c = ProgressiveModelCycler::new("q1", "ws", cfg(40.0, 1.0, 3), CyclePolicy::IncrementalTurns).unwrap();
@@ -1342,7 +1418,7 @@ fn inv_audit(a: &AuditPipeline) -> nexus_runtime::error::Result<()> {
 }
 
 /// CAP-862 CAP-870 CAP-878 CAP-886 CAP-894 CAP-918: exhaustive 600-slice audit pipeline x wire frame, invariant gate, provenance, SLA, savepoint rollback, canary fallback.
-/// (Related, NOT verified by this test: CAP-902, CAP-910, CAP-926, CAP-934.)
+/// (Related, NOT verified by this test: CAP-902, CAP-910, CAP-926; divergence CAP-934 is gridb_934_exhaustive_audit_divergence.)
 #[test]
 fn gridb_862_exhaustive_audit() {
     let mut c = ProgressiveModelCycler::new("q2", "ws", cfg(600.0, 1.0, 4), CyclePolicy::ExhaustiveSweep).unwrap();
@@ -1366,7 +1442,7 @@ fn inv_heat(h: &HeatmapBits) -> nexus_runtime::error::Result<()> {
 }
 
 /// CAP-863 CAP-871 CAP-879 CAP-887 CAP-895 CAP-919: cortical heatmap bit-vector streamer x wire frame, invariant gate, provenance, SLA, savepoint rollback, canary fallback.
-/// (Related, NOT verified by this test: CAP-903, CAP-911, CAP-927, CAP-935.)
+/// (Related, NOT verified by this test: CAP-903, CAP-911, CAP-927; divergence CAP-935 is gridb_935_heatmap_divergence.)
 #[test]
 fn gridb_863_heatmap_bits() {
     let n: usize = 600;
@@ -1400,7 +1476,7 @@ fn inv_skip(g: &FastSkipGate) -> nexus_runtime::error::Result<()> {
 }
 
 /// CAP-864 CAP-872 CAP-880 CAP-888 CAP-896 CAP-920: Cauchy-Schwarz orthogonal fast-skip gate x wire frame, invariant gate, provenance, SLA, savepoint rollback, canary fallback.
-/// (Related, NOT verified by this test: CAP-904, CAP-912, CAP-928, CAP-936.)
+/// (Related, NOT verified by this test: CAP-904, CAP-912, CAP-928; divergence CAP-936 is gridb_936_fast_skip_divergence.)
 #[test]
 fn gridb_864_fast_skip_gate() {
     let cells = sample_cells(30);
@@ -1417,7 +1493,7 @@ fn inv_quorum(q: &CustomQuorumDefinition) -> nexus_runtime::error::Result<()> {
 }
 
 /// CAP-865 CAP-873 CAP-881 CAP-889 CAP-897 CAP-921: 4-slice red/blue/verifier/judge quorum coordinator x wire frame, invariant gate, provenance, SLA, savepoint rollback, canary fallback.
-/// (Related, NOT verified by this test: CAP-905, CAP-913, CAP-929, CAP-937.)
+/// (Related, NOT verified by this test: CAP-905, CAP-913, CAP-929; divergence CAP-937 is gridb_937_quorum_divergence.)
 #[test]
 fn gridb_865_quorum_coordinator() {
     let reg = QuorumRegistry::new();
@@ -1483,6 +1559,113 @@ fn gridb_868_git_diff_resweeper() {
     r.file_to_cells.insert("src/b.rs".into(), vec![4, 5]);
     let can = vec![(vec!["src/a.rs".to_string(), "src/b.rs".to_string()], vec![1u32, 4, 5, 9])];
     check_qualities(868, r, inv_resweep, |r| { r.file_to_cells.insert("../x".into(), vec![2, 1]); }, |r| { r.file_to_cells.insert("src/c.rs".into(), vec![11]); }, |r| { r.file_to_cells.remove("src/b.rs"); }, can, |r, files| r.cells_to_resweep(files));
+}
+
+// ============================================================================ Grid B divergence quality (CAP-933..937)
+// Shared scoring: nexus_runtime::uncertainty (docs/features/divergence-scoring.md). Each check compares the
+// shared module against an independent f64 reference, requires zero epistemic score for identical
+// slices, and a strictly larger score when one slice disagrees more.
+
+fn ref_vector_epistemic(states: &[Vec<f32>]) -> f64 {
+    let (k, d) = (states.len() as f64, states[0].len());
+    let mut epi = 0f64;
+    for j in 0..d {
+        let m: f64 = states.iter().map(|s| s[j] as f64).sum::<f64>() / k;
+        epi += states.iter().map(|s| (s[j] as f64 - m).powi(2)).sum::<f64>() / k;
+    }
+    epi / d as f64
+}
+
+fn check_vector_divergence(states: Vec<Vec<f32>>, more_divergent: Vec<Vec<f32>>) {
+    use nexus_runtime::uncertainty::vector_divergence;
+    let u = vector_divergence(&states, None).unwrap();
+    assert!((u.epistemic - ref_vector_epistemic(&states)).abs() < 1e-9);
+    assert!(u.epistemic > 0.0, "slices disagree");
+    let same = vec![states[0].clone(), states[0].clone(), states[0].clone()];
+    assert!(vector_divergence(&same, None).unwrap().epistemic.abs() < 1e-12);
+    assert!(vector_divergence(&more_divergent, None).unwrap().epistemic > u.epistemic);
+    // Malformed input (NaN) is refused, not scored.
+    let mut nan = states.clone();
+    nan[0][0] = f32::NAN;
+    assert!(vector_divergence(&nan, None).is_err());
+}
+
+fn coverage_vec(c: &ProgressiveModelCycler) -> Vec<f32> {
+    c.visited_bitmap.iter().map(|&b| b as u8 as f32).collect()
+}
+
+/// CAP-933: turn-over-turn cursor stride optimizer x cross-slice epistemic uncertainty & divergence scoring: three cyclers with different strides diverge in coverage; identical ones score 0.
+#[test]
+fn gridb_933_cursor_stride_divergence() {
+    let run = |m: usize, turns: usize| {
+        let mut c = ProgressiveModelCycler::new("d", "ws", cfg(40.0, 1.0, m), CyclePolicy::IncrementalTurns).unwrap();
+        for _ in 0..turns {
+            c.step_turn(1.0, None);
+        }
+        coverage_vec(&c)
+    };
+    check_vector_divergence(vec![run(2, 3), run(3, 3), run(4, 3)], vec![run(1, 1), run(4, 3), run(8, 4)]);
+}
+
+/// CAP-934: exhaustive 600-slice audit pipeline x cross-slice epistemic uncertainty & divergence scoring: per-slice finding scores from three audit passes, one of which saw a different repository.
+#[test]
+fn gridb_934_exhaustive_audit_divergence() {
+    let mut c = ProgressiveModelCycler::new("d", "ws", cfg(600.0, 1.0, 4), CyclePolicy::ExhaustiveSweep).unwrap();
+    let _ = c.run_exhaustive_full_sweep("root");
+    let base = coverage_vec(&c);
+    let mut a = base.clone();
+    let mut b = base.clone();
+    a[10] = 0.0;
+    b[10] = 0.0;
+    b[11] = 0.0;
+    let mut far = base.clone();
+    for v in far.iter_mut().take(60) {
+        *v = 0.0;
+    }
+    check_vector_divergence(vec![base.clone(), a, b], vec![base.clone(), far, base]);
+}
+
+/// CAP-935: cortical heatmap live bit-vector streamer x cross-slice epistemic uncertainty & divergence scoring: three peers stream heatmaps of the same sweep; a lagging peer raises the score.
+#[test]
+fn gridb_935_heatmap_divergence() {
+    let bits = |n: usize, every: usize| -> Vec<f32> { (0..n).map(|i| (i % every == 0) as u8 as f32).collect() };
+    check_vector_divergence(vec![bits(600, 7), bits(600, 7).iter().enumerate().map(|(i, v)| if i == 14 { 0.0 } else { *v }).collect(), bits(600, 8)], vec![bits(600, 7), bits(600, 2), bits(600, 50)]);
+}
+
+/// CAP-936: Cauchy-Schwarz orthogonal fast-skip gate x cross-slice epistemic uncertainty & divergence scoring: skip-bound vectors from three query paraphrases.
+#[test]
+fn gridb_936_fast_skip_divergence() {
+    let cells = sample_cells(30);
+    let bound = |q: &[f32]| -> Vec<f32> {
+        let qn = q.iter().map(|v| v * v).sum::<f32>().sqrt();
+        cells.iter().map(|c| qn * c.cell_norm_bound).collect()
+    };
+    let q = |s: f32| -> Vec<f32> { (0..64).map(|i| s * ((i % 5) as f32 - 2.0)).collect() };
+    check_vector_divergence(vec![bound(&q(0.10)), bound(&q(0.11)), bound(&q(0.12))], vec![bound(&q(0.10)), bound(&q(0.5)), bound(&q(1.0))]);
+}
+
+/// CAP-937: 4-slice red/blue/verifier/judge quorum coordinator x cross-slice epistemic uncertainty & divergence scoring: BALD split of the four roles' verdict distributions (mutual information), checked against an independent entropy computation.
+#[test]
+fn gridb_937_quorum_divergence() {
+    use nexus_runtime::uncertainty::decompose_categorical;
+    let h = |p: &[f64]| -> f64 { p.iter().filter(|x| **x > 0.0).map(|x| -x * x.ln()).sum() };
+    let check = |d: &[Vec<f32>]| -> f64 {
+        let u = decompose_categorical(d).unwrap();
+        let k = d.len() as f64;
+        let mean: Vec<f64> = (0..d[0].len()).map(|j| d.iter().map(|p| p[j] as f64).sum::<f64>() / k).collect();
+        let total = h(&mean);
+        let ale = d.iter().map(|p| h(&p.iter().map(|x| *x as f64).collect::<Vec<_>>())).sum::<f64>() / k;
+        assert!((u.total - total).abs() < 1e-6 && (u.aleatoric - ale).abs() < 1e-6 && (u.epistemic - (total - ale)).abs() < 1e-6);
+        u.epistemic
+    };
+    // Roles: red, blue, verifier, judge over (confirmed, rejected).
+    let agree = vec![vec![0.9f32, 0.1], vec![0.9, 0.1], vec![0.9, 0.1], vec![0.9, 0.1]];
+    let split = vec![vec![0.95f32, 0.05], vec![0.1, 0.9], vec![0.8, 0.2], vec![0.6, 0.4]];
+    let e0 = check(&agree);
+    let e1 = check(&split);
+    assert!(e0.abs() < 1e-9, "agreeing roles carry no epistemic uncertainty");
+    assert!(e1 > 0.1, "a contested finding does");
+    assert!(decompose_categorical(&[vec![0.7, 0.7]]).is_err(), "probabilities must sum to 1");
 }
 
 // Domain III backbone topics x 5 qualities (CAP-938..977).

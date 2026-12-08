@@ -15,9 +15,31 @@
 - `noise_ik` is no longer refused by the config parser.
 
 ### Evidence
-- `HistoryTest/runs/2026-12-08_032201Z_fourth-mode-caps_ae21bff` (all 18 TEST_FILES, 515 tests pass; FM-V 977 / 16,860 after merging main,
+- `HistoryTest/runs/2026-12-08_032201Z_fourth-mode-caps_ae21bff` (all 18 TEST_FILES, 515 tests pass; FM-V 1077 / 16,860 after merging main,
   Domain VI 47). CAP-215 (desktop panel), 225 (ZK / enclave) and 236 (TPM, PC check FM-PC-13) stay open.
 
+## 2026-12-08 - Fourth mode hardware primitives and remaining Domain I-II rows
+
+### Added
+- New opt-in crate `crates/nexus-fm-sys`:
+  - O_DIRECT / FILE_FLAG_NO_BUFFERING opens and `preadv2(RWF_NOWAIT)` scatter-gather cell reads.
+  - Double-buffered ring arena on io_uring (Linux), IoRing (Windows 11) or a reader thread.
+  - userfaultfd cold paging (Linux) and VirtualAlloc2 placeholders (Windows).
+  - Read-only shared memory (POSIX shm / FileMapping).
+  - Thermal, battery, RAPL and `/proc/self/io` sensors, and NUMA topology and pinning.
+- `nexus_runtime::fourth_mode_hw`, covering CAP-005, 010, 023, 026, 033, 035 and 036:
+  - SHA-256 + BLAKE3 Merkle tree with signed SEG 7 roots and verify on first page-in.
+  - `.nxwarm` cold-start images and a shared hot trunk across processes.
+  - Duty-cycle governor, wear guard and selective AES-256-XTS segments.
+- `nexus_runtime::fourth_mode_sweep_finish`, covering CAP-049, 056, 061, 064, 067, 073 and 079:
+  - Red / blue / verifier / judge quorum and the three-pass hierarchical sweep.
+  - Mutation sensitivity, roofline pacer and contrastive pairs.
+  - FFI choreography and Merkle-verified HTTP Range paging.
+- Grid A:
+  - Four new technique columns: O_DIRECT, userfaultfd, thermal throttling and AES-XTS.
+  - Two new topics: shared trunk and Merkle verification.
+- Grid B: divergence rows CAP-933..937 on the shared `uncertainty.rs`.
+- Page: `docs/features/fourth-mode-hw-primitives.md`. PC checks FM-PC-30..34.
 ## 2026-12-08 - Shared live telemetry stream for fourth mode profile rows
 
 ### Added

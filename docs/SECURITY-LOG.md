@@ -19,6 +19,36 @@ This log records every security control, hardening change, vulnerability check, 
 - **Verification:** `cargo test -p nexus-mesh` (43 integration tests + unit tests pass, clippy clean); HistoryTest
   evidence run listed in the CHANGELOG entry. TPM path not compiled in the cloud: PC check FM-PC-13.
 
+## 2026-12-08 — Fourth mode hardware primitives (nexus-fm-sys, fourth_mode_hw, fourth_mode_sweep_finish)
+- **Type:** hardening (new opt-in code with unsafe OS calls, cryptography and a remote fetcher)
+- **CVE / CWE / advisory:** CWE-119, CWE-787, CWE-416, CWE-400, CWE-345, CWE-347, CWE-276, CWE-732, CWE-918, CWE-321, CWE-1240 (no CVE)
+- **Severity:** none assigned
+- **Affected:**
+  - `crates/nexus-fm-sys/*`
+  - `crates/nexus-runtime/src/fourth_mode_hw.rs` and `fourth_mode_sweep_finish.rs`
+  - `fourth_mode_grid.rs` (two new topics)
+- **What changed:**
+  - **Unsafe code bounds checks:** every unsafe syscall wrapper checks offsets, lengths and counts before it
+    hands a pointer to the kernel.
+  - **Ring buffer lifetime:** ring buffers stay owned by the kernel until they are reaped, and `Drop` drains
+    them first.
+  - **Integrity checks:** weights are verified with SHA-256 and BLAKE3 Merkle trees whose roots are signed with
+    Ed25519 under a pinned key, and verification fails closed.
+  - **Shared memory:** regions are created `O_EXCL`, owner-only and read-only.
+  - **AES-256-XTS:** keys come from the OS CSPRNG and the two key halves must differ.
+  - **Remote fetches:** https only, private and metadata IPs are refused, redirects are not followed, and every
+    cell is Merkle-verified.
+- **Why it is secure now:**
+  - NIST SP 800-53 SI-7, SC-13, SC-28, AC-3 and AC-6.
+  - NIST SP 800-38E.
+  - OWASP API7.
+  - CWE ids as listed above.
+- **Dependencies:** xts-mode 0.5.1 is new (MIT); aes 0.8.4 and io-uring 0.7.17 were already in Cargo.lock. OSV
+  queries on 2026-12-08 found no advisories for any of them.
+- **Verification:**
+  - `cargo test -p nexus-fm-sys` passed 8/8.
+  - `cargo check -p nexus-fm-sys --target x86_64-pc-windows-msvc` is clean.
+  - The fourth mode evidence run is listed in `docs/track2/FOURTH-MODE-IMPLEMENTATION-CHECKLIST.md`.
 ## 2026-12-08 — Live telemetry stream (shared fourth mode quality)
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-200, CWE-306, CWE-346, CWE-400, CWE-117, CWE-20 (no CVE)

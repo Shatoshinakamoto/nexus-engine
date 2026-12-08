@@ -101,6 +101,32 @@ The fourth mode contract tests run in the cloud on Linux only. On the PC (Window
 - [ ] FM-PC-9: hot core and Horizon-K on a real large model manifest: run `plan_hot_core` over the 671B DeepSeek
   `.nxm` tensor list on A: (read-only) and record pinned bytes vs the 140-280 MB band; no GPU work.
 
+## Fourth mode hardware primitives (added 2026-12-08, docs/features/fourth-mode-hw-primitives.md)
+
+- [ ] FM-PC-30: on Windows 11, `cargo test -p nexus-fm-sys -- --test-threads=1` and
+  `cargo test -p nexus-runtime --test fourth_mode_domain_i_ii_finish -- --test-threads=1`. Expect:
+  - the IoRing backend runs (`backend() == IoRing`);
+  - FILE_FLAG_NO_BUFFERING opens succeed on the A: drive;
+  - FileMapping attach from a second process works;
+  - VirtualAlloc2 placeholders materialize.
+  Archive the run.
+- [ ] FM-PC-31: real sensors.
+  - Log `nexus_fm_sys::sensors::read_system()` every second during a 10-minute CPU sweep on the PC.
+  - On a laptop, also log it on battery.
+  - Record the governor's sleep and width decisions and the peak temperature against 78 C.
+- [ ] FM-PC-32: real NVMe numbers on A: for a 4 GiB weight file:
+  - O_DIRECT vectored reads and the io_uring / IoRing arena throughput;
+  - `.nxwarm` cold open time for the real hot trunk;
+  - `/proc/self/io` write bytes during eviction (Linux VM).
+- [ ] FM-PC-33 (GPU, needs the owner's yes per docs/security/gpu-safety-rules.md):
+  - CAP-021 hybrid placement;
+  - CAP-022 / grid column 6 PCIe congestion valve;
+  - grid topic 9 VRAM / DRAM / NVMe waterfall;
+  - grid topic 11 WebGPU storage-buffer paging.
+  The code is built in the cloud first; this check runs it on the PC.
+- [ ] FM-PC-34: hardware-key tenant isolation (grid B CAP-909..916) against the PC's TPM 2.0 / Windows CNG key
+  storage provider.
+
 ## Fourth mode Domain VI: private knowledge mesh (added 2026-12-07)
 
 - [ ] FM-PC-11 (knowledge mesh, added 2026-12-07): `cargo test -p nexus-mesh --test fourth_mode_cap_contracts` and
