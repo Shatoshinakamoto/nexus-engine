@@ -99,3 +99,4 @@ The `/recent` route and the tail loop: `crates/nexus-runtime/tests/telemetry_rec
 400 for a bad filter and a negative cursor, filter, cursor, 500-event cap, tail output, token refusal, plain-http
 refusal) and unit tests in `telemetry_bus.rs` / `telemetry_tail.rs`. Desktop side: `claude-ui/tests/telemetry.test.ts`
 (filter parsing, page parsing, merge cap, exact skipped count) and the bridge parity fixtures for `telemetryRecent`.
+Run: [`HistoryTest/runs/2026-12-08_035735Z_runtime-telemetry-panel_6002c5e`](../../HistoryTest/runs/2026-12-08_035735Z_runtime-telemetry-panel_6002c5e/RUN.md).

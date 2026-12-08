@@ -9,6 +9,8 @@
   topic filter, quick filters (private mesh, cognitive git, agents and memory), counters, coalesced counts,
   skipped-events warning, Pause and Clear. Bridge action `telemetryRecent` in claude-ui and claude-rust (parity
   fixtures regenerated). Desktop window check: PC check FM-PC-XI-12.
+- Evidence: [`HistoryTest/runs/2026-12-08_035735Z_runtime-telemetry-panel_6002c5e`](../HistoryTest/runs/2026-12-08_035735Z_runtime-telemetry-panel_6002c5e/RUN.md) (runtime route + tail, unit tests, claude-ui
+  398 tests pass, claude-rust core 374 tests pass, parity fixtures up to date).
 
 ## 2026-12-08 - Fourth mode Domain VI profile rows (mesh x shared qualities) and mesh telemetry
 

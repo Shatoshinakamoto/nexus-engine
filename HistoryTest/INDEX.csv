@@ -1774,3 +1774,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-08_033802Z_runtime-audio-formats_0c4433a,2026-12-08T03:38:02Z,runtime-audio-formats,0c4433a,,cloud container,pass,,,,UNX-RUN-06/API-07 non-WAV uploads and streaming transcription
 2026-12-08_033810Z_deep-grid-harness_14856f8,2026-12-08T03:38:10Z,deep-grid-harness,14856f8,,cloud container,pass,5,0,0,Fourth mode deep-grid harness self-tests (after scanner-safe fixture change)
 2026-12-08_034140Z_fourth-mode-caps_f97ea93,2026-12-08T03:41:40Z,fourth-mode-caps,f97ea93,,cloud container,pass,580,0,0,Fourth mode CAP evidence: all 22 TEST_FILES (Domain VI profile rows)
+2026-12-08_035735Z_runtime-telemetry-panel_6002c5e,2026-12-08T03:57:35Z,runtime-telemetry-panel,6002c5e,,cloud container,pass,398,0,3,"Live telemetry: /recent route, telemetry tail CLI, desktop tab + bridge"

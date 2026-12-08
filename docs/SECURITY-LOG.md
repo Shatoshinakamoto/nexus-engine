@@ -20,7 +20,7 @@ This log records every security control, hardening change, vulnerability check, 
   bounded memory, no token exposure (ASVS V5.1, V8.3; NIST AC-3, SC-8, SI-10).
 - **Verification:** `crates/nexus-runtime/tests/telemetry_recent_tail.rs`, unit tests in `telemetry_bus.rs` and
   `telemetry_tail.rs`, `claude-ui/tests/telemetry.test.ts`, claude-rust core tests + parity fixtures; run folder in
-  the CHANGELOG entry of the same date.
+  the CHANGELOG entry of the same date. Run: `HistoryTest/runs/2026-12-08_035735Z_runtime-telemetry-panel_6002c5e` (pass).
 
 ## 2026-12-08 — Mesh telemetry events
 - **Type:** hardening
