@@ -15,7 +15,8 @@ How it works:
 3. Quality: `nexus-runtime nxn perplexity` once per file (deterministic) vs the source GGUF.
    Resources: peak RSS of each decode run (os.wait4). Speed: decode tok/s (TTFT excluded), median of --reps.
 4. Choice (per trial): among candidates with ppl delta <= --max-ppl-delta-pct, peak RSS <= --max-rss-mib and
-   decode tok/s >= --target-tps, the lowest perplexity wins (ties: faster). Then a confirmation run of the chosen
+   decode tok/s >= --target-tps, the lowest perplexity wins; ties go to speeds within 10% of the fastest, then the
+   smallest peak RSS (deterministic: noise cannot flip the choice). Then a confirmation run of the chosen
    candidate must meet the target again. --trials independent trials (speeds re-measured each time).
 5. Infeasible: the analytic 600B@100 answer must be NOT_FEASIBLE with bottleneck text, and the measured chooser
    must reject --infeasible-tps on this model, quoting the best measured speed.
@@ -42,6 +43,7 @@ import time
 import urllib.request
 from pathlib import Path
 
+SPEED_TIE = 0.10  # speeds within 10% of the fastest count as a tie (cloud run-to-run spread ~5-8%)
 PROMPT = "Write a short story about a lighthouse keeper who finds a message in a bottle."
 
 
@@ -138,8 +140,17 @@ def choose(cands: list[dict], target: float, max_delta: float, max_rss: float) -
         if c["decode_tok_s"] < target:
             fails.append(f"speed: {c['decode_tok_s']} tok/s < {target}")
         (why.append(f"{c['name']}: " + "; ".join(fails)) if fails else ok.append(c))
-    ok.sort(key=lambda c: (c["perplexity"], -c["decode_tok_s"]))
-    return (ok[0] if ok else None), why
+    if not ok:
+        return None, why
+    # Deterministic tie rule (2026-12-08, after run 122509Z): among candidates with the lowest perplexity, speeds
+    # within SPEED_TIE of the fastest are treated as equal (measurement noise), and the smallest peak memory wins,
+    # then the name. Raw speed alone let noise flip between a GGUF and its lossless q8_0 copy.
+    best_ppl = min(c["perplexity"] for c in ok)
+    tied = [c for c in ok if c["perplexity"] <= best_ppl * (1 + 1e-6)]
+    top = max(c["decode_tok_s"] for c in tied)
+    fast = [c for c in tied if c["decode_tok_s"] >= top * (1 - SPEED_TIE)]
+    fast.sort(key=lambda c: (c["peak_rss_mib"], c["name"]))
+    return fast[0], why
 
 
 def main() -> None:
