@@ -38,7 +38,14 @@ sha2.workspace = true
 hex.workspace = true
 # CLI argument parsing (workspace pin).
 clap.workspace = true
+# BLAKE2b-64 token keys for the `.dbrt` export (SL-9): the arena dbrt format keys its vocabulary by
+# BLAKE2b with an 8-byte digest. Same version (0.11.0) Cargo.lock already carries for `snow`, so
+# no new crate enters the build (SP 800-161). Not a security boundary: collisions are refused.
+blake2 = "=0.11.0"
 
 [dev-dependencies]
 # Used only by tests to tamper with a database file (workspace pin).
 rusqlite.workspace = true
+# Used only by the .dbrt export tests to check tensor digests (workspace pins).
+sha2.workspace = true
+hex.workspace = true

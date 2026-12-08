@@ -8,6 +8,7 @@
 //!   context search, exact teach / forget without retraining, the research cache.
 //! - [`research`]: link normalisation, so one page has one cache key and is read once.
 //! - [`text`]: the tokenizer (allow-listed alphanumeric tokens).
+//! - [`dbrt_export`]: compiles the tree into an arena `.dbrt` file (kind `dbrt-from-catdb-v1`, SL-9).
 //!
 //! It is the native Rust counterpart of the CatDB and dbrt prototypes in arena-nexus-engine
 //! (`catdb/`, `dbrt/`, owner's experimental `.dbrt` format): the classifier and passage parts
@@ -24,9 +25,11 @@
 //! credentials refused), OWASP LLM01 (context labelled as reference data). Following these
 //! controls does not by itself make a system compliant with any standard; that needs assessment.
 //!
-//! Dependencies: rusqlite, serde, serde_json, sha2, hex, clap (all workspace pins, no new crate).
+//! Dependencies: rusqlite, serde, serde_json, sha2, hex, clap (workspace pins) and blake2 =0.11.0
+//! (already in Cargo.lock for `snow`; used only for the `.dbrt` vocabulary keys).
 
 pub mod db;
+pub mod dbrt_export;
 pub mod research;
 pub mod text;
 

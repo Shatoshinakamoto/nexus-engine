@@ -91,6 +91,18 @@ enum Cmd {
         #[arg(long, default_value_t = 0)]
         ttl_days: u32,
     },
+    /// Compile the tree (or one category's sub-tree) into an arena `.dbrt` file
+    /// (kind dbrt-from-catdb-v1). The output must not exist yet; it is created 0600.
+    ExportDbrt {
+        #[arg(long)]
+        out: PathBuf,
+        /// Only this category and its sub-categories (it becomes the root).
+        #[arg(long)]
+        category: Option<String>,
+        /// Store weights as 32-bit floats (half the size).
+        #[arg(long)]
+        f32: bool,
+    },
     /// Bind the database to a model name (its chats get this context), or clear with --clear.
     Bind {
         model: Option<String>,
@@ -165,6 +177,10 @@ fn run(cli: Cli) -> Result<serde_json::Value, CatDbError> {
                 Some(ttl_days),
             )?))
         }
+        Cmd::ExportDbrt { out, category, f32 } => enc(serde_json::to_value(db.export_dbrt(
+            &out,
+            &nexus_catdb::dbrt_export::DbrtExportOptions { category, f32 },
+        )?)),
         Cmd::Bind { model, clear } => {
             if clear {
                 db.set_bound_model(None)?;

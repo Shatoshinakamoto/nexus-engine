@@ -398,6 +398,12 @@ impl CatDb {
         Ok(Self { con, path })
     }
 
+    /// Read access to the connection for crate-internal readers (the `.dbrt` exporter). Only
+    /// fixed, parameter-bound SELECTs are run through it (CWE-89).
+    pub(crate) fn conn(&self) -> &Connection {
+        &self.con
+    }
+
     /// Path of the database file.
     pub fn path(&self) -> &Path {
         &self.path

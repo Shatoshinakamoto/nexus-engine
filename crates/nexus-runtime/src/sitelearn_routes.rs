@@ -226,7 +226,7 @@ pub async fn handle_settings_post(
 #[serde(deny_unknown_fields)]
 pub struct SiteOp {
     /// `learn`, `pages`, `set_refresh`, `pause`, `resume`, `forget`, `tick`, `changes`, `key`,
-    /// `export`, `import`, `suggest`, `stats`.
+    /// `export`, `export_dbrt`, `import`, `suggest`, `stats`.
     pub op: String,
     /// `learn`: the request.
     #[serde(default)]
@@ -263,6 +263,9 @@ pub struct SiteOp {
     /// `learn` only on the person's click.
     #[serde(default)]
     pub text: Option<String>,
+    /// `export_dbrt` (SL-9): store weights as 32-bit floats.
+    #[serde(default)]
+    pub f32: Option<bool>,
 }
 
 /// `POST /v1/nexus/catdb/sites/op`.
@@ -273,7 +276,8 @@ pub async fn handle_op(
     // Read-only and local ops work without the network gate; learning and ticks need it.
     let needs_gate = matches!(op.op.as_str(), "learn" | "tick" | "resume");
     // `import` writes into a catdb but fetches nothing: catdb must be on, offline mode is fine.
-    if op.op == "import" {
+    // `export_dbrt` reads a catdb and writes a model file: same rule.
+    if op.op == "import" || op.op == "export_dbrt" {
         match load_catdb_config(&state.models_dir) {
             Ok(c) if c.enabled => {}
             Ok(_) => return err("catdb_disabled"),
@@ -369,6 +373,18 @@ pub async fn handle_op(
             }
             "key" => Ok(json!({"public_key": sl.public_key().map_err(|e| e.0)?})),
             "export" => serde_json::to_value(sl.export_bundle(site()?).map_err(|e| e.0)?).map_err(|_| "internal"),
+            "export_dbrt" => {
+                // SL-9: the file goes to <catdb>/exports/ with a generated name; the request
+                // cannot choose a path (CWE-22). Only the file name is returned (CWE-200).
+                let r = sl.export_dbrt(site()?, None, op.f32.unwrap_or(false)).map_err(|e| e.0)?;
+                let name = std::path::Path::new(&r.path)
+                    .file_name()
+                    .map(|n| n.to_string_lossy().to_string())
+                    .unwrap_or_default();
+                Ok(json!({"file": format!("exports/{name}"), "sha256": r.sha256, "bytes": r.bytes,
+                          "kind": r.kind, "vocab": r.vocab, "leaves": r.leaves, "depth": r.depth,
+                          "category": r.category, "skipped_non_ascii": r.skipped_non_ascii}))
+            }
             "import" => {
                 let b = op.bundle.as_ref().ok_or("missing_field")?;
                 let catdb = op.catdb.as_deref().ok_or("missing_field")?;

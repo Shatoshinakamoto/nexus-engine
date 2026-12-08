@@ -271,6 +271,61 @@ impl SiteLearner {
         )
     }
 
+    /// SL-9: compiles the category a site was learned into as an arena `.dbrt` model file
+    /// (kind `dbrt-from-catdb-v1`, see `nexus_catdb::dbrt_export`).
+    ///
+    /// * `out`: `Some(path)` (CLI: the person's choice; must not exist) or `None`: a new file
+    ///   `exports/site-<id>-<unix>.dbrt` under the catdb folder (runtime op; no path from the
+    ///   request, CWE-22).
+    /// * `f32`: 32-bit weights.
+    ///
+    /// Errors: `not_found`, `not_learned` (no finished crawl or no pages), `io`, and the catdb
+    /// export codes (`export_too_large`, `nothing_learned`, `exists`, ...).
+    ///
+    /// Security: works on the local catdb only; nothing is fetched (CWE-918). The export holds
+    /// the whole category, so passages taught there by other sites or by hand are included;
+    /// the person picks where the file goes.
+    pub fn export_dbrt(
+        &self,
+        site_id: i64,
+        out: Option<&std::path::Path>,
+        f32: bool,
+    ) -> Result<nexus_catdb::dbrt_export::DbrtExportReport, SiteLearnError> {
+        let site = self.ledger.site(site_id)?;
+        if site.last_completed_at.is_none() || site.pages_learned <= 0 {
+            return Err(SiteLearnError("not_learned"));
+        }
+        let db = CatDb::open(self.catdb_path(&site.catdb)).map_err(|e| SiteLearnError(e.0))?;
+        let path = match out {
+            Some(p) => p.to_path_buf(),
+            None => {
+                let dir = self.catdb_dir.join("exports");
+                // SECURITY: owner-only folder for exported models (CWE-732).
+                let mut b = std::fs::DirBuilder::new();
+                b.recursive(true);
+                #[cfg(unix)]
+                {
+                    use std::os::unix::fs::DirBuilderExt;
+                    b.mode(0o700);
+                }
+                b.create(&dir).map_err(|_| SiteLearnError("io"))?;
+                let now = std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map(|d| d.as_secs())
+                    .unwrap_or(0);
+                dir.join(format!("site-{site_id}-{now}.dbrt"))
+            }
+        };
+        db.export_dbrt(
+            &path,
+            &nexus_catdb::dbrt_export::DbrtExportOptions {
+                category: Some(site.category.clone()),
+                f32,
+            },
+        )
+        .map_err(|e| SiteLearnError(e.0))
+    }
+
     fn catdb_path(&self, name: &str) -> PathBuf {
         self.catdb_dir.join(format!("{name}.catdb"))
     }

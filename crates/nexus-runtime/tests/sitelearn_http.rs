@@ -283,6 +283,27 @@ async fn site_learning_routes_end_to_end() {
     )
     .await;
     assert_eq!(st, 200, "{bundle}");
+    // SL-9: the learned category compiles to a .dbrt model in <catdb>/exports/; the request
+    // cannot name a path, and only the relative file name comes back (CWE-22, CWE-200).
+    let (st, v) = call(
+        &base,
+        "/v1/nexus/catdb/sites/op",
+        Some(json!({"op": "export_dbrt", "site_id": site_id, "f32": true})),
+    )
+    .await;
+    assert_eq!(st, 200, "{v}");
+    assert_eq!(v["kind"], "dbrt-from-catdb-v1", "{v}");
+    let file = v["file"].as_str().unwrap();
+    assert!(file.starts_with("exports/site-") && file.ends_with(".dbrt"), "{v}");
+    let on_disk = s.0.join("models/.nexus-catdb").join(file);
+    assert_eq!(&std::fs::read(&on_disk).unwrap()[..4], b"DBRT");
+    let (st, v) = call(
+        &base,
+        "/v1/nexus/catdb/sites/op",
+        Some(json!({"op": "export_dbrt", "site_id": 999_999})),
+    )
+    .await;
+    assert_eq!((st, v["error"].as_str()), (404, Some("not_found")), "{v}");
     let s2 = Scratch(s.0.join("node2"));
     std::fs::create_dir_all(s2.0.join("models")).unwrap();
     let base2 = serve(&s2.0.join("models")).await;
