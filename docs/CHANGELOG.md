@@ -1,3 +1,12 @@
+## 2026-12-08 - claude-ui endpoints traversal test green again
+### Fixed
+- `claude-ui/tests/endpoints.test.ts` "routes are absolute loopback paths without traversal" threw
+  "Invalid enabled" since CAP-114 (d66e5ade): the test sends one shared hostile body to every action, and the new
+  `firingCapture` route correctly refuses a non-boolean `enabled`. The shared body now carries `enabled: false`,
+  like the valid `job_id`/`task_id`/`action`/`op` it already had, so every route's path is checked again. Test-only
+  change; no product code or security control changed (the refusal stays tested in `tests/firing.test.ts`).
+  Suite 416 pass / 0 fail / 3 skipped, run `HistoryTest/runs/2026-12-08_190006Z_claude-ui_7d1467a`.
+
 ## 2026-12-08 - NXLLM N9 measured tune (exit gate)
 ### Added
 - `scripts/real/nxllm_n9_measured_tune.py`: analytic `/v1/nexus/tune-for-device` preflight plus measured
