@@ -933,10 +933,10 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 290. [x] **`CAP-290` — Content-Addressed Readonly Tool Result Caching with Artifact Verification**:
      - *Gap Today*: Agents in a loop call `fs:read_file` or `git:status` with identical arguments 8 times in 30 seconds.
      - *NEXUS Mechanism*: Caches `readonly` tool invocations by `(tool_id, sha256_args_hash)` within TTL and verifies via `store.artifact_exists` (`CAP-248`) that the backing Airlock artifact is intact before returning a 0 ms cache hit.
-291. [ ] **`CAP-291` — Negative Failure-Memory Tool Call Blocker ([`FailureMemory`](../../crates/nexus-proxy/src/failure_memory.rs))**:
+291. [x] **`CAP-291` — Negative Failure-Memory Tool Call Blocker ([`FailureMemory`](../../crates/nexus-proxy/src/failure_memory.rs))**:
      - *Gap Today*: When a tool call fails, LLMs often stubbornly retry the exact same broken tool call with the exact same arguments 5 times in a row.
      - *NEXUS Mechanism*: Records `(session_id, tool_name, args_hash) -> error_reason` in `FailureMemory`; if the model attempts the identical failing call again, the [`Verifier`](../../crates/nexus-proxy/src/verifier.rs) blocks it before execution and returns a corrective hint!
-292. [ ] **`CAP-292` — Built-In Graphical MCP Tool Cards & Interactive Visual Widgets in NexusEngineLLM Desktop**:
+292. [x] **`CAP-292` — Built-In Graphical MCP Tool Cards & Interactive Visual Widgets in NexusEngineLLM Desktop**:
      - *Gap Today*: MCP tool outputs in standard chat clients render as ugly collapsed raw JSON blobs.
      - *NEXUS Mechanism*: Renders domain-aware interactive UI cards in the Desktop App (side-by-side Monaco code diff viewers for file edits, interactive sortable tables for SQLite queries, live flamegraphs for benchmarks, and clickable DAG nodes for task updates).
 293. [x] **`CAP-293` — Transactional Multi-Tool Atomic Batch Execution (`All-or-Nothing Tool Chains`)**:
@@ -945,13 +945,13 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 294. [x] **`CAP-294` — Automatic Compensating Rollback Action Registration (`Saga Pattern for External MCP Tools`)**:
      - *Gap Today*: External API calls that cannot use SQLite savepoints have no undo path when a workflow aborts.
      - *NEXUS Mechanism*: Allows `ToolCard` definitions to declare an inverse `rollback_tool_id` and parameter mapping (`e.g., create_branch <-> delete_branch`) so `cognitive_revert()` (`CAP-014`) can automatically unwind external side effects.
-295. [ ] **`CAP-295` — Speculative Readonly Tool Prefetching from Horizon-$K$ Router Signals**:
+295. [x] **`CAP-295` — Speculative Readonly Tool Prefetching from Horizon-$K$ Router Signals**:
      - *Gap Today*: The runtime waits until the model finishes emitting the entire JSON tool-call string before starting a slow file search or database read.
      - *NEXUS Mechanism*: As soon as the `H_compute_trap` / tool-intent head crosses 90% probability for a `readonly` tool and the target path token is decoded, starts warming the OS file cache / Airlock slice asynchronously!
-296. [ ] **`CAP-296` — Sandboxed Ephemeral WebAssembly (`WASM` / `WASI`) Micro-Tool Runtime Built Into the Proxy**:
+296. [x] **`CAP-296` — Sandboxed Ephemeral WebAssembly (`WASM` / `WASI`) Micro-Tool Runtime Built Into the Proxy**:
      - *Gap Today*: Every custom MCP tool requires installing Node.js/Python dependencies and spawning heavy OS child processes.
      - *NEXUS Mechanism*: Embeds a capability-confined `WASI` sandbox so lightweight tools (parsers, linters, formatters, schema validators, crypto verifiers) execute in-process in `< 0.2 ms` with zero filesystem or network access unless explicitly granted.
-297. [ ] **`CAP-297` — Autonomous Verified Ephemeral Tool Synthesis (`Model Writes, Verifies & Registers a New WASI/MCP Micro-Tool`)**:
+297. [x] **`CAP-297` — Autonomous Verified Ephemeral Tool Synthesis (`Model Writes, Verifies & Registers a New WASI/MCP Micro-Tool`)**:
      - *Gap Today*: If no existing MCP tool supports a custom binary log format in a project, the LLM is stuck trying to parse it in tokens.
      - *NEXUS Mechanism*: The model can write a small parser function, compile and test it against sample fixtures inside the isolated Verifier sandbox, and—upon user approval—mount it as a session-scoped `ToolCard`!
 298. [x] **`CAP-298` — Per-Tool Token Bucket Rate Limiting After Discovery Verification (`Anti-DoS Tool Governor`)**:
@@ -978,7 +978,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 305. [x] **`CAP-305` — Semantic Tool Output Diffing (`Show Only What Changed Since the Last Call to git:status or test:run`)**:
      - *Gap Today*: Running a test suite twice dumps the same 400 passing test lines into the context twice.
      - *NEXUS Mechanism*: Automatically diffs consecutive invocations of the same tool against the prior `art_<hash12>` artifact and presents a compact delta Concept Map (`"142 unchanged passing; +1 new failure in test_verifier"`).
-306. [ ] **`CAP-306` — Visual Desktop / Browser DOM Action Broker with Ephemeral Profile Isolation**:
+306. [x] **`CAP-306` — Visual Desktop / Browser DOM Action Broker with Ephemeral Profile Isolation**:
      - *Gap Today*: Browser/GUI agents run in the user's main browser profile with full access to logged-in banking and email cookies.
      - *NEXUS Mechanism*: Executes browser and UI automation tools inside an ephemeral, zero-cookie sandboxed context with private-IP/SSRF DNS rebinding blocks and domain allow-lists.
 307. [x] **`CAP-307` — Recorded Deterministic Mock-Replay Mode for Every MCP Tool Suite (`Offline CI & Reproducible Debugging`)**:
@@ -990,7 +990,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 309. [x] **`CAP-309` — Fine-Grained JSON-Pointer Argument Redaction in Audit Logs**:
      - *Gap Today*: If a tool legitimately accepts an `api_token` argument, either the argument is broken before calling the tool or the secret is leaked into plaintext logs.
      - *NEXUS Mechanism*: Passes caller-supplied credentials intact to authorized tools while redacting sensitive keys in all returned outputs, Airlock artifacts, and SQLite audit logs.
-310. [ ] **`CAP-310` — Model-Native Tool-Competence Self-Calibration (`Know Which Tools the Active Slice Is Trained to Use`)**:
+310. [x] **`CAP-310` — Model-Native Tool-Competence Self-Calibration (`Know Which Tools the Active Slice Is Trained to Use`)**:
      - *Gap Today*: Small models hallucinate calls to complex tools they have never seen in training.
      - *NEXUS Mechanism*: Matches each `ToolCard`'s schema fingerprint against the active `#B` slice's Cortical Atlas competence tags; if the active 1B slice lacks competence for a complex tool, it automatically mounts the corresponding `.nxskill` tool-adapter cell!
 311. [x] **`CAP-311` — Interactive Parameter Elicitation When Required Tool Arguments Are Ambiguous**:
@@ -999,10 +999,10 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 312. [x] **`CAP-312` — Paginated MCP Tool Discovery with Atomic All-or-Nothing Registry Commit ([`paginated-discovery.test.ts`](../../packages/mcp-gateway/tests/paginated-discovery.test.ts))**:
      - *Gap Today*: If an MCP server's paginated `tools/list` response fails on page 3, partial tool lists corrupt the active router index.
      - *NEXUS Mechanism*: Buffers and validates all discovery pages (bounded by `MAX_PAGES` and `MAX_TOOLS`) and commits the full `ToolCard` batch and FTS5 index atomically in a single SQLite transaction.
-313. [ ] **`CAP-313` — Bi-Directional MCP Resource & Prompt-Template Subscription Sync**:
+313. [x] **`CAP-313` — Bi-Directional MCP Resource & Prompt-Template Subscription Sync**:
      - *Gap Today*: MCP `resources/subscribe` updates are ignored by stateless chat loops.
      - *NEXUS Mechanism*: Routes MCP resource-change notifications directly into the `SQLite-NX` Airlock cache invalidator and wakes the reactive Sentinel Slice (`CAP-031`) if an active task depends on that resource.
-314. [ ] **`CAP-314` — Hardware-Enforced Timeout & Process-Group (`PGID` / JobObject) Kill on Runaway Tool Children**:
+314. [x] **`CAP-314` — Hardware-Enforced Timeout & Process-Group (`PGID` / JobObject) Kill on Runaway Tool Children**:
      - *Gap Today*: Killing a timed-out tool parent process often leaves orphaned grandchild processes running in the background.
      - *NEXUS Mechanism*: Spawns tool workers in isolated OS process groups / job objects and terminates the entire process tree cleanly upon timeout expiry.
 315. [x] **`CAP-315` — Zero-Trust HTTP Admission Control on the MCP Gateway ([`request-admission.test.ts`](../../packages/mcp-gateway/tests/request-admission.test.ts))**:
@@ -1020,7 +1020,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 319. [x] **`CAP-319` — Automatic Tool-Output Schema Inference & Concept-Map Pinning**:
      - *Gap Today*: Most MCP tools only declare an `inputSchema` and leave their output structure completely untyped.
      - *NEXUS Mechanism*: Infers and versions a compact structural output schema from observed Airlock Concept Maps so the model's `jsonpath:` queries always use valid output keys.
-320. [ ] **`CAP-320` — Graphical Swarm & Tool Workflow Recorder (`Turn an Interactive Desktop Session into a Replayable Macro`)**:
+320. [x] **`CAP-320` — Graphical Swarm & Tool Workflow Recorder (`Turn an Interactive Desktop Session into a Replayable Macro`)**:
      - *Gap Today*: Users repeat the same 6-step prompt-and-tool workflow every week manually.
      - *NEXUS Mechanism*: Records verified tool-and-slice workflows in the Desktop Command Center (`F-31` Swarm Graph Editor) as parameterized, 1-click executable DAG macros.
 
@@ -1267,7 +1267,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 398. [x] **`CAP-398` — Automatic Cleanup of Phantom / Dangling Task-Graph Edges**:
      - *Gap Today*: Interrupted agent runs leave orphaned `in_progress` nodes that confuse future sessions.
      - *NEXUS Mechanism*: Reconciles `in_progress` task nodes against active worker heartbeats on session resume, resetting orphaned nodes to a clean resumable state.
-399. [ ] **`CAP-399` — Formal Pre-Condition & Post-Condition Hoare-Triple Verification for Code Edits**:
+399. [x] **`CAP-399` — Formal Pre-Condition & Post-Condition Hoare-Triple Verification for Code Edits**:
      - *Gap Today*: Models edit a function body without checking if callers rely on its old post-conditions.
      - *NEXUS Mechanism*: Extracts `{Pre} fn {Post}` contracts from docstrings, type signatures, and unit assertions in the Holographic Project Twin and verifies preservation across all callers in the call graph.
 400. [x] **`CAP-400` — Immutable Fail-Closed Security Policy Kernel (`Host Policy Always Overrides Neural Proposals`)**:
@@ -4107,13 +4107,13 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 1327. [x] **`CAP-1327` — Tool-to-Tool Direct `$ref: art_<hash12>#jsonpath:...` Pipe Composition: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 5]**:
      - *Gap Today*: In current open-source LLM stacks, chaining Tool A -> Tool B forces 10MB outputs through the LLM prompt, lacking zero-copy wire protocol & binary frame encoding.
      - *NEXUS Mechanism*: Implements eliminates JSON/UTF-8 serialization bottlenecks via 64-byte aligned binary descriptors for tool-to-tool direct `$ref: art_<hash12>#jsonpath:...` pipe composition, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1328. [ ] **`CAP-1328` — In-Process `< 0.2 ms` Capability-Confined `WASI` Micro-Tool Sandbox: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 6]**:
+1328. [x] **`CAP-1328` — In-Process `< 0.2 ms` Capability-Confined `WASI` Micro-Tool Sandbox: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 6]**:
      - *Gap Today*: In current open-source LLM stacks, spawning OS child processes for small parsers adds high latency, lacking zero-copy wire protocol & binary frame encoding.
      - *NEXUS Mechanism*: Implements eliminates JSON/UTF-8 serialization bottlenecks via 64-byte aligned binary descriptors for in-process `< 0.2 ms` capability-confined `wasi` micro-tool sandbox, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1329. [ ] **`CAP-1329` — Autonomous Verified WASI Micro-Tool Synthesis & Session Registration: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 7]**:
+1329. [x] **`CAP-1329` — Autonomous Verified WASI Micro-Tool Synthesis & Session Registration: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 7]**:
      - *Gap Today*: In current open-source LLM stacks, models cannot synthesize and test new deterministic parsers on the fly, lacking zero-copy wire protocol & binary frame encoding.
      - *NEXUS Mechanism*: Implements eliminates JSON/UTF-8 serialization bottlenecks via 64-byte aligned binary descriptors for autonomous verified wasi micro-tool synthesis & session registration, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1330. [ ] **`CAP-1330` — Interactive Desktop Graphical Tool Cards, Diff Viewers & Swarm DAG Nodes: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 8]**:
+1330. [x] **`CAP-1330` — Interactive Desktop Graphical Tool Cards, Diff Viewers & Swarm DAG Nodes: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 8]**:
      - *Gap Today*: In current open-source LLM stacks, standard chat UIs render MCP tool outputs as raw collapsed JSON text, lacking zero-copy wire protocol & binary frame encoding.
      - *NEXUS Mechanism*: Implements eliminates JSON/UTF-8 serialization bottlenecks via 64-byte aligned binary descriptors for interactive desktop graphical tool cards, diff viewers & swarm dag nodes, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1331. [x] **`CAP-1331` — `MCP-NX` Zero-Copy Binary, Shared-Memory & `art_<hash12>` Handle Transport: Deterministic Pre-Execution Verifier Invariant Gate [Profile 9]**:
@@ -4131,13 +4131,13 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 1335. [x] **`CAP-1335` — Tool-to-Tool Direct `$ref: art_<hash12>#jsonpath:...` Pipe Composition: Deterministic Pre-Execution Verifier Invariant Gate [Profile 13]**:
      - *Gap Today*: In current open-source LLM stacks, chaining Tool A -> Tool B forces 10MB outputs through the LLM prompt, lacking deterministic pre-execution verifier invariant gate.
      - *NEXUS Mechanism*: Implements enforces fail-closed pre-conditions in compiled Rust before any state mutation occurs for tool-to-tool direct `$ref: art_<hash12>#jsonpath:...` pipe composition, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1336. [ ] **`CAP-1336` — In-Process `< 0.2 ms` Capability-Confined `WASI` Micro-Tool Sandbox: Deterministic Pre-Execution Verifier Invariant Gate [Profile 14]**:
+1336. [x] **`CAP-1336` — In-Process `< 0.2 ms` Capability-Confined `WASI` Micro-Tool Sandbox: Deterministic Pre-Execution Verifier Invariant Gate [Profile 14]**:
      - *Gap Today*: In current open-source LLM stacks, spawning OS child processes for small parsers adds high latency, lacking deterministic pre-execution verifier invariant gate.
      - *NEXUS Mechanism*: Implements enforces fail-closed pre-conditions in compiled Rust before any state mutation occurs for in-process `< 0.2 ms` capability-confined `wasi` micro-tool sandbox, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1337. [ ] **`CAP-1337` — Autonomous Verified WASI Micro-Tool Synthesis & Session Registration: Deterministic Pre-Execution Verifier Invariant Gate [Profile 15]**:
+1337. [x] **`CAP-1337` — Autonomous Verified WASI Micro-Tool Synthesis & Session Registration: Deterministic Pre-Execution Verifier Invariant Gate [Profile 15]**:
      - *Gap Today*: In current open-source LLM stacks, models cannot synthesize and test new deterministic parsers on the fly, lacking deterministic pre-execution verifier invariant gate.
      - *NEXUS Mechanism*: Implements enforces fail-closed pre-conditions in compiled Rust before any state mutation occurs for autonomous verified wasi micro-tool synthesis & session registration, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1338. [ ] **`CAP-1338` — Interactive Desktop Graphical Tool Cards, Diff Viewers & Swarm DAG Nodes: Deterministic Pre-Execution Verifier Invariant Gate [Profile 16]**:
+1338. [x] **`CAP-1338` — Interactive Desktop Graphical Tool Cards, Diff Viewers & Swarm DAG Nodes: Deterministic Pre-Execution Verifier Invariant Gate [Profile 16]**:
      - *Gap Today*: In current open-source LLM stacks, standard chat UIs render MCP tool outputs as raw collapsed JSON text, lacking deterministic pre-execution verifier invariant gate.
      - *NEXUS Mechanism*: Implements enforces fail-closed pre-conditions in compiled Rust before any state mutation occurs for interactive desktop graphical tool cards, diff viewers & swarm dag nodes, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1339. [x] **`CAP-1339` — `MCP-NX` Zero-Copy Binary, Shared-Memory & `art_<hash12>` Handle Transport: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 17]**:
@@ -4155,13 +4155,13 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 1343. [x] **`CAP-1343` — Tool-to-Tool Direct `$ref: art_<hash12>#jsonpath:...` Pipe Composition: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 21]**:
      - *Gap Today*: In current open-source LLM stacks, chaining Tool A -> Tool B forces 10MB outputs through the LLM prompt, lacking cryptographic sha-256 / ed25519 provenance binding.
      - *NEXUS Mechanism*: Implements attaches tamper-evident lineage digests linking inputs, slice IDs, and artifact outputs for tool-to-tool direct `$ref: art_<hash12>#jsonpath:...` pipe composition, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1344. [ ] **`CAP-1344` — In-Process `< 0.2 ms` Capability-Confined `WASI` Micro-Tool Sandbox: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 22]**:
+1344. [x] **`CAP-1344` — In-Process `< 0.2 ms` Capability-Confined `WASI` Micro-Tool Sandbox: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 22]**:
      - *Gap Today*: In current open-source LLM stacks, spawning OS child processes for small parsers adds high latency, lacking cryptographic sha-256 / ed25519 provenance binding.
      - *NEXUS Mechanism*: Implements attaches tamper-evident lineage digests linking inputs, slice IDs, and artifact outputs for in-process `< 0.2 ms` capability-confined `wasi` micro-tool sandbox, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1345. [ ] **`CAP-1345` — Autonomous Verified WASI Micro-Tool Synthesis & Session Registration: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 23]**:
+1345. [x] **`CAP-1345` — Autonomous Verified WASI Micro-Tool Synthesis & Session Registration: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 23]**:
      - *Gap Today*: In current open-source LLM stacks, models cannot synthesize and test new deterministic parsers on the fly, lacking cryptographic sha-256 / ed25519 provenance binding.
      - *NEXUS Mechanism*: Implements attaches tamper-evident lineage digests linking inputs, slice IDs, and artifact outputs for autonomous verified wasi micro-tool synthesis & session registration, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1346. [ ] **`CAP-1346` — Interactive Desktop Graphical Tool Cards, Diff Viewers & Swarm DAG Nodes: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 24]**:
+1346. [x] **`CAP-1346` — Interactive Desktop Graphical Tool Cards, Diff Viewers & Swarm DAG Nodes: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 24]**:
      - *Gap Today*: In current open-source LLM stacks, standard chat UIs render MCP tool outputs as raw collapsed JSON text, lacking cryptographic sha-256 / ed25519 provenance binding.
      - *NEXUS Mechanism*: Implements attaches tamper-evident lineage digests linking inputs, slice IDs, and artifact outputs for interactive desktop graphical tool cards, diff viewers & swarm dag nodes, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1347. [x] **`CAP-1347` — `MCP-NX` Zero-Copy Binary, Shared-Memory & `art_<hash12>` Handle Transport: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 25]**:
@@ -4179,13 +4179,13 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 1351. [x] **`CAP-1351` — Tool-to-Tool Direct `$ref: art_<hash12>#jsonpath:...` Pipe Composition: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 29]**:
      - *Gap Today*: In current open-source LLM stacks, chaining Tool A -> Tool B forces 10MB outputs through the LLM prompt, lacking bounded memory & worst-case latency sla enforcement.
      - *NEXUS Mechanism*: Implements guarantees strict upper bounds on heap allocation and step duration under adversarial load for tool-to-tool direct `$ref: art_<hash12>#jsonpath:...` pipe composition, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1352. [ ] **`CAP-1352` — In-Process `< 0.2 ms` Capability-Confined `WASI` Micro-Tool Sandbox: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 30]**:
+1352. [x] **`CAP-1352` — In-Process `< 0.2 ms` Capability-Confined `WASI` Micro-Tool Sandbox: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 30]**:
      - *Gap Today*: In current open-source LLM stacks, spawning OS child processes for small parsers adds high latency, lacking bounded memory & worst-case latency sla enforcement.
      - *NEXUS Mechanism*: Implements guarantees strict upper bounds on heap allocation and step duration under adversarial load for in-process `< 0.2 ms` capability-confined `wasi` micro-tool sandbox, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1353. [ ] **`CAP-1353` — Autonomous Verified WASI Micro-Tool Synthesis & Session Registration: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 31]**:
+1353. [x] **`CAP-1353` — Autonomous Verified WASI Micro-Tool Synthesis & Session Registration: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 31]**:
      - *Gap Today*: In current open-source LLM stacks, models cannot synthesize and test new deterministic parsers on the fly, lacking bounded memory & worst-case latency sla enforcement.
      - *NEXUS Mechanism*: Implements guarantees strict upper bounds on heap allocation and step duration under adversarial load for autonomous verified wasi micro-tool synthesis & session registration, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1354. [ ] **`CAP-1354` — Interactive Desktop Graphical Tool Cards, Diff Viewers & Swarm DAG Nodes: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 32]**:
+1354. [x] **`CAP-1354` — Interactive Desktop Graphical Tool Cards, Diff Viewers & Swarm DAG Nodes: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 32]**:
      - *Gap Today*: In current open-source LLM stacks, standard chat UIs render MCP tool outputs as raw collapsed JSON text, lacking bounded memory & worst-case latency sla enforcement.
      - *NEXUS Mechanism*: Implements guarantees strict upper bounds on heap allocation and step duration under adversarial load for interactive desktop graphical tool cards, diff viewers & swarm dag nodes, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1355. [x] **`CAP-1355` — `MCP-NX` Zero-Copy Binary, Shared-Memory & `art_<hash12>` Handle Transport: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 33]**:
@@ -4197,130 +4197,130 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 1357. [x] **`CAP-1357` — Canonical SHA-256 `ToolCard` Schema Pinning & Rug-Pull Drift Blocker: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 35]**:
      - *Gap Today*: In current open-source LLM stacks, remote MCP servers can silently mutate tool schemas mid-session, lacking transactional rollback & crash-recovery savepoint hook.
      - *NEXUS Mechanism*: Implements couples every state transition to an atomic SQLite WAL / SSM savepoint for <1ms recovery for canonical sha-256 `toolcard` schema pinning & rug-pull drift blocker, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1358. [ ] **`CAP-1358` — Depth-16 Recursive JSON-Schema + Linear-Time `RE2` Argument Validator: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 36]**:
+1358. [x] **`CAP-1358` — Depth-16 Recursive JSON-Schema + Linear-Time `RE2` Argument Validator: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 36]**:
      - *Gap Today*: In current open-source LLM stacks, flat validators miss nested schema violations and ReDoS patterns, lacking transactional rollback & crash-recovery savepoint hook.
      - *NEXUS Mechanism*: Implements couples every state transition to an atomic SQLite WAL / SSM savepoint for <1ms recovery for depth-16 recursive json-schema + linear-time `re2` argument validator, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1359. [x] **`CAP-1359` — Tool-to-Tool Direct `$ref: art_<hash12>#jsonpath:...` Pipe Composition: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 37]**:
      - *Gap Today*: In current open-source LLM stacks, chaining Tool A -> Tool B forces 10MB outputs through the LLM prompt, lacking transactional rollback & crash-recovery savepoint hook.
      - *NEXUS Mechanism*: Implements couples every state transition to an atomic SQLite WAL / SSM savepoint for <1ms recovery for tool-to-tool direct `$ref: art_<hash12>#jsonpath:...` pipe composition, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1360. [ ] **`CAP-1360` — In-Process `< 0.2 ms` Capability-Confined `WASI` Micro-Tool Sandbox: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 38]**:
+1360. [x] **`CAP-1360` — In-Process `< 0.2 ms` Capability-Confined `WASI` Micro-Tool Sandbox: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 38]**:
      - *Gap Today*: In current open-source LLM stacks, spawning OS child processes for small parsers adds high latency, lacking transactional rollback & crash-recovery savepoint hook.
      - *NEXUS Mechanism*: Implements couples every state transition to an atomic SQLite WAL / SSM savepoint for <1ms recovery for in-process `< 0.2 ms` capability-confined `wasi` micro-tool sandbox, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1361. [ ] **`CAP-1361` — Autonomous Verified WASI Micro-Tool Synthesis & Session Registration: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 39]**:
+1361. [x] **`CAP-1361` — Autonomous Verified WASI Micro-Tool Synthesis & Session Registration: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 39]**:
      - *Gap Today*: In current open-source LLM stacks, models cannot synthesize and test new deterministic parsers on the fly, lacking transactional rollback & crash-recovery savepoint hook.
      - *NEXUS Mechanism*: Implements couples every state transition to an atomic SQLite WAL / SSM savepoint for <1ms recovery for autonomous verified wasi micro-tool synthesis & session registration, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1362. [ ] **`CAP-1362` — Interactive Desktop Graphical Tool Cards, Diff Viewers & Swarm DAG Nodes: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 40]**:
+1362. [x] **`CAP-1362` — Interactive Desktop Graphical Tool Cards, Diff Viewers & Swarm DAG Nodes: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 40]**:
      - *Gap Today*: In current open-source LLM stacks, standard chat UIs render MCP tool outputs as raw collapsed JSON text, lacking transactional rollback & crash-recovery savepoint hook.
      - *NEXUS Mechanism*: Implements couples every state transition to an atomic SQLite WAL / SSM savepoint for <1ms recovery for interactive desktop graphical tool cards, diff viewers & swarm dag nodes, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1363. [ ] **`CAP-1363` — `MCP-NX` Zero-Copy Binary, Shared-Memory & `art_<hash12>` Handle Transport: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 41]**:
+1363. [x] **`CAP-1363` — `MCP-NX` Zero-Copy Binary, Shared-Memory & `art_<hash12>` Handle Transport: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 41]**:
      - *Gap Today*: In current open-source LLM stacks, standard MCP serializes large tables and images as slow UTF-8 JSON, lacking real-time desktop ui & cli telemetry stream integration.
      - *NEXUS Mechanism*: Implements publishes structured 60 FPS progress, coverage, and epistemic metrics to operator dashboards for `mcp-nx` zero-copy binary, shared-memory & `art_<hash12>` handle transport, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1364. [ ] **`CAP-1364` — Top-$k$ `ToolCard` Router + Two-Phase Lazy JSON-Schema Expansion: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 42]**:
+1364. [x] **`CAP-1364` — Top-$k$ `ToolCard` Router + Two-Phase Lazy JSON-Schema Expansion: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 42]**:
      - *Gap Today*: In current open-source LLM stacks, stuffing 100 MCP tool schemas into the prompt burns 20,000+ tokens, lacking real-time desktop ui & cli telemetry stream integration.
      - *NEXUS Mechanism*: Implements publishes structured 60 FPS progress, coverage, and epistemic metrics to operator dashboards for top-$k$ `toolcard` router + two-phase lazy json-schema expansion, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1365. [ ] **`CAP-1365` — Canonical SHA-256 `ToolCard` Schema Pinning & Rug-Pull Drift Blocker: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 43]**:
+1365. [x] **`CAP-1365` — Canonical SHA-256 `ToolCard` Schema Pinning & Rug-Pull Drift Blocker: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 43]**:
      - *Gap Today*: In current open-source LLM stacks, remote MCP servers can silently mutate tool schemas mid-session, lacking real-time desktop ui & cli telemetry stream integration.
      - *NEXUS Mechanism*: Implements publishes structured 60 FPS progress, coverage, and epistemic metrics to operator dashboards for canonical sha-256 `toolcard` schema pinning & rug-pull drift blocker, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1366. [ ] **`CAP-1366` — Depth-16 Recursive JSON-Schema + Linear-Time `RE2` Argument Validator: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 44]**:
+1366. [x] **`CAP-1366` — Depth-16 Recursive JSON-Schema + Linear-Time `RE2` Argument Validator: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 44]**:
      - *Gap Today*: In current open-source LLM stacks, flat validators miss nested schema violations and ReDoS patterns, lacking real-time desktop ui & cli telemetry stream integration.
      - *NEXUS Mechanism*: Implements publishes structured 60 FPS progress, coverage, and epistemic metrics to operator dashboards for depth-16 recursive json-schema + linear-time `re2` argument validator, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1367. [ ] **`CAP-1367` — Tool-to-Tool Direct `$ref: art_<hash12>#jsonpath:...` Pipe Composition: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 45]**:
+1367. [x] **`CAP-1367` — Tool-to-Tool Direct `$ref: art_<hash12>#jsonpath:...` Pipe Composition: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 45]**:
      - *Gap Today*: In current open-source LLM stacks, chaining Tool A -> Tool B forces 10MB outputs through the LLM prompt, lacking real-time desktop ui & cli telemetry stream integration.
      - *NEXUS Mechanism*: Implements publishes structured 60 FPS progress, coverage, and epistemic metrics to operator dashboards for tool-to-tool direct `$ref: art_<hash12>#jsonpath:...` pipe composition, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1368. [ ] **`CAP-1368` — In-Process `< 0.2 ms` Capability-Confined `WASI` Micro-Tool Sandbox: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 46]**:
+1368. [x] **`CAP-1368` — In-Process `< 0.2 ms` Capability-Confined `WASI` Micro-Tool Sandbox: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 46]**:
      - *Gap Today*: In current open-source LLM stacks, spawning OS child processes for small parsers adds high latency, lacking real-time desktop ui & cli telemetry stream integration.
      - *NEXUS Mechanism*: Implements publishes structured 60 FPS progress, coverage, and epistemic metrics to operator dashboards for in-process `< 0.2 ms` capability-confined `wasi` micro-tool sandbox, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1369. [ ] **`CAP-1369` — Autonomous Verified WASI Micro-Tool Synthesis & Session Registration: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 47]**:
+1369. [x] **`CAP-1369` — Autonomous Verified WASI Micro-Tool Synthesis & Session Registration: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 47]**:
      - *Gap Today*: In current open-source LLM stacks, models cannot synthesize and test new deterministic parsers on the fly, lacking real-time desktop ui & cli telemetry stream integration.
      - *NEXUS Mechanism*: Implements publishes structured 60 FPS progress, coverage, and epistemic metrics to operator dashboards for autonomous verified wasi micro-tool synthesis & session registration, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1370. [ ] **`CAP-1370` — Interactive Desktop Graphical Tool Cards, Diff Viewers & Swarm DAG Nodes: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 48]**:
+1370. [x] **`CAP-1370` — Interactive Desktop Graphical Tool Cards, Diff Viewers & Swarm DAG Nodes: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 48]**:
      - *Gap Today*: In current open-source LLM stacks, standard chat UIs render MCP tool outputs as raw collapsed JSON text, lacking real-time desktop ui & cli telemetry stream integration.
      - *NEXUS Mechanism*: Implements publishes structured 60 FPS progress, coverage, and epistemic metrics to operator dashboards for interactive desktop graphical tool cards, diff viewers & swarm dag nodes, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1371. [ ] **`CAP-1371` — `MCP-NX` Zero-Copy Binary, Shared-Memory & `art_<hash12>` Handle Transport: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 49]**:
+1371. [x] **`CAP-1371` — `MCP-NX` Zero-Copy Binary, Shared-Memory & `art_<hash12>` Handle Transport: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 49]**:
      - *Gap Today*: In current open-source LLM stacks, standard MCP serializes large tables and images as slow UTF-8 JSON, lacking multi-tenant namespace & hardware key isolation boundary.
      - *NEXUS Mechanism*: Implements scopes all cache keys, fast weights, and database cursors by `(tenant_id, workspace_id)` for `mcp-nx` zero-copy binary, shared-memory & `art_<hash12>` handle transport, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1372. [ ] **`CAP-1372` — Top-$k$ `ToolCard` Router + Two-Phase Lazy JSON-Schema Expansion: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 50]**:
+1372. [x] **`CAP-1372` — Top-$k$ `ToolCard` Router + Two-Phase Lazy JSON-Schema Expansion: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 50]**:
      - *Gap Today*: In current open-source LLM stacks, stuffing 100 MCP tool schemas into the prompt burns 20,000+ tokens, lacking multi-tenant namespace & hardware key isolation boundary.
      - *NEXUS Mechanism*: Implements scopes all cache keys, fast weights, and database cursors by `(tenant_id, workspace_id)` for top-$k$ `toolcard` router + two-phase lazy json-schema expansion, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1373. [ ] **`CAP-1373` — Canonical SHA-256 `ToolCard` Schema Pinning & Rug-Pull Drift Blocker: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 51]**:
+1373. [x] **`CAP-1373` — Canonical SHA-256 `ToolCard` Schema Pinning & Rug-Pull Drift Blocker: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 51]**:
      - *Gap Today*: In current open-source LLM stacks, remote MCP servers can silently mutate tool schemas mid-session, lacking multi-tenant namespace & hardware key isolation boundary.
      - *NEXUS Mechanism*: Implements scopes all cache keys, fast weights, and database cursors by `(tenant_id, workspace_id)` for canonical sha-256 `toolcard` schema pinning & rug-pull drift blocker, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1374. [ ] **`CAP-1374` — Depth-16 Recursive JSON-Schema + Linear-Time `RE2` Argument Validator: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 52]**:
+1374. [x] **`CAP-1374` — Depth-16 Recursive JSON-Schema + Linear-Time `RE2` Argument Validator: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 52]**:
      - *Gap Today*: In current open-source LLM stacks, flat validators miss nested schema violations and ReDoS patterns, lacking multi-tenant namespace & hardware key isolation boundary.
      - *NEXUS Mechanism*: Implements scopes all cache keys, fast weights, and database cursors by `(tenant_id, workspace_id)` for depth-16 recursive json-schema + linear-time `re2` argument validator, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1375. [ ] **`CAP-1375` — Tool-to-Tool Direct `$ref: art_<hash12>#jsonpath:...` Pipe Composition: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 53]**:
+1375. [x] **`CAP-1375` — Tool-to-Tool Direct `$ref: art_<hash12>#jsonpath:...` Pipe Composition: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 53]**:
      - *Gap Today*: In current open-source LLM stacks, chaining Tool A -> Tool B forces 10MB outputs through the LLM prompt, lacking multi-tenant namespace & hardware key isolation boundary.
      - *NEXUS Mechanism*: Implements scopes all cache keys, fast weights, and database cursors by `(tenant_id, workspace_id)` for tool-to-tool direct `$ref: art_<hash12>#jsonpath:...` pipe composition, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1376. [ ] **`CAP-1376` — In-Process `< 0.2 ms` Capability-Confined `WASI` Micro-Tool Sandbox: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 54]**:
+1376. [x] **`CAP-1376` — In-Process `< 0.2 ms` Capability-Confined `WASI` Micro-Tool Sandbox: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 54]**:
      - *Gap Today*: In current open-source LLM stacks, spawning OS child processes for small parsers adds high latency, lacking multi-tenant namespace & hardware key isolation boundary.
      - *NEXUS Mechanism*: Implements scopes all cache keys, fast weights, and database cursors by `(tenant_id, workspace_id)` for in-process `< 0.2 ms` capability-confined `wasi` micro-tool sandbox, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1377. [ ] **`CAP-1377` — Autonomous Verified WASI Micro-Tool Synthesis & Session Registration: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 55]**:
+1377. [x] **`CAP-1377` — Autonomous Verified WASI Micro-Tool Synthesis & Session Registration: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 55]**:
      - *Gap Today*: In current open-source LLM stacks, models cannot synthesize and test new deterministic parsers on the fly, lacking multi-tenant namespace & hardware key isolation boundary.
      - *NEXUS Mechanism*: Implements scopes all cache keys, fast weights, and database cursors by `(tenant_id, workspace_id)` for autonomous verified wasi micro-tool synthesis & session registration, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1378. [ ] **`CAP-1378` — Interactive Desktop Graphical Tool Cards, Diff Viewers & Swarm DAG Nodes: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 56]**:
+1378. [x] **`CAP-1378` — Interactive Desktop Graphical Tool Cards, Diff Viewers & Swarm DAG Nodes: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 56]**:
      - *Gap Today*: In current open-source LLM stacks, standard chat UIs render MCP tool outputs as raw collapsed JSON text, lacking multi-tenant namespace & hardware key isolation boundary.
      - *NEXUS Mechanism*: Implements scopes all cache keys, fast weights, and database cursors by `(tenant_id, workspace_id)` for interactive desktop graphical tool cards, diff viewers & swarm dag nodes, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1379. [ ] **`CAP-1379` — `MCP-NX` Zero-Copy Binary, Shared-Memory & `art_<hash12>` Handle Transport: Automated Canary Regression & Self-Healing Fallback Loop [Profile 57]**:
+1379. [x] **`CAP-1379` — `MCP-NX` Zero-Copy Binary, Shared-Memory & `art_<hash12>` Handle Transport: Automated Canary Regression & Self-Healing Fallback Loop [Profile 57]**:
      - *Gap Today*: In current open-source LLM stacks, standard MCP serializes large tables and images as slow UTF-8 JSON, lacking automated canary regression & self-healing fallback loop.
      - *NEXUS Mechanism*: Implements verifies output parity against held-out canary probes and auto-reverts on regression for `mcp-nx` zero-copy binary, shared-memory & `art_<hash12>` handle transport, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1380. [ ] **`CAP-1380` — Top-$k$ `ToolCard` Router + Two-Phase Lazy JSON-Schema Expansion: Automated Canary Regression & Self-Healing Fallback Loop [Profile 58]**:
+1380. [x] **`CAP-1380` — Top-$k$ `ToolCard` Router + Two-Phase Lazy JSON-Schema Expansion: Automated Canary Regression & Self-Healing Fallback Loop [Profile 58]**:
      - *Gap Today*: In current open-source LLM stacks, stuffing 100 MCP tool schemas into the prompt burns 20,000+ tokens, lacking automated canary regression & self-healing fallback loop.
      - *NEXUS Mechanism*: Implements verifies output parity against held-out canary probes and auto-reverts on regression for top-$k$ `toolcard` router + two-phase lazy json-schema expansion, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1381. [ ] **`CAP-1381` — Canonical SHA-256 `ToolCard` Schema Pinning & Rug-Pull Drift Blocker: Automated Canary Regression & Self-Healing Fallback Loop [Profile 59]**:
+1381. [x] **`CAP-1381` — Canonical SHA-256 `ToolCard` Schema Pinning & Rug-Pull Drift Blocker: Automated Canary Regression & Self-Healing Fallback Loop [Profile 59]**:
      - *Gap Today*: In current open-source LLM stacks, remote MCP servers can silently mutate tool schemas mid-session, lacking automated canary regression & self-healing fallback loop.
      - *NEXUS Mechanism*: Implements verifies output parity against held-out canary probes and auto-reverts on regression for canonical sha-256 `toolcard` schema pinning & rug-pull drift blocker, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1382. [ ] **`CAP-1382` — Depth-16 Recursive JSON-Schema + Linear-Time `RE2` Argument Validator: Automated Canary Regression & Self-Healing Fallback Loop [Profile 60]**:
+1382. [x] **`CAP-1382` — Depth-16 Recursive JSON-Schema + Linear-Time `RE2` Argument Validator: Automated Canary Regression & Self-Healing Fallback Loop [Profile 60]**:
      - *Gap Today*: In current open-source LLM stacks, flat validators miss nested schema violations and ReDoS patterns, lacking automated canary regression & self-healing fallback loop.
      - *NEXUS Mechanism*: Implements verifies output parity against held-out canary probes and auto-reverts on regression for depth-16 recursive json-schema + linear-time `re2` argument validator, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1383. [ ] **`CAP-1383` — Tool-to-Tool Direct `$ref: art_<hash12>#jsonpath:...` Pipe Composition: Automated Canary Regression & Self-Healing Fallback Loop [Profile 61]**:
+1383. [x] **`CAP-1383` — Tool-to-Tool Direct `$ref: art_<hash12>#jsonpath:...` Pipe Composition: Automated Canary Regression & Self-Healing Fallback Loop [Profile 61]**:
      - *Gap Today*: In current open-source LLM stacks, chaining Tool A -> Tool B forces 10MB outputs through the LLM prompt, lacking automated canary regression & self-healing fallback loop.
      - *NEXUS Mechanism*: Implements verifies output parity against held-out canary probes and auto-reverts on regression for tool-to-tool direct `$ref: art_<hash12>#jsonpath:...` pipe composition, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1384. [ ] **`CAP-1384` — In-Process `< 0.2 ms` Capability-Confined `WASI` Micro-Tool Sandbox: Automated Canary Regression & Self-Healing Fallback Loop [Profile 62]**:
+1384. [x] **`CAP-1384` — In-Process `< 0.2 ms` Capability-Confined `WASI` Micro-Tool Sandbox: Automated Canary Regression & Self-Healing Fallback Loop [Profile 62]**:
      - *Gap Today*: In current open-source LLM stacks, spawning OS child processes for small parsers adds high latency, lacking automated canary regression & self-healing fallback loop.
      - *NEXUS Mechanism*: Implements verifies output parity against held-out canary probes and auto-reverts on regression for in-process `< 0.2 ms` capability-confined `wasi` micro-tool sandbox, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1385. [ ] **`CAP-1385` — Autonomous Verified WASI Micro-Tool Synthesis & Session Registration: Automated Canary Regression & Self-Healing Fallback Loop [Profile 63]**:
+1385. [x] **`CAP-1385` — Autonomous Verified WASI Micro-Tool Synthesis & Session Registration: Automated Canary Regression & Self-Healing Fallback Loop [Profile 63]**:
      - *Gap Today*: In current open-source LLM stacks, models cannot synthesize and test new deterministic parsers on the fly, lacking automated canary regression & self-healing fallback loop.
      - *NEXUS Mechanism*: Implements verifies output parity against held-out canary probes and auto-reverts on regression for autonomous verified wasi micro-tool synthesis & session registration, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1386. [ ] **`CAP-1386` — Interactive Desktop Graphical Tool Cards, Diff Viewers & Swarm DAG Nodes: Automated Canary Regression & Self-Healing Fallback Loop [Profile 64]**:
+1386. [x] **`CAP-1386` — Interactive Desktop Graphical Tool Cards, Diff Viewers & Swarm DAG Nodes: Automated Canary Regression & Self-Healing Fallback Loop [Profile 64]**:
      - *Gap Today*: In current open-source LLM stacks, standard chat UIs render MCP tool outputs as raw collapsed JSON text, lacking automated canary regression & self-healing fallback loop.
      - *NEXUS Mechanism*: Implements verifies output parity against held-out canary probes and auto-reverts on regression for interactive desktop graphical tool cards, diff viewers & swarm dag nodes, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1387. [ ] **`CAP-1387` — `MCP-NX` Zero-Copy Binary, Shared-Memory & `art_<hash12>` Handle Transport: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 65]**:
+1387. [x] **`CAP-1387` — `MCP-NX` Zero-Copy Binary, Shared-Memory & `art_<hash12>` Handle Transport: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 65]**:
      - *Gap Today*: In current open-source LLM stacks, standard MCP serializes large tables and images as slow UTF-8 JSON, lacking adaptive hardware proprioception & power-budget scaling.
      - *NEXUS Mechanism*: Implements dynamically scales active cell width and concurrency based on live RAM/VRAM/thermal headroom for `mcp-nx` zero-copy binary, shared-memory & `art_<hash12>` handle transport, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1388. [ ] **`CAP-1388` — Top-$k$ `ToolCard` Router + Two-Phase Lazy JSON-Schema Expansion: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 66]**:
+1388. [x] **`CAP-1388` — Top-$k$ `ToolCard` Router + Two-Phase Lazy JSON-Schema Expansion: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 66]**:
      - *Gap Today*: In current open-source LLM stacks, stuffing 100 MCP tool schemas into the prompt burns 20,000+ tokens, lacking adaptive hardware proprioception & power-budget scaling.
      - *NEXUS Mechanism*: Implements dynamically scales active cell width and concurrency based on live RAM/VRAM/thermal headroom for top-$k$ `toolcard` router + two-phase lazy json-schema expansion, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1389. [ ] **`CAP-1389` — Canonical SHA-256 `ToolCard` Schema Pinning & Rug-Pull Drift Blocker: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 67]**:
+1389. [x] **`CAP-1389` — Canonical SHA-256 `ToolCard` Schema Pinning & Rug-Pull Drift Blocker: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 67]**:
      - *Gap Today*: In current open-source LLM stacks, remote MCP servers can silently mutate tool schemas mid-session, lacking adaptive hardware proprioception & power-budget scaling.
      - *NEXUS Mechanism*: Implements dynamically scales active cell width and concurrency based on live RAM/VRAM/thermal headroom for canonical sha-256 `toolcard` schema pinning & rug-pull drift blocker, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1390. [ ] **`CAP-1390` — Depth-16 Recursive JSON-Schema + Linear-Time `RE2` Argument Validator: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 68]**:
+1390. [x] **`CAP-1390` — Depth-16 Recursive JSON-Schema + Linear-Time `RE2` Argument Validator: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 68]**:
      - *Gap Today*: In current open-source LLM stacks, flat validators miss nested schema violations and ReDoS patterns, lacking adaptive hardware proprioception & power-budget scaling.
      - *NEXUS Mechanism*: Implements dynamically scales active cell width and concurrency based on live RAM/VRAM/thermal headroom for depth-16 recursive json-schema + linear-time `re2` argument validator, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1391. [ ] **`CAP-1391` — Tool-to-Tool Direct `$ref: art_<hash12>#jsonpath:...` Pipe Composition: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 69]**:
+1391. [x] **`CAP-1391` — Tool-to-Tool Direct `$ref: art_<hash12>#jsonpath:...` Pipe Composition: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 69]**:
      - *Gap Today*: In current open-source LLM stacks, chaining Tool A -> Tool B forces 10MB outputs through the LLM prompt, lacking adaptive hardware proprioception & power-budget scaling.
      - *NEXUS Mechanism*: Implements dynamically scales active cell width and concurrency based on live RAM/VRAM/thermal headroom for tool-to-tool direct `$ref: art_<hash12>#jsonpath:...` pipe composition, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1392. [ ] **`CAP-1392` — In-Process `< 0.2 ms` Capability-Confined `WASI` Micro-Tool Sandbox: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 70]**:
+1392. [x] **`CAP-1392` — In-Process `< 0.2 ms` Capability-Confined `WASI` Micro-Tool Sandbox: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 70]**:
      - *Gap Today*: In current open-source LLM stacks, spawning OS child processes for small parsers adds high latency, lacking adaptive hardware proprioception & power-budget scaling.
      - *NEXUS Mechanism*: Implements dynamically scales active cell width and concurrency based on live RAM/VRAM/thermal headroom for in-process `< 0.2 ms` capability-confined `wasi` micro-tool sandbox, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1393. [ ] **`CAP-1393` — Autonomous Verified WASI Micro-Tool Synthesis & Session Registration: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 71]**:
+1393. [x] **`CAP-1393` — Autonomous Verified WASI Micro-Tool Synthesis & Session Registration: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 71]**:
      - *Gap Today*: In current open-source LLM stacks, models cannot synthesize and test new deterministic parsers on the fly, lacking adaptive hardware proprioception & power-budget scaling.
      - *NEXUS Mechanism*: Implements dynamically scales active cell width and concurrency based on live RAM/VRAM/thermal headroom for autonomous verified wasi micro-tool synthesis & session registration, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1394. [ ] **`CAP-1394` — Interactive Desktop Graphical Tool Cards, Diff Viewers & Swarm DAG Nodes: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 72]**:
+1394. [x] **`CAP-1394` — Interactive Desktop Graphical Tool Cards, Diff Viewers & Swarm DAG Nodes: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 72]**:
      - *Gap Today*: In current open-source LLM stacks, standard chat UIs render MCP tool outputs as raw collapsed JSON text, lacking adaptive hardware proprioception & power-budget scaling.
      - *NEXUS Mechanism*: Implements dynamically scales active cell width and concurrency based on live RAM/VRAM/thermal headroom for interactive desktop graphical tool cards, diff viewers & swarm dag nodes, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1395. [ ] **`CAP-1395` — `MCP-NX` Zero-Copy Binary, Shared-Memory & `art_<hash12>` Handle Transport: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 73]**:
+1395. [x] **`CAP-1395` — `MCP-NX` Zero-Copy Binary, Shared-Memory & `art_<hash12>` Handle Transport: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 73]**:
      - *Gap Today*: In current open-source LLM stacks, standard MCP serializes large tables and images as slow UTF-8 JSON, lacking cross-slice epistemic uncertainty & divergence scoring.
      - *NEXUS Mechanism*: Implements propagates calibrated `(sigma_aleatoric, sigma_epistemic)` bounds across multi-hop pipelines for `mcp-nx` zero-copy binary, shared-memory & `art_<hash12>` handle transport, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1396. [ ] **`CAP-1396` — Top-$k$ `ToolCard` Router + Two-Phase Lazy JSON-Schema Expansion: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 74]**:
+1396. [x] **`CAP-1396` — Top-$k$ `ToolCard` Router + Two-Phase Lazy JSON-Schema Expansion: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 74]**:
      - *Gap Today*: In current open-source LLM stacks, stuffing 100 MCP tool schemas into the prompt burns 20,000+ tokens, lacking cross-slice epistemic uncertainty & divergence scoring.
      - *NEXUS Mechanism*: Implements propagates calibrated `(sigma_aleatoric, sigma_epistemic)` bounds across multi-hop pipelines for top-$k$ `toolcard` router + two-phase lazy json-schema expansion, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1397. [ ] **`CAP-1397` — Canonical SHA-256 `ToolCard` Schema Pinning & Rug-Pull Drift Blocker: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 75]**:
+1397. [x] **`CAP-1397` — Canonical SHA-256 `ToolCard` Schema Pinning & Rug-Pull Drift Blocker: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 75]**:
      - *Gap Today*: In current open-source LLM stacks, remote MCP servers can silently mutate tool schemas mid-session, lacking cross-slice epistemic uncertainty & divergence scoring.
      - *NEXUS Mechanism*: Implements propagates calibrated `(sigma_aleatoric, sigma_epistemic)` bounds across multi-hop pipelines for canonical sha-256 `toolcard` schema pinning & rug-pull drift blocker, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1398. [ ] **`CAP-1398` — Depth-16 Recursive JSON-Schema + Linear-Time `RE2` Argument Validator: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 76]**:
+1398. [x] **`CAP-1398` — Depth-16 Recursive JSON-Schema + Linear-Time `RE2` Argument Validator: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 76]**:
      - *Gap Today*: In current open-source LLM stacks, flat validators miss nested schema violations and ReDoS patterns, lacking cross-slice epistemic uncertainty & divergence scoring.
      - *NEXUS Mechanism*: Implements propagates calibrated `(sigma_aleatoric, sigma_epistemic)` bounds across multi-hop pipelines for depth-16 recursive json-schema + linear-time `re2` argument validator, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-1399. [ ] **`CAP-1399` — Tool-to-Tool Direct `$ref: art_<hash12>#jsonpath:...` Pipe Composition: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 77]**:
+1399. [x] **`CAP-1399` — Tool-to-Tool Direct `$ref: art_<hash12>#jsonpath:...` Pipe Composition: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 77]**:
      - *Gap Today*: In current open-source LLM stacks, chaining Tool A -> Tool B forces 10MB outputs through the LLM prompt, lacking cross-slice epistemic uncertainty & divergence scoring.
      - *NEXUS Mechanism*: Implements propagates calibrated `(sigma_aleatoric, sigma_epistemic)` bounds across multi-hop pipelines for tool-to-tool direct `$ref: art_<hash12>#jsonpath:...` pipe composition, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 

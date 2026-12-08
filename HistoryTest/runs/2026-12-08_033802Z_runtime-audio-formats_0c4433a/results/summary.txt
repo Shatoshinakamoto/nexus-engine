@@ -1,0 +1,11 @@
+id: 2026-12-08_033802Z_runtime-audio-formats_0c4433a
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 356.9
+commit: 0c4433af51ff4fd015b89f30a4efb769dcbb6eea
+machine: cloud

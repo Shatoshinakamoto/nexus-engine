@@ -10,6 +10,69 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** eight sweep code paths publish to `telemetry_bus`. Events carry counts and ids passed through `id_of` (lower-case allow-list, 64 chars) only; no findings text, file names, coverage bitmaps or query activations. Migration publishes `done` only after signature and findings-root checks pass.
 - **Why it is secure now:** the stream stays behind the management token (`/v1/nexus/telemetry/stream`, NIST AC-3); the bus's 60 Hz limit and bounded ring cap the cost of hot loops (CWE-400); minimal data leaves the process (NIST SC-8 data minimisation intent, CWE-200).
 - **Verification:** `cargo test -p nexus-runtime --test fourth_mode_swarm_sweep_caps gridb_90` (9 passed: 401 without token, 400 on bad topic, own event over SSE, 60 Hz burst); evidence run listed in the checklist banner.
+## 2026-12-08 — MCP-NX batch 2: WASI micro-tools, browser broker, Job Object, macros, desktop cards
+- **Type:** hardening (new opt-in code) + accepted risk (browser test `--no-sandbox` as root)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-74, CWE-79, CWE-94, CWE-209, CWE-345, CWE-400, CWE-532,
+  CWE-674, CWE-918 (SSRF), CWE-350 (DNS rebinding)
+- **Severity:** n/a (opt-in library; desktop features run tools through the existing `toolsExecute` path)
+- **Affected:** `crates/nexus-proxy/src/mcp_nx/{failure_gate,prefetch,wasi_tool,competence,resource_sync,job_windows,
+  browser,validator_store,cards,macros,telemetry}.rs`, `proc.rs`, `receipts.rs`; `claude-ui/src/shared/{tool-cards,
+  macros}.ts`, `components/ToolCards.tsx`, `views/{Tools,Workflows}.tsx`
+- **What changed:** new dependencies `wasmi =2.0.5` (features `std`, `validate`, `auto-dispatch`), `wat =1.264.0`,
+  Windows-only `windows-sys =0.61.2` (already locked); OSV.dev querybatch 2026-12-08 for these and every new
+  transitive crate (wasmi_core/ir/collections, wasmparser 0.228.0, wast 264.0.0, wasm-encoder 0.264.0, bumpalo
+  3.20.4, spin 0.9.9, libm 0.2.16, leb128fmt 0.1.0, unicode-width 0.2.3, memchr 2.8.4, bitflags 2.13.2): no
+  advisories. `auto-dispatch` is required: without it wasmi's tail-call dispatch overflowed the native stack in debug
+  builds (CWE-674; regression test on a 256 KiB thread). Micro-tools run with fuel, memory, input, output and module
+  caps and no ambient authority (no fs, env, args; clock/random/blobs only when granted); synthesized tools are
+  fixture-tested and mount only through a one-shot HMAC approval card. The browser broker uses a fresh 0700 profile,
+  DevTools over a pipe (no port), and a loopback egress proxy that enforces a domain allow-list and refuses private /
+  link-local / metadata addresses after resolution (rebinding). Windows tool trees run in a Job Object with
+  kill-on-close. Failure hints scrub secrets and control characters. Macros are SHA-256 sealed, structure-checked
+  (no cycles, no undefined parameters) and re-gated / pin-checked on every replay; placeholders are data, never
+  evaluated. Desktop cards render untrusted output as text nodes only; card actions are allow-listed.
+- **Why it is secure now:** NIST AC-3/AC-6 (least privilege, deny by default), SC-7 (egress boundary), SC-39
+  (process isolation), SI-7/SI-10 (integrity, input validation), AU-10 (signed receipts); OWASP LLM01/LLM08.
+- **Verification:** `cargo test -p nexus-proxy --test fourth_mode_mcp_nx_more_caps -- --test-threads=1` (16 pass),
+  `--test fourth_mode_mcp_nx_profiles` (37 pass), `cd claude-ui && npm test` (all pass), clippy clean for Linux and
+  `x86_64-pc-windows-gnu`; archived in the 2026-12-08 fourth-mode-caps HistoryTest run.
+- **Accepted risk (SECURITY-WARNING, INSECURE — DEV ONLY):** the CAP-306 test passes `--no-sandbox` to Chromium only
+  when the test process runs as root (cloud containers, where Chromium refuses to start sandboxed). Product code
+  never sets it by default; `BrowserConfig::no_sandbox` is documented as dev-only. Windows Job Object behaviour is
+  verified on the owner's PC (FM-PC-VIII-4).
+## 2026-12-08 — Compressed audio decoding (new dependency) and streamed transcripts
+- **Type:** hardening (new parser surface, new dependency)
+- **CVE / CWE / advisory:** CWE-409, CWE-400, CWE-20, CWE-209, CWE-200 (none filed); OSV.dev: no advisories for
+  `symphonia` 0.6.1, its 11 sub-crates or `extended` 0.1.0 (checked 2026-12-08)
+- **Severity:** no CVSS; new untrusted-input decoder
+- **Affected:** `crates/nexus-runtime/src/{audio_decode,speech_transcribe,speech_asr_candle,unx_routes,vision_input,embed_rerank}.rs`, `Cargo.toml`
+- **What changed:** compressed uploads are decoded by a pure-Rust library pinned exactly, with default features off
+  and only six codecs/containers built. The container is sniffed from bytes; decoding stops at 600 s of decoded
+  audio (decompression bomb guard); sample rate and channels are range-checked; errors are fixed reason strings.
+  Streamed transcripts pass the output content gate per delta and again as a whole before storage.
+- **Why it is secure now:** bounded expansion (CWE-409/400), allow-listed formats (CWE-20), no decoder internals in
+  responses (CWE-209), no ungated text leaves the server (CWE-200; NIST SI-10, SC-5).
+- **Verification:** `HistoryTest/runs/2026-12-08_033802Z_runtime-audio-formats_0c4433a` (11-minute FLAC silence
+  refused at 125 KB; all format and stream checks pass).
+
+## 2026-12-08 — Fourth mode deep-grid harness and III-V closure: new minijinja and fuser dependencies
+- **Type:** hardening
+- **CVE / CWE / advisory:** none open; RUSTSEC-2021-0154 / GHSA-cvmj-47v9-35m9 (fuser < 0.16) does not apply to 0.19.0;
+  CWE-22, CWE-59, CWE-89, CWE-117, CWE-200, CWE-328, CWE-400, CWE-532, CWE-693, CWE-918
+- **Severity:** n/a (new opt-in code)
+- **Affected:** `crates/nexus-runtime` (`fourth_mode_deep_grid.rs`, `fourth_mode_iii_v_closure.rs`), workspace `Cargo.toml`
+- **What changed:** added `minijinja =3.1.0` (fuel-limited chat template rendering, no filesystem loader) and optional
+  `fuser =0.19.0` (feature `fuse-mount`, read-only mount). OSV API queried 2026-12-08 for fuser 0.19.0, minijinja 3.1.0,
+  nix 0.31.4, num_enum(_derive) 0.7.6, page_size 0.6.0, proc-macro-crate 3.5.0, ref-cast(-impl) 1.0.27,
+  toml_edit 0.25.21, bindgen 0.73.2: no advisories. Harness: signed Merkle roots checked before state loads, deny-by-default
+  verifier gate, bound SQL parameters, outbound secret scrubbing, JSON-escaped logs, size caps, no `unsafe`. Closure:
+  host allow-list + https-only pulls with SHA-256 pinning and `.partial` + rename, loopback-only projection server
+  with connection/header/time caps, symlink-free repo walk under a canonical root, signed scorecards.
+- **Why it is secure now:** NIST SI-7, SI-10, SC-8, SC-28, AC-4, AU-9; OWASP ASVS V5/V12; fail closed.
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_deep_grid_harness`, `--lib fourth_mode_deep_grid`,
+  and the FM-V evidence run that follows this change (`HistoryTest/runs/*fourth-mode-caps*`).
+
+
 ## 2026-12-08 — Fourth mode XII-XIII: image-injection firewall, C2PA verification, PDF and sensor gates
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-74 (OWASP LLM01), CWE-347, CWE-295, CWE-409, CWE-400, CWE-190, CWE-125, CWE-79,

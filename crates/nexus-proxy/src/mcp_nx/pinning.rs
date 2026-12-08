@@ -85,7 +85,10 @@ impl PinStore {
             .pins
             .get(&id)
             .ok_or_else(|| McpNxError::Refused(format!("tool {id} is not pinned")))?;
-        if *pinned != fingerprint(spec) {
+        let ok = *pinned == fingerprint(spec);
+        // CAP-1365: pin-check telemetry (1 = match, 0 = drift) per tool.
+        super::telemetry::emit("mcp_nx.pins", &id, super::telemetry::MetricKind::Coverage, if ok { 1.0 } else { 0.0 }, Some(1.0), true);
+        if !ok {
             return Err(McpNxError::Integrity(format!(
                 "tool {id} changed since it was pinned; operator must re-pin"
             )));
