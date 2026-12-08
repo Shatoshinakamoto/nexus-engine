@@ -217,6 +217,7 @@ impl Builder {
     /// `capsule_too_large`, scrubber errors.
     pub fn build(self, id: &MeshIdentity, cfg: &MeshConfig, now_ms: u64) -> Result<(Vec<u8>, Report)> {
         validate_name(&self.name)?;
+        let tel_name = self.name.clone();
         if self.version.is_empty() || self.version.len() > 32 || !self.version.bytes().all(|b| b.is_ascii_graphic()) {
             return Err(MeshError("bad_version"));
         }
@@ -314,7 +315,9 @@ impl Builder {
         if payload.len() as u64 > MAX_CAPSULE_BYTES {
             return Err(MeshError("capsule_too_large"));
         }
-        Ok((frame::encode(FrameKind::Skill, &payload)?, report))
+        let framed = frame::encode(FrameKind::Skill, &payload)?;
+        crate::telemetry::emit("mesh.skill", &tel_name, crate::telemetry::Kind::Progress, framed.len() as f64, Some(MAX_CAPSULE_BYTES as f64), true);
+        Ok((framed, report))
     }
 }
 

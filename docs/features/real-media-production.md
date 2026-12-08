@@ -270,6 +270,44 @@ Measured in the cloud (Intel Xeon 2.10 GHz, 4 vCPU, CPU only) with `tests/real/p
 Ten transcripts (0.38%) were refused by the locked child-safety text filter. They are audiobook sentences, so these are
 false positives of the text classifier; the rule stays locked (decision D10) and the refusals count as empty answers.
 
+## 6e. Compressed uploads and streaming transcription (added 2026-12-08, `UNX-RUN-06` / `UNX-API-07`)
+
+**Formats.** `/v1/audio/transcriptions`, `/v1/audio/translations`, the voice cascade and chat `input_audio`
+parts now take FLAC, MP3, Ogg Vorbis and MP4/M4A (AAC) as well as WAV. The container is sniffed from the bytes
+(`speech::sniff_audio`), never trusted from the file name or label, and decoded by `audio_decode.rs`
+(`symphonia` 0.6.1) into 16-bit mono WAV before the usual bounded WAV path. WebM/Opus is recognised and refused
+with `415 audio-format-unsupported` (this build carries no Opus decoder).
+
+**Bomb guard.** Decoding stops once the decoded audio passes 600 seconds (`MAX_AUDIO_SECS`): 11 minutes of
+silence fits in a 125 KB FLAC and is refused with `audio-too-long` before it is expanded (CWE-409).
+
+**Streaming.** Send the multipart field `stream=true` (with `response_format` `json` or `text`). The answer is
+`text/event-stream` with one `{"type":"transcript.text.delta","delta":...}` event per decoded 30-second window and
+a final `{"type":"transcript.text.done","text":...,"nexus_audio":{...}}` (OpenAI's streaming event names). Each
+delta passes the output content gate before it is sent; a refusal ends the stream with one `error` event. Streaming
+with `srt`, `vtt` or `verbose_json` is refused with `stream-unsupported`.
+
+```bash
+curl -N http://127.0.0.1:11436/v1/audio/transcriptions -F model=whisper-tiny -F stream=true -F file=@talk.mp3
+```
+
+Measured (cloud, 4 vCPU, Whisper tiny, run `HistoryTest/runs/2026-12-08_033802Z_runtime-audio-formats_0c4433a`):
+
+| Format (40 LibriSpeech clips) | Answered | Corpus WER |
+|---|---|---|
+| WAV 16 kHz | 40/40 | 5.91% |
+| FLAC (native files) | 40/40 | 5.91% |
+| MP3 64 kbit/s | 40/40 | 5.50% |
+| Ogg Vorbis q4 | 40/40 | 6.04% |
+| M4A AAC 64 kbit/s | 40/40 | 5.91% |
+
+Streaming over about 75 seconds of speech: first text after 5.3 s, whole answer after 9.2 s; the joined deltas
+equal the plain answer.
+
+**Dependency.** `symphonia` =0.6.1 (MPL-2.0, pure Rust, used unmodified; features flac, mp3, ogg, vorbis, isomp4,
+aac, pcm, wav). OSV.dev returned no advisories for it or any of its 11 sub-crates or `extended` 0.1.0 (checked
+2026-12-08).
+
 ## 7. Troubleshooting
 
 | Symptom | Cause and fix |

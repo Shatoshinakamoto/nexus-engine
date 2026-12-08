@@ -1763,8 +1763,16 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-08_031059Z_fourth-mode-caps_3e0e69a,2026-12-08T03:10:59Z,fourth-mode-caps,3e0e69a,,cloud container,pass,498,0,0,"Fourth mode CAP contracts, all 16 TEST_FILES; adds shared tenant isolation and Domain XI tenant rows"
 2026-12-08_031123Z_qa03-conformance_321979b,2026-12-08T03:11:23Z,qa03-conformance,321979b,,cloud container,pass,,,,UNX-QA-03 conformance: structured output on OpenAI and Ollama dialects
 2026-12-08_031912Z_fourth-mode-caps_86c869f,2026-12-08T03:19:12Z,fourth-mode-caps,86c869f,,cloud container,pass,520,0,0,FM-V evidence: all TEST_FILES incl. Domain VII part 2 (SQLite-NX)
+2026-12-08_032043Z_runtime-audio-formats_8e2dc83,2026-12-08T03:20:43Z,runtime-audio-formats,8e2dc83,,cloud container,pass,,,,UNX-RUN-06/API-07 non-WAV speech uploads
 2026-12-08_032121Z_fourth-mode-caps_ea74104,2026-12-08T03:21:21Z,fourth-mode-caps,ea74104,,cloud container,pass,497,0,0,"Fourth mode CAP contracts, all TEST_FILES; adds Domain I-II hardware primitives, remaining core rows, grid A columns/top"
 2026-12-08_032201Z_fourth-mode-caps_ae21bff,2026-12-08T03:22:01Z,fourth-mode-caps,ae21bff,,cloud container,pass,515,0,0,Fourth mode CAP evidence: all TEST_FILES (Domain VI live mesh + remaining mesh ids)
 2026-12-08_032219Z_fourth-mode-caps_0dc315f,2026-12-08T03:22:19Z,fourth-mode-caps,0dc315f,,cloud container,pass,516,0,0,Fourth mode CAP contracts: XII-XIII remaining base rows
 2026-12-08_032307Z_fourth-mode-caps_fe21c23,2026-12-08T03:23:07Z,fourth-mode-caps,fe21c23,,cloud container,pass,503,0,0,"Fourth mode CAP evidence: shared telemetry stream, Domain XI telemetry rows"
+2026-12-08_032656Z_runtime-audio-decode-unit_8e2dc83,2026-12-08T03:26:56Z,runtime-audio-decode-unit,8e2dc83,,cloud container,pass,9,0,0,UNX-RUN-06/API-07 audio decode unit + route integration tests
+2026-12-08_033624Z_fourth-mode-caps_cc7f881,2026-12-08T03:36:24Z,fourth-mode-caps,cc7f881,,cloud container,pass,608,0,0,FM-V evidence: all TEST_FILES incl. Domain VIII batch 2 + profile rows
+2026-12-08_033745Z_deep-grid-harness_fdee1b9,2026-12-08T03:37:45Z,deep-grid-harness,fdee1b9,,cloud container,pass,5,0,0,Fourth mode deep-grid harness self-tests
+2026-12-08_033802Z_runtime-audio-formats_0c4433a,2026-12-08T03:38:02Z,runtime-audio-formats,0c4433a,,cloud container,pass,,,,UNX-RUN-06/API-07 non-WAV uploads and streaming transcription
+2026-12-08_033810Z_deep-grid-harness_14856f8,2026-12-08T03:38:10Z,deep-grid-harness,14856f8,,cloud container,pass,5,0,0,Fourth mode deep-grid harness self-tests (after scanner-safe fixture change)
+2026-12-08_034114Z_fourth-mode-caps_3876bb6,2026-12-08T03:41:14Z,fourth-mode-caps,3876bb6,,cloud container,pass,610,0,0,"Fourth mode CAP evidence: Domain XI topics 4, 6 and 7 (CAP-407 proprioception, CAP-410 dreaming, idle controller rows)"
+2026-12-08_034140Z_fourth-mode-caps_f97ea93,2026-12-08T03:41:40Z,fourth-mode-caps,f97ea93,,cloud container,pass,580,0,0,Fourth mode CAP evidence: all 22 TEST_FILES (Domain VI profile rows)
 2026-12-08_034419Z_fourth-mode-caps_68ba6bb,2026-12-08T03:44:19Z,fourth-mode-caps,68ba6bb,,cloud container,pass,657,0,0,FM-V evidence: all 23 TEST_FILES incl. Domain VII profile rows CAP-1246..1322 (SQLite-NX qualities)

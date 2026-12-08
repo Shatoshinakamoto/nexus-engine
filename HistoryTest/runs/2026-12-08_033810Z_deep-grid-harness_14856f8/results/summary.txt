@@ -1,0 +1,11 @@
+id: 2026-12-08_033810Z_deep-grid-harness_14856f8
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 5
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 63.2
+commit: 14856f85d273b53df29acf167f2f98a56a9ce8cd
+machine: cloud

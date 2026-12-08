@@ -245,6 +245,8 @@ impl PipeBroker {
     pub fn resolve_args(&self, args: &Value) -> Result<(Value, Vec<String>)> {
         let mut used = Vec::new();
         let out = self.walk(args, 0, &mut used)?;
+        // CAP-1367: pipe telemetry (references resolved for this call).
+        super::telemetry::emit("mcp_nx.pipe", "resolve", super::telemetry::MetricKind::Progress, used.len() as f64, Some(used.len() as f64), true);
         used.sort();
         used.dedup();
         Ok((out, used))

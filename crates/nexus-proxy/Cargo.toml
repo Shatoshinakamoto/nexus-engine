@@ -44,5 +44,23 @@ getrandom = "0.2"
 # Cargo.lock, so no new third-party code is pulled in (SSDF PW.4).
 ring.workspace = true
 rusqlite.workspace = true
+# MCP-NX in-process micro-tools (CAP-296/297): validating WebAssembly interpreter, no JIT,
+# default features off (no WAT-in-engine, no SIMD); auto-dispatch keeps the portable loop dispatcher
+# whenever LLVM cannot guarantee tail calls (else deep interpretation can overflow the native
+# stack, CWE-674). Exact pin. OSV query 2026-12-08: no advisories.
+wasmi = { version = "=2.0.5", default-features = false, features = ["std", "validate", "auto-dispatch"] }
+# WAT text -> wasm bytes for model-written micro-tools (parser only). OSV 2026-12-08: clean.
+wat = "=1.264.0"
+# MCP-NX .nxskill tool-adapter capsules (CAP-310): reuses the mesh's signed capsule parser.
+nexus-mesh.workspace = true
+[dev-dependencies]
+# Fourth mode profile-row tests (tests/fourth_mode_mcp_nx_profiles.rs) drive MCP-NX through the
+# runtime's shared quality modules (telemetry_bus SSE, tenancy, power_budget, uncertainty,
+# CanaryGuard). Test-only: the proxy library and binary do not link the runtime. Workspace path
+# crate, no new third-party code.
+nexus-runtime = { path = "../nexus-runtime" }
+[target.'cfg(windows)'.dependencies]
+# CAP-314 Job Object (kill-on-close process trees). 0.61.2 is already in Cargo.lock.
+windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Threading", "Win32_System_Diagnostics_ToolHelp"] }
 [target.'cfg(unix)'.dependencies]
 libc = "=0.2.191"
