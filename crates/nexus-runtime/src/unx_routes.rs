@@ -1360,6 +1360,13 @@ pub struct DocumentIngestRequest {
     /// `UNX-RUN-14`: when set, an embedding job embeds the new chunks with this model right after the ingest.
     #[serde(default)]
     pub embed_model: Option<String>,
+    /// `UNX-RUN-14` `nx:ocr`: the page picture (base64 or `data:image/...;base64,`) of an image-only page named
+    /// `*.png` / `*.jpg`; the native recogniser reads it and the text is indexed with citations.
+    #[serde(default)]
+    pub image: Option<String>,
+    /// The OCR model folder (default: the first `trocr*` folder in the models directory).
+    #[serde(default)]
+    pub ocr_model: Option<String>,
 }
 
 /// `POST /v1/nexus/documents/ingest` (`UNX-RUN-14`): extract, chunk and
@@ -1370,8 +1377,40 @@ pub async fn handle_v1_nexus_documents_ingest(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<DocumentIngestRequest>,
 ) -> Response {
-    // `ocr_available` is false until a backend serving `nx:ocr` is wired;
-    // the gate is honest, not optimistic.
+    // UNX-RUN-14 `nx:ocr`: an image-only page that carries its picture is read by the native recogniser; the text
+    // it reads is what gets indexed. Without a picture (or without an OCR model) the page stays unreadable.
+    if let Some(image) = req.image {
+        let models_dir = state.models_dir.clone();
+        let ocr_model = req.ocr_model.clone();
+        let read = tokio::task::spawn_blocking(move || -> Result<(Vec<u8>, crate::ocr::OcrPage, String), String> {
+            let rgb = crate::vision_clip::decode_request_image(&image)?;
+            let raw = image.split_once(";base64,").map(|(_, b)| b).unwrap_or(&image).to_string();
+            let page_bytes = crate::image_codec::base64_decode(&raw, crate::embed_rerank::MAX_IMAGE_PART_BYTES)
+                .map_err(|_| "image-invalid".to_string())?;
+            let dir = crate::ocr::find_ocr_dir(&models_dir, ocr_model.as_deref())?;
+            let b = crate::ocr::cached(&dir)?;
+            let page = b.recognize_page(&rgb)?;
+            Ok((page_bytes, page, b.name.clone()))
+        })
+        .await
+        .map_err(|_| "ocr-task-failed".to_string())
+        .and_then(|r| r);
+        let (page_bytes, page, engine) = match read {
+            Ok(v) => v,
+            Err(reason) => return Json(serde_json::json!({ "ok": false, "refused": reason })).into_response(),
+        };
+        let result = state.documents.write().await.ingest_recognized(&req.name, &page_bytes, &page.text, &engine);
+        return match result {
+            Ok(outcome) => embed_after(
+                &state,
+                req.embed_model.as_deref(),
+                "documents",
+                serde_json::json!({ "ok": true, "outcome": outcome, "ocr": { "model": engine, "lines": page.lines, "truncated": page.truncated } }),
+            )
+            .await,
+            Err(reason) => Json(serde_json::json!({ "ok": false, "refused": reason })).into_response(),
+        };
+    }
     let ocr_available = false;
     let result = state.documents.write().await.ingest(&req.name, req.text.as_bytes(), ocr_available);
     match result {
@@ -1908,6 +1947,42 @@ async fn with_clip<T: Send + 'static>(
     })
     .await
     .map_err(|_| "clip-task-failed".to_string())?
+}
+
+/// `POST /v1/nexus/ocr` body (`UNX-RUN-14` `nx:ocr`).
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct OcrRequest {
+    /// The page or line picture: base64 or `data:image/png|jpeg;base64,`.
+    pub image: String,
+    /// The OCR model folder (default: the first `trocr*` folder).
+    #[serde(default)]
+    pub model: Option<String>,
+}
+
+/// `POST /v1/nexus/ocr` (`UNX-RUN-14` `nx:ocr`): reads the printed text of a picture natively (line finding plus a
+/// local TrOCR model) and answers the text with one box per line. Refusals are fixed codes (422).
+pub async fn handle_v1_nexus_ocr(State(state): State<Arc<RuntimeAppState>>, Json(req): Json<OcrRequest>) -> Response {
+    let models_dir = state.models_dir.clone();
+    let t0 = std::time::Instant::now();
+    let r = tokio::task::spawn_blocking(move || -> Result<(crate::ocr::OcrPage, String, String), String> {
+        let rgb = crate::vision_clip::decode_request_image(&req.image)?;
+        let dir = crate::ocr::find_ocr_dir(&models_dir, req.model.as_deref())?;
+        let b = crate::ocr::cached(&dir)?;
+        Ok((b.recognize_page(&rgb)?, b.name.clone(), b.model_sha256.clone()))
+    })
+    .await
+    .map_err(|_| "ocr-task-failed".to_string())
+    .and_then(|r| r);
+    match r {
+        Ok((page, name, sha)) => Json(serde_json::json!({
+            "ok": true, "model": name, "model_sha256": sha, "text": page.text, "lines": page.lines,
+            "truncated": page.truncated, "elapsed_ms": t0.elapsed().as_millis() as u64,
+        }))
+        .into_response(),
+        Err(reason) => (StatusCode::UNPROCESSABLE_ENTITY, Json(serde_json::json!({ "ok": false, "refused": reason })))
+            .into_response(),
+    }
 }
 
 /// `POST /v1/nexus/vision/embed` (`UNX-RUN-16`): an L2-normalised CLIP embedding of a picture (or of a text, in the

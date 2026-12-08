@@ -1,3 +1,8 @@
+## 2026-12-08 - Native text recognition for image-only pages (UNX-RUN-14 nx:ocr)
+
+### Added
+- `crate::ocr` (line finder + TrOCR reader) and `crate::ocr_trocr_model` (candle 0.11.1 TrOCR with the Hugging Face `layernorm_embedding`), route `POST /v1/nexus/ocr`, and `image` / `ocr_model` on `POST /v1/nexus/documents/ingest` (`DocumentIndex::ingest_recognized`). Fetch id `trocr-base-printed`; reference reader `scripts/real/trocr_reference.py`; live test `tests/real/production/live_ocr.py`. Docs `docs/features/native-ocr.md`.
+
 ## 2026-12-08 - Video input for vision models (UNX-RUN-17)
 
 ### Added

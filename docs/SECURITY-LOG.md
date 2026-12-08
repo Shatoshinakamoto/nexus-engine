@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-08 — Native OCR of client page pictures (UNX-RUN-14)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-22, CWE-59, CWE-400, CWE-20, CWE-209 (none assigned); no new crates
+- **Severity:** none (new untrusted-input path built with controls)
+- **Affected:** `crates/nexus-runtime/src/ocr.rs`, `ocr_trocr_model.rs` (new), `documents.rs`, `unx_routes.rs`, `server.rs`, `api_surface.rs`
+- **What changed:** page pictures from clients are decoded by the bounded in-tree decoder, segmented and read by a local TrOCR model; model folder names are plain names (no paths, no symlinks); lines, tokens, page sides and weight size capped; only the expected architecture loads; refusals are fixed codes; recognition runs off the async executor.
+- **Why it is secure now:** NIST SI-10 input validation, CWE-400 resource bounds, CWE-22 path controls, CWE-209 error hygiene.
+- **Verification:** `cargo test -p nexus-runtime --lib ocr::` 4/4; live `tests/real/production/live_ocr.py` 11/11 (incl. traversal name, missing model, garbage picture, unknown field refusals).
+
 ## 2026-12-08 — Video decoding for chat input (UNX-RUN-17)
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-400, CWE-409, CWE-125, CWE-787, CWE-20, CWE-209 (none assigned); new dependency `gif =0.14.2`: OSV.dev query 2026-12-08 returned no advisories

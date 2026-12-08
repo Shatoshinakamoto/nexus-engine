@@ -1001,6 +1001,16 @@ static ROUTE_TABLE: &[RoutePolicy] = &[
         output: RouteOutput::Json,
         media_passthrough: false,
     },
+    RoutePolicy {
+        method: "POST",
+        path: "/v1/nexus/ocr",
+        placement: RoutePlacement::Runtime,
+        modality: RouteModality::Media,
+        body_limit_bytes: Some(LIMIT_TEXT_BYTES),
+        streamed_upload: false,
+        output: RouteOutput::Json,
+        media_passthrough: false,
+    },
     // ---- Speech contract (`UNX-RUN-06`, runtime only) ----
     RoutePolicy {
         method: "GET",
