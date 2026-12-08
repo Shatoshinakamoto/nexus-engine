@@ -281,6 +281,11 @@ pub mod neuro_token_reuse;
 pub mod neuro_trained_predictor;
 pub mod sd_blocks;
 pub mod vision_clip;
+// Mirage vision model (Cactus Compute, Apache-2.0): NEXUS-native encoder/detector/OCR + 2-bit CQ codec, and the
+// opt-in adapter that drives Cactus's own engine side by side (docs/features/mirage-vision.md).
+pub mod vision_mirage;
+pub mod vision_mirage_cq;
+pub mod vision_mirage_official;
 pub mod unet_deepcache;
 pub mod neuro_thalamus;
 pub mod nxn;

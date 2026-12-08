@@ -1,0 +1,55 @@
+{
+ "image": "gray.png",
+ "rows": [
+  {
+   "kind": "text",
+   "official_bbox": [
+    845,
+    76,
+    897,
+    132
+   ],
+   "official_score": 0.34,
+   "native_bbox": null,
+   "native_score": null,
+   "iou": 0.0,
+   "official_string": "S",
+   "native_string": null,
+   "match": false
+  },
+  {
+   "kind": "text",
+   "official_bbox": [
+    886,
+    64,
+    907,
+    77
+   ],
+   "official_score": 0.396,
+   "native_bbox": null,
+   "native_score": null,
+   "iou": 0.0,
+   "official_string": ".",
+   "native_string": null,
+   "match": false
+  },
+  {
+   "kind": "text",
+   "official_bbox": [
+    849,
+    869,
+    885,
+    905
+   ],
+   "official_score": 0.324,
+   "native_bbox": null,
+   "native_score": null,
+   "iou": 0.0,
+   "official_string": ".",
+   "native_string": null,
+   "match": false
+  }
+ ],
+ "native_extra_boxes": 0,
+ "all_match": false
+}

@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+target/release/nexus-mirage verify-cact --model [REDACTED:hostname]/mirage-dl

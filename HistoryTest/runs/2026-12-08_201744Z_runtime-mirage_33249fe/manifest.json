@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "361052f2036b94b0fe3222868d9f4d1b9adf7298284fffbaec9e5bb2b0c28fb3",
+   "size": 1724
+  },
+  "command.txt": {
+   "sha256": "bd7b41ac8c79ba448a13a2abd0ea214229c2efcc1696c283b65ffe3b44c6b723",
+   "size": 121
+  },
+  "environment.md": {
+   "sha256": "b08fe0f609d9d339104764e064333174cd54871f3c40824a2f2ad8325e4e4851",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "88d3376f63f10a9eefd2982ffcf46319a8241c3e1ca28cc0389a75985d93e6d5",
+   "size": 1128
+  },
+  "results/summary.txt": {
+   "sha256": "6b1e68b2005b338b27147f48b32e324563fed16a0c9034a186a78efab0881d46",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7808a88ad1ea3253c72edf9456bec37f5396f117fd6bdfe06f09547eed8f4782",
+  "run_id": "2026-12-08_193314Z_ollama-prequant_1836da1"
+ },
+ "run": {
+  "area": "runtime-mirage",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "33249fe9e70fbeaab277aed758d0d248a3737eed",
+  "count_unit": "tests",
+  "date_utc": "2026-12-08T20:17:44Z",
+  "dirty": true,
+  "duration_s": 255.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_201744Z_runtime-mirage_33249fe",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 11,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Mirage vision thread",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Mirage native modules: unit tests (vision_mirage, _cq, _official)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

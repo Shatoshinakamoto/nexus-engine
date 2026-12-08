@@ -1,0 +1,80 @@
+{
+  "native": {
+    "encode_ms": 373,
+    "engine": "nexus-native",
+    "licence_note": "native NEXUS code; Mirage weights (c) Cactus Compute, Apache-2.0",
+    "load_ms": 524,
+    "objects": [
+      {
+        "bbox": [
+          100,
+          423,
+          346,
+          753
+        ],
+        "score": 0.8080000281333923
+      },
+      {
+        "bbox": [
+          586,
+          264,
+          881,
+          619
+        ],
+        "score": 0.7179999947547913
+      },
+      {
+        "bbox": [
+          56,
+          92,
+          582,
+          162
+        ],
+        "score": 0.6050000190734863
+      },
+      {
+        "bbox": [
+          481,
+          811,
+          583,
+          861
+        ],
+        "score": 0.42500001192092896
+      },
+      {
+        "bbox": [
+          6,
+          20,
+          992,
+          974
+        ],
+        "score": 0.41200000047683716
+      }
+    ],
+    "precision": "Deploy2Bit",
+    "read_ms": 34,
+    "text": [
+      {
+        "bbox": [
+          56,
+          84,
+          581,
+          169
+        ],
+        "score": 0.5770000219345093,
+        "string": "OPEN 24HOURS"
+      },
+      {
+        "bbox": [
+          463,
+          794,
+          599,
+          877
+        ],
+        "score": 0.5640000104904175,
+        "string": "Exit"
+      }
+    ],
+    "weights_sha256": "6ba97c5c1bef661c9b0c80782135682b38b4312fb33e0b645c93c10604bb16cd"
+  }
+}

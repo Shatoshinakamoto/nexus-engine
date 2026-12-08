@@ -1871,3 +1871,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-08_193039Z_runtime-prequant_1836da1,2026-12-08T19:30:39Z,runtime-prequant,1836da1,,cloud container,pass,5,0,0,NFL-4 real layer check vs BF16 originals
 2026-12-08_193112Z_runtime-prequant_1836da1,2026-12-08T19:31:12Z,runtime-prequant,1836da1,,cloud container,pass,3,0,1,NFL-4 pre-quantised checkpoints chat natively
 2026-12-08_193314Z_ollama-prequant_1836da1,2026-12-08T19:33:14Z,ollama-prequant,1836da1,,cloud container,pass,172,0,0,NFL-4 regression: nexus-ollama lib + compiler integration
+2026-12-08_201744Z_runtime-mirage_33249fe,2026-12-08T20:17:44Z,runtime-mirage,33249fe,,cloud container,pass,11,0,0,"Mirage native modules: unit tests (vision_mirage, _cq, _official)"
+2026-12-08_202237Z_runtime-mirage_33249fe,2026-12-08T20:22:37Z,runtime-mirage,33249fe,,cloud container,partial,,,,Mirage native Rust vs official Cactus engine (detection + OCR) on 3 pictures
+2026-12-08_202255Z_runtime-mirage_33249fe,2026-12-08T20:22:55Z,runtime-mirage,33249fe,,cloud container,pass,,,,Mirage CQ 2-bit codec: native re-quantisation vs released mirage.cact

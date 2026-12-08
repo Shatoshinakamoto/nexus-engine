@@ -55,6 +55,15 @@ MIT License OR Apache License 2.0, by the candle authors
 Designs and research followed (no code copied)
 -------------------------------------------------------------------------------
 
+  - Mirage vision model by Cactus Compute (https://huggingface.co/Cactus-Compute/mirage,
+    https://github.com/cactus-compute/cactus, Apache-2.0). NEXUS's native
+    implementation (crates/nexus-runtime/src/vision_mirage*.rs) follows the
+    published architecture maths (https://cactuscompute.com/blog/mirage) and
+    loads the public weights, which are not stored in this repository. The
+    optional official path runs Cactus's own separately installed engine.
+    Mirage (c) Cactus Compute; licence note and full text in
+    third_party/licenses/cactus-mirage-Apache-2.0.txt.
+
   - Cogentic: Multi-Agent Orchestration for Automated Proof Discovery
     (Cai et al., arXiv:2609.40324, Google Research, 2026). Its papers are at
     https://github.com/google-research/google-research/tree/master/cogentic_research_papers

@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+env MIRAGE_DIR=[REDACTED:hostname]/mirage-dl COCO_JPG=[REDACTED:hostname]/mimgs/coco_231049.jpg MIRAGE_NXM=[REDACTED:hostname]/mirage.nxm MIRAGE_EVIDENCE=/tmp/mev scripts/research/mirage/run_compare.sh

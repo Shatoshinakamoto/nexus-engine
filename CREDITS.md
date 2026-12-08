@@ -174,3 +174,17 @@ included in the P2P-AI network. See
 | Project | Licence (as stated by the source, 2026-12-08) | What informed NEXUS | Link |
 |---|---|---|---|
 | **ARTEX** (autonomous pentesting console) | AGPL-3.0 | The *pattern* only, reimplemented clean-room from observed behaviour (no ARTEX source read, translated or copied): (a) the run-scoped safety envelope — scope/deny gates, approval gates, token/turn/budget caps, a target-noise governor, prompt-injection framing on tool output, evidence/audit trail — in `mcp_nx::guardrail`; (b) the gated engagement orchestration (plan → intent → worker → findings, human approval on every offensive action, dry-run executor only) in `mcp_nx::engagement`. The `artex` module treats a developer-run ARTEX as an external program over its HTTP API and can download/verify the developer's own pinned release; no ARTEX code is included in NEXUS. | <https://github.com/baarai/artex>, <https://github.com/RuoJi6/ARTEX>, <https://github.com/jiwoochris/artex-global>, <https://artex.lol/> |
+
+### Mirage vision model (Cactus Compute; native reimplementation + arm's-length official engine, 2026-12-08)
+
+NEXUS runs the **Mirage** vision model (object detection + OCR in one pass) two ways
+([`docs/features/mirage-vision.md`](docs/features/mirage-vision.md)): its own clean Rust implementation
+(`crates/nexus-runtime/src/vision_mirage*.rs`), written from the architecture maths that Cactus Compute published, and
+an optional adapter that drives Cactus's **own, separately installed** engine (`cactus-compute` on PyPI) as an
+external program. No Cactus source code is copied, translated or linked into NEXUS. The weights are not stored in the
+repository; operators download them under Apache-2.0, and every result names the engine and the licence. Licence note:
+[`third_party/licenses/cactus-mirage-Apache-2.0.txt`](third_party/licenses/cactus-mirage-Apache-2.0.txt).
+
+| Project | Licence (as stated by the source, 2026-12-08) | What NEXUS uses | Link |
+|---|---|---|---|
+| **Mirage** (Cactus Compute; Ndubuaku, Mosoyan, Mroz, Sandhu, Lee, Kumar, Shemet) | Apache-2.0 | The published architecture (HConvGLU Walsh-band layers, gated level memory, single-pass detector, windowed CTC reader) and the CQ 2-bit weight scheme, reimplemented natively; the public weights, used unchanged; the official engine, run at arm's length. | <https://huggingface.co/Cactus-Compute/mirage>, <https://github.com/cactus-compute/cactus>, <https://cactuscompute.com/blog/mirage> |
