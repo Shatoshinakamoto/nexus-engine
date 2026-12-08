@@ -1,0 +1,10 @@
+error: duplicate key
+  --> crates/nexus-runtime/Cargo.toml:65:13
+   |
+65 | nexus-store.workspace = true
+   |             ^^^^^^^^^
+error: failed to load manifest for workspace member `/home/user/nexus-engine/crates/nexus-proxy`
+referenced by workspace at `/home/user/nexus-engine/Cargo.toml`
+
+Caused by:
+  failed to load manifest for dependency `nexus-runtime`

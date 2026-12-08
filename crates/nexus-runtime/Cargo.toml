@@ -39,9 +39,6 @@ nexus-swarm.workspace = true
 nexus-mesh.workspace = true
 # Opt-in category database (routed context, teach/forget, research cache) for .dbrt / NEXUS models.
 nexus-catdb.workspace = true
-# Fourth mode CAP-440: the read-only evidence tier of the degradation ladder searches the episodic
-# store (FTS5 + deterministic embeddings). Workspace crate; rusqlite is already a runtime dependency.
-nexus-store.workspace = true
 # P2P-AI split-model stage protocol (ADR-038 E4): `nexus-runtime stage worker|head`. Workspace crate.
 nexus-p2pg.workspace = true
 # Shared P2P-AI desktop core (options list, setup arguments, join files) for the owner-local
@@ -62,6 +59,7 @@ nexus-detect.workspace = true
 # Airlock interception (magic-byte inspector) on an in-memory NexusStore. Both are workspace crates (no download);
 # neither depends on nexus-runtime, so there is no cycle.
 nexus-airlock.workspace = true
+# Also used by fourth mode CAP-440 (degradation.rs): the read-only evidence tier searches the episodic store.
 nexus-store.workspace = true
 memmap2.workspace = true
 # Compressed `.nxu` transport (roadmap NT-13); see the workspace pin.

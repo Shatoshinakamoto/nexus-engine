@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "17b94e0c095cb780b28360c821cbd4fe308ff6184997a2b50d4f578c1a63d2b2",
+   "size": 1451
+  },
+  "command.txt": {
+   "sha256": "a401c9556a0af3b0b6454d6976cba27f3e24a86479e234b880a87c8103118e9a",
+   "size": 2620
+  },
+  "environment.md": {
+   "sha256": "23182da99f2add085e58a4eb26369e472a2eaa9e9b5290a7ab370eb06a000ead",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "227d7e98411a0651cbb6fc3376e2948b01e3d839e24f6cd6816e646f632e7442",
+   "size": 361
+  },
+  "results/summary.txt": {
+   "sha256": "7a7c08317be23b4cfdbfb71c11e5f1f3188234b219e4d790cb820b2441578411",
+   "size": 300
+  }
+ },
+ "previous": {
+  "manifest_sha256": "30c1f6e2ae019ed2f32bb290c2a3b1f47d2174401ed33ec8a579b0826ba86174",
+  "run_id": "2026-12-08_035735Z_runtime-telemetry-panel_6002c5e"
+ },
+ "run": {
+  "area": "fourth-mode-caps",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "0ec99b4e03882e60d83893d2dc2cb47b3a56fe17",
+  "count_unit": "",
+  "date_utc": "2026-12-08T04:07:51Z",
+  "dirty": false,
+  "duration_s": 0.1,
+  "exit_code": 101,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_040751Z_fourth-mode-caps_0ec99b4",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Fourth mode CAP evidence: Domain XI base CAP-429, 432, 434, 438, 440 (all TEST_FILES)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}
