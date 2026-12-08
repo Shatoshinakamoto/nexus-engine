@@ -8,9 +8,9 @@
 //          dual-transposed down-proj, Horizon-K router, ...) with 20 "techniques" (sub-budget clamping,
 //          telemetry header, shared RoPE arena, ...). This file implements the techniques as generic
 //          functions over a topic's numeric tile ([`TopicTile`]) and builds each topic's tile from its
-//          real structure ([`build_topic_tile`]). Techniques that need hardware or OS features this
-//          module does not have (O_DIRECT/preadv2, userfaultfd, PCIe sensing, thermal sensors,
-//          AES-XTS) are NOT implemented and their rows stay open.
+//          real structure ([`build_topic_tile`]). The O_DIRECT/preadv2, userfaultfd, thermal and AES-XTS
+//          columns and the shared-trunk / Merkle topics were added 2026-12-08 (fourth_mode_hw.rs);
+//          PCIe sensing and the WebGPU / VRAM waterfall topics need a GPU and stay on the PC pass.
 //   Part B (CAP-861..977): the encyclopedia crosses sweep / backbone "topics" with cross-cutting
 //          "qualities". This file implements six of them generically over any serde state: binary wire
 //          frames, a pre-execution invariant gate, Ed25519 provenance binding, bounded-memory and
@@ -73,8 +73,12 @@ pub enum GridTopic {
     DualTransposedDown = 2,
     /// 3: Horizon-K Lookahead Router Prefetch Queue.
     HorizonRouter = 3,
+    /// 4: Shared-Trunk Zero-Duplication M x #B Memory Arena (added 2026-12-08, fourth_mode_hw.rs).
+    SharedTrunk = 4,
     /// 5: O(1) Mamba-2 / SSM Latent State Section Handoff.
     SsmHandoff = 5,
+    /// 6: Per-Tile SHA-256 & BLAKE3 Merkle Verification (added 2026-12-08, fourth_mode_hw.rs).
+    MerkleVerify = 6,
     /// 7: Append-Only .nxdelta Copy-on-Write Overlay Ring.
     NxDeltaOverlay = 7,
     /// 8: Matryoshka Progressive Prefix Channel Slicing.
@@ -90,12 +94,14 @@ pub enum GridTopic {
 }
 
 impl GridTopic {
-    pub const ALL: [GridTopic; 11] = [
+    pub const ALL: [GridTopic; 13] = [
         Self::CellMajorTile,
         Self::T2Grouped,
         Self::DualTransposedDown,
         Self::HorizonRouter,
+        Self::SharedTrunk,
         Self::SsmHandoff,
+        Self::MerkleVerify,
         Self::NxDeltaOverlay,
         Self::Matryoshka,
         Self::SwizzleProfiles,
@@ -109,8 +115,10 @@ impl GridTopic {
     }
 }
 
-/// Technique columns that are implemented (0-based index inside a topic block).
-pub const IMPLEMENTED_TECHNIQUES: [usize; 15] = [0, 3, 4, 5, 7, 8, 9, 11, 12, 14, 15, 16, 17, 18, 19];
+/// Technique columns that are implemented (0-based index inside a topic block). Columns 1 (O_DIRECT
+/// preadv2), 2 (userfaultfd), 10 (thermal / battery throttling) and 13 (AES-256-XTS) were added on
+/// 2026-12-08 in fourth_mode_hw.rs; column 6 (PCIe congestion valve) needs a GPU and stays on the PC pass.
+pub const IMPLEMENTED_TECHNIQUES: [usize; 19] = [0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19];
 
 fn prng(seed: u64, n: usize) -> Vec<f32> {
     let mut x = seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1;
@@ -161,6 +169,25 @@ pub fn build_topic_tile(topic: GridTopic, seed: u64) -> Result<TopicTile> {
         GridTopic::HorizonRouter => {
             let r = crate::fourth_mode_core::HorizonRouter::new(D, vec![(0..D).map(|k| prng(seed ^ 14 ^ k as u64, D)).collect()])?;
             tile(r.centroids[0].concat())
+        }
+        GridTopic::SharedTrunk => {
+            // The tile is the trunk as seen through slice 2 of 4 mounted slices (all share one allocation).
+            let arena = crate::fourth_mode_hw::SharedTrunkArena::mount(w(27), 4, 8)?;
+            if !arena.zero_duplication() {
+                return Err(bad("shared trunk was duplicated"));
+            }
+            tile(arena.slices[2].trunk.to_vec())
+        }
+        GridTopic::MerkleVerify => {
+            // The tile is the payload as returned by per-page verification against both Merkle roots.
+            let data: Vec<u8> = w(28).iter().flat_map(|v| v.to_le_bytes()).collect();
+            let tree = crate::fourth_mode_hw::MerkleTree4k::build(&data)?;
+            let mut page = data.clone();
+            page.resize(4096, 0);
+            if !crate::fourth_mode_hw::verify_page(0, &page, &tree.proof(0)?, &tree.sha_root(), &tree.blake3_root()) {
+                return Err(bad("merkle verification failed"));
+            }
+            tile(page[..D * D * 4].chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect())
         }
         GridTopic::SsmHandoff => {
             let ssm = crate::fourth_mode_core::DiagonalSsm { a: vec![0.9; D], b: prng(seed ^ 15, D), c: prng(seed ^ 16, D) };

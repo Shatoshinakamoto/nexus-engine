@@ -1763,4 +1763,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-08_031059Z_fourth-mode-caps_3e0e69a,2026-12-08T03:10:59Z,fourth-mode-caps,3e0e69a,,cloud container,pass,498,0,0,"Fourth mode CAP contracts, all 16 TEST_FILES; adds shared tenant isolation and Domain XI tenant rows"
 2026-12-08_031123Z_qa03-conformance_321979b,2026-12-08T03:11:23Z,qa03-conformance,321979b,,cloud container,pass,,,,UNX-QA-03 conformance: structured output on OpenAI and Ollama dialects
 2026-12-08_031912Z_fourth-mode-caps_86c869f,2026-12-08T03:19:12Z,fourth-mode-caps,86c869f,,cloud container,pass,520,0,0,FM-V evidence: all TEST_FILES incl. Domain VII part 2 (SQLite-NX)
+2026-12-08_032121Z_fourth-mode-caps_ea74104,2026-12-08T03:21:21Z,fourth-mode-caps,ea74104,,cloud container,pass,497,0,0,"Fourth mode CAP contracts, all TEST_FILES; adds Domain I-II hardware primitives, remaining core rows, grid A columns/top"
+2026-12-08_032201Z_fourth-mode-caps_ae21bff,2026-12-08T03:22:01Z,fourth-mode-caps,ae21bff,,cloud container,pass,515,0,0,Fourth mode CAP evidence: all TEST_FILES (Domain VI live mesh + remaining mesh ids)
+2026-12-08_032219Z_fourth-mode-caps_0dc315f,2026-12-08T03:22:19Z,fourth-mode-caps,0dc315f,,cloud container,pass,516,0,0,Fourth mode CAP contracts: XII-XIII remaining base rows
 2026-12-08_032307Z_fourth-mode-caps_fe21c23,2026-12-08T03:23:07Z,fourth-mode-caps,fe21c23,,cloud container,pass,503,0,0,"Fourth mode CAP evidence: shared telemetry stream, Domain XI telemetry rows"

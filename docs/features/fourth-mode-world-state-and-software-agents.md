@@ -1,8 +1,8 @@
 # Fourth mode Domains XII–XIII: world state and software agents
 
 Added 2026-12-07 (thread "Build fourth-mode world state and software agents"). Opt-in library code in
-`nexus-runtime`: nothing in the default runtime path, server or desktop calls it yet. FM-V status: Domain XII
-51 / 1,117 and Domain XIII 71 / 1,117 CAP ids verified at contract level (unit scale, see
+`nexus-runtime`: nothing in the default runtime path, server or desktop calls it yet. FM-V status 2026-12-08: Domain XII
+63 / 1,117 and Domain XIII 76 / 1,117 CAP ids verified at contract level (unit scale, see
 [`fourth-mode-verification.md`](fourth-mode-verification.md)).
 
 ## 1. Overview
@@ -17,6 +17,9 @@ change code without breaking it. This work builds the deterministic, testable pa
 | [`fourth_mode_world_parsers.rs`](../../crates/nexus-runtime/src/fourth_mode_world_parsers.rs) | CAP-458 PCAP dissector (flows, TLS SNI); CAP-459 folded-stack flame summary; CAP-464 OBJ / STL / glTF / URDF readers and octree query; CAP-474 geo (haversine, polygons, STR R-tree); CAP-475 spreadsheet formulas with cycle detection; CAP-476 FASTA, 2-bit packing, SMILES check; CAP-453 media broker (Mermaid SVG, WAV tone); CAP-454 element-to-source binding |
 | [`fourth_mode_swe_audit.rs`](../../crates/nexus-runtime/src/fourth_mode_swe_audit.rs) | Static auditors: CAP-483 CSR taint graph; 485 allocation arithmetic (CWE-190); 486 TOCTOU / atomic publish (CWE-367/362); 487 semver API diff; 492 dead code and unused deps; 493 loop complexity; 494 docs drift; 496 portability; 501 state-machine extraction; 502 SQL index coverage (leftmost prefix, aliases) and transaction scope; 505 error-message leaks (CWE-209); 507 env-default single source of truth; 508 ReDoS analysis with a backtracking probe; 509 parser bomb guards; 510 crypto misuse; 511 secret blocking in diffs; 512 lockfile drift; 513 container hardening; 515 PR walkthrough; 516 flaky patterns; 518 standards citations; 519 doc links |
 | [`fourth_mode_swe_harness.rs`](../../crates/nexus-runtime/src/fourth_mode_swe_harness.rs) | CAP-481 property-harness synthesis (proptest / fast-check / Hypothesis text) and a property runner; 482 differential oracle; 489 `git bisect` in temporary worktrees; 490 atomic multi-crate refactor with `cargo check`; 491 supply-chain verdict on lockfile changes; 497 mock / live adapter parity; 498 fault-injection sweep; 499 fd / RSS / zombie leak audit (Linux); 500 ECDSA P-256 readiness seal; 517 porting plan (Tarjan SCC) |
+| [`fourth_mode_swe_advisors.rs`](../../crates/nexus-runtime/src/fourth_mode_swe_advisors.rs) (2026-12-08) | XIII code advisors that rewrite code and prove the rewrite: CAP-503 borrow refactor (clone/`String` params to borrows, verified by `cargo test` + an allocation counter in a scratch crate), 504 SIMD advisor (AVX2 + `zip` code and a parity test, compiled and run), 506 instrumentation pass (span timing inserted into every multi-line fn, compiled and recorded), 514 impact simulator (call graph, tests, FFI, docs and a Mermaid blast radius), 520 600-slice posture seal (resumable background sweep with checkpoint, idle probe, re-sweep of changed files, ECDSA P-256 seal), CAP-484 extension (async cancel-safety: `.await` while a `std` lock guard lives, `select!` over non-cancel-safe futures; lock-pair extraction) |
+| [`fourth_mode_world_vision.rs`](../../crates/nexus-runtime/src/fourth_mode_world_vision.rs) (2026-12-08) | XII perception: 5×7 bitmap-font OCR with contrast normalisation and a faint-text pass; CAP-451 image-text + QR prompt-injection firewall (DATA_UNTRUSTED envelopes, quarantine); 446 flowchart screenshot to Mermaid with bbox provenance; 461 1.58-bit ternary patch projector in 4 KiB cell-major micro-cells with a byte LUT; 463 ROI to byte-patch latents without an OCR string; 467 action preview + dispatch gate; 469 rotation-sensitive $1 stroke recogniser to LaTeX with exact rational checks; 473 ARIA trees, spoken summaries, sonification; 477 one-frame-ahead cursor prediction and snap-to-node; 480 512-D anchor subspace across screenshot, TS, SQL, Rust and DTMF audio |
+| [`fourth_mode_world_docs.rs`](../../crates/nexus-runtime/src/fourth_mode_world_docs.rs) (2026-12-08) | CAP-478 C2PA verification for JPEG (JUMBF in APP11, CBOR claim, assertion hash links, `c2pa.hash.data` exclusions, COSE_Sign1 ES256 / ES384 / PS256 / PS384 / EdDSA, X.509 chain links, pinned anchors, evidence-ledger line) and a minimal C2PA signer; 448 PDF spatial layout index (ASCII85 / Flate streams, positioned text, columns, tables, figures, `art_pdf_<12hex>#page:N:table:K` ids); 465 camera / microphone / screen interlock (deny by default, per-session grants, indicator must read ON) |
 | [`fourth_mode_world_swe_profiles.rs`](../../crates/nexus-runtime/src/fourth_mode_world_swe_profiles.rs) | Extended rows CAP-1631..1784: typed records of each built topic, 64-byte aligned `NXWS` binary frames, the re-deriving pre-execution gate |
 
 ## 2. How it works
@@ -83,21 +86,29 @@ for f in audit_alloc_arithmetic(&files)? { println!("{}:{} {} {}", f.file, f.lin
 Run the contract tests:
 
 ```bash
-cargo test -p nexus-runtime --test fourth_mode_xii_xiii_contracts --test fourth_mode_xii_xiii_profiles
+cargo test -p nexus-runtime --test fourth_mode_xii_xiii_contracts --test fourth_mode_xii_xiii_profiles --test fourth_mode_xii_xiii_more
 ```
 
 ## 5. Dependencies
 
 No new crates. Uses crates already pinned in `nexus-runtime`: `ring` (Ed25519, ECDSA P-256, CSPRNG), `sha2`,
-`hex`, `serde` / `serde_json`, `ciborium =0.2.2` (CBOR frames; OSV checked 2026-12-07 by the Domain IX-X thread, no
+`hex`, `serde` / `serde_json`, `miniz_oxide` (PDF Flate streams, output capped at 64 MiB), `ciborium =0.2.2` (CBOR frames; OSV checked 2026-12-07 by the Domain IX-X thread, no
 advisories), `libc =0.2.191` (tests only, Linux leak audit). External tools at run time: `git` (CAP-489), `cargo`
-(CAP-490).
+(CAP-490, and the scratch crates of CAP-503/504/506). Test-only: `rcgen =0.14.12` (dev-dependency already
+pinned) makes C2PA test certificates at run time; four C2PA sample files from the c2pa-rs project (MIT) are in
+[`tests/fixtures/c2pa/`](../../crates/nexus-runtime/tests/fixtures/c2pa/README.md); the PDF fixture is made by
+ReportLab with [`make_datasheet.py`](../../crates/nexus-runtime/tests/fixtures/pdf/make_datasheet.py).
 
 ## 6. Limitations and known risks
 
 - Unit scale only. Nothing here is wired into the server, the desktop or the CLI yet.
-- Not built (rows stay unticked): XII 446 diagram extraction, 448, 451 (needs OCR), 461, 463, 465, 467, 469,
-  470 (GPU), 473, 477, 478 (C2PA), 480; XIII 503, 504, 506, 514, 520.
+- Not built (row stays unticked): XII 470 zero-copy GPU texture import (GPU work, PC pass only).
+- Built 2026-12-08 with honest limits: the OCR reads the built-in 5×7 bitmap font at integer scales (text NEXUS
+  renders, synthetic attacks), not arbitrary fonts or photos; the diagram reader handles box-and-line screenshots,
+  not whiteboard photos; the C2PA reader checks signatures, chain links and hashes but not certificate dates,
+  OCSP or RFC 3161 time-stamps, and reads JPEG only; the PDF reader needs unencrypted files with simple fonts;
+  CAP-465's physical LED is a PC-pass check (FM-PC-XII-2); CAP-477 predicts with a quadratic fit, not the
+  0.5B Sentinel slice the encyclopedia mentions.
 - Extended rows not ticked: XII topic 0 (airlock magic bytes, separate crate), 5 (OCR firewall), 6 (title also
   promises DWARF), 7 (DMA-BUF, GPU); XIII topic 3 (title also promises async cancel-safety), 7 (continuous
   background posture seal); qualities q5 desktop telemetry, q6 hardware keys, q8 hardware proprioception, q9
@@ -119,6 +130,12 @@ advisories), `libc =0.2.191` (tests only, Linux leak audit). External tools at r
 
 ## 8. Test evidence
 
+- [`HistoryTest/runs/2026-12-08_032219Z_fourth-mode-caps_0dc315f`](../../HistoryTest/runs/2026-12-08_032219Z_fourth-mode-caps_0dc315f)
+  (2026-12-08, after merging main: every FM-V TEST_FILES file, 516 passed, 0 failed; adds the 18 tests of
+  `tests/fourth_mode_xii_xiii_more.rs` and 17 new base-row ids; FM-V total 952 at the run, 979 after merging main). The first local runs of those tests found
+  and fixed: faint text hidden next to strong-contrast content (added a second faint-ink OCR pass), hash-bucket
+  collisions in the 512-D anchor (now one SHA-256-seeded direction per concept), `$1` recogniser confusing `1`, `-`
+  and `/` (rotation-sensitive variant), and ring needing PKCS#8 with the public key for ECDSA signing.
 - [`HistoryTest/runs/2026-12-07_233430Z_fourth-mode-caps_77e891f`](../../HistoryTest/runs/2026-12-07_233430Z_fourth-mode-caps_77e891f)
   (after merging main: every FM-V TEST_FILES file, 471 passed, 0 failed; all 907 ids in one run).
 - [`HistoryTest/runs/2026-12-07_233021Z_fourth-mode-caps_b106261`](../../HistoryTest/runs/2026-12-07_233021Z_fourth-mode-caps_b106261)

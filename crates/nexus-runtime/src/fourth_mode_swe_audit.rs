@@ -65,12 +65,12 @@ pub struct Finding {
     pub fix: String,
 }
 
-fn finding(rule: &str, cwe: &str, file: &str, line: usize, message: impl Into<String>, fix: &str) -> Finding {
+pub(crate) fn finding(rule: &str, cwe: &str, file: &str, line: usize, message: impl Into<String>, fix: &str) -> Finding {
     Finding { rule: rule.into(), cwe: cwe.into(), file: file.into(), line, message: message.into(), fix: fix.into() }
 }
 
 /// Caps applied to every auditor input (CWE-400).
-fn check_caps(files: &SourceMap) -> Result<()> {
+pub(crate) fn check_caps(files: &SourceMap) -> Result<()> {
     if files.len() > 50_000 || files.values().any(|t| t.len() > 8 * 1024 * 1024) {
         return Err(bad("audit: too many or too large files"));
     }
@@ -78,7 +78,7 @@ fn check_caps(files: &SourceMap) -> Result<()> {
 }
 
 /// Lines with `//` line comments and `#` comments removed (strings kept), for code scans.
-fn code_lines(text: &str) -> Vec<(usize, String)> {
+pub(crate) fn code_lines(text: &str) -> Vec<(usize, String)> {
     text.lines()
         .enumerate()
         .map(|(i, l)| {
@@ -95,7 +95,7 @@ fn code_lines(text: &str) -> Vec<(usize, String)> {
         .collect()
 }
 
-fn ext(path: &str) -> &str {
+pub(crate) fn ext(path: &str) -> &str {
     path.rsplit_once('.').map(|(_, e)| e).unwrap_or("")
 }
 

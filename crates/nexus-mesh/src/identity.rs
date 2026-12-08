@@ -64,6 +64,22 @@ pub enum Purpose {
     Item,
     /// Purge command (right to be forgotten, CAP-237).
     Purge,
+    /// Noise channel binding: Ed25519 over the Noise handshake hash (transport.rs).
+    Channel,
+    /// Federated consultation query and answer (CAP-217).
+    Consult,
+    /// Mesh sweep slice result (CAP-218).
+    SweepResult,
+    /// Ternary outer-momentum delta (CAP-212).
+    OuterDelta,
+    /// Shared project twin manifest (CAP-226).
+    Twin,
+    /// Security advisory relayed by a sentinel node (CAP-227).
+    Advisory,
+    /// Benchmark leaderboard entry (CAP-235).
+    Leaderboard,
+    /// Verifier re-execution receipt (CAP-225).
+    VerifierReceipt,
 }
 
 impl Purpose {
@@ -79,6 +95,14 @@ impl Purpose {
             Self::PublishApproval => b"publish-approval",
             Self::Item => b"item",
             Self::Purge => b"purge",
+            Self::Channel => b"noise-channel",
+            Self::Consult => b"consult",
+            Self::SweepResult => b"sweep-result",
+            Self::OuterDelta => b"outer-delta",
+            Self::Twin => b"twin",
+            Self::Advisory => b"advisory",
+            Self::Leaderboard => b"leaderboard",
+            Self::VerifierReceipt => b"verifier-receipt",
         }
     }
 }

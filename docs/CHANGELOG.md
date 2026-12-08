@@ -20,6 +20,65 @@
 - `nexus-proxy` dev-dependency on `nexus-runtime` (tests only). Root `Cargo.toml` builds wasmi crates at opt-level 3
   in dev profiles.
 
+## 2026-12-08 - Fourth mode XII-XIII: remaining base rows (advisors, perception, PDF, C2PA, sensors)
+
+### Added
+- `nexus_runtime::fourth_mode_swe_advisors` (XIII, opt-in): borrow refactor (CAP-503), SIMD advisor (504),
+  instrumentation pass (506), impact simulator (514), resumable 600-slice posture seal (520), async
+  cancel-safety + lock-pair extraction (CAP-484 extension). Each code rewrite is compiled and tested in a
+  scratch crate by its test.
+- `nexus_runtime::fourth_mode_world_vision` (XII, opt-in): bitmap-font OCR, image-text / QR injection firewall
+  (451), diagram to Mermaid (446), ternary patch projector (461), byte-patch reading (463), action preview gate
+  (467), sketch to LaTeX with exact checks (469), ARIA / speech / sonification (473), cursor prediction (477),
+  cross-modal 512-D anchors (480).
+- `nexus_runtime::fourth_mode_world_docs` (XII, opt-in): C2PA verification + minimal signer (478), PDF spatial
+  layout index (448), sensor permission interlock (465).
+- `crates/nexus-runtime/tests/fourth_mode_xii_xiii_more.rs` (18 tests, in the FM-V evidence TEST_FILES); C2PA
+  sample fixtures (c2pa-rs, MIT) and a ReportLab-made PDF fixture.
+- PC checks FM-PC-XII-2 (camera LED / indicator) and FM-PC-XII-3 (CAP-470 not built) in
+  `docs/qa/single-pc-pass-2026-12.md`.
+## 2026-12-08 - Fourth mode Domain VI: live private mesh and remaining mesh capabilities
+
+### Added
+- `nexus-mesh`: Noise_IK_25519_ChaChaPoly transport with certificate binding (CAP-1169), offline-first gossip
+  (CAP-231), federated consultation (CAP-217), mesh sweep coordinator (CAP-218), threshold-shared cells (CAP-219),
+  ternary DiLoCo outer deltas (CAP-212), DP-SGD accountant + ledger (CAP-213), memorisation canary audit (CAP-214),
+  publish preview + signed approval (CLI side of CAP-215), OCI/IPFS registry (CAP-216), schema-versioned records
+  (CAP-223), re-execution receipts (part of CAP-225), project twin sharing (CAP-226), advisory feed through the Data
+  Airlock (CAP-227), anchor translation (CAP-229), branch views (CAP-234), leaderboard (CAP-235), TPM-sealed master
+  key behind feature `tpm` (CAP-236, PC check FM-PC-13).
+- Config keys `transport.kind = "noise_ik"`, `peers[].noise_pubkey`, `node.key_protection`.
+- Dependencies `snow =0.10.3`, `blahaj =0.7.0`; optional `windows-sys` for `tpm`.
+
+### Changed
+- `noise_ik` is no longer refused by the config parser.
+
+### Evidence
+- `HistoryTest/runs/2026-12-08_032201Z_fourth-mode-caps_ae21bff` (all 18 TEST_FILES, 515 tests pass; FM-V 1077 / 16,860 after merging main,
+  Domain VI 47). CAP-215 (desktop panel), 225 (ZK / enclave) and 236 (TPM, PC check FM-PC-13) stay open.
+
+## 2026-12-08 - Fourth mode hardware primitives and remaining Domain I-II rows
+
+### Added
+- New opt-in crate `crates/nexus-fm-sys`:
+  - O_DIRECT / FILE_FLAG_NO_BUFFERING opens and `preadv2(RWF_NOWAIT)` scatter-gather cell reads.
+  - Double-buffered ring arena on io_uring (Linux), IoRing (Windows 11) or a reader thread.
+  - userfaultfd cold paging (Linux) and VirtualAlloc2 placeholders (Windows).
+  - Read-only shared memory (POSIX shm / FileMapping).
+  - Thermal, battery, RAPL and `/proc/self/io` sensors, and NUMA topology and pinning.
+- `nexus_runtime::fourth_mode_hw`, covering CAP-005, 010, 023, 026, 033, 035 and 036:
+  - SHA-256 + BLAKE3 Merkle tree with signed SEG 7 roots and verify on first page-in.
+  - `.nxwarm` cold-start images and a shared hot trunk across processes.
+  - Duty-cycle governor, wear guard and selective AES-256-XTS segments.
+- `nexus_runtime::fourth_mode_sweep_finish`, covering CAP-049, 056, 061, 064, 067, 073 and 079:
+  - Red / blue / verifier / judge quorum and the three-pass hierarchical sweep.
+  - Mutation sensitivity, roofline pacer and contrastive pairs.
+  - FFI choreography and Merkle-verified HTTP Range paging.
+- Grid A:
+  - Four new technique columns: O_DIRECT, userfaultfd, thermal throttling and AES-XTS.
+  - Two new topics: shared trunk and Merkle verification.
+- Grid B: divergence rows CAP-933..937 on the shared `uncertainty.rs`.
+- Page: `docs/features/fourth-mode-hw-primitives.md`. PC checks FM-PC-30..34.
 ## 2026-12-08 - Shared live telemetry stream for fourth mode profile rows
 
 ### Added

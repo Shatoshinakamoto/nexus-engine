@@ -88,6 +88,8 @@ pub mod fourth_mode_domains;
 // Fourth-mode Domains I-II opt-in builds (2026-12-07): core tiles, sweep engine, combinatorial grid, API.
 pub mod fourth_mode_core;
 pub mod fourth_mode_sweep_engine;
+pub mod fourth_mode_hw;
+pub mod fourth_mode_sweep_finish;
 pub mod fourth_mode_grid;
 pub mod fourth_mode_api;
 pub mod fourth_mode_safeguards;
@@ -112,6 +114,9 @@ pub mod fourth_mode_world_parsers;
 pub mod fourth_mode_swe_audit;
 pub mod fourth_mode_swe_harness;
 pub mod fourth_mode_world_swe_profiles;
+pub mod fourth_mode_swe_advisors;
+pub mod fourth_mode_world_vision;
+pub mod fourth_mode_world_docs;
 pub mod fuse_native;
 pub mod generation_record;
 pub mod generation_schema;

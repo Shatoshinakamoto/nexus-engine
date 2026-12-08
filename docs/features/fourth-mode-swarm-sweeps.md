@@ -61,16 +61,19 @@ topics with cross-cutting qualities. The rows are generic by construction ("comb
   safetensors polyglot envelope (parsed independently, page-aligned), RAID-0 striping, `.nxwarm` snapshot, RAID parity
   recovery, active-vocab slicing, elastic 1B->8B upscaling, ZBS packing, Walsh-Hadamard rotation, RCU swap (threaded
   readers), clean-page-first eviction. 11 topics x 15 techniques = 165 rows ticked.
-- **Not built, rows left open:** topics *Shared-Trunk arena* (641..660), *Merkle with BLAKE3* (681..700, no BLAKE3
-  crate), *Waterfall cache* (741..760), *WebGPU zero-copy mapping* (781..800, GPU work needs the owner's yes); and in
-  every topic the techniques O_DIRECT/`preadv2`, `userfaultfd`/`VirtualAlloc2`, PCIe backpressure, thermal/battery
-  sensors and AES-256-XTS (columns 2, 3, 7, 11, 14).
+- **Added 2026-12-08 ([fourth-mode-hw-primitives.md](fourth-mode-hw-primitives.md)):** topics *Shared-Trunk arena*
+  (641..660) and *SHA-256 & BLAKE3 Merkle* (681..700), and in every topic the columns O_DIRECT `preadv2`,
+  `userfaultfd` cold paging, thermal / battery throttling and selective AES-256-XTS. 13 topics x 19 techniques.
+- **Still open (GPU / PC pass, FM-PC-33):** the PCIe backpressure column (one row per topic), the *Waterfall cache*
+  topic (741..760, its L1 tier is VRAM) and the *WebGPU zero-copy mapping* topic (781..800). GPU work needs the
+  owner's yes.
 - **Grid B (CAP-861..977).** Six qualities over any serde state: binary wire frame (`NXF1` header, length, 8-byte
   SHA-256 check; payload is JSON, the decoder returns a borrowed slice), pre-execution invariant gate, Ed25519
   provenance over canonical JSON, bounded-memory + step + deadline SLA, savepoints with rollback and crash recovery,
   canary-guarded fallback. Applied to 8 sweep topics (48 rows) and 5 backbone topics: BLT, Coconut, Titans, TTT,
-  Gated DeltaNet-2 (25 rows). **Left open:** desktop-UI telemetry (901..908), hardware-key isolation (909..916),
-  power-budget sensing (925..932), epistemic divergence (933..937), and the MONETA, NSA/MLA and TL1/TL2 topics
+  Gated DeltaNet-2 (25 rows). Epistemic divergence (933..937) was added 2026-12-08 on the shared `uncertainty.rs`. **Left open:** desktop-UI
+  telemetry (901..908) and power-budget sensing (925..932), which wait for the shared modules; hardware-key
+  isolation (909..916, PC pass FM-PC-34); and the MONETA, NSA/MLA and TL1/TL2 topics
   (941, 944, 945 and their columns) which have no code here.
 
 A tick is contract level only. It does not show 600B scale, NVMe throughput or any wall-clock target.
