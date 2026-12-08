@@ -221,6 +221,7 @@ test archived in `HistoryTest/`.
 | DBA-11 | Read-only public snapshot endpoint + remote partitions | not started | Signed snapshot served; client verifies every extent; rate limits tested |
 | DBA-12 | Database-server model runtime study | not started | Measured per-prompt and batched-expert latency over a real network |
 | DBA-13 | Chat-quality eval of routed context on a real model (PC) | not started | Answer quality with and without routed context, archived |
+| DBA-14 | Site learning: "learn this site" into a catdb with per-site refresh windows, polite background crawl, provenance ([feature](../features/site-learning.md); follow-ups SL-1..10 there) | done (SL-0, 2026-12-08) | HistoryTest runs `2026-12-08_215143Z`, `215209Z`, `215319Z` (sitelearn) |
 
 ## 8. Threat model (short)
 

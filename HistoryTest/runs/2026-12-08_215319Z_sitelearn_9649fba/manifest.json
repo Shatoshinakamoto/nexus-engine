@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ac05f71d896f7c690b559f8f086f9a3853b31a474c83406c91ff88c20e442b84",
+   "size": 1918
+  },
+  "command.txt": {
+   "sha256": "ede54b039783403ce8e8d85b328117aa5e7a0d383c253783aae87a3938a134b3",
+   "size": 91
+  },
+  "environment.md": {
+   "sha256": "042d80dd94f99f88ea0594fa484bf0f065725ee8f15e4419f3714fad73761c11",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "58677658ae0074ed74570d0453c1d22a3defcf7987142db97ed2c8a4f4678102",
+   "size": 5888
+  },
+  "results/summary.txt": {
+   "sha256": "5dd58ce60cfb408471549d143111c5ebb38982f413068199369cdef519e6b83c",
+   "size": 279
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f6fd2027ceb6841ed52cb4cb9cbac7c313de903063f428575d9f6bfc0bdc9791",
+  "run_id": "2026-12-08_215209Z_sitelearn_9649fba"
+ },
+ "run": {
+  "area": "sitelearn",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "9649fba9335bf730ecd54f4a07b57e30fb75fc88",
+  "count_unit": "",
+  "date_utc": "2026-12-08T21:53:19Z",
+  "dirty": false,
+  "duration_s": 19.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_215319Z_sitelearn_9649fba",
+  "kind": "manual",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Build website learning into database model",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Live site learning of a public docs site (4 pages) through the egress proxy",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

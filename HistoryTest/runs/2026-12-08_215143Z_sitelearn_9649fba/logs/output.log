@@ -1,0 +1,52 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.31s
+     Running unittests src/lib.rs (target/debug/deps/nexus_sitelearn-db0cf8afe7a08cbb)
+
+running 22 tests
+test config::tests::unknown_keys_are_refused ... ok
+test config::tests::ceilings_are_enforced ... ok
+test config::tests::defaults_are_valid_and_off ... ok
+test config::tests::category_refresh_uses_longest_prefix ... ok
+test extract::tests::robots_meta ... ok
+test extract::tests::main_content_preferred_and_chrome_dropped ... ok
+test extract::tests::html_to_text_drops_active_content ... ok
+test learner::tests::requester_allow_list ... ok
+test net::tests::internal_ranges_are_not_public ... ok
+test robots::tests::empty_disallow_and_ties ... ok
+test robots::tests::hostile_patterns_finish_fast ... ok
+test robots::tests::our_group_beats_star ... ok
+test robots::tests::rfc9309_examples ... ok
+test learner::tests::github_sections ... ok
+test scope::tests::allow_and_deny_lists ... ok
+test scope::tests::folder_scope ... ok
+test scope::tests::github_repo_scope ... ok
+test scope::tests::hostile_links_are_refused ... ok
+test net::tests::one_private_answer_refuses_the_host ... ok
+test extract::tests::broken_html_terminates ... ok
+test scrub::tests::ordinary_prose_is_kept ... ok
+test scrub::tests::known_shapes_are_removed ... ok
+
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+
+     Running unittests src/bin/nexus_sitelearn.rs (target/debug/deps/nexus_sitelearn-158b1e8a607cf5c0)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/site_learning_e2e.rs (target/debug/deps/site_learning_e2e-1d13f6fc490e26f4)
+
+running 5 tests
+test quota_switch_and_validation ... ok
+test ssrf_targets_are_refused_before_any_request ... ok
+test hourly_budget_stops_a_tick ... ok
+test a_crawl_that_learns_nothing_can_be_retried_at_once ... ok
+test learns_a_site_politely_once_per_window ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.14s
+
+   Doc-tests nexus_sitelearn
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

@@ -1,0 +1,11 @@
+id: 2026-12-08_215319Z_sitelearn_9649fba
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 1
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 19.0
+commit: 9649fba9335bf730ecd54f4a07b57e30fb75fc88
+machine: cloud

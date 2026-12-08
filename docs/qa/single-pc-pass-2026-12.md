@@ -342,6 +342,17 @@ Feature page `docs/features/mirage-vision.md`. CPU only, no GPU. Model folder: `
 | PC-MRG-3 | Real camera pictures | 5 own photos with signs/labels (no faces or private documents); native vs official; note misses |
 | PC-MRG-4 | MRG-6 pole/tree gap | if PC-MRG-1 shows the same gap on COCO 231049, dump the official package's intermediate tensors if it exposes them; otherwise record the gap |
 
+## Site learning (SL, added 2026-12-08)
+
+Feature page `docs/features/site-learning.md`. CPU and network only, no GPU. Outputs under `A:\nexus-tests\sitelearn\`.
+
+| Id | Check | How |
+|---|---|---|
+| SL-PC-1 | Windows build + tests | `cargo test -p nexus-sitelearn` and `cargo test -p nexus-runtime --test sitelearn_http`; archive. Checks the 0600 code path being skipped cleanly and SQLite WAL on NTFS |
+| SL-PC-2 | Live GitHub repository (cloud proxy blocks github.com) | `nexus-sitelearn --dir A:\nexus-tests\sitelearn learn https://github.com/<public repo> --catdb code --by pc-pass --max-pages 30` with `sitelearn.json` `{"enabled": true}` (no proxy keys); `run` until `idle`; check categories `web/github-com/<owner>-<repo>/<folder>`, that no `/commits`, `/blame`, `/issues` pages were fetched, and that a second `learn` answers `already_learned`. Archive the status and pages output |
+| SL-PC-3 | Background updater in the runtime | runtime online + catdb on + sitelearn on with `tick_secs: 30`; learn a small docs folder; leave it 15 minutes; confirm in the runtime log that requests are spread (no burst) and that the hourly usage in `GET /v1/nexus/catdb/sites` matches |
+| SL-PC-4 | Own-network SSRF refusal | `learn http://<router LAN address>/` and `https://localhost/` must answer `private_address` / `host_denied` with no request in the router log |
+
 ## Not part of this pass
 
 ALR-1..12 (alternative runtimes, deferred 2026-12-02) and GPU MDC-5..19 stay parked until the owner reopens them.

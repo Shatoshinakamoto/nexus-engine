@@ -1888,3 +1888,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-08_204305Z_tool-share_f4441f6,2026-12-08T20:43:05Z,tool-share,f4441f6,,cloud container,pass,10,0,0,Phase 10 tool-share connector: runtime unit + flow tests
 2026-12-08_204506Z_tool-share_f4441f6,2026-12-08T20:45:06Z,tool-share,f4441f6,,cloud container,pass,429,0,3,Phase 10 desktop: claude-ui suite + core/parity
 2026-12-08_204620Z_tool-share_f4441f6,2026-12-08T20:46:20Z,tool-share,f4441f6,,cloud container,pass,,,,Desktop gateway e2e incl. Phase 10 tool share on a real P2P-AI gateway
+2026-12-08_215143Z_sitelearn_9649fba,2026-12-08T21:51:43Z,sitelearn,9649fba,,cloud container,pass,27,0,0,nexus-sitelearn unit + end-to-end tests (local test site)
+2026-12-08_215209Z_sitelearn_9649fba,2026-12-08T21:52:09Z,sitelearn,9649fba,,cloud container,pass,3,0,0,nexus-runtime site learning routes + catdb regression
+2026-12-08_215319Z_sitelearn_9649fba,2026-12-08T21:53:19Z,sitelearn,9649fba,,cloud container,pass,1,,,Live site learning of a public docs site (4 pages) through the egress proxy

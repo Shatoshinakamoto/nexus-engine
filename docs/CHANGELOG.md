@@ -1,3 +1,21 @@
+## 2026-12-08 - Site learning: "learn this site" into catdb
+### Added
+- New opt-in crate `crates/nexus-sitelearn` (+ CLI `nexus-sitelearn`): a user asks NEXUS to learn a whole site
+  (e.g. a GitHub repository or a docs folder); it is crawled slowly in the background and taught into a catdb
+  database with per-page provenance. Per-site refresh window (default 30 days): a request inside it answers
+  `already_learned` and fetches nothing; a learned site is refreshed in the background when its window ends
+  (per-site / per-category / global cadence; unchanged pages cost one HTTP 304). robots.txt (RFC 9309) and
+  Crawl-delay always obeyed; per-host pace (5 s default), pages per tick, hourly page/byte budget, per-user daily
+  quota. GitHub links are scoped to the repository and skip commit/blame/archive/issue pages. Page chrome (nav,
+  header, footer) is left out; `<main>` preferred.
+- Runtime routes `GET /v1/nexus/catdb/sites`, `POST /v1/nexus/catdb/sites/config`, `POST /v1/nexus/catdb/sites/op`
+  (`learn`, `pages`, `set_refresh`, `pause`, `resume`, `forget`, `tick`) and a background updater
+  (`sitelearn_routes.rs`; needs catdb on, sitelearn on, offline mode off; `NEXUS_SITELEARN_LOOP=0` keeps it off).
+- Docs: `features/site-learning.md` (design, threat model, brainstorm SL-1..10), `configuration/sitelearn-json.md`,
+  `commands/nexus-sitelearn.md`; DBRT plan row DBA-14; PC checks SL-PC-1..4.
+- Tests: `HistoryTest/runs/2026-12-08_215143Z_sitelearn_9649fba` (27/27), `..._215209Z_...` (3/3 runtime),
+  `..._215319Z_...` (live crawl of a public docs site).
+
 ## 2026-12-08 - Desktop Phase 10: tool-share connector
 ### Added
 - Runtime `/v1/nexus/p2p/control/tool-share{,/local-tools,/start,/stop,/decide}` (`tool_share_connector.rs`, behind

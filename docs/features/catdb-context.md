@@ -4,6 +4,7 @@ Status: **opt-in first version, 2026-12-07** (thread "Add .dbrt database model f
 Code: `crates/nexus-catdb/`, `crates/nexus-runtime/src/catdb_routes.rs`, desktop step
 `claude-ui/src/components/CategoryDatabase.tsx`. Command: [`commands/nexus-catdb.md`](../commands/nexus-catdb.md).
 Config: [`configuration/catdb-json.md`](../configuration/catdb-json.md).
+Whole sites can be learned into a catdb in the background with [site learning](site-learning.md) (2026-12-08).
 
 ## 1. Overview
 

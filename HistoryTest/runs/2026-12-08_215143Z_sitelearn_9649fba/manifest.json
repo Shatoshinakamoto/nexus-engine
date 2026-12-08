@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e6bb82a9e9cb6ca244cf4a0f04020d969a2d045da18148aaa91db14b4bca3806",
+   "size": 1832
+  },
+  "command.txt": {
+   "sha256": "74f8e7d5dd0f6b9330777f473f8ce9543aaf745b56202b3d01b41bd477e1cbeb",
+   "size": 93
+  },
+  "environment.md": {
+   "sha256": "7f8bcc60fa6353539af7ef72546288bc20a2e06fb71e70b03c1f6c5d3b2578da",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "0fa15b9b8452ca1a0d95769b6ef3d0bf6d2886afff1e717158da6aa4ce9472a6",
+   "size": 2222
+  },
+  "results/summary.txt": {
+   "sha256": "540096b3ffeee34fbcd9c56963a04266e67926e6b6f420076c80749352b947cd",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "29213850906d24a4c4dff6f61663584df0ef41647b131d0680c1b7757d0e26ea",
+  "run_id": "2026-12-08_204620Z_tool-share_f4441f6"
+ },
+ "run": {
+  "area": "sitelearn",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "9649fba9335bf730ecd54f4a07b57e30fb75fc88",
+  "count_unit": "tests",
+  "date_utc": "2026-12-08T21:51:43Z",
+  "dirty": false,
+  "duration_s": 17.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_215143Z_sitelearn_9649fba",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 27,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Build website learning into database model",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-sitelearn unit + end-to-end tests (local test site)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

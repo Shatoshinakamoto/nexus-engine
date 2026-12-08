@@ -1,3 +1,30 @@
+## 2026-12-08 - Site learning: fetching user-supplied sites (SSRF, politeness, secrets)
+- **Type:** hardening (new opt-in network feature, off by default)
+- **CVE / CWE / advisory:** none; CWE-918, CWE-400, CWE-770, CWE-312, CWE-522, CWE-200, CWE-20, CWE-89, CWE-1333,
+  CWE-674, CWE-59, CWE-732, CWE-209, CWE-306; OWASP A10:2021, API7:2023, LLM01
+- **Severity:** n/a (no known vulnerability)
+- **Affected:** `crates/nexus-sitelearn/*` (new), `crates/nexus-runtime/src/sitelearn_routes.rs` (new), `server.rs`
+  (routes under the catdb management prefix, background loop), `lib.rs`. Dependency `url =2.5.9` (already locked).
+- **What changed:** the runtime can now fetch arbitrary user-supplied sites. Controls: https + port 443 only by
+  default; built-in internal-name deny list and bare-name refusal; own DNS resolution where every answer must be
+  public (incl. CGNAT, link-local/metadata, ULA, NAT64, IPv4-mapped); connection pinned to the checked address (no
+  DNS rebinding); redirects followed manually, re-checked per hop, max 5, in scope only; system proxy off by default;
+  `insecure_allow_private_hosts` exact names only (INSECURE — DEV ONLY); body/time/depth/page/frontier caps; media-type
+  allow-list; robots.txt + Crawl-delay + noindex/nofollow with no off switch; 429/503 Retry-After + back-off; hourly
+  page/byte budget and per-user daily quota; credential-looking strings redacted before storage; learned text is
+  reference data in its own system message; every request audited; ledger 0600, no symlinks.
+- **Why it is secure now:** boundary protection and deny-by-default egress (NIST SC-7, AC-3), input validation at the
+  trust boundary (SI-10, ASVS V5.1/V12.6 SSRF), resource limits (SC-5), audit (AU-2/AU-3/AU-12), no secrets at rest
+  from third-party pages (SC-28 intent, CWE-312). Formal compliance needs assessment.
+- **Accepted risk:** secret scrubbing is pattern-based (unknown token formats can pass); `use_system_proxy: true`
+  bypasses address pinning (the proxy resolves again). Both documented in the feature and config pages.
+- **Dependencies:** `url` 2.5.9 — OSV.dev checked 2026-12-08: no advisories. Other crates are existing workspace pins.
+- **Verification:** `cargo test -p nexus-sitelearn` 27/27 incl. SSRF refusals with zero requests reaching the test
+  server, hostile robots patterns, broken HTML, secret shapes
+  [`2026-12-08_215143Z_sitelearn_9649fba`](../HistoryTest/runs/2026-12-08_215143Z_sitelearn_9649fba/RUN.md); runtime
+  deny-by-default + SSRF + strict body test [`2026-12-08_215209Z_sitelearn_9649fba`](../HistoryTest/runs/2026-12-08_215209Z_sitelearn_9649fba/RUN.md);
+  `cargo clippy -p nexus-sitelearn` clean.
+
 ## 2026-12-08 - Tool-share connector (desktop Phase 10)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-862, CWE-807, CWE-200, CWE-522, CWE-532, CWE-918, CWE-295, CWE-20, CWE-400
