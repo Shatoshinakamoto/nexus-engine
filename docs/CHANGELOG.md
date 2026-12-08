@@ -1,3 +1,11 @@
+## 2026-12-08 - Develop: import from the P2P-AI IDE (G-20)
+
+### Added
+- `boardImport` Develop action (`claude-rust/core/src/develop_import.rs`, person only): reads the IDE Agent workspace's
+  `develop-export/v1` into a project, keeping `it_`/`ck_`/`nt_` ids so re-imports update; approvals and check
+  results are never imported; done arrives as review; all-or-nothing. "Import from the P2P-AI IDE" card on the
+  Develop project Settings page; `nexus-develop act boardImport -`. Window check in `develop-checks.mjs`.
+
 ## 2026-12-08 - `.dbrt` architecture plan, ten-engine store benchmark, project overview (DBA-0)
 
 ### Added

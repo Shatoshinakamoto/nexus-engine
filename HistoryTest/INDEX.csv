@@ -1824,3 +1824,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-08_063036Z_fourth-mode-caps_8d617c4,2026-12-08T06:30:36Z,fourth-mode-caps,8d617c4,,cloud container,fail,1681,1,0,FM-V evidence: all 39 TEST_FILES incl. IX-X deep grids CAP-9861..11860
 2026-12-08_065103Z_dbrt-store-bench_26a9373,2026-12-08T06:51:03Z,dbrt-store-bench,26a9373,,cloud container,pass,,,,"dbrt store benchmark, 1x corpus"
 2026-12-08_065103Z_dbrt-store-bench_26a9373-2,2026-12-08T06:51:03Z,dbrt-store-bench,26a9373,,cloud container,pass,,,,"dbrt store benchmark, 8x corpus"
+2026-12-08_074759Z_claude-rust_e8d6004,2026-12-08T07:47:59Z,claude-rust,e8d6004,,cloud container,pass,367,0,,G-20 cross-repo: the IDE's own export_develop output imported with nexus-develop boardImport
+2026-12-08_074806Z_develop-native-clickthrough_e8d6004,2026-12-08T07:48:06Z,develop-native-clickthrough,e8d6004,,cloud container,fail,3,1,,"G-20 Import from the P2P-AI IDE on the Develop project page, run 1"
+2026-12-08_074806Z_develop-native-clickthrough_e8d6004-2,2026-12-08T07:48:06Z,develop-native-clickthrough,e8d6004,,cloud container,pass,4,0,,"G-20 Import from the P2P-AI IDE on the Develop project page, run 2"

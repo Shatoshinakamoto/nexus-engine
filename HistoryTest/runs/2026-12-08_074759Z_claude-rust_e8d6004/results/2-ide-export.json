@@ -1,0 +1,66 @@
+{
+  "checks": [
+    {
+      "approvedDigest": null,
+      "argv": [
+        "cargo",
+        "test"
+      ],
+      "createdAt": 0.0,
+      "id": "ck_4baebabd91de56e3",
+      "name": "unit tests",
+      "projectId": "pj_b47521589544ed6a",
+      "source": "person",
+      "timeoutSecs": 600,
+      "updatedAt": 0.0,
+      "workdir": ""
+    }
+  ],
+  "from": "ade/v1",
+  "items": [
+    {
+      "author": "person",
+      "checkIds": [
+        "ck_4baebabd91de56e3"
+      ],
+      "createdAt": 1765000000000.0,
+      "detail": "",
+      "id": "it_2c320777255fbe9b",
+      "kind": "goal",
+      "order": 0.0,
+      "priority": 1,
+      "projectId": "pj_b47521589544ed6a",
+      "state": "queued",
+      "title": "Ship the IDE bridge",
+      "updatedAt": 1765000000000.0
+    },
+    {
+      "author": "model",
+      "checkIds": [],
+      "createdAt": 1765000004000.0,
+      "detail": "",
+      "id": "it_cba1892977e80674",
+      "kind": "todo",
+      "order": 1.0,
+      "priority": 1,
+      "projectId": "pj_b47521589544ed6a",
+      "state": "queued",
+      "title": "Write the import docs",
+      "updatedAt": 1765000004000.0
+    }
+  ],
+  "notes": [
+    {
+      "author": "person",
+      "body": "Later.",
+      "createdAt": 1765000005000.0,
+      "format": "",
+      "id": "nt_9416e063e59ebea6",
+      "kind": "brainstorm",
+      "projectId": "pj_b47521589544ed6a",
+      "title": "Idea: share runs too",
+      "updatedAt": 1765000005000.0
+    }
+  ],
+  "schema": "develop-export/v1"
+}

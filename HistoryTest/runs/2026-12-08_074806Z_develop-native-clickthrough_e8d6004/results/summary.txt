@@ -1,0 +1,11 @@
+id: 2026-12-08_074806Z_develop-native-clickthrough_e8d6004
+verdict: fail
+verdict_reason: not recorded
+passed: 3
+failed: 1
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: e8d6004b5bb76eadfe513c60bcd5c7ac19559ab0
+machine: cloud
