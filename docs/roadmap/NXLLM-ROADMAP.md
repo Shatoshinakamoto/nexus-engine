@@ -267,8 +267,11 @@ benefits must not be confused with model-generation speedups.
 - [x] Multi-node transport (loopback RPC first), health + shard registry.
   *(Swarm transport: LAN/rendezvous discovery, relay with end-to-end TLS 1.3, signed adverts,
   content-addressed slice manifests.)*
-- [ ] The graph editor's cluster/router nodes drive it directly.
-  *(Open: the swarm is driven by its own routes and the desktop Swarm panel, not by graph nodes.)*
+- [x] The graph editor's cluster/router nodes drive it directly.
+  *(Met 2026-12-08: the Swarm & Graph editor has router / cluster / peer nodes; "Run graph" compiles
+  router -> cluster -> peers into a split run (`compileSwarmRun` in `claude-ui/src/lib/swarmGraph.ts`) and
+  sends it to `/v1/nexus/swarm/generate`. On two real nodes the graph run equals the split answer (run
+  `HistoryTest/runs/2026-12-08_114500Z_nxllm-n4-graph-swarm_38c4ad2`, 12/12 e2e + 10/10 unit). The desktop button click is on the PC-pass click-through list.)*
 - [x] **Exit gate:** a 2-node pipeline split serves one model over the proxy.
   *(Met 2026-12-08: `nexus-proxy` now forwards `POST /v1/nexus/swarm/chat/completions` to the
   runtime behind the management token; through the proxy the split answer and stream equal the

@@ -1,3 +1,10 @@
+## 2026-12-08 - Graph editor nodes drive the swarm (NXLLM N4)
+### Added
+- Swarm & Graph editor: router (model file), cluster and peer-stage nodes. "Run graph" compiles router -> cluster
+  -> 1-4 peers into a split run (`compileSwarmRun`) and sends it through the existing confirmed `swarmGenerate`
+  call. Graph import drops unknown node kinds; model names get the runtime's file-name allow-list.
+- `swarm_chat_e2e.sh` checks that a compiled graph drives the real split. Run `HistoryTest/runs/2026-12-08_114500Z_nxllm-n4-graph-swarm_38c4ad2`.
+
 ## 2026-12-08 - Swarm chat served through nexus-proxy (NXLLM N4 exit gate)
 ### Added
 - `nexus-proxy` route `POST /v1/nexus/swarm/chat/completions` (`crates/nexus-proxy/src/routes/swarm.rs`): forwards an
