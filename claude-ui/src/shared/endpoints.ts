@@ -45,6 +45,9 @@ function obj(body: unknown): Record<string, unknown> {
 
 const enc = encodeURIComponent;
 
+/** 1..32 telemetry topic names (`[a-z0-9_.:-]{1,64}`) joined by commas: the runtime's own filter rule. */
+const TELEMETRY_TOPICS = /^[a-z0-9_.:-]{1,64}(,[a-z0-9_.:-]{1,64}){0,31}$/;
+
 /** A runtime job id (`job_` + 24..48 lowercase hex digits: a nanosecond clock and an order counter, nexus-runtime jobs.rs). */
 function jobId(b: unknown): string {
   const id = param(obj(b).job_id, "");
@@ -330,6 +333,23 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   diagnosticsDelete: () => ({ method: "POST", path: "/v1/nexus/diagnostics/delete", body: {} }),
   // DRV-11: drive-health card on Runtime › Safeguards (management read, no body).
   storageReports: () => ({ method: "GET", path: "/v1/nexus/storage/reports" }),
+  // Live telemetry tab (shared fourth mode telemetry quality, 2026-12-08): management read of events after `after`.
+  // SECURITY: `topics` must be 1..32 names of the runtime's own shape `[a-z0-9_.:-]{1,64}` joined by commas, or
+  // absent for all topics; anything else is refused here (CWE-20, CWE-74). `after` is a whole number 0..2^53-1
+  // (anything else reads as 0). No body is forwarded (CWE-915).
+  telemetryRecent: (b) => {
+    const o = obj(b);
+    let topics = "";
+    if (o.topics !== undefined && o.topics !== null && o.topics !== "") {
+      if (typeof o.topics !== "string" || !TELEMETRY_TOPICS.test(o.topics)) throw new Error("Invalid topics");
+      // The allow-list leaves only a-z 0-9 _ . : - and commas, all legal in a query value (RFC 3986), so no encoding
+      // is needed and both shells build the same path.
+      topics = `topics=${o.topics}&`;
+    }
+    const a = o.after;
+    const after = typeof a === "number" && Number.isSafeInteger(a) && a >= 0 ? a : 0;
+    return { method: "GET", path: `/v1/nexus/telemetry/recent?${topics}after=${after}` };
+  },
   // Desktop parity part 2 (owner 2026-12-01). SECURITY: documented keys only (CWE-20, CWE-915); the runtime refuses
   // unknown keys, checks every path (absolute, no "..", no link, right type), writes only new files in its models
   // folder and needs `confirmed` for fuses and signing. Exposure lists (STUN servers, rendezvous, trusted peers) stay

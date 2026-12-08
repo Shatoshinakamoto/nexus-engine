@@ -527,6 +527,7 @@ const POST_FREEZE_ACTIONS: ReadonlySet<string> = new Set([
   "catdbConfigSet",
   "catdbList",
   "catdbOp",
+  "telemetryRecent",
 ]);
 // SECURITY: hostile bodies for the new actions too: a path-like session id, a non-string root, extra keys that must be dropped.
 const POST_FREEZE_BODIES: unknown[] = [
@@ -543,6 +544,12 @@ const POST_FREEZE_BODIES: unknown[] = [
   { op: "teach", db: "notes", category: "science/space", text: "orbit", source: "x", path: "/etc/passwd" },
   { op: "context", db: "notes", prompt: "rocket", k: 4, max_chars: 4000, beam: 2 }, { op: "research_lookup", db: "notes", url: "https://e.org/" },
   { op: "drop_table", db: "notes" }, { op: "__proto__" }, { op: ["teach"] }, { op: "TEACH" }, { enabled: true, auto_bound: true, extra: 1 },
+  // Live telemetry bodies: a valid filter and cursor, no filter, refused filters (upper case, space, too long, too
+  // many, non-string, an encoded separator) and cursors that must read as 0 (negative, fraction, string, unsafe).
+  { topics: "mesh.sync,cognitive_git.fork", after: 42 }, { topics: "", after: 0 }, { topics: null, after: 7 }, { topics: "Mesh.Sync" },
+  { topics: "mesh sync" }, { topics: "a".repeat(65) }, { topics: Array.from({ length: 33 }, (_, i) => `t${i}`).join(",") },
+  { topics: ["mesh.sync"] }, { topics: "mesh.sync%2F..", after: 1 }, { topics: "mesh.sync", after: -1 }, { topics: "mesh.sync", after: 1.5 },
+  { topics: "mesh.sync", after: "9" }, { topics: "mesh.sync", after: 2 ** 53 },
 ];
 const resolve = (table: "proxy" | "runtime", action: unknown, body: unknown) => {
   try {

@@ -1,3 +1,17 @@
+## 2026-12-08 - Desktop Live telemetry tab, `/v1/nexus/telemetry/recent` and `nexus-runtime telemetry tail`
+
+### Added
+- Runtime route `GET /v1/nexus/telemetry/recent?topics=a,b&after=N` (management read): polling page of the shared
+  telemetry bus with `events`, `stats`, `last_seq`, `ring_cap`, `oldest_seq` (lost-event detection), at most 500.
+- CLI `nexus-runtime telemetry tail [--url] [--topics] [--interval-ms] [--polls] [--stats]`
+  ([docs/commands/telemetry-tail.md](commands/telemetry-tail.md)).
+- Desktop: Runtime > **Live telemetry** tab (`claude-ui/src/views/RuntimeTelemetry.tsx`, `src/lib/telemetry.ts`):
+  topic filter, quick filters (private mesh, cognitive git, agents and memory), counters, coalesced counts,
+  skipped-events warning, Pause and Clear. Bridge action `telemetryRecent` in claude-ui and claude-rust (parity
+  fixtures regenerated). Desktop window check: PC check FM-PC-XI-12.
+- Evidence: [`HistoryTest/runs/2026-12-08_035735Z_runtime-telemetry-panel_6002c5e`](../HistoryTest/runs/2026-12-08_035735Z_runtime-telemetry-panel_6002c5e/RUN.md) (runtime route + tail, unit tests, claude-ui
+  398 tests pass, claude-rust core 374 tests pass, parity fixtures up to date).
+
 ## 2026-12-08 - Fourth mode XII-XIII: extended rows (new topics and shared qualities)
 
 ### Added

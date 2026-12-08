@@ -1,0 +1,11 @@
+id: 2026-12-08_035735Z_runtime-telemetry-panel_6002c5e
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 398
+failed: 0
+skipped: 3
+count_unit: tests
+exit_code: 0
+duration_s: 70.9
+commit: 6002c5e2cfea178315f8c68809ae880d2f3acba7
+machine: cloud

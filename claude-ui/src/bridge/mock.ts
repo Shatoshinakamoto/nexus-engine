@@ -806,6 +806,9 @@ export function createMockBridge(): Bridge {
       case "diagnosticsGet":
         // Honest preview (mock audit rule): the browser preview records nothing, so the log is off and empty.
         return ok({ enabled: false, switch: "diagnostics_local_log", max_records: 2000, records: [] });
+      case "telemetryRecent":
+        // Honest preview (mock audit rule): no runtime runs in the browser, so nothing publishes.
+        return ok({ events: [], stats: { published: 0, delivered: 0, coalesced: 0, dropped_invalid: 0 }, last_seq: 0, ring_cap: 4096 });
       case "storageReports":
         // Honest preview: no run has happened in the browser and no drive is read.
         return ok({ read: null, write: null, integrity: null, drive: null, drive_note: "off" });

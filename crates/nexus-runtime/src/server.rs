@@ -2384,6 +2384,7 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/repro/pack", post(crate::repro_route::handle_v1_nexus_repro_pack))
         // Shared fourth mode telemetry quality: 60 Hz-limited SSE stream (management route).
         .route("/v1/nexus/telemetry/stream", get(crate::telemetry_bus::handle_telemetry_stream))
+        .route("/v1/nexus/telemetry/recent", get(crate::telemetry_bus::handle_telemetry_recent))
         .route(
             "/v1/nexus/state/commits",
             get(handle_v1_nexus_state_commits),
