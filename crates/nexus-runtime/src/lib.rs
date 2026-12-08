@@ -91,6 +91,13 @@ pub mod tree_spec;
 pub mod energy_task;
 pub mod cognitive_scheduler;
 pub mod hier_stream;
+pub mod anchor_subspace;
+pub mod sentinel;
+pub mod context_fold;
+pub mod overload;
+pub mod slice_pipe;
+/// Fourth mode Domain XIV routes: calibration telemetry (CAP-549), canary eval (CAP-551).
+pub mod xiv_routes;
 pub mod telemetry_bus;
 /// `nexus-runtime telemetry tail`: polls `/v1/nexus/telemetry/recent` (CLI twin of the desktop Live telemetry panel).
 pub mod telemetry_tail;

@@ -4565,3 +4565,574 @@ fn cap433_hierarchical_streaming() {
     assert!(publish(&store, "", &sections, 1).is_err());
     assert!(publish(&store, &"x".repeat(2001), &sections, 1).is_err());
 }
+
+// -----------------------------------------------------------------------------
+// Domain XI base ids closed 2026-12-08 (lead thread, batch 3): CAP-405, 412, 415, 416, 422, 431, 437.
+// -----------------------------------------------------------------------------
+
+/// Deterministic pseudo-random numbers in [-1, 1) for the batch-3 tests.
+fn xi_rand(seed: &mut u64) -> f64 {
+    *seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+    ((*seed >> 11) as f64 / (1u64 << 53) as f64) * 2.0 - 1.0
+}
+
+/// Applies Householder reflections H_v = I - 2 v v^T / (v^T v) to `x` (an exact orthogonal map).
+fn xi_householder(x: &mut [f64], vs: &[Vec<f64>]) {
+    for v in vs {
+        let vv: f64 = v.iter().map(|a| a * a).sum();
+        let vx: f64 = v.iter().zip(x.iter()).map(|(a, b)| a * b).sum();
+        for (xi, vi) in x.iter_mut().zip(v) {
+            *xi -= 2.0 * vx / vv * vi;
+        }
+    }
+}
+
+/// Unique scratch folder for a test.
+fn xi_scratch(tag: &str) -> std::path::PathBuf {
+    let d = std::env::temp_dir().join(format!("nexus-xi-{tag}-{}-{}", std::process::id(), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
+    std::fs::create_dir_all(&d).unwrap();
+    d
+}
+
+/// CAP-405: calibrated universal anchor subspace with d_anchor = 512: two models of different widths (640 and 576) are aligned to the same 512-D anchor space by orthogonal Procrustes (polar factor of X^T A), both projections are column-orthonormal, a held-out hidden state of model A translated through the anchor space reproduces model B's hidden state (relative error < 1e-4), the fit beats a rotated orthonormal alternative on the calibration residual, the map round-trips through its SHA-256-checked segment (tampering refused), and rank-deficient or mis-shaped calibration is refused.
+#[test]
+fn cap405_calibrated_anchor_subspace() {
+    use nexus_runtime::anchor_subspace::*;
+    let (k, da, db, n) = (D_ANCHOR, 640usize, 576usize, 1024usize);
+    assert_eq!(k, 512);
+    let mut seed = 405u64;
+    let refl = |d: usize, seed: &mut u64| -> Vec<Vec<f64>> { (0..4).map(|_| (0..d).map(|_| xi_rand(seed)).collect()).collect() };
+    let ra = refl(da, &mut seed);
+    let rb = refl(db, &mut seed);
+    // Shared latent content z (n x k); each model sees it through its own exact rotation.
+    let mut z = Vec::with_capacity(n * k);
+    for _ in 0..n * k {
+        z.push(xi_rand(&mut seed));
+    }
+    let embed = |zrow: &[f64], d: usize, vs: &[Vec<f64>]| -> Vec<f64> {
+        let mut x = vec![0.0; d];
+        x[..k].copy_from_slice(zrow);
+        xi_householder(&mut x, vs);
+        x
+    };
+    let mut xa = Vec::with_capacity(n * da);
+    let mut xb = Vec::with_capacity(n * db);
+    for r in 0..n {
+        xa.extend(embed(&z[r * k..(r + 1) * k], da, &ra));
+        xb.extend(embed(&z[r * k..(r + 1) * k], db, &rb));
+    }
+    let anchors = Mat::new(n, k, z.clone()).unwrap();
+    let ma = AnchorMap::fit("model-a", &Mat::new(n, da, xa.clone()).unwrap(), &anchors).unwrap();
+    let mb = AnchorMap::fit("model-b", &Mat::new(n, db, xb).unwrap(), &anchors).unwrap();
+    assert_eq!((ma.d_model(), ma.d_anchor(), mb.d_model(), mb.d_anchor()), (da, k, db, k));
+    assert!(orthonormality_error(&ma.w) < 1e-6 && orthonormality_error(&mb.w) < 1e-6);
+    // Held-out latent: A's hidden state -> anchor -> B's hidden state.
+    let zt: Vec<f64> = (0..k).map(|_| xi_rand(&mut seed)).collect();
+    let ha: Vec<f32> = embed(&zt, da, &ra).iter().map(|&v| v as f32).collect();
+    let hb_true = embed(&zt, db, &rb);
+    let hb = translate(&ma, &mb, &ha).unwrap();
+    let num: f64 = hb.iter().zip(&hb_true).map(|(a, b)| (*a as f64 - b).powi(2)).sum::<f64>().sqrt();
+    let den: f64 = hb_true.iter().map(|b| b * b).sum::<f64>().sqrt();
+    assert!(num / den < 1e-4, "translation error {}", num / den);
+    // Procrustes optimality on the calibration rows: rotating the fitted map in anchor space (a
+    // Givens rotation of columns 0 and 1, still orthonormal) increases the residual.
+    let resid = |w: &Mat| -> f64 {
+        let mut s = 0.0;
+        for r in 0..64 {
+            for j in 0..k {
+                let p: f64 = (0..da).map(|i| xa[r * da + i] * w.data[i * k + j]).sum();
+                s += (p - z[r * k + j]).powi(2);
+            }
+        }
+        s
+    };
+    let mut rot = ma.w.clone();
+    let (c, s) = (0.2f64.cos(), 0.2f64.sin());
+    for i in 0..da {
+        let (a, b) = (rot.data[i * k], rot.data[i * k + 1]);
+        rot.data[i * k] = c * a - s * b;
+        rot.data[i * k + 1] = s * a + c * b;
+    }
+    assert!(orthonormality_error(&rot) < 1e-6);
+    assert!(resid(&ma.w) < 1e-6 && resid(&rot) > resid(&ma.w) + 1.0);
+    // Segment round trip and tamper evidence.
+    let seg = ma.to_segment();
+    let back = AnchorMap::from_segment(&seg).unwrap();
+    assert_eq!((back.model_id.as_str(), back.d_model(), back.d_anchor()), ("model-a", da, k));
+    let mut bad_seg = seg.clone();
+    bad_seg[40] ^= 1;
+    assert!(AnchorMap::from_segment(&bad_seg).is_err());
+    // A 512-D anchor packet is 1 KiB of f16: compare with the hidden state it replaces.
+    assert_eq!(back.to_anchor(&ha).unwrap().len() * 2, 1024);
+    // Refusals: rank-deficient (all-zero activations), fewer rows than anchor dims, non-finite.
+    let small_a = Mat::new(8, 4, (0..32).map(|i| (i % 5) as f64).collect()).unwrap();
+    assert!(AnchorMap::fit("z", &Mat::new(8, 6, vec![0.0; 48]).unwrap(), &small_a).is_err());
+    assert!(AnchorMap::fit("z", &Mat::new(3, 6, vec![1.0; 18]).unwrap(), &Mat::new(3, 4, vec![1.0; 12]).unwrap()).is_err());
+    assert!(Mat::new(1, 2, vec![f64::NAN, 1.0]).is_err());
+    assert!(ma.to_anchor(&vec![0.0; da - 1]).is_err());
+}
+
+/// CAP-412: background sentinel slice: an always-on watcher polls a real project folder (file saves, build logs, .git/HEAD), refuses a scorer larger than the 156 MB sentinel budget, stays silent on ordinary saves, wakes a bigger slice exactly once when a build log gains a compiler error (with the error line as evidence), rate-limits repeated escalations inside its cool-down, never follows a symlink out of the project, and publishes sentinel telemetry.
+#[test]
+fn cap412_background_sentinel_slice() {
+    use nexus_runtime::sentinel::*;
+    use std::time::Duration;
+    let root = xi_scratch("sentinel");
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::create_dir_all(root.join(".git")).unwrap();
+    std::fs::write(root.join("src/lib.rs"), "pub fn a() {}\n").unwrap();
+    std::fs::write(root.join("build.log"), "   Compiling demo v0.1.0\n").unwrap();
+    std::fs::write(root.join(".git/HEAD"), "ref: refs/heads/main\n").unwrap();
+    struct Big;
+    impl SentinelScorer for Big {
+        fn score(&mut self, _: &Event) -> f32 {
+            1.0
+        }
+        fn resident_mb(&self) -> u64 {
+            8_000
+        }
+    }
+    assert!(Sentinel::new(&root, Big, 0.8, Duration::from_secs(60)).is_err(), "an 8 GB scorer must not be the sentinel");
+    assert_eq!(SENTINEL_RAM_MB, 156);
+    let mut s = Sentinel::new(&root, RuleScorer, 0.8, Duration::from_secs(60)).unwrap();
+    assert!(s.tick().is_none(), "first poll only records the baseline");
+    let bump = |p: &std::path::Path, secs: u64| {
+        let f = std::fs::OpenOptions::new().write(true).open(p).unwrap();
+        f.set_modified(std::time::SystemTime::now() + Duration::from_secs(secs)).unwrap();
+    };
+    // Ordinary save: event seen, no escalation.
+    std::fs::write(root.join("src/lib.rs"), "pub fn a() { let _x = 1; }\n").unwrap();
+    bump(&root.join("src/lib.rs"), 1);
+    let ev = s.poll();
+    assert!(ev.iter().any(|e| e.kind == EventKind::FileSaved && e.path == "src/lib.rs"));
+    assert!(s.triage(ev).is_none());
+    // Branch switch: a git event, low score.
+    std::fs::write(root.join(".git/HEAD"), "ref: refs/heads/feature\n").unwrap();
+    bump(&root.join(".git/HEAD"), 2);
+    let ev = s.poll();
+    assert!(ev.iter().any(|e| e.kind == EventKind::GitRef));
+    assert!(s.triage(ev).is_none());
+    // Build log gains a compiler error: escalate once, with the error line.
+    std::fs::write(root.join("build.log"), "   Compiling demo v0.1.0\nerror[E0308]: mismatched types\n --> src/lib.rs:1:20\n").unwrap();
+    bump(&root.join("build.log"), 3);
+    let esc = s.tick().expect("escalation");
+    assert_eq!(esc.event.kind, EventKind::BuildLog);
+    assert!(esc.event.snippet.contains("error[E0308]"), "{}", esc.event.snippet);
+    assert!(esc.score >= 0.9 && esc.wake_slice_b >= 2);
+    // Same error again inside the cool-down: no second wake-up.
+    std::fs::write(root.join("build.log"), "error[E0308]: mismatched types\n").unwrap();
+    bump(&root.join("build.log"), 4);
+    assert!(s.tick().is_none());
+    // A symlink pointing outside the project is not followed.
+    #[cfg(unix)]
+    {
+        let outside = xi_scratch("sentinel-outside");
+        std::fs::write(outside.join("secret.log"), "error: outside\n").unwrap();
+        std::os::unix::fs::symlink(&outside, root.join("link")).unwrap();
+        let ev = s.poll();
+        assert!(ev.iter().all(|e| !e.path.starts_with("link")));
+        let _ = std::fs::remove_dir_all(outside);
+    }
+    assert!(!nexus_runtime::telemetry_bus::recent(Some("sentinel.escalate"), 8).is_empty());
+    let _ = std::fs::remove_dir_all(root);
+}
+
+/// CAP-422: predictive prefetch while the user types: files are split into 4 KiB micro-cells with 64-D concept centroids; typing an @path mention or pasting a stack trace loads the matching cells into the in-RAM cache before Enter, so the fetch on Enter is a cache hit, while an unrelated cell is not loaded; mentions that escape the project root are refused.
+#[test]
+fn cap422_predictive_prefetch_while_typing() {
+    use nexus_runtime::sentinel::*;
+    let root = xi_scratch("prefetch");
+    std::fs::create_dir_all(root.join("crates/nexus-proxy/src")).unwrap();
+    std::fs::create_dir_all(root.join("docs")).unwrap();
+    let proxy: String = (0..300).map(|i| format!("fn route_{i}(req: Request) -> Response {{ authorize(req) }}\n")).collect();
+    std::fs::write(root.join("crates/nexus-proxy/src/routes.rs"), &proxy).unwrap();
+    std::fs::write(root.join("docs/gardening.md"), "Tomatoes like sun and water. Prune basil weekly.\n".repeat(40)).unwrap();
+    let mut p = IntentPrefetcher::new(&root).unwrap();
+    let cells = p.register_file("crates/nexus-proxy/src/routes.rs").unwrap();
+    assert_eq!(cells, proxy.len().div_ceil(CELL_BYTES));
+    p.register_file("docs/gardening.md").unwrap();
+    // Partial typing: an @ mention of the proxy crate.
+    let loaded = p.on_typing("why does @crates/nexus-proxy reject", 4).unwrap();
+    assert!(!loaded.is_empty() && loaded.iter().all(|(f, _)| f.starts_with("crates/nexus-proxy/")), "{loaded:?}");
+    assert!(loaded.iter().all(|(f, _)| f != "docs/gardening.md"));
+    // Enter: served from the prefetch cache.
+    let (f, i) = loaded[0].clone();
+    let bytes = p.fetch(&f, i).unwrap();
+    assert_eq!(p.hits, 1);
+    assert_eq!(bytes.len(), CELL_BYTES.min(proxy.len() - i * CELL_BYTES));
+    // A pasted stack trace names a file: its cells are prefetched.
+    let mut q = IntentPrefetcher::new(&root).unwrap();
+    q.register_file("crates/nexus-proxy/src/routes.rs").unwrap();
+    q.register_file("docs/gardening.md").unwrap();
+    assert_eq!(IntentPrefetcher::mentions("thread 'main' panicked at routes.rs:42:5"), vec!["routes.rs".to_string()]);
+    let l2 = q.on_typing("thread 'main' panicked at routes.rs:42:5", 2).unwrap();
+    assert!(l2.iter().all(|(f, _)| f.ends_with("routes.rs")) && !l2.is_empty());
+    assert!(q.fetch("docs/gardening.md", 0).is_ok() && q.misses == 1, "unrelated cell was not prefetched");
+    // Path escape refused.
+    assert!(p.register_file("../etc/passwd").is_err());
+    assert!(p.on_typing(&"x".repeat(17 * 1024), 1).is_err());
+    let _ = std::fs::remove_dir_all(root);
+}
+
+/// CAP-415: dynamic context folding pyramid: of 30 turns the last 3 stay exact, turns 4..20 keep only their FACT/VERIFIED/DECISION/MILESTONE lines, turns older than 20 keep only DECISION/MILESTONE anchors, every folded turn is archived first and recovered byte for byte through its pointer (hash checked, tampered or malformed pointers refused), and the rendered context keeps the exact tail and drops the oldest anchors first under a tight word budget.
+#[test]
+fn cap415_context_folding_pyramid() {
+    use nexus_runtime::context_fold::*;
+    let store = nexus_store::NexusStore::open_in_memory().unwrap();
+    let turns: Vec<Turn> = (0..30)
+        .map(|i| Turn {
+            role: if i % 2 == 0 { "user".into() } else { "assistant".into() },
+            text: format!("chatter about step {i} with many filler words\nFACT: step {i} touched module m{i}\n{}", if i % 5 == 0 { format!("DECISION: use design d{i}") } else { String::new() }),
+        })
+        .collect();
+    let p = fold(&store, "s415", &turns, 1).unwrap();
+    assert_eq!(p.exact.iter().map(|(i, _)| *i).collect::<Vec<_>>(), vec![27, 28, 29]);
+    // Facts only for turns 10..=26 (ages 4..=20); anchors only for turns 0..=9, decisions only.
+    assert!(p.facts.iter().all(|f| (10..=26).contains(&f.turn)));
+    assert_eq!(p.facts.iter().filter(|f| f.text.starts_with("FACT:")).count(), 17);
+    assert!(p.anchors.iter().all(|a| a.turn < 10 && a.text.starts_with("DECISION:")));
+    assert_eq!(p.anchors.iter().map(|a| a.turn).collect::<Vec<_>>(), vec![0, 5]);
+    // Exact recovery through the pointer.
+    let a0 = &p.anchors[0];
+    assert_eq!(recover(&store, &a0.artifact_id, 2).unwrap(), turns[0].text);
+    let f = p.facts.iter().find(|f| f.turn == 15).unwrap();
+    assert_eq!(recover(&store, &f.artifact_id, 2).unwrap(), turns[15].text);
+    assert!(recover(&store, "nothex", 2).is_err());
+    assert!(recover(&store, &"0".repeat(64), 2).is_err());
+    // Tight budget: exact tail kept, oldest anchors dropped first.
+    let full = p.render(10_000);
+    assert!(full.contains("DECISION: use design d0") && full.contains("[turn 29 assistant]"));
+    let exact_words: usize = p.exact.iter().map(|(i, t)| format!("[turn {i} {}] {}", t.role, t.text).split_whitespace().count()).sum();
+    let tight = p.render(exact_words + 12);
+    assert!(tight.contains("[turn 27 ") && tight.contains("[turn 29 "));
+    assert!(!tight.contains("d0"), "oldest anchor must go first");
+    assert!(tight.split_whitespace().count() <= exact_words + 12);
+    assert!(fold(&store, "s", &[Turn { role: "user".into(), text: "x".repeat(300 * 1024) }], 1).is_err());
+}
+
+/// CAP-437: adaptive context elasticity: a 2M+ token document (about 9 MB) is archived once in the Airlock and indexed in chunks with a fixed-size recurrent DeltaNet memory; a question is routed by Native Sparse Attention over the chunk keys (far fewer key dot products than chunks squared), only the selected line ranges are read back with artifact.query lines:a-b, the planted fact deep inside the document reaches the <= 500-word active prompt, and resident RAM stays a small fraction of the input size and does not hold the text.
+#[test]
+fn cap437_adaptive_context_elasticity() {
+    use nexus_runtime::context_fold::*;
+    let store = nexus_store::NexusStore::open_in_memory().unwrap();
+    let topics = ["parser", "network", "storage", "render", "scheduler", "billing", "audio", "kernel"];
+    let mut doc = String::with_capacity(10 << 20);
+    let lines = 140_000usize;
+    for i in 0..lines {
+        if i == 97_777 {
+            doc.push_str("the vault rotation passphrase lives in hardware module zeta-nine\n");
+        }
+        let t = topics[i % topics.len()];
+        doc.push_str(&format!("log {i}: the {t} subsystem processed batch {} with status nominal and latency {} ms\n", i * 7 % 1000, i % 97));
+    }
+    let ctx = ElasticContext::ingest(&store, "big-doc", &doc, 64, 1).unwrap();
+    assert!(ctx.total_tokens >= 2_000_000, "tokens {}", ctx.total_tokens);
+    assert_eq!(ctx.chunks(), (lines + 1).div_ceil(64));
+    let ans = ctx.query(&store, "where does the vault rotation passphrase live", 2).unwrap();
+    assert!(ans.prompt.contains("zeta-nine"), "planted fact not retrieved; ranges {:?}", ans.ranges);
+    assert!(ans.prompt.split_whitespace().count() <= ACTIVE_WORDS + 64);
+    assert!(ans.ranges.iter().all(|r| r.starts_with("lines:")) && ans.ranges.len() <= 3);
+    // Sub-quadratic routing and flat RAM (no text kept, recurrent state fixed).
+    assert!(ans.key_dots < ctx.chunks() * 4, "{} dots for {} chunks", ans.key_dots, ctx.chunks());
+    assert!(ctx.resident_bytes() * 5 < doc.len(), "resident {} vs input {}", ctx.resident_bytes(), doc.len());
+    assert_eq!(ctx.gist("vault").unwrap().len(), 128);
+    // The document itself sits in the Airlock and is exact.
+    let a = store.get_artifact(ctx.artifact_id(), 2).unwrap().unwrap();
+    assert_eq!(a.byte_size, doc.len());
+    assert!(ElasticContext::ingest(&store, "e", "", 64, 1).is_err());
+    assert!(ctx.query(&store, " ", 2).is_err());
+}
+
+/// CAP-416: cognitive load and thrashing detector: a single question has zero planning entropy and is answered directly, a 6-part request exceeds tau_overload and is decomposed into an acyclic TaskNode DAG in NexusStore (Goal + one Subgoal per ask, depends_on edges only backwards), each sub-goal runs in its own cognitive fork, verified sub-goals are merged and recorded as facts, a failed one is reverted (never merged) and its dependants are skipped.
+#[test]
+fn cap416_cognitive_load_detector_auto_split() {
+    use nexus_runtime::overload::*;
+    let mut probe = SizeProbe;
+    let one = assess("What does the parser do?", &mut probe, TAU_OVERLOAD_BITS).unwrap();
+    assert_eq!(one.asks.len(), 1);
+    assert!(!one.overloaded && one.entropy_bits == 0.0);
+    let req = "1. Add a config loader\n2. Write tests for the loader\n3. Then document the loader using the result\n4. Fix the flaky network test\n5. Bump the version\n6. Update the changelog";
+    let rep = assess(req, &mut probe, TAU_OVERLOAD_BITS).unwrap();
+    assert_eq!(rep.asks.len(), 6);
+    assert!(rep.overloaded && rep.entropy_bits > 2.0, "entropy {}", rep.entropy_bits);
+    assert!(entropy_bits(&[0.5, 0.6]).is_err());
+    let store = nexus_store::NexusStore::open_in_memory().unwrap();
+    let ids = decompose(&store, "s416", &rep).unwrap();
+    assert_eq!(ids.len(), 6);
+    let (nodes, edges) = store.get_session_task_graph("s416").unwrap();
+    assert_eq!(nodes.iter().filter(|n| n.node_type == "Goal").count(), 1);
+    assert_eq!(nodes.iter().filter(|n| n.node_type == "Subgoal").count(), 6);
+    // Acyclic: every sub-goal edge points to an earlier sub-goal; ask 3 depends on ask 2.
+    for e in edges.iter().filter(|e| e.source_id.contains(":sub")) {
+        assert!(e.target_id < e.source_id, "forward edge {e:?}");
+    }
+    assert!(edges.iter().any(|e| e.source_id == ids[2] && e.target_id == ids[1]));
+    // Execute: ask 2 ("Write tests") fails verification -> reverted, ask 3 skipped.
+    let mut repo = nexus_runtime::fourth_mode::CognitiveGitRepo::new();
+    let genesis = repo.head_commit_id.clone();
+    let mut exec = |ask: &str| -> nexus_runtime::Result<String> { Ok(format!("done: {ask}")) };
+    let mut verify = |ask: &str, _out: &str| !ask.starts_with("Write tests");
+    let run = execute(&store, "s416", &mut repo, &ids, &mut exec, &mut verify).unwrap();
+    assert_eq!(run.failed, vec![ids[1].clone()]);
+    assert_eq!(run.skipped, vec![ids[2].clone()]);
+    assert_eq!(run.verified, vec![ids[0].clone(), ids[3].clone(), ids[4].clone(), ids[5].clone()]);
+    assert_ne!(run.head, genesis);
+    let head = &repo.commits[&repo.head_commit_id];
+    assert_eq!(head.entity_bindings.get(&format!("subgoal:{}", ids[0])).map(String::as_str), Some("verified"));
+    assert!(head.entity_bindings.get(&format!("subgoal:{}", ids[1])).is_none_or(|v| v != "verified"), "failed sub-goal must not merge");
+    let failed = store.get_task_node(&ids[1]).unwrap().unwrap();
+    assert_eq!(failed.status, "failed");
+    assert!(decompose(&store, "bad session!", &rep).is_err());
+}
+
+/// CAP-431: compositional sub-model piping: the spec `1b:parser -> 1b:cwe-auditor -> 1b:rust-fixer` runs three real ternary slices in order, every hop travels as an encoded and re-validated binary Latent Thought Packet (application/x-nexus-latent-v1, f16 anchors, checksum), the output equals the stages applied directly (within f16 rounding), the provenance chain names every stage, and malformed specs, unknown stages and stages emitting non-finite anchors are refused.
+#[test]
+fn cap431_compositional_slice_piping() {
+    use nexus_runtime::slice_pipe::*;
+    use std::collections::BTreeMap;
+    let dim = 48;
+    let mut seed = 431u64;
+    let mut mk = || -> Vec<i8> { (0..dim * dim).map(|_| { let r = xi_rand(&mut seed); if r < -0.33 { -1 } else if r > 0.33 { 1 } else { 0 } }).collect() };
+    let (w1, w2, w3) = (mk(), mk(), mk());
+    let pipe = Pipe::parse("1b:parser -> 1b:cwe-auditor -> 1b:rust-fixer").unwrap();
+    assert_eq!(pipe.stages.len(), 3);
+    let mut reg: BTreeMap<String, Box<dyn SliceStage>> = BTreeMap::new();
+    for (name, w) in [("1b.parser", w1.clone()), ("1b.cwe-auditor", w2.clone()), ("1b.rust-fixer", w3.clone())] {
+        reg.insert(name.into(), Box::new(TernaryLinearStage { rows: dim, cols: dim, weights: w }));
+    }
+    let input: Vec<f32> = (0..dim).map(|i| ((i as f32) * 0.37).sin()).collect();
+    let trace = pipe.run(&mut reg, &input).unwrap();
+    assert_eq!(trace.hops.len(), 4);
+    assert_eq!(trace.hops[1].from, "1b.parser");
+    assert_eq!(trace.hops[2].to, "1b.rust-fixer");
+    assert!(trace.hops.iter().all(|h| h.wire_bytes > dim * 2 && h.wire_bytes < 1024));
+    assert_eq!(trace.provenance, vec!["stage:1b.parser", "stage:1b.cwe-auditor", "stage:1b.rust-fixer"]);
+    // Direct composition (with the same f16 rounding at each hop).
+    let f16r = |v: Vec<f32>| -> Vec<f32> { v.into_iter().map(|x| half::f16::from_f32(x).to_f32()).collect() };
+    let apply = |w: &[i8], x: &[f32]| -> Vec<f32> { (0..dim).map(|r| { let a: f32 = (0..dim).map(|c| w[r * dim + c] as f32 * x[c]).sum(); (a / (dim as f32).sqrt()).tanh() }).collect() };
+    let direct = f16r(apply(&w3, &f16r(apply(&w2, &f16r(apply(&w1, &f16r(input.clone())))))));
+    for (a, b) in trace.output.iter().zip(&direct) {
+        assert!((a - b).abs() < 2e-3, "{a} vs {b}");
+    }
+    // Refusals.
+    assert!(Pipe::parse("1b:parser -> 3b:x").is_err());
+    assert!(Pipe::parse("1b:Parser").is_err());
+    assert!(Pipe::parse(&vec!["1b:a"; 9].join(" -> ")).is_err());
+    assert!(Pipe::parse("1b:missing").unwrap().run(&mut reg, &input).is_err());
+    struct Nan;
+    impl SliceStage for Nan {
+        fn run(&mut self, _: &nexus_runtime::latent_bus::LatentPacket) -> nexus_runtime::Result<Vec<f32>> {
+            Ok(vec![f32::NAN; 4])
+        }
+    }
+    reg.insert("1b.nan".into(), Box::new(Nan));
+    assert!(Pipe::parse("1b:parser -> 1b:nan").unwrap().run(&mut reg, &input).is_err());
+}
+
+// -----------------------------------------------------------------------------
+// Domain XIV endpoints closed 2026-12-08 (lead thread): CAP-530, CAP-549, CAP-551.
+// -----------------------------------------------------------------------------
+
+/// Starts the runtime router on a free port with a management token; returns (base url, models dir, server task).
+async fn xiv_server(tag: &str, with_model: bool) -> (String, std::path::PathBuf, tokio::task::JoinHandle<()>) {
+    use nexus_runtime::server::{build_router, RuntimeAppState};
+    let dir = std::env::temp_dir().join(format!("nexus_fmv_xiv_{tag}_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    if with_model {
+        use nexus_ollama::{build_synthetic_transformer_gguf, compile_gguf, CompileOptions, QuantPolicy};
+        let gguf = dir.join("m.gguf");
+        build_synthetic_transformer_gguf(&gguf).unwrap();
+        compile_gguf(&gguf, &dir.join("m.nexus"), &CompileOptions { policy: QuantPolicy::Q8_0, group_size: 32, verify_digest: false }).unwrap();
+        std::fs::remove_file(&gguf).unwrap();
+    }
+    let mut st = RuntimeAppState::new(&dir, Some(512));
+    st.management_token = Some("fmv-xiv-token".into());
+    let app = build_router(std::sync::Arc::new(st));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    (base, dir, server)
+}
+
+async fn xiv_call(method: &str, url: String, body: Option<serde_json::Value>, auth: bool) -> (u16, serde_json::Value) {
+    let c = reqwest::Client::new();
+    let mut r = if method == "POST" { c.post(url) } else { c.get(url) };
+    if let Some(b) = body {
+        r = r.json(&b);
+    }
+    if auth {
+        r = r.bearer_auth("fmv-xiv-token");
+    }
+    let r = r.send().await.unwrap();
+    let s = r.status().as_u16();
+    (s, r.json::<serde_json::Value>().await.unwrap_or(serde_json::Value::Null))
+}
+
+/// CAP-530: GET /v1/nexus/datasets/ledger and POST /v1/nexus/datasets/append: verified rows appended over HTTP are listed with domain_tags, verifier_proof_hash, surprise_score, spdx_license and merkle lineage; the ledger filters by domain, licence, lineage, proof hash and minimum surprise, paginates with offset/limit/next_offset, refuses unverified rows and bad queries, and both routes need the management token.
+#[tokio::test]
+async fn cap530_dataset_ledger_management_api() {
+    use serde_json::json;
+    let (base, dir, server) = xiv_server("ledger", false).await;
+    let row = |i: usize, domain: &str, lic: &str, surprise: f32| {
+        json!({"row": {
+            "row_id": "", "domain_tags": [domain, "fm-v"], "problem_ast_hash": format!("ast{i}"),
+            "failed_attempt_dpo_negative": null, "verified_solution_dpo_positive": format!("fix {i}"),
+            "verifier_proof_hash": format!("proof{i}"), "origin_trust": "VERIFIED_SANDBOX_TEST", "surprise_score": surprise,
+            "spdx_license": lic, "merkle_lineage_hash": format!("lin{}", i % 3), "origin_peer_pubkey": "local"
+        }, "verifier_passed": true})
+    };
+    assert_eq!(xiv_call("POST", format!("{base}/v1/nexus/datasets/append"), Some(row(0, "rust", "MIT", 0.5)), false).await.0, 401);
+    for i in 0..12 {
+        let (dom, lic) = if i % 2 == 0 { ("rust", "MIT") } else { ("python", "Apache-2.0") };
+        let (s, v) = xiv_call("POST", format!("{base}/v1/nexus/datasets/append"), Some(row(i, dom, lic, i as f32 / 10.0)), true).await;
+        assert_eq!(s, 200, "{v}");
+    }
+    let mut unverified = row(99, "rust", "MIT", 0.1);
+    unverified["verifier_passed"] = json!(false);
+    let (s, _) = xiv_call("POST", format!("{base}/v1/nexus/datasets/append"), Some(unverified), true).await;
+    assert!(s >= 400, "unverified row must be refused");
+    assert_eq!(xiv_call("GET", format!("{base}/v1/nexus/datasets/ledger"), None, false).await.0, 401);
+    let (s, all) = xiv_call("GET", format!("{base}/v1/nexus/datasets/ledger"), None, true).await;
+    assert_eq!(s, 200);
+    assert_eq!(all["total_rows"], 12);
+    let r0 = &all["rows"][0];
+    for f in ["domain_tags", "verifier_proof_hash", "surprise_score", "spdx_license", "merkle_lineage_hash"] {
+        assert!(!r0[f].is_null(), "row lacks {f}");
+    }
+    let (_, rust) = xiv_call("GET", format!("{base}/v1/nexus/datasets/ledger?domain=rust"), None, true).await;
+    assert_eq!(rust["matching_rows"], 6);
+    assert!(rust["rows"].as_array().unwrap().iter().all(|r| r["domain_tags"].as_array().unwrap().iter().any(|t| t == "rust")));
+    let (_, apache) = xiv_call("GET", format!("{base}/v1/nexus/datasets/ledger?license=Apache-2.0&min_surprise=0.5"), None, true).await;
+    assert_eq!(apache["matching_rows"], 4, "{apache}");
+    let (_, lin) = xiv_call("GET", format!("{base}/v1/nexus/datasets/ledger?lineage=lin1"), None, true).await;
+    assert_eq!(lin["matching_rows"], 4);
+    let (_, pr) = xiv_call("GET", format!("{base}/v1/nexus/datasets/ledger?proof=proof7"), None, true).await;
+    assert_eq!(pr["matching_rows"], 1);
+    // Pagination covers every row exactly once.
+    let mut seen = std::collections::BTreeSet::new();
+    let mut off = 0usize;
+    loop {
+        let (_, p) = xiv_call("GET", format!("{base}/v1/nexus/datasets/ledger?limit=5&offset={off}"), None, true).await;
+        for r in p["rows"].as_array().unwrap() {
+            assert!(seen.insert(r["row_id"].as_str().unwrap().to_string()));
+        }
+        match p["next_offset"].as_u64() {
+            Some(n) => off = n as usize,
+            None => break,
+        }
+    }
+    assert_eq!(seen.len(), 12);
+    for bad in ["limit=0", "limit=501", "min_surprise=NaN", "offset=x"] {
+        assert_eq!(xiv_call("GET", format!("{base}/v1/nexus/datasets/ledger?{bad}"), None, true).await.0, 400, "{bad}");
+    }
+    server.abort();
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+/// CAP-549: GET /v1/nexus/epistemic/calibration returns live expected calibration error, Brier score, the reliability curve, abstention precision/recall and per-domain verifier pass rates for a workspace, computed from verifier outcomes posted to /v1/nexus/epistemic/observe; the numbers equal an independent computation, temperature fitting lowers the ECE of an over-confident domain, workspaces are kept apart, and bad input or a missing token is refused.
+#[tokio::test]
+async fn cap549_epistemic_calibration_telemetry_api() {
+    use serde_json::json;
+    let (base, dir, server) = xiv_server("calib", false).await;
+    let obs = |ws: &str, domain: &str, c: f64, ok: bool, abst: bool| json!({"workspace": ws, "domain": domain, "confidence": c, "verified": ok, "abstained": abst});
+    assert_eq!(xiv_call("POST", format!("{base}/v1/nexus/epistemic/observe"), Some(obs("w549", "code", 0.9, true, false)), false).await.0, 401);
+    // code: 100 answers at 0.9 confidence, 60 verified (over-confident).
+    // docs: 100 answers at 0.7 confidence, 70 verified (calibrated).
+    // 20 abstentions in code, 15 of which would have been wrong.
+    let mut rows = Vec::new();
+    for i in 0..100 {
+        rows.push(("code", 0.9, i < 60, false));
+        rows.push(("docs", 0.7, i < 70, false));
+    }
+    for i in 0..20 {
+        rows.push(("code", 0.3, i < 5, true));
+    }
+    for (d, c, ok, a) in &rows {
+        let (s, v) = xiv_call("POST", format!("{base}/v1/nexus/epistemic/observe"), Some(obs("w549", d, *c, *ok, *a)), true).await;
+        assert_eq!(s, 200, "{v}");
+    }
+    xiv_call("POST", format!("{base}/v1/nexus/epistemic/observe"), Some(obs("other", "code", 0.1, true, false)), true).await;
+    assert_eq!(xiv_call("GET", format!("{base}/v1/nexus/epistemic/calibration?workspace=w549"), None, false).await.0, 401);
+    let (s, r) = xiv_call("GET", format!("{base}/v1/nexus/epistemic/calibration?workspace=w549"), None, true).await;
+    assert_eq!(s, 200, "{r}");
+    assert_eq!(r["observations"], 220);
+    assert_eq!(r["answered"], 200);
+    assert_eq!(r["abstained"], 20);
+    // Independent ECE (10 bins): bin 9 holds code (0.9 vs 0.6), bin 7 holds docs (0.7 vs 0.7).
+    let ece = 0.5 * (0.9f64 - 0.6).abs() + 0.5 * 0.0;
+    assert!((r["ece"].as_f64().unwrap() - ece).abs() < 1e-9, "{}", r["ece"]);
+    let brier = (60.0 * 0.01 + 40.0 * 0.81 + 70.0 * 0.09 + 30.0 * 0.49) / 200.0;
+    assert!((r["brier"].as_f64().unwrap() - brier).abs() < 1e-9);
+    let curve = r["reliability_curve"].as_array().unwrap();
+    assert_eq!(curve.len(), 10);
+    assert_eq!(curve[9]["count"], 100);
+    assert!((curve[9]["accuracy"].as_f64().unwrap() - 0.6).abs() < 1e-9);
+    assert!((curve[7]["accuracy"].as_f64().unwrap() - 0.7).abs() < 1e-9);
+    assert!((r["abstention"]["precision"].as_f64().unwrap() - 15.0 / 20.0).abs() < 1e-9);
+    assert!((r["abstention"]["recall"].as_f64().unwrap() - 15.0 / (40.0 + 30.0 + 15.0)).abs() < 1e-9);
+    assert!((r["per_domain"]["code"]["verifier_pass_rate"].as_f64().unwrap() - 0.6).abs() < 1e-9);
+    assert!((r["per_domain"]["docs"]["verifier_pass_rate"].as_f64().unwrap() - 0.7).abs() < 1e-9);
+    assert!(r["ece_after_temperature"].as_f64().unwrap() < r["ece"].as_f64().unwrap());
+    let (_, o) = xiv_call("GET", format!("{base}/v1/nexus/epistemic/calibration?workspace=other"), None, true).await;
+    assert_eq!(o["observations"], 1);
+    for bad in [obs("w549", "code", 1.5, true, false), obs("W!", "code", 0.5, true, false), obs("w549", "", 0.5, true, false)] {
+        assert_eq!(xiv_call("POST", format!("{base}/v1/nexus/epistemic/observe"), Some(bad), true).await.0, 400);
+    }
+    assert_eq!(xiv_call("GET", format!("{base}/v1/nexus/epistemic/calibration?workspace=Bad%20Name"), None, true).await.0, 400);
+    server.abort();
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+/// CAP-551: POST /v1/nexus/eval/canary runs a sealed canary suite in-process on a model from the models folder: the pass rate matches answers computed independently on the same engine, every prompt runs twice and is bit-exact reproducible, the regression gate passes or fails against the baseline, latency quantiles (ttft_ms, tok/s) and peak resident memory are reported with watt-hours or an honest reason, and a suite that does not match its sealed hash, a path outside the models folder or a missing token is refused.
+#[tokio::test]
+async fn cap551_eval_canary_regression_gate_api() {
+    use serde_json::json;
+    let (base, dir, server) = xiv_server("canary", true).await;
+    let engine = nexus_runtime::NexusEngine::load_universal(dir.join("m.nexus"), None).unwrap();
+    let params = nexus_runtime::GenParams { max_tokens: 8, temperature: 0.0, top_k: 0, top_p: 1.0, seed: 0, ..nexus_runtime::GenParams::default() };
+    let want = |p: &str| engine.generate(p, &params, |_, _| true).unwrap().text;
+    let suite = json!([
+        {"prompt": "w3 x3 page", "expect": want("w3 x3 page")},
+        {"prompt": "w1 w2", "expect": want("w1 w2")},
+        {"prompt": "x1 x2 x3", "expect": "definitely not the model output"},
+    ]);
+    let body = |extra: serde_json::Value| {
+        let mut b = json!({"model": "m.nexus", "suite": suite.clone(), "max_tokens": 8, "seed": 0});
+        for (k, v) in extra.as_object().unwrap() {
+            b[k] = v.clone();
+        }
+        b
+    };
+    assert_eq!(xiv_call("POST", format!("{base}/v1/nexus/eval/canary"), Some(body(json!({}))), false).await.0, 401);
+    let (s, r) = xiv_call("POST", format!("{base}/v1/nexus/eval/canary"), Some(body(json!({"baseline_pass_rate": 0.6}))), true).await;
+    assert_eq!(s, 200, "{r}");
+    assert_eq!(r["prompts"], 3);
+    assert!((r["pass_rate"].as_f64().unwrap() - 2.0 / 3.0).abs() < 1e-6);
+    assert_eq!(r["bit_exact_reproducible"], true);
+    assert_eq!(r["runs_per_prompt"], 2);
+    assert_eq!(r["gate"]["passed"], true);
+    assert!(r["latency"]["ttft_ms_p50"].as_f64().unwrap() > 0.0);
+    assert!(r["latency"]["tok_per_sec_p95"].as_f64().unwrap() >= r["latency"]["tok_per_sec_p50"].as_f64().unwrap());
+    #[cfg(target_os = "linux")]
+    assert!(r["peak_rss_kib"].as_u64().unwrap() > 0);
+    assert!(r["watt_hours"].as_f64().is_some() || r["energy_note"].as_str().unwrap().contains("not readable"));
+    let sealed = r["sealed_sha256"].as_str().unwrap().to_string();
+    // Regression: baseline 1.0 with 10 % tolerance fails.
+    let (_, g) = xiv_call("POST", format!("{base}/v1/nexus/eval/canary"), Some(body(json!({"baseline_pass_rate": 1.0, "tolerance": 0.1}))), true).await;
+    assert_eq!(g["gate"]["passed"], false);
+    // Sealed hash: the same suite matches, an altered suite is refused.
+    let (s, _) = xiv_call("POST", format!("{base}/v1/nexus/eval/canary"), Some(body(json!({"sealed_sha256": sealed}))), true).await;
+    assert_eq!(s, 200);
+    let mut tampered = body(json!({"sealed_sha256": sealed}));
+    tampered["suite"][2]["expect"] = json!("changed");
+    assert_eq!(xiv_call("POST", format!("{base}/v1/nexus/eval/canary"), Some(tampered), true).await.0, 422);
+    let mut esc = body(json!({}));
+    esc["model"] = json!("../m.nexus");
+    assert_eq!(xiv_call("POST", format!("{base}/v1/nexus/eval/canary"), Some(esc), true).await.0, 400);
+    let mut empty = body(json!({}));
+    empty["suite"] = json!([]);
+    assert_eq!(xiv_call("POST", format!("{base}/v1/nexus/eval/canary"), Some(empty), true).await.0, 400);
+    server.abort();
+    let _ = std::fs::remove_dir_all(dir);
+}

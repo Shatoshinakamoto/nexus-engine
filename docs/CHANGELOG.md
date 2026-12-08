@@ -313,6 +313,12 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
   rule `maybe_suspend` applies; suspension count and released bytes kept; `idle.suspend` telemetry event.
   Domain XI topic 7 rows CAP-1561..1625 step 8. `Cargo.lock` re-resolved (`aes`/`cipher` version labels).
 
+## 2026-12-08 - Fourth mode Domain XI base capabilities (CAP-405, 412, 415, 416, 422, 425, 431, 437)
+### Added
+- `anchor_subspace` (CAP-405), `sentinel` (CAP-412 sentinel slice, CAP-422 typing-time prefetch), `context_fold`
+  (CAP-415 folding pyramid, CAP-437 context elasticity), `overload` (CAP-416), `slice_pipe` (CAP-431) in
+  nexus-runtime; `nexus_packer::budget` (CAP-425). See docs/features/fourth-mode-domain-xi-base.md.
+
 ## 2026-12-08 - Fourth mode Domain XI base capabilities (CAP-409, 427, 428, 433)
 ### Added
 - `tree_spec` (CAP-409 tree speculative verification), `energy_task` (CAP-427 RAPL energy per verified task),

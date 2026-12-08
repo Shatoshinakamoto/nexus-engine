@@ -47,6 +47,8 @@ use sha2::{Digest, Sha256};
 use thiserror::Error;
 
 pub mod rtk;
+// Fourth mode CAP-425 (2026-12-08): self-tuning Working Memory budget.
+pub mod budget;
 pub use rtk::*;
 
 /// Default embedding dimensionality matching `nexus-store`.

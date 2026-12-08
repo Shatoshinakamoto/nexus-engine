@@ -477,6 +477,28 @@ static ROUTE_TABLE: &[RoutePolicy] = &[
         output: RouteOutput::Json,
         media_passthrough: false,
     },
+    // CAP-549: calibration observations and reports are small JSON.
+    RoutePolicy {
+        method: "ANY",
+        path: "/v1/nexus/epistemic/",
+        placement: RoutePlacement::Runtime,
+        modality: RouteModality::Control,
+        body_limit_bytes: Some(LIMIT_CONTROL_BYTES),
+        streamed_upload: false,
+        output: RouteOutput::Json,
+        media_passthrough: false,
+    },
+    // CAP-551: a canary suite is up to 256 prompts of 4 KiB with expected answers.
+    RoutePolicy {
+        method: "ANY",
+        path: "/v1/nexus/eval/",
+        placement: RoutePlacement::Runtime,
+        modality: RouteModality::Control,
+        body_limit_bytes: Some(LIMIT_TEXT_BYTES),
+        streamed_upload: false,
+        output: RouteOutput::Json,
+        media_passthrough: false,
+    },
     // CAP-553: repro capsules carry prompts and artifacts (up to 64 x 1 MiB before scrubbing).
     RoutePolicy {
         method: "ANY",

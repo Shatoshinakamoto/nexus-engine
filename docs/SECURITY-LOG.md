@@ -2,6 +2,18 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-08 — Domain XI: read-only sentinel, checked recovery pointers, acyclic task split
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-22, CWE-59, CWE-117, CWE-345, CWE-400, CWE-682, CWE-835 (no CVE)
+- **Severity:** n/a (new modules)
+- **Affected:** nexus-runtime anchor_subspace, sentinel, context_fold, overload, slice_pipe; nexus-packer budget
+- **What changed:** the sentinel and prefetcher read only under the canonical project root and never follow
+  symlinks; folded-context pointers and anchor segments are hash-checked; sub-goal graphs only get backward edges;
+  pipe hops are checksum-verified latent packets; all inputs are size-capped.
+- **Why it is secure now:** NIST SI-7 (integrity), SI-10 (input validation), AC-6 (read-only watcher).
+- **Verification:** cap405/412/415/416/422/431/437 in nexus-runtime fourth_mode_cap_contracts and cap425 in
+  nexus-packer, archived in the FM-V evidence run. No new dependency.
+
 ## 2026-12-08 — Domain XI: sandboxed WebAssembly schedulers, tamper-checked proof handles
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-94, CWE-400, CWE-345, CWE-835, CWE-20 (no CVE)

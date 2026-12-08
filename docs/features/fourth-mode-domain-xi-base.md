@@ -83,6 +83,61 @@ depends on the workspace crate `nexus-store`).
 - **Security:** handles are validated against a strict pattern before lookup (CWE-20); a body whose hash does not
   match its handle is refused (tamper evidence, CWE-345).
 
+## CAP-405 Calibrated universal anchor subspace (`anchor_subspace.rs`)
+- **What/how:** each model gets a column-orthonormal projection `W` (d_model x 512) fitted by orthogonal
+  Procrustes on paired calibration activations: `W = polar(X^T A)`, computed by scaled Newton-Schulz (no linear
+  algebra crate). `translate(from, to, h)` moves a hidden state from model A to model B through the shared anchor
+  space without text. `AnchorMap::to_segment` / `from_segment` store the map as a SHA-256-checked segment (the form
+  it takes in a SafeTensors-NX package's SEG 3).
+- **Security:** shapes and finiteness checked (CWE-20); size caps (CWE-400); non-converging (rank-deficient)
+  calibration refused (CWE-682); segment checksum verified before parsing (CWE-345).
+- **Limits:** the anchor targets come from the caller's calibration set (paired activations of the same texts);
+  the test uses exactly rotated synthetic models, real model pairs are a PC check (FM-PC-XI-14).
+
+## CAP-412 Background sentinel slice and CAP-422 typing-time prefetch (`sentinel.rs`)
+- **What/how (412):** `Sentinel` polls the project folder (mtime), build logs (64 KiB tail) and `.git/HEAD`,
+  scores events with a `SentinelScorer` (rules or a resident 0.5B slice; scorers above 156 MB are refused) and
+  returns one `Escalation` (wake a 2B/7B slice) per cool-down window. Telemetry topics `sentinel.event`,
+  `sentinel.escalate`.
+- **What/how (422):** `IntentPrefetcher` splits registered files into 4 KiB micro-cells with 64-D concept
+  centroids; `on_typing` scores the text typed so far (`@path` mentions and `file.rs:LINE` stack frames dominate)
+  and reads the best cells into an in-RAM LRU cache (256 cells) before Enter; `fetch` serves from it.
+- **Security:** read-only; symlinks never followed (CWE-59); paths confined to the canonical root (CWE-22); caps on
+  files, bytes, cells and typed text (CWE-400); event text stripped of control characters (CWE-117).
+
+## CAP-415 Context folding pyramid and CAP-437 context elasticity (`context_fold.rs`)
+- **What/how (415):** `fold` keeps the last 3 turns exact, FACT/VERIFIED/DECISION/MILESTONE lines for turns 4..20
+  and DECISION/MILESTONE anchors for older turns. Every folded turn is archived first as an Airlock artifact;
+  `recover(pointer)` returns it byte for byte. `Pyramid::render(budget)` drops the oldest anchors first and never
+  the exact tail.
+- **What/how (437):** `ElasticContext::ingest` archives a document of up to 128 MiB once, indexes line-range chunks
+  with 64-D keys and folds them into a fixed-size preconditioned DeltaNet state; `query` routes with Native Sparse
+  Attention (CAP-091) over the chunk keys, reads only the selected ranges with `artifact.query lines:a-b` and
+  packs a <= 500-word prompt. Tested with a 2M+ token document.
+- **Security:** pointers are artifact ids re-derived on recovery (CWE-345); size caps (CWE-400); line-range
+  queries only (no user regex, CWE-1333).
+
+## CAP-416 Cognitive load and thrashing detector (`overload.rs`)
+- **What/how:** `assess` splits a request into asks and measures planning entropy with a `PlanProbe` (default:
+  size-weighted); above tau_overload (1.5 bits) `decompose` writes a Goal + Subgoal DAG to NexusStore
+  (`depends_on` edges only backwards) and `execute` runs one sub-goal per `CognitiveGitRepo` fork: verified ->
+  merged + `complete_subgoal`; failed -> reverted with the lesson, node marked failed, dependants skipped.
+- **Security:** acyclic by construction (CWE-835); caps on request size and asks (CWE-400); unverified work never
+  merges (fail closed).
+
+## CAP-425 Self-tuning packing budget (`crates/nexus-packer/src/budget.rs`)
+- **What/how:** `task_complexity` (paths, synthesis verbs, code fences, numbered asks, length) maps linearly to a
+  Working Memory budget of 250..2,000 words; `ContextPacker::retune_budget(query)` applies it. Sections 1-4 and
+  `prefix_hash` do not depend on the budget, so the KV prefix stays stable.
+- **Security:** clamped budget (CWE-400); deterministic, no I/O.
+
+## CAP-431 Compositional slice piping (`slice_pipe.rs`)
+- **What/how:** `Pipe::parse("1b:parser -> 1b:cwe-auditor -> 1b:rust-fixer")` and `Pipe::run(registry, input)`:
+  each hop is an encoded and re-validated Latent Thought Packet (`application/x-nexus-latent-v1`), with the
+  provenance chain carried along. `TernaryLinearStage` is a real ternary slice stage.
+- **Security:** allow-listed sizes and names, at most 8 stages (CWE-20); every hop checksum-verified (CWE-345);
+  non-finite or oversized stage output stops the pipe.
+
 ## Troubleshooting
 - `goal runner: provenance: untrusted signer`: the envelope was signed by another key.
 - `shadow clone: ... overlay belongs to a different base file`: the `.nxdelta` was made for other weights.
