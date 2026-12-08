@@ -363,6 +363,20 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   // absent for all topics; anything else is refused here (CWE-20, CWE-74). `after` is a whole number 0..2^53-1
   // (anything else reads as 0). No body is forwarded (CWE-915).
   telemetryRecent: (b) => ({ method: "GET", path: telemetryRecentPath("/v1/nexus/telemetry/recent", b) }),
+  // Neural firing tab (fourth mode CAP-114): management read of firing events after `after`.
+  // SECURITY: `after` is a whole number 0..2^53-1, anything else reads as 0; no body is forwarded (CWE-20, CWE-915).
+  firingRecent: (b) => {
+    const a = obj(b).after;
+    const after = typeof a === "number" && Number.isSafeInteger(a) && a >= 0 ? a : 0;
+    return { method: "GET", path: `/v1/nexus/telemetry/firing?after=${after}` };
+  },
+  // Capture switch (management POST). SECURITY: only a boolean `enabled` is forwarded; anything else is refused
+  // (CWE-20, CWE-915). The runtime refuses unknown keys again.
+  firingCapture: (b) => {
+    const e = obj(b).enabled;
+    if (typeof e !== "boolean") throw new Error("Invalid enabled");
+    return { method: "POST", path: "/v1/nexus/telemetry/firing/capture", body: { enabled: e } };
+  },
   // CAP-215 publish-preview diff inspector. SECURITY: documented keys only (CWE-915); the runtime decodes and verifies
   // the capsule, and signs an approval only for the digest of the preview it rebuilds itself, with `confirmed: true`
   // (default deny). `meshSkillApprove` is a SENSITIVE action (native confirmation + audit).

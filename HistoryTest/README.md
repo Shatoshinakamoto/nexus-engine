@@ -167,8 +167,12 @@ runs.
 |---|---|---|---|---|
 | 2026-12-08 05:27:00 | unx-run15-draft | `b2a36f7` | pass | [UNX-RUN-15 draft-model role: engine tests](runs/2026-12-08_052700Z_unx-run15-draft_b2a36f7/RUN.md) |
 | 2026-12-08 05:25:00 | unx-run15-draft-live | `b2a36f7` | pass | [UNX-RUN-15 draft model on real Qwen models (live HTTP)](runs/2026-12-08_052500Z_unx-run15-draft-live_b2a36f7/RUN.md) |
+| 2026-12-08 05:18:26 | fourth-mode-caps | `9a01d0f` | pass | [Fourth mode Domain XIV endpoints CAP-544/550/552/554/559/560](runs/2026-12-08_051826Z_fourth-mode-caps_9a01d0f/RUN.md) |
 | 2026-12-08 05:05:00 | unx-run25-arbiter | `736801d` | pass | [UNX-RUN-25 memory arbiter wired into real engine loads](runs/2026-12-08_050500Z_unx-run25-arbiter_736801d/RUN.md) |
+| 2026-12-08 04:58:41 | fourth-mode-caps | `0ecf45b` | pass | [FM-V evidence: all TEST_FILES incl. Domain VIII deep grid columns 2/12/13/24](runs/2026-12-08_045841Z_fourth-mode-caps_0ecf45b/RUN.md) |
 | 2026-12-08 04:56:00 | vision-clip | `dbe3544` | pass | [Native CLIP image embeddings and zero-shot labels vs transformers](runs/2026-12-08_045600Z_vision-clip_dbe3544/RUN.md) |
+| 2026-12-08 04:53:03 | fourth-mode-caps | `7bd2bda` | pass | [FM-V all TEST_FILES incl. Domain VII deep columns 2, 12, 13](runs/2026-12-08_045303Z_fourth-mode-caps_7bd2bda/RUN.md) |
+| 2026-12-08 04:52:28 | fourth-mode-caps | `03ca40c` | pass | [Fourth mode CAP evidence: all TEST_FILES (III-V deep grids)](runs/2026-12-08_045228Z_fourth-mode-caps_03ca40c/RUN.md) |
 | 2026-12-08 04:45:40 | documents-embed | `0c596b1` | pass | [Documents embedded by the native embedder; re-index job on embedder change](runs/2026-12-08_044540Z_documents-embed_0c596b1/RUN.md) |
 | 2026-12-08 04:45:00 | doc07-visible-changes | `f5d52e9` | pass | [Section-6 changes 2 and 7 landed with tests](runs/2026-12-08_044500Z_doc07-visible-changes_f5d52e9/RUN.md) |
 | 2026-12-08 04:43:55 | fourth-mode-caps | `6995c35` | pass | [FM-V evidence: every TEST_FILES file + nexus-fm-sys (adds grid B 901..932, CAP-033, deep grids Domains 1-2)](runs/2026-12-08_044355Z_fourth-mode-caps_6995c35/RUN.md) |

@@ -122,6 +122,9 @@ reqwest.workspace = true
 # T2-F20-03). rcgen is the rustls project's certificate generator; ring provider (already in the lock) and PEM only.
 # Exact pin; checked with cargo audit / OSV on 2026-12-07 (see docs/SECURITY-LOG.md).
 rcgen = { version = "=0.14.12", default-features = false, features = ["crypto", "ring", "pem"] }
+# TEST ONLY: tests/fourth_mode_xiv_api.rs speaks to the CAP-550 debugger and CAP-559 NEXUS-Wire WebSockets.
+# Same exact version axum's "ws" feature already locks (no extra download); OSV checked 2026-12-08: no advisories.
+tokio-tungstenite = { version = "=0.24.0", default-features = false, features = ["connect"] }
 
 # Growth limits (growth_limits.rs): free disk space via statvfs on Unix. libc 0.2.191 is already in the
 # lock (tokio, mio) and pinned the same way in claude-rust; no new crate is downloaded.
