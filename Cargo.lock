@@ -4128,6 +4128,8 @@ dependencies = [
  "blahaj",
  "clap",
  "hex",
+ "nexus-airlock",
+ "nexus-store",
  "regex",
  "ring",
  "rusqlite",

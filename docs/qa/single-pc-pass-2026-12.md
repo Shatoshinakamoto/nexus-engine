@@ -110,8 +110,13 @@ The fourth mode contract tests run in the cloud on Linux only. On the PC (Window
       release build. No GPU, no network listener.
 - [ ] FM-PC-12 (optional, needs a second machine on the LAN): two nodes with one CA; `export-bundle` on one,
       `import-bundle` on the other from a USB stick; then a CA-signed `revoke` that travels in the next bundle.
-- [ ] FM-PC-13 (CAP-236, not built): note whether the PC has a TPM 2.0 / FIDO2 key usable for sealing the mesh
-      master key (`tpm.msc` or `Get-Tpm` as the owner); this decides the CAP-236 design.
+      Added 2026-12-08: also `cargo test -p nexus-mesh --test fourth_mode_mesh_net_caps` on Windows (loopback
+      Noise_IK), and if a second machine is on the LAN, a `transport.kind = "noise_ik"` link between them
+      (allow the port in Windows Firewall for the private profile only).
+- [ ] FM-PC-13 (CAP-236, built 2026-12-08, Windows only): `cargo test -p nexus-mesh --features tpm --lib hwkey`
+      then a node with `key_protection = "tpm"`: first open creates `master.key.tpm`, second open reads the same
+      data; copying the folder to another PC must fail with `tpm_unseal`. If `Get-Tpm` shows no TPM, record
+      `hardware_key_unavailable`. Code: `crates/nexus-mesh/src/hwkey.rs` (never compiled in the cloud).
 
 ## Fourth mode Domains IX–X (added 2026-12-07)
 

@@ -42,6 +42,12 @@ enum Cmd {
         #[arg(long)]
         key: PathBuf,
     },
+    /// Create (once) this node's static Noise key `<dir>/noise.key` (0600) and print its public
+    /// half, which peers put in `peers[].noise_pubkey` for `transport.kind = "noise_ik"`.
+    NoisePubkey {
+        #[arg(long)]
+        dir: PathBuf,
+    },
     /// Issue a node certificate with the cluster CA key.
     Cert {
         #[arg(long)]
@@ -158,6 +164,11 @@ fn run(cli: Cli) -> Result<serde_json::Value, MeshError> {
         Cmd::Pubkey { key } => {
             let id = MeshIdentity::from_pkcs8(&read_capped(&key, 4096)?)?;
             json!({"public_key": id.public_hex()})
+        }
+        Cmd::NoisePubkey { dir } => {
+            // SECURITY: only the public half is printed; the private key stays in the 0600 file.
+            let k = nexus_mesh::transport::NoiseKey::load_or_create(&dir.join("noise.key"))?;
+            json!({"noise_pubkey": k.public_hex()})
         }
         Cmd::Cert { ca_key, node_pubkey, label, namespaces, allow_export, guest, days, out } => {
             if !(1..=397).contains(&days) {

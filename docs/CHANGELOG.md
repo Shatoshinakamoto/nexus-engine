@@ -1,3 +1,19 @@
+## 2026-12-08 - Fourth mode Domain VI: live private mesh and remaining mesh capabilities
+
+### Added
+- `nexus-mesh`: Noise_IK_25519_ChaChaPoly transport with certificate binding (CAP-1169), offline-first gossip
+  (CAP-231), federated consultation (CAP-217), mesh sweep coordinator (CAP-218), threshold-shared cells (CAP-219),
+  ternary DiLoCo outer deltas (CAP-212), DP-SGD accountant + ledger (CAP-213), memorisation canary audit (CAP-214),
+  publish preview + signed approval (CLI side of CAP-215), OCI/IPFS registry (CAP-216), schema-versioned records
+  (CAP-223), re-execution receipts (part of CAP-225), project twin sharing (CAP-226), advisory feed through the Data
+  Airlock (CAP-227), anchor translation (CAP-229), branch views (CAP-234), leaderboard (CAP-235), TPM-sealed master
+  key behind feature `tpm` (CAP-236, PC check FM-PC-13).
+- Config keys `transport.kind = "noise_ik"`, `peers[].noise_pubkey`, `node.key_protection`.
+- Dependencies `snow =0.10.3`, `blahaj =0.7.0`; optional `windows-sys` for `tpm`.
+
+### Changed
+- `noise_ik` is no longer refused by the config parser.
+
 ## 2026-12-08 - Shared tenant isolation for fourth mode profile rows
 
 ### Added

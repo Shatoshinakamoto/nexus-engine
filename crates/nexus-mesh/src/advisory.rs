@@ -14,9 +14,13 @@
 //          CWE-400 caps (256 KiB per advisory, 2 000 per batch); CWE-345 batch signature by an
 //          allow-listed sentinel (Purpose::Advisory); future-dated or unknown-ecosystem entries
 //          are quarantined, not ingested.
-// Limits: the feed is fetched by the operator's existing tooling through the Airlock; OSV
-//          entries themselves are unsigned at the source, so trust starts at the sentinel.
-// Dependencies: serde_json, store.rs.
+//          [`ingest_via_airlock`] first passes every raw document through the NEXUS Data
+//          Airlock (`nexus_airlock::Airlock::intercept`, threshold 0): the raw bytes are archived
+//          losslessly in the Airlock's `artifacts` table under a SHA-256 artifact id, invisible
+//          Unicode controls are stripped (CVE-2021-42574 class, CWE-1007), and each compiled
+//          advisory records its `airlock_artifact` id as a claim for provenance (NIST AU-10).
+// Limits: OSV entries are unsigned at the source, so trust starts at the sentinel.
+// Dependencies: serde_json, store.rs, nexus-airlock (workspace crate).
 // =============================================================================
 
 use serde::{Deserialize, Serialize};
@@ -106,6 +110,9 @@ pub struct IngestReport {
     pub quarantined: Vec<(String, String)>,
     /// Claims written.
     pub claims: u32,
+    /// Airlock artifact ids of the archived raw documents (label, artifact id); empty for
+    /// [`ingest`], filled by [`ingest_via_airlock`].
+    pub airlock_artifacts: Vec<(String, String)>,
 }
 
 fn valid_id(id: &str) -> bool {
@@ -139,6 +146,22 @@ fn valid_version(v: &str) -> bool {
 ///
 /// Errors: `batch_sig`, `sentinel_not_trusted`, `batch_too_large`, store errors.
 pub fn ingest(store: &mut Store, b: &Batch, sentinels: &[[u8; 32]], now_ms: u64) -> Result<IngestReport> {
+    ingest_inner(store, b, sentinels, now_ms, None)
+}
+
+/// Like [`ingest`], but every raw advisory document first goes through the Data Airlock
+/// quarantine: archived byte-exact in `archive` (an Airlock artifact store, separate from the
+/// mesh store) and cleaned of invisible controls before parsing.
+///
+/// # Security
+/// The signature and sentinel checks run BEFORE anything is archived, so an unsigned feed
+/// cannot fill the archive (CWE-400). The archived raw bytes are never put in a model's
+/// context; only the compiled, validated claims replicate (OWASP LLM01).
+pub fn ingest_via_airlock(store: &mut Store, archive: &nexus_store::NexusStore, b: &Batch, sentinels: &[[u8; 32]], now_ms: u64) -> Result<IngestReport> {
+    ingest_inner(store, b, sentinels, now_ms, Some(archive))
+}
+
+fn ingest_inner(store: &mut Store, b: &Batch, sentinels: &[[u8; 32]], now_ms: u64, archive: Option<&nexus_store::NexusStore>) -> Result<IngestReport> {
     let pk: [u8; 32] = crate::parse_hex(&b.sentinel).map_err(|_| MeshError("batch_sig"))?;
     let sig = hex::decode(&b.sig).map_err(|_| MeshError("batch_sig"))?;
     if !verify(&pk, Purpose::Advisory, &batch_body(&b.source, &b.advisories), &sig) {
@@ -157,6 +180,29 @@ pub fn ingest(store: &mut Store, b: &Batch, sentinels: &[[u8; 32]], now_ms: u64)
             rep.quarantined.push((label, "too_large".into()));
             continue;
         }
+        // Airlock quarantine (CAP-227): threshold 0 means every document is intercepted and
+        // archived; the text we parse has invisible controls removed.
+        let mut artifact: Option<String> = None;
+        let cleaned;
+        let doc: &str = match archive {
+            Some(a) => {
+                let args = serde_json::json!({"source": b.source, "index": i}).to_string();
+                match nexus_airlock::Airlock::with_threshold(0).intercept("mesh.advisory_feed", &args, doc.as_bytes(), None, a) {
+                    Ok(nexus_airlock::AirlockOutcome::Intercepted { artifact_id, .. }) => {
+                        rep.airlock_artifacts.push((label.clone(), artifact_id.clone()));
+                        artifact = Some(artifact_id);
+                    }
+                    Ok(_) => {}
+                    Err(_) => {
+                        rep.quarantined.push((label, "airlock".into()));
+                        continue;
+                    }
+                }
+                cleaned = nexus_airlock::strip_invisible_controls(doc);
+                &cleaned
+            }
+            None => doc,
+        };
         let osv: Osv = match serde_json::from_str(doc) {
             Ok(o) => o,
             Err(_) => {
@@ -211,6 +257,10 @@ pub fn ingest(store: &mut Store, b: &Batch, sentinels: &[[u8; 32]], now_ms: u64)
         if !ok {
             rep.quarantined.push((osv.id.clone(), "bad_version".into()));
             continue;
+        }
+        if let Some(id) = &artifact {
+            // Provenance: which archived raw document this advisory was compiled from.
+            claims.push(Claim { subject: osv.id.clone(), predicate: "airlock_artifact".into(), object: id.clone(), valid_from_ms: now_ms, tags: vec![] });
         }
         for c in &claims {
             store.add_claim(NAMESPACE, c, None)?;

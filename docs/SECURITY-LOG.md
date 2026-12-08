@@ -2,6 +2,23 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-08 — Private mesh: Noise transport, threshold cells, DP, publication gates, TPM key
+- **Type:** hardening
+- **CVE / CWE / advisory:** none open; RUSTSEC-2024-0011 and RUSTSEC-2026-0626 (snow) avoided by pinning =0.10.3;
+  GHSA-jp37-5qhw-mffw (sharks) avoided by using blahaj =0.7.0. CWE-287, CWE-294, CWE-300, CWE-345, CWE-400,
+  CWE-200, CWE-312, CWE-1007.
+- **Severity:** none assigned (new opt-in controls)
+- **Affected:** `crates/nexus-mesh/src/{transport,gossip,consult,sweep,threshold,dp,diloco,memaudit,preview,advisory,hwkey}.rs`
+- **What changed:** mutually authenticated Noise_IK channels whose Ed25519 certificates are bound to the handshake
+  hash (responder verifies before revealing itself); 16 MiB message cap and 15 s timeouts; zero-retention
+  consultation (only the query hash is audited); Shamir-gated cells released only to the non-revoked owner; DP
+  budget ledger per namespace; publication denied without a signed approval and a clean memorisation audit;
+  advisory feeds archived through the Data Airlock with invisible controls stripped; optional TPM-sealed master key.
+- **Why it is secure now:** NIST SC-8/SC-23 (authenticated, confidential sessions), IA-3 (device authentication),
+  AC-3/AC-4 (namespace and cell release checks), SC-12/SC-28 (sealed keys), AU-10 (signed results, provenance).
+- **Verification:** `cargo test -p nexus-mesh` (43 integration tests + unit tests pass, clippy clean); HistoryTest
+  evidence run listed in the CHANGELOG entry. TPM path not compiled in the cloud: PC check FM-PC-13.
+
 ## 2026-12-08 — Tenant isolation module (shared fourth mode quality)
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-639, CWE-330, CWE-732, CWE-20, CWE-400, CWE-532 (no CVE)

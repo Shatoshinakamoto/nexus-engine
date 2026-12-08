@@ -49,6 +49,10 @@ snow = "=0.10.3"
 # Shamir t-of-n secret sharing over GF(256) for CAP-219 threshold-gated cells. blahaj is the
 # maintained fork of `sharks` that fixes GHSA-jp37-5qhw-mffw (coefficient bias); OSV 2026-12-08: none.
 blahaj = "=0.7.0"
+# Data Airlock quarantine for advisory feeds (CAP-227) and its artifact store. Workspace crates,
+# no new third-party code.
+nexus-airlock.workspace = true
+nexus-store.workspace = true
 
 [features]
 # CAP-236: seal the mesh master key in the TPM 2.0 (Windows Platform Crypto Provider). Opt-in

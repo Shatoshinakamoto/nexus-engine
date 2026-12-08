@@ -57,6 +57,24 @@ Components (one module each):
 | `bundle` | signed `.nxbundle` deltas (`--since <root>`), relay-checkable without keys | 211, 238 |
 | `cas` | 4 KiB content-addressed pages, resumable pulls, static-folder registry | 220, 230, (216) |
 | `brain` | passphrase-encrypted `.nxbrain` backup / restore | 240 |
+| `transport` | Noise_IK_25519_ChaChaPoly_SHA256 channel (snow), Ed25519 certificate binding to the handshake hash, `NXMF` `Rpc` frames | 1169 |
+| `gossip` | offline-first anti-entropy over the 256 buckets (Sync → Delta → Push), `tick` skips unreachable peers; RPCs for consult, sweeps, share release | 231 |
+| `consult` | signed, scoped, TTL-bound (≤ 5 min) zero-retention query; answer with citation digests (item ids), verified by the asker | 217 |
+| `sweep` | mesh sweep coordinator: capacity-weighted queues, work stealing, leases, signed slice results, SQLite `mesh_sweep_ledger` | 218 |
+| `threshold` | AES-256-GCM sealed cells + Shamir t-of-n key shares (blahaj); holders release only to the authenticated, non-revoked owner | 219 |
+| `diloco` | ternary (1.58-bit) outer deltas, block absmean scales + error feedback, < 4 KiB per 16 384-param cell, Nesterov outer optimiser, 30-min schedule | 212 |
+| `dp` | per-trajectory clipping + Gaussian noise (CSPRNG), RDP accountant, per-namespace ε ledger vs `[privacy] max_epsilon` | 213 |
+| `memaudit` | extraction-probe + word canary audit of a capsule against private workspace files | 214 |
+| `preview` | publish preview (every claim/row/tag/cell + digest) and Ed25519 approval from allow-listed approvers | (215, CLI side) |
+| `oci` | OCI image layout v1.1 export/import, IPFS CIDv1 raw blocks | 216 |
+| `schema` | canonical-JSON `.nxdataset` envelopes with schema fingerprints, unknown-field preservation, v1↔v2 | 223 |
+| `reexec` | re-execution receipts for `artifact://` checks (regex / text cases) | (225, no ZK/enclave) |
+| `twin` | per-file content-addressed project twin + prefill anchor, signed, pulled by commit | 226 |
+| `advisory` | OSV advisories through the Data Airlock (archived, controls stripped) + quarantine → claims; offline `affected` | 227 |
+| `anchor` | ridge (Cholesky) maps to the 512-d universal anchor space for cross-width skill transfer | 229 |
+| `branch` | git-branch overlays (`.git/HEAD`, worktrees) and merge recording | 234 |
+| `leaderboard` | signed score entries against a pinned suite hash; team trajectories | 235 |
+| `hwkey` | TPM 2.0 sealed master key (feature `tpm`, Windows) | 236 (PC check) |
 | `mesh_routes.rs` | `/v1/nexus/mesh/{config,peers,sync,audit}`, `/v1/nexus/skills/{export,import,inspect}` | 537, 538 |
 
 Sync model: every item id is the SHA-256 of (kind, namespace, plaintext), so the same fact from two
@@ -139,18 +157,22 @@ curl -H "Authorization: Bearer $TOKEN" -d '{"capsule_b64":"...","bench":{"heldou
 | ring | =0.17.14 (workspace) | Ed25519, HKDF, AES-256-GCM, PBKDF2, CSPRNG | OSV 2026-12-07: none |
 | rusqlite | 0.43.0 bundled (workspace) | store, audit | OSV 2026-12-07: none (RUSTSEC-2026-0459 fixed in this version) |
 | toml | =1.2.3 (already in Cargo.lock) | config parser | OSV 2026-12-07: none |
+| snow | =0.10.3 | Noise_IK transport | OSV 2026-12-08: none open (RUSTSEC-2024-0011, RUSTSEC-2026-0626 fixed in 0.10.2/0.10.3) |
+| blahaj | =0.7.0 | Shamir secret sharing (CAP-219) | OSV 2026-12-08: none (fork of `sharks` that fixes GHSA-jp37-5qhw-mffw) |
+| windows-sys | =0.61.2, optional (`tpm`, Windows only) | NCrypt TPM calls | already in Cargo.lock; OSV 2026-12-08: none |
+| nexus-airlock, nexus-store | workspace crates | advisory feed quarantine archive | in-tree |
 | regex, serde, serde_json, sha2, hex, clap | workspace pins | scrubber, encoding, CLI | workspace audits |
 
-No new crate was downloaded: every dependency was already in `Cargo.lock`.
+`snow` and `blahaj` are new to `Cargo.lock` (2026-12-08); everything else was already there.
 
 ## 6. Limitations and known risks
 
-- **Transport:** no network listener yet. Sync runs over the HTTP API (owner-driven) and `.nxbundle`
-  files. The encyclopedia's `Noise_IK_X25519_ChaCha20Poly1305` transport is not built; `noise_ik`
-  in the config is refused (`transport_not_built`). A live QUIC/TLS 1.3 link through the swarm
-  stack is follow-up work.
-- **Master key at rest:** `master.key` sits next to `mesh.db` (0600). It protects against copying the
-  database alone. Sealing it in a TPM / FIDO2 token is `CAP-236`, not built (PC check FM-PC-13).
+- **Transport:** `noise_ik` channels (library: `transport::connect/accept`, `gossip::tick/serve`) are
+  built and tested over loopback TCP; there is no always-on daemon yet: the operator's process runs
+  `serve`/`tick`. NAT traversal is the swarm stack's job. LAN check: FM-PC-12.
+- **Master key at rest:** with `key_protection = "file"`, `master.key` sits next to `mesh.db` (0600).
+  `key_protection = "tpm"` seals it in the TPM (CAP-236), but that code is compiled only on Windows
+  with `--features tpm` and is verified only on the owner's PC (FM-PC-13). YubiKey/FIDO2 is not built.
 - **Row verifier:** the CLI and HTTP `import` accept rows that pass the scrubber and carry a
   well-formed receipt; they do not re-run the solution. Library callers pass a real verifier.
 - **Scrubber:** lexical, not a full AST; pure-hex secrets are not caught by the entropy stage (hex has
@@ -159,9 +181,18 @@ No new crate was downloaded: every dependency was already in `Cargo.lock`.
 - **Audit chain:** detects edits in the middle; truncating the newest records is detected only by an
   external copy of the last hash (export it with `nexus-mesh audit`).
 - **`.nxbrain`** uses PBKDF2 (FIPS, already in `ring`) instead of the encyclopedia's Argon2id.
-- Not built: CAP-212 (federated 1.58-bit training), 213 (the DP gate checks a receipt; the accountant
-  is `dp.rs`), 214, 215 (publish preview UI), 216 OCI/IPFS, 217, 218, 219, 223, 225, 226, 227, 229,
-  231, 234, 235, 236, desktop panels (CAP-1209..1216).
+- **DP (CAP-213):** the accountant composes the Gaussian mechanism without subsampling (q = 1), which
+  over-states ε (safe side). Noise uses floating point (Box-Muller), which has known side-channel
+  limits for DP; treat ε as a policy bound, not a formal proof.
+- **Memorisation audit (CAP-214):** text-level extraction probe and canaries on capsule contents, not
+  model-perplexity probing of trained weights.
+- **CAP-225:** re-execution receipts exist; zero-knowledge proofs and enclave attestation are not
+  built (`attestation_not_supported`), so CAP-225 stays open.
+- **CAP-215:** the CLI/library preview and approval are built; the desktop panel (CAP-1212) is not, so
+  CAP-215 stays open.
+- **Threshold cells (CAP-219):** Shamir key shares, not FROST/MPC inference; the cell is opened on
+  the owner's node once t shares arrive.
+- Not built: desktop panels (CAP-1209..1216).
 
 ## 7. Troubleshooting
 
@@ -177,10 +208,19 @@ No new crate was downloaded: every dependency was already in `Cargo.lock`.
 | `scrub_residue` | the scrubber could not clean an item; it is not exported |
 | `raw_conversation` / `missing_receipt` | only generalized, verified rows may be shared |
 | `not_measured` | run the capsule's held-out tests and send `bench` |
+| `wrong_peer` / `binding_sig` | the Noise peer is not the node you dialled, or its certificate does not bind the handshake; check `noise_pubkey` |
+| `query_expired` / `bad_ttl` | consultation queries live at most 5 minutes; check clocks |
+| `threshold_not_met` | fewer than t share holders answered; bring more peers online |
+| `dp_budget_exhausted` | the namespace's ε ledger reached `[privacy] max_epsilon` |
+| `approval_required` / `approver_not_allowed` | publication needs an Ed25519 approval from a listed approver |
+| `memorisation_detected` | the capsule copies private workspace text or a canary; regenerate it |
+| `hardware_key_unavailable` | `key_protection = "tpm"` on a build without `--features tpm` or without a TPM |
 | `audit_chain_broken` | the database was edited outside NEXUS; restore from `.nxbrain` |
 
 ## 8. Test evidence
 
+- `crates/nexus-mesh/tests/fourth_mode_mesh_net_caps.rs` (5 tests: Noise, gossip, consultation,
+  sweeps, threshold cells) and `fourth_mode_mesh_more_caps.rs` (12 tests), 2026-12-08.
 - `crates/nexus-mesh/tests/fourth_mode_cap_contracts.rs` (26 tests) and
   `crates/nexus-runtime/tests/fourth_mode_cap_contracts.rs::cap537_538_mesh_and_skills_api_over_http`.
 - HistoryTest run: see the 2026-12-07 knowledge mesh entry in [CHANGELOG.md](../CHANGELOG.md).

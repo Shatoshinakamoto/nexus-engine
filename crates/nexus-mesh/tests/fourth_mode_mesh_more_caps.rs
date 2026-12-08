@@ -287,8 +287,8 @@ fn cap214_memorisation_canary_audit() {
     assert!(!serde_json::to_string(&r).unwrap().contains("settle_invoice"));
 }
 
-/// CAP-215: publish-preview diff inspector, CLI side: the preview lists every claim, row, tag and
-/// (Related, NOT verified by this test: CAP-1212 - the desktop panel is verified by the desktop tests.)
+/// Publish-preview diff inspector, CLI side: the preview lists every claim, row, tag and
+/// (Related, NOT verified by this test: CAP-215, CAP-1212 - the title also needs the desktop panel.)
 /// micro-cell id that would leave the node with a digest; publication is refused by default, with
 /// an approval by a non-allow-listed key, for a different capsule, with a forged signature or a
 /// failed memorisation audit, and succeeds only with the approver's Ed25519 signature.
@@ -501,7 +501,8 @@ fn cap226_team_twin_and_prefill_sharing() {
 // ----------------------------------------------------------------------------- CAP-227
 
 /// CAP-227: automated security-advisory feed ingestion: a sentinel node signs a batch of
-/// OSV-format advisories, quarantine refuses malformed ids, unknown ecosystems and future-dated
+/// OSV-format advisories, every raw document passes the Data Airlock (archived byte-exact under a
+/// SHA-256 artifact id, invisible controls stripped), quarantine refuses malformed ids, unknown ecosystems and future-dated
 /// entries and strips markup from summaries, the rest compile into engram claims in the
 /// `advisories` namespace, replicate to an offline workstation by `.nxbundle`, and the
 /// workstation answers "is this version affected?" offline; unsigned or foreign batches are refused.
@@ -523,7 +524,7 @@ fn cap227_advisory_feed_into_mesh() {
         }).to_string()
     };
     let docs = vec![
-        adv("DEMO-2026-0001", "crates.io", "libparse", "1.2.0", "1.4.3", "2026-11-30T00:00:00Z", "Heap overflow in <b>parser</b>"),
+        adv("DEMO-2026-0001", "crates.io", "libparse", "1.2.0", "1.4.3", "2026-11-30T00:00:00Z", "Heap overflow in <b>parser</b>\u{E0041}\u{202E}"),
         adv("DEMO-2026-0002", "PyPI", "fastyaml", "0", "6.0.1", "2026-12-01T00:00:00Z", "Unsafe load"),
         adv("not an id", "npm", "x", "0", "1.0.0", "2026-12-01T00:00:00Z", "bad id"),
         adv("DEMO-2026-0003", "MadeUpEco", "y", "0", "1.0.0", "2026-12-01T00:00:00Z", "bad ecosystem"),
@@ -532,12 +533,19 @@ fn cap227_advisory_feed_into_mesh() {
     let sid = id(&sentinel);
     let b = advisory::Batch::sign(&sid, "osv:demo", docs);
     let sentinels = [sid.public_key()];
-    let rep = advisory::ingest(&mut sst, &b, &sentinels, now_ms()).unwrap();
+    let archive = nexus_store::NexusStore::open_in_memory().unwrap();
+    let rep = advisory::ingest_via_airlock(&mut sst, &archive, &b, &sentinels, now_ms()).unwrap();
     assert_eq!(rep.ingested, 2);
+    // Every raw document went through the Airlock and is archived under a 64-hex artifact id.
+    assert_eq!(rep.airlock_artifacts.len(), 5);
+    assert!(rep.airlock_artifacts.iter().all(|(_, a)| a.len() == 64 && a.chars().all(|c| c.is_ascii_hexdigit())));
+    let prov = sst.claims("advisories").unwrap().into_iter().find(|(_, c)| c.predicate == "airlock_artifact" && c.subject == "DEMO-2026-0001").unwrap().1;
+    assert_eq!(prov.object, rep.airlock_artifacts[0].1);
     let reasons: Vec<&str> = rep.quarantined.iter().map(|q| q.1.as_str()).collect();
     assert_eq!(reasons, vec!["bad_id", "ecosystem", "bad_modified"]);
     let summary = sst.claims("advisories").unwrap().into_iter().find(|(_, c)| c.predicate == "summary" && c.subject == "DEMO-2026-0001").unwrap().1;
     assert!(!summary.object.contains('<'));
+    assert!(!summary.object.contains('\u{E0041}') && !summary.object.contains('\u{202E}'));
     // Replicate to the offline workstation by bundle.
     let bytes = bundle::export(&mut sst, "advisories", None, None).unwrap();
     bundle::import(&mut wst, &bytes, &|_| true).unwrap();
