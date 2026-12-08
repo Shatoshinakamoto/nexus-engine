@@ -5632,3 +5632,253 @@ async fn cap557_engram_pack_hot_mount_query() {
     server.abort();
     let _ = std::fs::remove_dir_all(dir);
 }
+
+// ----------------------------------------------------------------------------- Domain XIV model assembly
+
+/// Builds an import-free verifier module from WAT.
+fn xiv_wasm(wat_src: &str) -> String {
+    hex::encode(wat::parse_str(wat_src).unwrap())
+}
+
+/// CAP-535: POST /v1/nexus/harvest/teacher runs a teacher model from the models folder on every domain probe twice (bit-exact determinism check), checks the outputs with required/forbidden text and an import-free WebAssembly verifier run in the fuel-capped wasmi sandbox (here: accept outputs of even byte length; a looping verifier ends with out-of-fuel and rejects), writes only accepted traces as verified .nxdataset rows with a harvest lineage, compiles them into student micro-cells through the gated hot swap so the plane answers a probe with the teacher's verified output, and refuses importing verifiers, bad sizes, models outside the folder and calls without the token.
+#[tokio::test]
+async fn cap535_teacher_student_harvest() {
+    use serde_json::json;
+    let (base, dir, server) = xiv_server("harvest535", true).await;
+    let even = xiv_wasm(r#"(module (memory (export "memory") 1)
+        (func (export "verify") (param $len i32) (result i32)
+          (i32.eqz (i32.and (local.get $len) (i32.const 1)))))"#);
+    let looping = xiv_wasm(r#"(module (memory (export "memory") 1)
+        (func (export "verify") (param $len i32) (result i32) (loop $l (br $l)) (i32.const 1)))"#);
+    let importing = xiv_wasm(r#"(module (import "env" "f" (func)) (memory (export "memory") 1)
+        (func (export "verify") (param i32) (result i32) (i32.const 1)))"#);
+    let probes: Vec<serde_json::Value> = (0..8).map(|i| json!({"prompt": format!("probe {i}: hello world number {i}")})).collect();
+    let url = format!("{base}/v1/nexus/harvest/teacher");
+    let req = |wasm: &str, probes: &Vec<serde_json::Value>| json!({"teacher_model": "m.nexus", "probes": probes, "verifier_wasm_hex": wasm, "max_tokens": 6, "layer": 9, "domain": "greeting"});
+    assert_eq!(xiv_call("POST", url.clone(), Some(req(&even, &probes)), false).await.0, 401);
+    assert_eq!(xiv_call("POST", url.clone(), Some(req(&importing, &probes)), true).await.0, 400);
+    assert_eq!(xiv_call("POST", url.clone(), Some(json!({"teacher_model": "../m.nexus", "probes": probes})), true).await.0 / 100, 4);
+    assert_eq!(xiv_call("POST", url.clone(), Some(json!({"teacher_model": "m.nexus", "probes": []})), true).await.0, 400);
+    // Accept-all run: every probe is deterministic and accepted -> rows + student cells.
+    let accept = xiv_wasm(r#"(module (memory (export "memory") 1) (func (export "verify") (param i32) (result i32) (i32.const 1)))"#);
+    let (s, r) = xiv_call("POST", url.clone(), Some(req(&accept, &probes)), true).await;
+    assert_eq!(s, 200, "{r}");
+    let results = r["probes"].as_array().unwrap();
+    assert!(results.iter().all(|p| p["deterministic"] == true), "greedy generation with a fixed seed must be bit-exact: {r}");
+    let accepted: Vec<&serde_json::Value> = results.iter().filter(|p| p["verified"] == true).collect();
+    assert_eq!(accepted.len(), r["harvested"].as_u64().unwrap() as usize);
+    assert!(accepted.len() >= 2, "{r}");
+    assert_eq!(r["rows_appended"].as_array().unwrap().len(), accepted.len());
+    let lineage = r["lineage"].as_str().unwrap().to_string();
+    assert!(lineage.starts_with("harvest-"));
+    // The rows are verified ledger rows carrying the harvest lineage and domain.
+    let (_, led) = xiv_call("GET", format!("{base}/v1/nexus/datasets/ledger?domain=greeting&limit=500"), None, true).await;
+    assert_eq!(led["matching_rows"].as_u64().unwrap() as usize, accepted.len(), "{led}");
+    assert!(led["rows"].as_array().unwrap().iter().all(|row| row["merkle_lineage_hash"] == lineage.as_str() && row["origin_trust"] == "VERIFIED_SANDBOX_TEST"));
+    // Student cells were trained and hot-swapped; the plane reproduces a verified teacher answer.
+    assert_eq!(r["student"]["hot_swapped"], true, "{r}");
+    assert!(r["student"]["cells_added"].as_array().unwrap()[0].as_str().unwrap().starts_with("cell_l09_k"));
+    let probe0 = accepted[0];
+    let (s, a) = xiv_call("POST", format!("{base}/v1/nexus/growth/respond"), Some(json!({"prompt": probe0["prompt"]})), true).await;
+    assert_eq!(s, 200, "{a}");
+    assert_eq!(a["answer"], probe0["teacher_output"]);
+    // Parity verifier: verdict follows the byte length of each output exactly.
+    let (s, r2) = xiv_call("POST", url.clone(), Some(req(&even, &probes)), true).await;
+    assert_eq!(s, 200, "{r2}");
+    for p in r2["probes"].as_array().unwrap() {
+        let len = p["teacher_output"].as_str().unwrap().len();
+        assert_eq!(p["verified"] == true, len > 0 && len % 2 == 0, "{p}");
+    }
+    // A looping verifier is stopped by fuel and rejects; a required text that is absent rejects.
+    let (_, r3) = xiv_call("POST", url.clone(), Some(req(&looping, &vec![json!({"prompt": "probe 0: hello world number 0"})])), true).await;
+    assert_eq!(r3["probes"][0]["verified"], false);
+    assert!(r3["probes"][0]["reason"].as_str().unwrap().contains("fuel"), "{r3}");
+    assert_eq!(r3["harvested"], 0);
+    let (_, r4) = xiv_call("POST", url, Some(json!({"teacher_model": "m.nexus", "probes": [{"prompt": "probe 1", "must_contain": ["zz-never-zz"]}]})), true).await;
+    assert_eq!(r4["probes"][0]["verified"], false);
+    assert!(r4["probes"][0]["reason"].as_str().unwrap().starts_with("missing required text"));
+    server.abort();
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+/// Reads every tensor of an .nxm v2 file's SEG 2 (SafeTensors-NX wire) as f32.
+fn xiv_nxm_tensors(path: &std::path::Path, scratch: &std::path::Path) -> std::collections::BTreeMap<String, Vec<f32>> {
+    let c = nexus_ollama::parse_nxm_v2(&std::fs::read(path).unwrap()).unwrap();
+    let tmp = scratch.join(format!("seg2-{}.safetensors", path.file_stem().unwrap().to_string_lossy()));
+    std::fs::write(&tmp, &c.seg2_tiled_weights).unwrap();
+    let st = nexus_ollama::SafetensorsModel::open(&tmp).unwrap();
+    st.tensors.iter().filter(|t| t.name.ends_with(".f16")).map(|t| (t.name.clone(), st.read_tensor_f32(&t.name).unwrap())).collect()
+}
+
+fn xiv_cos(a: &[f32], b: &[f32]) -> f64 {
+    let d: f64 = a.iter().zip(b).map(|(x, y)| *x as f64 * *y as f64).sum();
+    let na: f64 = a.iter().map(|x| (*x as f64).powi(2)).sum::<f64>().sqrt();
+    let nb: f64 = b.iter().map(|x| (*x as f64).powi(2)).sum::<f64>().sqrt();
+    if na == 0.0 || nb == 0.0 { if na == nb { 1.0 } else { 0.0 } } else { d / (na * nb) }
+}
+
+/// CAP-536: POST /v1/nexus/chimera/graft assembles a chimera .nxm v2 from a base safetensors model and a donor whose residual stream lives in a different basis (the base rotated by a random orthogonal map, with its layer-1 q_proj expert scaled 1.5): the donor is aligned through the universal anchor subspace (Procrustes on shared-vocabulary embedding rows; anchor cosine goes from < 0.5 to > 0.999), the grafted tensor's hidden axis is rotated back, and the packaged container matches, tensor for tensor (cosine > 0.999), an independently built reference model; without alignment the grafted tensor is wrong; the provenance sidecar names the donor of each tensor; bad plans, names that leave the models folder and calls without the token are refused.
+#[tokio::test]
+async fn cap536_chimera_graft_anchor_aligned() {
+    use serde_json::json;
+    use std::collections::BTreeMap;
+    let (base, dir, server) = xiv_server("chimera536", false).await;
+    nexus_ollama::build_synthetic_moe_safetensors(&dir.join("base-a")).unwrap();
+    let a = nexus_ollama::SafetensorsModel::open(dir.join("base-a")).unwrap();
+    let d = a.tensors.iter().find(|t| t.name.ends_with("embed_tokens.weight")).unwrap().shape[1];
+    // Random orthogonal Q (product of 48 Householder reflections, so the map is far from the identity), applied to hidden vectors.
+    let mut seed = 0x5361u64;
+    let vs: Vec<Vec<f64>> = (0..48).map(|_| (0..d).map(|_| xi_rand(&mut seed)).collect()).collect();
+    let rotate = |v: &[f32]| -> Vec<f32> {
+        let mut x: Vec<f64> = v.iter().map(|a| *a as f64).collect();
+        xi_householder(&mut x, &vs);
+        x.iter().map(|a| *a as f32).collect()
+    };
+    let target = "model.layers.1.self_attn.q_proj.weight";
+    let reads = |n: &str| ["embed_tokens", "lm_head", "q_proj", "k_proj", "v_proj", "gate_proj", "up_proj", "router"].iter().any(|k| n.contains(k)) || n.ends_with("mlp.gate.weight");
+    let writes = |n: &str| n.contains("o_proj") || n.contains("down_proj");
+    let mut donor: BTreeMap<String, (Vec<usize>, Vec<f32>)> = BTreeMap::new();
+    let mut expect: BTreeMap<String, (Vec<usize>, Vec<f32>)> = BTreeMap::new();
+    for t in &a.tensors {
+        let v = a.read_tensor_f32(&t.name).unwrap();
+        let mut e = v.clone();
+        if t.name == target {
+            e.iter_mut().for_each(|x| *x *= 1.5);
+        }
+        expect.insert(t.name.clone(), (t.shape.clone(), e.clone()));
+        let mut b = e;
+        if t.shape.len() == 2 && reads(&t.name) && t.shape[1] == d {
+            let c = t.shape[1];
+            for i in 0..t.shape[0] {
+                let nv = rotate(&b[i * c..(i + 1) * c]);
+                b[i * c..(i + 1) * c].copy_from_slice(&nv);
+            }
+        } else if t.shape.len() == 2 && writes(&t.name) && t.shape[0] == d {
+            let (r, c) = (t.shape[0], t.shape[1]);
+            for j in 0..c {
+                let nv = rotate(&(0..r).map(|i| b[i * c + j]).collect::<Vec<_>>());
+                for i in 0..r {
+                    b[i * c + j] = nv[i];
+                }
+            }
+        }
+        donor.insert(t.name.clone(), (t.shape.clone(), b));
+    }
+    for (name, tensors) in [("donor-b", &donor), ("expect", &expect)] {
+        std::fs::create_dir_all(dir.join(name)).unwrap();
+        nexus_runtime::fourth_mode_assimilation::export_safetensors(&dir.join(name).join("model.safetensors"), tensors, &BTreeMap::new()).unwrap();
+        for f in ["config.json", "tokenizer.json", "tokenizer_config.json"] {
+            if dir.join("base-a").join(f).is_file() {
+                std::fs::copy(dir.join("base-a").join(f), dir.join(name).join(f)).unwrap();
+            }
+        }
+    }
+    let opts = nexus_ollama::CompileOptions { policy: nexus_ollama::QuantPolicy::Q8_0, group_size: 32, verify_digest: false };
+    nexus_ollama::compile_safetensors_to_nxm_v2(&dir.join("expect"), &dir.join("expect.nxm"), &opts, 64 << 30).unwrap();
+    let url = format!("{base}/v1/nexus/chimera/graft");
+    let body = |align: bool, out: &str| json!({"base": "base-a", "donors": ["donor-b"], "plan": [{"target": target, "donor": "donor-b"}], "align": align, "out": out, "policy": "q8_0"});
+    assert_eq!(xiv_call("POST", url.clone(), Some(body(true, "c.nxm")), false).await.0, 401);
+    assert_eq!(xiv_call("POST", url.clone(), Some(json!({"base": "../base-a", "donors": ["donor-b"], "plan": [{"target": target, "donor": "donor-b"}], "out": "c.nxm"})), true).await.0, 400);
+    assert_eq!(xiv_call("POST", url.clone(), Some(json!({"base": "base-a", "donors": ["donor-b"], "plan": [{"target": target, "donor": "other"}], "out": "c.nxm"})), true).await.0, 400);
+    assert_eq!(xiv_call("POST", url.clone(), Some(json!({"base": "base-a", "donors": ["donor-b"], "plan": [{"target": "no.such.tensor", "donor": "donor-b"}], "out": "c.nxm"})), true).await.0, 400);
+    let (s, r) = xiv_call("POST", url.clone(), Some(body(true, "chimera.nxm")), true).await;
+    assert_eq!(s, 200, "{r}");
+    assert!(r["donors"][0]["anchor_cosine_before"].as_f64().unwrap() < 0.5, "{r}");
+    assert!(r["donors"][0]["anchor_cosine_after"].as_f64().unwrap() > 0.999, "{r}");
+    assert_eq!(r["targets"][0]["rotated"], "rows");
+    let side: serde_json::Value = serde_json::from_slice(&std::fs::read(dir.join("chimera.nxm.chimera.json")).unwrap()).unwrap();
+    assert_eq!(side["provenance"][target], format!("donor-b:{target}"));
+    assert_eq!(side["provenance"]["model.embed_tokens.weight"], "base-a:model.embed_tokens.weight");
+    assert!(nexus_ollama::verify_nxm_v2_preimage_sha256(&std::fs::read(dir.join("chimera.nxm")).unwrap()).unwrap());
+    let scratch = xi_scratch("chimera536");
+    let want = xiv_nxm_tensors(&dir.join("expect.nxm"), &scratch);
+    let got = xiv_nxm_tensors(&dir.join("chimera.nxm"), &scratch);
+    assert_eq!(want.keys().collect::<Vec<_>>(), got.keys().collect::<Vec<_>>());
+    for (k, w) in &want {
+        let c = xiv_cos(w, &got[k]);
+        assert!(c > 0.999, "{k}: cosine {c}");
+    }
+    // Without alignment the grafted tensor stays in the donor's basis.
+    let (s, r) = xiv_call("POST", url, Some(body(false, "plain.nxm")), true).await;
+    assert_eq!(s, 200, "{r}");
+    let plain = xiv_nxm_tensors(&dir.join("plain.nxm"), &scratch);
+    let worst = want.iter().map(|(k, w)| xiv_cos(w, &plain[k])).fold(1.0f64, f64::min);
+    assert!(worst < 0.9, "unaligned graft must differ: {worst}");
+    server.abort();
+    let _ = std::fs::remove_dir_all(dir);
+    let _ = std::fs::remove_dir_all(scratch);
+}
+
+/// Posts to the SSE conversion route and returns (status, events as (event, data json)).
+async fn xiv_sse(url: String, body: serde_json::Value, auth: bool) -> (u16, Vec<(String, serde_json::Value)>) {
+    let mut r = reqwest::Client::new().post(url).json(&body);
+    if auth {
+        r = r.bearer_auth("fmv-xiv-token");
+    }
+    let resp = r.send().await.unwrap();
+    let s = resp.status().as_u16();
+    let text = resp.text().await.unwrap();
+    let mut out = Vec::new();
+    let mut ev = String::new();
+    for line in text.lines() {
+        if let Some(e) = line.strip_prefix("event:") {
+            ev = e.trim().to_string();
+        } else if let Some(d) = line.strip_prefix("data:") {
+            if let Ok(v) = serde_json::from_str(d.trim()) {
+                out.push((ev.clone(), v));
+            }
+        }
+    }
+    (s, out)
+}
+
+/// CAP-534: POST /v1/nexus/convert/stream converts an Ollama store model (by name:tag), a GGUF file and a HuggingFace safetensors folder into .nxm v2 containers while streaming Server-Sent Events: resolve, byte-progress hashing whose final SHA-256 equals the Ollama manifest digest, compile, read-back verification, and a done event with a fidelity scorecard (q8_0 mean cosine > 0.99) and measured peak RSS growth inside the 512 MiB ceiling; a tampered Ollama blob ends with an error event and no output; bad names, policies, missing sources and calls without the token are refused.
+#[tokio::test]
+async fn cap534_convert_stream_sse() {
+    use serde_json::json;
+    let (base, dir, server) = xiv_server("convert534", false).await;
+    let entry = nexus_ollama::build_synthetic_ollama_store(&dir.join("ollama")).unwrap();
+    nexus_ollama::build_synthetic_moe_safetensors(&dir.join("hf-moe")).unwrap();
+    nexus_ollama::build_synthetic_transformer_gguf(&dir.join("t.gguf")).unwrap();
+    let url = format!("{base}/v1/nexus/convert/stream");
+    assert_eq!(xiv_sse(url.clone(), json!({"source": "t.gguf", "out": "t.nxm"}), false).await.0, 401);
+    assert_eq!(xiv_sse(url.clone(), json!({"source": "t.gguf", "out": "../t.nxm"}), true).await.0, 400);
+    assert_eq!(xiv_sse(url.clone(), json!({"source": "t.gguf", "out": "t.nxm", "policy": "fp8"}), true).await.0, 400);
+    assert_eq!(xiv_sse(url.clone(), json!({"source": "missing.gguf", "out": "t.nxm"}), true).await.0, 404);
+    assert_eq!(xiv_sse(url.clone(), json!({"source": "ollama:no-such:latest", "out": "t.nxm"}), true).await.0, 404);
+    for (src, out) in [(format!("ollama:{}", entry.full_ref), "o.nxm"), ("t.gguf".to_string(), "t.nxm"), ("hf-moe".to_string(), "hf.nxm")] {
+        let (s, evs) = xiv_sse(url.clone(), json!({"source": src, "out": out}), true).await;
+        assert_eq!(s, 200);
+        let phases: Vec<&str> = evs.iter().map(|(e, _)| e.as_str()).collect();
+        for p in ["resolve", "hash", "compile", "verify", "done"] {
+            assert!(phases.contains(&p), "{src}: missing {p} in {phases:?}");
+        }
+        let last_hash = evs.iter().rev().find(|(e, _)| e == "hash").unwrap().1.clone();
+        assert_eq!(last_hash["bytes_done"], last_hash["bytes_total"]);
+        if src.starts_with("ollama:") {
+            assert_eq!(last_hash["sha256"], entry.model_digest.as_str());
+        }
+        let done = &evs.last().unwrap().1;
+        assert_eq!(done["phase"], "done", "{done}");
+        assert!(done["scorecard"]["tensors"].as_u64().unwrap() > 0);
+        assert!(done["scorecard"]["mean_cosine"].as_f64().unwrap() > 0.99, "{done}");
+        assert_eq!(done["within_ram_ceiling"], true, "{done}");
+        assert!(evs.iter().any(|(e, v)| e == "verify" && v["preimage_ok"] == true));
+        let bytes = std::fs::read(dir.join(out)).unwrap();
+        assert!(nexus_ollama::verify_nxm_v2_preimage_sha256(&bytes).unwrap());
+        assert_eq!(done["scorecard"]["file_sha256"], hex::encode(<sha2::Sha256 as sha2::Digest>::digest(&bytes)));
+    }
+    // Tampered Ollama blob: error event, no output file.
+    let mut blob = std::fs::read(&entry.model_blob_path).unwrap();
+    let mid = blob.len() / 2;
+    blob[mid] ^= 0x01;
+    std::fs::write(&entry.model_blob_path, blob).unwrap();
+    let (s, evs) = xiv_sse(url, json!({"source": format!("ollama:{}", entry.full_ref), "out": "bad.nxm"}), true).await;
+    assert_eq!(s, 200);
+    let last = &evs.last().unwrap().1;
+    assert_eq!(last["phase"], "error");
+    assert!(last["message"].as_str().unwrap().contains("digest"), "{last}");
+    assert!(!dir.join("bad.nxm").exists());
+    server.abort();
+    let _ = std::fs::remove_dir_all(dir);
+}

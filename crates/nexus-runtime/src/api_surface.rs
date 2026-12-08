@@ -594,6 +594,37 @@ static ROUTE_TABLE: &[RoutePolicy] = &[
         output: RouteOutput::Json,
         media_passthrough: false,
     },
+    // CAP-534 / CAP-535 / CAP-536: teacher harvest, streamed conversion (SSE body), chimera graft.
+    RoutePolicy {
+        method: "ANY",
+        path: "/v1/nexus/harvest/",
+        placement: RoutePlacement::Runtime,
+        modality: RouteModality::Control,
+        body_limit_bytes: Some(LIMIT_TEXT_BYTES),
+        streamed_upload: false,
+        output: RouteOutput::Json,
+        media_passthrough: false,
+    },
+    RoutePolicy {
+        method: "ANY",
+        path: "/v1/nexus/convert/stream",
+        placement: RoutePlacement::Runtime,
+        modality: RouteModality::Control,
+        body_limit_bytes: Some(LIMIT_CONTROL_BYTES),
+        streamed_upload: false,
+        output: RouteOutput::Json,
+        media_passthrough: false,
+    },
+    RoutePolicy {
+        method: "ANY",
+        path: "/v1/nexus/chimera/",
+        placement: RoutePlacement::Runtime,
+        modality: RouteModality::Control,
+        body_limit_bytes: Some(LIMIT_CONTROL_BYTES),
+        streamed_upload: false,
+        output: RouteOutput::Json,
+        media_passthrough: false,
+    },
     // CAP-553: repro capsules carry prompts and artifacts (up to 64 x 1 MiB before scrubbing).
     RoutePolicy {
         method: "ANY",

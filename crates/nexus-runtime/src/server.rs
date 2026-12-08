@@ -1378,6 +1378,11 @@ const MANAGEMENT_PREFIXES: &[&str] = &[
     "/v1/nexus/growth/respond",
     "/v1/nexus/growth/schedules",
     "/v1/nexus/engrams/",
+    // SECURITY: teacher harvesting runs model probes and writes micro-cells; conversion streams read model
+    // files; grafting writes a new .nxm (CAP-534 / CAP-535 / CAP-536, CWE-306, CWE-400).
+    "/v1/nexus/harvest/",
+    "/v1/nexus/convert/stream",
+    "/v1/nexus/chimera/",
     // SECURITY: changing the growth limits is a policy change (CWE-306).
     "/v1/nexus/growth/limits",
     // SECURITY: turning passive training on or off for a model is a policy change (CWE-306).
@@ -2668,6 +2673,10 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/growth/respond", post(crate::xiv_growth::handle_respond))
         .route("/v1/nexus/growth/stacktrace/:response_id", get(crate::xiv_growth::handle_stacktrace))
         .route("/v1/nexus/engrams/build", post(crate::xiv_growth::handle_engram_build))
+        // CAP-534 / CAP-535 / CAP-536.
+        .route("/v1/nexus/harvest/teacher", post(crate::xiv_growth::handle_harvest))
+        .route("/v1/nexus/convert/stream", post(crate::xiv_models::handle_convert_stream))
+        .route("/v1/nexus/chimera/graft", post(crate::xiv_models::handle_graft))
         .route("/v1/nexus/engrams/mount", post(crate::xiv_growth::handle_engram_mount))
         .route("/v1/nexus/engrams/unmount", post(crate::xiv_growth::handle_engram_unmount))
         .route("/v1/nexus/engrams/query", post(crate::xiv_growth::handle_engram_query))
