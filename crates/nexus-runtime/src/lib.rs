@@ -306,6 +306,7 @@ pub mod p2p_gateway_admin;
 pub mod p2p_node_setup;
 pub mod p2pg_stage;
 pub mod p2pg_tls;
+pub mod p2pg_latent;
 pub mod paged_attention;
 pub mod paged_attention_kernel;
 pub mod paged_kv;

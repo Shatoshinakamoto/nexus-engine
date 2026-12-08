@@ -11,6 +11,7 @@
 //   - MeshDelta: `.nxdataset` rows a mesh peer pulls (`NxDatasetLedger::compute_crdt_delta_for_peer`) -> scrub.
 //   - LedgerExport: rows exported as a `.nxdataset` training source (`dataset_ledger_export`) -> refuse.
 //   - PublicDiagnostics: the DIAG-6 public report shared on the swarm (`diagnostics_public`) -> refuse.
+//   - LatentPacket: slice and provenance ids in a latent thought packet sent over P2PG (`p2pg_latent`) -> refuse.
 //   Not text, so not here: swarm stage traffic (residual activations, SWM-D7), slice pieces (weights),
 //   `.nxu` / `.nxn` blobs (signed tensors; their manifests carry hashes, tensor names and keys only).
 // Security controls:
@@ -63,11 +64,14 @@ pub enum EgressPath {
     LedgerExport,
     /// The DIAG-6 public diagnostics report on the swarm topic.
     PublicDiagnostics,
+    /// Ids in a latent thought packet sent to a NEXUS peer over P2PG (plan C1, `p2pg_latent`).
+    LatentPacket,
 }
 
 impl EgressPath {
     /// All outbound text paths, in a fixed order.
-    pub const ALL: [EgressPath; 3] = [EgressPath::MeshDelta, EgressPath::LedgerExport, EgressPath::PublicDiagnostics];
+    pub const ALL: [EgressPath; 4] =
+        [EgressPath::MeshDelta, EgressPath::LedgerExport, EgressPath::PublicDiagnostics, EgressPath::LatentPacket];
 
     /// Fixed name used in refusals and logs.
     pub fn name(self) -> &'static str {
@@ -75,6 +79,7 @@ impl EgressPath {
             EgressPath::MeshDelta => "mesh_delta",
             EgressPath::LedgerExport => "ledger_export",
             EgressPath::PublicDiagnostics => "public_diagnostics",
+            EgressPath::LatentPacket => "latent_packet",
         }
     }
 
@@ -82,7 +87,8 @@ impl EgressPath {
     pub fn action(self) -> EgressAction {
         match self {
             EgressPath::MeshDelta => EgressAction::Scrub,
-            EgressPath::LedgerExport | EgressPath::PublicDiagnostics => EgressAction::Refuse,
+            // SECURITY: latent packet ids are signed as sent; scrubbing would change them, so refuse instead.
+            EgressPath::LedgerExport | EgressPath::PublicDiagnostics | EgressPath::LatentPacket => EgressAction::Refuse,
         }
     }
 }
