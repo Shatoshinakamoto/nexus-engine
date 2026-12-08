@@ -4290,7 +4290,7 @@ dependencies = [
 name = "nexus-runtime"
 version = "0.1.0"
 dependencies = [
- "aes",
+ "aes 0.8.4",
  "axum",
  "base64 0.22.1",
  "blake3",
@@ -8072,7 +8072,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "09cbddb7545ca0b9ffa7bdc653e8743303e1712687a6918ced25f2cdbed42520"
 dependencies = [
  "byteorder",
- "cipher",
+ "cipher 0.4.4",
 ]
 
 [[package]]
