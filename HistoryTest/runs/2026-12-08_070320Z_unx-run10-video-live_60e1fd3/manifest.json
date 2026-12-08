@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a29b85fc9fa12dce518a77b91d4244c757132dad296c5c383b430a4706bc625b",
+   "size": 2329
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "8e3d0921983493fd4004e32a055c6980f0dd98d568d9808b7b72d1141d59fee4",
+   "size": 139
+  },
+  "logs/vg_run.log": {
+   "sha256": "09f19cde50094bb9ab5de04d4dc37ff8d18ca1260c240116c059494223266c95",
+   "size": 4470
+  },
+  "results/summary.txt": {
+   "sha256": "62de95b49992cc44cc301f251ec583ea4e8688bd1756836c7984f7af403c39f6",
+   "size": 540
+  },
+  "results/vg_summary.json": {
+   "sha256": "635ec9655a678dfbbfc908ec4f3ffaa14cec89cf19edfa2052c12651fd7b9784",
+   "size": 1639
+  }
+ },
+ "previous": {
+  "manifest_sha256": "efb9e46d7d87ca90173f3f00e9b6859279ec65f7187ca00bbe80de6519ee4ca8",
+  "run_id": "2026-12-08_064558Z_unx-run10-video-live_60e1fd3"
+ },
+ "run": {
+  "area": "unx-run10-video-live",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-08T07:45:43Z",
+  "commit": "60e1fd3688e2e108d955397a5093babfd5ce814f",
+  "count_unit": "",
+  "date_utc": "2026-12-08T07:03:20Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 3,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_070320Z_unx-run10-video-live_60e1fd3",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 9,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "RUN-10 native video live test, second run (9/12)",
+  "verdict": "partial",
+  "verdict_reason": "Two test bugs and one real finding: at strength 0.5 SD 2.1-base at 256 px drifts far from the picture. The diffusers StableDiffusionImg2ImgPipeline reference with the same settings drifts the same way (MAD 29.7/32.4), so the default strength was lowered to 0.35 and the test was fixed."
+ },
+ "schema": 1
+}

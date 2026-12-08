@@ -1,0 +1,26 @@
+    Finished `release` profile [optimized] target(s) in 3m 51s
+     Running unittests src/lib.rs (target/release/deps/nexus_runtime-3ebc18118a8b4c54)
+
+running 19 tests
+test jobs::run08_tests::the_device_queue_schedules_fifo_and_promotes_on_release ... ok
+test jobs::run08_tests::an_array_parent_completes_from_its_children ... ok
+test jobs::run08_tests::a_completed_render_names_its_output_and_old_records_still_load ... ok
+test media_output_registry::tests::hostile_ids_and_payloads_are_refused ... ok
+test media_output_registry::tests::a_stored_output_has_a_record_a_sidecar_and_reads_back ... ok
+test media_provenance::tests::a_changed_output_fails_sidecar_verification ... ok
+test media_provenance::tests::a_png_gets_ai_generated_text_chunks_with_valid_crcs ... ok
+test media_output_registry::tests::a_tampered_stored_file_is_detected_on_read ... ok
+test media_provenance::tests::a_wav_is_marked_in_the_file_and_the_riff_size_stays_correct ... ok
+test media_provenance::tests::crc32_matches_the_known_check_value ... ok
+test media_output_registry::tests::with_the_provenance_rule_off_the_record_says_so_and_no_sidecar_is_written ... ok
+test media_provenance::tests::hostile_files_are_refused_without_panicking ... ok
+test media_provenance::tests::text_is_unchanged_and_marked_by_sidecar_only ... ok
+test video_zero::tests::limits_are_named ... ok
+test media_provenance::tests::a_signed_mark_survives_embedding_and_any_edit_invalidates_it ... ok
+test media_output_registry::tests::revoking_a_consent_quarantines_exactly_its_outputs ... ok
+test video_zero::tests::reflection_matches_grid_sample_for_whole_pixels ... ok
+test video_zero::tests::translate_moves_content_and_reflects ... ok
+test video_zero::tests::gif_round_trips_through_the_video_reader ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 1111 filtered out; finished in 0.00s
+

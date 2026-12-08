@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ac48a467b44f690d2eec8f459cdb5079fd46429aacc7111376472b3710891bae",
+   "size": 1725
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "1de1159d2c8b03367e0ce166594193a58b9f2db50e962fc3fea8e11325504c49",
+   "size": 133
+  },
+  "logs/vg_unit_clean.log": {
+   "sha256": "2d8cecd4e578cf217df1ec99218b1133a69b2e4ad95546c65755954a52692039",
+   "size": 1861
+  },
+  "results/summary.txt": {
+   "sha256": "6fca774c34ab5dc17dded630b7c51678e0fc927b08a216e5c9ceec34a38c9f09",
+   "size": 273
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ca66685e9ee97961dea50720d8a4ce45da16873828a5906806ff5e5de4adac39",
+  "run_id": "2026-12-08_081155Z_unx-run10-i2v-reference_60e1fd3"
+ },
+ "run": {
+  "area": "unx-run10-unit",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-08T08:16:35Z",
+  "commit": "60e1fd3688e2e108d955397a5093babfd5ce814f",
+  "count_unit": "",
+  "date_utc": "2026-12-08T08:12:26Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_081226Z_unx-run10-unit_60e1fd3",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 19,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "RUN-10 video generation unit tests",
+  "verdict": "pass",
+  "verdict_reason": "All selected tests passed."
+ },
+ "schema": 1
+}

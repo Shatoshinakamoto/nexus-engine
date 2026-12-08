@@ -1,0 +1,11 @@
+id: 2026-12-08_074800Z_unx-run10-video-live_60e1fd3
+verdict: partial
+verdict_reason: VG-042's fixed margin was a guess; the reference pipeline comparison (next run) shows diffusers img2img at the same settings scores 0.717, so NEXUS matches the reference. The visual drift at 256 px is SD 2.1-base's own behaviour.
+passed: 11
+failed: 1
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 60e1fd3688e2e108d955397a5093babfd5ce814f
+machine: cloud

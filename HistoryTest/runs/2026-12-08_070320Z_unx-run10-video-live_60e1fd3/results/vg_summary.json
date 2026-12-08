@@ -1,0 +1,126 @@
+{
+ "t2v": {
+  "seconds": 654.4,
+  "temporal_change_server": 43.129343668619796,
+  "report": {
+   "elapsed_ms": 639820,
+   "first_frame_steps": 2,
+   "frames": 8,
+   "joint_steps": 19,
+   "motion_latent_px": [
+    0.75,
+    0.75
+   ],
+   "steps": 20
+  }
+ },
+ "scores": [
+  {
+   "name": "t2v_car",
+   "frames": 8,
+   "size": [
+    256,
+    256
+   ],
+   "own_prompt_sim": [
+    0.3046,
+    0.3071,
+    0.2996,
+    0.3107,
+    0.3256,
+    0.2956,
+    0.3031,
+    0.3252
+   ],
+   "best_decoy_sim": [
+    0.1666,
+    0.189,
+    0.1624,
+    0.1636,
+    0.1832,
+    0.1871,
+    0.163,
+    0.1641
+   ],
+   "own_beats_decoys": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "frame_change_mean": 43.087
+  },
+  {
+   "name": "t2v_mountain",
+   "frames": 6,
+   "size": [
+    256,
+    256
+   ],
+   "own_prompt_sim": [
+    0.2925,
+    0.2923,
+    0.3048,
+    0.2515,
+    0.2765,
+    0.2899
+   ],
+   "best_decoy_sim": [
+    0.1883,
+    0.1738,
+    0.1862,
+    0.175,
+    0.1873,
+    0.1695
+   ],
+   "own_beats_decoys": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "frame_change_mean": 52.607
+  },
+  {
+   "name": "i2v_lighthouse",
+   "frames": 6,
+   "size": [
+    256,
+    256
+   ],
+   "own_prompt_sim": [
+    0.2678,
+    0.2557,
+    0.2622,
+    0.2622,
+    0.2589,
+    0.2825
+   ],
+   "best_decoy_sim": [
+    0.1818,
+    0.1907,
+    0.1786,
+    0.1786,
+    0.1854,
+    0.1963
+   ],
+   "own_beats_decoys": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "frame_change_mean": 44.855,
+   "first_frame_vs_reference": 50.877
+  }
+ ],
+ "independent_pictures_change": null
+}

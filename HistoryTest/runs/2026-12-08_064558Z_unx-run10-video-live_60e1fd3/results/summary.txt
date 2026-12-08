@@ -1,0 +1,11 @@
+id: 2026-12-08_064558Z_unx-run10-video-live_60e1fd3
+verdict: invalid
+verdict_reason: Aborted on purpose after a motion-units bug was found (pixels of a 512 grid were applied as latent pixels). Tree differs from the recorded commit in that one constant; kept for the record only.
+passed: 3
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 60e1fd3688e2e108d955397a5093babfd5ce814f
+machine: cloud

@@ -1819,3 +1819,8 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-08_055800Z_unx-run14-ocr_d3751c1,2026-12-08T05:58:00Z,unx-run14-ocr,d3751c1,,cloud container,pass,23,0,0,UNX-RUN-14 nx:ocr: native TrOCR reads image-only pages
 2026-12-08_061758Z_unx-run11-realtime-live_c1fa30b,2026-12-08T06:17:58Z,unx-run11-realtime-live,c1fa30b,,cloud container,pass,18,0,0,"UNX-RUN-11 realtime voice channel live (WebSocket, Whisper-tiny + Qwen2.5 0.5B + VITS)"
 2026-12-08_062400Z_unx-run11-realtime-unit_c1fa30b,2026-12-08T06:24:00Z,unx-run11-realtime-unit,c1fa30b,,cloud container,pass,22,0,0,UNX-RUN-11 realtime channel unit + HTTP tests
+2026-12-08_064558Z_unx-run10-video-live_60e1fd3,2026-12-08T06:45:58Z,unx-run10-video-live,60e1fd3,,cloud container,invalid,3,0,0,"RUN-10 native video live test, first attempt (aborted)"
+2026-12-08_070320Z_unx-run10-video-live_60e1fd3,2026-12-08T07:03:20Z,unx-run10-video-live,60e1fd3,,cloud container,partial,9,3,0,"RUN-10 native video live test, second run (9/12)"
+2026-12-08_074800Z_unx-run10-video-live_60e1fd3,2026-12-08T07:48:00Z,unx-run10-video-live,60e1fd3,,cloud container,partial,11,1,0,"RUN-10 native video live test, final run (11/12)"
+2026-12-08_081155Z_unx-run10-i2v-reference_60e1fd3,2026-12-08T08:11:55Z,unx-run10-i2v-reference,60e1fd3,,cloud container,pass,1,0,0,RUN-10 image-to-video vs the diffusers img2img reference
+2026-12-08_081226Z_unx-run10-unit_60e1fd3,2026-12-08T08:12:26Z,unx-run10-unit,60e1fd3,,cloud container,pass,19,0,0,RUN-10 video generation unit tests

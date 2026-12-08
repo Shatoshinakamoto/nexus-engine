@@ -1,3 +1,19 @@
+## 2026-12-08 - Native video generation (UNX-RUN-10 / UNX-API-09)
+
+### Added
+- `crate::video_zero`: Text2Video-Zero on the native SD 2.1 multi-step backend - first frame alone, later frames
+  warped by a global latent motion and noised forward, then a joint DDIM loop with cross-frame attention to frame 1
+  (`sd_blocks::attention::with_cross_frame`); image-to-video from a digest-keyed upload at a chosen strength; frames
+  decoded and written as a looping GIF (fixed 252-colour palette, ordered dither).
+- `crate::video_produce`: `POST /v1/nexus/video/generate` and `POST /v1/nexus/jobs/video` render natively when
+  `sd21-base` is installed - limits, consent (face-identity for an outside picture), prompt gate, input and every
+  frame through the image classifier, marked and stored output. Audio jobs (`POST /v1/nexus/jobs/audio`) render with
+  the native MusicGen backend.
+- GIF provenance: `media_provenance` embeds the Art. 50 mark as a `NEXUSMRK1.0` application extension plus a
+  comment; GIF outputs are stored and served as `image/gif`.
+- Tests: `tests/real/production/live_video_gen.py`, `scripts/real/video_clip_score.py`,
+  `scripts/real/img2img_reference.py`, example `video_zero_probe`.
+
 ## 2026-12-08 - Realtime voice channel (UNX-RUN-11)
 
 ### Added

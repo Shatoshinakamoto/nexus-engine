@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-08 — Native video generation (UNX-RUN-10 / UNX-API-09)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-400, CWE-20, CWE-22, CWE-345, CWE-209, CWE-532 (none assigned); no new crates (gif =0.14.2 already pinned, OSV clean 2026-12-08)
+- **Severity:** none (new generation path built with controls)
+- **Affected:** `crates/nexus-runtime/src/video_zero.rs`, `video_produce.rs` (new), `sd_blocks/attention.rs`, `image_diffusion_sd.rs`, `media_provenance.rs`, `media_output_registry.rs`, `media_produce.rs`, `jobs.rs`, `server.rs`
+- **What changed:** native clips are rendered only after the limits (frames 2..=16, sides 64..=512 in steps of 64, a latent memory budget, steps 4..=100, motion and strength ranges), the consent check (an outside starting picture needs a face-identity consent), the prompt gate and a present image classifier; the starting picture is read by its SHA-256 handle and re-hashed (mismatch refused); the input picture and every frame pass the pixel classifier; the GIF carries the signed AI-generated mark and is stored with its record. The GIF mark reader walks blocks with bounds and refuses truncated files. Errors are fixed strings.
+- **Why it is secure now:** NIST SI-10 / SC-5 / SI-7, EU AI Act Art. 50 marking, OWASP API4 (resource consumption).
+- **Verification:** unit 19/19 (`2026-12-08_081226Z_unx-run10-unit_60e1fd3`); live 11/12 incl. consent 403, digest 404, 7 named refusals, served bytes equal and marked (`2026-12-08_074800Z_unx-run10-video-live_60e1fd3`); reference comparison pass (`2026-12-08_081155Z_unx-run10-i2v-reference_60e1fd3`).
+
 ## 2026-12-08 — Realtime voice channel over WebSocket (UNX-RUN-11)
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-306, CWE-346, CWE-400, CWE-20, CWE-22, CWE-209, CWE-532 (none assigned); no new crates

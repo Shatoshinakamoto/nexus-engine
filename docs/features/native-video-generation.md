@@ -102,6 +102,12 @@ No new crate. gif =0.14.2 (already pinned for video input, OSV clean 2026-12-08)
   drift or change between frames.
 - The GIF palette is fixed (252 colours, dithered): fine gradients band.
 - Image-to-video uses the VAE posterior sample, so the same seed repeats to within that sample's tiny spread.
+- Image-to-video at 256 px drifts visibly from the picture even at strength 0.35 (strange shapes in the sky); the
+  diffusers img2img reference does the same at these settings (CLIP cos to the picture 0.717 vs NEXUS 0.721). Use
+  strength 0.2 (reference cos 0.88) to keep the picture closer, or 512 px with 2-4 frames.
+- Audio jobs (`POST /v1/nexus/jobs/audio`) now render with the native MusicGen backend too; MusicGen small is
+  cc-by-nc-4.0, so its fetch needs the owner's licence acceptance and the job-route audio render was not rerun in
+  the cloud this time (the direct route was proven live on 2026-12-01, run `2026-12-01_033838Z_runtime-ogec_af30849`).
 
 ## 7. Troubleshooting
 
@@ -115,5 +121,12 @@ No new crate. gif =0.14.2 (already pinned for video input, OSV clean 2026-12-08)
 
 ## 8. Test evidence
 
-See the HistoryTest runs named `unx-run10-video` (live, CLIP-scored by Hugging Face transformers) and
-`unx-run10-unit` linked from page 09 row `UNX-RUN-10`.
+- `HistoryTest/runs/2026-12-08_074800Z_unx-run10-video-live_60e1fd3` - final live run, 11/12: car clip 8 frames
+  256 px in 527 s (4 vCPU); CLIP own prompt 0.29-0.33 vs best decoy 0.16-0.19 on every frame of all three clips;
+  32x32 change between neighbouring frames 34.0 vs 74.8 for two independent pictures, neighbour CLIP cos 0.936 vs
+  0.754. VG-042 missed its guessed fixed margin; see the reference run.
+- `HistoryTest/runs/2026-12-08_081155Z_unx-run10-i2v-reference_60e1fd3` - image-to-video first frame vs the diffusers
+  img2img reference at the same settings: NEXUS 0.721, diffusers 0.717, unrelated 0.544 (pass).
+- `HistoryTest/runs/2026-12-08_070320Z_unx-run10-video-live_60e1fd3` (partial, test bugs + strength 0.5) and
+  `2026-12-08_064558Z_unx-run10-video-live_60e1fd3` (invalid, aborted: motion units bug) - kept for the record.
+- Unit tests: the `unx-run10-unit` run linked from page 09 row `UNX-RUN-10`.
