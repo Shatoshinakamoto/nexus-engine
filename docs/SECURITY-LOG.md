@@ -2,6 +2,26 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-08 — Dream verifier child sandbox (CAP-410)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-250, CWE-636, CWE-862, CWE-345, CWE-400, CWE-20 (no CVE)
+- **Severity:** none assigned (new feature with controls)
+- **Affected:** `crates/nexus-runtime/src/dreaming.rs`, `crates/nexus-runtime/src/main.rs` (`--dream-verify-v1`)
+- **What changed:** dreaming is off unless authorized and idle; candidates are scored in a child with empty env,
+  fixed argv, rlimits and the CPU-parser seccomp filter installed before parsing; the child proves the filter
+  (a file open fails) and the parent refuses answers without that proof; non-Linux builds refuse to spawn.
+- **Why it is secure now:** NIST AC-3, SC-39 process isolation, SI-7 integrity of consolidated steps; fail closed.
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_cap_contracts dream` (5 passed), archived in the fourth mode evidence run.
+
+## 2026-12-08 — Proprioception vector input validation (CAP-407)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-20, CWE-682, CWE-400, CWE-200 (no CVE)
+- **Severity:** none assigned (new library control)
+- **Affected:** `crates/nexus-runtime/src/proprioception.rs`
+- **What changed:** hardware readings that steer routing and early exit are range-checked and NaN/inf refused;
+  the modulation can only reduce work; no GPU probing (GPU safety rule); telemetry carries one number.
+- **Why it is secure now:** NIST SI-10 input validation, SC-5 resource limits; fail-closed on bad readings.
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_cap_contracts proprio` (6 passed), archived in the fourth mode evidence run.
 ## 2026-12-08 — Mesh telemetry events
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-200, CWE-532 considered

@@ -30,7 +30,9 @@ Ticked: topics 0, 1, 2, 3 and 5 (30 rows), plus the divergence column for topics
 [`divergence-scoring.md`](divergence-scoring.md) module) and the power column for topics 0-3 and 5 (CAP-1618..1621,
 1623, shared [`power-budget.md`](power-budget.md) module) and the tenant column for topics 0-3 and 5 (CAP-1602..1605, 1607,
 shared [`tenant-isolation.md`](tenant-isolation.md) module) and the telemetry column for topics 0-3 and 5 (CAP-1594..1597,
-1599, shared [`telemetry-stream.md`](telemetry-stream.md) module). Not ticked: topics 4 and 6 (not built) and topic 7 (idle
+1599, shared [`telemetry-stream.md`](telemetry-stream.md) module). Topic 4 (proprioception vector, all ten rows CAP-1558..1630 step 8, shared
+[`proprioception-vector.md`](proprioception-vector.md)) ticked 2026-12-08. Topic 6 (sleep-cycle dreaming, nine rows CAP-1560..1624 step 8; no divergence row exists for it, shared
+[`sleep-cycle-dreaming.md`](sleep-cycle-dreaming.md)) ticked 2026-12-08. Not ticked: topic 7 (idle
 suspension has no serialisable topic state; CAP-421 itself is verified).
 
 ## 3. How it is secure

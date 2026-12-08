@@ -103,6 +103,8 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/features/idle-suspension.md`](./features/idle-suspension.md) | Fourth mode idle suspension (CAP-421, 2026-12-07): idle models hand their weight pages back to the OS. |
 | [`docs/features/ram-ceiling.md`](./features/ram-ceiling.md) | Fourth mode RAM ceiling (CAP-423, 2026-12-07): slice plans kept under 70% of available RAM, scaled down or refused. |
 | [`docs/features/tenant-isolation.md`](./features/tenant-isolation.md) | Shared fourth mode tenant quality (2026-12-08): (tenant, workspace) HMAC-namespaced keys and AES-256-GCM sealed values. |
+| [`docs/features/sleep-cycle-dreaming.md`](./features/sleep-cycle-dreaming.md) | Fourth mode CAP-410 (2026-12-08): authorized idle-time replay, counterfactual variants, seccomp-sandboxed verifier child, 1.58-bit .nxdelta consolidation. |
+| [`docs/features/proprioception-vector.md`](./features/proprioception-vector.md) | Fourth mode CAP-407 (2026-12-08): live hardware proprioception vector p_hw modulating the lookahead router and the H_halt head every token. |
 | [`docs/features/telemetry-stream.md`](./features/telemetry-stream.md) | Shared fourth mode telemetry quality (2026-12-08): 60 Hz-limited progress/metric events over `GET /v1/nexus/telemetry/stream` (management SSE). |
 | [`docs/features/power-budget.md`](./features/power-budget.md) | Shared fourth mode power quality (2026-12-08): live RAM, thermal and battery headroom to a width factor and concurrency cap. |
 | [`docs/features/divergence-scoring.md`](./features/divergence-scoring.md) | Shared fourth mode divergence quality (2026-12-08): exact aleatoric/epistemic split across slices, multi-hop propagation, calibration coverage. |

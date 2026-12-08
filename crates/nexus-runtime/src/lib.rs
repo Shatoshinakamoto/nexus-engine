@@ -79,6 +79,8 @@ pub mod ram_ceiling;
 pub mod repro_capsule;
 pub mod repro_route;
 pub mod power_budget;
+pub mod proprioception;
+pub mod dreaming;
 pub mod telemetry_bus;
 pub mod tenancy;
 pub mod uncertainty;

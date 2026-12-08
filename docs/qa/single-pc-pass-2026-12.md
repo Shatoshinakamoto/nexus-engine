@@ -77,6 +77,7 @@ The fourth mode contract tests run in the cloud on Linux only. On the PC (Window
 - [ ] FM-PC-XI-9: CAP-430 stagnation escape: run the desktop agent with `NEXUS_STAGNATION_ESCAPE=1` on a task that loops on one search; check the third repeat is refused and the agent changes tool (the agent loop must first read `pivot:*`).
 - [ ] FM-PC-XI-10: power-budget scaling on Windows: `power_budget::read_headroom` reads nothing there yet (`measured: false`); build the Windows reading (GlobalMemoryStatusEx, battery via GetSystemPowerStatus) and check the factor drops on battery below 20 %.
 - [ ] FM-PC-XI-11: tenant root key in hardware: seal `tenancy.key` with the TPM (Windows CNG Platform Crypto Provider) and check `ScopeKeys` derive the same keys after reboot; until then it is a 0600 file.
+- [ ] FM-PC-XI-13: dream verifier on Windows: today the verifier refuses to spawn outside Linux x86_64 (no seccomp). Build/run a Job Object + restricted token verifier and check a dream cycle consolidates on the PC, and that the child cannot open files.
 - [ ] FM-PC-XI-12: desktop telemetry view: open the desktop, run a cognitive git merge and a latent exchange, and check a live telemetry strip (or `curl -N` against `/v1/nexus/telemetry/stream` with the management token) shows the events at most 60 per second without UI stutter.
 
 ## Fourth mode Domain VII: SQLite-NX (added 2026-12-07)

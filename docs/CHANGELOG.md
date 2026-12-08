@@ -1,3 +1,18 @@
+## 2026-12-08 - Sleep-cycle counterfactual dreaming (fourth mode CAP-410)
+
+### Added
+- `nexus_runtime::dreaming`: authorized idle-time replay of hard episodes, counterfactual variants, ternary
+  candidate steps verified in a `nexus-runtime --dream-verify-v1` child under the CPU-parser seccomp profile,
+  and consolidation into the `.nxdelta` overlay (weights + 5-trits-per-byte step). `DreamStore` topic state.
+  CAP-410 and Domain XI topic 6 rows. Page: `docs/features/sleep-cycle-dreaming.md`.
+
+## 2026-12-08 - Hardware proprioception vector p_hw (fourth mode CAP-407)
+
+### Added
+- `nexus_runtime::proprioception`: six live host readings -> pressures -> fixed 64-D embedding and a modulation
+  that shrinks the lookahead router horizon/cells and lowers the H_halt exit threshold and ponder budget every
+  token (`predict_with_proprio`, `decode_with_proprio`); publishes `proprioception.sample` telemetry. CAP-407 and
+  Domain XI topic 4 rows CAP-1558..1630 step 8. Page: `docs/features/proprioception-vector.md`.
 ## 2026-12-08 - Fourth mode Domain VI profile rows (mesh x shared qualities) and mesh telemetry
 
 ### Added

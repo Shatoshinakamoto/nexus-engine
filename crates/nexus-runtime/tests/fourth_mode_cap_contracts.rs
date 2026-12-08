@@ -2636,8 +2636,9 @@ fn cap411_user_interrupt_keeps_state_and_accepts_correction() {
 // applied to the Domain XI topics this thread built, on their real state. Row id = topic index t +
 // quality base: wire 1554, gate 1562, provenance 1570, SLA 1578, savepoint 1586, canary 1610.
 // Topics: 0 cognitive_fork, 1 cognitive_revert, 2 merge/diff, 3 latent thought packet bus,
-// 5 speculative self-drafting. Not ticked: 4 proprioception vector and 6 dreaming (not built), 7 idle
-// suspension (no serialisable topic state), and the telemetry, tenant, power and divergence columns.
+// 5 speculative self-drafting, 4 proprioception vector (added 2026-12-08). Not ticked: 6 dreaming (not
+// built) and 7 idle suspension (no serialisable topic state). The telemetry, tenant, power and divergence
+// columns use the shared modules (helpers further down).
 // -----------------------------------------------------------------------------
 
 #[allow(clippy::too_many_arguments)]
@@ -3504,4 +3505,403 @@ fn grid_xi_telemetry_speculative_self_draft() {
     );
     assert_eq!(v["kind"], "epistemic");
     assert!(v["total"].as_f64().is_some());
+}
+
+// -----------------------------------------------------------------------------
+// Domain XI topic 4: live hardware-telemetry proprioception vector p_hw (CAP-407, shared
+// `proprioception.rs`), and its ten profile rows (CAP-1558 + 8k, k = 0..9).
+// -----------------------------------------------------------------------------
+
+/// Deterministic layer stack for the halting head: confidence after layer l is (l + 1) / n.
+struct XiHaltStack {
+    n: usize,
+}
+
+impl nexus_runtime::fourth_mode_decode_controls::PonderStack for XiHaltStack {
+    fn n_layers(&self) -> usize {
+        self.n
+    }
+    fn layer(&self, l: usize, h: &mut [f32]) {
+        for (i, v) in h.iter_mut().enumerate() {
+            *v = (*v + 0.1 * (l + i) as f32).sin();
+        }
+    }
+    fn halt_confidence(&self, l: usize, _h: &[f32]) -> f32 {
+        (l + 1) as f32 / self.n as f32
+    }
+    fn think(&self, h: &mut [f32]) {
+        for v in h.iter_mut() {
+            *v *= 2.0;
+        }
+    }
+    fn logits(&self, h: &[f32]) -> Vec<f32> {
+        h.to_vec()
+    }
+}
+
+/// Independent reference for the exit layer: first l >= min_exit with l + 1 < n and (l + 1) / n > tau.
+fn xi_expected_layers(n: usize, min_exit: usize, tau: f32) -> usize {
+    for l in 0..n {
+        if l + 1 < n && l >= min_exit && (l + 1) as f32 / n as f32 > tau {
+            return l + 1;
+        }
+    }
+    n
+}
+
+fn xi_proprio(free: f32, watts: f32) -> nexus_runtime::proprioception::ProprioVector {
+    nexus_runtime::proprioception::ProprioVector { free_ram_ratio: free, battery_watts: watts, ..nexus_runtime::proprioception::ProprioVector::idle() }
+}
+
+fn xi_proprio_state(free: f32) -> nexus_runtime::proprioception::ProprioState {
+    nexus_runtime::proprioception::ProprioState::new(xi_proprio(free, 0.0), 8, 4, &Default::default()).unwrap()
+}
+
+/// CAP-407: live hardware-telemetry proprioception embedding p_hw injected into the router and the halting head: the six readings come from a live RAM/battery reading (fake sysfs tree: free ratio equals MemAvailable/MemTotal exactly), map to a fixed deterministic 64-D embedding, and every token they modulate the lookahead router (horizon and cells shrink with pressure, embedding added to the 64-D query with the given gain, matching an independent router call) and the H_halt head (exit threshold and ponder budget shrink, so each pressured token runs exactly the independently computed fewer layers); NaN or out-of-range readings are refused and work never grows above the base.
+#[test]
+fn cap407_proprioception_router_and_halting() {
+    use nexus_runtime::fourth_mode_core::HorizonRouter;
+    use nexus_runtime::fourth_mode_decode_controls::PonderConfig;
+    use nexus_runtime::proprioception::*;
+    // Live reading path: fake sysfs tree, 1 GB of 16 GB free, on battery.
+    let root = xi_fake_root("proprio", 1_000_000, 16_000_000, 50_000, 85_000, Some(("Discharging", 40)));
+    let h = nexus_runtime::power_budget::read_headroom_from(&root);
+    let v = ProprioVector::from_headroom(&h, 0.0, 3.0, 0.0, None, 0.2).unwrap();
+    assert!((v.free_ram_ratio - (976.0 / 15625.0)).abs() < 1e-6, "{}", v.free_ram_ratio);
+    assert_eq!(v.battery_watts, 15.0);
+    let _ = std::fs::remove_dir_all(&root);
+    // Pressure is the largest single pressure; idle is zero; embedding fixed and bounded.
+    let pr = v.pressures();
+    assert_eq!(v.pressure(), pr.iter().cloned().fold(0.0, f32::max));
+    assert!((v.pressure() - (1.0 - v.free_ram_ratio)).abs() < 1e-6);
+    assert_eq!(v.embed(), v.embed());
+    assert!(v.embed().iter().all(|x| x.is_finite() && x.abs() <= 1.0));
+    let base = PonderConfig { tau_exit: 0.9, min_exit_layer: 2, ponder_entropy: 1e9, p_max: 4 };
+    let idle = ProprioVector::idle();
+    let mi = modulate(&idle, 8, 4, &base).unwrap();
+    assert_eq!((mi.horizon_k, mi.top_n, mi.tau_exit, mi.p_max), (8, 4, 0.9, 4));
+    let mv = modulate(&v, 8, 4, &base).unwrap();
+    let p = v.pressure();
+    assert_eq!(mv.horizon_k, ((8.0 * (1.0 - 0.75 * p)).floor() as usize).clamp(1, 8));
+    assert_eq!(mv.top_n, ((4.0 * (1.0 - 0.75 * p)).floor() as usize).clamp(1, 4));
+    assert!((mv.tau_exit - (0.9 - 0.3 * p).max(0.5)).abs() < 1e-6);
+    assert!(mv.horizon_k < 8 && mv.top_n < 4 && mv.tau_exit < 0.9 && mv.p_max < 4);
+    // Router injection: 64-D router, 12 layers x 6 cells.
+    let mut seed = 7u64;
+    let mut f = move || {
+        seed ^= seed << 13;
+        seed ^= seed >> 7;
+        seed ^= seed << 17;
+        ((seed % 2001) as f32 / 1000.0) - 1.0
+    };
+    let cents: Vec<Vec<Vec<f32>>> = (0..12).map(|_| (0..6).map(|_| (0..64).map(|_| f()).collect()).collect()).collect();
+    let router = HorizonRouter::new(64, cents).unwrap();
+    let hidden: Vec<f32> = (0..64).map(|i| (i as f32 * 0.37).sin()).collect();
+    let (e_idle, _) = predict_with_proprio(&router, &hidden, 0, 8, 4, &idle, 0.0).unwrap();
+    assert_eq!(e_idle, router.predict(&hidden, 0, 8, 4).unwrap());
+    let (e_p, m) = predict_with_proprio(&router, &hidden, 0, 8, 4, &v, 0.0).unwrap();
+    assert_eq!(e_p, router.predict(&hidden, 0, m.horizon_k, m.top_n).unwrap());
+    assert!(e_p.len() < e_idle.len());
+    let q: Vec<f32> = hidden.iter().zip(v.embed()).map(|(a, b)| a + 1.5 * b).collect();
+    let (e_g, _) = predict_with_proprio(&router, &hidden, 0, 8, 4, &v, 1.5).unwrap();
+    assert_eq!(e_g, router.predict(&q, 0, m.horizon_k, m.top_n).unwrap());
+    // Halting head, read every token: tokens 0..3 idle, 3..6 pressured.
+    let stack = XiHaltStack { n: 12 };
+    let mut calls = 0;
+    let mut src = |t: usize| {
+        calls += 1;
+        if t < 3 { idle } else { v }
+    };
+    let mut hs = vec![0.1f32; 8];
+    let traces = decode_with_proprio(&stack, &base, &mut src, &mut hs, 6).unwrap();
+    assert_eq!(calls, 6, "p_hw is read before every token");
+    for (t, (tr, m)) in traces.iter().enumerate() {
+        let want_tau = if t < 3 { 0.9 } else { (0.9 - 0.3 * p).max(0.5) };
+        assert!((m.tau_exit - want_tau).abs() < 1e-6);
+        assert_eq!(tr.layers_run, xi_expected_layers(12, 2, m.tau_exit), "token {t}");
+    }
+    assert!(traces[3].0.layers_run < traces[0].0.layers_run, "pressure exits earlier");
+    // Refusals.
+    let nan = ProprioVector { vram_pressure: f32::NAN, ..idle };
+    assert!(nan.validate().is_err());
+    assert!(predict_with_proprio(&router, &hidden, 0, 8, 4, &nan, 0.0).is_err());
+    assert!(decode_with_proprio(&stack, &base, &mut |_| nan, &mut hs, 1).is_err());
+    assert!(ProprioVector { free_ram_ratio: 1.01, ..idle }.validate().is_err());
+    assert!(predict_with_proprio(&router, &hidden, 0, 8, 4, &idle, f32::INFINITY).is_err());
+}
+
+/// CAP-1558 CAP-1566 CAP-1574 CAP-1582 CAP-1590 CAP-1614: live hardware-telemetry proprioception vector x wire frame, invariant gate, provenance, SLA, savepoint rollback, canary self-healing fallback (state = reading + 64-D embedding + router/halting modulation).
+#[test]
+fn grid_xi_proprioception_vector() {
+    let st = xi_proprio_state(0.6);
+    let cans: Vec<(usize, nexus_runtime::proprioception::Modulation)> =
+        [2usize, 4, 8].iter().map(|&k| (k, nexus_runtime::proprioception::modulate(&st.vector, k, 4, &Default::default()).unwrap())).collect();
+    xi_check_qualities(
+        1558,
+        st,
+        |s| s.check(8, 4, &Default::default()),
+        |s| s.embedding[0] += 1.0,
+        |s| {
+            let f = (s.vector.free_ram_ratio - 0.05).max(0.0);
+            *s = xi_proprio_state(f);
+        },
+        |s| *s = xi_proprio_state(0.0),
+        cans,
+        |s, k| nexus_runtime::proprioception::modulate(&s.vector, *k, 4, &Default::default()).unwrap(),
+    );
+}
+
+/// CAP-1598: live hardware-telemetry proprioception vector x real-time desktop UI and CLI telemetry stream: building a proprioception sample publishes a `proprioception.sample` event (value = overall pressure) received over the management-protected SSE route, with 60 Hz limiting and coalescing.
+#[test]
+fn grid_xi_telemetry_proprioception_vector() {
+    let v = xi_check_telemetry(
+        "proprioception.sample",
+        Box::new(|| {
+            let _ = xi_proprio_state(0.25);
+        }),
+        |id| id == "p_hw",
+    );
+    assert!((v["value"].as_f64().unwrap() - 0.75).abs() < 1e-6);
+    assert_eq!(v["done"], true);
+}
+
+/// CAP-1606: live hardware-telemetry proprioception vector x multi-tenant namespace and key isolation boundary: two tenants store their own proprioception state under the same logical key, a change in tenant A leaves tenant B's untouched, other workspaces read nothing, and sealed state moved across tenants or altered fails to open.
+#[test]
+fn grid_xi_tenant_proprioception_vector() {
+    xi_check_tenant(xi_proprio_state(0.8), |s| *s = xi_proprio_state(0.1));
+}
+
+/// CAP-1622: live hardware-telemetry proprioception vector x adaptive hardware proprioception and power-budget scaling: the number of parallel decode streams that read p_hw and run the halting head follows the power policy on fake sysfs trees, and exactly that many real modulated decodes run.
+#[test]
+fn grid_xi_power_proprioception_vector() {
+    xi_check_power(8, &|n| {
+        let stack = XiHaltStack { n: 12 };
+        let base = nexus_runtime::fourth_mode_decode_controls::PonderConfig { tau_exit: 0.9, min_exit_layer: 2, ponder_entropy: 1e9, p_max: 2 };
+        (0..n)
+            .map(|i| {
+                let mut h = vec![0.1f32 * i as f32; 4];
+                nexus_runtime::proprioception::decode_with_proprio(&stack, &base, &mut |_| xi_proprio(0.5, 0.0), &mut h, 2).unwrap().len()
+            })
+            .filter(|&l| l == 2)
+            .count()
+    });
+}
+
+/// CAP-1630: live hardware-telemetry proprioception vector x cross-slice epistemic uncertainty and divergence scoring: embeddings of three slices' different readings give an epistemic score equal to an independent per-dimension variance, identical readings score 0, and the split propagates through a two-hop pipeline as Monte Carlo predicts with calibrated 95 % coverage.
+#[test]
+fn grid_xi_divergence_proprioception_vector() {
+    let states: Vec<Vec<f32>> = [0.9f32, 0.5, 0.1].iter().map(|&f| xi_proprio(f, 20.0).embed().to_vec()).collect();
+    let u = xi_check_divergence(&states);
+    assert!(u.epistemic > 0.0);
+    let same = vec![xi_proprio(0.4, 0.0).embed().to_vec(), xi_proprio(0.4, 0.0).embed().to_vec()];
+    assert_eq!(nexus_runtime::uncertainty::vector_divergence(&same, None).unwrap().epistemic, 0.0);
+}
+
+// -----------------------------------------------------------------------------
+// Domain XI topic 6: sleep-cycle counterfactual dreaming (CAP-410, `dreaming.rs`) and its nine
+// profile rows (CAP-1560 + 8k, k = 0..8; the divergence column has no topic-6 row).
+// -----------------------------------------------------------------------------
+
+/// A 3x4 cell far from the truth, episodes and canaries generated by the true weights.
+fn xi_dream_data() -> (nexus_runtime::dreaming::MicroCell, Vec<nexus_runtime::dreaming::Episode>, Vec<nexus_runtime::dreaming::Episode>) {
+    use nexus_runtime::dreaming::*;
+    let truth: Vec<f32> = (0..12).map(|i| ((i * 7 % 5) as f32 - 2.0) * 0.5).collect();
+    let mut s = 11u64;
+    let mut f = move || {
+        s ^= s << 13;
+        s ^= s >> 7;
+        s ^= s << 17;
+        ((s % 2001) as f32 / 1000.0) - 1.0
+    };
+    let mut ep = |n: usize| -> Vec<Episode> {
+        (0..n)
+            .map(|_| {
+                let x: Vec<f32> = (0..4).map(|_| f()).collect();
+                let y: Vec<f32> = (0..3).map(|r| (0..4).map(|c| truth[r * 4 + c] * x[c]).sum()).collect();
+                Episode { input: x, target: y }
+            })
+            .collect()
+    };
+    let episodes = ep(16);
+    let canaries = ep(8);
+    (MicroCell { name: "cell.l3".into(), rows: 3, cols: 4, weights: vec![0.0; 12] }, episodes, canaries)
+}
+
+fn xi_verifier() -> nexus_runtime::dreaming::SandboxVerifier {
+    nexus_runtime::dreaming::SandboxVerifier::new(std::path::Path::new(env!("CARGO_BIN_EXE_nexus-runtime")), std::time::Duration::from_secs(60))
+}
+
+fn xi_dream_policy() -> nexus_runtime::dreaming::DreamPolicy {
+    nexus_runtime::dreaming::DreamPolicy { authorized: true, min_idle_ms: 1_000, max_episodes: 8, variants: 3, ..Default::default() }
+}
+
+/// Independent MSE (f64 loops).
+fn xi_mse(w: &[f32], eps: &[nexus_runtime::dreaming::Episode]) -> f64 {
+    let mut s = 0f64;
+    for e in eps {
+        for r in 0..3 {
+            let y: f64 = (0..4).map(|c| w[r * 4 + c] as f64 * e.input[c] as f64).sum();
+            s += (y - e.target[r] as f64).powi(2) / 3.0;
+        }
+    }
+    s / eps.len() as f64
+}
+
+/// CAP-410: sleep-cycle counterfactual dreaming (idle-time replay, perturbation and sandbox verification): nothing runs unless the owner authorized it, the machine is idle and no interactive request is in flight; an authorized idle cycle replays the hardest episodes (hardest first), adds counterfactual variants (same targets, perturbed inputs), builds a ternary 1.58-bit step equal to an independent sign-of-gradient computation, verifies it in a child process whose seccomp filter is observed to block file opens, and consolidates the winner into a hash-chained .nxdelta overlay (updated weights + 5-trits-per-byte packed step) that lowers the hard-episode loss without raising canary loss; a step that would hurt canaries is rejected and nothing is written; a malformed request makes the child refuse.
+#[test]
+fn cap410_sleep_cycle_dreaming() {
+    use nexus_runtime::dreaming::*;
+    use std::time::Duration;
+    let (cell, eps, can) = xi_dream_data();
+    let v = xi_verifier();
+    let mut store = DreamStore::new(cell.clone(), eps.clone()).unwrap();
+    // Gate: unauthorized, not idle, interactive busy -> nothing verified or written.
+    let none = |o: DreamOutcome, p: &DreamPolicy, idle: Duration, st: &mut DreamStore| {
+        let r = st.dream(&can, p, idle, &v).unwrap();
+        assert_eq!(r.outcome, o);
+        assert!(st.overlay.records.is_empty() && r.verify.is_none());
+    };
+    none(DreamOutcome::NotAuthorized, &DreamPolicy { authorized: false, ..xi_dream_policy() }, Duration::from_secs(3600), &mut store);
+    none(DreamOutcome::NotIdle, &xi_dream_policy(), Duration::from_millis(10), &mut store);
+    {
+        let _busy = nexus_runtime::qos::interactive_begin();
+        none(DreamOutcome::InteractiveBusy, &xi_dream_policy(), Duration::from_secs(3600), &mut store);
+    }
+    // Counterfactual variants: same target, different inputs, deterministic.
+    let cf = counterfactuals(&eps[0], 3, 0.05, 9);
+    assert_eq!(cf.len(), 3);
+    assert!(cf.iter().all(|c| c.target == eps[0].target && c.input != eps[0].input));
+    assert_eq!(cf, counterfactuals(&eps[0], 3, 0.05, 9));
+    // Authorized idle cycle.
+    let p = xi_dream_policy();
+    let r = store.dream(&can, &p, Duration::from_secs(3600), &v).unwrap();
+    assert_eq!(r.outcome, DreamOutcome::Consolidated, "{r:?}");
+    assert_eq!((r.replayed, r.variants, r.records), (8, 24, 2));
+    let vr = r.verify.unwrap();
+    assert!(vr.imprisoned, "the verifier child must not be able to open files");
+    // Independent recomputation of the hard set, the step and the losses.
+    let mut by_loss: Vec<(f64, usize)> = eps.iter().enumerate().map(|(i, e)| (xi_mse(&cell.weights, std::slice::from_ref(e)), i)).collect();
+    by_loss.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
+    let hard: Vec<Episode> = by_loss.iter().take(8).map(|(_, i)| eps[*i].clone()).collect();
+    let mut all = hard.clone();
+    for (k, e) in hard.iter().enumerate() {
+        all.extend(counterfactuals(e, 3, p.perturb, p.seed ^ (k as u64).wrapping_mul(0x1000_0001)));
+    }
+    let mut g = vec![0f64; 12];
+    for e in &all {
+        for rr in 0..3 {
+            let y: f64 = (0..4).map(|c| cell.weights[rr * 4 + c] as f64 * e.input[c] as f64).sum();
+            for c in 0..4 {
+                g[rr * 4 + c] += (y - e.target[rr] as f64) * e.input[c] as f64;
+            }
+        }
+    }
+    let mean = g.iter().map(|x| x.abs()).sum::<f64>() / 12.0;
+    let codes: Vec<i8> = g.iter().map(|x| if x.abs() >= mean { if *x > 0.0 { -1 } else { 1 } } else { 0 }).collect();
+    let eff = store.effective().unwrap();
+    for i in 0..12 {
+        assert_eq!(eff.weights[i], cell.weights[i] + r.scale * codes[i] as f32);
+    }
+    assert_eq!(r.nonzero, codes.iter().filter(|c| **c != 0).count());
+    assert!((vr.hard_before - xi_mse(&cell.weights, &all)).abs() < 1e-6);
+    assert!((vr.hard_after - xi_mse(&eff.weights, &all)).abs() < 1e-6);
+    assert!(vr.hard_after < vr.hard_before && vr.canary_after <= vr.canary_before + 1e-12);
+    assert!(xi_mse(&eff.weights, &can) < xi_mse(&cell.weights, &can));
+    // Overlay: chain intact, base untouched, packed step decodes to the codes and scale.
+    store.check().unwrap();
+    assert_eq!(store.cell, cell);
+    let rec = &store.overlay.records[1];
+    assert_eq!(rec.tensor, "cell.l3.dream.t158");
+    assert_eq!(f32::from_le_bytes(rec.bytes[..4].try_into().unwrap()), r.scale);
+    assert_eq!(unpack_trits(&rec.bytes[4..], 12).unwrap(), codes);
+    assert_eq!(rec.bytes.len(), 4 + 3, "12 trits pack into 3 bytes (1.6 bits each)");
+    // A step that hurts canaries is rejected: canaries pinned to the CURRENT weights' outputs.
+    let pinned: Vec<Episode> = can.iter().map(|e| Episode { input: e.input.clone(), target: eff.apply(&e.input) }).collect();
+    let before = store.overlay.records.len();
+    let r2 = store.dream(&pinned, &p, Duration::from_secs(3600), &v).unwrap();
+    assert_eq!(r2.outcome, DreamOutcome::Rejected);
+    assert_eq!(store.overlay.records.len(), before);
+    // The child refuses malformed input.
+    let mut child = std::process::Command::new(env!("CARGO_BIN_EXE_nexus-runtime"))
+        .arg(DREAM_VERIFY_FLAG)
+        .env_clear()
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+        .unwrap();
+    use std::io::Write;
+    child.stdin.take().unwrap().write_all(b"{not json").unwrap();
+    assert_eq!(child.wait().unwrap().code(), Some(2));
+}
+
+fn xi_dream_store_after_cycle() -> nexus_runtime::dreaming::DreamStore {
+    let (cell, eps, can) = xi_dream_data();
+    let mut st = nexus_runtime::dreaming::DreamStore::new(cell, eps).unwrap();
+    let r = st.dream(&can, &xi_dream_policy(), std::time::Duration::from_secs(3600), &xi_verifier()).unwrap();
+    assert_eq!(r.outcome, nexus_runtime::dreaming::DreamOutcome::Consolidated);
+    st
+}
+
+/// CAP-1560 CAP-1568 CAP-1576 CAP-1584 CAP-1592 CAP-1616: sleep-cycle counterfactual dreaming x wire frame, invariant gate, provenance, SLA, savepoint rollback, canary self-healing fallback (state = base micro-cell + hash-chained .nxdelta overlay of consolidated steps + stored episodes).
+#[test]
+fn grid_xi_sleep_cycle_dreaming() {
+    use nexus_runtime::dreaming::*;
+    let st = xi_dream_store_after_cycle();
+    let cans: Vec<(Vec<f32>, Vec<f32>)> = xi_dream_data().2.iter().map(|e| (e.input.clone(), st.effective().unwrap().apply(&e.input))).collect();
+    xi_check_qualities(
+        1560,
+        st,
+        |s| s.check(),
+        |s| s.overlay.records[0].bytes[0] ^= 1,
+        |s| {
+            // One more consolidation record (the next micro-step), appended to the chain.
+            let w = s.effective().unwrap();
+            let bytes: Vec<u8> = w.weights.iter().map(|x| x * 0.999).flat_map(|x| x.to_le_bytes()).collect();
+            s.overlay.append(&s.cell.name.clone(), 0, &bytes).unwrap();
+        },
+        |s| {
+            // A regressed consolidation that zeroes the cell.
+            let name = s.cell.name.clone();
+            s.overlay.append(&name, 0, &vec![0u8; 48]).unwrap();
+        },
+        cans,
+        |s: &DreamStore, x: &Vec<f32>| s.effective().map(|c| c.apply(x)).unwrap_or_default(),
+    );
+}
+
+/// CAP-1600: sleep-cycle counterfactual dreaming x real-time desktop UI and CLI telemetry stream: an authorized dream cycle publishes `dreaming.cycle` progress events (one per verified scale, final event done) received over the management-protected SSE route, with 60 Hz limiting and coalescing.
+#[test]
+fn grid_xi_telemetry_sleep_cycle_dreaming() {
+    let v = xi_check_telemetry(
+        "dreaming.cycle",
+        Box::new(|| {
+            let _ = xi_dream_store_after_cycle();
+        }),
+        |id| id == "cell.l3",
+    );
+    assert_eq!(v["kind"], "progress");
+    assert!(v["total"].as_f64().unwrap() >= 1.0);
+}
+
+/// CAP-1608: sleep-cycle counterfactual dreaming x multi-tenant namespace and key isolation boundary: two tenants keep their own dream stores (cell, consolidated overlay, episodes) under the same logical key, a consolidation in tenant A leaves tenant B's untouched, other workspaces read nothing, and sealed state moved across tenants or altered fails to open.
+#[test]
+fn grid_xi_tenant_sleep_cycle_dreaming() {
+    let (cell, eps, _) = xi_dream_data();
+    let st = nexus_runtime::dreaming::DreamStore::new(cell, eps).unwrap();
+    xi_check_tenant(st, |s| {
+        let name = s.cell.name.clone();
+        s.overlay.append(&name, 0, &[0u8; 4]).unwrap();
+    });
+}
+
+/// CAP-1624: sleep-cycle counterfactual dreaming x adaptive hardware proprioception and power-budget scaling: the number of hard episodes replayed per cycle follows the power policy on fake sysfs trees, and the cycle replays exactly that many real episodes through the sandboxed verifier.
+#[test]
+fn grid_xi_power_sleep_cycle_dreaming() {
+    xi_check_power(8, &|n| {
+        let (cell, eps, can) = xi_dream_data();
+        let mut st = nexus_runtime::dreaming::DreamStore::new(cell, eps).unwrap();
+        let p = nexus_runtime::dreaming::DreamPolicy { max_episodes: n, ..xi_dream_policy() };
+        st.dream(&can, &p, std::time::Duration::from_secs(3600), &xi_verifier()).unwrap().replayed
+    });
 }
