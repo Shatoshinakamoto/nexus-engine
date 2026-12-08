@@ -58,6 +58,8 @@ TEST_FILES = [
     ROOT / "crates/nexus-mesh/tests/fourth_mode_mesh_more_caps.rs",
     # Domain VI profile rows CAP-1169..1245 (mesh topics x shared qualities), runtime test (2026-12-08).
     ROOT / "crates/nexus-runtime/tests/fourth_mode_mesh_profiles.rs",
+    # Domain VI deep grid CAP-6861..7860: 5 mesh engines x 8 copies x harness columns (2026-12-08).
+    ROOT / "crates/nexus-runtime/tests/fourth_mode_mesh_deep.rs",
     # Domain VII SQLite-NX (feature `sqlite-nx`); run with --features sqlite-nx.
     ROOT / "crates/nexus-store/tests/fourth_mode_cap_contracts.rs",
     # Domain VII part 2 (2026-12-08): cursors, views, embedders, entities, compaction, DP budgets.

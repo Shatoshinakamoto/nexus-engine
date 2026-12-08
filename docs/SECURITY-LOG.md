@@ -2,6 +2,22 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-08 — Domain VI deep-grid engines and harness telemetry column
+- **Type:** hardening (new opt-in test-grade engines built with their controls)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-200, CWE-323, CWE-345, CWE-400
+- **Severity:** n/a; EPSS n/a; KEV no
+- **Affected:** `crates/nexus-mesh/src/deep.rs`, `diloco.rs` (`with_momentum`), `profile.rs` (helpers now
+  `pub(crate)`), `crates/nexus-runtime/src/fourth_mode_deep_grid.rs` (column 24).
+- **What changed:** engine states carry a SHA-256 trailer and bounded fields (a changed byte, another engine's state,
+  oversize vectors or non-finite floats are refused, nothing changes on refusal); inputs, lines and items are capped;
+  a failed run restores the previous state; Noise frames use a strict 64-bit counter nonce that refuses to wrap.
+  Engine keys are derived from a public seed and documented as test fixtures (never a node identity). The telemetry
+  column publishes counts only, no input or output bytes.
+- **Why it is secure now:** fail-closed integrity (NIST SI-7), bounded resources (CWE-400), no nonce reuse (CWE-323),
+  no content in telemetry (CWE-200).
+- **Verification:** `cargo test -p nexus-mesh --lib deep`, `cargo test -p nexus-runtime --test fourth_mode_mesh_deep`
+  (98 pass), harness self-tests (3 pass); evidence run in the CHANGELOG entry of the same date.
+
 ## 2026-12-08 — Live telemetry panel, `/v1/nexus/telemetry/recent` and `telemetry tail`
 - **Type:** hardening (new read surface built with its controls)
 - **CVE / CWE / advisory:** none; CWE-20, CWE-150, CWE-209, CWE-214, CWE-319, CWE-400, CWE-522, CWE-601

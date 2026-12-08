@@ -47,13 +47,13 @@ claims no ids.
 | 21 | SLA governor | Delivery, call cap, size and latency violations enforced with state rollback |
 | 22 | Attribution log | The log line names exactly the 4 KiB cells that changed (checked against a byte diff) |
 | 23 | Tombstone unlearning | Unlearning input i equals a fresh run without it; only the suffix is replayed; re-entry refused |
+| 24 | Real-time telemetry | `run_with_telemetry` publishes progress + `done` to the shared telemetry bus (topic `deep.d<domain>.t<topic>`, id `c<copy>`; read by the SSE stream, `/v1/nexus/telemetry/recent`, the desktop Live telemetry tab and `nexus-runtime telemetry tail`); outputs equal a plain run; events in order; a 300-update burst is held to 60 Hz with exact coalesced counts (added 2026-12-08) |
 
 Columns not built yet (no check function, so their ids cannot tick):
 - 2, io_uring/DirectStorage prefetch: needs the platform I/O layer.
 - 12, Airlock >250-token interception.
 - 13, 512-D anchor alignment.
 - 16, WebGPU/Vulkan: owner's PC only, under the GPU safety rules.
-- 24, 60-FPS telemetry: waits for the shared telemetry bus.
 
 ## 3. How it is secure
 
@@ -111,7 +111,8 @@ workspace already pins.
 ## 8. Test evidence
 
 - Self-tests: `cargo test -p nexus-runtime --test fourth_mode_deep_grid_harness` (good engine passes
-  all 20 columns; broken engines are rejected).
+  all 20 columns; broken engines are rejected; `harness_telemetry_column_publishes_to_the_shared_bus` for
+  column 24).
 - Unit tests: `cargo test -p nexus-runtime --lib fourth_mode_deep_grid` (id anchors, trit packing,
   scrubber).
 - Domain evidence runs are listed in `docs/features/fourth-mode-verification.md`.
