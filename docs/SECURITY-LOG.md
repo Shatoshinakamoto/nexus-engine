@@ -2,6 +2,20 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-08 — Schema-constrained output and the silently ignored Ollama `format`
+- **Type:** hardening (new input surface) + patch (ignored security-relevant field)
+- **CVE / CWE / advisory:** CWE-20, CWE-400, CWE-674, CWE-1333, CWE-74 (none filed)
+- **Severity:** no CVSS; internal finding: Ollama `format` was accepted and ignored, so callers got unchecked text
+- **Affected:** `crates/nexus-runtime/src/{json_constraint,engine,server,tokenizer,backend_first}.rs`
+- **What changed:** `response_format` / `format` compile into a bounded schema (256 nodes, depth 16, 64 properties,
+  64 enum values) and a byte-level recognizer with an explicit stack (nesting 32, whitespace runs 64, strings 8 KiB).
+  Unknown keywords, `pattern` and `format` are refused by name; control and stop tokens are never allowed inside
+  the JSON; combinations with tools or injection are refused.
+- **Why it is secure now:** no constraint is ever claimed without being enforced (CWE-20, NIST SI-10); every
+  resource is capped (CWE-400/674); no regular expressions (CWE-1333); answers cannot carry turn markers (CWE-74).
+- **Verification:** `HistoryTest/runs/2026-12-08_030018Z_runtime-json-constraint-unit_a076a90` (16 pass),
+  `HistoryTest/runs/2026-12-08_031123Z_qa03-conformance_321979b` (15 suites pass).
+
 ## 2026-12-07 — Repro capsule route (CAP-553)
 - **Type:** hardening (new management route)
 - **CVE / CWE / advisory:** CWE-306, CWE-200, CWE-532, CWE-22, CWE-400 (no CVE)

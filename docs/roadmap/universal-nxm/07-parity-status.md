@@ -5,7 +5,7 @@ script header: BR rows take the state of the page-09 tasks they name, DR rows ne
 that claims done plus desktop code and tests that cite the id, PAR rows take the state of the BR and
 DR rows that cite them. `claims-done` is the source's own claim, not independent verification.
 
-Totals: claims-done 59, partial 116, unmarked 6
+Totals: claims-done 62, partial 113, unmarked 6
 
 | Id | Derived state | Basis |
 |---|---|---|
@@ -25,8 +25,8 @@ Totals: claims-done 59, partial 116, unmarked 6
 | `BR-14` | claims-done | tasks UNX-CMP-07 |
 | `BR-15` | claims-done | tasks UNX-RUN-01, UNX-RUN-02, UNX-RUN-03 |
 | `BR-16` | claims-done | tasks UNX-RUN-04 |
-| `BR-17` | partial | tasks UNX-RUN-05, UNX-API-05; open: UNX-RUN-05 |
-| `BR-18` | partial | tasks UNX-FMT-06, UNX-RUN-05, UNX-API-05; open: UNX-RUN-05 |
+| `BR-17` | claims-done | tasks UNX-RUN-05, UNX-API-05 |
+| `BR-18` | claims-done | tasks UNX-FMT-06, UNX-RUN-05, UNX-API-05 |
 | `BR-19` | claims-done | tasks UNX-API-06 |
 | `BR-20` | partial | tasks UNX-RUN-14; open: UNX-RUN-14 |
 | `BR-21` | partial | tasks UNX-RUN-06, UNX-API-07; open: UNX-RUN-06, UNX-API-07 |
@@ -44,7 +44,7 @@ Totals: claims-done 59, partial 116, unmarked 6
 | `BR-33` | claims-done | tasks UNX-SEC-13 |
 | `BR-34` | claims-done | tasks UNX-FMT-12 |
 | `BR-35` | claims-done | tasks UNX-CMP-11 |
-| `BR-36` | partial | tasks UNX-RUN-01, UNX-RUN-05; open: UNX-RUN-05 |
+| `BR-36` | claims-done | tasks UNX-RUN-01, UNX-RUN-05 |
 | `BR-37` | partial | tasks UNX-RUN-15; open: UNX-RUN-15 |
 | `BR-38` | claims-done | tasks UNX-RUN-01 |
 | `BR-39` | partial | tasks UNX-RUN-16; open: UNX-RUN-16 |
@@ -119,7 +119,7 @@ Totals: claims-done 59, partial 116, unmarked 6
 | `PAR-B1` | unmarked | no BR or DR row cites it |
 | `PAR-C1` | partial | from BR-20, DR-16, DR-35; open: BR-20, DR-16, DR-35 |
 | `PAR-D1` | unmarked | no BR or DR row cites it |
-| `PAR-E1` | partial | from BR-18, DR-15; open: BR-18, DR-15 |
+| `PAR-E1` | partial | from BR-18, DR-15; open: DR-15 |
 | `PAR-F1` | partial | from BR-21, DR-18; open: BR-21, DR-18 |
 | `PAR-G1` | partial | from BR-23, BR-24, DR-20; open: BR-24, DR-20 |
 | `PAR-H1` | partial | from BR-28, DR-26; open: BR-28, DR-26 |
@@ -131,7 +131,7 @@ Totals: claims-done 59, partial 116, unmarked 6
 | `PAR-B2` | claims-done | from BR-05 |
 | `PAR-C2` | partial | from BR-20, DR-16; open: BR-20, DR-16 |
 | `PAR-D2` | claims-done | from BR-02, DR-01 |
-| `PAR-E2` | partial | from BR-18, DR-15; open: BR-18, DR-15 |
+| `PAR-E2` | partial | from BR-18, DR-15; open: DR-15 |
 | `PAR-F2` | partial | from BR-21, DR-19; open: BR-21, DR-19 |
 | `PAR-G2` | partial | from DR-21; open: DR-21 |
 | `PAR-H2` | partial | from DR-26; open: DR-26 |
@@ -162,19 +162,19 @@ Totals: claims-done 59, partial 116, unmarked 6
 | `PAR-K4` | claims-done | from DR-28 |
 | `PAR-L4` | partial | from BR-45, BR-48, DR-43; open: DR-43 |
 | `PAR-A5` | partial | from BR-06, DR-06, DR-51; open: DR-51 |
-| `PAR-B5` | partial | from BR-17, DR-16; open: BR-17, DR-16 |
+| `PAR-B5` | partial | from BR-17, DR-16; open: DR-16 |
 | `PAR-C5` | unmarked | no BR or DR row cites it |
 | `PAR-D5` | unmarked | no BR or DR row cites it |
 | `PAR-G5` | partial | from BR-16, DR-14; open: DR-14 |
 | `PAR-K5` | unmarked | no BR or DR row cites it |
 | `PAR-L5` | partial | from BR-49, DR-44; open: DR-44 |
 | `PAR-A6` | partial | from BR-34, DR-32, DR-51; open: DR-32, DR-51 |
-| `PAR-B6` | partial | from BR-17, DR-16; open: BR-17, DR-16 |
+| `PAR-B6` | partial | from BR-17, DR-16; open: DR-16 |
 | `PAR-G6` | partial | from BR-25, DR-23; open: BR-25, DR-23 |
 | `PAR-K6` | partial | from BR-26, DR-25, DR-48; open: DR-25, DR-48 |
 | `PAR-L6` | partial | from BR-50, DR-45; open: BR-50, DR-45 |
 | `PAR-A7` | partial | from BR-09, BR-11, DR-09, DR-10, DR-11; open: DR-09, DR-10, DR-11 |
-| `PAR-B7` | partial | from BR-36, DR-37; open: BR-36, DR-37 |
+| `PAR-B7` | partial | from BR-36, DR-37; open: DR-37 |
 | `PAR-G7` | partial | from BR-43, DR-39; open: DR-39 |
 | `PAR-K7` | claims-done | from BR-12, DR-07 |
 | `PAR-L7` | partial | from BR-51, DR-42; open: DR-42 |

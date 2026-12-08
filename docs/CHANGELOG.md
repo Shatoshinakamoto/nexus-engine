@@ -1,3 +1,23 @@
+## 2026-12-08 - Structured output: response_format and Ollama format (UNX-RUN-05)
+
+### Added
+- `crates/nexus-runtime/src/json_constraint.rs`: JSON Schema subset compiler, byte-level JSON recognizer and logit
+  mask; `RuntimeTokenizer::constraint_bytes`; `GenSession::sample_constrained`.
+- `response_format` (`text`, `json_object`, `json_schema`) on `POST /v1/chat/completions`; `format` (`"json"` or a
+  schema) on `/api/chat` and `/api/generate`. Docs: `features/structured-output.md`.
+- Conformance `structured-output` suite checks real schema-matching answers on both dialects.
+
+### Changed
+- `registry/unx-generation-params.json`: `response_format` moved from refused to mapped; the first-backend
+  descriptor reports native support.
+
+### Fixed
+- Ollama `format` was accepted and silently ignored; it is now enforced or refused by name.
+
+### Evidence
+- `HistoryTest/runs/2026-12-08_030018Z_runtime-json-constraint-unit_a076a90` (16 unit tests pass).
+- `HistoryTest/runs/2026-12-08_031123Z_qa03-conformance_321979b` (15 suites pass).
+
 ## 2026-12-08 - Conformance suites all live; speech measures published (UNX-QA-03, UNX-QA-04)
 
 ### Added

@@ -117,3 +117,5 @@ No new crates. `serde_json` (already in the tree) parses the schema.
 - `HistoryTest/runs/2026-12-08_030018Z_runtime-json-constraint-unit_a076a90` (16 unit tests, 0 failed).
 - `HistoryTest/runs/2026-12-08_030351Z_qa03-conformance_f316bce` (15 suites pass; the structured-output suite
   checks a schema-matching answer and the named refusal of `pattern`).
+- `HistoryTest/runs/2026-12-08_031123Z_qa03-conformance_321979b` (15 suites pass; adds the Ollama `format`
+  schema check on `/api/chat`).
