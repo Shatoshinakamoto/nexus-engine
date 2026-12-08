@@ -2,6 +2,23 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-08 — SQLite-NX live database telemetry routes
+- **Type:** hardening (new read-only management surface)
+- **CVE / CWE / advisory:** none; CWE-200, CWE-306, CWE-352, CWE-20, CWE-400 addressed
+- **Severity:** n/a (no vulnerability fixed)
+- **Affected:** crates/nexus-store/src/telemetry.rs, crates/nexus-proxy/src/routes/db.rs, crates/nexus-runtime/src/telemetry_tail.rs, claude-ui and claude-rust endpoint tables
+- **What changed:** database operations publish counts to a bounded in-process bus; nexus-proxy streams them at
+  `/v1/nexus/db/telemetry/stream` and pages them at `/recent`.
+- **Why it is secure now:** both routes sit behind `db_guard` (management token compared in constant time, foreign
+  Origin refused; NIST AC-3, IA-2); topic filters are allow-listed (`[a-z0-9_.:-]{1,64}`, at most 32); events carry
+  operation names and numbers only, never SQL, claim text, paths or row values; at most 64 viewers (503 after),
+  bounded channels drop for a slow viewer instead of blocking the database, and a disconnected viewer frees its slot
+  within one 20 ms poll; the CLI's `--source` picks a fixed path, never operator text.
+- **Verification:** `cargo test -p nexus-proxy --test fourth_mode_vii_telemetry` (8 passed: 401/403/400/503,
+  slot release, no-leak checks per topic), `cargo test -p nexus-store --features sqlite-nx --lib telemetry`,
+  claude-ui `npm test` (399 passed), `cargo test -p claude-rust-core` (parity 13 passed). Archived in the FM-V
+  evidence run named in docs/track2/fourth-mode-cap-evidence.json.
+
 ## 2026-12-08 — Live telemetry panel, `/v1/nexus/telemetry/recent` and `telemetry tail`
 - **Type:** hardening (new read surface built with its controls)
 - **CVE / CWE / advisory:** none; CWE-20, CWE-150, CWE-209, CWE-214, CWE-319, CWE-400, CWE-522, CWE-601

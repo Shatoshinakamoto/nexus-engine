@@ -41,8 +41,11 @@
 //   - `thiserror`: Structured error reporting without leaking internal state.
 // =============================================================================
 
-/// Multi-agent coordination on the task graph (fourth mode CAP-418..420): CAS, leases, hypothesis gate.
+/// Owner-gated connection cell: atomic transitions and SLA deadlines (fourth mode Domain VII profiles).
 pub mod conncell;
+/// Database telemetry bus (CAP-1286..1293): off by default, streamed by the proxy over SSE.
+pub mod telemetry;
+/// Multi-agent coordination on the task graph (fourth mode CAP-418..420): CAS, leases, hypothesis gate.
 pub mod coordination;
 pub mod failure_memory;
 /// Fourth-mode embedded database engine (Domain VII); opt-in with the `sqlite-nx` feature.
@@ -903,6 +906,12 @@ impl NexusStore {
     /// Parameterized query (`?1`) prevents SQL injection (`CWE-89`) and avoids
     /// large BLOB allocations during provenance and cache-validity checks (`CWE-400`).
     pub fn artifact_exists(&self, id: &str, now_ms: i64) -> Result<bool, StoreError> {
+        // Telemetry (off unless enabled): running count of existence checks, coalesced to <= 60/s.
+        if telemetry::enabled() {
+            static LOOKUPS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+            let n = LOOKUPS.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
+            telemetry::publish("db.exists", "lookups", telemetry::TelemetryKind::Progress, n as f64, None, false);
+        }
         let conn = self.lock_conn();
         // CAP-248: cached statement + covering index `idx_artifacts_exists` (no BLOB page read).
         let row: Option<(i64, Option<i64>)> = conn

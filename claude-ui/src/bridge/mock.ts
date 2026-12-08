@@ -499,6 +499,9 @@ export function createMockBridge(): Bridge {
       case "r9BenchStart":
       case "r9BenchStop":
         return ok({ ok: true });
+      case "dbTelemetryRecent":
+        // Honest preview (mock audit rule): no database engine runs in the browser, so nothing publishes.
+        return ok({ events: [], stats: { published: 0, delivered: 0, coalesced: 0, dropped_invalid: 0 }, last_seq: 0, ring_cap: 4096 });
       case "r9BenchGet":
         return ok({ running: false, phase: "done", done: 12, total: 12, log: ["qwen3:1.7b tool: could (real tool call)"], error: null, report: {
           models: [

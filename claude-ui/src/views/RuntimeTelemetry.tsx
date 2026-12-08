@@ -4,8 +4,9 @@
  *          docs/features/telemetry-stream.md): shows the runtime's telemetry bus as it happens (topic, id, kind,
  *          value / total, done, updates coalesced by the 60 Hz limit), with a topic filter, quick filters for the
  *          topic families, pause, clear, the bus counters and a note when the runtime dropped events between polls.
- * Inputs: `telemetryRecent` through the bridge, polled every POLL_MS with a cursor (only events after the last seq
- *         seen come back). The terminal twin is `nexus-runtime telemetry tail`.
+ * Inputs: `telemetryRecent` (runtime bus) or `dbTelemetryRecent` (SQLite-NX database bus on nexus-proxy, fourth mode
+ *         CAP-1286..1293) through the bridge, polled every POLL_MS with a cursor (only events after the last seq seen
+ *         come back). The terminal twin is `nexus-runtime telemetry tail [--source db]`.
  * Security:
  *  - Read only: no setting changes, so no sensitive action. The route is a management route: the shell adds the
  *    runtime's management token, the window never sees it (NIST AC-3, IA-2).
@@ -18,18 +19,22 @@
  */
 
 import { useEffect, useRef, useState } from "react";
-import { Badge, Button, Callout, Card, EmptyState, Field, Input, Stat, TableWrap, fmtNumber } from "../components/ui";
+import { Badge, Button, Callout, Card, EmptyState, Field, Input, Segmented, Stat, TableWrap, fmtNumber } from "../components/ui";
 import { useBridge } from "../lib/bridge-context";
-import { MAX_EVENTS, TOPIC_GROUPS, merge, parsePage, parseTopicFilter, valueText, type TelemetryEvent, type TelemetryStats } from "../lib/telemetry";
+import { DB_TOPIC_GROUPS, MAX_EVENTS, TOPIC_GROUPS, merge, parsePage, parseTopicFilter, valueText, type TelemetryEvent, type TelemetryStats } from "../lib/telemetry";
 
 /** Poll interval (the bus itself limits each (topic, id) to 60 events a second). */
 const POLL_MS = 500;
 /** The runtime ring's size (`telemetry_bus::RING_CAP`); used to tell when events were overwritten between polls. */
 const RING_CAP = 4096;
 
+/** Which bus the tab reads: the runtime's shared bus or the SQLite-NX database bus on the proxy. */
+type Source = "runtime" | "db";
+
 /** Runtime → Live telemetry tab. */
 export function Telemetry() {
   const bridge = useBridge();
+  const [source, setSource] = useState<Source>("runtime");
   const [filterText, setFilterText] = useState("");
   const [filter, setFilter] = useState("");
   const [filterError, setFilterError] = useState<string | null>(null);
@@ -50,7 +55,9 @@ export function Telemetry() {
         timer = setTimeout(poll, POLL_MS);
         return;
       }
-      const r = await bridge.runtime.call<unknown>("telemetryRecent", { topics: filter, after: after.current });
+      const body = { topics: filter, after: after.current };
+      // SECURITY: both actions are fixed, read-only table entries; the shell resolves them (CWE-20).
+      const r = source === "db" ? await bridge.proxy.call<unknown>("dbTelemetryRecent", body) : await bridge.runtime.call<unknown>("telemetryRecent", body);
       if (!alive) return;
       if (r.ok) {
         const page = parsePage(r.data);
@@ -70,7 +77,22 @@ export function Telemetry() {
       alive = false;
       if (timer !== undefined) clearTimeout(timer);
     };
-  }, [bridge, filter, paused]);
+  }, [bridge, filter, paused, source]);
+
+  const pickSource = (s: Source) => {
+    if (s === source) return;
+    // A new bus has its own sequence numbers: start from its newest events.
+    after.current = 0;
+    setSource(s);
+    setFilter("");
+    setFilterText("");
+    setFilterError(null);
+    setEvents([]);
+    setStats(null);
+    setSkipped(0);
+    setError(null);
+  };
+  const groups = source === "db" ? DB_TOPIC_GROUPS : TOPIC_GROUPS;
 
   const apply = (text: string) => {
     const f = parseTopicFilter(text);
@@ -91,8 +113,9 @@ export function Telemetry() {
       <Callout tone="info" title="What this shows">
         Live numbers from the runtime while it works: mesh syncs, capsule checks, cognitive git forks, agent messages and
         more. Each update is a count or a yes/no with a short id, never the content itself. The runtime sends at most 60
-        updates a second per item; skipped in-between updates are counted in "Merged". In a terminal, run{" "}
-        <code>nexus-runtime telemetry tail</code>.
+        updates a second per item; skipped in-between updates are counted in "Merged". "Database" shows the SQLite-NX
+        engine's queries, code twin syncs and sub-goals (when the proxy runs with it switched on). In a terminal, run{" "}
+        <code>nexus-runtime telemetry tail</code> (add <code>--source db</code> for the database).
       </Callout>
       <Card
         title="Live telemetry"
@@ -116,6 +139,15 @@ export function Telemetry() {
         }
       >
         <div className="stack">
+          <Segmented<Source>
+            label="Source"
+            value={source}
+            onChange={pickSource}
+            options={[
+              { value: "runtime", label: "Runtime" },
+              { value: "db", label: "Database" },
+            ]}
+          />
           <Field label="Topics" htmlFor="tel-topics" hint="Comma-separated, for example mesh.sync,cognitive_git.fork. Empty shows every topic.">
             <form
               onSubmit={(e) => {
@@ -132,14 +164,14 @@ export function Telemetry() {
             <Button size="sm" onClick={() => apply("")}>
               All
             </Button>
-            {TOPIC_GROUPS.map((g) => (
+            {groups.map((g) => (
               <Button key={g.label} size="sm" onClick={() => apply(g.topics)}>
                 {g.label}
               </Button>
             ))}
           </div>
           {filterError && <Callout tone="warn">{filterError}</Callout>}
-          {error && <Callout tone="warn" title="The runtime did not answer.">{error}</Callout>}
+          {error && <Callout tone="warn" title={source === "db" ? "The database engine did not answer (is the proxy running with NEXUS_SQLITE_NX=1?)." : "The runtime did not answer."}>{error}</Callout>}
           {skipped > 0 && (
             <Callout tone="warn">
               {filter === "" ? `${fmtNumber(skipped)} updates were missed between refreshes.` : `Up to ${fmtNumber(skipped)} updates may have been missed between refreshes.`}

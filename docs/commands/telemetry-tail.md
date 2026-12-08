@@ -7,7 +7,7 @@ Added 2026-12-08. Code: `crates/nexus-runtime/src/telemetry_tail.rs`. Feature pa
 
 ## Synopsis
 ```text
-nexus-runtime telemetry tail [--url URL] [--topics a,b] [--interval-ms N] [--polls N] [--stats]
+nexus-runtime telemetry tail [--source runtime|db] [--url URL] [--topics a,b] [--interval-ms N] [--polls N] [--stats]
 ```
 
 **Privileges:** none. Runs as a normal user; it only makes HTTP GET requests to the runtime.
@@ -15,7 +15,8 @@ nexus-runtime telemetry tail [--url URL] [--topics a,b] [--interval-ms N] [--pol
 ## Options
 | Flag | Type | Default | Allowed | What it does | Security |
 |---|---|---|---|---|---|
-| `--url` | URL | `http://127.0.0.1:11436` | `https://...`, or `http://` to 127.0.0.1, ::1, localhost | Runtime base URL | Plain http to any other host is refused, so the token never crosses a network in clear text (NIST SC-8, CWE-319). `user:pass@` in the URL is refused (CWE-522). |
+| `--source` | `runtime` or `db` | `runtime` | `runtime`, `db` | Which bus to read: the runtime's shared bus (`/v1/nexus/telemetry/recent`) or the SQLite-NX database bus on nexus-proxy (`/v1/nexus/db/telemetry/recent`, needs `NEXUS_SQLITE_NX=1`; fourth mode CAP-1286..1293) | The path is fixed per source, never operator text, so the token cannot be sent to another route (CWE-20). |
+| `--url` | URL | `http://127.0.0.1:11436` (`--source db`: `http://127.0.0.1:11435`) | `https://...`, or `http://` to 127.0.0.1, ::1, localhost | Runtime base URL | Plain http to any other host is refused, so the token never crosses a network in clear text (NIST SC-8, CWE-319). `user:pass@` in the URL is refused (CWE-522). |
 | `--topics` | text | empty (all topics) | up to 32 names `[a-z0-9_.:-]{1,64}`, comma-separated | Topic filter | Checked before any request (CWE-20). |
 | `--interval-ms` | integer | `500` | clamped to 100..60000 | Time between polls | The clamp prevents a busy loop against the server (CWE-400). |
 | `--polls` | integer | none (run until Ctrl+C) | 1.. | Stop after this many polls | - |
@@ -55,6 +56,9 @@ nexus-runtime telemetry tail
 # Private mesh topics with counters, token from the environment
 export NEXUS_MANAGEMENT_TOKEN=...   # from your secrets store, not typed into history
 nexus-runtime telemetry tail --topics mesh.noise,mesh.acl,mesh.sync --stats
+
+# SQLite-NX database topics (twin syncs and hybrid queries) on the local proxy
+nexus-runtime telemetry tail --source db --topics db.twin_sync,db.hybrid
 
 # One snapshot for a script
 nexus-runtime telemetry tail --topics cognitive_git.merge --polls 1

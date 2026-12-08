@@ -426,6 +426,7 @@ const POST_FREEZE_ACTIONS: ReadonlySet<string> = new Set([
   "r9BenchGet",
   "r9BenchStart",
   "r9BenchStop",
+  "dbTelemetryRecent",
   "modelWarm",
   "metricsTokens",
   "sessionRootGet",

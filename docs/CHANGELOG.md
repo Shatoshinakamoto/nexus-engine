@@ -1,3 +1,22 @@
+## 2026-12-08 - SQLite-NX live database telemetry (fourth mode CAP-1286..1293)
+
+### Added
+- `nexus_store::telemetry`: database telemetry bus (off by default; on when nexus-proxy mounts the db routes) with
+  the runtime bus's event schema, 60 Hz per (topic, id) coalescing plus a trailing-edge flush, bounded subscriber
+  channels with per-viewer lag counts and drop-guard subscriptions.
+- Topics `db.cursor`, `db.hybrid`, `db.ledger`, `db.twin`, `db.twin_sync`, `db.exists`, `db.subgoal`, `db.sandbox`
+  published by the SQLite-NX engine (counts only).
+- nexus-proxy `GET /v1/nexus/db/telemetry/stream` (SSE) and `GET /v1/nexus/db/telemetry/recent?topics=&after=N`
+  (same page as the runtime's `/v1/nexus/telemetry/recent`), behind the db management guard.
+- `nexus-runtime telemetry tail --source db`; `telemetry_tail::{TailSource, recent_url_for, tail_from}`.
+- Desktop: Runtime > Live telemetry gets a Runtime / Database source switch and database quick filters; new
+  read-only proxy action `dbTelemetryRecent` in claude-ui and claude-rust (parity fixtures regenerated).
+- Tests: `crates/nexus-proxy/tests/fourth_mode_vii_telemetry.rs` (8, in FM-V TEST_FILES), store unit test,
+  claude-ui endpoint test. PC check FM-PC-VII-2.
+
+### Changed
+- Twin sync reports "done" only after its commit succeeded.
+
 ## 2026-12-08 - Desktop Live telemetry tab, `/v1/nexus/telemetry/recent` and `nexus-runtime telemetry tail`
 
 ### Added

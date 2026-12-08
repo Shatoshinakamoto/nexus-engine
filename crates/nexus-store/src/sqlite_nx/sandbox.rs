@@ -482,6 +482,8 @@ impl SqliteNx {
                 rows.push((0..ncol).map(|i| r.get_ref(i).map(to_json)).collect::<Result<Vec<_>, _>>()?);
             }
             let concept_map = table_concept_map(&columns, &rows);
+            // Telemetry (off unless enabled): rows returned; never the SQL or the values (CWE-200).
+            crate::telemetry::publish("db.sandbox", "select", crate::telemetry::TelemetryKind::Progress, rows.len() as f64, Some(max_rows as f64), true);
             Ok(TableResult { columns, rows, truncated, concept_map })
         })();
         clear_limits(&mut conn, deadline);
@@ -504,7 +506,11 @@ impl SqliteNx {
         verify: impl FnOnce(&T, &S, &Connection) -> bool,
     ) -> Result<SubgoalOutcome<T>, StoreError> {
         let conn = self.lock();
-        subgoal(&conn, k, state, body, verify)
+        let out = subgoal(&conn, k, state, body, verify);
+        // Telemetry (off unless enabled): 1 = committed, 0 = rolled back or failed.
+        let committed = matches!(out, Ok(SubgoalOutcome::Committed(_)));
+        crate::telemetry::publish("db.subgoal", &format!("subgoal-{k}"), crate::telemetry::TelemetryKind::Progress, committed as u8 as f64, Some(1.0), true);
+        out
     }
 
     /// Dry-runs a migration in an in-memory copy and reports (CAP-256). The real database is

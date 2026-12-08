@@ -73,11 +73,24 @@ content they are CAP-1246..1322 (CAP-1323.. are Domain VIII MCP-NX rows). The to
 | q2 provenance | `ProvenanceSigner` (Ed25519, key file 0600) signs a SHA-256 lineage digest of input, slice ids and output; `verify_receipt` against a pinned key; receipts stored per tenant in `nx_provenance` | CAP-1262..1269 |
 | q3 SLA | `with_sla`: deadline enforced inside SQLite by a progress handler composed with the sandbox step budget, output-size ceiling, exclusive use of the connection while it runs | CAP-1270..1277 |
 | q4 rollback / crash recovery | `transition`: one outer SAVEPOINT around any number of store calls (writes nest as savepoints), rolled back on error, refusal or panic; other threads wait. Measured rollback median 6-20 us; a process killed mid-transition reopens at the last commit (4-10 ms) | CAP-1278..1285 |
-| q5 telemetry | not built yet (waits for the shared telemetry bus) | CAP-1286..1293 open |
+| q5 telemetry | `nexus_store::telemetry` bus (off until the proxy mounts the db routes): each topic publishes counts only (`db.cursor`, `db.hybrid`, `db.ledger`, `db.twin`, `db.twin_sync`, `db.exists`, `db.subgoal`, `db.sandbox`), 60 Hz per (topic, id) with a trailing-edge flush so a burst's last value always arrives; streamed by `GET /v1/nexus/db/telemetry/stream` (SSE) and paged by `GET /v1/nexus/db/telemetry/recent?after=N` (same event schema and page shape as the runtime's telemetry routes); read by the desktop Live telemetry tab's "Database" source and `nexus-runtime telemetry tail --source db` | CAP-1286..1293 |
 | q6 tenant | `RootKey` (0600) -> `ScopeKeys` per (tenant, workspace): `db_tenant()` id used as the SQLite-NX tenant, `scoped_id` for artifact ids, namespaced keys, AES-256-GCM `seal`/`open` with the scope as associated data. Same derivation labels as nexus-runtime `tenancy.rs` | CAP-1294..1301 |
 | q7 canary | `CanarySuite`: held-out probes with baseline digests; `guarded` applies a change inside a transition, re-runs the probes and commits only if all match, otherwise rolls back and re-checks | CAP-1302..1309 |
 | q8 power budget | `read_headroom_from` / `scale` / `run_scaled`: RAM, thermal and battery headroom -> width factor and concurrency cap (same policy as nexus-runtime `power_budget.rs`) | CAP-1310..1317 |
 | q9 divergence | `decompose`, `vector_divergence`, `propagate_pipeline`, `coverage` (same formulas as nexus-runtime `uncertainty.rs`) | CAP-1318..1322 |
+
+Telemetry topics and what each value means (ids are operation names, never data):
+
+| Topic | id | kind | value / total | done |
+|---|---|---|---|---|
+| `db.cursor` | template name (allow-list mapped) | progress | rows delivered so far | last page |
+| `db.hybrid` | `query` | coverage | engines that returned candidates / 3 | yes |
+| `db.ledger` | `as_of` | progress | claims in the point-in-time view | yes |
+| `db.twin` | `impact` | coverage | size of the impact set | yes |
+| `db.twin_sync` | `sync` | progress | files processed / files sent | after the commit only |
+| `db.exists` | `lookups` | progress | running count of existence checks | never |
+| `db.subgoal` | `subgoal-<k>` | progress | 1 committed, 0 rolled back / 1 | yes |
+| `db.sandbox` | `select` | progress | rows returned / row cap | yes |
 
 Why copies of the runtime's power, tenancy and divergence code: nexus-store is a Track 1 crate and must not
 depend on nexus-runtime (Track 2). The constants, labels and formulas are identical; change both together.
@@ -89,6 +102,7 @@ depend on nexus-runtime (Track 2). The constants, labels and formulas are identi
 | SQL injection from model text or HTTP bodies | bound parameters everywhere; FTS5 text rebuilt from quoted alphanumeric tokens; only constants, a `u32` and an allow-listed tenant name ever appear in SQL text | CWE-89, ASVS V5.3.4 |
 | Model SQL reading other tenants, `sqlite_master`, other files | `sqlite3_set_authorizer`: deny by default, reads only through tenant views, no ATTACH / PRAGMA / writes / transactions / `load_extension`; `VACUUM` rejected before prepare | NIST AC-6, CWE-73 |
 | Runaway queries, huge inputs | progress-handler step budget, row caps (10,000), SQL 4 KiB, bodies 1 MiB, k ≤ 100, depth ≤ 5 (graph) / 8 (impact), 5,000 files per sync, 8 MiB HTTP body | CWE-400 |
+| Telemetry leaking data or slowing the database | events carry topic, operation id and numbers only (no SQL, claim text, paths, row values; checked in the tests); stream and recent page behind `db_guard` (token, Origin); topic filter allow-listed; at most 64 viewers (503), bounded channels: a slow viewer gets `lagged`, the store never waits; a closed viewer's bridge thread exits within 20 ms and frees its slot | CWE-200, CWE-306, CWE-352, CWE-20, CWE-400 |
 | Path traversal through twin paths | relative `.rs` paths, allow-listed characters, no `..`, no drive or absolute paths; the engine never opens these paths | CWE-22 |
 | Silent tampering with the ledger file | chained HMAC-SHA256 seals, supersession cross-check | NIST SI-7, AU-10, CWE-345 |
 | Bad migrations | dry run on a copy, foreign-key + integrity check, human sign-off pinned to SQL and image hash, savepoint on apply | NIST CM-3, CWE-367 |
@@ -107,6 +121,18 @@ depend on nexus-runtime (Track 2). The constants, labels and formulas are identi
 Writing code to these controls does not make the system STIG- or NIST-certified; that needs a formal assessment.
 
 ## 4. How to use it
+
+Live database telemetry (CAP-1286..1293), with the proxy started with `NEXUS_SQLITE_NX=1`:
+
+```bash
+# Stream (SSE), only twin syncs and hybrid queries
+curl -N -H "Authorization: Bearer $NEXUS_MANAGEMENT_TOKEN" \
+  "http://127.0.0.1:11435/v1/nexus/db/telemetry/stream?topics=db.twin_sync,db.hybrid"
+# Terminal view
+nexus-runtime telemetry tail --source db --topics db.twin_sync
+```
+
+In the desktop app: Runtime > Live telemetry > Database.
 
 Library (Rust):
 
@@ -235,4 +261,9 @@ Part 1 added no crates; part 2 added `zstd` (+ `zstd-safe`, `zstd-sys`).
 - Part 3 (profile qualities) tests: [`crates/nexus-store/tests/fourth_mode_vii_profiles.rs`](../../crates/nexus-store/tests/fourth_mode_vii_profiles.rs)
   (69 rows + a crash child process). Evidence run: the newest 2026-12-08 `HistoryTest/runs/*_fourth-mode-caps_*`
   folder named in `docs/track2/fourth-mode-cap-evidence.json`.
-- PC checks: [`docs/qa/single-pc-pass-2026-12.md`](../qa/single-pc-pass-2026-12.md) (FM-PC-4..6, FM-PC-VII-1).
+- Telemetry rows (CAP-1286..1293): [`crates/nexus-proxy/tests/fourth_mode_vii_telemetry.rs`](../../crates/nexus-proxy/tests/fourth_mode_vii_telemetry.rs)
+  (8 tests over the real HTTP SSE route; each value checked against a count taken from the test's inputs; the
+  page decoded with the runtime CLI's own type), store unit test `burst_is_coalesced_then_flushed`, and the
+  desktop endpoint rule in `claude-ui/tests/telemetry.test.ts` plus the Rust parity fixtures. Evidence run: the
+  newest 2026-12-08 `HistoryTest/runs/*_fourth-mode-caps_*` folder named in `docs/track2/fourth-mode-cap-evidence.json`.
+- PC checks: [`docs/qa/single-pc-pass-2026-12.md`](../qa/single-pc-pass-2026-12.md) (FM-PC-4..6, FM-PC-VII-1, FM-PC-VII-2).

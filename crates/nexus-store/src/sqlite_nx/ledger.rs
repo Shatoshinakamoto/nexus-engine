@@ -467,6 +467,8 @@ impl SqliteNx {
         let rows = st
             .query_map(params![tenant, subject, predicate, valid_at, known_at], row_to_claim)?
             .collect::<Result<Vec<_>, _>>()?;
+        // Telemetry (off unless enabled): claims in the point-in-time view; never their text (CWE-200).
+        crate::telemetry::publish("db.ledger", "as_of", crate::telemetry::TelemetryKind::Progress, rows.len() as f64, None, true);
         Ok(rows)
     }
 

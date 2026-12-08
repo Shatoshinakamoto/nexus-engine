@@ -94,6 +94,10 @@ The fourth mode contract tests run in the cloud on Linux only. On the PC (Window
   fourth_mode_vii_profiles -- --nocapture`; archive the run. Checks crash recovery of a child process that aborts
   mid-transition on NTFS, key files (Windows has no 0600 mode: note the ACL of the created key files), and the
   printed rollback medians, SLA timings and reopen times on the PC.
+- [ ] FM-PC-VII-2 (added 2026-12-08): start nexus-proxy with `NEXUS_SQLITE_NX=1` and the desktop app; open Runtime >
+  Live telemetry > Database, index a folder through `/v1/nexus/db/twin/index` (or the twin tab), and check that
+  `db.twin_sync` progress rises to the file count and ends as done, that the "Queries" quick filter shows hybrid
+  queries, and that `nexus-runtime telemetry tail --source db` prints the same events. Archive the run.
 
 ## Fourth mode Domains I-II: slice swarms and sweeps (added 2026-12-07)
 
