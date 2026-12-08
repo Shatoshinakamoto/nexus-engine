@@ -1,0 +1,11 @@
+id: 2026-12-08_040301Z_fourth-mode-caps_ecc1027
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 822
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 775.6
+commit: ecc102708a4258fecfa4e423704a5b843c1b8214
+machine: cloud

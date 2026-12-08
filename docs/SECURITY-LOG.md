@@ -2,6 +2,66 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-08 — Publish-preview approval in CLI, runtime and desktop (CAP-215)
+- **Type:** hardening (default-deny publication gate made usable)
+- **CVE / CWE / advisory:** none; CWE-345, CWE-359, CWE-150, CWE-79, CWE-400, CWE-915
+- **Severity:** n/a; EPSS n/a; KEV no
+- **Affected:** `crates/nexus-mesh/src/bin/nexus_mesh.rs`, `crates/nexus-runtime/src/mesh_routes.rs`, `server.rs`,
+  claude-ui bridge + `RuntimePublishPreview.tsx`, claude-rust endpoint twin.
+- **What changed:** a signature is only produced after the exact preview was shown: the CLI needs the digest's first
+  12 characters typed; the runtime needs `confirmed: true` and refuses a digest it did not rebuild itself from the
+  same bytes; the desktop needs the preview on screen, a ticked box, the typed prefix and the shell's native
+  confirmation (sensitive action, audited). Routes are management routes; bodies are allow-listed keys only;
+  preview text is shown with control characters replaced and as React text only; the desktop caps files at 8 MiB.
+- **Why it is secure now:** no silent publication (CISA Secure by Design, CWE-359); approvals bind capsule id and
+  preview digest (CWE-345); least privilege (NIST AC-3), audit (AU-2).
+- **Verification:** `cargo test -p nexus-mesh --test fourth_mode_mesh_more_caps cap215`, `cargo test -p nexus-runtime
+  --test fourth_mode_mesh_profiles cap215`, `claude-ui/tests/publish-preview.test.ts`, claude-rust core tests; evidence
+  run in the CHANGELOG.
+
+## 2026-12-08 — Vendored candle SD blocks (exact GELU) for SD 2.1
+- **Type:** hardening (supply-chain provenance of copied code)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-617 (no `unimplemented!` panic left in the copied flash-attention stub)
+- **Severity:** none (correctness fix)
+- **Affected:** `crates/nexus-runtime/src/sd_blocks/{mod,attention,clip,unet_2d_blocks}.rs`, `unet_deepcache.rs`, `image_diffusion_sd.rs`
+- **What changed:** three files copied from candle-transformers 0.11.1 (MIT OR Apache-2.0) with each change marked
+  `NEXUS change` and the origin in every file header (SSDF PS.3, NIST SA-15); the flash-attention stub returns an error
+  instead of panicking; `NEXUS_SD_GELU` is read through an allow-list (only `tanh` changes behaviour). `tracing`
+  0.1.44 is named directly; it was already in the lockfile, no new crate.
+- **Why it is secure now:** no new input surface; weights still come size-capped and hashed; the copied code can be
+  diffed against upstream when candle is updated.
+- **Verification:** 6/6 unit tests; QA-05 reference match max 1/255, SSIM 0.99999 (run `HistoryTest/runs/2026-12-08_035000Z_qa05-sd-drift_db478fd`).
+## 2026-12-08 — Domain VI deep-grid engines and harness telemetry column
+- **Type:** hardening (new opt-in test-grade engines built with their controls)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-200, CWE-323, CWE-345, CWE-400
+- **Severity:** n/a; EPSS n/a; KEV no
+- **Affected:** `crates/nexus-mesh/src/deep.rs`, `diloco.rs` (`with_momentum`), `profile.rs` (helpers now
+  `pub(crate)`), `crates/nexus-runtime/src/fourth_mode_deep_grid.rs` (column 24).
+- **What changed:** engine states carry a SHA-256 trailer and bounded fields (a changed byte, another engine's state,
+  oversize vectors or non-finite floats are refused, nothing changes on refusal); inputs, lines and items are capped;
+  a failed run restores the previous state; Noise frames use a strict 64-bit counter nonce that refuses to wrap.
+  Engine keys are derived from a public seed and documented as test fixtures (never a node identity). The telemetry
+  column publishes counts only, no input or output bytes.
+- **Why it is secure now:** fail-closed integrity (NIST SI-7), bounded resources (CWE-400), no nonce reuse (CWE-323),
+  no content in telemetry (CWE-200).
+- **Verification:** `cargo test -p nexus-mesh --lib deep`, `cargo test -p nexus-runtime --test fourth_mode_mesh_deep`
+  (98 pass), harness self-tests (3 pass); evidence run in the CHANGELOG entry of the same date.
+
+## 2026-12-08 — Fourth mode XII-XIII deep engines: bounded stream framing, AVX2 kernel
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; addresses CWE-20, CWE-125, CWE-400, CWE-502, CWE-94
+- **Severity:** n/a (opt-in library code, not reachable from the server)
+- **Affected:** `crates/nexus-runtime/src/fourth_mode_world_swe_deep.rs`
+- **What changed:** the deep engines read untrusted byte streams: frame lengths are exactly 8 hex digits and
+  capped at 256 KiB, garbage is skipped byte by byte, records may only name the engine's own ops (allow-list),
+  and saved state is checked (magic, version, exact length, finite bounded floats) before use. The new AVX2
+  kernel is `unsafe` only for the intrinsics: it runs after `is_x86_feature_detected!("avx2")` and loads only
+  from `chunks_exact(8)` slices, and its result is checked against a scalar oracle by the differential tester.
+- **Why it is secure now:** malformed input becomes an `{"error"}` line instead of a panic or an out-of-bounds read
+  (NIST SI-10, ASVS V5.1); nothing from a record is executed (CWE-94).
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_xii_xiii_deep` (75 tests, including framing,
+  foreign-op, truncated/NaN state and AVX2-vs-scalar checks); FM-V evidence run linked from the feature page.
+
 ## 2026-12-08 — Live telemetry panel, `/v1/nexus/telemetry/recent` and `telemetry tail`
 - **Type:** hardening (new read surface built with its controls)
 - **CVE / CWE / advisory:** none; CWE-20, CWE-150, CWE-209, CWE-214, CWE-319, CWE-400, CWE-522, CWE-601

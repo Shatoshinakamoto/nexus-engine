@@ -183,3 +183,19 @@ fn harness_rejects_misbehaving_engines() {
     assert_eq!(apply_delta(&[1, 2, 3], &d).unwrap(), vec![1, 9, 3]);
     assert!(apply_delta(&[1, 2, 4], &d).is_err());
 }
+
+#[test]
+fn harness_telemetry_column_publishes_to_the_shared_bus() {
+    // Column 24 (added 2026-12-08): progress + done on deep.d3.t0 / id c3, outputs unchanged,
+    // 60 Hz limit with coalescing; an engine run with no inputs is refused.
+    let mut e = ToyRnn::new(3);
+    let inputs: Vec<Vec<u8>> = vec![b"alpha".to_vec(), b"bravo".to_vec(), b"charlie".to_vec()];
+    let before = e.save_state();
+    let ev = check_telemetry(&mut e, &inputs).unwrap();
+    assert_eq!(ev.cap_id, 3911 + 24);
+    assert_eq!(e.save_state(), before);
+    assert_eq!(telemetry_topic(&e), "deep.d3.t0");
+    let last = nexus_runtime::telemetry_bus::recent(Some("deep.d3.t0"), 4096).into_iter().filter(|x| x.id == "c3").last().unwrap();
+    assert!(last.done && last.value == 3.0);
+    assert!(check_telemetry(&mut e, &[]).is_err());
+}

@@ -809,6 +809,10 @@ export function createMockBridge(): Bridge {
       case "telemetryRecent":
         // Honest preview (mock audit rule): no runtime runs in the browser, so nothing publishes.
         return ok({ events: [], stats: { published: 0, delivered: 0, coalesced: 0, dropped_invalid: 0 }, last_seq: 0, ring_cap: 4096 });
+      case "meshSkillPreview":
+      case "meshSkillApprove":
+        // Honest preview (mock audit rule): there is no mesh node or capsule parser in the browser.
+        return { ok: false, error: "The publish preview needs the NEXUS runtime (no mesh node in the browser preview).", code: "E_NOT_ALLOWED" };
       case "storageReports":
         // Honest preview: no run has happened in the browser and no drive is read.
         return ok({ read: null, write: null, integrity: null, drive: null, drive_note: "off" });

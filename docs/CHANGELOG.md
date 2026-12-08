@@ -7,6 +7,48 @@
   ([docs/files/unx-license-flag-table.md](files/unx-license-flag-table.md)).
 - `nexus-detect` licence text fingerprint and SPDX row for MNPL, with a detection test case. Evidence:
   [`HistoryTest/runs/2026-12-08_042839Z_licence_c42d48c`](../HistoryTest/runs/2026-12-08_042839Z_licence_c42d48c/RUN.md) (pass).
+## 2026-12-08 - Publish-preview diff inspector in CLI and desktop (CAP-215)
+
+### Added
+- `nexus-mesh preview-skill` / `approve-skill` (typed digest prefix required before signing).
+- Runtime `POST /v1/nexus/skills/preview` and `POST /v1/nexus/skills/approve` (management routes; approval needs
+  `confirmed: true` and the runtime's own digest; signed with the node's mesh key and audited).
+- Desktop Runtime > **Publish preview** tab (`claude-ui/src/views/RuntimePublishPreview.tsx`, `src/lib/publishPreview.ts`):
+  pick a `.nxskill`, see every line it would share, tick "I read every line", type the digest prefix, approve
+  (sensitive action, native confirmation), save the approval. Bridge actions `meshSkillPreview` / `meshSkillApprove`
+  in claude-ui and claude-rust (parity fixtures regenerated).
+
+## 2026-12-08 - SD 2.1 matches the diffusers reference (UNX-QA-05)
+
+### Fixed
+- Native SD 2.1 multi-step pictures now use the exact (erf) GELU in the CLIP text encoder and the U-Net feed-forward,
+  as diffusers does. candle-transformers' tanh approximation was the whole cause of the QA-05 gap (max 120/255, SSIM
+  0.989); NEXUS now matches diffusers within 1/255 (SSIM 0.99999). Blocks vendored in
+  `crates/nexus-runtime/src/sd_blocks/`; `NEXUS_SD_GELU=tanh` restores the old pictures.
+
+### Changed
+- `scripts/real/sd_reference_compare.py`: `--ref-dtype float64`, `--gelu-tanh none|clip|unet|both` and
+  `--also-compare NAME=PNG` for drift studies; the VAE decode runs after freeing the U-Net (float64 fits in 15 GB).
+## 2026-12-08 - Fourth mode Domain VI deep grid (mesh engines) and harness telemetry column
+
+### Added
+- `nexus_mesh::deep`: five deep-grid engines (Noise transport phase, Merkle-CRDT sync, `.nxskill` packager, OpenDiLoCo
+  ternary outer sync, `.nxbundle` tombstones) x 8 copies, integrity-checked serialisable state.
+- `diloco::OuterOptimizer::with_momentum` / `momentum()` so the outer momentum can be persisted.
+- Shared deep-grid harness column 24: `check_telemetry`, `run_with_telemetry`, `telemetry_topic`
+  (`crates/nexus-runtime/src/fourth_mode_deep_grid.rs`), with a self-test.
+- `crates/nexus-runtime/tests/fourth_mode_mesh_deep.rs` (98 tests, 776 Domain VI deep ids), added to the FM-V
+  evidence TEST_FILES.
+
+## 2026-12-08 - Fourth mode XII-XIII deep-expansion rows
+
+### Added
+- `nexus_runtime::fourth_mode_world_swe_deep` (opt-in): nine XII-XIII deep engines (framed JSON records ->
+  real topic primitive, plus a recurrent byte scorer) on the shared deep-grid harness; generic column checks
+  for Airlock >250-token interception, 512-D anchor alignment and 60-FPS telemetry; a real AVX2 candidate
+  kernel for the XIII differential tester.
+- `crates/nexus-runtime/tests/fourth_mode_xii_xiii_deep.rs` (72 cell tests x 23 columns + 3 refusal tests),
+  in the FM-V evidence TEST_FILES.
 
 ## 2026-12-08 - Desktop Live telemetry tab, `/v1/nexus/telemetry/recent` and `nexus-runtime telemetry tail`
 
