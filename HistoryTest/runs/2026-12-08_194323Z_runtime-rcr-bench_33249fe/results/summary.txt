@@ -1,0 +1,11 @@
+id: 2026-12-08_194323Z_runtime-rcr-bench_33249fe
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 2
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 509.0
+commit: 33249fe9e70fbeaab277aed758d0d248a3737eed
+machine: cloud

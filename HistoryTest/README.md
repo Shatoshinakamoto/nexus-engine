@@ -166,12 +166,15 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-08 19:53:59 | p2p-latent | `e6bf279` | pass | [C1 latent thought packets over P2PG mutual TLS](runs/2026-12-08_195359Z_p2p-latent_e6bf279/RUN.md) |
+| 2026-12-08 19:52:07 | runtime-rcr-bench | `33249fe` | pass | [RCR-11 shared U-Net pass and RCR-12 batched Whisper (serial rerun)](runs/2026-12-08_195207Z_runtime-rcr-bench_33249fe/RUN.md) |
 | 2026-12-08 19:43:50 | p2p-gateway-admin | `4c6aaac` | pass | [desktop gateway admin end to end with real P2P-AI gateway and node](runs/2026-12-08_194350Z_p2p-gateway-admin_4c6aaac/RUN.md) |
 | 2026-12-08 19:43:45 | p2p-gateway-admin | `4c6aaac` | pass | [nexus-p2p-core verify + tests after sync from P2P-AI 7fe9c038](runs/2026-12-08_194345Z_p2p-gateway-admin_4c6aaac/RUN.md) |
+| 2026-12-08 19:43:23 | runtime-rcr-bench | `33249fe` | invalid | [INVALID (The two timing tests ran at the same time (default test threads), so each measured the other's CPU load too; rerun with --test-threads=1.): RCR-11 shared U-Net pass and RCR-12 batched Whisper](runs/2026-12-08_194323Z_runtime-rcr-bench_33249fe/RUN.md) |
 | 2026-12-08 19:42:33 | p2p-gateway-admin | `4c6aaac` | pass | [claude-rust-core tests incl. parity fixtures after nine new p2pGateway actions](runs/2026-12-08_194233Z_p2p-gateway-admin_4c6aaac/RUN.md) |
 | 2026-12-08 19:42:25 | p2p-gateway-admin | `4c6aaac` | pass | [claude-ui gateway admin + share compute tests](runs/2026-12-08_194225Z_p2p-gateway-admin_4c6aaac/RUN.md) |
 | 2026-12-08 19:42:05 | p2p-gateway-admin | `4c6aaac` | pass | [runtime p2p node routes + live supervisor test](runs/2026-12-08_194205Z_p2p-gateway-admin_4c6aaac/RUN.md) |
 | 2026-12-08 19:39:28 | p2p-gateway-admin | `4c6aaac` | pass | [runtime p2p gateway admin + node setup lib tests incl. real Go node config check](runs/2026-12-08_193928Z_p2p-gateway-admin_4c6aaac/RUN.md) |
+| 2026-12-08 19:34:37 | runtime-mpx-real | `33249fe` | pass | [MPX-3 context update on a larger model (Gemma 4 E2B)](runs/2026-12-08_193437Z_runtime-mpx-real_33249fe/RUN.md) |
 | 2026-12-08 19:33:14 | ollama-prequant | `1836da1` | pass | [NFL-4 regression: nexus-ollama lib + compiler integration](runs/2026-12-08_193314Z_ollama-prequant_1836da1/RUN.md) |
 | 2026-12-08 19:31:12 | runtime-prequant | `1836da1` | pass | [NFL-4 pre-quantised checkpoints chat natively](runs/2026-12-08_193112Z_runtime-prequant_1836da1/RUN.md) |
 | 2026-12-08 19:30:39 | runtime-prequant | `1836da1` | pass | [NFL-4 real layer check vs BF16 originals](runs/2026-12-08_193039Z_runtime-prequant_1836da1/RUN.md) |
