@@ -2562,20 +2562,20 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/qa/single-pc-pass-2026-12.md:267 | source-unchecked | independently-verified=no | section=`.dbrt` store and architecture (added 2026-12-08)
 [ ] docs/qa/single-pc-pass-2026-12.md:271 | DBA-PC-2 (needs DBA-1): chat-quality check of routed context with a real local model: the same 50 questions
     source=docs/qa/single-pc-pass-2026-12.md:271 | source-unchecked | independently-verified=no | section=`.dbrt` store and architecture (added 2026-12-08)
-[ ] docs/qa/single-pc-pass-2026-12.md:289 | FM-PC-VIII-1: on Windows, `cargo test -p nexus-proxy --test fourth_mode_mcp_nx_caps -- --test-threads=1`;
-    source=docs/qa/single-pc-pass-2026-12.md:289 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:293 | FM-PC-VIII-2: CAP-314 on Windows: start `cmd /c "start /b ping -n 60 127.0.0.1 & ping -n 60 127.0.0.1"` through
-    source=docs/qa/single-pc-pass-2026-12.md:293 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:298 | FM-PC-VIII-3: CAP-300/304 on Windows: same as the Unix tests with `cmd /c` scripts (stream lines, sentinel
-    source=docs/qa/single-pc-pass-2026-12.md:298 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:300 | FM-PC-VIII-4 (added 2026-12-08): CAP-314 Job Object. On Windows run
-    source=docs/qa/single-pc-pass-2026-12.md:300 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:305 | FM-PC-VIII-5 (added 2026-12-08): desktop cards and macros (CAP-292, CAP-320) in the real NEXUS Desktop on
-    source=docs/qa/single-pc-pass-2026-12.md:305 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:310 | FM-PC-VIII-6 (added 2026-12-08): CAP-306 browser broker on Windows is not supported (the DevTools pipe uses
-    source=docs/qa/single-pc-pass-2026-12.md:310 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:314 | FM-PC-VIII-7 (added 2026-12-08): deep-grid column 16 (WebGPU), the 40 rows CAP-8861..9860 with column 16
-    source=docs/qa/single-pc-pass-2026-12.md:314 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:290 | FM-PC-VIII-1: on Windows, `cargo test -p nexus-proxy --test fourth_mode_mcp_nx_caps -- --test-threads=1`;
+    source=docs/qa/single-pc-pass-2026-12.md:290 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:294 | FM-PC-VIII-2: CAP-314 on Windows: start `cmd /c "start /b ping -n 60 127.0.0.1 & ping -n 60 127.0.0.1"` through
+    source=docs/qa/single-pc-pass-2026-12.md:294 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:299 | FM-PC-VIII-3: CAP-300/304 on Windows: same as the Unix tests with `cmd /c` scripts (stream lines, sentinel
+    source=docs/qa/single-pc-pass-2026-12.md:299 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:301 | FM-PC-VIII-4 (added 2026-12-08): CAP-314 Job Object. On Windows run
+    source=docs/qa/single-pc-pass-2026-12.md:301 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:306 | FM-PC-VIII-5 (added 2026-12-08): desktop cards and macros (CAP-292, CAP-320) in the real NEXUS Desktop on
+    source=docs/qa/single-pc-pass-2026-12.md:306 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:311 | FM-PC-VIII-6 (added 2026-12-08): CAP-306 browser broker on Windows is not supported (the DevTools pipe uses
+    source=docs/qa/single-pc-pass-2026-12.md:311 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:315 | FM-PC-VIII-7 (added 2026-12-08): deep-grid column 16 (WebGPU), the 40 rows CAP-8861..9860 with column 16
+    source=docs/qa/single-pc-pass-2026-12.md:315 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
 [x] docs/reports/20261120-comprehensive-remediation-plan.md:92 | 1. **Contain now:** trusted single-user/separate stores, external authenticated access control, no untrusted code execution or host Docker socket; avoid deploying mock/synthetic endpoints as real services. Use external side-effect controls and backups. *(2026-12-07: met for the single-user design: loopback binds and the management token/Origin/Host guard (AUD-NEX-01, AUD-NEX-05), the container needs a bearer token (p2p-ai profile), no Docker socket in `docker-compose.yml`, mock answers labelled `nexus_execution_mode: mock`.)*
     source=docs/reports/20261120-comprehensive-remediation-plan.md:92 | source-checked | independently-verified=no | section=Resolution sequence and acceptance evidence
 [x] docs/reports/20261120-comprehensive-remediation-plan.md:93 | 2. **Release reproducibility (A1, A12, A15, A16):** clean revision, binary hashes, full commands, dependencies/driver/backend, model digests, opt-in/redacted evidence and cross-platform subprocess tests. Keep expected failures, skipped tests and blocked cases separate. *(2026-12-07: met by `scripts/history_test.py` (commit, command, environment, SHA-256 manifest chain, verdicts incl. invalid), `package-manifest.json` + SBOM + SHA256SUMS for installers, and Windows PC + cloud runs of the same suites.)*
