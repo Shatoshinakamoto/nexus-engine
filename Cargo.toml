@@ -93,6 +93,9 @@ ring = "=0.17.14"
 # wrapper (roadmap NT-13). Exact pin; OSV/RustSec: no advisories (checked 2026-11-30). Decoding
 # is always size-limited by the caller (CWE-409).
 miniz_oxide = { version = "=0.9.1", default-features = false, features = ["with-alloc"] }
+# Jinja2 chat-template renderer for CAP-178 (fourth mode SEG 5 template normalisation); pinned, OSV clean 2026-12-08.
+# Sandboxed by design: no filesystem/network access from templates; we add no loaders.
+minijinja = { version = "=3.1.0", default-features = false, features = ["builtins", "serde", "json", "loop_controls", "std_collections", "fuel", "macros"] }
 # NRT-1: JPEG pictures for vision models. Pure-Rust, fuzzed decoder (also used by the `image` crate); exact pin,
 # latest stable 0.5.15 (2026-03-26); OSV.dev: no advisories for zune-jpeg or zune-core (checked 2026-12-07).
 # Size limits are set by the caller before decoding (CWE-400, CWE-409). Default features off except std + x86 SIMD.
