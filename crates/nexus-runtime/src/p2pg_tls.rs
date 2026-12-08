@@ -399,6 +399,36 @@ impl Channel {
         frame::finish(header, payload)
     }
 
+    /// Sends one latent frame (C1, `nexus_p2pg::latent`, type 0x4E01) within `timeout_ms`. Only for channels
+    /// between two NEXUS peers that agreed to exchange latent packets; a C++ stage would close on it.
+    ///
+    /// # Errors
+    /// `PayloadTooLarge`, or `InvalidTransition` when the write fails or times out (the channel is then closed).
+    pub fn send_latent(&mut self, seq: u64, payload: &[u8], timeout_ms: i64) -> TlsResult<()> {
+        let bytes = nexus_p2pg::latent::encode_frame(self.session_id, seq, payload, self.max_payload)?;
+        let _ = self.conn.tcp().set_write_timeout(Some(ms(timeout_ms)));
+        if self.conn.write_all(&bytes).is_err() {
+            self.close();
+            return Err(e(ErrorCode::InvalidTransition, "send failed or timed out"));
+        }
+        Ok(())
+    }
+
+    /// Receives one latent frame within one deadline. The header is checked first (latent type only, length
+    /// under this channel's cap, CWE-770); a stage frame here is a fatal `UnknownMessageType`.
+    ///
+    /// # Errors
+    /// Framing errors from `nexus_p2pg::latent`, `Truncated` on EOF, `InvalidTransition` on timeout.
+    pub fn recv_latent(&mut self, timeout_ms: i64) -> TlsResult<nexus_p2pg::latent::LatentFrame> {
+        let deadline = Instant::now() + ms(timeout_ms);
+        let mut h = [0u8; HEADER_SIZE];
+        self.read_exact_by(&mut h, deadline)?;
+        let header = nexus_p2pg::latent::decode_frame_header(&h, self.max_payload)?;
+        let mut payload = vec![0u8; header.payload_len as usize];
+        self.read_exact_by(&mut payload, deadline)?;
+        nexus_p2pg::latent::finish_frame(header, payload)
+    }
+
     /// Sends close_notify and shuts the socket down. Idempotent enough for error paths.
     pub fn close(&mut self) {
         self.conn.close();

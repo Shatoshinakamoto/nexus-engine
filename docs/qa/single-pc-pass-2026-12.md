@@ -35,7 +35,7 @@ go stale when a thread adds a check.
 | 13 | Settings export, documenter, quality hub | [DOCUMENTER-AND-SUMMARIES-PLAN.md](../roadmap/DOCUMENTER-AND-SUMMARIES-PLAN.md) section 7; [QUALITY-HUB-PLAN.md](../roadmap/QUALITY-HUB-PLAN.md) section 8 |
 | 14 | Sweep modes | [SWEEP-MODES-ROADMAP.md](../roadmap/SWEEP-MODES-ROADMAP.md), section F |
 | 15 | Fourth mode (FM-V) | the list below |
-| 16 | P2P-AI restructure (NR-7/8, 14, 15, 18) | the section "P2P-AI restructure (NR) checks" below |
+| 16 | P2P-AI restructure (NR-7/8, 14, 15, 18, 21) | the section "P2P-AI restructure (NR) checks" below |
 
 ## Fourth mode checks (FM-V, added 2026-12-07)
 
@@ -284,6 +284,8 @@ Run in the P2P-AI repository (Go gateway, Go node, directory); source of truth: 
 | NR-15 | Fit routing with real speeds | `nexus-fit --eta 0.2 --json` on the PC's models into node `fit_report`; gateway `GATEWAY_FIT_ROUTING=on`; check `GET /v1/admin/fit` moves to `measured` after 3 jobs. Then a signed card: `nexus-runtime bench ... --json` x3, `nexus-fit --card measured ... --sign`, node `fit_signed_cards`, gateway `GATEWAY_FIT_CARD_KEYS=<signer key>`; the view shows `source: signed` |
 | NR-18 | Operator sign-in with a passkey | desktop sign-in with Windows Hello, consent to `operate`; gateway `GATEWAY_DISCOVERY_OPERATOR=on` publishing to a local directory with `DIRECTORY_OPERATOR=on`; a second gateway beyond the cap gets `operator_limit` |
 | P2P-AI desktop shell | serde_json 1.0.157 build check | `cd P2P-AI-Desktop/app/src-tauri && cargo check --locked` (the cloud lacks the GTK/WebKit libraries; added 2026-12-08 after the RUSTSEC-2026-0649/0650 update) |
+| NR-21a | Desktop tool share end to end (N6) | gateway `GATEWAY_TOOL_SHARES=on`; NEXUS Desktop Phase 10 shares one real local MCP tool (readonly) and one write tool into a project; a second key's agent run with `tool_shares` calls both; the write call waits for the run owner, then for the sharer; Stop ends the share and the run gets `share_ended` (P2P-AI `docs/features/tool-shares.md`) |
+| NR-21b | Two-machine `.nxm` slice plan | two machines (PC + a second box or a Linux VM) each with a stage worker on the same `.nxm` and node `nxm_slices`; gateway `GATEWAY_PLAN_KEY_FILE` + `GATEWAY_NXM_PLANS=on`; `POST /v1/admin/plans/auto` names both; hand `plan_b64` to the head worker and generate (P2P-AI `docs/features/nxm-auto-plans.md`) |
 | NR-19 | Not on the PC | first real Cloudflare failover run is on the owner's Linux server (P2P-AI-Private `docs/master-failsafe.md` section 4 step 6) |
 ## Fourth mode Domain VIII MCP-NX (added 2026-12-07)
 

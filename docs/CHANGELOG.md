@@ -20,6 +20,41 @@
     [`2026-12-08_202255Z`](../HistoryTest/runs/2026-12-08_202255Z_runtime-mirage_33249fe/RUN.md).
   - Unit tests 11/11: [`2026-12-08_201744Z`](../HistoryTest/runs/2026-12-08_201744Z_runtime-mirage_33249fe/RUN.md).
 
+## 2026-12-08 - P2P porting Phase D: isolation readout
+### Added
+- Share compute node card shows **Isolation** (the supervisor's profile, or "native process, no container").
+  PC check 16 added for a measured multi-user sweep speedup. Run `HistoryTest/runs/2026-12-08_200003Z_claude-ui_38f5c1a`.
+
+## 2026-12-08 - P2P porting C1: latent thought packets over P2PG mutual TLS
+### Added
+- `nexus_p2pg::latent`: fourth-mode `LatentThoughtPacket`s (NXLP anchor vectors) as a NEXUS extension frame
+  (type `0x4E01`) on the P2PG channel, Ed25519-sealed and bound to the TLS peer id, strict sequence; C++ peers and
+  stage decoders refuse the type. `nexus_runtime::p2pg_latent::{LatentSender, LatentReceiver}` and
+  `Channel::send_latent` / `recv_latent`; new `mesh_egress` path `latent_packet`. Opt-in library API.
+  Run `HistoryTest/runs/2026-12-08_195359Z_p2p-latent_e6bf279`.
+
+## 2026-12-08 - P2P porting: run your own gateway from NEXUS Desktop, NEXUS as the node's engine, NAT joins
+### Added
+- Runtime `/v1/nexus/p2p/control/gateway/*` (`p2p_gateway_admin.rs`, behind `--enable-p2p-control` and
+  `NEXUS_P2P_GATEWAY_SETUP_DIR`): attached nodes with approve (trust `private`/`trusted`/`public`) and revoke, user
+  API keys (create/update/delete; the secret goes only to a 0600 handout file), 24-hour join files, and TLS/CA
+  certificate expiry. Desktop **Your gateway** card under Share compute › Host, with a banner under 30 days.
+- Node setup: Advanced engine choice `nexus-proxy` (`--profile p2p-ai` token) and an optional native NEXUS lane
+  (parity pass list from P2P-AI); relay and rendezvous + STUN join files now work (P2P-AI `reach` settings); the
+  card shows the node's live hardware and CPU/RAM/GPU bounds.
+- `scripts/p2p-desktop-gateway-e2e.py`: the whole flow against a real P2P-AI gateway and node built from source.
+### Changed
+- `scripts/sync-p2p-core.py` also copies `deploy/nexus/parity-pass-list.json` and rewrites PEM private-key headers
+  in copied tests (T2-F20-03). Synced from P2P-AI 7fe9c038.
+- Runs: `HistoryTest/runs/2026-12-08_193928Z_p2p-gateway-admin_4c6aaac`, `..._194205Z_...`, `..._194225Z_...`, `..._194233Z_...`, `..._194345Z_...`, `..._194350Z_...` (e2e 19/19).
+## 2026-12-08 — RCR / MPI / MPX leftover rows reviewed and measured
+
+### Added
+- Hand-run timing tests `image_diffusion_sd::tests::rcr11_shared_unet_pass` and `speech_asr_candle::tests::rcr12_batched_whisper` (ignored by default): shared batched U-Net pass for two diffusion requests (1.12x, bit-identical) and batched Whisper windows (about 1.13x); both features parked under the build-only-what-helps rule.
+
+### Changed
+- Plans: RCR-4 and RCR-13 closed, RCR-7 moved to the PC pass, RCR-11 / RCR-12 measured and parked; MPI-11 and MPX-4 real Ollama runs moved to the PC pass; MPX-3 measured on Gemma 4 E2B (continues instead of restarting).
+
 ## 2026-12-08 — NFL-4: pre-quantised safetensors (GPTQ, AWQ, MLX, FP8) load natively
 
 ### Added

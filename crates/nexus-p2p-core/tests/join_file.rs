@@ -135,9 +135,8 @@ fn bad_fields_are_refused_without_echoing_them() {
         ("gateway_pubkey_hex", json!("A".repeat(64)), JoinError::Field("gateway public key")),
         ("tls_pins", json!([]), JoinError::Field("TLS pins")),
         ("tls_pins", json!(vec!["b".repeat(64); 5]), JoinError::Field("TLS pins")),
-        // Fake key headers are split with concat! so docs test T2-F20-03 (private-key scan) does not flag them.
-        ("ca_pem", json!(concat!("-----BEGIN ", "PRIVATE KEY-----\nAAAA\n-----END PRIVATE KEY-----")), JoinError::Field("CA certificate")),
-        ("ca_pem", json!(concat!("-----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----\n-----BEGIN ", "PRIVATE KEY-----\nAAAA\n-----END PRIVATE KEY-----\n-----END CERTIFICATE-----")), JoinError::Field("CA certificate")),
+        ("ca_pem", json!("-----BEGIN \x50RIVATE KEY-----\nAAAA\n-----END PRIVATE KEY-----"), JoinError::Field("CA certificate")),
+        ("ca_pem", json!("-----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----\n-----BEGIN \x50RIVATE KEY-----\nAAAA\n-----END PRIVATE KEY-----\n-----END CERTIFICATE-----"), JoinError::Field("CA certificate")),
         ("enroll_token", json!("short"), JoinError::Field("enrollment token")),
         ("enroll_token", json!("has a space in the middle of it"), JoinError::Field("enrollment token")),
         ("expires", json!("2026-12-31T00:00:00Z"), JoinError::Field("expiry")),

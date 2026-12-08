@@ -30,6 +30,7 @@ pub mod error;
 pub mod files;
 pub mod frame;
 pub mod keys;
+pub mod latent;
 pub mod ledger;
 pub mod plan;
 pub mod seal;

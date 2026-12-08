@@ -22,6 +22,37 @@
   image) [`2026-12-08_201744Z_runtime-mirage_33249fe`](../HistoryTest/runs/2026-12-08_201744Z_runtime-mirage_33249fe/RUN.md);
   end-to-end run including the missing-engine fallback [`2026-12-08_202237Z_runtime-mirage_33249fe`](../HistoryTest/runs/2026-12-08_202237Z_runtime-mirage_33249fe/RUN.md).
 
+## 2026-12-08 - Latent packets between NEXUS peers (P2PG extension)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-290, CWE-347, CWE-294, CWE-770, CWE-20, CWE-798
+- **Severity:** n/a (new opt-in protocol extension)
+- **Affected:** crates/nexus-p2pg/src/latent.rs, crates/nexus-runtime/src/p2pg_latent.rs, p2pg_tls.rs, mesh_egress.rs
+- **What changed:** a latent thought packet frame for NEXUS-to-NEXUS channels.
+- **Why it is secure now:** mutual TLS 1.3 transport (AEAD suites, NIST SC-8); each packet Ed25519-signed over a
+  domain-separated transcript and checked against the TLS peer's key (CWE-290, CWE-347); strict per-session
+  sequence (CWE-294); type, length, dimension and count checked before allocation (CWE-770); non-finite values and
+  inexact lengths refused (CWE-20); ids pass the egress secret check and are refused on a credential marker
+  (CWE-798). The type is outside P2P-AI's table, so C++ peers fail closed.
+- **Verification:** `HistoryTest/runs/2026-12-08_195359Z_p2p-latent_e6bf279` (pass).
+
+## 2026-12-08 - Desktop gateway admin and node engine tokens
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-522, CWE-532, CWE-20, CWE-915, CWE-59, CWE-918
+- **Severity:** n/a (new opt-in feature, off by default)
+- **Affected:** crates/nexus-runtime/src/p2p_gateway_admin.rs, p2p_node_setup.rs, claude-ui GatewayAdmin/ShareCompute,
+  crates/nexus-runtime/Cargo.toml (new direct dependency `x509-parser =0.18.1`, already in the lock through other
+  crates; OSV.dev queried 2026-12-08: no advisories)
+- **What changed:** new routes to approve/revoke nodes, issue user keys and join files, and read certificate expiry;
+  NEXUS proxy / native runtime tokens for the P2P node.
+- **Why it is secure now:** routes exist only with `--enable-p2p-control`, are refused on the volunteer profile and
+  sit behind the management guard (NIST AC-3); every changing action is a desktop sensitive action (native confirm +
+  audit, AU-2). Key secrets and join files are written to 0600 files in a 0700 folder and only their path is
+  returned, so no secret enters the webview or logs (CWE-522, CWE-532). Bodies refuse unknown keys (CWE-915), peer
+  ids and names are allow-listed (CWE-20), certificate files are read with a 64 KiB cap and symlinks refused
+  (CWE-59). Engine tokens go to 0600 files, never into node.json, and are removed when the choice is turned off.
+  The live-readings probe only calls 127.0.0.1 with no proxy, a 2 s timeout and a 1 MiB cap (CWE-918, CWE-400).
+- **Verification:** runs `HistoryTest/runs/2026-12-08_193928Z_p2p-gateway-admin_4c6aaac` through
+  `..._194350Z_p2p-gateway-admin_4c6aaac` (all pass; e2e 19/19 with a real gateway and node; gitleaks clean).
 ## 2026-12-08 — Pre-quantised safetensors decoders (NFL-4)
 - **Type:** hardening (new untrusted-input parser)
 - **CVE / CWE / advisory:** none; CWE-20, CWE-125, CWE-129, CWE-190, CWE-400, CWE-694, CWE-754 addressed by design

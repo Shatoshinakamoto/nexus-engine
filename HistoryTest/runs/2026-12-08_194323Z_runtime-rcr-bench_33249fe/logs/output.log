@@ -1,0 +1,16 @@
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 3m 48s
+     Running unittests src/lib.rs (target/release/deps/nexus_runtime-bb309609e79b6839)
+
+running 2 tests
+{"n":4,"steps":24,"enc_sep_s":2.250,"enc_batch_s":1.884,"enc_speedup":1.194,"dec_sep_s":4.560,"dec_batch_s":4.191,"dec_speedup":1.088,"first_logits_max_abs_diff":0e0}
+test speech_asr_candle::tests::rcr12_batched_whisper ... ok
+test image_diffusion_sd::tests::rcr11_shared_unet_pass has been running for over 60 seconds
+{"rcr11_max_abs_diff":0e0}
+{"rcr11_max_abs_diff":0e0}
+{"rcr11_max_abs_diff":0e0}
+{"res":512,"reps":3,"two_batch2_s":31.635,"one_batch4_s":27.902,"speedup":1.134}
+test image_diffusion_sd::tests::rcr11_shared_unet_pass ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 1139 filtered out; finished in 280.30s
+

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "448e4391985447186def8de329807301203544627cfb8baaa3b3bd94d8937683",
+   "size": 1540
+  },
+  "command.txt": {
+   "sha256": "427e4b55b3eec7a4d1ea5852ef362587f7509fdaa95b152fe85d3f89b1d440ae",
+   "size": 135
+  },
+  "environment.md": {
+   "sha256": "cb53107039f3480878f652b435d3e82743a4f13ffaf5baec5313b571694026d8",
+   "size": 239
+  },
+  "logs/output.log": {
+   "sha256": "10c7d4723a6dbbc91efc48e8d2b64f6fc898065210a0c234a75aa73f731fd98e",
+   "size": 988
+  },
+  "results/summary.txt": {
+   "sha256": "23cbcb7b09507269b6012fdfa0eb55c90bd2783781a0477bc2837894a32228f5",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7808a88ad1ea3253c72edf9456bec37f5396f117fd6bdfe06f09547eed8f4782",
+  "run_id": "2026-12-08_193314Z_ollama-prequant_1836da1"
+ },
+ "run": {
+  "area": "runtime-mpx-real",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "33249fe9e70fbeaab277aed758d0d248a3737eed",
+  "count_unit": "tests",
+  "date_utc": "2026-12-08T19:34:37Z",
+  "dirty": true,
+  "duration_s": 511.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_193437Z_runtime-mpx-real_33249fe",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "MPX-3 context update on a larger model (Gemma 4 E2B)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -25,6 +25,7 @@ import { useState } from "react";
 import { useBridge, asLoad } from "../lib/bridge-context";
 import { useAsync } from "../lib/store";
 import { Badge, Button, Callout, Card, Field, Input, KeyValues, Select, TextArea } from "./ui";
+import { GatewayAdmin } from "./GatewayAdmin";
 
 /** The three simple-mode choices. */
 export type ShareChoice = "off" | "join" | "host";
@@ -97,7 +98,102 @@ export function validNodeName(name: string): boolean {
 interface NodeStatus {
   prepared?: boolean;
   supervisor_enabled?: boolean;
-  running?: { state?: string; restarts?: number } | null;
+  running?: { state?: string; restarts?: number; isolation?: unknown } | null;
+  model_engine?: string;
+  native_lane?: boolean;
+  live?: unknown;
+}
+
+/** Advanced join choices (Phase D): which local engine serves the node, and how it reaches the coordinator. */
+export interface AdvancedJoin {
+  backend: "ollama" | "nexus-proxy";
+  nexusPort: string;
+  nexusToken: string;
+  nativePort: string;
+  nativeToken: string;
+  stun: string;
+}
+
+/**
+ * Turns the advanced form into prepare-body fields, or an error sentence. The runtime checks the same rules again
+ * (it is the trust boundary); this only gives a clear message before the call (CWE-20).
+ */
+export function advancedFields(a: AdvancedJoin): Record<string, unknown> | string {
+  const port = (t: string): number | undefined | null => {
+    const v = t.trim();
+    if (v === "") return undefined;
+    if (!/^\d{1,5}$/.test(v)) return null;
+    const n = Number(v);
+    return n >= 1024 && n <= 65535 ? n : null;
+  };
+  const token = (t: string) => /^[\x21-\x7e]{32,4096}$/.test(t);
+  const out: Record<string, unknown> = {};
+  if (a.backend === "nexus-proxy") {
+    const p = port(a.nexusPort);
+    if (p === null) return "The NEXUS proxy port must be a number from 1024 to 65535.";
+    if (!token(a.nexusToken)) return "The NEXUS proxy token must be 32 or more visible characters.";
+    out.backend = "nexus-proxy";
+    if (p !== undefined) out.nexus_port = p;
+    out.nexus_token = a.nexusToken;
+  }
+  const np = port(a.nativePort);
+  if (np === null) return "The native runtime port must be a number from 1024 to 65535.";
+  if (np !== undefined) {
+    if (np === 11434) return "Port 11434 is Ollama's; give the native runtime's own port.";
+    if (!token(a.nativeToken)) return "The native runtime token must be 32 or more visible characters.";
+    out.native_port = np;
+    out.native_token = a.nativeToken;
+  } else if (a.nativeToken !== "") {
+    return "Give the native runtime's port with its token.";
+  }
+  const stun = a.stun
+    .split(",")
+    .map((x) => x.trim())
+    .filter((x) => x !== "");
+  if (stun.length > 8 || stun.some((x) => !/^[A-Za-z0-9.-]{1,253}:\d{1,5}$/.test(x))) return "STUN servers are host:port, separated by commas (up to 8).";
+  if (stun.length) out.stun = stun;
+  return out;
+}
+
+/**
+ * The isolation readout (Phase D): the supervisor's isolation profile when one is set, otherwise the plain fact
+ * that the bundled node runs as a native process (P2P-AI's container isolation applies to its Docker setup only).
+ */
+export function isolationText(v: unknown): string {
+  if (typeof v === "string") return /^[A-Za-z0-9 ._:-]{1,60}$/.test(v) ? v : "profile set";
+  if (typeof v === "object" && v !== null) {
+    const name = (v as { name?: unknown; profile?: unknown }).name ?? (v as { profile?: unknown }).profile;
+    if (typeof name === "string" && /^[A-Za-z0-9 ._:-]{1,60}$/.test(name)) return name;
+    return "profile set";
+  }
+  return "none: native process, owner-only node folder (no container)";
+}
+
+/** Plain lines for the running node's own readings (bounded; these come from the node's status server). */
+export function liveLines(v: unknown): [string, string][] {
+  if (typeof v !== "object" || v === null) return [];
+  const o = v as Record<string, unknown>;
+  const lines: [string, string][] = [];
+  if (typeof o.registered === "boolean") lines.push(["Signed in to the coordinator", o.registered ? "yes" : "not yet"]);
+  if (typeof o.mode === "string") lines.push(["Mode", o.mode.slice(0, 40)]);
+  if (Array.isArray(o.loaded)) lines.push(["Models loaded", String(o.loaded.length)]);
+  if (typeof o.jobs === "number") lines.push(["Jobs running", String(o.jobs)]);
+  const hw = o.hardware as Record<string, unknown> | undefined;
+  if (hw && typeof hw.cpu_cores === "number" && typeof hw.ram_gb === "number") {
+    const gpus = Array.isArray(hw.gpus)
+      ? hw.gpus
+          .filter((g): g is Record<string, unknown> => typeof g === "object" && g !== null)
+          .slice(0, 8)
+          .map((g) => `${String(g.model ?? "GPU").slice(0, 40)}${typeof g.vram_gb === "number" ? ` ${g.vram_gb.toFixed(1)} GB` : ""}`)
+      : [];
+    lines.push(["This computer", `${hw.cpu_cores} CPU cores, ${hw.ram_gb.toFixed(1)} GB memory, ${gpus.length ? gpus.join("; ") : "no GPU found"}`]);
+  }
+  const lim = o.limits as Record<string, unknown> | undefined;
+  if (lim && typeof lim.max_cpu_util_pct === "number" && typeof lim.max_ram_util_pct === "number") {
+    const gpu = typeof lim.max_gpu_util_pct === "number" ? `, GPU up to ${lim.max_gpu_util_pct}%` : "";
+    lines.push(["Bounds", `CPU up to ${lim.max_cpu_util_pct}%, memory up to ${lim.max_ram_util_pct}%${gpu}`]);
+  }
+  return lines;
 }
 
 export function ShareCompute() {
@@ -112,6 +208,8 @@ export function ShareCompute() {
   const [models, setModels] = useState("");
   const [servePublic, setServePublic] = useState(false);
   const [node, setNode] = useState<NodeStatus | null>(null);
+  const [showAdvanced, setShowAdvanced] = useState(false);
+  const [adv, setAdv] = useState<AdvancedJoin>({ backend: "ollama", nexusPort: "", nexusToken: "", nativePort: "", nativeToken: "", stun: "" });
 
   const refreshNode = async () => {
     const r = await bridge.runtime.call<NodeStatus>("p2pNodeStatus");
@@ -123,15 +221,19 @@ export function ShareCompute() {
     const list = parseModels(models);
     if (!validNodeName(nodeName)) return setProblem("The node name may use letters, digits, dot, dash and underscore (up to 64).");
     if (!list) return setProblem("List 1 to 32 installed Ollama model names, separated by commas.");
+    const extra = advancedFields(adv);
+    if (typeof extra === "string") return setProblem(extra);
     const p = await bridge.runtime.call<unknown>("p2pNodePrepare", {
       join_text: joinText,
       node_name: nodeName,
       models: list,
       serve_public_network: servePublic,
+      ...extra,
     });
     if (!p.ok) return setProblem(p.error);
-    // SECURITY: the token now lives in the runtime's owner-only node folder; drop the pasted copy here.
+    // SECURITY: the tokens now live in the runtime's owner-only node folder (0600); drop the typed copies here.
     setJoinText("");
+    setAdv((a) => ({ ...a, nexusToken: "", nativeToken: "" }));
     const r = await bridge.runtime.call<unknown>("p2pNodeStart");
     if (!r.ok) setProblem(r.error);
     await refreshNode();
@@ -149,8 +251,12 @@ export function ShareCompute() {
     setProblem("");
     setJoin(null);
     setHostArgs("");
-    // SECURITY: the pasted join file (which holds an enrolment token) is dropped when leaving the Join choice.
-    if (c !== "join") setJoinText("");
+    // SECURITY: the pasted join file (which holds an enrolment token) and typed engine tokens are dropped when
+    // leaving the Join choice.
+    if (c !== "join") {
+      setJoinText("");
+      setAdv((a) => ({ ...a, nexusToken: "", nativeToken: "" }));
+    }
   };
 
   const checkJoin = async () => {
@@ -231,6 +337,45 @@ export function ShareCompute() {
                     <input type="checkbox" checked={servePublic} onChange={(e) => setServePublic(e.target.checked)} /> Also run work from the
                     public network (off: only this team's coordinator)
                   </label>
+                  <label className="small">
+                    <input type="checkbox" checked={showAdvanced} onChange={(e) => setShowAdvanced(e.target.checked)} /> Advanced
+                  </label>
+                  {showAdvanced ? (
+                    <div className="stack">
+                      <Field label="Engine that answers" htmlFor="share-backend">
+                        <Select
+                          id="share-backend"
+                          value={adv.backend}
+                          onChange={(e) => setAdv({ ...adv, backend: e.target.value === "nexus-proxy" ? "nexus-proxy" : "ollama" })}
+                          options={[
+                            { value: "ollama", label: "Ollama on this computer" },
+                            { value: "nexus-proxy", label: "NEXUS proxy (--profile p2p-ai)" },
+                          ]}
+                        />
+                      </Field>
+                      {adv.backend === "nexus-proxy" ? (
+                        <>
+                          <Field label="NEXUS proxy port" htmlFor="share-nexus-port" hint="Empty for 11435.">
+                            <Input id="share-nexus-port" value={adv.nexusPort} onChange={(e) => setAdv({ ...adv, nexusPort: e.target.value })} inputMode="numeric" />
+                          </Field>
+                          <Field label="NEXUS proxy token" htmlFor="share-nexus-token">
+                            <Input id="share-nexus-token" type="password" autoComplete="off" value={adv.nexusToken} onChange={(e) => setAdv({ ...adv, nexusToken: e.target.value })} />
+                          </Field>
+                        </>
+                      ) : null}
+                      <Field label="Native NEXUS runtime port (optional)" htmlFor="share-native-port" hint="A nexus-runtime serve --profile p2p-ai; only models on its parity pass list use it.">
+                        <Input id="share-native-port" value={adv.nativePort} onChange={(e) => setAdv({ ...adv, nativePort: e.target.value })} inputMode="numeric" />
+                      </Field>
+                      {adv.nativePort.trim() !== "" ? (
+                        <Field label="Native runtime token" htmlFor="share-native-token">
+                          <Input id="share-native-token" type="password" autoComplete="off" value={adv.nativeToken} onChange={(e) => setAdv({ ...adv, nativeToken: e.target.value })} />
+                        </Field>
+                      ) : null}
+                      <Field label="STUN servers (optional)" htmlFor="share-stun" hint="host:port, comma separated. Needed when the join file names a rendezvous server.">
+                        <Input id="share-stun" value={adv.stun} onChange={(e) => setAdv({ ...adv, stun: e.target.value })} />
+                      </Field>
+                    </div>
+                  ) : null}
                   <div className="row">
                     <Button variant="primary" onClick={startNode}>
                       Join with this computer
@@ -247,6 +392,9 @@ export function ShareCompute() {
                     ["Node", node.running?.state ?? "not running"],
                     ["Restarts", String(node.running?.restarts ?? 0)],
                     ["Program folder", node.supervisor_enabled ? "configured" : "not configured (NEXUS_SUPERVISOR_DIR)"],
+                    ["Isolation", isolationText(node.running?.isolation)],
+                    ["Engine", node.native_lane ? `${node.model_engine ?? "ollama"} + native NEXUS lane` : (node.model_engine ?? "ollama")],
+                    ...liveLines(node.live),
                   ]}
                 />
               ) : null}
@@ -266,6 +414,7 @@ export function ShareCompute() {
                 Hosting gives other people a way to send work to this computer. Run the command in the P2P-AI folder to set
                 up the coordinator; it then issues 24-hour join files.
               </div>
+              <GatewayAdmin />
             </div>
           ) : null}
           {problem ? <Callout tone="danger">{problem}</Callout> : null}

@@ -1,0 +1,24 @@
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 2m 31s
+     Running unittests src/lib.rs (target/debug/deps/nexus_runtime-af286a67fa86dc4b)
+
+running 16 tests
+test p2p_control::tests::args_body_refuses_unknown_fields ... ok
+test p2p_gateway_admin::tests::bodies_refuse_unknown_fields ... ok
+test fourth_mode::tests::test_p2p_sweep_peer_validation_and_parallel_speedup ... ok
+test p2p_gateway_admin::tests::labels_are_safe_file_name_parts ... ok
+test p2p_node_setup::tests::a_symlinked_node_folder_is_refused ... ok
+test p2p_gateway_admin::tests::cert_expiry_reads_real_certificates_and_refuses_the_rest ... ok
+test p2p_node_setup::tests::body_refuses_unknown_fields ... ok
+test p2p_node_setup::tests::config_is_loopback_only_never_pulls_and_never_serves_master ... ok
+test p2p_node_setup::tests::expired_nat_and_orchestrator_join_files_are_refused_and_write_nothing ... ok
+test p2p_node_setup::tests::names_models_role_and_port_are_allow_listed_before_the_join_file ... ok
+test p2p_node_setup::tests::a_gateway_behind_nat_gets_the_reach_block_from_its_join_file ... ok
+test p2p_node_setup::tests::backend_choices_are_checked_and_tokens_only_go_to_files ... ok
+test p2p_node_setup::tests::prepare_writes_an_owner_only_folder_without_the_token_in_the_config ... ok
+test server::tests::test_governor_p2p_sweep_and_format_verify_endpoints ... ok
+test p2p_node_setup::tests::the_go_node_accepts_the_written_config ... ok
+test p2p_control::tests::compiled_options_list_passes_its_checks_and_matches_the_recorded_copy ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 1128 filtered out; finished in 0.14s
+

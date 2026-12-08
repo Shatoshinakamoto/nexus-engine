@@ -1,0 +1,94 @@
+TAP version 13
+# Subtest: nodeRows keeps well-formed peers only and bounds the claims
+ok 1 - nodeRows keeps well-formed peers only and bounds the claims
+  ---
+  duration_ms: 1.685939
+  type: 'test'
+  ...
+# Subtest: parseCap accepts whole numbers or empty only
+ok 2 - parseCap accepts whole numbers or empty only
+  ---
+  duration_ms: 0.276807
+  type: 'test'
+  ...
+# Subtest: certWarning warns below 30 days and when expired
+ok 3 - certWarning warns below 30 days and when expired
+  ---
+  duration_ms: 0.18479
+  type: 'test'
+  ...
+# Subtest: advancedFields gives nothing extra for plain Ollama
+ok 4 - advancedFields gives nothing extra for plain Ollama
+  ---
+  duration_ms: 0.254931
+  type: 'test'
+  ...
+# Subtest: advancedFields builds the NEXUS proxy, native lane and STUN fields
+ok 5 - advancedFields builds the NEXUS proxy, native lane and STUN fields
+  ---
+  duration_ms: 1.337218
+  type: 'test'
+  ...
+# Subtest: advancedFields refuses bad ports, tokens and STUN entries
+ok 6 - advancedFields refuses bad ports, tokens and STUN entries
+  ---
+  duration_ms: 0.282767
+  type: 'test'
+  ...
+# Subtest: liveLines shows bounded, typed readings only
+ok 7 - liveLines shows bounded, typed readings only
+  ---
+  duration_ms: 0.350521
+  type: 'test'
+  ...
+# Subtest: p2pNodePrepare forwards the advanced keys and nothing else
+ok 8 - p2pNodePrepare forwards the advanced keys and nothing else
+  ---
+  duration_ms: 0.25951
+  type: 'test'
+  ...
+# Subtest: p2pGateway* actions map to the runtime routes and drop unknown keys
+ok 9 - p2pGateway* actions map to the runtime routes and drop unknown keys
+  ---
+  duration_ms: 0.400015
+  type: 'test'
+  ...
+# Subtest: joinSummary keeps public fields only and refuses malformed answers
+ok 10 - joinSummary keeps public fields only and refuses malformed answers
+  ---
+  duration_ms: 1.379112
+  type: 'test'
+  ...
+# Subtest: argsLine shows each argument and quotes unusual ones
+ok 11 - argsLine shows each argument and quotes unusual ones
+  ---
+  duration_ms: 0.216553
+  type: 'test'
+  ...
+# Subtest: p2pControl actions map to the runtime routes with allowed keys only
+ok 12 - p2pControl actions map to the runtime routes with allowed keys only
+  ---
+  duration_ms: 0.263623
+  type: 'test'
+  ...
+# Subtest: node choices follow the runtime's allow-lists
+ok 13 - node choices follow the runtime's allow-lists
+  ---
+  duration_ms: 0.495891
+  type: 'test'
+  ...
+# Subtest: p2pNode actions map to the node routes with allowed keys only
+ok 14 - p2pNode actions map to the node routes with allowed keys only
+  ---
+  duration_ms: 0.228158
+  type: 'test'
+  ...
+1..14
+# tests 14
+# suites 0
+# pass 14
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 191.624622

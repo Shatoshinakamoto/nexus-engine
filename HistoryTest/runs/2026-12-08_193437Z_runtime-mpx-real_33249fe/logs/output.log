@@ -1,0 +1,11 @@
+
+running 1 test
+[nexus-runtime] loaded 'gemma-4-E2B-it-Q4_0.gguf' directly (gguf-direct): 540 of 541 tensors used in place, 13 MiB transcoded into RAM
+test follow_ups_and_context_updates_on_real_models has been running for over 60 seconds
+MPX-REAL model=gemma-4-E2B-it-Q4_0.gguf follow_up attached=true banana=true first="HELLO" second="BANANA"
+MPX-REAL model=gemma-4-E2B-it-Q4_0.gguf boundary ok=true waited=12 mango=true before="The vast ocean stretches to the horizon, a mesmerizing expanse of blue." after="MANGO"
+MPX-REAL model=gemma-4-E2B-it-Q4_0.gguf context update="After the number 12, also write the word END." ran_longer=true tokens=22 restarted=false before="1, 2, 3," after=" 4, 5, 6, 7, 8"
+MPX-REAL model=gemma-4-E2B-it-Q4_0.gguf context update="Use semicolons instead of commas from now on." ran_longer=true tokens=22 restarted=false before="1, 2, 3," after=" 4, 5, 6, 7, 8"
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 98.29s
+

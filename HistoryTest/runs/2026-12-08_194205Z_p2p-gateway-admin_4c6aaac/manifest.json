@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "198dc49fe4877717bd5bfe8082bb3a5550f1cddf85e359873b36b93dba634e8e",
+   "size": 1545
+  },
+  "command.txt": {
+   "sha256": "66a1ce1f14a0f085153c958163f15ecf80eda5140b3a9adec2b5e43da8779d12",
+   "size": 156
+  },
+  "environment.md": {
+   "sha256": "1e91d40197ece84a1296acaffa278004fd18f4d5ebecc9464f7f361a0f64904d",
+   "size": 207
+  },
+  "logs/output.log": {
+   "sha256": "5d5a0ac57e44b96dd3cc0f7f035676befc635c0c774e209f04b5dc49ad5d4d17",
+   "size": 693
+  },
+  "results/summary.txt": {
+   "sha256": "8cf93760ddb68355553292a9964de9e9dade6f33d8ec7a5be8d50ddab40b1bee",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "341a84aac373565ab680b1b39dd2d08b50382c871a3c2f9072ec847e8dbe5c7f",
+  "run_id": "2026-12-08_193928Z_p2p-gateway-admin_4c6aaac"
+ },
+ "run": {
+  "area": "p2p-gateway-admin",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "4c6aaac313b6115ca1c2bb4f696c1362fd93853b",
+  "count_unit": "tests",
+  "date_utc": "2026-12-08T19:42:05Z",
+  "dirty": false,
+  "duration_s": 6.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_194205Z_p2p-gateway-admin_4c6aaac",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "p2p-porting-desktop-redesign",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "runtime p2p node routes + live supervisor test",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

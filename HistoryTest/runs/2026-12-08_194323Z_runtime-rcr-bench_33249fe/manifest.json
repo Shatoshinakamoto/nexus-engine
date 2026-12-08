@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b9aa5bd4a2f5184dcd0048c24095a46807760ca0da6f3cacee5a02e2e2733c4a",
+   "size": 1583
+  },
+  "command.txt": {
+   "sha256": "2a5d60783e2ace2776de64cedb806304898a3206efde64e5aecf095628661da5",
+   "size": 177
+  },
+  "environment.md": {
+   "sha256": "6d8a7090dc1b69c4bc1696dd441942229974c61b159205e4f1c36598f956f646",
+   "size": 290
+  },
+  "logs/output.log": {
+   "sha256": "dbd5dacf79c1a4415eb1db03a961d1c4ead4d2fad7eafa156b3e58204f65fa2a",
+   "size": 892
+  },
+  "results/summary.txt": {
+   "sha256": "12fcfc6015b8dd12eb9338549244266df4002cf44d013eee9e532a78d299c3be",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4df490e3940776be763bd2451c7fb24d4ea394ff7633bca033b7d75085885319",
+  "run_id": "2026-12-08_193437Z_runtime-mpx-real_33249fe"
+ },
+ "run": {
+  "area": "runtime-rcr-bench",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "33249fe9e70fbeaab277aed758d0d248a3737eed",
+  "count_unit": "tests",
+  "date_utc": "2026-12-08T19:43:23Z",
+  "dirty": true,
+  "duration_s": 509.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_194323Z_runtime-rcr-bench_33249fe",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "RCR-11 shared U-Net pass and RCR-12 batched Whisper: measure before building",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

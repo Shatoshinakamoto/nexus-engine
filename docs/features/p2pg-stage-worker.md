@@ -99,6 +99,43 @@ nexus-runtime stage head --connect 10.0.0.2:7400 --ca ca.pem --cert node-a.pem -
 
 Every flag: [docs/commands/stage.md](../commands/stage.md).
 
+## 4a. Latent thought packets between NEXUS peers (porting plan C1, 2026-12-08)
+
+Two NEXUS peers can exchange fourth-mode `LatentThoughtPacket`s (the 512-D anchor vector, `NXLP\x00\x01`, CAP-406)
+on the same mutual TLS 1.3 channel (`p2pg_tls::Channel`) the stage protocol uses.
+
+* **Frame:** the normal 32-byte P2PG header with type `0x4E01` (`nexus_p2pg::latent::LATENT_TYPE`), outside P2P-AI's
+  table (1..12). The C++ reference and `frame::decode_header` refuse it as an unknown type, so a C++ stage closes the
+  channel instead of misreading it; `Channel::send_latent` / `recv_latent` send and accept latent frames only.
+* **Payload:** `body || Ed25519 signature`. Body = `str sender_slice_id | str nxlp | u16 n | n x str provenance_id`;
+  signed over `str("NEXUS-P2PG-LATENT-V1") | u16 type | u64 session | u64 seq | u32 len | body`. The NXLP bytes are
+  byte-identical to `LatentThoughtPacket::to_wire_bytes` (a test checks it) and decoded strictly (exact length,
+  finite values, sigma >= 0).
+* **Runtime:** `nexus_runtime::p2pg_latent::{LatentSender, LatentReceiver}`. The receiver checks the signature
+  against the channel's **TLS peer id** (never a name in the packet), then the session's sequence (first 0, then +1).
+  Ids leaving the machine pass `mesh_egress` path `latent_packet` (refuse on a credential marker). Only
+  `sigma_epistemic` travels from the estimate; the receiver recomputes the rest.
+* **Limits** (`LatentLimits`, defaults): dimension 1..4096, ids 1..128 bytes of `[A-Za-z0-9._:/-]`, up to 32
+  provenance ids; the channel's payload cap is `latent_max_payload(limits)` (20,824 bytes), checked from the header.
+* **Ciphers:** TLS 1.3 negotiates AEAD suites only (AES-GCM or ChaCha20-Poly1305). The plan names
+  ChaCha20-Poly1305; the project rules list it as non-FIPS, so AES-GCM stays allowed (the stricter rule wins).
+* **Opt-in:** nothing opens a latent channel by itself; it is a library API for callers that already hold an
+  authenticated channel to a NEXUS peer. `.nxm` slice pieces keep travelling on the swarm transport
+  ([peer-swarm.md](peer-swarm.md): QUIC + TLS 1.3, mutual Ed25519 keys).
+
+```rust
+// Sender (node-a), on a connected Channel bound to session 7:
+let mut tx = LatentSender::new(my_identity, LatentLimits::default());
+tx.send(&mut channel, &thought, 5_000)?;
+// Receiver (node-b): give the channel rx.max_payload() as its cap, then
+let mut rx = LatentReceiver::new(verifier_from_trust_file, LatentLimits::default());
+let thought = rx.recv(&mut channel, 5_000)?; // any error: close the channel
+```
+
+Tests: `cargo test -p nexus-p2pg --lib latent` (round trip, tamper, wrong signer/session/sequence, malformed bodies,
+cap) and `cargo test -p nexus-runtime --test p2pg_stage latent` (real mutual TLS 1.3 on loopback: in-order delivery,
+replay refused, a key that is not the TLS peer's refused, a stage frame on a latent channel refused).
+
 ## 5. Dependencies
 
 No new third-party crate. Checked in `Cargo.lock` on 2026-12-07; all were already locked:

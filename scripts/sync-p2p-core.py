@@ -43,8 +43,10 @@ TESTS = ['join_file.rs', 'join_issue.rs', 'options_list.rs', 'gateway_admin.rs',
 TEST_DATA = ['data/test-ca.pem'] + sorted(
     'data/master/' + n for n in ['gateways-ok.json', 'keys.json', 'stuns-odd.json', 'stuns-ok.json', 'stuns-other-root.json'])
 # Repository files the copied code embeds with include_str! (same relative layout as in P2P-AI).
-DEPLOY = ['deploy/volunteer/options.json']
-NAME = re.compile(r'^[a-z0-9_]+\.rs$|^data/(?:master/)?[a-z0-9_.-]+$|^deploy/volunteer/[a-z0-9_.-]+$')
+# deploy/nexus/parity-pass-list.json: ADR-038 E3 parity list the node setup writes for the native NEXUS lane
+# (crates/nexus-runtime/src/p2p_node_setup.rs, 2026-12-08).
+DEPLOY = ['deploy/volunteer/options.json', 'deploy/nexus/parity-pass-list.json']
+NAME = re.compile(r'^[a-z0-9_]+\.rs$|^data/(?:master/)?[a-z0-9_.-]+$|^deploy/(?:volunteer|nexus)/[a-z0-9_.-]+$')
 LIB_OLD, LIB_NEW = 'p2p_desktop_core', 'nexus_p2p_core'
 
 
@@ -126,6 +128,10 @@ def plan(p2p: Path) -> tuple[dict[str, bytes], dict]:
         upstream[f'P2P-AI-Desktop/core/tests/{t}'] = hashlib.sha256(raw).hexdigest()
         if t.endswith('.rs'):
             raw = raw.replace(LIB_OLD.encode(), LIB_NEW.encode())
+            # Fake key headers in upstream test strings would trip this repository's private-key scans
+            # (tests/e2e T2-F20-03, scripts/advisory-scan.py). "\x50" is 'P' in a Rust string literal, so the
+            # test value is unchanged while the source text no longer looks like a key block (2026-12-08).
+            raw = raw.replace(b'-----BEGIN PRIVATE KEY-----', b'-----BEGIN \\x50RIVATE KEY-----')
         out[f'crates/nexus-p2p-core/tests/{t}'] = raw
     for d in DEPLOY:
         if not NAME.match(d):

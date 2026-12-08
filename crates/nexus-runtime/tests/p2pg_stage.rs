@@ -540,3 +540,109 @@ fn command_line_parsing() {
         "a[2Jb\n\tc"
     );
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// C1: latent thought packets between two NEXUS peers on the same mutual-TLS channel (nexus_p2pg::latent,
+// nexus_runtime::p2pg_latent). Reuses the test PKI above; node-a sends, node-b receives.
+// ---------------------------------------------------------------------------------------------------------------
+
+mod latent_over_mtls {
+    use super::*;
+    use nexus_p2pg::latent::{latent_max_payload, seal_latent, LatentLimits, LatentPacket};
+    use nexus_runtime::fourth_mode::{EpistemicEstimate, LatentThoughtPacket};
+    use nexus_runtime::p2pg_latent::{LatentReceiver, LatentSender};
+
+    fn thought(i: usize) -> LatentThoughtPacket {
+        LatentThoughtPacket {
+            sender_slice_id: format!("slice-{i}"),
+            anchor_vector_512d: (0..512).map(|j| (i * 1000 + j) as f32 / 512.0).collect(),
+            epistemic_estimate: EpistemicEstimate {
+                sigma_aleatoric: 0.0,
+                sigma_epistemic: 0.125,
+                p_supported: 0.0,
+                p_contradicted: 0.0,
+                should_abstain_and_ask: false,
+            },
+            provenance_artifact_ids: vec![format!("artifact-{i}")],
+        }
+    }
+
+    /// Accepts one TLS connection as node-b and runs `f` on the receiving channel.
+    fn serve<T: Send + 'static>(
+        f: impl FnOnce(&mut Channel, &mut LatentReceiver) -> T + Send + 'static,
+    ) -> (SocketAddr, std::thread::JoinHandle<T>) {
+        let l = TcpListener::bind(SocketAddrV4::new(Ipv4Addr::LOCALHOST, 0)).unwrap();
+        let addr = l.local_addr().unwrap();
+        let h = std::thread::spawn(move || {
+            let (tcp, _) = l.accept().unwrap();
+            let mut v = Verifier::new();
+            v.add("node-a", keys().head.public_key()).unwrap();
+            let mut rx = LatentReceiver::new(v, LatentLimits::default());
+            let cfg = server_config(&tls("node-b", "ca")).unwrap();
+            let mut ch = Channel::accept(cfg, tcp, "p2p.test", rx.max_payload(), 5000).unwrap();
+            f(&mut ch, &mut rx)
+        });
+        (addr, h)
+    }
+
+    fn dial(addr: SocketAddr, as_id: &str) -> Channel {
+        let cfg = client_config(&tls(as_id, "ca")).unwrap();
+        Channel::connect(cfg, addr, "p2p.test", 7, latent_max_payload(&LatentLimits::default()), 5000).unwrap()
+    }
+
+    #[test]
+    fn packets_arrive_verified_and_in_order() {
+        let (addr, h) = serve(|ch, rx| {
+            assert_eq!(ch.peer_id(), "node-a");
+            (0..3).map(|_| rx.recv(ch, 5000).unwrap()).collect::<Vec<_>>()
+        });
+        let mut ch = dial(addr, "node-a");
+        let mut tx = LatentSender::new(keys().head, LatentLimits::default());
+        for i in 0..3 {
+            tx.send(&mut ch, &thought(i), 5000).unwrap();
+        }
+        let got = h.join().unwrap();
+        for (i, t) in got.iter().enumerate() {
+            assert_eq!(t.anchor_vector_512d, thought(i).anchor_vector_512d);
+            assert_eq!(t.sender_slice_id, format!("slice-{i}"));
+            assert_eq!(t.epistemic_estimate.sigma_epistemic, 0.125);
+        }
+    }
+
+    #[test]
+    fn replayed_sequence_is_refused() {
+        let (addr, h) = serve(|ch, rx| {
+            rx.recv(ch, 5000).unwrap();
+            rx.recv(ch, 5000).unwrap_err().code
+        });
+        let mut ch = dial(addr, "node-a");
+        let p = LatentPacket {
+            sender_slice_id: "slice-0".into(),
+            anchor: vec![1.0; 8],
+            sigma_epistemic: 0.0,
+            provenance: vec![],
+        };
+        let sealed = seal_latent(&keys().head, 7, 0, &p, &LatentLimits::default()).unwrap();
+        ch.send_latent(0, &sealed, 5000).unwrap();
+        ch.send_latent(0, &sealed, 5000).unwrap();
+        assert_eq!(h.join().unwrap(), ErrorCode::SequenceReplay);
+    }
+
+    #[test]
+    fn a_key_that_is_not_the_tls_peers_is_refused() {
+        // node-a's certificate, but signed with node-b's key: the signer checked is the TLS peer (CWE-290).
+        let (addr, h) = serve(|ch, rx| rx.recv(ch, 5000).unwrap_err().code);
+        let mut ch = dial(addr, "node-a");
+        let mut tx = LatentSender::new(keys().tail, LatentLimits::default());
+        tx.send(&mut ch, &thought(0), 5000).unwrap();
+        assert_eq!(h.join().unwrap(), ErrorCode::BadSignature);
+    }
+
+    #[test]
+    fn a_stage_frame_on_a_latent_channel_is_refused() {
+        let (addr, h) = serve(|ch, rx| rx.recv(ch, 5000).unwrap_err().code);
+        let mut ch = dial(addr, "node-a");
+        ch.send_frame(MsgType::Activation, 0, b"hidden", 5000).unwrap();
+        assert_eq!(h.join().unwrap(), ErrorCode::UnknownMessageType);
+    }
+}
