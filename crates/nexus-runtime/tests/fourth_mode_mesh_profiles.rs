@@ -675,3 +675,91 @@ fn profile_q5_telemetry_stream() {
     }), |_| true);
     assert!(v["value"].as_f64().unwrap() >= 1.0, "{v}");
 }
+
+/// CAP-215: publish-preview diff inspector, desktop side: the routes the desktop Runtime > Publish preview tab calls
+/// (bridge actions meshSkillPreview / meshSkillApprove) return every exported line with the digest, need the
+/// management token, refuse an approval that is not confirmed or names another digest, and sign with the node's
+/// mesh key only for the exact preview; the publish gate then accepts that approval and refuses it for another capsule.
+/// (The CLI side is cap215_publish_preview_requires_signed_approval in nexus-mesh fourth_mode_mesh_more_caps.rs.)
+#[test]
+fn cap215_publish_preview_over_http_and_desktop() {
+    use nexus_mesh::config::MeshConfig;
+    use nexus_mesh::identity::MeshIdentity;
+    use nexus_mesh::store::Claim;
+    use nexus_mesh::{cas::Registry, memaudit, preview, skill::Builder};
+    use nexus_runtime::server::{build_router, RuntimeAppState};
+    use base64::Engine as _;
+    let rt = tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().unwrap();
+    rt.block_on(async {
+        let dir = std::env::temp_dir().join(format!("nexus_fmv_cap215_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join(".nexus-mesh")).unwrap();
+        let me = MeshIdentity::generate().unwrap();
+        std::fs::write(dir.join(".nexus-mesh/identity.pk8"), me.pkcs8()).unwrap();
+        std::fs::write(dir.join(".nexus-mesh/master.key"), [7u8; 32]).unwrap();
+        let (ca, peer) = (MeshIdentity::generate().unwrap(), MeshIdentity::generate().unwrap());
+        let toml = format!(
+            "enabled = true\n[node]\ntrusted_cluster_ca_pubkey = \"{}\"\n[[peers]]\nnode_pubkey = \"{}\"\n[namespaces.team]\npeers = [\"{}\"]\nallow_export = true\n",
+            ca.public_hex(),
+            peer.public_hex(),
+            peer.public_hex()
+        );
+        std::fs::write(dir.join(".nexus-mesh/nexus-mesh.toml"), &toml).unwrap();
+        let cfg = MeshConfig::parse(&toml).unwrap();
+        let build = |obj: &str| {
+            Builder::new("tls-tips", "1.0", "team", &["security"])
+                .claim(Claim { subject: "tls".into(), predicate: "min_version".into(), object: obj.into(), valid_from_ms: 0, tags: vec![] })
+                .build(&me, &cfg, 1_765_000_000_000)
+                .unwrap()
+                .0
+        };
+        let (cap, cap2) = (build("1.3"), build("1.2"));
+        let b64 = base64::engine::general_purpose::STANDARD.encode(&cap);
+
+        let mut st = RuntimeAppState::new(&dir, Some(256));
+        st.management_token = Some("cap215".into());
+        let app = build_router(std::sync::Arc::new(st));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+        let client = reqwest::Client::new();
+        let post = |path: &str, body: Value, auth: bool| {
+            let mut r = client.post(format!("{base}{path}")).json(&body);
+            if auth {
+                r = r.bearer_auth("cap215");
+            }
+            async move {
+                let r = r.send().await.unwrap();
+                let s = r.status().as_u16();
+                (s, r.json::<Value>().await.unwrap_or(Value::Null))
+            }
+        };
+        assert_eq!(post("/v1/nexus/skills/preview", json!({"capsule_b64": b64}), false).await.0, 401);
+        let (s, pv) = post("/v1/nexus/skills/preview", json!({"capsule_b64": b64}), true).await;
+        assert_eq!(s, 200, "{pv}");
+        let local = preview::build(&cap).unwrap();
+        assert_eq!(pv["digest"], local.digest.as_str());
+        assert_eq!(pv["capsule_id"], local.capsule_id.as_str());
+        let lines = pv["lines"].as_array().unwrap();
+        assert!(lines.iter().any(|l| l["kind"] == "claim" && l["text"] == "tls | min_version | 1.3"));
+        assert!(lines.iter().any(|l| l["kind"] == "tag" && l["text"] == "security"));
+        // Default deny: not confirmed, or a digest the runtime did not build, is refused; nothing is signed.
+        let (s, e) = post("/v1/nexus/skills/approve", json!({"capsule_b64": b64, "digest": local.digest}), true).await;
+        assert_eq!((s, e["error"].as_str()), (400, Some("approval_not_confirmed")));
+        let other = preview::build(&cap2).unwrap().digest;
+        let (s, e) = post("/v1/nexus/skills/approve", json!({"capsule_b64": b64, "digest": other, "confirmed": true}), true).await;
+        assert_eq!((s, e["error"].as_str()), (400, Some("preview_digest_mismatch")));
+        assert_eq!(post("/v1/nexus/skills/approve", json!({"capsule_b64": b64, "digest": local.digest, "confirmed": true}), false).await.0, 401);
+        let (s, a) = post("/v1/nexus/skills/approve", json!({"capsule_b64": b64, "digest": local.digest, "confirmed": true}), true).await;
+        assert_eq!(s, 200, "{a}");
+        let approval: preview::Approval = serde_json::from_value(a["approval"].clone()).unwrap();
+        assert_eq!(approval.approver, me.public_hex());
+        let reg = Registry::open(&dir.join("registry")).unwrap();
+        let approvers = [me.public_key()];
+        let clean = memaudit::AuditReport::default();
+        assert_eq!(preview::publish(&reg, &cap2, Some(&approval), &approvers, &clean).unwrap_err().0, "approval_mismatch");
+        assert_eq!(preview::publish(&reg, &cap, Some(&approval), &approvers, &clean).unwrap().capsule_id, local.capsule_id);
+        server.abort();
+        let _ = std::fs::remove_dir_all(&dir);
+    });
+}

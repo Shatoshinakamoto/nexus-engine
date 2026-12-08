@@ -5,7 +5,7 @@
  *          hardware, current settings, suggested settings per tier, format self-test), Device tuner (dry run, then
  *          apply), Governor (settings and a what-if check), Retrieval (sweep modes and retrieval settings,
  *          RuntimeRetrieval.tsx), Speed (Neuro-Synaptic gate and expert mass per loaded model, RuntimeNeuro.tsx,
- *          NNS-13), Sessions (live request slots and KV cache use per loaded model, RuntimeSessions.tsx, RCR-13), Live telemetry (the runtime's telemetry bus as it happens, RuntimeTelemetry.tsx, 2026-12-08), GPU (adapter check and single-tensor offload benchmark, RuntimeGpu.tsx, 2026-12-01), Safeguards (profiles and switches), Diagnostics (opt-in local log of run numbers, RuntimeDiagnostics.tsx, DIAG-5), Quorums
+ *          NNS-13), Sessions (live request slots and KV cache use per loaded model, RuntimeSessions.tsx, RCR-13), Live telemetry (the runtime's telemetry bus as it happens, RuntimeTelemetry.tsx, 2026-12-08), Publish preview (every line a .nxskill capsule would share, signed approval, RuntimePublishPreview.tsx, CAP-215), GPU (adapter check and single-tensor offload benchmark, RuntimeGpu.tsx, 2026-12-01), Safeguards (profiles and switches), Diagnostics (opt-in local log of run numbers, RuntimeDiagnostics.tsx, DIAG-5), Quorums
  *          (simulated deliberation), P2P peers (add, remove, plan) and State commits (plan §5.4 Runtime, P45).
  * Inputs: runtime `/health`, `/v1/nexus/{runtime/config, tune-for-device, governor/*, safeguards*, quorums*,
  *         distributed/sweep/*, format/verify, state/commits}` through the bridge. Shapes were checked against a
@@ -34,6 +34,7 @@ import { Retrieval } from "./RuntimeRetrieval";
 import { Neuro } from "./RuntimeNeuro";
 import { Sessions } from "./RuntimeSessions";
 import { Telemetry } from "./RuntimeTelemetry";
+import { PublishPreview } from "./RuntimePublishPreview";
 import { Gpu } from "./RuntimeGpu";
 import { Diagnostics } from "./RuntimeDiagnostics";
 import { DriveHealthCard } from "./RuntimeDriveHealth";
@@ -1355,7 +1356,7 @@ function Commits() {
 
 /* ------------------------------------------------------------------ view */
 
-type RuntimeTab = "overview" | "formats" | "tuner" | "governor" | "retrieval" | "speed" | "sessions" | "telemetry" | "gpu" | "safeguards" | "diagnostics" | "quorums" | "peers" | "commits";
+type RuntimeTab = "overview" | "formats" | "tuner" | "governor" | "retrieval" | "speed" | "sessions" | "telemetry" | "publish" | "gpu" | "safeguards" | "diagnostics" | "quorums" | "peers" | "commits";
 
 export function RuntimeView() {
   const bridge = useBridge();
@@ -1373,6 +1374,7 @@ export function RuntimeView() {
       { value: "speed" as const, label: "Speed" },
       { value: "sessions" as const, label: "Sessions" },
       { value: "telemetry" as const, label: "Live telemetry" },
+      { value: "publish" as const, label: "Publish preview" },
       { value: "gpu" as const, label: "GPU" },
       { value: "safeguards" as const, label: "Safeguards" },
       { value: "diagnostics" as const, label: "Diagnostics" },
@@ -1391,6 +1393,7 @@ export function RuntimeView() {
     speed: () => <Neuro />,
     sessions: () => <Sessions />,
     telemetry: () => <Telemetry />,
+    publish: () => <PublishPreview />,
     gpu: () => <Gpu />,
     safeguards: () => <Safeguards />,
     diagnostics: () => <Diagnostics />,

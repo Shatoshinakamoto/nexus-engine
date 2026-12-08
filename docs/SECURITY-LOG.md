@@ -2,6 +2,23 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-08 — Publish-preview approval in CLI, runtime and desktop (CAP-215)
+- **Type:** hardening (default-deny publication gate made usable)
+- **CVE / CWE / advisory:** none; CWE-345, CWE-359, CWE-150, CWE-79, CWE-400, CWE-915
+- **Severity:** n/a; EPSS n/a; KEV no
+- **Affected:** `crates/nexus-mesh/src/bin/nexus_mesh.rs`, `crates/nexus-runtime/src/mesh_routes.rs`, `server.rs`,
+  claude-ui bridge + `RuntimePublishPreview.tsx`, claude-rust endpoint twin.
+- **What changed:** a signature is only produced after the exact preview was shown: the CLI needs the digest's first
+  12 characters typed; the runtime needs `confirmed: true` and refuses a digest it did not rebuild itself from the
+  same bytes; the desktop needs the preview on screen, a ticked box, the typed prefix and the shell's native
+  confirmation (sensitive action, audited). Routes are management routes; bodies are allow-listed keys only;
+  preview text is shown with control characters replaced and as React text only; the desktop caps files at 8 MiB.
+- **Why it is secure now:** no silent publication (CISA Secure by Design, CWE-359); approvals bind capsule id and
+  preview digest (CWE-345); least privilege (NIST AC-3), audit (AU-2).
+- **Verification:** `cargo test -p nexus-mesh --test fourth_mode_mesh_more_caps cap215`, `cargo test -p nexus-runtime
+  --test fourth_mode_mesh_profiles cap215`, `claude-ui/tests/publish-preview.test.ts`, claude-rust core tests; evidence
+  run in the CHANGELOG.
+
 ## 2026-12-08 — Domain VI deep-grid engines and harness telemetry column
 - **Type:** hardening (new opt-in test-grade engines built with their controls)
 - **CVE / CWE / advisory:** none; CWE-20, CWE-200, CWE-323, CWE-345, CWE-400

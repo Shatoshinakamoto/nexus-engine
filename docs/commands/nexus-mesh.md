@@ -28,6 +28,8 @@ current user.
 | `import-bundle` | `--dir DIR --in FILE` | imports through quarantine | rows are accepted on scrubber + receipt checks only (see limits) |
 | `inspect-bundle` | `--in FILE` | checks the signature, prints the header | works on a relay without keys |
 | `inspect-skill` | `--in FILE` | verifies a `.nxskill`, prints its manifest | |
+| `preview-skill` | `--in FILE` | CAP-215: prints every line the capsule would export (`+ kind text`, diff style) and the preview digest on stderr; JSON summary on stdout | control characters in claims are shown as `?` (CWE-150) |
+| `approve-skill` | `--in FILE --key PATH [--confirm PREFIX] --out FILE` | CAP-215: shows the preview, then signs an Ed25519 approval over the capsule id + digest with `--key` and writes it as JSON | default deny: `--confirm` (or the terminal prompt) must be the digest's first 12 characters, so only a preview that was shown is signed; the approval only matches this exact capsule |
 | `brain-export` | `--dir DIR --out FILE` | encrypted `.nxbrain` backup | file contains the master and node keys, encrypted |
 | `brain-restore` | `--in FILE --dir DIR` | restores into an empty folder | refuses to overwrite |
 

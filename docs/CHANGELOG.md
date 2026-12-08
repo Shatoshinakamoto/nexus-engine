@@ -1,3 +1,14 @@
+## 2026-12-08 - Publish-preview diff inspector in CLI and desktop (CAP-215)
+
+### Added
+- `nexus-mesh preview-skill` / `approve-skill` (typed digest prefix required before signing).
+- Runtime `POST /v1/nexus/skills/preview` and `POST /v1/nexus/skills/approve` (management routes; approval needs
+  `confirmed: true` and the runtime's own digest; signed with the node's mesh key and audited).
+- Desktop Runtime > **Publish preview** tab (`claude-ui/src/views/RuntimePublishPreview.tsx`, `src/lib/publishPreview.ts`):
+  pick a `.nxskill`, see every line it would share, tick "I read every line", type the digest prefix, approve
+  (sensitive action, native confirmation), save the approval. Bridge actions `meshSkillPreview` / `meshSkillApprove`
+  in claude-ui and claude-rust (parity fixtures regenerated).
+
 ## 2026-12-08 - Fourth mode Domain VI deep grid (mesh engines) and harness telemetry column
 
 ### Added
