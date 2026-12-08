@@ -20,6 +20,7 @@ pub mod health;
 pub mod inject;
 pub mod offline;
 pub mod state;
+pub mod swarm;
 pub mod tags;
 pub mod tools;
 pub mod workflows;
