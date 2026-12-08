@@ -611,3 +611,156 @@ fn cap480_universal_anchor_subspace_across_modalities() {
         assert!(so < 0.3, "{na} vs unrelated: {so}");
     }
 }
+
+// =============================================================================
+// Domain XII documents, media provenance, sensors (fourth_mode_world_docs.rs)
+// =============================================================================
+
+use nexus_runtime::fourth_mode_world_docs as wdoc;
+
+fn fixture(rel: &str) -> Vec<u8> {
+    std::fs::read(format!("{}/tests/fixtures/{rel}", env!("CARGO_MANIFEST_DIR"))).unwrap()
+}
+
+/// Removes every C2PA APP11 segment (gives a plain JPEG to sign).
+fn strip_manifest(jpeg: &[u8]) -> Vec<u8> {
+    let (_, ranges) = wdoc::jpeg_jumbf(jpeg).unwrap().unwrap();
+    let mut out = Vec::new();
+    let mut pos = 0;
+    for (s, l) in ranges {
+        out.extend_from_slice(&jpeg[pos..s]);
+        pos = s + l;
+    }
+    out.extend_from_slice(&jpeg[pos..]);
+    out
+}
+
+/// CAP-478: C2PA content credentials are verified in Airlock on real C2PA sample files (c2pa-rs fixtures, PS256 + RSA chain): valid, tampered-pixels and bad-signature files get the right trust level, a pinned anchor upgrades to trusted, NEXUS-signed ES256 / Ed25519 manifests round-trip, a forged chain that borrows the pinned root is refused, and the level is written as an evidence-ledger line.
+#[test]
+fn cap478_c2pa_verification_real_fixtures_and_signer() {
+    use wdoc::C2paTrust as T;
+    let c = fixture("c2pa/C.jpg");
+    let r = wdoc::verify_c2pa_jpeg(&c, &[]);
+    assert_eq!(r.trust, T::ValidUntrusted, "{r:?}");
+    assert_eq!(r.cose_alg, -37);
+    assert!(r.data_hash_ok && r.assertion_links.iter().all(|(_, ok)| *ok) && r.actions == ["c2pa.created"]);
+    let root = r.chain_sha256.last().unwrap().clone();
+    assert_eq!(wdoc::verify_c2pa_jpeg(&c, &[root.clone()]).trust, T::Trusted);
+    let ca = wdoc::verify_c2pa_jpeg(&fixture("c2pa/CA.jpg"), &[root.clone()]);
+    assert_eq!(ca.trust, T::Trusted);
+    assert_eq!(ca.actions, ["c2pa.opened", "c2pa.color_adjustments"]);
+    assert_eq!(wdoc::verify_c2pa_jpeg(&fixture("c2pa/XCA.jpg"), &[root.clone()]).trust, T::Tampered);
+    assert_eq!(wdoc::verify_c2pa_jpeg(&fixture("c2pa/E-sig-CA.jpg"), &[root.clone()]).trust, T::InvalidSignature);
+    let plain = strip_manifest(&c);
+    assert_eq!(wdoc::verify_c2pa_jpeg(&plain, &[]).trust, T::Absent);
+    let line = r.ledger_line(&c).unwrap();
+    assert!(line.starts_with("{\"asset_sha256\":\"") && line.contains("\"trust\":\"valid_untrusted\""));
+
+    // NEXUS signer: test-only CA + leaf made at run time (no key is committed).
+    use rcgen::{BasicConstraints, CertificateParams, CertifiedIssuer, DnType, IsCa, KeyPair, KeyUsagePurpose};
+    let mut p = CertificateParams::new(Vec::<String>::new()).unwrap();
+    p.distinguished_name.push(DnType::CommonName, "NEXUS test media CA");
+    p.is_ca = IsCa::Ca(BasicConstraints::Unconstrained);
+    p.key_usages = vec![KeyUsagePurpose::KeyCertSign];
+    let ca_cert = CertifiedIssuer::self_signed(p, KeyPair::generate().unwrap()).unwrap();
+    // ring-made PKCS#8 (with the public key, as ring's signer needs) loaded into rcgen.
+    let ring_p256 = || {
+        let rng = ring::rand::SystemRandom::new();
+        let d = ring::signature::EcdsaKeyPair::generate_pkcs8(&ring::signature::ECDSA_P256_SHA256_FIXED_SIGNING, &rng).unwrap();
+        KeyPair::try_from(d.as_ref()).unwrap()
+    };
+    let leaf_key = ring_p256();
+    let mut lp = CertificateParams::new(Vec::<String>::new()).unwrap();
+    lp.distinguished_name.push(DnType::CommonName, "NEXUS test signer");
+    lp.is_ca = IsCa::ExplicitNoCa;
+    let leaf = lp.signed_by(&leaf_key, &ca_cert).unwrap();
+    let chain = vec![leaf.der().to_vec(), ca_cert.der().to_vec()];
+    let my_root = wdoc::parse_cert(ca_cert.der()).unwrap().sha256;
+    let signed = wdoc::sign_c2pa_jpeg(&plain, "render.jpg", "NEXUS fourth mode", wdoc::C2paKey::Es256(&leaf_key.serialize_der()), &chain).unwrap();
+    let rs = wdoc::verify_c2pa_jpeg(&signed, &[my_root.clone()]);
+    assert_eq!(rs.trust, T::Trusted, "{rs:?}");
+    assert_eq!((rs.title.as_str(), rs.signer.as_str(), rs.cose_alg), ("render.jpg", "NEXUS test signer", -7));
+    assert_eq!(wdoc::verify_c2pa_jpeg(&signed, &[root.clone()]).trust, T::ValidUntrusted, "other anchor");
+    // Flip one byte of entropy-coded image data -> tampered.
+    let mut bad = signed.clone();
+    let n = bad.len();
+    bad[n - 100] ^= 0x01;
+    assert_eq!(wdoc::verify_c2pa_jpeg(&bad, &[my_root.clone()]).trust, T::Tampered);
+    // Forged chain: attacker's self-signed leaf followed by the pinned root.
+    let evil_key = ring_p256();
+    let mut ep = CertificateParams::new(Vec::<String>::new()).unwrap();
+    ep.distinguished_name.push(DnType::CommonName, "NEXUS test signer");
+    let evil = ep.self_signed(&evil_key).unwrap();
+    let forged = wdoc::sign_c2pa_jpeg(&plain, "render.jpg", "x", wdoc::C2paKey::Es256(&evil_key.serialize_der()), &[evil.der().to_vec(), ca_cert.der().to_vec()]).unwrap();
+    assert_eq!(wdoc::verify_c2pa_jpeg(&forged, &[my_root.clone()]).trust, T::InvalidSignature);
+    // Ed25519 self-signed signer.
+    let ed = KeyPair::generate_for(&rcgen::PKCS_ED25519).unwrap();
+    let mut edp = CertificateParams::new(Vec::<String>::new()).unwrap();
+    edp.distinguished_name.push(DnType::CommonName, "NEXUS ed25519 signer");
+    let edc = edp.self_signed(&ed).unwrap();
+    let eds = wdoc::sign_c2pa_jpeg(&plain, "e.jpg", "NEXUS", wdoc::C2paKey::Ed25519(&ed.serialize_der()), &[edc.der().to_vec()]).unwrap();
+    let re = wdoc::verify_c2pa_jpeg(&eds, &[]);
+    assert_eq!((re.trust, re.cose_alg), (T::ValidUntrusted, -8));
+    assert!(wdoc::sign_c2pa_jpeg(&signed, "again", "x", wdoc::C2paKey::Es256(&leaf_key.serialize_der()), &chain).is_err(), "no double manifest");
+}
+
+/// CAP-448: a multi-page technical datasheet made by a real PDF producer (ReportLab, ASCII85 + Flate streams) is indexed spatially: positioned text runs, two text columns, the pin table as rows with a stable art_pdf_<hash>#page:N:table:K id, the placed figure with its box, and search hits with page ids.
+#[test]
+fn cap448_pdf_spatial_layout_index() {
+    let pdf = fixture("pdf/datasheet.pdf");
+    let ix = wdoc::index_pdf(&pdf).unwrap();
+    assert!(ix.artifact.starts_with("art_pdf_") && ix.artifact.len() == 20);
+    assert_eq!(ix.pages.len(), 2);
+    let p1 = &ix.pages[0];
+    assert_eq!(p1.columns, vec![56.0, 310.0]);
+    assert!(p1.column_text[1].starts_with("Supply voltage ranges from 1.8 V to 3.6 V."));
+    assert!(p1.column_text[0].contains("12-bit ADC. Accuracy is 0.25 C"));
+    assert_eq!(p1.figures.len(), 1);
+    assert_eq!(p1.figures[0].1, [56.0, 560.0, 200.0, 100.0]);
+    let id = format!("{}#page:2:table:0", ix.artifact);
+    let t = ix.table(&id).expect("pin table");
+    assert_eq!(t.rows[0], ["Pin", "Name", "Function"]);
+    assert_eq!(t.rows[4], ["4", "VDD", "Supply (1.8-3.6 V)"]);
+    assert_eq!(t.rows.len(), 5);
+    assert!(ix.pages[0].tables.is_empty(), "two-column prose is not a table");
+    let hits = ix.search("quiescent");
+    assert_eq!(hits.len(), 1);
+    assert!(hits[0].starts_with(&format!("{}#page:1:run:", ix.artifact)));
+    // Hostile inputs fail closed.
+    assert!(wdoc::index_pdf(b"not a pdf").is_err());
+    let bomb = {
+        let z = miniz_oxide::deflate::compress_to_vec_zlib(&vec![b' '; 80 * 1024 * 1024], 10);
+        let mut v = b"%PDF-1.4\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n3 0 obj << /Type /Page /Parent 2 0 R /Contents 4 0 R >> endobj\n4 0 obj << /Filter /FlateDecode >> stream\n".to_vec();
+        v.extend_from_slice(&z);
+        v.extend_from_slice(b"\nendstream endobj\n%%EOF");
+        v
+    };
+    assert!(wdoc::index_pdf(&bomb).is_err(), "decompression bomb refused");
+}
+
+/// CAP-465: camera, microphone and screen capture sit behind a deny-by-default interlock: a capture is admitted only for a granted session and sensor, before the grant expires, and while the OS / hardware indicator reads ON; revocation is immediate and every decision is logged.
+#[test]
+fn cap465_sensor_permission_interlock() {
+    use wdoc::Sensor;
+    let mut g = wdoc::SensorInterlock::default();
+    assert!(!g.admit("s1", Sensor::Camera, true, 0), "deny by default");
+    g.grant("s1", Sensor::Camera, 10_000).unwrap();
+    assert!(g.admit("s1", Sensor::Camera, true, 5_000));
+    assert!(!g.admit("s1", Sensor::Camera, false, 5_001), "indicator off -> refused");
+    assert!(!g.admit("s1", Sensor::Microphone, true, 5_002), "grant is per sensor");
+    assert!(!g.admit("s2", Sensor::Camera, true, 5_003), "grant is per session");
+    assert!(!g.admit("s1", Sensor::Camera, true, 10_001), "expired");
+    g.grant("s1", Sensor::Screen, 99_000).unwrap();
+    assert!(g.admit("s1", Sensor::Screen, true, 20_000));
+    g.revoke("s1", Sensor::Screen);
+    assert!(!g.admit("s1", Sensor::Screen, true, 20_001));
+    assert!(g.grant("../etc", Sensor::Camera, 1).is_err());
+    assert_eq!(g.log.len(), 8);
+    assert_eq!(g.log.iter().filter(|d| d.allowed).count(), 2);
+    assert_eq!(g.log[2].reason, "indicator off: silent capture refused");
+    #[cfg(target_os = "linux")]
+    {
+        // No camera in the cloud container: the probe must read "not in use".
+        assert!(!wdoc::linux_camera_in_use());
+    }
+}

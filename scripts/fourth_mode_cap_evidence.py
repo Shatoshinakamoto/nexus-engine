@@ -58,6 +58,8 @@ TEST_FILES = [
     # (2026-12-07): docs/features/fourth-mode-world-state-and-software-agents.md
     ROOT / "crates/nexus-runtime/tests/fourth_mode_xii_xiii_contracts.rs",
     ROOT / "crates/nexus-runtime/tests/fourth_mode_xii_xiii_profiles.rs",
+    # Domains XII-XIII remaining base rows (2026-12-08): code advisors, perception, PDF, C2PA, sensors.
+    ROOT / "crates/nexus-runtime/tests/fourth_mode_xii_xiii_more.rs",
     # Domain VIII MCP-NX tool layer (crates/nexus-proxy/src/mcp_nx/, thread "Build fourth-mode MCP-NX tool layer").
     ROOT / "crates/nexus-proxy/tests/fourth_mode_mcp_nx_caps.rs",
 ]
