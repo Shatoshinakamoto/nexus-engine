@@ -3786,28 +3786,28 @@ Domain VI Extended (CAP-1169–CAP-1245): 77 Additional Public Commons & Private
 1208. [x] CAP-1208 — One-Click Peer Merkle Lineage Tombstone & Air-Gapped .nxbundle Sync: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 40]:
      - *Gap Today*: In current open-source LLM stacks, compromised peer contributions cannot be surgically revoked from weights, lacking transactional rollback & crash-recovery savepoint hook.
      - *NEXUS Mechanism*: Implements couples every state transition to an atomic SQLite WAL / SSM savepoint for <1ms recovery for one-click peer merkle lineage tombstone & air-gapped .nxbundle sync, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1209. [ ] CAP-1209 — Declarative nexus-mesh.toml Noise_IK_X25519_ChaCha20Poly1305 Private Mesh: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 41]:
+1209. [x] CAP-1209 — Declarative nexus-mesh.toml Noise_IK_X25519_ChaCha20Poly1305 Private Mesh: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 41]:
      - *Gap Today*: In current open-source LLM stacks, open-source LLM servers have no private P2P dataset/skill sync network, lacking real-time desktop ui & cli telemetry stream integration.
      - *NEXUS Mechanism*: Implements publishes structured 60 FPS progress, coverage, and epistemic metrics to operator dashboards for declarative nexus-mesh.toml noise_ik_x25519_chacha20poly1305 private mesh, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1210. [ ] CAP-1210 — Multi-Namespace Cryptographic Tenant & Team ACL Isolation: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 42]:
+1210. [x] CAP-1210 — Multi-Namespace Cryptographic Tenant & Team ACL Isolation: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 42]:
      - *Gap Today*: In current open-source LLM stacks, shared RAG stores mix all team data into one flat unisolated index, lacking real-time desktop ui & cli telemetry stream integration.
      - *NEXUS Mechanism*: Implements publishes structured 60 FPS progress, coverage, and epistemic metrics to operator dashboards for multi-namespace cryptographic tenant & team acl isolation, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1211. [ ] CAP-1211 — Merkle-CRDT Delta Synchronizer for .nxdataset & SEG 4 Engram Graphs: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 43]:
+1211. [x] CAP-1211 — Merkle-CRDT Delta Synchronizer for .nxdataset & SEG 4 Engram Graphs: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 43]:
      - *Gap Today*: In current open-source LLM stacks, syncing databases across nodes requires copying multi-GB files, lacking real-time desktop ui & cli telemetry stream integration.
      - *NEXUS Mechanism*: Implements publishes structured 60 FPS progress, coverage, and epistemic metrics to operator dashboards for merkle-crdt delta synchronizer for .nxdataset & seg 4 engram graphs, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1212. [ ] CAP-1212 — Signed 5–50 MB .nxskill Domain Capsule Exporter & Importer: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 44]:
+1212. [x] CAP-1212 — Signed 5–50 MB .nxskill Domain Capsule Exporter & Importer: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 44]:
      - *Gap Today*: In current open-source LLM stacks, sharing a learned capability requires redistributing a 20GB checkpoint, lacking real-time desktop ui & cli telemetry stream integration.
      - *NEXUS Mechanism*: Implements publishes structured 60 FPS progress, coverage, and epistemic metrics to operator dashboards for signed 5–50 mb .nxskill domain capsule exporter & importer, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1213. [ ] CAP-1213 — Mandatory Pre-Egress Airlock Secret, Entropy & PII Scrubber: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 45]:
+1213. [x] CAP-1213 — Mandatory Pre-Egress Airlock Secret, Entropy & PII Scrubber: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 45]:
      - *Gap Today*: In current open-source LLM stacks, shared learning risks leaking API keys or private code across peers, lacking real-time desktop ui & cli telemetry stream integration.
      - *NEXUS Mechanism*: Implements publishes structured 60 FPS progress, coverage, and epistemic metrics to operator dashboards for mandatory pre-egress airlock secret, entropy & pii scrubber, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1214. [ ] CAP-1214 — Post-Ingress Quarantine Sandbox & Held-Out Benchmark Regression Gate: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 46]:
+1214. [x] CAP-1214 — Post-Ingress Quarantine Sandbox & Held-Out Benchmark Regression Gate: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 46]:
      - *Gap Today*: In current open-source LLM stacks, malicious or buggy peer updates can poison local model weights, lacking real-time desktop ui & cli telemetry stream integration.
      - *NEXUS Mechanism*: Implements publishes structured 60 FPS progress, coverage, and epistemic metrics to operator dashboards for post-ingress quarantine sandbox & held-out benchmark regression gate, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1215. [ ] CAP-1215 — OpenDiLoCo Low-Bandwidth Federated 1.58-Bit Outer-Momentum Sync: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 47]:
+1215. [x] CAP-1215 — OpenDiLoCo Low-Bandwidth Federated 1.58-Bit Outer-Momentum Sync: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 47]:
      - *Gap Today*: In current open-source LLM stacks, distributed training over LAN/VPN fails without InfiniBand bandwidth, lacking real-time desktop ui & cli telemetry stream integration.
      - *NEXUS Mechanism*: Implements publishes structured 60 FPS progress, coverage, and epistemic metrics to operator dashboards for opendiloco low-bandwidth federated 1.58-bit outer-momentum sync, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1216. [ ] CAP-1216 — One-Click Peer Merkle Lineage Tombstone & Air-Gapped .nxbundle Sync: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 48]:
+1216. [x] CAP-1216 — One-Click Peer Merkle Lineage Tombstone & Air-Gapped .nxbundle Sync: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 48]:
      - *Gap Today*: In current open-source LLM stacks, compromised peer contributions cannot be surgically revoked from weights, lacking real-time desktop ui & cli telemetry stream integration.
      - *NEXUS Mechanism*: Implements publishes structured 60 FPS progress, coverage, and epistemic metrics to operator dashboards for one-click peer merkle lineage tombstone & air-gapped .nxbundle sync, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
 1217. [x] CAP-1217 — Declarative nexus-mesh.toml Noise_IK_X25519_ChaCha20Poly1305 Private Mesh: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 49]:

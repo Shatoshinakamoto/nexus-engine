@@ -11,6 +11,9 @@
   fixtures regenerated). Desktop window check: PC check FM-PC-XI-12.
 - Evidence: [`HistoryTest/runs/2026-12-08_035735Z_runtime-telemetry-panel_6002c5e`](../HistoryTest/runs/2026-12-08_035735Z_runtime-telemetry-panel_6002c5e/RUN.md) (runtime route + tail, unit tests, claude-ui
   398 tests pass, claude-rust core 374 tests pass, parity fixtures up to date).
+- Domain VI telemetry rows CAP-1209..1216 closed: the q5 mesh test now also reads each event from the desktop polling
+  page and `telemetry tail`. Evidence [`HistoryTest/runs/2026-12-08_040302Z_fourth-mode-caps_d5dbd19`](../HistoryTest/runs/2026-12-08_040302Z_fourth-mode-caps_d5dbd19/RUN.md) (26 TEST_FILES, 715
+  tests pass), Domain VI 114, FM-V 1,414 / 16,860.
 
 ## 2026-12-08 - Fourth mode XII-XIII: extended rows (new topics and shared qualities)
 

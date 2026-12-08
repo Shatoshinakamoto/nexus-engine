@@ -86,6 +86,7 @@ No new crates. The runtime uses the existing `serde_json`; the script uses only 
 
 ## 8. Test evidence
 
+- [`HistoryTest/runs/2026-12-08_040302Z_fourth-mode-caps_d5dbd19`](../../HistoryTest/runs/2026-12-08_040302Z_fourth-mode-caps_d5dbd19) (26 TEST_FILES, 1414 ids in one run, 715 tests pass; closes the Domain VI telemetry rows CAP-1209..1216)
 - [`HistoryTest/runs/2026-12-08_034427Z_fourth-mode-caps_01416fd`](../../HistoryTest/runs/2026-12-08_034427Z_fourth-mode-caps_01416fd) (every TEST_FILES file, all 1,406 ids in one run; XII-XIII extended rows: new topics airlock magic bytes, OCR firewall, PTY+DWARF+PCAP, lock order+cancel-safety, posture seal; shared telemetry/tenant/power/divergence qualities)
 - [`HistoryTest/runs/2026-12-08_034419Z_fourth-mode-caps_68ba6bb`](../../HistoryTest/runs/2026-12-08_034419Z_fourth-mode-caps_68ba6bb) (every TEST_FILES file at its commit, 1,164 ids in one run; adds 69 Domain VII SQLite-NX profile rows CAP-1246..1285, 1294..1322, see [`docs/features/sqlite-nx.md`](./sqlite-nx.md))
 - [`HistoryTest/runs/2026-12-08_034114Z_fourth-mode-caps_3876bb6`](../../HistoryTest/runs/2026-12-08_034114Z_fourth-mode-caps_3876bb6) (every TEST_FILES file at the time, all 1,247 ids; Domain XI topics 4/6/7, CAP-407, CAP-410)
