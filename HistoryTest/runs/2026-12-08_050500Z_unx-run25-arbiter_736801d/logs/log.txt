@@ -1,0 +1,62 @@
+
+running 14 tests
+test engine_load_takes_a_gguf_path_directly ... ok
+test incomplete_or_mixed_split_sets_are_refused ... ok
+test links_leading_outside_the_models_folder_are_not_listed ... ok
+test non_model_files_are_not_direct_sources ... ok
+test gguf_direct_zero_copy_uses_source_bytes_and_matches_compiled ... ok
+test ollama_store_model_loads_directly_with_its_template ... ok
+test ram_cap_refuses_before_allocating ... ok
+test gguf_direct_transcoded_equals_compiled_file_exactly ... ok
+test server_lists_and_loads_a_gguf_by_name_and_refuses_paths ... ok
+test split_sets_are_listed_once_and_a_linked_shard_hides_the_set ... ok
+test truncated_gguf_is_refused ... ok
+test packed_moe_experts_are_borrowed_per_expert ... ok
+test split_gguf_set_loads_zero_copy_across_shards_and_matches_the_single_file ... ok
+test safetensors_folder_loads_directly_and_matches_compiled ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+
+
+running 2 tests
+test failing_loads_release_every_waiter ... ok
+test concurrent_first_requests_share_one_load ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+
+running 4 tests
+test a_load_that_cannot_fit_is_refused_before_it_is_cached ... ok
+test an_engine_in_use_is_never_a_victim_and_unload_releases ... ok
+test without_a_ceiling_loads_are_unchanged_and_unrecorded ... ok
+test over_the_ceiling_unloads_the_least_recently_used_idle_engine ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+
+running 3 tests
+test models_that_fit_stay_loaded_and_alternate_without_reload ... ok
+test a_model_in_use_or_pinned_is_never_unloaded ... ok
+test over_budget_unloads_least_recently_used_idle_model ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+
+
+running 1 test
+test memory_arbiter_refuses_or_evicts_and_tells_why ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 67 filtered out; finished in 0.03s
+
+[PASS] the bounds and policy exist
+[PASS] the fit check and eviction rule exist
+[PASS] the arbiter fails closed until a ceiling is configured
+[PASS] pins are never victims
+[PASS] the explain carries the arithmetic
+[PASS] the estimate is labelled an estimate (UNX-DET-13 header-derived)
+[PASS] the memory routes are served
+[PASS] four module tests plus a live route test pin the contract
+[PASS] page-09 :233 closes UNX-RUN-25 with a Met marker
+[PASS] ROADMAP_STATUS closes UNX-RUN-25
+[PASS] CHANGELOG carries the UNX-RUN-25 closure
+
+# 11/11 checks passed

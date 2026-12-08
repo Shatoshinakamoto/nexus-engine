@@ -28,9 +28,11 @@
 //          Each test covers one (topic, column) for all eight copies; its first doc line lists
 //          the eight ids. Column 24 (60 Hz telemetry) is checked here against the store's
 //          telemetry bus (crates/nexus-store/src/telemetry.rs): every database operation of the
-//          run is accounted for in the delivered events. Columns 2 (io_uring), 12 (Airlock
-//          >250-token interception as a quality), 13 (512-D anchors) and 16 (WebGPU, owner's PC
-//          only) have no check yet, so their 160 ids stay open.
+//          run is accounted for in the delivered events. Columns 2 (io_uring / IoRing prefetch),
+//          12 (Airlock >250-token interception) and 13 (512-D anchors) use the checks in
+//          nexus-runtime's fourth_mode_world_swe_deep.rs; each output byte is written as one
+//          three-letter word so outputs are text. Column 16 (WebGPU / Vulkan) runs only on the
+//          owner's PC with their yes (GPU rule), so its 40 ids stay open.
 // Security: test-only, synthetic data. Exercises tamper, cross-tenant, gate and quarantine
 //          refusals through the harness; state loads are validated (CWE-20).
 // Dependencies: nexus-proxy's nexus-store (sqlite-nx) and nexus-airlock, nexus-runtime
@@ -40,6 +42,7 @@
 use nexus_airlock::{Airlock, AirlockOutcome};
 use nexus_runtime::error::{Result, RuntimeError};
 use nexus_runtime::fourth_mode_deep_grid::*;
+use nexus_runtime::fourth_mode_world_swe_deep::{check_airlock_interception, check_anchor_alignment, check_prefetch};
 use nexus_store::sqlite_nx::cursor::{CursorCatalog, CursorTemplate, SlotType};
 use nexus_store::sqlite_nx::hybrid::HybridQuery;
 use nexus_store::sqlite_nx::ledger::ClaimInput;
@@ -106,6 +109,16 @@ fn fold(bytes: &[u8]) -> u8 {
         h = h.wrapping_mul(0x0100_0000_01b3);
     }
     (h ^ (h >> 32) ^ (h >> 16) ^ (h >> 8)) as u8
+}
+
+/// The engine's output alphabet: each result byte becomes one distinct three-letter word
+/// (16 x 4 x 4 = 256 words, none a stop word and none ending in `s`), so outputs are text the
+/// Airlock and the 512-D anchor columns can read.
+fn word(r: u8) -> [u8; 3] {
+    const C1: &[u8; 16] = b"bdfghjklmnprtvwz";
+    const V: &[u8; 4] = b"aeiu";
+    const C2: &[u8; 4] = b"kmrp";
+    [C1[(r >> 4) as usize], V[((r >> 2) & 3) as usize], C2[(r & 3) as usize]]
 }
 
 const WORDS: [&str; 12] = ["ledger", "timeout", "cache", "replica", "vector", "graph", "index", "commit", "shard", "token", "cursor", "seal"];
@@ -468,7 +481,8 @@ impl DeepEngine for DbEngine {
                 *ni = a.tanh();
             }
             self.h = n;
-            out.push(r ^ ((self.h[0] + 1.0) * 127.5) as u8);
+            out.extend_from_slice(&word(r ^ ((self.h[0] + 1.0) * 127.5) as u8));
+            out.push(b' ');
         }
         Ok(out)
     }
@@ -571,6 +585,11 @@ fn scratch(tag: &str) -> std::path::PathBuf {
 
 const X: &[u8] = b"select ledger rows as of noon";
 
+/// An input whose output (four bytes per input byte) is well over 250 tokens.
+fn big() -> Vec<u8> {
+    (0..320u32).map(|i| b"abcdefghijklmnopqrstuvwxyz "[(i * 7 % 27) as usize]).collect()
+}
+
 fn inputs() -> Vec<Vec<u8>> {
     vec![b"alpha".to_vec(), b"bravo charlie".to_vec(), b"delta".to_vec(), b"echo foxtrot golf".to_vec()]
 }
@@ -609,7 +628,7 @@ fn deep_vii_engines_do_real_database_work() {
         let mut b = DbEngine::new(topic, 3);
         b.load_state(&a.save_state()).unwrap();
         assert_eq!(a.run(b"tail").unwrap(), b.run(b"tail").unwrap(), "topic {topic}: reload differs");
-        assert_eq!(out.len(), X.len());
+        assert_eq!(out.len(), 4 * X.len());
     }
     let mut c = DbEngine::new(0, 1);
     c.run(&[0, 4, 8]).unwrap();
@@ -1263,4 +1282,94 @@ fn deep_vii_sandbox_tombstone() {
 #[test]
 fn deep_vii_sandbox_telemetry() {
     grid(4, DeepColumn::Telemetry, &[8685, 8710, 8735, 8760, 8785, 8810, 8835, 8860], &|e| check_db_telemetry(e));
+}
+
+/// CAP-7863 CAP-7888 CAP-7913 CAP-7938 CAP-7963 CAP-7988 CAP-8013 CAP-8038: SQLite-NX latent cursor (H_state_delta cursor paging over the claim ledger) copies #1..#8 x io_uring / IoRing prefetch (nexus-fm-sys ring arena): the engine's saved state, database contents included, is written as 4 KiB cells and both arena slots are queued before the engine computes and reaped after it; the bytes equal the saved state and the engine loaded from the prefetched slot gives the same output (the reader-thread fallback does not count).
+#[test]
+fn deep_vii_cursor_prefetch() {
+    grid(0, DeepColumn::Prefetch, &[7863, 7888, 7913, 7938, 7963, 7988, 8013, 8038], &|e| check_prefetch(e, X, &scratch("prefetch")));
+}
+
+/// CAP-7873 CAP-7898 CAP-7923 CAP-7948 CAP-7973 CAP-7998 CAP-8023 CAP-8048: SQLite-NX latent cursor (H_state_delta cursor paging over the claim ledger) copies #1..#8 x Airlock >250-token interception: a short engine output passes through unchanged, an output over 250 tokens is intercepted by the real Airlock, archived byte-exact in SQLite and replaced by a smaller concept map.
+#[test]
+fn deep_vii_cursor_airlock() {
+    grid(0, DeepColumn::AirlockInterception, &[7873, 7898, 7923, 7948, 7973, 7998, 8023, 8048], &|e| check_airlock_interception(e, X, &big()));
+}
+
+/// CAP-7874 CAP-7899 CAP-7924 CAP-7949 CAP-7974 CAP-7999 CAP-8024 CAP-8049: SQLite-NX latent cursor (H_state_delta cursor paging over the claim ledger) copies #1..#8 x 512-D anchor alignment: engine outputs projected into the shared 512-D anchor space are unit-norm, identical runs and the same concepts in another order land on the same anchor, and a different output lands elsewhere.
+#[test]
+fn deep_vii_cursor_anchor() {
+    grid(0, DeepColumn::AnchorAlignment, &[7874, 7899, 7924, 7949, 7974, 7999, 8024, 8049], &|e| check_anchor_alignment(e, X, b"vacuum the shard index"));
+}
+
+/// CAP-8063 CAP-8088 CAP-8113 CAP-8138 CAP-8163 CAP-8188 CAP-8213 CAP-8238: SQLite-NX hybrid FTS5 BM25 + vector + graph co-processor copies #1..#8 x io_uring / IoRing prefetch (nexus-fm-sys ring arena): the engine's saved state, database contents included, is written as 4 KiB cells and both arena slots are queued before the engine computes and reaped after it; the bytes equal the saved state and the engine loaded from the prefetched slot gives the same output (the reader-thread fallback does not count).
+#[test]
+fn deep_vii_hybrid_prefetch() {
+    grid(1, DeepColumn::Prefetch, &[8063, 8088, 8113, 8138, 8163, 8188, 8213, 8238], &|e| check_prefetch(e, X, &scratch("prefetch")));
+}
+
+/// CAP-8073 CAP-8098 CAP-8123 CAP-8148 CAP-8173 CAP-8198 CAP-8223 CAP-8248: SQLite-NX hybrid FTS5 BM25 + vector + graph co-processor copies #1..#8 x Airlock >250-token interception: a short engine output passes through unchanged, an output over 250 tokens is intercepted by the real Airlock, archived byte-exact in SQLite and replaced by a smaller concept map.
+#[test]
+fn deep_vii_hybrid_airlock() {
+    grid(1, DeepColumn::AirlockInterception, &[8073, 8098, 8123, 8148, 8173, 8198, 8223, 8248], &|e| check_airlock_interception(e, X, &big()));
+}
+
+/// CAP-8074 CAP-8099 CAP-8124 CAP-8149 CAP-8174 CAP-8199 CAP-8224 CAP-8249: SQLite-NX hybrid FTS5 BM25 + vector + graph co-processor copies #1..#8 x 512-D anchor alignment: engine outputs projected into the shared 512-D anchor space are unit-norm, identical runs and the same concepts in another order land on the same anchor, and a different output lands elsewhere.
+#[test]
+fn deep_vii_hybrid_anchor() {
+    grid(1, DeepColumn::AnchorAlignment, &[8074, 8099, 8124, 8149, 8174, 8199, 8224, 8249], &|e| check_anchor_alignment(e, X, b"vacuum the shard index"));
+}
+
+/// CAP-8263 CAP-8288 CAP-8313 CAP-8338 CAP-8363 CAP-8388 CAP-8413 CAP-8438: SQLite-NX codebase AST / call-graph / taint twin (on-save sync + impact) copies #1..#8 x io_uring / IoRing prefetch (nexus-fm-sys ring arena): the engine's saved state, database contents included, is written as 4 KiB cells and both arena slots are queued before the engine computes and reaped after it; the bytes equal the saved state and the engine loaded from the prefetched slot gives the same output (the reader-thread fallback does not count).
+#[test]
+fn deep_vii_twin_prefetch() {
+    grid(2, DeepColumn::Prefetch, &[8263, 8288, 8313, 8338, 8363, 8388, 8413, 8438], &|e| check_prefetch(e, X, &scratch("prefetch")));
+}
+
+/// CAP-8273 CAP-8298 CAP-8323 CAP-8348 CAP-8373 CAP-8398 CAP-8423 CAP-8448: SQLite-NX codebase AST / call-graph / taint twin (on-save sync + impact) copies #1..#8 x Airlock >250-token interception: a short engine output passes through unchanged, an output over 250 tokens is intercepted by the real Airlock, archived byte-exact in SQLite and replaced by a smaller concept map.
+#[test]
+fn deep_vii_twin_airlock() {
+    grid(2, DeepColumn::AirlockInterception, &[8273, 8298, 8323, 8348, 8373, 8398, 8423, 8448], &|e| check_airlock_interception(e, X, &big()));
+}
+
+/// CAP-8274 CAP-8299 CAP-8324 CAP-8349 CAP-8374 CAP-8399 CAP-8424 CAP-8449: SQLite-NX codebase AST / call-graph / taint twin (on-save sync + impact) copies #1..#8 x 512-D anchor alignment: engine outputs projected into the shared 512-D anchor space are unit-norm, identical runs and the same concepts in another order land on the same anchor, and a different output lands elsewhere.
+#[test]
+fn deep_vii_twin_anchor() {
+    grid(2, DeepColumn::AnchorAlignment, &[8274, 8299, 8324, 8349, 8374, 8399, 8424, 8449], &|e| check_anchor_alignment(e, X, b"vacuum the shard index"));
+}
+
+/// CAP-8463 CAP-8488 CAP-8513 CAP-8538 CAP-8563 CAP-8588 CAP-8613 CAP-8638: SQLite-NX zero-BLOB artifact_exists + 4-mode Airlock slicer copies #1..#8 x io_uring / IoRing prefetch (nexus-fm-sys ring arena): the engine's saved state, database contents included, is written as 4 KiB cells and both arena slots are queued before the engine computes and reaped after it; the bytes equal the saved state and the engine loaded from the prefetched slot gives the same output (the reader-thread fallback does not count).
+#[test]
+fn deep_vii_slicer_prefetch() {
+    grid(3, DeepColumn::Prefetch, &[8463, 8488, 8513, 8538, 8563, 8588, 8613, 8638], &|e| check_prefetch(e, X, &scratch("prefetch")));
+}
+
+/// CAP-8473 CAP-8498 CAP-8523 CAP-8548 CAP-8573 CAP-8598 CAP-8623 CAP-8648: SQLite-NX zero-BLOB artifact_exists + 4-mode Airlock slicer copies #1..#8 x Airlock >250-token interception: a short engine output passes through unchanged, an output over 250 tokens is intercepted by the real Airlock, archived byte-exact in SQLite and replaced by a smaller concept map.
+#[test]
+fn deep_vii_slicer_airlock() {
+    grid(3, DeepColumn::AirlockInterception, &[8473, 8498, 8523, 8548, 8573, 8598, 8623, 8648], &|e| check_airlock_interception(e, X, &big()));
+}
+
+/// CAP-8474 CAP-8499 CAP-8524 CAP-8549 CAP-8574 CAP-8599 CAP-8624 CAP-8649: SQLite-NX zero-BLOB artifact_exists + 4-mode Airlock slicer copies #1..#8 x 512-D anchor alignment: engine outputs projected into the shared 512-D anchor space are unit-norm, identical runs and the same concepts in another order land on the same anchor, and a different output lands elsewhere.
+#[test]
+fn deep_vii_slicer_anchor() {
+    grid(3, DeepColumn::AnchorAlignment, &[8474, 8499, 8524, 8549, 8574, 8599, 8624, 8649], &|e| check_anchor_alignment(e, X, b"vacuum the shard index"));
+}
+
+/// CAP-8663 CAP-8688 CAP-8713 CAP-8738 CAP-8763 CAP-8788 CAP-8813 CAP-8838: SQLite-NX authorizer sandbox + row HMAC seal chain copies #1..#8 x io_uring / IoRing prefetch (nexus-fm-sys ring arena): the engine's saved state, database contents included, is written as 4 KiB cells and both arena slots are queued before the engine computes and reaped after it; the bytes equal the saved state and the engine loaded from the prefetched slot gives the same output (the reader-thread fallback does not count).
+#[test]
+fn deep_vii_sandbox_prefetch() {
+    grid(4, DeepColumn::Prefetch, &[8663, 8688, 8713, 8738, 8763, 8788, 8813, 8838], &|e| check_prefetch(e, X, &scratch("prefetch")));
+}
+
+/// CAP-8673 CAP-8698 CAP-8723 CAP-8748 CAP-8773 CAP-8798 CAP-8823 CAP-8848: SQLite-NX authorizer sandbox + row HMAC seal chain copies #1..#8 x Airlock >250-token interception: a short engine output passes through unchanged, an output over 250 tokens is intercepted by the real Airlock, archived byte-exact in SQLite and replaced by a smaller concept map.
+#[test]
+fn deep_vii_sandbox_airlock() {
+    grid(4, DeepColumn::AirlockInterception, &[8673, 8698, 8723, 8748, 8773, 8798, 8823, 8848], &|e| check_airlock_interception(e, X, &big()));
+}
+
+/// CAP-8674 CAP-8699 CAP-8724 CAP-8749 CAP-8774 CAP-8799 CAP-8824 CAP-8849: SQLite-NX authorizer sandbox + row HMAC seal chain copies #1..#8 x 512-D anchor alignment: engine outputs projected into the shared 512-D anchor space are unit-norm, identical runs and the same concepts in another order land on the same anchor, and a different output lands elsewhere.
+#[test]
+fn deep_vii_sandbox_anchor() {
+    grid(4, DeepColumn::AnchorAlignment, &[8674, 8699, 8724, 8749, 8774, 8799, 8824, 8849], &|e| check_anchor_alignment(e, X, b"vacuum the shard index"));
 }

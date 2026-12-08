@@ -50,6 +50,8 @@ TEST_FILES = [
     # Real models, run with --release and NEXUS_REAL_MODELS (see the file header); without the
     # models its tests FAIL, so a run lacking them adds none of its ids.
     ROOT / "crates/nexus-runtime/tests/fourth_mode_ix_x_real.rs",
+    # CAP-396 Groth16 disclosure (2026-12-08): run with --release (0.3M-constraint proofs).
+    ROOT / "crates/nexus-zk-audit/tests/fourth_mode_zk_disclosure.rs",
     # Domain VI private knowledge mesh (2026-12-07): docs/features/knowledge-mesh.md
     ROOT / "crates/nexus-mesh/tests/fourth_mode_cap_contracts.rs",
     # Domain VI live mesh: Noise_IK transport, gossip, consultation, sweeps, threshold cells (2026-12-08).

@@ -109,3 +109,64 @@ mod tests {
         assert!((r.mean_top1 - (0.99995 + 0.5 + 0.25) / 3.0).abs() < 1e-3);
     }
 }
+
+// -----------------------------------------------------------------------------
+// CAP-358: probability of each emitted token, for the per-span confidence colours of a streamed reply
+// (`crate::fourth_mode_confidence_stream`). Opt-in per thread: the engine records a token's probability only while
+// a [`TokenProbGuard`] is alive on the thread that runs the session, so every other request pays nothing beyond one
+// thread-local flag read per token.
+// -----------------------------------------------------------------------------
+
+thread_local! {
+    static TRACK_TOKEN_P: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    static LAST_TOKEN_P: std::cell::Cell<Option<f32>> = const { std::cell::Cell::new(None) };
+}
+
+/// Softmax probability of token `tok` under `logits` at temperature 1 (raw logits, before sampling changes).
+/// `None` when `tok` is out of range or no logit is finite.
+/// Security: index checked with `get` (CWE-129); non-finite entries add nothing (CWE-754).
+pub fn token_probability(logits: &[f32], tok: u32) -> Option<f32> {
+    let l = *logits.get(tok as usize)?;
+    if !l.is_finite() {
+        return Some(0.0);
+    }
+    let max = logits.iter().copied().filter(|v| v.is_finite()).fold(f32::NEG_INFINITY, f32::max);
+    let sum: f64 = logits.iter().filter(|v| v.is_finite()).map(|&v| ((v - max) as f64).exp()).sum();
+    Some((((l - max) as f64).exp() / sum) as f32)
+}
+
+/// Turns per-token probability recording on for this thread until dropped.
+pub struct TokenProbGuard {
+    prev: bool,
+}
+
+impl TokenProbGuard {
+    /// Starts recording on the current thread.
+    pub fn set() -> Self {
+        let prev = TRACK_TOKEN_P.with(|c| c.replace(true));
+        LAST_TOKEN_P.with(|c| c.set(None));
+        Self { prev }
+    }
+}
+
+impl Drop for TokenProbGuard {
+    fn drop(&mut self) {
+        TRACK_TOKEN_P.with(|c| c.set(self.prev));
+        LAST_TOKEN_P.with(|c| c.set(None));
+    }
+}
+
+/// Called by the engine just before it emits a token: stores the token's probability (`None` when the logits it
+/// was chosen from are unknown) if recording is on for this thread.
+pub(crate) fn record_token(logits: Option<&[f32]>, tok: u32) {
+    if TRACK_TOKEN_P.with(|c| c.get()) {
+        let p = logits.and_then(|l| token_probability(l, tok));
+        LAST_TOKEN_P.with(|c| c.set(p));
+    }
+}
+
+/// Takes the probability the engine stored for the token being emitted now (`None` if none was stored, e.g. a
+/// speculative draft token or a token from another thread). Each value is returned once.
+pub fn take_token_probability() -> Option<f32> {
+    LAST_TOKEN_P.with(|c| c.take())
+}

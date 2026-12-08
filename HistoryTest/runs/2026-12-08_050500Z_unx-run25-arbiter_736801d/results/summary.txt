@@ -1,0 +1,11 @@
+id: 2026-12-08_050500Z_unx-run25-arbiter_736801d
+verdict: pass
+verdict_reason: All arbiter wiring tests pass on real engines; existing residency and load tests unchanged.
+passed: 35
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 736801d5d82f77e28f66714ec76fd3586a828d8c
+machine: cloud

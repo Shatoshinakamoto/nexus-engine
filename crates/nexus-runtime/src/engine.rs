@@ -8196,7 +8196,8 @@ impl<'e> GenSession<'e> {
         }
         // MPX-7: cue tokens of a "think longer" extension are written as if the model had sampled them.
         // L9: record the raw (pre-bias) top-1 probability of every step the sampler decides.
-        if self.forced.is_empty() {
+        let sampled = self.forced.is_empty();
+        if sampled {
             self.confidence.observe(&self.last_logits);
         }
         let mut tok = match self.forced.pop_front() {
@@ -8223,6 +8224,9 @@ impl<'e> GenSession<'e> {
             self.ttft_ms = self.start.elapsed().as_secs_f64() * 1000.0;
         }
         tok = self.think_longer(tok);
+        // CAP-358: the emitted token's own probability for the confidence colours (only while a TokenProbGuard is
+        // set on this thread; a forced token has no sampling distribution of its own, so it is recorded as unknown).
+        crate::confidence::record_token(sampled.then_some(self.last_logits.as_slice()), tok);
         if !self.emit(tok, on_token) {
             return Ok(None);
         }
