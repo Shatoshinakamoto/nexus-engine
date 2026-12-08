@@ -79,6 +79,7 @@ pub mod ram_ceiling;
 pub mod repro_capsule;
 pub mod repro_route;
 pub mod power_budget;
+pub mod tenancy;
 pub mod uncertainty;
 /// Per-request `sla_contract` envelope middleware (CAP-545).
 pub mod sla_envelope;
@@ -149,6 +150,7 @@ pub mod inject_routes;
 pub mod media_inject;
 pub mod isolation;
 pub mod jobs;
+pub mod json_constraint;
 pub mod lora_job;
 pub mod lora_native;
 pub mod lora_overlay;

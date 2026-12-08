@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d4e81a93a5f9e7d5c63b1ea5d7d90fc0727a1477dd51a980b404c075f4b9fd2c",
+   "size": 1597
+  },
+  "command.txt": {
+   "sha256": "fdbc9774540f52f4ab8c56933ad5e7871bffc0ce7d2e3ab9b5da0e19e4ea3920",
+   "size": 287
+  },
+  "environment.md": {
+   "sha256": "1bbacedbb9e5eb3af05ce299e19e987a35f4c4779d536689ea48909d72108c0a",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "e3cb85d06b66e7f787449fdfd730258ad7c3cd6261fda6014cd4fd7f95c975ce",
+   "size": 3746
+  },
+  "results/report.json": {
+   "sha256": "e3cb85d06b66e7f787449fdfd730258ad7c3cd6261fda6014cd4fd7f95c975ce",
+   "size": 3746
+  },
+  "results/summary.txt": {
+   "sha256": "f6d7fca6645d3c42b2120dede764023a8c2b7ca8d37ed1a94d813906140e9b3a",
+   "size": 297
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2228574af7151b50dccd5d221ff3df7cc29dc72682b698b77954dc476abe8e64",
+  "run_id": "2026-12-08_030351Z_qa03-conformance_f316bce"
+ },
+ "run": {
+  "area": "qa03-conformance",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "321979b18fd63623b688b8ca606a953a4019f8ad",
+  "count_unit": "",
+  "date_utc": "2026-12-08T03:11:23Z",
+  "dirty": false,
+  "duration_s": 50.2,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_031123Z_qa03-conformance_321979b",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "UNX-QA-03 conformance: structured output on OpenAI and Ollama dialects",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

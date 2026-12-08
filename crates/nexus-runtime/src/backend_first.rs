@@ -29,7 +29,7 @@
 //!   `nexus_detect::compat` enforces for composites).
 //! - the **schema-constraint descriptor**: what the neutral generation
 //!   registry (`UNX-API-13`) already declares for this backend, plus the
-//!   honest statement of today's `response_format` refusal.
+//!   statement of today's `response_format` support (native since 2026-12-08).
 //!
 //! Nothing here decodes anything: the module reads headers only, and every
 //! byte it touches passes through `nexus_detect`'s bounded readers.
@@ -119,7 +119,7 @@ pub fn declared_features() -> &'static [DeclaredFeature] {
             page07: "BR-36",
             suite: "generation-schema",
             suite_kind: "executable",
-            status: "declared in the handshake; response_format is refused today with a named reason until the grammar slot is wired",
+            status: "served natively since 2026-12-08: response_format json_object / json_schema decode under the constraint (json_constraint.rs); unsupported schema keywords are refused by name",
         },
         DeclaredFeature {
             id: "embeddings-space",
@@ -245,10 +245,12 @@ pub fn schema_constraint_descriptor() -> serde_json::Value {
         .backend_support
         .iter()
         .find(|b| b.backend_id == FIRST_BACKEND_ID);
-    let response_format_refusal = schema
+    // UNX-RUN-05 (2026-12-08): response_format moved from the refused list to the mapped list.
+    let response_format_today = schema
         .openai_dialect
-        .refused
+        .mapped
         .get("response_format")
+        .or_else(|| schema.openai_dialect.refused.get("response_format"))
         .cloned()
         .unwrap_or_default();
     json!({
@@ -260,8 +262,8 @@ pub fn schema_constraint_descriptor() -> serde_json::Value {
         "samplers": support.map(|b| b.samplers.clone()).unwrap_or_default(),
         "schedulers": support.map(|b| b.schedulers.clone()).unwrap_or_default(),
         "notes": support.map(|b| b.notes.clone()).unwrap_or_default(),
-        "response_format_today": response_format_refusal,
-        "grammar_slot": "when the backend connects, response_format json_schema maps to the backend grammar argument; until then the refusal above stands (UNX-API-13 owns the mapping)",
+        "response_format_today": response_format_today,
+        "grammar_slot": "native: the chat route compiles json_schema into a byte-level recognizer that masks each decode step (json_constraint.rs); an isolated backend would map it to its own grammar argument",
     })
 }
 
@@ -820,10 +822,10 @@ mod tests {
             .collect();
         assert!(mapped.contains(&"mirostat".to_string()));
         assert!(mapped.contains(&"min_p".to_string()));
-        let refusal = descriptor["response_format_today"]
+        let today = descriptor["response_format_today"]
             .as_str()
-            .expect("refusal text");
-        assert!(refusal.contains("not implemented"), "{refusal}");
+            .expect("response_format text");
+        assert!(today.contains("json_schema"), "{today}");
         assert_eq!(descriptor["page07"], "BR-36");
     }
 

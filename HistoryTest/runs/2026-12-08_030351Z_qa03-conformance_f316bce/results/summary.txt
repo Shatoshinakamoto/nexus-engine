@@ -1,0 +1,11 @@
+id: 2026-12-08_030351Z_qa03-conformance_f316bce
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 149.0
+commit: f316bce66fc89167e68044613da6e4a226faf47e
+machine: cloud
