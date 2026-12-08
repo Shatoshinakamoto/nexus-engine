@@ -20,8 +20,13 @@ use std::sync::Arc;
 use std::time::Duration;
 
 /// CAP-435: Memory-Mapped Ring-Buffer IPC Between `nexus-proxy`, `nexus-runtime`, and `mcp-gateway` (one runtime router answers a Rust client, the proxy's catalog fetch and a Node mcp-gateway process over shared-memory rings, with the runtime's own auth middleware still applying).
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn cap435_ring_ipc_between_proxy_runtime_and_mcp_gateway() {
+#[test]
+fn cap435_ring_ipc_between_proxy_runtime_and_mcp_gateway() {
+    // A multi-thread runtime is built by hand so the evidence script sees a plain `#[test]`.
+    tokio::runtime::Builder::new_multi_thread().worker_threads(4).enable_all().build().unwrap().block_on(cap435_body());
+}
+
+async fn cap435_body() {
     let base = std::env::temp_dir().join(format!("nexus-cap435-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&base);
     make_ring_dir(&base).unwrap();
