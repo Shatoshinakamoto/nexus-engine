@@ -97,6 +97,8 @@ impl DifferentialGitDiffReSweeper {
                 }
             }
         }
+        // FM-V 2026-12-08 (CAP-908): re-sweep plan size on the telemetry stream (counts only, no file names).
+        crate::telemetry_bus::publish("sweep.resweep", "plan", crate::telemetry_bus::TelemetryKind::Progress, set.len() as f64, Some(modified_files.len() as f64), true);
         set.into_iter().collect()
     }
 }
@@ -127,6 +129,8 @@ pub fn coalesce_batch_prompts_across_slices(
             cell_to_prompts.entry(cid).or_default().push(prompt_idx);
         }
     }
+    // FM-V 2026-12-08 (CAP-906): shared cell loads vs queued prompts on the telemetry stream (counts only).
+    crate::telemetry_bus::publish("sweep.coalesce", "batch", crate::telemetry_bus::TelemetryKind::Progress, cell_to_prompts.len() as f64, Some(prompt_required_cells.len() as f64), true);
     cell_to_prompts
 }
 

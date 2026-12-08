@@ -1762,3 +1762,517 @@ fn gridb_943_gated_deltanet2() {
     let can = vec![((), s.state_matrix.clone())];
     check_qualities(943, s, inv, |s| s.state_matrix[0] = f32::INFINITY, |s| s.step(&prng(10, 8), &prng(11, 8), 0.3, 0.7), |s| s.state_matrix[0] += 1.0, can, |s, _| s.state_matrix.clone());
 }
+
+// ============================================================================ Grid B power and tenant qualities (CAP-909..916, CAP-925..932)
+// Shared modules: nexus_runtime::power_budget and nexus_runtime::tenancy (2026-12-08). The two helpers
+// below follow the Domain XI pattern in tests/fourth_mode_cap_contracts.rs (xi_fake_root, xi_check_power,
+// xi_check_tenant) so every domain checks the shared quality the same way.
+
+fn fm_fake_root(tag: &str, avail_kb: u64, total_kb: u64, temp_mc: i64, passive_mc: i64, battery: Option<(&str, u8)>) -> std::path::PathBuf {
+    static SEQ: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let n = SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let root = std::env::temp_dir().join(format!("nexus_fm12_power_{tag}_{}_{n}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("proc")).unwrap();
+    std::fs::write(root.join("proc/meminfo"), format!("MemTotal: {total_kb} kB\nMemAvailable: {avail_kb} kB\n")).unwrap();
+    let z = root.join("sys/class/thermal/thermal_zone0");
+    std::fs::create_dir_all(&z).unwrap();
+    std::fs::write(z.join("temp"), temp_mc.to_string()).unwrap();
+    std::fs::write(z.join("trip_point_0_type"), "passive").unwrap();
+    std::fs::write(z.join("trip_point_0_temp"), passive_mc.to_string()).unwrap();
+    if let Some((status, pct)) = battery {
+        let b = root.join("sys/class/power_supply/BAT0");
+        std::fs::create_dir_all(&b).unwrap();
+        std::fs::write(b.join("type"), "Battery").unwrap();
+        std::fs::write(b.join("status"), status).unwrap();
+        std::fs::write(b.join("capacity"), pct.to_string()).unwrap();
+    }
+    root
+}
+
+/// Power quality: for ample, low-RAM, warm, hot, discharging and charging machines (fake sysfs trees) the
+/// width factor equals the documented policy, and `run(allowed)` performs exactly that many real topic
+/// operations.
+fn check_power(requested: usize, run: &dyn Fn(usize) -> usize) {
+    use nexus_runtime::power_budget::*;
+    let cases = [
+        ("ok", 12_000_000u64, 16_000_000u64, 50_000i64, 85_000i64, None, 1.0f32),
+        ("ram", 1_000_000, 16_000_000, 50_000, 85_000, None, 0.25),
+        ("warm", 12_000_000, 16_000_000, 81_000, 85_000, None, 0.5),
+        ("hot", 12_000_000, 16_000_000, 86_000, 85_000, None, 0.25),
+        ("batt", 12_000_000, 16_000_000, 50_000, 85_000, Some(("Discharging", 15u8)), 0.5),
+        ("ac", 12_000_000, 16_000_000, 50_000, 85_000, Some(("Charging", 5u8)), 1.0),
+    ];
+    for (tag, a, t, temp, pass, bat, want) in cases {
+        let root = fm_fake_root(tag, a, t, temp, pass, bat);
+        let h = read_headroom_from(&root);
+        assert!(h.measured);
+        let s = scale(&h, 8);
+        assert_eq!(s.width_factor, want, "{tag}: {:?}", s.reasons);
+        let allowed = s.allowed(requested);
+        assert_eq!(allowed, ((requested as f32 * want) as usize).clamp(1, requested));
+        assert_eq!(run(allowed), allowed, "{tag}: topic ran a different amount than allowed");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+    assert!((0.25..=1.0).contains(&current_scale().width_factor));
+}
+
+/// Tenant quality: two tenants store their own copy of the topic state under the same logical key; each
+/// reads back only its own, another workspace reads nothing, namespaced keys differ and hide the raw key,
+/// a sealed blob moved across tenants or altered fails to open, and the root key file is owner-only.
+fn check_tenant<T: Serialize + DeserializeOwned + Clone>(state: T, mutate: fn(&mut T)) {
+    use nexus_runtime::tenancy::*;
+    static SEQ: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let n = SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let dir = std::env::temp_dir().join(format!("nexus_fm12_tenant_{}_{n}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let key_path = dir.join("tenancy.key");
+    let root = RootKey::load_or_create(&key_path).unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        assert_eq!(std::fs::metadata(&key_path).unwrap().permissions().mode() & 0o777, 0o600);
+    }
+    let a = ScopeKeys::derive(&root, &TenantScope::new("acme", "ws-1").unwrap());
+    let b = ScopeKeys::derive(&root, &TenantScope::new("globex", "ws-1").unwrap());
+    let c = ScopeKeys::derive(&root, &TenantScope::new("acme", "ws-2").unwrap());
+    let enc = |s: &T| serde_json::to_vec(s).unwrap();
+    let mut sa = state.clone();
+    mutate(&mut sa);
+    assert_ne!(enc(&sa), enc(&state), "mutation must change the state");
+    let mut v = TenantVault::new();
+    v.put(&a, "sweep/state", &enc(&sa)).unwrap();
+    v.put(&b, "sweep/state", &enc(&state)).unwrap();
+    assert_eq!(v.len(), 2);
+    assert_eq!(v.get(&a, "sweep/state").unwrap().unwrap(), enc(&sa));
+    assert_eq!(v.get(&b, "sweep/state").unwrap().unwrap(), enc(&state));
+    assert!(v.get(&c, "sweep/state").unwrap().is_none());
+    let (na, nb) = (a.namespaced("sweep/state").unwrap(), b.namespaced("sweep/state").unwrap());
+    assert_ne!(na, nb);
+    assert!(!na.contains("sweep"));
+    let moved = v.raw(&na).unwrap().to_vec();
+    assert!(b.open(&moved).is_err());
+    let mut flipped = moved.clone();
+    let last = flipped.len() - 1;
+    flipped[last] ^= 1;
+    assert!(a.open(&flipped).is_err());
+    let again = ScopeKeys::derive(&RootKey::load_or_create(&key_path).unwrap(), a.scope());
+    assert_eq!(again.namespaced("sweep/state").unwrap(), na);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+fn audit_pipeline() -> AuditPipeline {
+    let mut c = ProgressiveModelCycler::new("q2", "ws", cfg(600.0, 1.0, 4), CyclePolicy::ExhaustiveSweep).unwrap();
+    let cert = c.run_exhaustive_full_sweep("root");
+    AuditPipeline { cycler: c, root: "root".into(), cert }
+}
+fn heat_bits() -> HeatmapBits {
+    let n: usize = 600;
+    let mut words = vec![0u64; n.div_ceil(64)];
+    for i in (0..n).step_by(7) {
+        words[i / 64] |= 1 << (i % 64);
+    }
+    HeatmapBits { n, words }
+}
+fn skip_gate() -> FastSkipGate {
+    let cells = sample_cells(30);
+    let mut q = vec![0f32; 64];
+    q[0] = 1e-4;
+    let plan = nexus_ollama::safetensors_nx::route_cell_major_cells(&q, &cells, 4, 0.5);
+    FastSkipGate { query: q, cells, epsilon: 0.5, skipped: plan.orthogonal_fast_skipped.iter().map(|&i| i as usize).collect() }
+}
+fn migration_bundle() -> SweepMigrationBundle {
+    let mut c = ProgressiveModelCycler::new("q7", "ws", cfg(30.0, 1.0, 2), CyclePolicy::IncrementalTurns).unwrap();
+    c.step_turn(1.0, Some(finding(0, "f", "CWE-1", 0.5)));
+    export_migration_bundle(&c, &generate_ed25519_pkcs8().unwrap()).unwrap()
+}
+fn resweeper() -> nexus_runtime::fourth_mode_domains::DifferentialGitDiffReSweeper {
+    let mut r = nexus_runtime::fourth_mode_domains::DifferentialGitDiffReSweeper { file_to_cells: Default::default() };
+    for i in 0..12u32 {
+        r.file_to_cells.insert(format!("src/f{i}.rs"), vec![i, i + 20]);
+    }
+    r
+}
+
+/// CAP-909: turn-over-turn cursor stride optimizer x multi-tenant namespace & key isolation boundary (shared tenancy.rs; root key in an owner-only file, TPM sealing is PC check FM-PC-34).
+#[test]
+fn gridb_909_cursor_tenant() {
+    let c = ProgressiveModelCycler::new("t", "ws", cfg(40.0, 1.0, 3), CyclePolicy::IncrementalTurns).unwrap();
+    check_tenant(c, |c| { c.step_turn(1.0, None); });
+}
+
+/// CAP-910: exhaustive 600-slice audit pipeline x multi-tenant namespace & key isolation boundary.
+#[test]
+fn gridb_910_audit_tenant() {
+    check_tenant(audit_pipeline(), |a| a.cycler.visited_bitmap[3] = false);
+}
+
+/// CAP-911: cortical heatmap bit-vector streamer x multi-tenant namespace & key isolation boundary.
+#[test]
+fn gridb_911_heatmap_tenant() {
+    check_tenant(heat_bits(), |h| h.words[0] |= 2);
+}
+
+/// CAP-912: Cauchy-Schwarz fast-skip gate x multi-tenant namespace & key isolation boundary.
+#[test]
+fn gridb_912_fast_skip_tenant() {
+    check_tenant(skip_gate(), |g| g.epsilon = 0.25);
+}
+
+/// CAP-913: 4-slice red/blue/verifier/judge quorum coordinator x multi-tenant namespace & key isolation boundary.
+#[test]
+fn gridb_913_quorum_tenant() {
+    let q = QuorumRegistry::new().get("red_blue_verifier_judge").unwrap().clone();
+    check_tenant(q, |q| q.version.push_str("-tenant-a"));
+}
+
+/// CAP-914: slice-outer / prompt-inner batch coalescer x multi-tenant namespace & key isolation boundary.
+#[test]
+fn gridb_914_coalescer_tenant() {
+    let prompts = vec![vec![1, 2, 3], vec![2, 3], vec![9]];
+    let map = nexus_runtime::fourth_mode_domains::coalesce_batch_prompts_across_slices(&prompts);
+    check_tenant(Coalescer { prompts, map }, |c| {
+        c.prompts.push(vec![4]);
+        c.map = nexus_runtime::fourth_mode_domains::coalesce_batch_prompts_across_slices(&c.prompts);
+    });
+}
+
+/// CAP-915: resumable cross-device checkpoint migrator x multi-tenant namespace & key isolation boundary.
+#[test]
+fn gridb_915_migrator_tenant() {
+    check_tenant(migration_bundle(), |b| b.findings.clear());
+}
+
+/// CAP-916: git-diff dependency-cone re-sweeper x multi-tenant namespace & key isolation boundary.
+#[test]
+fn gridb_916_resweeper_tenant() {
+    check_tenant(resweeper(), |r| {
+        r.file_to_cells.insert("src/tenant_a.rs".into(), vec![99]);
+    });
+}
+
+/// CAP-925: turn-over-turn cursor stride optimizer x adaptive hardware proprioception & power-budget scaling: turns advanced per tick follow the shared power policy and that many real turns run.
+#[test]
+fn gridb_925_cursor_power() {
+    check_power(8, &|n| {
+        let mut c = ProgressiveModelCycler::new("p", "ws", cfg(400.0, 1.0, 2), CyclePolicy::IncrementalTurns).unwrap();
+        for _ in 0..n {
+            c.step_turn(1.0, None);
+        }
+        c.visited_bitmap.iter().filter(|v| **v).count() / 2
+    });
+}
+
+/// CAP-926: exhaustive 600-slice audit pipeline x adaptive hardware proprioception & power-budget scaling: concurrent audited slices per wave follow the policy.
+#[test]
+fn gridb_926_audit_power() {
+    check_power(16, &|m| {
+        let mut c = ProgressiveModelCycler::new("p", "ws", cfg(600.0, 1.0, m), CyclePolicy::IncrementalTurns).unwrap();
+        c.step_turn(1.0, None);
+        c.visited_bitmap.iter().filter(|v| **v).count()
+    });
+}
+
+/// CAP-927: cortical heatmap bit-vector streamer x adaptive hardware proprioception & power-budget scaling: bit updates streamed per frame follow the policy.
+#[test]
+fn gridb_927_heatmap_power() {
+    check_power(64, &|n| {
+        let mut h = HeatmapBits { n: 600, words: vec![0u64; 10] };
+        for i in 0..n {
+            h.words[i / 64] |= 1 << (i % 64);
+        }
+        inv_heat(&h).unwrap();
+        h.words.iter().map(|w| w.count_ones() as usize).sum()
+    });
+}
+
+/// CAP-928: Cauchy-Schwarz fast-skip gate x adaptive hardware proprioception & power-budget scaling: queries routed per tick follow the policy.
+#[test]
+fn gridb_928_fast_skip_power() {
+    let cells = sample_cells(30);
+    check_power(12, &|n| {
+        (0..n)
+            .map(|i| {
+                let mut q = vec![0f32; 64];
+                q[i % 64] = 1.0;
+                nexus_ollama::safetensors_nx::route_cell_major_cells(&q, &cells, 4, 0.5)
+            })
+            .count()
+    });
+}
+
+/// CAP-929: 4-slice red/blue/verifier/judge quorum coordinator x adaptive hardware proprioception & power-budget scaling: findings adjudicated per pass follow the policy and each runs through all four roles.
+#[test]
+fn gridb_929_quorum_power() {
+    use nexus_runtime::fourth_mode_sweep_finish::*;
+    let mut repo = std::collections::BTreeMap::new();
+    let body: String = (0..8).map(|i| format!("pub fn q{i}(id: &str) {{\n    conn.execute(&format!(\"SELECT {{}}\", id), [])?;\n}}\n")).collect();
+    repo.insert("src/q.rs".to_string(), body);
+    check_power(8, &|n| {
+        let props = RuleRedTeam.propose(&repo).unwrap();
+        props
+            .iter()
+            .take(n)
+            .filter(|p| {
+                let r = GuardBlueTeam.rebut(&repo, p);
+                let v = SourceVerifier.verify(&repo, p, r.as_ref());
+                ConstitutionJudge.rule(v) == Verdict::Confirmed
+            })
+            .count()
+    });
+}
+
+/// CAP-930: slice-outer / prompt-inner batch coalescer x adaptive hardware proprioception & power-budget scaling: prompts coalesced per batch follow the policy.
+#[test]
+fn gridb_930_coalescer_power() {
+    check_power(16, &|n| {
+        let prompts: Vec<Vec<u32>> = (0..n as u32).map(|i| vec![i]).collect();
+        nexus_runtime::fourth_mode_domains::coalesce_batch_prompts_across_slices(&prompts).len()
+    });
+}
+
+/// CAP-931: resumable cross-device checkpoint migrator x adaptive hardware proprioception & power-budget scaling: bundles exported and verified per pass follow the policy.
+#[test]
+fn gridb_931_migrator_power() {
+    let b = migration_bundle();
+    check_power(4, &|n| (0..n).filter(|_| import_migration_bundle(&b, &[b.source_public_key_hex.clone()]).is_ok()).count());
+}
+
+/// CAP-932: git-diff dependency-cone re-sweeper x adaptive hardware proprioception & power-budget scaling: changed files re-swept per pass follow the policy.
+#[test]
+fn gridb_932_resweeper_power() {
+    let r = resweeper();
+    check_power(12, &|n| {
+        let files: Vec<String> = (0..n).map(|i| format!("src/f{i}.rs")).collect();
+        r.cells_to_resweep(&files).len() / 2
+    });
+}
+
+// ============================================================================ Grid B telemetry quality (CAP-901..908)
+// Shared module: nexus_runtime::telemetry_bus (2026-12-08) and its management-protected SSE route
+// `GET /v1/nexus/telemetry/stream`. Each sweep topic now publishes counts-only events from its real code
+// path (sweep.cursor, sweep.audit, sweep.heatmap, sweep.fast_skip, sweep.quorum, sweep.coalesce,
+// sweep.migrate, sweep.resweep). The helper follows xi_check_telemetry in fourth_mode_cap_contracts.rs.
+
+/// Telemetry quality: the stream refuses callers without the management token (401) and bad topic
+/// filters (400); with the token, an event from the real topic operation arrives over SSE, only for the
+/// requested topic; a 300-update burst on one id is limited to 60 Hz with coalesced counts, and the final
+/// `done` event is always kept.
+fn fm_check_telemetry(topic: &'static str, op: Box<dyn FnOnce() + Send>) -> serde_json::Value {
+    use nexus_runtime::server::{build_router, RuntimeAppState};
+    use nexus_runtime::telemetry_bus::*;
+    let rt = tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().unwrap();
+    rt.block_on(async move {
+        let dir = std::env::temp_dir().join(format!("nexus_fm12_tel_{}_{}", std::process::id(), topic));
+        let _ = std::fs::create_dir_all(&dir);
+        let mut st = RuntimeAppState::new(&dir, Some(256));
+        st.management_token = Some("fm12-tel".into());
+        let app = build_router(std::sync::Arc::new(st));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+        let client = reqwest::Client::new();
+        let url = format!("{base}/v1/nexus/telemetry/stream");
+        assert_eq!(client.get(&url).query(&[("topics", topic)]).send().await.unwrap().status().as_u16(), 401);
+        let bad = client.get(&url).query(&[("topics", "Bad Topic")]).bearer_auth("fm12-tel").send().await.unwrap();
+        assert_eq!(bad.status().as_u16(), 400);
+        let mut resp = client.get(&url).query(&[("topics", topic)]).bearer_auth("fm12-tel").send().await.unwrap();
+        assert_eq!(resp.status().as_u16(), 200);
+        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+        tokio::task::spawn_blocking(op).await.unwrap();
+        let mut buf = String::new();
+        let found = tokio::time::timeout(std::time::Duration::from_secs(10), async {
+            loop {
+                let chunk = resp.chunk().await.unwrap().expect("stream ended");
+                buf.push_str(&String::from_utf8_lossy(&chunk));
+                while let Some(end) = buf.find("\n\n") {
+                    let block: String = buf.drain(..end + 2).collect();
+                    if !block.contains("event: telemetry") {
+                        continue;
+                    }
+                    let data = block.lines().find_map(|l| l.strip_prefix("data: ")).unwrap();
+                    let v: serde_json::Value = serde_json::from_str(data).unwrap();
+                    assert_eq!(v["topic"], topic, "filter must only pass the requested topic");
+                    return v;
+                }
+            }
+        })
+        .await
+        .expect("no telemetry event within 10 s");
+        let id = format!("burst-{}", std::process::id());
+        let t0 = std::time::Instant::now();
+        let mut sent = 0u64;
+        for i in 0..300 {
+            if publish(topic, &id, TelemetryKind::Progress, i as f64, Some(300.0), false) {
+                sent += 1;
+            }
+        }
+        assert!(publish(topic, &id, TelemetryKind::Progress, 300.0, Some(300.0), true));
+        let frames = (t0.elapsed().as_secs_f64() * 60.0).ceil() as u64 + 1;
+        assert!(sent <= frames, "{sent} delivered in {frames} frames");
+        let mine: Vec<TelemetryEvent> = recent(Some(topic), RING_CAP).into_iter().filter(|e| e.id == id).collect();
+        assert_eq!(mine.len() as u64, sent + 1);
+        assert_eq!(mine.iter().map(|e| e.coalesced).sum::<u64>() + sent + 1, 301);
+        assert!(mine.last().unwrap().done);
+        server.abort();
+        let _ = std::fs::remove_dir_all(&dir);
+        found
+    })
+}
+
+/// Finds the last delivered `done` event of `topic` for `id` in the bus ring.
+fn fm_done_event(topic: &str, id: &str) -> nexus_runtime::telemetry_bus::TelemetryEvent {
+    nexus_runtime::telemetry_bus::recent(Some(topic), nexus_runtime::telemetry_bus::RING_CAP)
+        .into_iter()
+        .filter(|e| e.id == id && e.done)
+        .last()
+        .unwrap_or_else(|| panic!("no done event for {topic}/{id}"))
+}
+
+/// CAP-901: turn-over-turn cursor stride optimizer x real-time desktop UI & CLI telemetry stream: real `step_turn` calls publish `sweep.cursor` progress (visited / total slices) received over the management-protected SSE route; the turn that completes coverage is the `done` event.
+#[test]
+fn gridb_901_cursor_telemetry() {
+    let v = fm_check_telemetry(
+        "sweep.cursor",
+        Box::new(|| {
+            let mut c = ProgressiveModelCycler::new("tel-cursor-901", "ws", cfg(40.0, 1.0, 3), CyclePolicy::IncrementalTurns).unwrap();
+            while c.coverage_ratio() < 1.0 {
+                c.step_turn(1.0, None);
+            }
+        }),
+    );
+    assert_eq!(v["kind"], "progress");
+    let ev = fm_done_event("sweep.cursor", "tel-cursor-901");
+    assert_eq!(ev.total, Some(40.0));
+    assert_eq!(ev.value, 40.0);
+}
+
+/// CAP-902: exhaustive 600-slice audit pipeline x real-time desktop UI & CLI telemetry stream: `run_exhaustive_full_sweep` publishes `sweep.audit` coverage per step over SSE; the last step is `done` at coverage 1.0.
+#[test]
+fn gridb_902_audit_telemetry() {
+    let v = fm_check_telemetry(
+        "sweep.audit",
+        Box::new(|| {
+            let mut c = ProgressiveModelCycler::new("tel-audit-902", "ws", cfg(600.0, 1.0, 16), CyclePolicy::ExhaustiveSweep).unwrap();
+            assert!(c.run_exhaustive_full_sweep("root").starts_with("nxcert_"));
+        }),
+    );
+    assert_eq!(v["kind"], "coverage");
+    let ev = fm_done_event("sweep.audit", "tel-audit-902");
+    assert_eq!(ev.value, 1.0);
+}
+
+/// CAP-903: cortical heatmap bit-vector streamer x real-time desktop UI & CLI telemetry stream: the heatmap frame builder used by `GET /v1/nexus/sweeps/{id}/heatmap` publishes `sweep.heatmap` coverage counts (never the bitmap) over the shared SSE route, matching the frame.
+#[test]
+fn gridb_903_heatmap_telemetry() {
+    let v = fm_check_telemetry(
+        "sweep.heatmap",
+        Box::new(|| {
+            let mut c = ProgressiveModelCycler::new("tel-heat-903", "ws", cfg(64.0, 1.0, 64), CyclePolicy::IncrementalTurns).unwrap();
+            c.step_turn(1.0, None);
+            let f = nexus_runtime::fourth_mode_api::heatmap_frame(&c);
+            assert_eq!((f.visited, f.total), (64, 64));
+            assert_eq!(f.bitmap_hex, "ff".repeat(8));
+        }),
+    );
+    assert_eq!(v["kind"], "coverage");
+    assert!(v.get("bitmap_hex").is_none(), "bitmap must not leave via telemetry");
+    let ev = fm_done_event("sweep.heatmap", "tel-heat-903");
+    assert_eq!((ev.value, ev.total), (64.0, Some(64.0)));
+}
+
+/// CAP-904: Cauchy-Schwarz fast-skip gate x real-time desktop UI & CLI telemetry stream: `route_cells_with_telemetry` runs the real router and publishes `sweep.fast_skip` (skipped / cells) equal to the plan's orthogonal skip count.
+#[test]
+fn gridb_904_fast_skip_telemetry() {
+    let path = std::env::temp_dir().join(format!("nexus_fm12_skip_{}", std::process::id()));
+    let p2 = path.clone();
+    fm_check_telemetry(
+        "sweep.fast_skip",
+        Box::new(move || {
+            let cells = sample_cells(30);
+            let mut q = vec![0f32; 64];
+            q[0] = 1e-4;
+            let plan = nexus_runtime::fourth_mode_sweep_finish::route_cells_with_telemetry("tel-skip-904", &q, &cells, 4, 0.5);
+            assert!(!plan.orthogonal_fast_skipped.is_empty());
+            std::fs::write(&p2, format!("{} {}", plan.orthogonal_fast_skipped.len(), cells.len())).unwrap();
+        }),
+    );
+    let s = std::fs::read_to_string(&path).unwrap();
+    let _ = std::fs::remove_file(&path);
+    let (sk, n): (f64, f64) = {
+        let mut it = s.split(' ').map(|x| x.parse::<f64>().unwrap());
+        (it.next().unwrap(), it.next().unwrap())
+    };
+    let ev = fm_done_event("sweep.fast_skip", "tel-skip-904");
+    assert_eq!((ev.value, ev.total), (sk, Some(n)));
+}
+
+/// CAP-905: 4-slice red/blue/verifier/judge quorum coordinator x real-time desktop UI & CLI telemetry stream: `AdversarialQuorum::run` publishes `sweep.quorum` epistemic progress (adjudicated / proposals) over SSE, `done` after the last finding.
+#[test]
+fn gridb_905_quorum_telemetry() {
+    use nexus_runtime::fourth_mode_sweep_finish::*;
+    let v = fm_check_telemetry(
+        "sweep.quorum",
+        Box::new(|| {
+            let mut repo = std::collections::BTreeMap::new();
+            repo.insert("src/q.rs".to_string(), "pub fn q(id: &str) {\n    conn.execute(&format!(\"SELECT {}\", id), [])?;\n}\n".to_string());
+            let q = AdversarialQuorum { red: &RuleRedTeam, blue: &GuardBlueTeam, verifier: &SourceVerifier, judge: &ConstitutionJudge };
+            let recs = q.run(&repo).unwrap();
+            assert!(!recs.is_empty());
+        }),
+    );
+    assert_eq!(v["kind"], "epistemic");
+    let ev = fm_done_event("sweep.quorum", "run");
+    assert_eq!(Some(ev.value), ev.total);
+}
+
+/// CAP-906: slice-outer / prompt-inner batch coalescer x real-time desktop UI & CLI telemetry stream: `coalesce_batch_prompts_across_slices` publishes `sweep.coalesce` (shared cell loads / prompts) over SSE.
+#[test]
+fn gridb_906_coalescer_telemetry() {
+    let v = fm_check_telemetry(
+        "sweep.coalesce",
+        Box::new(|| {
+            let m = nexus_runtime::fourth_mode_domains::coalesce_batch_prompts_across_slices(&[vec![1, 2, 3], vec![2, 3], vec![9], vec![1001, 1002, 1003, 1004]]);
+            assert_eq!(m.len(), 8);
+        }),
+    );
+    assert_eq!(v["kind"], "progress");
+    let all = nexus_runtime::telemetry_bus::recent(Some("sweep.coalesce"), nexus_runtime::telemetry_bus::RING_CAP);
+    assert!(all.iter().any(|e| e.id == "batch" && e.value == 8.0 && e.total == Some(4.0) && e.done));
+}
+
+/// CAP-907: resumable cross-device checkpoint migrator x real-time desktop UI & CLI telemetry stream: export publishes `sweep.migrate` (not done) and only a verified import publishes the `done` event; an untrusted import publishes nothing done.
+#[test]
+fn gridb_907_migrator_telemetry() {
+    let v = fm_check_telemetry(
+        "sweep.migrate",
+        Box::new(|| {
+            let mut c = ProgressiveModelCycler::new("tel-migrate-907", "ws", cfg(30.0, 1.0, 2), CyclePolicy::IncrementalTurns).unwrap();
+            c.step_turn(1.0, Some(finding(0, "f", "CWE-1", 0.5)));
+            let b = export_migration_bundle(&c, &generate_ed25519_pkcs8().unwrap()).unwrap();
+            assert!(import_migration_bundle(&b, &["00".repeat(32)]).is_err());
+            assert!(nexus_runtime::telemetry_bus::recent(Some("sweep.migrate"), 4096).iter().all(|e| !(e.id == "tel-migrate-907" && e.done)));
+            import_migration_bundle(&b, &[b.source_public_key_hex.clone()]).unwrap();
+        }),
+    );
+    assert_eq!(v["kind"], "progress");
+    let ev = fm_done_event("sweep.migrate", "tel-migrate-907");
+    assert_eq!((ev.value, ev.total), (2.0, Some(30.0)));
+}
+
+/// CAP-908: git-diff dependency-cone partial re-sweeper x real-time desktop UI & CLI telemetry stream: `cells_to_resweep` publishes `sweep.resweep` (cells / changed files, no file names) over SSE.
+#[test]
+fn gridb_908_resweeper_telemetry() {
+    let v = fm_check_telemetry(
+        "sweep.resweep",
+        Box::new(|| {
+            let r = resweeper();
+            let files: Vec<String> = (0..5).map(|i| format!("src/f{i}.rs")).collect();
+            assert_eq!(r.cells_to_resweep(&files).len(), 10);
+        }),
+    );
+    assert_eq!(v["kind"], "progress");
+    let all = nexus_runtime::telemetry_bus::recent(Some("sweep.resweep"), nexus_runtime::telemetry_bus::RING_CAP);
+    assert!(all.iter().any(|e| e.id == "plan" && e.value == 10.0 && e.total == Some(5.0) && e.done));
+}

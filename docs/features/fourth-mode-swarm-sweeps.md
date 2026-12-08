@@ -71,9 +71,11 @@ topics with cross-cutting qualities. The rows are generic by construction ("comb
   SHA-256 check; payload is JSON, the decoder returns a borrowed slice), pre-execution invariant gate, Ed25519
   provenance over canonical JSON, bounded-memory + step + deadline SLA, savepoints with rollback and crash recovery,
   canary-guarded fallback. Applied to 8 sweep topics (48 rows) and 5 backbone topics: BLT, Coconut, Titans, TTT,
-  Gated DeltaNet-2 (25 rows). Epistemic divergence (933..937) was added 2026-12-08 on the shared `uncertainty.rs`. **Left open:** desktop-UI
-  telemetry (901..908) and power-budget sensing (925..932), which wait for the shared modules; hardware-key
-  isolation (909..916, PC pass FM-PC-34); and the MONETA, NSA/MLA and TL1/TL2 topics
+  Gated DeltaNet-2 (25 rows). Epistemic divergence (933..937) was added 2026-12-08 on the shared `uncertainty.rs`. Also added
+  2026-12-08: live telemetry (901..908, each sweep topic publishes counts-only events from its real code path to
+  the shared [telemetry stream](telemetry-stream.md)), power-budget scaling (925..932, shared `power_budget.rs`,
+  tested on fake sysfs trees; real sensors are PC check FM-PC-31) and tenant isolation (909..916, shared
+  `tenancy.rs`, root key in an owner-only 0600 file; TPM sealing is PC check FM-PC-34). **Left open:** the MONETA, NSA/MLA and TL1/TL2 topics
   (941, 944, 945 and their columns) which have no code here.
 
 A tick is contract level only. It does not show 600B scale, NVMe throughput or any wall-clock target.

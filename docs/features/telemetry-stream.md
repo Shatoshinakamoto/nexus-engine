@@ -25,7 +25,13 @@ flowchart LR
   falls behind gets one `event: lagged` frame with the number skipped; it is never buffered without bound.
 
 Topics wired today: `cognitive_git.fork`, `cognitive_git.revert`, `cognitive_git.merge`,
-`latent_bus.exchange`, `self_draft.verify`.
+`latent_bus.exchange`, `self_draft.verify`, and (2026-12-08, fourth-mode sweeps, CAP-901..908)
+`sweep.cursor` (`step_turn`, visited / slices), `sweep.audit` (`run_exhaustive_full_sweep`, coverage),
+`sweep.heatmap` (`fourth_mode_api::heatmap_frame`, also used by the per-sweep heatmap SSE), `sweep.fast_skip`
+(`fourth_mode_sweep_finish::route_cells_with_telemetry`, skipped / cells), `sweep.quorum` (`AdversarialQuorum::run`),
+`sweep.coalesce` (`coalesce_batch_prompts_across_slices`), `sweep.migrate` (export, then `done` only after a
+verified import) and `sweep.resweep` (`cells_to_resweep`). They publish counts and sanitised sweep ids only, never
+findings text, file names, bitmaps or activations.
 
 ## 3. How it is secure
 | Threat | Control |

@@ -218,6 +218,10 @@ fn cap033_shared_trunk_attached_by_second_process_without_copy() {
         .env("NEXUS_FM_SHM_CHILD", &name)
         .env("NEXUS_FM_SHM_SHA", &pubd.sha256)
         .env("NEXUS_FM_SHM_OUT", &out)
+        // The child's own test-harness output would interleave with this test's `... ok` line in the
+        // evidence log; its result travels through NEXUS_FM_SHM_OUT instead.
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
         .status()
         .unwrap();
     assert!(st.success());

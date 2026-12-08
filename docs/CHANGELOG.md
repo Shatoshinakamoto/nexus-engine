@@ -1,6 +1,10 @@
 ## 2026-12-08 - Fourth mode hardware primitives and remaining Domain I-II rows
 
 ### Added
+- Grid B qualities on the shared modules: sweep topics publish to the telemetry stream (`sweep.cursor`,
+  `sweep.audit`, `sweep.heatmap`, `sweep.fast_skip`, `sweep.quorum`, `sweep.coalesce`, `sweep.migrate`,
+  `sweep.resweep`; CAP-901..908), power-budget rows CAP-925..932 and tenant rows CAP-909..916.
+  `fourth_mode_api::heatmap_frame` now builds the heatmap SSE frame.
 - New opt-in crate `crates/nexus-fm-sys`:
   - O_DIRECT / FILE_FLAG_NO_BUFFERING opens and `preadv2(RWF_NOWAIT)` scatter-gather cell reads.
   - Double-buffered ring arena on io_uring (Linux), IoRing (Windows 11) or a reader thread.
