@@ -1877,3 +1877,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-08_194233Z_p2p-gateway-admin_4c6aaac,2026-12-08T19:42:33Z,p2p-gateway-admin,4c6aaac,,cloud container,pass,377,0,0,claude-rust-core tests incl. parity fixtures after nine new p2pGateway actions
 2026-12-08_194345Z_p2p-gateway-admin_4c6aaac,2026-12-08T19:43:45Z,p2p-gateway-admin,4c6aaac,,cloud container,pass,88,0,0,nexus-p2p-core verify + tests after sync from P2P-AI 7fe9c038
 2026-12-08_194350Z_p2p-gateway-admin_4c6aaac,2026-12-08T19:43:50Z,p2p-gateway-admin,4c6aaac,,cloud container,pass,,,,desktop gateway admin end to end with real P2P-AI gateway and node
+2026-12-08_195359Z_p2p-latent_e6bf279,2026-12-08T19:53:59Z,p2p-latent,e6bf279,,cloud container,pass,36,0,0,C1 latent thought packets over P2PG mutual TLS

@@ -1,0 +1,11 @@
+id: 2026-12-08_195359Z_p2p-latent_e6bf279
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 36
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 246.6
+commit: e6bf2797099f40b62b87c2d9f7f6b8c9d1f64a22
+machine: cloud

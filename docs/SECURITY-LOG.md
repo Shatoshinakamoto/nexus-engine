@@ -1,3 +1,16 @@
+## 2026-12-08 - Latent packets between NEXUS peers (P2PG extension)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-290, CWE-347, CWE-294, CWE-770, CWE-20, CWE-798
+- **Severity:** n/a (new opt-in protocol extension)
+- **Affected:** crates/nexus-p2pg/src/latent.rs, crates/nexus-runtime/src/p2pg_latent.rs, p2pg_tls.rs, mesh_egress.rs
+- **What changed:** a latent thought packet frame for NEXUS-to-NEXUS channels.
+- **Why it is secure now:** mutual TLS 1.3 transport (AEAD suites, NIST SC-8); each packet Ed25519-signed over a
+  domain-separated transcript and checked against the TLS peer's key (CWE-290, CWE-347); strict per-session
+  sequence (CWE-294); type, length, dimension and count checked before allocation (CWE-770); non-finite values and
+  inexact lengths refused (CWE-20); ids pass the egress secret check and are refused on a credential marker
+  (CWE-798). The type is outside P2P-AI's table, so C++ peers fail closed.
+- **Verification:** `HistoryTest/runs/2026-12-08_195359Z_p2p-latent_e6bf279` (pass).
+
 ## 2026-12-08 - Desktop gateway admin and node engine tokens
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-522, CWE-532, CWE-20, CWE-915, CWE-59, CWE-918

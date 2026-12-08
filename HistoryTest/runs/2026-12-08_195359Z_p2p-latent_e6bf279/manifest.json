@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5e29683f28c73d2777c297b2165db2441cf9a0f600bc9b601bce574115469e68",
+   "size": 1751
+  },
+  "command.txt": {
+   "sha256": "c952689b14086b74b15b518273fc64353a877b23c44dfe915509477f26ad765b",
+   "size": 341
+  },
+  "environment.md": {
+   "sha256": "e858281d92b48f3bab8634c5530bcd977a5fa70536c648639d754719bc0e1a36",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "72a9fe5e3536ef53d9da8b1156c38d1497dbde34e42218145ef027c3f1238059",
+   "size": 3544
+  },
+  "results/summary.txt": {
+   "sha256": "8ffe5a6548489db3dc9fd98b01d071a1fb7144430cb2ff77742a7907d76ff8bb",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "238124b46a1aaf9306a5e97ab4deeec35d4ba0db94a41873e5564c2300de24a6",
+  "run_id": "2026-12-08_194350Z_p2p-gateway-admin_4c6aaac"
+ },
+ "run": {
+  "area": "p2p-latent",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "e6bf2797099f40b62b87c2d9f7f6b8c9d1f64a22",
+  "count_unit": "tests",
+  "date_utc": "2026-12-08T19:53:59Z",
+  "dirty": false,
+  "duration_s": 246.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_195359Z_p2p-latent_e6bf279",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 36,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "p2p-porting-desktop-redesign",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "C1 latent thought packets over P2PG mutual TLS",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

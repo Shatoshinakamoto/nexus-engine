@@ -1,3 +1,11 @@
+## 2026-12-08 - P2P porting C1: latent thought packets over P2PG mutual TLS
+### Added
+- `nexus_p2pg::latent`: fourth-mode `LatentThoughtPacket`s (NXLP anchor vectors) as a NEXUS extension frame
+  (type `0x4E01`) on the P2PG channel, Ed25519-sealed and bound to the TLS peer id, strict sequence; C++ peers and
+  stage decoders refuse the type. `nexus_runtime::p2pg_latent::{LatentSender, LatentReceiver}` and
+  `Channel::send_latent` / `recv_latent`; new `mesh_egress` path `latent_packet`. Opt-in library API.
+  Run `HistoryTest/runs/2026-12-08_195359Z_p2p-latent_e6bf279`.
+
 ## 2026-12-08 - P2P porting: run your own gateway from NEXUS Desktop, NEXUS as the node's engine, NAT joins
 ### Added
 - Runtime `/v1/nexus/p2p/control/gateway/*` (`p2p_gateway_admin.rs`, behind `--enable-p2p-control` and
