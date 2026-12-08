@@ -1,0 +1,78 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "82abff317b9f2c4d8106f526ffa79178394f632f371e873b4eb56541f23fe62b",
+   "size": 3510
+  },
+  "artifacts/nexus_exact_seed42.png": {
+   "sha256": "7673c15dc4d1178b8d0efede0d2089459baf4fe7e6db2b502359b1ab15b6ed3b",
+   "size": 787767
+  },
+  "artifacts/reference_f64_seed42.png": {
+   "sha256": "b3f3aca5c61c39856fc27b2585cec535077463d2d86fa9770fc759db88a81c7e",
+   "size": 472323
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "6222ff1d819f41e89716fd15f4d62bd3afee2d554793de60fa9adecb68243d00",
+   "size": 132
+  },
+  "logs/unit.log": {
+   "sha256": "fc6c67d5235667df3f3d49d1a70ec3c8ed94038c220444eb8e38a2bc5ec25581",
+   "size": 105
+  },
+  "results/compare.json": {
+   "sha256": "2786d1a994de5d7057441ed553571f9061a26cd1f19b7447873f98eb03509eab",
+   "size": 710
+  },
+  "results/report_f64.json": {
+   "sha256": "58cff97b3960fecf26589d3bf70238f36daea0b464faf96e20cb334dd46741ef",
+   "size": 1218
+  },
+  "results/report_tanh_both.json": {
+   "sha256": "89d9084a3926a5f265ab64d58eb9225a351c5209012d8f1448da0c26b18fc24a",
+   "size": 1240
+  },
+  "results/summary.txt": {
+   "sha256": "67a16b599456778f71239eaacd5a593fea929ba8e0e81474373aa8918550d51e",
+   "size": 322
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f2b9d93fb8f5118cb075628c26abe32388eb1e8f848c29987f7751dda146a762",
+  "run_id": "2026-12-08_033810Z_deep-grid-harness_14856f8"
+ },
+ "run": {
+  "area": "qa05-sd-drift",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-08T04:23:19Z",
+  "commit": "db478fda3b650ae5ae4acc9830746665a10f079c",
+  "count_unit": "",
+  "date_utc": "2026-12-08T03:50:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_035000Z_qa05-sd-drift_db478fd",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 7,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "universal .nxm + NXLLM thread (UNX-QA-05)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "SD 2.1 vs diffusers: drift source found (tanh GELU) and fixed",
+  "verdict": "pass",
+  "verdict_reason": "Tolerance met after the fix; root cause proven by the tanh-patched reference."
+ },
+ "schema": 1
+}

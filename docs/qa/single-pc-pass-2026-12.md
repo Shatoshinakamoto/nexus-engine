@@ -140,6 +140,7 @@ The fourth mode contract tests run in the cloud on Linux only. On the PC (Window
       under `A:\nexus-tests\mesh\` are readable only by the owner's account (Windows has no 0600: confirm the
       folder ACL inherits from the user profile, or note it). Time `brain-export` (PBKDF2 600 000 iterations) in a
       release build. No GPU, no network listener.
+- [ ] FM-PC-11b (knowledge mesh, added 2026-12-08, CAP-215): desktop Runtime > **Publish preview** in Electron and Tauri: pick a `.nxskill` made with `POST /v1/nexus/skills/export`, check every claim/row/tag is listed, the Approve button stays off until the box is ticked and the digest prefix typed, the native confirmation appears, and "Save approval" writes a file `nexus-mesh` publish accepts. Also `nexus-mesh preview-skill` / `approve-skill` on Windows.
 - [ ] FM-PC-12 (optional, needs a second machine on the LAN): two nodes with one CA; `export-bundle` on one,
       `import-bundle` on the other from a USB stick; then a CA-signed `revoke` that travels in the next bundle.
       Added 2026-12-08: also `cargo test -p nexus-mesh --test fourth_mode_mesh_net_caps` on Windows (loopback

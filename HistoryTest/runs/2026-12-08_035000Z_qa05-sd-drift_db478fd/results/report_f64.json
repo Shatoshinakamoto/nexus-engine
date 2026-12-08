@@ -1,0 +1,54 @@
+{
+ "request": {
+  "model_dir": "<cache>/sd21-base",
+  "nexus_png": "/tmp/qa05art/qa05_nexus_seed42.png",
+  "prompt": "a lighthouse on a rocky coast at sunset, oil painting",
+  "negative": "blurry",
+  "size": 512,
+  "steps": 25,
+  "guidance": 7.5,
+  "seed": 42,
+  "scheduler": "ddim",
+  "out_json": "report_f64.json",
+  "out_png": "reference_f64_seed42.png",
+  "ref_dtype": "float64",
+  "also_compare": [
+   "ref_f32=/tmp/qa05art/reference_seed42.png"
+  ]
+ },
+ "reference_seconds": 320.3,
+ "reference_engine": {
+  "torch": "2.9.1+cpu",
+  "diffusers": "0.35.2"
+ },
+ "truncate": {
+  "max_abs": 120,
+  "mean_abs": 1.0284525553385417,
+  "share_within_2": 0.9221229553222656,
+  "psnr_db": 37.827105155329605,
+  "ssim": 0.9890675093997007
+ },
+ "round": {
+  "max_abs": 120,
+  "mean_abs": 1.1419665018717449,
+  "share_within_2": 0.9189809163411459,
+  "psnr_db": 37.724265403076686,
+  "ssim": 0.9889217149494559
+ },
+ "also_compare": {
+  "ref_f32": {
+   "max_abs": 1,
+   "mean_abs": 0.0004679361979166667,
+   "share_within_2": 1.0,
+   "share_within_8": 1.0,
+   "psnr_db": 81.42893718865716,
+   "ssim": 0.9999980469749659
+  }
+ },
+ "tolerance": {
+  "max_abs_le": 2,
+  "ssim_ge": 0.99,
+  "max_abs_ok": false,
+  "ssim_ok": false
+ }
+}

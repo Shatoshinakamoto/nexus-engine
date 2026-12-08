@@ -61,7 +61,22 @@ def main() -> int:
     ap.add_argument("--scheduler", choices=["ddim"], default="ddim")
     ap.add_argument("--out-json", required=True)
     ap.add_argument("--out-png", required=True)
+    # Drift study (QA-05): render the reference in float64 to measure how far float32 rounding alone moves the
+    # picture, and compare against an earlier reference picture as well as the NEXUS one.
+    ap.add_argument("--ref-dtype", choices=["float32", "float64"], default="float32")
+    ap.add_argument("--also-compare", action="append", default=[], metavar="NAME=PNG",
+                    help="extra pictures to compare with this reference (repeatable)")
+    # Cause study (QA-05): make the reference use the tanh-approximated GELU that candle's SD 2.1 code uses, in the
+    # CLIP text encoder and/or the U-Net GEGLU feed-forward, to see whether that explains the NEXUS difference.
+    ap.add_argument("--gelu-tanh", choices=["none", "clip", "unet", "both"], default="none")
     a = ap.parse_args()
+    extra = []
+    for item in a.also_compare:
+        # SECURITY: CWE-20 - NAME is a short label only; the path is opened read-only as an image.
+        name, sep, path = item.partition("=")
+        if not sep or not name.isidentifier() or len(name) > 32:
+            ap.error("--also-compare expects NAME=PNG with a short identifier NAME")
+        extra.append((name, path))
 
     import torch
     from diffusers import DDIMScheduler, StableDiffusionPipeline
@@ -69,19 +84,35 @@ def main() -> int:
     from skimage.metrics import peak_signal_noise_ratio, structural_similarity
 
     torch.set_grad_enabled(False)
-    pipe = StableDiffusionPipeline.from_pretrained(a.model_dir, variant="fp16", torch_dtype=torch.float32,
+    dtype = torch.float64 if a.ref_dtype == "float64" else torch.float32
+    # transformers builds CLIP's causal mask with the default dtype; float64 needs it too or the mask overflows.
+    torch.set_default_dtype(dtype)
+    pipe = StableDiffusionPipeline.from_pretrained(a.model_dir, variant="fp16", torch_dtype=dtype,
                                                    use_safetensors=True, safety_checker=None, feature_extractor=None,
                                                    requires_safety_checker=False, local_files_only=True)
+    if a.gelu_tanh in ("clip", "both"):
+        for layer in pipe.text_encoder.text_model.encoder.layers:
+            layer.mlp.activation_fn = torch.nn.GELU(approximate="tanh")
+    if a.gelu_tanh in ("unet", "both"):
+        import torch.nn.functional as F
+        from diffusers.models.activations import GEGLU
+        GEGLU.gelu = lambda self, gate: F.gelu(gate, approximate="tanh")
     # The native DDIM: leading spacing, the folder's steps_offset, eta 0, epsilon prediction, alphas from the config.
     pipe.scheduler = DDIMScheduler.from_config(pipe.scheduler.config, timestep_spacing="leading")
     lw = lh = a.size // 8
     noise = nexus_noise(a.seed, 4 * lw * lh).reshape(1, 4, lh, lw)
-    latents = torch.from_numpy(noise)
+    latents = torch.from_numpy(noise).to(dtype)
     t0 = time.time()
     out = pipe(prompt=a.prompt, negative_prompt=a.negative or None, height=a.size, width=a.size,
-               num_inference_steps=a.steps, guidance_scale=a.guidance, eta=0.0, latents=latents, output_type="np")
+               num_inference_steps=a.steps, guidance_scale=a.guidance, eta=0.0, latents=latents, output_type="latent")
+    # Decode separately after freeing the U-Net and text encoder: float64 weights plus full-size VAE activations do
+    # not fit in 15 GB together (the first float64 attempt was killed by the memory limit during the decode).
+    lat = out.images
+    del pipe.unet, pipe.text_encoder
+    __import__("gc").collect()
+    dec = pipe.vae.decode(lat / pipe.vae.config.scaling_factor, return_dict=False)[0]
     secs = time.time() - t0
-    img = out.images[0]  # float in [0, 1], HWC
+    img = (dec / 2 + 0.5).clamp(0, 1)[0].permute(1, 2, 0).to(torch.float64).numpy()  # float in [0, 1], HWC
     # The native pipeline converts with a cast (truncation) after clamp; diffusers' PIL path rounds. Both are kept so
     # the conversion difference is visible and not mistaken for an engine difference.
     ref_trunc = (np.clip(img, 0, 1) * 255.0).astype(np.uint8)
@@ -97,6 +128,14 @@ def main() -> int:
             "psnr_db": float(peak_signal_noise_ratio(ref, nexus, data_range=255)),
             "ssim": float(structural_similarity(ref, nexus, channel_axis=2, data_range=255)),
         }
+    def metrics(ref, other):
+        d = np.abs(other.astype(np.int16) - ref.astype(np.int16))
+        return {"max_abs": int(d.max()), "mean_abs": float(d.mean()), "share_within_2": float((d <= 2).mean()),
+                "share_within_8": float((d <= 8).mean()),
+                "psnr_db": float(peak_signal_noise_ratio(ref, other, data_range=255)),
+                "ssim": float(structural_similarity(ref, other, channel_axis=2, data_range=255))}
+    report["also_compare"] = {name: metrics(ref_trunc, np.asarray(Image.open(path).convert("RGB")))
+                              for name, path in extra}
     r = report["truncate"]
     report["tolerance"] = {"max_abs_le": 2, "ssim_ge": 0.99,
                            "max_abs_ok": r["max_abs"] <= 2, "ssim_ok": r["ssim"] >= 0.99}
