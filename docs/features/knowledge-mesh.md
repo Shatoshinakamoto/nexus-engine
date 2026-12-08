@@ -114,14 +114,20 @@ refused, floats travel as bit patterns so a state round-trips exactly):
 | 1 | Merkle-CRDT sync | lines become claims in a real `Store` (`:memory:`); output = changed Merkle buckets + root | a fresh replica importing this node's signed `.nxbundle` reaches the same root |
 | 2 | `.nxskill` packager | lines become a signed capsule (`skill::Builder`), parsed and verified before it counts as mounted | a capsule of the probe verifies and names the pinned publisher |
 | 3 | OpenDiLoCo | linear worker trained byte by byte; every H bytes the pseudo-gradient is ternarised with error feedback, applied by the Nesterov `OuterOptimizer` and sealed (`diloco::seal`) | exp(-50 x MSE) against the teacher |
-| 4 | `.nxbundle` tombstone | lines come from two peers through real signed bundles; `revoke <n>` makes the CA tombstone peer n | replica root matches and no revoked peer's item survives |
+| 4 | `.nxbundle` tombstone | lines come from two peers through real signed bundles; `revoke <n>` makes the CA tombstone peer n; output = root, counts and `added_ids` | replica root matches and no revoked peer's item survives |
 
 `crates/nexus-runtime/tests/fourth_mode_mesh_deep.rs` runs every built harness column on all 8 copies of each engine
-(see [fourth-mode-deep-grid-harness.md](fourth-mode-deep-grid-harness.md)): 19 columns per engine (21 for DiLoCo), 776 ids, including column 24
+(see [fourth-mode-deep-grid-harness.md](fourth-mode-deep-grid-harness.md)): 22 columns per engine (24 for DiLoCo), 896 ids, including column 24
 telemetry, which the mesh thread added to the shared harness on 2026-12-08. The ternary LUT (1) and SSM coupling
-(3) columns apply only to the DiLoCo engine, the only one with weights and a recurrent accumulator. Columns 2 (io_uring
-prefetch), 12 (airlock interception), 13 (anchor alignment) and 16 (GPU) have no harness check, so those ids stay
-open. Engine keys come from a public seed (test fixtures, never a node identity).
+(3) columns apply only to the DiLoCo engine, the only one with weights and a recurrent accumulator, so those 64 ids
+stay open for the other four engines. Columns 2 (io_uring prefetch), 12 (Airlock interception) and 13 (512-D anchor)
+use the generic checks in `nexus_runtime::fourth_mode_world_swe_deep` (shared with Domains XII-XIII, added
+2026-12-08). For column 12 the sync and bundle engines (JSON output) use the shared check: a small output passes
+through and a >250-token output is intercepted and archived byte-exact. The Noise, skill and DiLoCo engines emit
+binary, which the real Airlock always intercepts whatever its size, so their test (`check_airlock_binary`) checks that
+both a small and a large output are intercepted as `binary`, get a concept map and come back byte-exact from the
+SQLite archive. The bundle engine's output now lists `added_ids` (first 16 hex chars of SHA-256 of each new line), so
+a large import gives a large output. Column 16 (GPU DMA-BUF) stays a PC check. Engine keys come from a public seed (test fixtures, never a node identity).
 
 ## 3. How it is secure
 
