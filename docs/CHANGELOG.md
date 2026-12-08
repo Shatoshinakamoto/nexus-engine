@@ -1,3 +1,10 @@
+## 2026-12-08 - SQLite-NX deep grid (fourth mode CAP-7861..8860)
+
+### Added
+- `crates/nexus-proxy/tests/fourth_mode_vii_deep_grid.rs`: five SQLite-NX engines (latent cursor, hybrid query,
+  codebase twin, artifact_exists + Airlock slicer, authorizer sandbox + seal chain) x 8 copies on the shared
+  deep-grid harness; 21 quality columns each (840 ids), column 24 against the store telemetry bus. In FM-V TEST_FILES.
+
 ## 2026-12-08 - SQLite-NX live database telemetry (fourth mode CAP-1286..1293)
 
 ### Added

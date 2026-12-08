@@ -95,6 +95,28 @@ Telemetry topics and what each value means (ids are operation names, never data)
 Why copies of the runtime's power, tenancy and divergence code: nexus-store is a Track 1 crate and must not
 depend on nexus-runtime (Track 2). The constants, labels and formulas are identical; change both together.
 
+### Part 4 (2026-12-08): deep grid (CAP-7861..8860)
+
+The encyclopedia's Domain VII deep block is 5 engines x 8 instances x 25 qualities. The five engines run on the
+shared deep-grid harness ([`fourth-mode-deep-grid-harness.md`](./fourth-mode-deep-grid-harness.md)) in
+[`crates/nexus-proxy/tests/fourth_mode_vii_deep_grid.rs`](../../crates/nexus-proxy/tests/fourth_mode_vii_deep_grid.rs).
+Each input byte is one real database operation on the copy's own in-memory database:
+
+| Topic | Engine | Per byte | Copies differ in |
+|---|---|---|---|
+| 0 | latent cursor | pages the `by_subject` cursor template (subject and offset from the byte); every 4th byte records a sealed claim first | subjects, page size |
+| 1 | hybrid co-processor | FTS5 + vector + graph query; every 5th byte adds a document | documents, k |
+| 2 | codebase twin | on-save sync of one generated source file, then a reverse-call impact query | file slots |
+| 3 | artifact_exists + Airlock slicer | bytes fill a buffer the Airlock archives; zero-BLOB existence check (a never-archived id must say no) and one of the four slice modes | chunk size, token threshold |
+| 4 | authorizer sandbox + HMAC seal | sandboxed SELECT; every 3rd byte records a claim, every 8th re-verifies the seal chain | predicates, row cap |
+
+Saved state holds the weights, the recurrent state and the operations that changed the database; loading
+rebuilds a fresh database and refuses a twin path outside the copy's slots or slicer payloads that do not
+reproduce the saved content-addressed artifact id. 21 of the 25 columns are verified per engine copy (840 ids);
+column 24 (60 Hz telemetry) is checked against the store's own telemetry bus: every database operation of the
+run is accounted for in delivered plus coalesced events. Columns 2 (io_uring prefetch), 12 (Airlock >250-token
+interception as a quality), 13 (512-D anchors) and 16 (WebGPU / Vulkan, owner's PC only) stay open (160 ids).
+
 ## 3. How it is secure
 
 | Threat | Control | Reference |
@@ -266,4 +288,6 @@ Part 1 added no crates; part 2 added `zstd` (+ `zstd-safe`, `zstd-sys`).
   page decoded with the runtime CLI's own type), store unit test `burst_is_coalesced_then_flushed`, and the
   desktop endpoint rule in `claude-ui/tests/telemetry.test.ts` plus the Rust parity fixtures. Evidence run: the
   newest 2026-12-08 `HistoryTest/runs/*_fourth-mode-caps_*` folder named in `docs/track2/fourth-mode-cap-evidence.json`.
+- Deep grid (CAP-7861..8860, 840 ids): [`crates/nexus-proxy/tests/fourth_mode_vii_deep_grid.rs`](../../crates/nexus-proxy/tests/fourth_mode_vii_deep_grid.rs)
+  (105 column tests + a sanity test). Evidence run: as above.
 - PC checks: [`docs/qa/single-pc-pass-2026-12.md`](../qa/single-pc-pass-2026-12.md) (FM-PC-4..6, FM-PC-VII-1, FM-PC-VII-2).
