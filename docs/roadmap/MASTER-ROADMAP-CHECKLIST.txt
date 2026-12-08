@@ -2,7 +2,7 @@ NEXUS MASTER ROADMAP - COMBINED RECURSIVE CHECKLIST
 Source snapshot: current checkout; run python3 -I scripts/master-roadmap-inventory.py
 
 SCOPE AND COUNTING
-460 reachable local Markdown documents traced recursively from
+461 reachable local Markdown documents traced recursively from
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md; HistoryTest, external URLs and generated/dependency
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
@@ -13,7 +13,7 @@ registered non-checkbox action/milestone sections. See PLAN_SECTIONS in the
 generator for exact section boundaries. Source lines are
 navigation hints; the full source supplies context and acceptance criteria.
 
-TOTAL INVENTORY ENTRIES = 18175. This is a source-entry count, NOT a
+TOTAL INVENTORY ENTRIES = 18176. This is a source-entry count, NOT a
 count of unique engineering tasks or a workload estimate. It deliberately
 includes overlapping plans, hierarchical milestones/subtasks, research
 proposals, recurring release work, historical items and templates. CAP mirror
@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 1780.
+      field: only 3 item(s) are marked independently verified, not 1807.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -291,6 +291,7 @@ docs/features/stagnation-escape.md | checkbox-only | total=0 | source-claimed co
 docs/features/structured-output.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/swarm-grants.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/sweep-modes.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/telemetry-stream.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/tenant-isolation.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/unified-container-loader.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/unx-composite-and-production.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -390,7 +391,7 @@ docs/qa/real-run/w6-desktop.md | checkbox-only | total=0 | source-claimed comple
 docs/qa/real-run/w7-windows.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/qa/real-run/w8-600b.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/qa/real-run-test-plan.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/qa/single-pc-pass-2026-12.md | checkbox-only | total=38 | source-claimed complete=0 | needs review=38 | independently verified=0 | not independently verified=38
+docs/qa/single-pc-pass-2026-12.md | checkbox-only | total=39 | source-claimed complete=0 | needs review=39 | independently verified=0 | not independently verified=39
 docs/qa/unx-det03-table-confirmations.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/qa/unx-sec03-escape-review.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/qa/unx-tagger-accuracy.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -480,7 +481,7 @@ docs/track2/FOURTH-MODE-IMPLEMENTATION-CHECKLIST.md | checkbox-only | total=27 |
 docs/track2/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/track2/agent-capability-roadmap.md | checkboxes + registered plan section | total=8 | source-claimed complete=0 | needs review=8 | independently verified=0 | not independently verified=8
 docs/track2/desktop-studio-nextgen-capabilities-brainstorm.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md | CAP checkbox catalog | total=16860 | source-claimed complete=935 | needs review=15925 | independently verified=0 | not independently verified=16860
+docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md | CAP checkbox catalog | total=16860 | source-claimed complete=962 | needs review=15898 | independently verified=0 | not independently verified=16860
 docs/track2/fourth-mode-and-nextgen-format-brainstorm.md | checkboxes + registered plan section | total=8 | source-claimed complete=0 | needs review=8 | independently verified=0 | not independently verified=8
 docs/track2/fourth-mode-safeguards-architecture.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/track2/nexus-anti-degradation-and-repair.md | checkboxes + registered plan section | total=6 | source-claimed complete=0 | needs review=6 | independently verified=0 | not independently verified=6
@@ -2268,7 +2269,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] DR-52 | A contract test per requirement group above: approvals (one test per gated action, covering dialog shape, timeout decline and the audit entry), storage (delete warnings), link handler (off until enabled, read-only proposal) and first-run (read-only, no benchmark); the desktop core runs them headlessly on every change
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:310 | source-partial | independently-verified=no
 
-===== Other linked document checkboxes | total=310 | source-claimed complete=242 | needs review=68 | independently verified=0 | not independently verified=310 =====
+===== Other linked document checkboxes | total=311 | source-claimed complete=242 | needs review=69 | independently verified=0 | not independently verified=311 =====
 [x] docs/architecture/claude-desktop-redesign-plan.md:748 | Unit tests (shared UI logic, Electron main, Rust core) pass; Rust `clippy -D warnings` and TypeScript strict
     source=docs/architecture/claude-desktop-redesign-plan.md:748 | source-checked | independently-verified=no | section=9.1 Definition of "ready for production release"
 [x] docs/architecture/claude-desktop-redesign-plan.md:750 | UI smoke on every view with the mock bridge, zero console errors, `axe-core` with no serious or critical issues,
@@ -2411,54 +2412,56 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/qa/single-pc-pass-2026-12.md:78 | source-unchecked | independently-verified=no | section=Fourth mode checks (FM-V, added 2026-12-07)
 [ ] docs/qa/single-pc-pass-2026-12.md:79 | FM-PC-XI-11: tenant root key in hardware: seal `tenancy.key` with the TPM (Windows CNG Platform Crypto Provider) and check `ScopeKeys` derive the same keys after reboot; until then it is a 0600 file.
     source=docs/qa/single-pc-pass-2026-12.md:79 | source-unchecked | independently-verified=no | section=Fourth mode checks (FM-V, added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:83 | FM-PC-4: on Windows, `cargo test -p nexus-store --features sqlite-nx --test fourth_mode_cap_contracts` and
-    source=docs/qa/single-pc-pass-2026-12.md:83 | source-unchecked | independently-verified=no | section=Fourth mode Domain VII: SQLite-NX (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:86 | FM-PC-5: CAP-247 timing in a release build on the PC: run the store test with `--release -- --nocapture` and
-    source=docs/qa/single-pc-pass-2026-12.md:86 | source-unchecked | independently-verified=no | section=Fourth mode Domain VII: SQLite-NX (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:89 | FM-PC-6: CAP-280 hardware key: seal the SQLite-NX page-codec key with Windows DPAPI / TPM (not built yet);
-    source=docs/qa/single-pc-pass-2026-12.md:89 | source-unchecked | independently-verified=no | section=Fourth mode Domain VII: SQLite-NX (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:94 | FM-PC-7: on Windows, `cargo test -p nexus-runtime --test fourth_mode_swarm_sweep_caps -- --test-threads=1`;
-    source=docs/qa/single-pc-pass-2026-12.md:94 | source-unchecked | independently-verified=no | section=Fourth mode Domains I-II: slice swarms and sweeps (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:97 | FM-PC-8: 600-slice sweep migration between two machines or two runtime processes: start a 600 x 1B sweep
-    source=docs/qa/single-pc-pass-2026-12.md:97 | source-unchecked | independently-verified=no | section=Fourth mode Domains I-II: slice swarms and sweeps (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:100 | FM-PC-9: hot core and Horizon-K on a real large model manifest: run `plan_hot_core` over the 671B DeepSeek
-    source=docs/qa/single-pc-pass-2026-12.md:100 | source-unchecked | independently-verified=no | section=Fourth mode Domains I-II: slice swarms and sweeps (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:105 | FM-PC-11 (knowledge mesh, added 2026-12-07): `cargo test -p nexus-mesh --test fourth_mode_cap_contracts` and
-    source=docs/qa/single-pc-pass-2026-12.md:105 | source-unchecked | independently-verified=no | section=Fourth mode Domain VI: private knowledge mesh (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:111 | FM-PC-12 (optional, needs a second machine on the LAN): two nodes with one CA; `export-bundle` on one,
-    source=docs/qa/single-pc-pass-2026-12.md:111 | source-unchecked | independently-verified=no | section=Fourth mode Domain VI: private knowledge mesh (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:113 | FM-PC-13 (CAP-236, not built): note whether the PC has a TPM 2.0 / FIDO2 key usable for sealing the mesh
-    source=docs/qa/single-pc-pass-2026-12.md:113 | source-unchecked | independently-verified=no | section=Fourth mode Domain VI: private knowledge mesh (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:120 | FM-PC-20: on Windows, `cargo test -p nexus-runtime --test fourth_mode_ix_x_contracts`,
-    source=docs/qa/single-pc-pass-2026-12.md:120 | source-unchecked | independently-verified=no | section=Fourth mode Domains IX–X (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:124 | FM-PC-21: start `nexus-runtime` on the PC with a management token and call `POST /v1/nexus/contracts/trap`,
-    source=docs/qa/single-pc-pass-2026-12.md:124 | source-unchecked | independently-verified=no | section=Fourth mode Domains IX–X (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:132 | FM-PC-III-1: on Windows, `cargo test -p nexus-runtime --test fourth_mode_iii_v_caps -- --test-threads=1`;
-    source=docs/qa/single-pc-pass-2026-12.md:132 | source-unchecked | independently-verified=no | section=Fourth mode Domains III–V: backbones, self-growth, assimilation (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:135 | FM-PC-IV-1: in the same run, confirm the SQLite ledger round-trip (CAP-124) and the double-buffer
-    source=docs/qa/single-pc-pass-2026-12.md:135 | source-unchecked | independently-verified=no | section=Fourth mode Domains III–V: backbones, self-growth, assimilation (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:138 | FM-PC-V-1: point `discover_and_verify_ollama` at the real Ollama store on the PC (read-only, e.g. via a
-    source=docs/qa/single-pc-pass-2026-12.md:138 | source-unchecked | independently-verified=no | section=Fourth mode Domains III–V: backbones, self-growth, assimilation (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:146 | FM-PC-XII-1: on Windows, `cargo test -p nexus-runtime --test fourth_mode_xii_xiii_contracts --test
-    source=docs/qa/single-pc-pass-2026-12.md:146 | source-unchecked | independently-verified=no | section=Fourth mode Domains XII–XIII: world state and software agents (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:150 | FM-PC-XIII-1: in the same run, confirm CAP-489 (`git bisect` in temporary worktrees) and CAP-490 (atomic
-    source=docs/qa/single-pc-pass-2026-12.md:150 | source-unchecked | independently-verified=no | section=Fourth mode Domains XII–XIII: world state and software agents (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:152 | FM-PC-XIII-2 (optional): run the static auditors over the real nexus-engine tree with a small scratch binary
-    source=docs/qa/single-pc-pass-2026-12.md:152 | source-unchecked | independently-verified=no | section=Fourth mode Domains XII–XIII: world state and software agents (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:161 | DBC-PC-1: on Windows, `cargo test -p nexus-catdb` and `cargo test -p nexus-runtime --test
-    source=docs/qa/single-pc-pass-2026-12.md:161 | source-unchecked | independently-verified=no | section=Desktop `.dbrt` conversion and category database (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:164 | DBC-PC-2: build the Tauri shell (`claude-rust/src-tauri`, not buildable in the cloud: no GTK) and click through
-    source=docs/qa/single-pc-pass-2026-12.md:164 | source-unchecked | independently-verified=no | section=Desktop `.dbrt` conversion and category database (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:167 | DBC-PC-3: Model Workshop › Category database: turn on (native confirmation appears and is audited), create a
-    source=docs/qa/single-pc-pass-2026-12.md:167 | source-unchecked | independently-verified=no | section=Desktop `.dbrt` conversion and category database (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:170 | DBC-PC-4: research cache from the desktop: look up a link (missing), store a page for it, look up the same link
-    source=docs/qa/single-pc-pass-2026-12.md:170 | source-unchecked | independently-verified=no | section=Desktop `.dbrt` conversion and category database (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:188 | FM-PC-VIII-1: on Windows, `cargo test -p nexus-proxy --test fourth_mode_mcp_nx_caps -- --test-threads=1`;
-    source=docs/qa/single-pc-pass-2026-12.md:188 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:192 | FM-PC-VIII-2: CAP-314 on Windows: start `cmd /c "start /b ping -n 60 127.0.0.1 & ping -n 60 127.0.0.1"` through
-    source=docs/qa/single-pc-pass-2026-12.md:192 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:196 | FM-PC-VIII-3: CAP-300/304 on Windows: same as the Unix tests with `cmd /c` scripts (stream lines, sentinel
-    source=docs/qa/single-pc-pass-2026-12.md:196 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:80 | FM-PC-XI-12: desktop telemetry view: open the desktop, run a cognitive git merge and a latent exchange, and check a live telemetry strip (or `curl -N` against `/v1/nexus/telemetry/stream` with the management token) shows the events at most 60 per second without UI stutter.
+    source=docs/qa/single-pc-pass-2026-12.md:80 | source-unchecked | independently-verified=no | section=Fourth mode checks (FM-V, added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:84 | FM-PC-4: on Windows, `cargo test -p nexus-store --features sqlite-nx --test fourth_mode_cap_contracts` and
+    source=docs/qa/single-pc-pass-2026-12.md:84 | source-unchecked | independently-verified=no | section=Fourth mode Domain VII: SQLite-NX (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:87 | FM-PC-5: CAP-247 timing in a release build on the PC: run the store test with `--release -- --nocapture` and
+    source=docs/qa/single-pc-pass-2026-12.md:87 | source-unchecked | independently-verified=no | section=Fourth mode Domain VII: SQLite-NX (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:90 | FM-PC-6: CAP-280 hardware key: seal the SQLite-NX page-codec key with Windows DPAPI / TPM (not built yet);
+    source=docs/qa/single-pc-pass-2026-12.md:90 | source-unchecked | independently-verified=no | section=Fourth mode Domain VII: SQLite-NX (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:95 | FM-PC-7: on Windows, `cargo test -p nexus-runtime --test fourth_mode_swarm_sweep_caps -- --test-threads=1`;
+    source=docs/qa/single-pc-pass-2026-12.md:95 | source-unchecked | independently-verified=no | section=Fourth mode Domains I-II: slice swarms and sweeps (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:98 | FM-PC-8: 600-slice sweep migration between two machines or two runtime processes: start a 600 x 1B sweep
+    source=docs/qa/single-pc-pass-2026-12.md:98 | source-unchecked | independently-verified=no | section=Fourth mode Domains I-II: slice swarms and sweeps (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:101 | FM-PC-9: hot core and Horizon-K on a real large model manifest: run `plan_hot_core` over the 671B DeepSeek
+    source=docs/qa/single-pc-pass-2026-12.md:101 | source-unchecked | independently-verified=no | section=Fourth mode Domains I-II: slice swarms and sweeps (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:106 | FM-PC-11 (knowledge mesh, added 2026-12-07): `cargo test -p nexus-mesh --test fourth_mode_cap_contracts` and
+    source=docs/qa/single-pc-pass-2026-12.md:106 | source-unchecked | independently-verified=no | section=Fourth mode Domain VI: private knowledge mesh (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:112 | FM-PC-12 (optional, needs a second machine on the LAN): two nodes with one CA; `export-bundle` on one,
+    source=docs/qa/single-pc-pass-2026-12.md:112 | source-unchecked | independently-verified=no | section=Fourth mode Domain VI: private knowledge mesh (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:114 | FM-PC-13 (CAP-236, not built): note whether the PC has a TPM 2.0 / FIDO2 key usable for sealing the mesh
+    source=docs/qa/single-pc-pass-2026-12.md:114 | source-unchecked | independently-verified=no | section=Fourth mode Domain VI: private knowledge mesh (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:121 | FM-PC-20: on Windows, `cargo test -p nexus-runtime --test fourth_mode_ix_x_contracts`,
+    source=docs/qa/single-pc-pass-2026-12.md:121 | source-unchecked | independently-verified=no | section=Fourth mode Domains IX–X (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:125 | FM-PC-21: start `nexus-runtime` on the PC with a management token and call `POST /v1/nexus/contracts/trap`,
+    source=docs/qa/single-pc-pass-2026-12.md:125 | source-unchecked | independently-verified=no | section=Fourth mode Domains IX–X (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:133 | FM-PC-III-1: on Windows, `cargo test -p nexus-runtime --test fourth_mode_iii_v_caps -- --test-threads=1`;
+    source=docs/qa/single-pc-pass-2026-12.md:133 | source-unchecked | independently-verified=no | section=Fourth mode Domains III–V: backbones, self-growth, assimilation (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:136 | FM-PC-IV-1: in the same run, confirm the SQLite ledger round-trip (CAP-124) and the double-buffer
+    source=docs/qa/single-pc-pass-2026-12.md:136 | source-unchecked | independently-verified=no | section=Fourth mode Domains III–V: backbones, self-growth, assimilation (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:139 | FM-PC-V-1: point `discover_and_verify_ollama` at the real Ollama store on the PC (read-only, e.g. via a
+    source=docs/qa/single-pc-pass-2026-12.md:139 | source-unchecked | independently-verified=no | section=Fourth mode Domains III–V: backbones, self-growth, assimilation (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:147 | FM-PC-XII-1: on Windows, `cargo test -p nexus-runtime --test fourth_mode_xii_xiii_contracts --test
+    source=docs/qa/single-pc-pass-2026-12.md:147 | source-unchecked | independently-verified=no | section=Fourth mode Domains XII–XIII: world state and software agents (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:151 | FM-PC-XIII-1: in the same run, confirm CAP-489 (`git bisect` in temporary worktrees) and CAP-490 (atomic
+    source=docs/qa/single-pc-pass-2026-12.md:151 | source-unchecked | independently-verified=no | section=Fourth mode Domains XII–XIII: world state and software agents (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:153 | FM-PC-XIII-2 (optional): run the static auditors over the real nexus-engine tree with a small scratch binary
+    source=docs/qa/single-pc-pass-2026-12.md:153 | source-unchecked | independently-verified=no | section=Fourth mode Domains XII–XIII: world state and software agents (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:162 | DBC-PC-1: on Windows, `cargo test -p nexus-catdb` and `cargo test -p nexus-runtime --test
+    source=docs/qa/single-pc-pass-2026-12.md:162 | source-unchecked | independently-verified=no | section=Desktop `.dbrt` conversion and category database (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:165 | DBC-PC-2: build the Tauri shell (`claude-rust/src-tauri`, not buildable in the cloud: no GTK) and click through
+    source=docs/qa/single-pc-pass-2026-12.md:165 | source-unchecked | independently-verified=no | section=Desktop `.dbrt` conversion and category database (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:168 | DBC-PC-3: Model Workshop › Category database: turn on (native confirmation appears and is audited), create a
+    source=docs/qa/single-pc-pass-2026-12.md:168 | source-unchecked | independently-verified=no | section=Desktop `.dbrt` conversion and category database (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:171 | DBC-PC-4: research cache from the desktop: look up a link (missing), store a page for it, look up the same link
+    source=docs/qa/single-pc-pass-2026-12.md:171 | source-unchecked | independently-verified=no | section=Desktop `.dbrt` conversion and category database (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:189 | FM-PC-VIII-1: on Windows, `cargo test -p nexus-proxy --test fourth_mode_mcp_nx_caps -- --test-threads=1`;
+    source=docs/qa/single-pc-pass-2026-12.md:189 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:193 | FM-PC-VIII-2: CAP-314 on Windows: start `cmd /c "start /b ping -n 60 127.0.0.1 & ping -n 60 127.0.0.1"` through
+    source=docs/qa/single-pc-pass-2026-12.md:193 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:197 | FM-PC-VIII-3: CAP-300/304 on Windows: same as the Unix tests with `cmd /c` scripts (stream lines, sentinel
+    source=docs/qa/single-pc-pass-2026-12.md:197 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
 [x] docs/reports/20261120-comprehensive-remediation-plan.md:92 | 1. **Contain now:** trusted single-user/separate stores, external authenticated access control, no untrusted code execution or host Docker socket; avoid deploying mock/synthetic endpoints as real services. Use external side-effect controls and backups. *(2026-12-07: met for the single-user design: loopback binds and the management token/Origin/Host guard (AUD-NEX-01, AUD-NEX-05), the container needs a bearer token (p2p-ai profile), no Docker socket in `docker-compose.yml`, mock answers labelled `nexus_execution_mode: mock`.)*
     source=docs/reports/20261120-comprehensive-remediation-plan.md:92 | source-checked | independently-verified=no | section=Resolution sequence and acceptance evidence
 [x] docs/reports/20261120-comprehensive-remediation-plan.md:93 | 2. **Release reproducibility (A1, A12, A15, A16):** clean revision, binary hashes, full commands, dependencies/driver/backend, model digests, opt-in/redacted evidence and cross-platform subprocess tests. Keep expected failures, skipped tests and blocked cases separate. *(2026-12-07: met by `scripts/history_test.py` (commit, command, environment, SHA-256 manifest chain, verdicts incl. invalid), `package-manifest.json` + SBOM + SHA256SUMS for installers, and Windows PC + cloud runs of the same suites.)*
@@ -3150,7 +3153,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] CONTRIBUTING.md:107 | CI is green
     source=CONTRIBUTING.md:107 | source-unchecked | independently-verified=no | section=7. Pull requests
 
-===== Fourth Mode CAP catalog | total=16860 | source-claimed complete=935 | needs review=15925 | independently verified=0 | not independently verified=16860 =====
+===== Fourth Mode CAP catalog | total=16860 | source-claimed complete=962 | needs review=15898 | independently verified=0 | not independently verified=16860 =====
 [x] CAP-001 | **`CAP-001` — 4096-Byte OS Page & 64-Byte AVX-512 Cache-Line Header Padding (`SafeTensors-NX`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:31 | source-checked | independently-verified=no | section=Domain I (`CAP-001`–`CAP-040`): `SafeTensors-NX` Fork, `.nxm` v2 Container, `Cell-Major` Storage & Dynamic `600B <-> M × #B` Slicing
 [x] CAP-002 | **`CAP-002` — Native `T2_GROUPED` 1.58-Bit Ternary Dtype with Companion `U8`/`F32` Fallback**:
@@ -3631,34 +3634,34 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:770 | source-checked | independently-verified=no | section=Domain VI (`CAP-201`–`CAP-240`): Public Commons & Private Zero-Trust Shared Database/Knowledge Mesh Networking (`nexus-mesh.toml`)
 [x] CAP-240 | **`CAP-240` — Sovereign Personal Knowledge Portability (`One-File Encrypted Personal Brain Backup & Restore`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:773 | source-checked | independently-verified=no | section=Domain VI (`CAP-201`–`CAP-240`): Public Commons & Private Zero-Trust Shared Database/Knowledge Mesh Networking (`nexus-mesh.toml`)
-[ ] CAP-241 | **`CAP-241` — Model-Native Latent Database Cursors (`H_state_delta` Direct Binding to [`NexusStore`](../../crates/nexus-store/src/lib.rs))**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:781 | source-unchecked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
+[x] CAP-241 | **`CAP-241` — Model-Native Latent Database Cursors (`H_state_delta` Direct Binding to [`NexusStore`](../../crates/nexus-store/src/lib.rs))**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:781 | source-checked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
 [x] CAP-242 | **`CAP-242` — Hybrid Tri-Engine Retrieval Co-Processor (`FTS5 BM25 + Float32 Vector Cosine + Recursive CTE Graph Walk in One Atomic Query`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:784 | source-checked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
 [x] CAP-243 | **`CAP-243` — Bitemporal Evidence & Fact Ledger (`valid_time` vs. `transaction_time` SQLite Versioning)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:787 | source-checked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
-[ ] CAP-244 | **`CAP-244` — Embedded Columnar Vector & Multimodal Lance-Style Fragment Store (`SEG 4` Zero-Copy Vector Mmap)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:790 | source-unchecked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
+[x] CAP-244 | **`CAP-244` — Embedded Columnar Vector & Multimodal Lance-Style Fragment Store (`SEG 4` Zero-Copy Vector Mmap)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:790 | source-checked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
 [x] CAP-245 | **`CAP-245` — Embedded Property-Graph Co-Processor (`KùzuDB`-Style CSR Adjacency Lists Inside `SEG 4`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:793 | source-checked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
 [x] CAP-246 | **`CAP-246` — Holographic Codebase Digital Twin (`Live AST + Symbol Call Graph + Data-Flow Taint Index in SQLite`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:796 | source-checked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
 [x] CAP-247 | **`CAP-247` — Incremental Tree-Sitter / Compiler-Backed Live Twin Sync on File Save (`< 15 ms` Delta Re-Index)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:799 | source-checked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
-[ ] CAP-248 | **`CAP-248` — Fast Zero-BLOB Metadata & Provenance Existence Check ([`NexusStore::artifact_exists`](../../crates/nexus-store/src/lib.rs))**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:802 | source-unchecked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
+[x] CAP-248 | **`CAP-248` — Fast Zero-BLOB Metadata & Provenance Existence Check ([`NexusStore::artifact_exists`](../../crates/nexus-store/src/lib.rs))**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:802 | source-checked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
 [x] CAP-249 | **`CAP-249` — SQLite Savepoint-Bound Speculative Agent Transactions (`ROLLBACK TO SAVEPOINT` on Tool/Verifier Failure)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:805 | source-checked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
-[ ] CAP-250 | **`CAP-250` — Parameterized SQL-Injection Immunity & FTS5 Query Sanitization ([`sanitize_fts5_query`](../../crates/nexus-store/src/lib.rs))**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:808 | source-unchecked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
-[ ] CAP-251 | **`CAP-251` — Content-Addressed Artifact Deduplication & Automatic TTL Garbage Collection**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:811 | source-unchecked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
-[ ] CAP-252 | **`CAP-252` — 4-Mode Zero-Copy Artifact Slicing Engine ([`Airlock::query_artifact`](../../crates/nexus-airlock/src/lib.rs): `jsonpath:`, `lines:`, `regex:`, `head:`/`tail:`)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:814 | source-unchecked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
+[x] CAP-250 | **`CAP-250` — Parameterized SQL-Injection Immunity & FTS5 Query Sanitization ([`sanitize_fts5_query`](../../crates/nexus-store/src/lib.rs))**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:808 | source-checked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
+[x] CAP-251 | **`CAP-251` — Content-Addressed Artifact Deduplication & Automatic TTL Garbage Collection**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:811 | source-checked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
+[x] CAP-252 | **`CAP-252` — 4-Mode Zero-Copy Artifact Slicing Engine ([`Airlock::query_artifact`](../../crates/nexus-airlock/src/lib.rs): `jsonpath:`, `lines:`, `regex:`, `head:`/`tail:`)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:814 | source-checked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
 [x] CAP-253 | **`CAP-253` — Schema-Aware Relational Table Concept Maps (`Auto-Summarize 100k-Row SQL/CSV Results into Schema + Quartile Histograms`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:817 | source-checked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
-[ ] CAP-254 | **`CAP-254` — Semantic Materialized Views & Learned Index Triggers in `SQLite-NX`**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:820 | source-unchecked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
+[x] CAP-254 | **`CAP-254` — Semantic Materialized Views & Learned Index Triggers in `SQLite-NX`**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:820 | source-checked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
 [ ] CAP-255 | **`CAP-255` — Cross-Database Federated Virtual Tables (`Mount Postgres, MySQL, DuckDB, Parquet & Git Logs as Virtual Airlock Tables`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:823 | source-unchecked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
 [x] CAP-256 | **`CAP-256` — Differential Database Migration Simulator (`Dry-Run Schema & Data Migrations Inside an Ephemeral SQLite Fork`)**:
@@ -3667,48 +3670,48 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:829 | source-checked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
 [x] CAP-258 | **`CAP-258` — Epistemic Conflict & Contradiction Graph Table (`claim_edges: supports | contradicts | supersedes`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:832 | source-checked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
-[ ] CAP-259 | **`CAP-259` — Deterministic Hash-Embedding Fallback + Pluggable Neural Micro-Embedder in `SQLite-NX`**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:835 | source-unchecked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
-[ ] CAP-260 | **`CAP-260` — Sub-Goal Working-Memory Scrubber & Episodic Compaction ([`ContextPacker::scrub_subgoal`](../../crates/nexus-packer/src/lib.rs))**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:838 | source-unchecked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
+[x] CAP-259 | **`CAP-259` — Deterministic Hash-Embedding Fallback + Pluggable Neural Micro-Embedder in `SQLite-NX`**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:835 | source-checked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
+[x] CAP-260 | **`CAP-260` — Sub-Goal Working-Memory Scrubber & Episodic Compaction ([`ContextPacker::scrub_subgoal`](../../crates/nexus-packer/src/lib.rs))**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:838 | source-checked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
 [x] CAP-261 | **`CAP-261` — Cryptographic Per-Row HMAC / Merkle Integrity Seal in `SQLite-NX` (`Tamper-Evident Local State`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:841 | source-checked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
 [x] CAP-262 | **`CAP-262` — Tenant & Session Foreign-Key Boundary Enforcement (`Zero Cross-Session Graph or Memory Leakage`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:844 | source-checked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
 [ ] CAP-263 | **`CAP-263` — Zero-Copy Arrow / DuckDB Analytical Co-Execution Over `.nxdataset` & Airlock Artifacts**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:847 | source-unchecked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
-[ ] CAP-264 | **`CAP-264` — Automatic Entity Resolution & Canonical Alias Merging in the Engram Graph**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:850 | source-unchecked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
+[x] CAP-264 | **`CAP-264` — Automatic Entity Resolution & Canonical Alias Merging in the Engram Graph**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:850 | source-checked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
 [x] CAP-265 | **`CAP-265` — Time-Decay & Frequency-Boosted Episodic Memory Ranking (`ACT-R` Cognitive Activation Formula)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:853 | source-checked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
-[ ] CAP-266 | **`CAP-266` — Automatic Dead-Artifact & Orphan-Node Compaction (`VACUUM` & WAL Checkpoint Governor)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:856 | source-unchecked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
+[x] CAP-266 | **`CAP-266` — Automatic Dead-Artifact & Orphan-Node Compaction (`VACUUM` & WAL Checkpoint Governor)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:856 | source-checked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
 [x] CAP-267 | **`CAP-267` — Natural-Language-to-Verified-SQLite Query Compiler with Read-Only Authorizer Sandbox**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:859 | source-checked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
 [x] CAP-268 | **`CAP-268` — Graph-Topology Loop & Deadlock Detector on Task Graphs (`DAG Cycle Prevention`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:862 | source-checked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
-[ ] CAP-269 | **`CAP-269` — Binary Media & Vision Header Indexing Inside SQLite (`MIME, Dimensions & Perceptual Hash Columns`)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:865 | source-unchecked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
-[ ] CAP-270 | **`CAP-270` — Differential Privacy Query Budget Tracker on Sensitive Database Tables**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:868 | source-unchecked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
-[ ] CAP-271 | **`CAP-271` — Automated Schema Drift & Migration Compatibility Checker Across Releases**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:871 | source-unchecked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
-[ ] CAP-272 | **`CAP-272` — Sub-Millisecond In-Memory L1 Hot-Artifact Ring Cache Ahead of SQLite L2 Disk**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:874 | source-unchecked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
-[ ] CAP-273 | **`CAP-273` — Structured Log & Stack-Trace Structural Parser in [`Airlock::analyze_structure`](../../crates/nexus-airlock/src/lib.rs)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:877 | source-unchecked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
-[ ] CAP-274 | **`CAP-274` — Git Blame, Commit History & PR Context Indexing in the Project Twin**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:880 | source-unchecked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
-[ ] CAP-275 | **`CAP-275` — Multi-Workspace Federation Query (`Search Across All Authorized Local Repositories Simultaneously`)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:883 | source-unchecked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
-[ ] CAP-276 | **`CAP-276` — Watchdog Trigger Tables (`Database Triggers That Wake Sentinel Model Slices on Condition Match`)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:886 | source-unchecked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
-[ ] CAP-277 | **`CAP-277` — Compressed Zstd Dictionary Archival for Cold Historical Artifacts**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:889 | source-unchecked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
-[ ] CAP-278 | **`CAP-278` — Deterministic Replay of Entire Agent Database Histories (`Time-Travel Debugging from Turn 0 to Turn N`)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:892 | source-unchecked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
-[ ] CAP-279 | **`CAP-279` — Exportable Portable Project Context Capsule (`.nxproject` Single-File Handoff)**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:895 | source-unchecked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
+[x] CAP-269 | **`CAP-269` — Binary Media & Vision Header Indexing Inside SQLite (`MIME, Dimensions & Perceptual Hash Columns`)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:865 | source-checked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
+[x] CAP-270 | **`CAP-270` — Differential Privacy Query Budget Tracker on Sensitive Database Tables**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:868 | source-checked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
+[x] CAP-271 | **`CAP-271` — Automated Schema Drift & Migration Compatibility Checker Across Releases**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:871 | source-checked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
+[x] CAP-272 | **`CAP-272` — Sub-Millisecond In-Memory L1 Hot-Artifact Ring Cache Ahead of SQLite L2 Disk**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:874 | source-checked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
+[x] CAP-273 | **`CAP-273` — Structured Log & Stack-Trace Structural Parser in [`Airlock::analyze_structure`](../../crates/nexus-airlock/src/lib.rs)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:877 | source-checked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
+[x] CAP-274 | **`CAP-274` — Git Blame, Commit History & PR Context Indexing in the Project Twin**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:880 | source-checked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
+[x] CAP-275 | **`CAP-275` — Multi-Workspace Federation Query (`Search Across All Authorized Local Repositories Simultaneously`)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:883 | source-checked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
+[x] CAP-276 | **`CAP-276` — Watchdog Trigger Tables (`Database Triggers That Wake Sentinel Model Slices on Condition Match`)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:886 | source-checked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
+[x] CAP-277 | **`CAP-277` — Compressed Zstd Dictionary Archival for Cold Historical Artifacts**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:889 | source-checked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
+[x] CAP-278 | **`CAP-278` — Deterministic Replay of Entire Agent Database Histories (`Time-Travel Debugging from Turn 0 to Turn N`)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:892 | source-checked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
+[x] CAP-279 | **`CAP-279` — Exportable Portable Project Context Capsule (`.nxproject` Single-File Handoff)**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:895 | source-checked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
 [ ] CAP-280 | **`CAP-280` — Hardware-Encrypted SQLite Page Codec (`SQLCipher` / AES-256-GCM Page-Level Database Encryption)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:898 | source-unchecked | independently-verified=no | section=Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
 [x] CAP-281 | **`CAP-281` — `MCP-NX` Zero-Copy Binary, Shared-Memory & Airlock Handle Transport Extension**:
@@ -6337,18 +6340,18 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:4924 | source-unchecked | independently-verified=no | section=Domain XI Extended (`CAP-1554`–`CAP-1630`): 77 Additional Cognitive OS Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Bus & Proprioception) Capabilities
 [ ] CAP-1593 | **`CAP-1593` — `0 MB` Idle Clean-Mmap Suspension & `< 25 ms` Keystroke Pre-Fetch Wakeup: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 40]**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:4927 | source-unchecked | independently-verified=no | section=Domain XI Extended (`CAP-1554`–`CAP-1630`): 77 Additional Cognitive OS Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Bus & Proprioception) Capabilities
-[ ] CAP-1594 | **`CAP-1594` — `< 1 ms` `cognitive_fork()` Neural SSM State + SQLite Savepoint Brancher: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 41]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:4930 | source-unchecked | independently-verified=no | section=Domain XI Extended (`CAP-1554`–`CAP-1630`): 77 Additional Cognitive OS Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Bus & Proprioception) Capabilities
-[ ] CAP-1595 | **`CAP-1595` — `< 1 ms` `cognitive_revert()` Zero-Pollution Rollback on Failed Branches: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 42]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:4933 | source-unchecked | independently-verified=no | section=Domain XI Extended (`CAP-1554`–`CAP-1630`): 77 Additional Cognitive OS Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Bus & Proprioception) Capabilities
-[ ] CAP-1596 | **`CAP-1596` — `cognitive_merge()` & `cognitive_diff()` Multi-Branch State Synthesizer: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 43]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:4936 | source-unchecked | independently-verified=no | section=Domain XI Extended (`CAP-1554`–`CAP-1630`): 77 Additional Cognitive OS Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Bus & Proprioception) Capabilities
-[ ] CAP-1597 | **`CAP-1597` — 512-D Universal Anchor Subspace & Binary `Latent Thought Packet` Bus: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 44]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:4939 | source-unchecked | independently-verified=no | section=Domain XI Extended (`CAP-1554`–`CAP-1630`): 77 Additional Cognitive OS Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Bus & Proprioception) Capabilities
+[x] CAP-1594 | **`CAP-1594` — `< 1 ms` `cognitive_fork()` Neural SSM State + SQLite Savepoint Brancher: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 41]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:4930 | source-checked | independently-verified=no | section=Domain XI Extended (`CAP-1554`–`CAP-1630`): 77 Additional Cognitive OS Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Bus & Proprioception) Capabilities
+[x] CAP-1595 | **`CAP-1595` — `< 1 ms` `cognitive_revert()` Zero-Pollution Rollback on Failed Branches: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 42]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:4933 | source-checked | independently-verified=no | section=Domain XI Extended (`CAP-1554`–`CAP-1630`): 77 Additional Cognitive OS Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Bus & Proprioception) Capabilities
+[x] CAP-1596 | **`CAP-1596` — `cognitive_merge()` & `cognitive_diff()` Multi-Branch State Synthesizer: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 43]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:4936 | source-checked | independently-verified=no | section=Domain XI Extended (`CAP-1554`–`CAP-1630`): 77 Additional Cognitive OS Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Bus & Proprioception) Capabilities
+[x] CAP-1597 | **`CAP-1597` — 512-D Universal Anchor Subspace & Binary `Latent Thought Packet` Bus: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 44]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:4939 | source-checked | independently-verified=no | section=Domain XI Extended (`CAP-1554`–`CAP-1630`): 77 Additional Cognitive OS Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Bus & Proprioception) Capabilities
 [ ] CAP-1598 | **`CAP-1598` — Live Hardware-Telemetry Proprioception Vector ($
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:4942 | source-unchecked | independently-verified=no | section=Domain XI Extended (`CAP-1554`–`CAP-1630`): 77 Additional Cognitive OS Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Bus & Proprioception) Capabilities
-[ ] CAP-1599 | **`CAP-1599` — 1B-Core-Drafts / 600B-Slices-Verify Batch Speculative Self-Drafting: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 46]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:4947 | source-unchecked | independently-verified=no | section=Domain XI Extended (`CAP-1554`–`CAP-1630`): 77 Additional Cognitive OS Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Bus & Proprioception) Capabilities
+[x] CAP-1599 | **`CAP-1599` — 1B-Core-Drafts / 600B-Slices-Verify Batch Speculative Self-Drafting: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 46]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:4947 | source-checked | independently-verified=no | section=Domain XI Extended (`CAP-1554`–`CAP-1630`): 77 Additional Cognitive OS Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Bus & Proprioception) Capabilities
 [ ] CAP-1600 | **`CAP-1600` — Sleep-Cycle Counterfactual Dreaming & Sandbox Perturbation Replay: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 47]**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:4950 | source-unchecked | independently-verified=no | section=Domain XI Extended (`CAP-1554`–`CAP-1630`): 77 Additional Cognitive OS Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Bus & Proprioception) Capabilities
 [ ] CAP-1601 | **`CAP-1601` — `0 MB` Idle Clean-Mmap Suspension & `< 25 ms` Keystroke Pre-Fetch Wakeup: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 48]**:

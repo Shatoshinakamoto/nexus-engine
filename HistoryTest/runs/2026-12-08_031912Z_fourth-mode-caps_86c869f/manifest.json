@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b48b210ed0d61c09c14fea831b19675efc70651b95cfdc3f628f638ac1f6ac7a",
+   "size": 1746
+  },
+  "command.txt": {
+   "sha256": "f82c061fb542c07a311e95a0ec46bfcd9171e9e917ca0e22ec234e95c86731bc",
+   "size": 1467
+  },
+  "environment.md": {
+   "sha256": "49591dff0d29a603eb57329a385a541013f5051f0d2ee2529ad06eae5b093853",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "c346b001fb71e5a199affbec23040e122db7c14b593ea30a33ea92dc5c8b866f",
+   "size": 34485
+  },
+  "results/summary.txt": {
+   "sha256": "02fc13a3297aa4d3f2ff20679780a601bd42c9a85c75760d2d0c5407408adbd4",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "268045c48b7f8c36d423e33447252894748b24ad6350c58bdaf03dc02f53bc04",
+  "run_id": "2026-12-08_031123Z_qa03-conformance_321979b"
+ },
+ "run": {
+  "area": "fourth-mode-caps",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "86c869f792157c076cbb0dfdd4ad1fb2cc0c6bd0",
+  "count_unit": "tests",
+  "date_utc": "2026-12-08T03:19:12Z",
+  "dirty": true,
+  "duration_s": 240.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_031912Z_fourth-mode-caps_86c869f",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 520,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "FM-V evidence: all TEST_FILES incl. Domain VII part 2 (SQLite-NX)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

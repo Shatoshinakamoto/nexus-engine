@@ -13,6 +13,10 @@
 //              table concept maps, savepoint-bound subgoals, a dry-run migration
 //              simulator and ACT-R ranking                              (sandbox.rs)
 //            - an AES-256-GCM page codec for the database image         (page_codec.rs)
+//            - 2026-12-08 additions: latent cursors (cursor.rs, CAP-241), differential-privacy
+//              budgets (dp.rs, CAP-270), versioned embedders (embed.rs, CAP-259), entity
+//              resolution (entity.rs, CAP-264), idle compaction (maint.rs, CAP-266),
+//              materialized views + learned indexes (views.rs, CAP-254)
 //          Opt-in: compiled only with the `sqlite-nx` feature; separate from NexusStore's
 //          state.db so nothing existing changes behaviour.
 // Inputs:  tenant names, claims, documents, source files and SQL text from API callers
@@ -32,11 +36,25 @@
 //          crates/nexus-store/Cargo.toml for pins and CVE notes.
 // =============================================================================
 
+pub mod cursor;
+pub mod dp;
+pub mod embed;
+pub mod entity;
+pub mod gitidx;
 pub mod hybrid;
 pub mod ledger;
+pub mod maint;
+pub mod media;
+pub mod migrate;
+pub mod multitwin;
 pub mod page_codec;
+pub mod replay;
 pub mod sandbox;
 pub mod twin;
+pub mod vecstore;
+pub mod views;
+pub mod watch;
+pub mod archive;
 
 use crate::StoreError;
 use ring::hmac;
@@ -122,10 +140,15 @@ impl SqliteNx {
             ));
         }
         // SECURITY: foreign keys enforce edge endpoints; WAL gives readers a stable snapshot.
+        // auto_vacuum must be set before the first table exists; on an existing file it is a
+        // no-op and compaction falls back to freelist reuse (CAP-266, maint.rs).
         conn.execute_batch(
-            "PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000;",
+            "PRAGMA auto_vacuum = INCREMENTAL; PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000;",
         )?;
         conn.execute_batch(SCHEMA)?;
+        for extra in [dp::SCHEMA, entity::SCHEMA, embed::SCHEMA, views::SCHEMA, media::SCHEMA, gitidx::SCHEMA, watch::SCHEMA, archive::SCHEMA] {
+            conn.execute_batch(extra)?;
+        }
         Ok(Self {
             conn: Mutex::new(conn),
             seal_key: hmac::Key::new(hmac::HMAC_SHA256, seal_key),
@@ -265,4 +288,14 @@ CREATE TABLE IF NOT EXISTS nx_twin_taint (
     line INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS nx_twin_taint_path ON nx_twin_taint(tenant, path);
+CREATE TABLE IF NOT EXISTS nx_twin_fields (
+    tenant TEXT NOT NULL,
+    path TEXT NOT NULL,
+    struct_name TEXT NOT NULL,
+    field TEXT NOT NULL,
+    ty TEXT NOT NULL,
+    line INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS nx_twin_fields_struct ON nx_twin_fields(tenant, struct_name);
+CREATE INDEX IF NOT EXISTS nx_twin_fields_path ON nx_twin_fields(tenant, path);
 "#;

@@ -1109,6 +1109,9 @@ const MANAGEMENT_READ_PREFIXES: &[&str] = &[
     "/v1/nexus/mesh/",
     // SECURITY: category database listings show taught categories and passage counts (catdb, CWE-200).
     "/v1/nexus/catdb/",
+    // SECURITY: the telemetry stream reveals what the machine is working on (shared fourth mode
+    // telemetry quality, CWE-200/CWE-306): token required, cross-origin refused.
+    "/v1/nexus/telemetry/",
 ];
 /// Exact production read paths (the job list has no trailing segment).
 const MANAGEMENT_READ_EXACT: &[&str] = &[
@@ -2377,6 +2380,8 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/latent/exchange", post(handle_v1_nexus_latent_exchange))
         // Fourth mode CAP-553: one-click .nxrepro failure-reproduction bundle (management route).
         .route("/v1/nexus/repro/pack", post(crate::repro_route::handle_v1_nexus_repro_pack))
+        // Shared fourth mode telemetry quality: 60 Hz-limited SSE stream (management route).
+        .route("/v1/nexus/telemetry/stream", get(crate::telemetry_bus::handle_telemetry_stream))
         .route(
             "/v1/nexus/state/commits",
             get(handle_v1_nexus_state_commits),

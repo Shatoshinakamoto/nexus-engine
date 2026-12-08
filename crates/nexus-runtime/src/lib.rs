@@ -79,6 +79,7 @@ pub mod ram_ceiling;
 pub mod repro_capsule;
 pub mod repro_route;
 pub mod power_budget;
+pub mod telemetry_bus;
 pub mod tenancy;
 pub mod uncertainty;
 /// Per-request `sla_contract` envelope middleware (CAP-545).
@@ -101,6 +102,7 @@ pub mod fourth_mode_profiles;
 pub mod fourth_mode_type_trap;
 pub mod fourth_mode_decode_controls;
 pub mod fourth_mode_assurance;
+pub mod fourth_mode_hoare;
 // Fourth mode Domains III-V (2026-12-07, opt-in): beyond-transformer backbone primitives,
 // self-growth and cross-model assimilation. Nothing in the default runtime calls these modules.
 pub mod fourth_mode_backbones;

@@ -361,6 +361,8 @@ impl LatentBus {
         if let Some(r) = &reply {
             self.queued_bytes -= r.len();
         }
+        // CAP-1597 telemetry: one exchange; value = sender backlog (ids and counts only, CWE-200).
+        crate::telemetry_bus::publish("latent_bus.exchange", &crate::telemetry_bus::id_of(&packet.sender), crate::telemetry_bus::TelemetryKind::Progress, sender_backlog as f64, None, false);
         Ok(ExchangeOutcome { delivered, reply, sender_backlog })
     }
 }

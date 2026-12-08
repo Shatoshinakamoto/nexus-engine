@@ -251,6 +251,8 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [Loop and stagnation escape for tool agents (fourth mode CAP-430)](../features/stagnation-escape.md)
 - [Cross-slice uncertainty and divergence scoring (fourth mode shared quality)](../features/divergence-scoring.md)
 - [Power-budget scaling from live hardware headroom (fourth mode shared quality)](../features/power-budget.md)
+- [Live telemetry stream (fourth mode shared quality)](../features/telemetry-stream.md)
+- [Structured output: response_format and Ollama format (UNX-RUN-05)](../features/structured-output.md)
 - [Multi-tenant namespace and key isolation (fourth mode shared quality)](../features/tenant-isolation.md)
 - [Fourth mode Domain XI profile rows](../features/fourth-mode-domain-xi-profiles.md)
 - [Fourth mode Domains III-V: backbones, growth, assimilation](../features/fourth-mode-backbones-growth-assimilation.md)

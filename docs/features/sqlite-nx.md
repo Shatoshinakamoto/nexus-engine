@@ -26,6 +26,37 @@ separate databases drifting apart:
 | Session / tenant boundaries | NexusStore sessions and SQLite-NX tenants never see each other's rows | CAP-262 |
 | Page codec | AES-256-GCM per SQLite page for an exported database image | none (CAP-280 also promises OS keychain / TPM key sealing, not built) |
 
+### Part 2 (2026-12-08)
+
+| Part | What it gives | CAP ids |
+|---|---|---|
+| Latent cursors (`cursor.rs`) | the runtime's `H_state_delta` patch binds to an operator-registered prepared statement (by name or by hidden-state cosine) with typed slots; typed row pages + Concept Map + continuation offset | CAP-241 |
+| IVF fragment store (`vecstore.rs`) | `.nxivf` file, 64-byte aligned inverted lists, memory-mapped; a query touches only centroids + probed lists (measured < 2 MB at 100k vectors, recall@10 = 1.0) | CAP-244 |
+| Zero-BLOB existence (NexusStore) | covering index `idx_artifacts_exists(id, created_at, ttl)` + cached statement | CAP-248 |
+| SQL-injection immunity | hostile FTS5 input never errors; source scan requires a `SECURITY:` note on every format!-built SQL | CAP-250 |
+| Dedup + incremental TTL GC | content-addressed Airlock ids, `prune_expired_artifacts_batch` | CAP-251 |
+| 4-mode slicing (Airlock) | jsonpath / lines / regex (linear time) / head-tail against independent references | CAP-252 |
+| Materialized views + learned indexes (`views.rs`) | views keyed by (query hash, Merkle root of their own sources, ACL), trigger invalidation; an index is created after 8 filter reports | CAP-254 |
+| Versioned embedders (`embed.rs`) | hash-trigram fallback, ternary (1.58-bit) MLP micro-embedder from `.nxte`, vectors tagged by model id | CAP-259 |
+| Sub-goal scrubber (packer) | `scrub_subgoal_compact`: turns removed, node completed, one <= 25-word summary | CAP-260 |
+| Entity resolution (`entity.rs`) | lexical blocking + embedding >= 0.95 + twin AST symbol resolution, alias rows, split | CAP-264 |
+| Idle compaction (`maint.rs`) | orphan cleanup, `wal_checkpoint(TRUNCATE)`, `incremental_vacuum`, idle governor | CAP-266 |
+| Media index (`media.rs`) | PNG decode (miniz_oxide), MIME + size + 64-bit dHash, Hamming search | CAP-269 |
+| DP budgets (`dp.rs`) | Laplace noise from the OS CSPRNG, per-session epsilon ledger that survives reopen; restricted tables hidden from the sandbox | CAP-270 |
+| Migrations (`migrate.rs`) | forward-only, checksummed, `VACUUM INTO` backup, downgrade refusal, drift report | CAP-271 |
+| L1 hot cache (Airlock `hot_cache.rs`) | ARC cache, entry + byte caps, content-address check, TTL re-check | CAP-272 |
+| Log / stack-trace parser (Airlock `log_trace.rs`) | root cause + `lines:a-b` slice in the Concept Map; rustc, cc/MSVC, Python, Java, Rust panic, Go, Node | CAP-273 |
+| Git history (`gitidx.rs`) | commits, fixes, regression tests, blame of a symbol's lines; no author data stored | CAP-274 |
+| Multi-repo twins (`multitwin.rs`) | read-only mounts under authorized roots, cross-repo symbol search, struct contract check | CAP-275 |
+| Watchdog triggers (`watch.rs`) | predicates stored as data, AFTER INSERT triggers, wake on commit only | CAP-276 |
+| Zstd dictionary archive (`archive.rs`) | per-tenant 64 KiB dictionary, hash-verified restore (measured 8.8x vs 3.4x plain zstd) | CAP-277 |
+| Replay journal (`replay.rs`) | trigger journal, `replay_to(turn)` reproduces the live state digest of every turn | CAP-278 |
+| `.nxproject` capsule (`src/capsule.rs`) | session graph + memories + artifacts in one file, secrets scrubbed, hash-verified import | CAP-279 |
+
+Still open in the base range: CAP-255 (federated Postgres/MySQL/DuckDB/Parquet virtual tables: needs client
+libraries and live servers), CAP-263 (Arrow/DuckDB co-execution: needs those engines), CAP-280 (keychain/TPM
+key sealing: hardware, PC check FM-PC-6).
+
 The CAP-1286..1322 expansions ("desktop UI telemetry stream", "hardware key isolation", "canary self-healing",
 "power-budget scaling", "cross-slice uncertainty") are **not** ticked: those parts are not built. CAP-1323..1362,
 listed under Domain VII in the checklist table, are MCP-NX tool items (Domain VIII content in the encyclopedia) and
@@ -140,14 +171,28 @@ Environment variables: `NEXUS_SQLITE_NX` (`1`/`on`/`true` to enable), `NEXUS_SQL
 | syn (`full`, `visit`, `parsing`, `printing`) | =2.0.119 | Rust parser for the code twin | already in Cargo.lock; OSV/RustSec: no advisories (checked 2026-12-07) |
 | proc-macro2 (`span-locations`) | =1.0.107 | line numbers for twin symbols | already in Cargo.lock; OSV/RustSec: no advisories (checked 2026-12-07) |
 
-No new crates were added to Cargo.lock.
+| memmap2 | 0.9.12 (workspace) | read-only map of `.nxivf` fragments | already in Cargo.lock; OSV: no advisories (2026-12-08) |
+| miniz_oxide | =0.9.1 | zlib inflate for PNG pixels | already in Cargo.lock; OSV: no advisories (2026-12-08) |
+| zstd / zstd-safe / zstd-sys | =0.13.6 / 7.4.2 / 2.2.0+zstd.1.6.0 | dictionary archival | **new**; OSV query 2026-12-08: no advisories for these versions |
+| rusqlite features `session`, `backup` | 0.43.0 | enabled for the feature set (replay uses triggers; backup via `VACUUM INTO`) | same pin |
+| git (binary) | system | history indexing (`gitidx.rs`), run without a shell | operator-installed |
+
+Part 1 added no crates; part 2 added `zstd` (+ `zstd-safe`, `zstd-sys`).
 
 ## 6. Limitations and known risks
 
 - Twin: Rust only; name-based call resolution (no type inference), so impact sets are an upper bound; taint is
   intra-function and flow-insensitive (no sanitizer or kill analysis), so it can report flows a sanitizer stops.
   Whole changed files are re-parsed (not only the changed subtree).
-- Hybrid query: cosine scans up to 50,000 visible documents per query (no ANN index yet, CAP-244 not built).
+- Hybrid query: cosine scans up to 50,000 visible documents per query; the IVF fragment store (CAP-244) is a
+  separate file and is not yet wired into the hybrid query. IVF is IVF-Flat (no PQ codes); a fragment file must
+  not be truncated while mapped (written to a temp name and renamed for that reason).
+- DP noise uses floating-point Laplace sampling (rounded to 1e-6); it is not hardened against the Mironov 2012
+  least-significant-bit attack. Use integer-valued aggregates for strict guarantees.
+- Watch subscription: one subscriber per engine; events also stay in `nx_watch_events`.
+- Media index decodes PNG only (8-bit, non-interlaced, no palette); other formats need a decoded buffer.
+- Capsule scrubber is pattern based: unknown secret formats are not caught. Review before sharing.
+- Git history needs the `git` binary; subjects are stored, author names and e-mails are not.
 - `/v1/nexus/db/query` runs its `hybrid`, `sql` and `entity` parts as three reads, not one transaction.
 - Without `NEXUS_SQLITE_NX_SEAL_KEY` the proxy uses a random per-process seal key, so seals written by one process
   do not verify in the next one. Set the key for a persistent database.
@@ -174,4 +219,8 @@ No new crates were added to Cargo.lock.
 - Evidence run: `HistoryTest/runs/2026-12-07_220501Z_fourth-mode-caps_dcf920d` (all fourth mode contract tests, 90 passed, 0 failed, cloud
   container, debug build), recorded in [`docs/track2/fourth-mode-cap-evidence.json`](../track2/fourth-mode-cap-evidence.json).
   CAP-247 on-save median printed by a separate `--nocapture` pass: about 4.8 ms (debug build).
+- Part 2 tests: [`crates/nexus-store/tests/fourth_mode_vii_more_caps.rs`](../../crates/nexus-store/tests/fourth_mode_vii_more_caps.rs)
+  (17 tests), plus CAP-251/252/272/273 in the airlock contract file and CAP-260 in the packer contract file.
+  Evidence run: see the newest `HistoryTest/runs/*_fourth-mode-caps_*` folder of 2026-12-08 named in
+  `docs/track2/fourth-mode-cap-evidence.json`.
 - PC checks: [`docs/qa/single-pc-pass-2026-12.md`](../qa/single-pc-pass-2026-12.md) (FM-PC-4..6).
