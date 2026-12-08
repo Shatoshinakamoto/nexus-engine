@@ -1,0 +1,90 @@
+{
+ "engine": "postgres-pgvector",
+ "versions": {
+  "python": "3.13.18",
+  "sqlite": "3.53.1",
+  "numpy": "2.5.5",
+  "scikit-learn": "1.9.1",
+  "duckdb": "2.0.1",
+  "rocksdict": "0.3.29",
+  "lmdb": "3.0.0",
+  "lancedb": "0.42.1",
+  "pyarrow": "26.0.1",
+  "tantivy": "0.27.0",
+  "sqlite-vec": "0.1.9",
+  "psycopg": "3.3.9",
+  "psutil": "7.2.2",
+  "postgres": "postgres (PostgreSQL) 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)",
+  "pgvector": "0.6.0",
+  "cpus": 4
+ },
+ "build": {
+  "build_s": 8.34,
+  "disk_bytes": 90225740,
+  "build_peak_rss_mb": 88.3
+ },
+ "query": {
+  "open_ms": 234.7,
+  "cold_first_query_ms": 70.67,
+  "modes": {
+   "text/full": {
+    "p50_ms": 115.397,
+    "p95_ms": 1297.507,
+    "known_recall@1": 0.94,
+    "known_recall@10": 0.995,
+    "topical_precision@10": 0.446
+   },
+   "text/route1": {
+    "p50_ms": 12.464,
+    "p95_ms": 103.418,
+    "known_recall@1": 0.818,
+    "known_recall@10": 0.865,
+    "topical_precision@10": 0.75
+   },
+   "text/route2": {
+    "p50_ms": 19.635,
+    "p95_ms": 175.477,
+    "known_recall@1": 0.875,
+    "known_recall@10": 0.925,
+    "topical_precision@10": 0.639
+   },
+   "text/gated": {
+    "p50_ms": 35.852,
+    "p95_ms": 1038.401,
+    "known_recall@1": 0.917,
+    "known_recall@10": 0.973,
+    "topical_precision@10": 0.667
+   },
+   "vec/full": {
+    "p50_ms": 1.594,
+    "p95_ms": 2.433,
+    "known_recall@1": 0.445,
+    "known_recall@10": 0.698,
+    "topical_precision@10": 0.447
+   },
+   "vec/route1": {
+    "p50_ms": 1.747,
+    "p95_ms": 2.572,
+    "known_recall@1": 0.465,
+    "known_recall@10": 0.703,
+    "topical_precision@10": 0.714
+   },
+   "vec/route2": {
+    "p50_ms": 1.755,
+    "p95_ms": 2.651,
+    "known_recall@1": 0.47,
+    "known_recall@10": 0.733,
+    "topical_precision@10": 0.62
+   },
+   "vec/gated": {
+    "p50_ms": 1.527,
+    "p95_ms": 2.103,
+    "known_recall@1": 0.5,
+    "known_recall@10": 0.757,
+    "topical_precision@10": 0.642
+   }
+  },
+  "query_rss_delta_mb": 13.0,
+  "server_rss_mb": 147.3
+ }
+}

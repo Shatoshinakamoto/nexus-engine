@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+/tmp/dbbench-venv/bin/python scripts/dbrt_store_bench.py report --work /tmp/dbbench

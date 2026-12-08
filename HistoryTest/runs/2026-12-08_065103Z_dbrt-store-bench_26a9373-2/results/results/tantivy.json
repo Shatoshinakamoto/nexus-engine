@@ -1,0 +1,61 @@
+{
+ "engine": "tantivy",
+ "versions": {
+  "python": "3.13.18",
+  "sqlite": "3.53.1",
+  "numpy": "2.5.5",
+  "scikit-learn": "1.9.1",
+  "duckdb": "2.0.1",
+  "rocksdict": "0.3.29",
+  "lmdb": "3.0.0",
+  "lancedb": "0.42.1",
+  "pyarrow": "26.0.1",
+  "tantivy": "0.27.0",
+  "sqlite-vec": "0.1.9",
+  "psycopg": "3.3.9",
+  "psutil": "7.2.2",
+  "postgres": "postgres (PostgreSQL) 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)",
+  "pgvector": "0.6.0",
+  "cpus": 4
+ },
+ "build": {
+  "build_s": 7.37,
+  "disk_bytes": 26297592,
+  "build_peak_rss_mb": 396.7
+ },
+ "query": {
+  "open_ms": 2.9,
+  "cold_first_query_ms": 7.02,
+  "modes": {
+   "text/full": {
+    "p50_ms": 0.862,
+    "p95_ms": 2.304,
+    "known_recall@1": 0.818,
+    "known_recall@10": 0.993,
+    "topical_precision@10": 0.671
+   },
+   "text/route1": {
+    "p50_ms": 0.442,
+    "p95_ms": 1.206,
+    "known_recall@1": 0.71,
+    "known_recall@10": 0.875,
+    "topical_precision@10": 0.735
+   },
+   "text/route2": {
+    "p50_ms": 0.593,
+    "p95_ms": 1.335,
+    "known_recall@1": 0.762,
+    "known_recall@10": 0.925,
+    "topical_precision@10": 0.727
+   },
+   "text/gated": {
+    "p50_ms": 0.537,
+    "p95_ms": 2.155,
+    "known_recall@1": 0.807,
+    "known_recall@10": 0.985,
+    "topical_precision@10": 0.725
+   }
+  },
+  "query_rss_delta_mb": 31.5
+ }
+}

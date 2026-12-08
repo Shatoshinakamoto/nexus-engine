@@ -162,5 +162,9 @@ PostgreSQL was not run at 8× (§6).
 
 HistoryTest runs (results JSON for every engine, versions, the generated table):
 
-* `HistoryTest/runs/<1x run folder>`: _added at commit time_
-* `HistoryTest/runs/<8x run folder>`: _added at commit time_
+* 1× (all ten engines): [`HistoryTest/runs/2026-12-08_065103Z_dbrt-store-bench_26a9373`](../../HistoryTest/runs/2026-12-08_065103Z_dbrt-store-bench_26a9373/RUN.md), verdict pass
+* 8× (nine engines, PostgreSQL skipped): [`HistoryTest/runs/2026-12-08_065103Z_dbrt-store-bench_26a9373-2`](../../HistoryTest/runs/2026-12-08_065103Z_dbrt-store-bench_26a9373-2/RUN.md), verdict pass
+
+Both runs: harness at commit `26a93730`, gitleaks 8.30.1 clean on each run folder, `history_test.py verify` clean.
+An earlier 1× pass without the `gated` mode, run while the PostgreSQL start-up was being fixed, gave the same numbers
+for the other modes within run-to-run noise. It is superseded by the run above and was not archived separately.

@@ -1821,3 +1821,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-08_060031Z_fourth-mode-caps_24c9501,2026-12-08T06:00:31Z,fourth-mode-caps,24c9501,,cloud container,pass,1479,0,0,Fourth mode CAP evidence: all TEST_FILES (re-run after Domain VIII timing flake)
 2026-12-08_061758Z_unx-run11-realtime-live_c1fa30b,2026-12-08T06:17:58Z,unx-run11-realtime-live,c1fa30b,,cloud container,pass,18,0,0,"UNX-RUN-11 realtime voice channel live (WebSocket, Whisper-tiny + Qwen2.5 0.5B + VITS)"
 2026-12-08_062400Z_unx-run11-realtime-unit_c1fa30b,2026-12-08T06:24:00Z,unx-run11-realtime-unit,c1fa30b,,cloud container,pass,22,0,0,UNX-RUN-11 realtime channel unit + HTTP tests
+2026-12-08_065103Z_dbrt-store-bench_26a9373,2026-12-08T06:51:03Z,dbrt-store-bench,26a9373,,cloud container,pass,,,,"dbrt store benchmark, 1x corpus"
+2026-12-08_065103Z_dbrt-store-bench_26a9373-2,2026-12-08T06:51:03Z,dbrt-store-bench,26a9373,,cloud container,pass,,,,"dbrt store benchmark, 8x corpus"
