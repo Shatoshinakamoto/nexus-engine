@@ -177,6 +177,17 @@ CPU only, no GPU. Page: `docs/features/fourth-mode-backbones-growth-assimilation
   small `cargo test -- --ignored` harness or a scratch binary) and record how many manifests verify and how long
   hashing takes; write nothing outside `A:\nexus-tests\fmv\`.
 
+- [ ] FM-PC-III-2 (2026-12-08): on Windows, `cargo test -p nexus-runtime --test fourth_mode_iii_v_caps cap142`
+  passes, then unplug AC on a laptop (or note "desktop, AC only") and touch the mouse while a
+  `ConsolidationScheduler` with `SystemPowerProbe` runs; record that it pauses. CPU only.
+- [ ] FM-PC-V-2 (2026-12-08): real pull: `pull_and_transcode` of a small HF safetensors file (e.g. a 100M
+  model) and an Ollama blob into `A:\nexus-tests\fmv\pull\` with the pinned SHA-256; record bytes, time and
+  peak memory; delete the outputs afterwards.
+- [ ] FM-PC-V-3 (2026-12-08): run the built-in capability scorecard against a real local model and stamp its
+  `.nxm`; record per-category scores.
+- [ ] FM-PC-V-4 (2026-12-08): CAP-200 on Windows: serve a projection with `serve_projections` on loopback and
+  open it with a Range-capable client; WinFsp mount is optional (record "not installed" if absent).
+
 ## Fourth mode Domains XII–XIII: world state and software agents (added 2026-12-07)
 
 CPU only, no GPU. Page: `docs/features/fourth-mode-world-state-and-software-agents.md`. Work under `A:\nexus-tests\fmv\`.

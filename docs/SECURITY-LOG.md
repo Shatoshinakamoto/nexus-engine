@@ -2,6 +2,25 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-08 — Fourth mode III-V profile qualities (tenant, telemetry auth, power, divergence)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-200, CWE-284, CWE-345, CWE-400
+- **Severity:** n/a (opt-in modules, no default code path calls them)
+- **Affected:** `crates/nexus-runtime/src/fourth_mode_iii_v_closure.rs` (k-means decomposer, background tile compile), `crates/nexus-runtime/tests/fourth_mode_iii_v_caps.rs`
+- **What changed:** every III-V topic state is now tested under per-tenant sealing (other tenant refused, flipped byte refused), the telemetry read route's management token (401 without it), power-budget scaling and replica divergence detection. The background compiler verifies every tile digest against a fresh compile before it reports done; forged digests are refused.
+- **Why it is secure now:** tenant data stays sealed per tenant (NIST SC-28, AC-4); telemetry stays behind the management token (NIST AC-3); integrity of compiled tiles is checked (NIST SI-7).
+- **Verification:** `cargo test -p nexus-runtime --features fuse-mount --test fourth_mode_iii_v_caps` inside run `HistoryTest/runs/2026-12-08_042229Z_fourth-mode-caps_b5ce6e6` (970 tests pass, 0 fail).
+
+## 2026-12-08 — Honest model listing and unknown-architecture refusal (page 09 section 6, changes 2 and 7)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20 (unknown input refused, not guessed), CWE-116 (superblock strings echoed only when short and printable)
+- **Severity:** none
+- **Affected:** `crates/nexus-runtime/src/server.rs` (`GET /v1/nexus/models`), `crates/nexus-ollama/src/arch.rs` (`classify_gguf`)
+- **What changed:** micro-cell `.nxm` listing values come from the file or read unknown/null; a GGUF with no
+  `general.architecture` is refused instead of being converted as `llama`.
+- **Why it is secure now:** fail closed on unknown architectures (UNX-INV-10); untrusted superblock text is bounded
+  to 64 printable ASCII characters before it reaches the desktop.
+- **Verification:** run `HistoryTest/runs/2026-12-08_044500Z_doc07-visible-changes_f5d52e9` (1106 passed; 1 pre-existing unrelated failure).
 ## 2026-12-08 — Publish-preview approval in CLI, runtime and desktop (CAP-215)
 - **Type:** hardening (default-deny publication gate made usable)
 - **CVE / CWE / advisory:** none; CWE-345, CWE-359, CWE-150, CWE-79, CWE-400, CWE-915

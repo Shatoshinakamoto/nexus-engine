@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -euo pipefail; cargo test -p nexus-detect 2>&1 | grep -E "^test result|FAILED|panicked"; python3 -m pytest -q tests/test_unx_p0_registries.py tests/test_unx_p0_specifications.py tests/test_unx_image_ecosystems.py 2>&1 | tail -2
