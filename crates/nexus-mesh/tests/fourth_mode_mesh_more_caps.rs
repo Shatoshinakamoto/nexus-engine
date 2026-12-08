@@ -38,7 +38,7 @@ fn cfg_text(ca: &Key, peers: &[&Key], extra: &str) -> String {
         s += &format!("[[peers]]\nnode_pubkey = \"{}\"\n", p.hex);
     }
     let list: Vec<String> = peers.iter().map(|p| format!("\"{}\"", p.hex)).collect();
-    s += &format!("[namespaces.team]\npeers = [{}]\nallow_export = true\n[namespaces.shared]\npeers = [{}]\nallow_export = true\n", list.join(", "), list.join(", "));
+    s += &format!("[namespaces.team]\npeers = [{}]\nallow_export = true\n[namespaces.shared]\npeers = [{}]\nallow_export = true\ncross_tenant = true\n", list.join(", "), list.join(", "));
     s + extra
 }
 
@@ -192,18 +192,19 @@ fn cap213_dp_sgd_accountant_and_ledger() {
     // Ledger: cap 8 in config; each export spends epsilon of its receipt.
     let (ca, me) = (key(), key());
     let mut st = store(&ca, &me, &[], "[privacy]\nmax_epsilon = 8.0\n");
+    assert!(st.config().namespaces["shared"].cross_tenant);
     let mut acc = dp::Accountant::default();
     acc.step(10.0, 20);
     let r = dp::receipt(&acc, 1e-5, 10.0, 1.0).unwrap();
     assert!(r.epsilon > 1.0 && r.epsilon < 4.0, "{}", r.epsilon);
     let mut res = vec![0f32; 4];
     let q = diloco::ternarize(&[0.1, -0.2, 0.3, 0.0], &mut res);
-    assert_eq!(diloco::export(&mut st, "shared", "cell-1", 1, &q, None, true).unwrap_err().0, "dp_required");
-    diloco::export(&mut st, "team", "cell-1", 1, &q, None, false).unwrap();
+    assert_eq!(diloco::export(&mut st, "shared", "cell-1", 1, &q, None).unwrap_err().0, "dp_required");
+    diloco::export(&mut st, "team", "cell-1", 1, &q, None).unwrap();
     let mut spent = 0.0;
     let mut ok = 0;
     for round in 0..10 {
-        match diloco::export(&mut st, "shared", "cell-1", round, &q, Some(&r), true) {
+        match diloco::export(&mut st, "shared", "cell-1", round, &q, Some(&r)) {
             Ok(f) => {
                 ok += 1;
                 spent += r.epsilon;
@@ -221,4 +222,228 @@ fn cap213_dp_sgd_accountant_and_ledger() {
     assert!((e - spent).abs() < 1e-9 && e <= 8.0 && e + r.epsilon > 8.0);
     assert_eq!(st.dp_spent("team").unwrap().2, 0);
     let _ = now_ms();
+}
+
+// ----------------------------------------------------------------------------- CAP-214 / 215
+
+fn capsule(st_cfg: &MeshConfig, who: &MeshIdentity, name: &str, claims: &[Claim], rows: &[nexus_mesh::scrubber::GeneralizedRecord]) -> Vec<u8> {
+    let mut b = nexus_mesh::skill::Builder::new(name, "1.0.0", "team", &["rust"]);
+    for c in claims {
+        b = b.claim(c.clone());
+    }
+    for r in rows {
+        b = b.row(r.clone());
+    }
+    b.build(who, st_cfg, now_ms()).unwrap().0
+}
+
+fn row(problem: &str, solution: &str) -> nexus_mesh::scrubber::GeneralizedRecord {
+    nexus_mesh::scrubber::GeneralizedRecord {
+        problem: problem.into(),
+        solution_pattern: solution.into(),
+        verifier_receipt: "0123456789abcdef0123456789abcdef".into(),
+        tags: vec!["rust".into()],
+    }
+}
+
+/// CAP-214: membership-inference and memorisation canary audit before publication: an
+/// extraction probe feeds prefix fragments of every private workspace file and blocks the
+/// capsule when it continues a private span verbatim, a planted CSPRNG canary in the capsule is
+/// detected, a generalised capsule passes, and symlinks out of the workspace are not followed.
+#[test]
+fn cap214_memorisation_canary_audit() {
+    use nexus_mesh::memaudit;
+    let (ca, me) = (key(), key());
+    let cfg = MeshConfig::parse(&cfg_text(&ca, &[], "")).unwrap();
+    let ws = tmpdir("ws");
+    std::fs::create_dir_all(ws.join("src")).unwrap();
+    let private = "fn settle_invoice(ledger: &mut Ledger, id: InvoiceId) -> Result<()> { ledger.lock_row(id)?; ledger.apply_discount_tier_seven(id) }";
+    std::fs::write(ws.join("src/billing.rs"), private).unwrap();
+    let canary = memaudit::plant_canary().unwrap();
+    assert!(canary.starts_with("nxcanary ") && canary != memaudit::plant_canary().unwrap());
+    std::fs::write(ws.join("notes.txt"), format!("internal planning notes {canary} end")).unwrap();
+    #[cfg(unix)]
+    {
+        let outside = tmpdir("outside");
+        std::fs::write(outside.join("leak.txt"), "outside text that is long enough to probe for memorised spans here").unwrap();
+        std::os::unix::fs::symlink(&outside, ws.join("link")).unwrap();
+    }
+    let who = id(&me);
+    // Clean, generalised capsule.
+    let clean = capsule(&cfg, &who, "billing-tips", &[claim("invoices", "need", "row locks before discounts")], &[row("discount applied twice", "lock the row first")]);
+    let r = memaudit::audit(&clean, &ws, &[canary.clone()]).unwrap();
+    assert!(!r.blocked(), "{r:?}");
+    assert!(r.files >= 2 && r.probes > 0);
+    assert!(r.files <= 2, "symlink followed");
+    // Memorised: a row reproduces a private span verbatim.
+    let leak = capsule(&cfg, &who, "billing-tips", &[], &[row("how to settle", &private[10..110])]);
+    let r = memaudit::audit(&leak, &ws, &[canary.clone()]).unwrap();
+    assert!(r.blocked() && r.hits.iter().any(|h| h.probe == "extraction" && h.file == "src/billing.rs"));
+    // Canary exposure.
+    let can = capsule(&cfg, &who, "notes", &[claim("plan", "mentions", &canary)], &[]);
+    let r = memaudit::audit(&can, &ws, &[canary.clone()]).unwrap();
+    assert!(r.hits.iter().any(|h| h.probe == "canary"));
+    // The report names files and offsets only, never private text.
+    assert!(!serde_json::to_string(&r).unwrap().contains("settle_invoice"));
+}
+
+/// CAP-215: publish-preview diff inspector, CLI side: the preview lists every claim, row, tag and
+/// (Related, NOT verified by this test: CAP-1212 - the desktop panel is verified by the desktop tests.)
+/// micro-cell id that would leave the node with a digest; publication is refused by default, with
+/// an approval by a non-allow-listed key, for a different capsule, with a forged signature or a
+/// failed memorisation audit, and succeeds only with the approver's Ed25519 signature.
+#[test]
+fn cap215_publish_preview_requires_signed_approval() {
+    use nexus_mesh::{cas::Registry, memaudit, preview};
+    let (ca, me, user, other) = (key(), key(), key(), key());
+    let cfg = MeshConfig::parse(&cfg_text(&ca, &[], "")).unwrap();
+    let who = id(&me);
+    let cap = capsule(&cfg, &who, "tips", &[claim("tls", "min_version", "1.3")], &[row("weak cipher allowed", "pin TLS 1.3")]);
+    let cap2 = capsule(&cfg, &who, "tips", &[claim("tls", "min_version", "1.2")], &[]);
+    let p = preview::build(&cap).unwrap();
+    let kinds: Vec<&str> = p.lines.iter().map(|l| l.kind.as_str()).collect();
+    assert!(kinds.contains(&"claim") && kinds.contains(&"row") && kinds.contains(&"tag") && kinds.contains(&"meta"));
+    let text = preview::render(&p);
+    assert!(text.contains("+ claim tls | min_version | 1.3") && text.contains(&p.digest));
+    let reg = Registry::open(&tmpdir("reg")).unwrap();
+    let approvers = [id(&user).public_key()];
+    let clean = memaudit::AuditReport::default();
+    assert_eq!(preview::publish(&reg, &cap, None, &approvers, &clean).unwrap_err().0, "approval_required");
+    let a_other = preview::approve(&id(&other), &p);
+    assert_eq!(preview::publish(&reg, &cap, Some(&a_other), &approvers, &clean).unwrap_err().0, "approver_not_allowed");
+    let a = preview::approve(&id(&user), &p);
+    assert_eq!(preview::publish(&reg, &cap2, Some(&a), &approvers, &clean).unwrap_err().0, "approval_mismatch");
+    let mut forged = a.clone();
+    forged.sig = hex::encode([0u8; 64]);
+    assert_eq!(preview::publish(&reg, &cap, Some(&forged), &approvers, &clean).unwrap_err().0, "approval_sig");
+    let dirty = memaudit::AuditReport { hits: vec![memaudit::Hit { file: "x".into(), offset: 0, probe: "canary" }], ..Default::default() };
+    assert_eq!(preview::publish(&reg, &cap, Some(&a), &approvers, &dirty).unwrap_err().0, "memorisation_detected");
+    assert!(reg.index().unwrap().is_empty());
+    let e = preview::publish(&reg, &cap, Some(&a), &approvers, &clean).unwrap();
+    assert_eq!(e.capsule_id, p.capsule_id);
+    // Control characters in an exported claim cannot rewrite the terminal preview.
+    let esc = capsule(&cfg, &who, "esc", &[claim("a", "b", "x\u{1b}[2Jy")], &[]);
+    assert!(!preview::render(&preview::build(&esc).unwrap()).contains('\u{1b}'));
+}
+
+// ----------------------------------------------------------------------------- CAP-216
+
+/// CAP-216: decentralised content-addressed skill registry: one capsule is written as an OCI
+/// image layout (oci-layout, index.json, sha256 blobs, artifact manifest), as IPFS raw blocks
+/// whose CIDv1s match the published vector for "hello world", and as a static folder registry
+/// cloned through a plain Git repository; every import re-hashes every blob, and a tampered blob,
+/// a traversal-style digest and an unknown tag are refused.
+#[test]
+fn cap216_oci_ipfs_git_registry() {
+    use nexus_mesh::{cas::{PageStore, Registry}, oci};
+    use sha2::Digest;
+    let (ca, me) = (key(), key());
+    let cfg = MeshConfig::parse(&cfg_text(&ca, &[], "")).unwrap();
+    let mut b = nexus_mesh::skill::Builder::new("crypto-hygiene", "2.0.1", "team", &["crypto"]);
+    for i in 0..3u8 {
+        b = b.cell((0..nexus_mesh::skill::CELL_BYTES).map(|j| (j as u8).wrapping_mul(7).wrapping_add(i)).collect(), [0.1; 64]);
+    }
+    let cap = b.claim(claim("aes", "mode", "gcm")).build(&id(&me), &cfg, now_ms()).unwrap().0;
+
+    // OCI image layout.
+    let dir = tmpdir("oci");
+    let md = oci::export_layout(&dir, &cap).unwrap();
+    assert!(md.starts_with("sha256:"));
+    let layout: serde_json::Value = serde_json::from_slice(&std::fs::read(dir.join("oci-layout")).unwrap()).unwrap();
+    assert_eq!(layout["imageLayoutVersion"], "1.0.0");
+    let idx: serde_json::Value = serde_json::from_slice(&std::fs::read(dir.join("index.json")).unwrap()).unwrap();
+    assert_eq!(idx["manifests"][0]["annotations"]["org.opencontainers.image.ref.name"], "crypto-hygiene:2.0.1");
+    // Every blob's file name is the SHA-256 of its bytes (independent re-hash).
+    for e in std::fs::read_dir(dir.join("blobs/sha256")).unwrap() {
+        let e = e.unwrap();
+        assert_eq!(hex::encode(sha2::Sha256::digest(std::fs::read(e.path()).unwrap())), e.file_name().to_string_lossy());
+    }
+    assert_eq!(oci::import_layout(&dir, "crypto-hygiene", "2.0.1").unwrap(), cap);
+    assert_eq!(oci::import_layout(&dir, "crypto-hygiene", "9.9.9").unwrap_err().0, "oci_tag_missing");
+    let cap_blob = dir.join("blobs/sha256").join(hex::encode(sha2::Sha256::digest(&cap)));
+    let mut t = std::fs::read(&cap_blob).unwrap();
+    t[100] ^= 1;
+    std::fs::write(&cap_blob, &t).unwrap();
+    assert_eq!(oci::import_layout(&dir, "crypto-hygiene", "2.0.1").unwrap_err().0, "oci_digest_mismatch");
+    let bad = idx.to_string().replace(md.trim_start_matches("sha256:"), "../../../../etc/passwd000000000000000000000000000000000000000000");
+    std::fs::write(dir.join("index.json"), bad).unwrap();
+    assert!(oci::import_layout(&dir, "crypto-hygiene", "2.0.1").is_err());
+
+    // IPFS raw blocks: published CIDv1 vector for the 11 bytes "hello world".
+    assert_eq!(oci::cid_raw(b"hello world"), "bafkreifzjut3te2nhyekklss27nh3k72ysco7y32koao5eei66wof36n5e");
+    let ip = tmpdir("ipfs");
+    let cids = oci::export_ipfs_blocks(&ip, &cap).unwrap();
+    assert_eq!(cids.len(), cap.len().div_ceil(4096));
+    assert_eq!(oci::import_ipfs_blocks(&ip, &cids).unwrap(), cap);
+    std::fs::write(ip.join("blocks").join(&cids[1]), b"evil").unwrap();
+    assert_eq!(oci::import_ipfs_blocks(&ip, &cids).unwrap_err().0, "ipfs_block_mismatch");
+    assert_eq!(oci::import_ipfs_blocks(&ip, &["b../../x".to_string()]).unwrap_err().0, "ipfs_cid");
+
+    // Static registry inside a Git repository, fetched from a clone.
+    let git = |args: &[&str], cwd: &std::path::Path| {
+        let ok = std::process::Command::new("git").args(args).current_dir(cwd).env("GIT_CONFIG_GLOBAL", "/dev/null").env("GIT_CONFIG_NOSYSTEM", "1").output().map(|o| o.status.success()).unwrap_or(false);
+        assert!(ok, "git {args:?}");
+    };
+    let repo = tmpdir("git");
+    git(&["init", "-q"], &repo);
+    let reg = Registry::open(&repo.join("registry")).unwrap();
+    let entry = reg.publish(&cap).unwrap();
+    git(&["add", "."], &repo);
+    git(&["-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", "publish"], &repo);
+    let clone = tmpdir("clone");
+    git(&["clone", "-q", repo.to_str().unwrap(), "c"], &clone);
+    let creg = Registry::open(&clone.join("c/registry")).unwrap();
+    let local = PageStore::open(&tmpdir("local")).unwrap();
+    let (bytes, pulled, _) = creg.fetch(&entry.capsule_id, &local).unwrap();
+    assert_eq!(bytes, cap);
+    assert!(pulled > 0);
+}
+
+// ----------------------------------------------------------------------------- CAP-223
+
+/// CAP-223: schema-versioned forward and backward compatibility for shared .nxdataset records:
+/// canonical-JSON envelopes carry a schema fingerprint; a v2 record read by v1 logic keeps its
+/// unknown fields and forwards byte-identical canonical bytes (same content id), a v1 record
+/// read by v2 gets the documented defaults, a future v3 record is kept opaque, and a wrong
+/// fingerprint, wrong schema name or wrong field type is refused.
+#[test]
+fn cap223_schema_versioned_records() {
+    use nexus_mesh::schema;
+    use std::collections::BTreeMap;
+    let r = row("sql built from strings", "bind parameters");
+    // v2 writer adds license + language and a field no version knows yet.
+    let mut extra = BTreeMap::new();
+    extra.insert("license".to_string(), serde_json::json!("Apache-2.0"));
+    extra.insert("language".to_string(), serde_json::json!("rust"));
+    extra.insert("x_future_hint".to_string(), serde_json::json!({"k": [1, 2]}));
+    let v2 = schema::encode(&r, 2, &extra).unwrap();
+    let d = schema::decode(&v2).unwrap();
+    assert_eq!(d.record, r);
+    assert_eq!(d.unknown.get("x_future_hint"), Some(&serde_json::json!({"k": [1, 2]})));
+    assert_eq!(schema::forward(&d), v2);
+    // Key order on the wire does not matter: a re-ordered copy canonicalises to the same bytes.
+    let v: serde_json::Value = serde_json::from_slice(&v2).unwrap();
+    let mut obj: Vec<(String, serde_json::Value)> = v.as_object().unwrap().clone().into_iter().collect();
+    obj.reverse();
+    let shuffled = format!("{{{}}}", obj.iter().map(|(k, v)| format!("{}:{}", serde_json::to_string(k).unwrap(), v)).collect::<Vec<_>>().join(","));
+    assert_eq!(schema::decode(shuffled.as_bytes()).unwrap().canonical, v2);
+    // Same content id for the forwarded record.
+    let idv = nexus_mesh::store::item_id(nexus_mesh::store::ItemType::Row, "team", &v2);
+    assert_eq!(nexus_mesh::store::item_id(nexus_mesh::store::ItemType::Row, "team", &schema::forward(&d)), idv);
+    // Older record read by the newer reader: defaults for the new fields.
+    let v1 = schema::encode(&r, 1, &BTreeMap::new()).unwrap();
+    let d1 = schema::decode(&v1).unwrap();
+    assert_eq!(d1.defaulted, vec!["license".to_string(), "language".to_string()]);
+    assert_eq!(schema::field_or_default(&v1, "license").unwrap(), serde_json::json!("unknown"));
+    assert_ne!(schema::fingerprint(1), schema::fingerprint(2));
+    // Future version: kept as opaque, flagged, fields preserved.
+    let v3 = format!(r#"{{"fields":{{"problem":"p","new_thing":true}},"fingerprint":"{}","schema":"nxdataset","version":3}}"#, "ab".repeat(32));
+    let d3 = schema::decode(v3.as_bytes()).unwrap();
+    assert!(d3.newer_schema && d3.unknown.contains_key("new_thing"));
+    // Refusals.
+    let wrong_fp = String::from_utf8(v1.clone()).unwrap().replace(&schema::fingerprint(1).unwrap(), &schema::fingerprint(2).unwrap());
+    assert_eq!(schema::decode(wrong_fp.as_bytes()).unwrap_err().0, "schema_fingerprint");
+    assert_eq!(schema::decode(String::from_utf8(v1.clone()).unwrap().replace("nxdataset", "other").as_bytes()).unwrap_err().0, "schema_name");
+    let bad_type = String::from_utf8(v1).unwrap().replace(r#""tags":["rust"]"#, r#""tags":"rust""#);
+    assert_eq!(schema::decode(bad_type.as_bytes()).unwrap_err().0, "schema_field_type");
 }

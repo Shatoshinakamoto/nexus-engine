@@ -192,9 +192,11 @@ pub fn open(bytes: &[u8], expect_round: u64, trusted: &dyn Fn(&[u8; 32]) -> bool
     Ok(OuterDelta { cell_id: cell, round, origin, delta: d, dp })
 }
 
-/// Exports an outer delta from namespace `ns`. When it crosses a tenant boundary a DP receipt
-/// is required and charged to the privacy ledger first (fail closed, CAP-213).
-pub fn export(store: &mut Store, ns: &str, cell_id: &str, round: u64, d: &TernaryDelta, dp: Option<&DpReceipt>, cross_tenant: bool) -> Result<Vec<u8>> {
+/// Exports an outer delta from namespace `ns`. When the namespace is marked `cross_tenant` in
+/// `nexus-mesh.toml` a DP receipt is required and charged to the privacy ledger first (fail
+/// closed, CAP-213). Errors: `unknown_namespace`, `dp_required`, ledger errors.
+pub fn export(store: &mut Store, ns: &str, cell_id: &str, round: u64, d: &TernaryDelta, dp: Option<&DpReceipt>) -> Result<Vec<u8>> {
+    let cross_tenant = store.config().namespaces.get(ns).map(|n| n.cross_tenant).ok_or(MeshError("unknown_namespace"))?;
     if cross_tenant {
         let r = dp.ok_or(MeshError("dp_required"))?;
         store.dp_charge(ns, r)?;
