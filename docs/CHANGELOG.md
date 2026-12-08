@@ -1,3 +1,25 @@
+## 2026-12-08 - MCP-NX batch 2, desktop tool cards, workflow macros and profile rows (fourth mode Domain VIII)
+
+### Added
+- `crates/nexus-proxy/src/mcp_nx/`: `failure_gate.rs` (CAP-291 corrective hints), `prefetch.rs` (CAP-295),
+  `wasi_tool.rs` (CAP-296/297 WASI micro-tools on wasmi + verified synthesis), `competence.rs` (CAP-310),
+  `resource_sync.rs` (CAP-313), `job_windows.rs` (CAP-314 Windows Job Object), `browser.rs` (CAP-306 ephemeral
+  Chromium + egress proxy), `validator_store.rs` (CAP-1358), `cards.rs` (card frames), `macros.rs` (CAP-320
+  `nxmacro/1` recorder + gated replay), `telemetry.rs` (host sink for live metrics). Receipts gain `microtool` and
+  `synthesis` kinds.
+- NEXUS Desktop: graphical tool cards (diff, table, flamegraph, DAG) in Tools › Run (`claude-ui/src/shared/tool-cards.ts`,
+  `components/ToolCards.tsx`); *Record into a macro* in Tools and a new Workflows › Macros tab (`shared/macros.ts`).
+- Tests: `crates/nexus-proxy/tests/fourth_mode_mcp_nx_more_caps.rs` (16), `fourth_mode_mcp_nx_profiles.rs` (37),
+  `claude-ui/tests/tool-cards.test.ts`, `claude-ui/tests/macros.test.ts`; both Rust files added to the FM-V
+  evidence `TEST_FILES`. PC checks FM-PC-VIII-4..6.
+
+### Changed
+- `mcp_nx::proc` kills whole process trees on Windows through a Job Object (was `taskkill /T`).
+- MCP-NX frame encode, lazy expansion, pin checks, validator store, `$ref` resolution, micro-tool runs and synthesis
+  emit telemetry when a host installs a sink (no-op otherwise).
+- `nexus-proxy` dev-dependency on `nexus-runtime` (tests only). Root `Cargo.toml` builds wasmi crates at opt-level 3
+  in dev profiles.
+
 ## 2026-12-08 - Shared live telemetry stream for fourth mode profile rows
 
 ### Added

@@ -2,6 +2,37 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-08 — MCP-NX batch 2: WASI micro-tools, browser broker, Job Object, macros, desktop cards
+- **Type:** hardening (new opt-in code) + accepted risk (browser test `--no-sandbox` as root)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-74, CWE-79, CWE-94, CWE-209, CWE-345, CWE-400, CWE-532,
+  CWE-674, CWE-918 (SSRF), CWE-350 (DNS rebinding)
+- **Severity:** n/a (opt-in library; desktop features run tools through the existing `toolsExecute` path)
+- **Affected:** `crates/nexus-proxy/src/mcp_nx/{failure_gate,prefetch,wasi_tool,competence,resource_sync,job_windows,
+  browser,validator_store,cards,macros,telemetry}.rs`, `proc.rs`, `receipts.rs`; `claude-ui/src/shared/{tool-cards,
+  macros}.ts`, `components/ToolCards.tsx`, `views/{Tools,Workflows}.tsx`
+- **What changed:** new dependencies `wasmi =2.0.5` (features `std`, `validate`, `auto-dispatch`), `wat =1.264.0`,
+  Windows-only `windows-sys =0.61.2` (already locked); OSV.dev querybatch 2026-12-08 for these and every new
+  transitive crate (wasmi_core/ir/collections, wasmparser 0.228.0, wast 264.0.0, wasm-encoder 0.264.0, bumpalo
+  3.20.4, spin 0.9.9, libm 0.2.16, leb128fmt 0.1.0, unicode-width 0.2.3, memchr 2.8.4, bitflags 2.13.2): no
+  advisories. `auto-dispatch` is required: without it wasmi's tail-call dispatch overflowed the native stack in debug
+  builds (CWE-674; regression test on a 256 KiB thread). Micro-tools run with fuel, memory, input, output and module
+  caps and no ambient authority (no fs, env, args; clock/random/blobs only when granted); synthesized tools are
+  fixture-tested and mount only through a one-shot HMAC approval card. The browser broker uses a fresh 0700 profile,
+  DevTools over a pipe (no port), and a loopback egress proxy that enforces a domain allow-list and refuses private /
+  link-local / metadata addresses after resolution (rebinding). Windows tool trees run in a Job Object with
+  kill-on-close. Failure hints scrub secrets and control characters. Macros are SHA-256 sealed, structure-checked
+  (no cycles, no undefined parameters) and re-gated / pin-checked on every replay; placeholders are data, never
+  evaluated. Desktop cards render untrusted output as text nodes only; card actions are allow-listed.
+- **Why it is secure now:** NIST AC-3/AC-6 (least privilege, deny by default), SC-7 (egress boundary), SC-39
+  (process isolation), SI-7/SI-10 (integrity, input validation), AU-10 (signed receipts); OWASP LLM01/LLM08.
+- **Verification:** `cargo test -p nexus-proxy --test fourth_mode_mcp_nx_more_caps -- --test-threads=1` (16 pass),
+  `--test fourth_mode_mcp_nx_profiles` (37 pass), `cd claude-ui && npm test` (all pass), clippy clean for Linux and
+  `x86_64-pc-windows-gnu`; archived in the 2026-12-08 fourth-mode-caps HistoryTest run.
+- **Accepted risk (SECURITY-WARNING, INSECURE — DEV ONLY):** the CAP-306 test passes `--no-sandbox` to Chromium only
+  when the test process runs as root (cloud containers, where Chromium refuses to start sandboxed). Product code
+  never sets it by default; `BrowserConfig::no_sandbox` is documented as dev-only. Windows Job Object behaviour is
+  verified on the owner's PC (FM-PC-VIII-4).
+
 ## 2026-12-08 — Live telemetry stream (shared fourth mode quality)
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-200, CWE-306, CWE-346, CWE-400, CWE-117, CWE-20 (no CVE)

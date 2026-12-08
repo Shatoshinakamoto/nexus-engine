@@ -66,6 +66,12 @@ TEST_FILES = [
     ROOT / "crates/nexus-runtime/tests/fourth_mode_xii_xiii_profiles.rs",
     # Domain VIII MCP-NX tool layer (crates/nexus-proxy/src/mcp_nx/, thread "Build fourth-mode MCP-NX tool layer").
     ROOT / "crates/nexus-proxy/tests/fourth_mode_mcp_nx_caps.rs",
+    # Domain VIII batch 2 (2026-12-08): failure hints, prefetch, WASI micro-tools + synthesis, competence,
+    # resource sync, process trees, browser broker, validator savepoints, desktop cards, workflow macros.
+    # cap292/cap320 run the claude-ui node tests (needs `npm ci --ignore-scripts` in claude-ui first).
+    ROOT / "crates/nexus-proxy/tests/fourth_mode_mcp_nx_more_caps.rs",
+    # Domain VIII profile rows CAP-1363..1399 through the shared runtime quality modules.
+    ROOT / "crates/nexus-proxy/tests/fourth_mode_mcp_nx_profiles.rs",
 ]
 MD_PATH = ROOT / "docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md"
 TXT_PATH = ROOT / "docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.txt"

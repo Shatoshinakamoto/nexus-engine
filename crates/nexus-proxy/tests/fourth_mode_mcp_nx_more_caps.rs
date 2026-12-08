@@ -1502,11 +1502,11 @@ fn cap313_resource_and_prompt_subscription_sync() {
 
 // ----------------------------------------------------------------------------- CAP-314
 
+#[cfg(unix)]
 /// CAP-314: a tool child runs in its own process group (Unix; a kill-on-close Job Object
 /// on Windows, checked on the owner's PC as FM-PC-VIII-4); on timeout the whole tree is
 /// killed, including a grandchild that detached into the background and a
 /// great-grandchild, so nothing keeps writing after the deadline.
-#[cfg(unix)]
 #[test]
 fn cap314_timeout_kills_whole_process_tree() {
     use nexus_proxy::mcp_nx::proc::{run_with_timeout, spawn_grouped};
@@ -1590,6 +1590,7 @@ fn origin_server() -> (u16, std::sync::Arc<std::sync::atomic::AtomicUsize>) {
     (port, direct_hits)
 }
 
+#[cfg(unix)]
 /// CAP-306: browser tools run in a throwaway Chromium profile (0700 temp dir, deleted on
 /// close) in a fresh browser context that starts with zero cookies, with all traffic forced
 /// through a loopback egress proxy that enforces the domain allow-list and resolves DNS
@@ -1597,7 +1598,6 @@ fn origin_server() -> (u16, std::sync::Arc<std::sync::atomic::AtomicUsize>) {
 /// private address (DNS rebinding) are blocked, also for subresources and scripts, while
 /// DOM actions (type, click, read text, screenshot) work on the allowed page; selectors
 /// cannot inject script, and a second session sees none of the first session's cookies.
-#[cfg(unix)]
 #[test]
 fn cap306_browser_dom_broker_ephemeral_profile() {
     use nexus_proxy::mcp_nx::browser::{is_forbidden_ip, BrowserConfig, BrowserSession, EgressPolicy, MapResolver};
