@@ -1,6 +1,6 @@
 NEXUS MASTER ROADMAP - RECURSIVE NUMERICAL CENSUS
 Source: docs/roadmap/MASTER-UNIFIED-ROADMAP.md; generator: scripts/master-roadmap-inventory.py
-Reachable Markdown documents: 471
+Reachable Markdown documents: 472
 
 SOURCE_ENTRIES_TOTAL = 18200
 SOURCE_CHECKED_CHECKBOXES = 7836

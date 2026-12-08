@@ -110,4 +110,5 @@ No new dependencies.
   same tokens; ternary draft 5/72 accepted, still the same tokens; self-draft and chains refused).
 - Live test `tests/real/production/live_draft_model.py` on Qwen2.5-0.5B-Instruct (target) and
   Qwen2.5-Coder-0.5B-Instruct (draft): 15/15, answers identical with and without the draft, 61/82 drafts accepted
-  (74%). HistoryTest run `2026-12-08_053500Z_unx-run15-draft_*` (see `HistoryTest/INDEX.csv`).
+  (74%). HistoryTest runs `HistoryTest/runs/2026-12-08_052700Z_unx-run15-draft_b2a36f7` (engine tests) and
+  `HistoryTest/runs/2026-12-08_052500Z_unx-run15-draft-live_b2a36f7` (live).

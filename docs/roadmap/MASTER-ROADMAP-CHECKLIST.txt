@@ -2,7 +2,7 @@ NEXUS MASTER ROADMAP - COMBINED RECURSIVE CHECKLIST
 Source snapshot: current checkout; run python3 -I scripts/master-roadmap-inventory.py
 
 SCOPE AND COUNTING
-471 reachable local Markdown documents traced recursively from
+472 reachable local Markdown documents traced recursively from
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md; HistoryTest, external URLs and generated/dependency
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
@@ -206,6 +206,7 @@ docs/features/direct-model-loading.md | checkbox-only | total=0 | source-claimed
 docs/features/divergence-scoring.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/document-embedding.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/documenter.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/draft-model-speculation.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/drive-safeguards.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/fit-predictor.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/fourth-mode-backbones-growth-assimilation.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -725,7 +726,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] UNX-RUN-14 | Document extraction, chunking and a vector index beside full-text search, with citations in answers; embedding-based recall for memories; text recognition for image-only pages where an `nx:ocr` backend exists
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:222 | source-partial | independently-verified=no | phase=P3; dependencies=`UNX-RUN-05`; label=Partial (updated 2026-12-08; text recognition still open):
 [ ] UNX-RUN-15 | Adapter components applied and removed without a reload; a `draft-model` role with its vocabulary check
-    source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:223 | source-partial | independently-verified=no | phase=P3; draft models with N3; dependencies=`UNX-RUN-05`, `UNX-TAX-03`; label=Met on 2026-11-28 (Partial: the decode-loop wiring of the LoRA delta lands with the N3 speculative-decoding integration):
+    source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:223 | source-partial | independently-verified=no | phase=P3; draft models with N3; dependencies=`UNX-RUN-05`, `UNX-TAX-03`; label=Met on 2026-12-08:
 [x] UNX-RUN-16 | Vision-encoder backend for image embeddings and zero-shot labels
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:224 | source-claims-done | independently-verified=no | phase=P3; dependencies=`UNX-SEC-06`; label=Met on 2026-12-08 (native encoder wired):
 [ ] UNX-RUN-17 | Audio encoders and video frame sampling as inputs to a language model

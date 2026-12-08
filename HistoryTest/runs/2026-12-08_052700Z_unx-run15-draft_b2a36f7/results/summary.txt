@@ -1,0 +1,11 @@
+id: 2026-12-08_052700Z_unx-run15-draft_b2a36f7
+verdict: pass
+verdict_reason: Lossless draft-verify holds for matching and non-matching drafts; existing speculation tests unchanged.
+passed: 1121
+failed: 0
+skipped: 5
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: b2a36f739824908cff87ec0782aaa898ccfb57af
+machine: cloud
