@@ -104,7 +104,7 @@ impl SqliteNx {
         let n = max_commits.clamp(1, MAX_COMMITS).to_string();
         let log = git(repo, &["log", "--no-color", "--no-renames", "-n", &n, "--pretty=format:%x1e%H%x1f%ct%x1f%s", "--name-only"])?;
         let mut conn = self.lock();
-        let tx = conn.transaction()?;
+        let tx = crate::conncell::begin_write(&mut conn, rusqlite::TransactionBehavior::Deferred)?;
         let mut count = 0;
         for rec in log.split('\u{1e}').filter(|r| !r.trim().is_empty()) {
             let mut lines = rec.lines();

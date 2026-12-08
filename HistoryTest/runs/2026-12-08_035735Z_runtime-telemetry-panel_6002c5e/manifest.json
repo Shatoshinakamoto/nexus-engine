@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "480693c21bcee6b5d370590769b6af3d0be533fb93c488e9e4b9b53e63983afe",
+   "size": 1796
+  },
+  "command.txt": {
+   "sha256": "33614a625ebdd7b978a146a11da62cec3c90c09433f4910eaefeb6d37699c2ce",
+   "size": 408
+  },
+  "environment.md": {
+   "sha256": "5f53b931358e34beccbe28d76f05d9f8d9d57b04c5710061bed0774473a3bb97",
+   "size": 213
+  },
+  "logs/output.log": {
+   "sha256": "0f4e044a6e2f001bfa46551dafecfa5c316e2841f711170b0611050803fc0f43",
+   "size": 2341
+  },
+  "results/summary.txt": {
+   "sha256": "8eaba45155b231a35eb7c450621dbb89816761a38a19e4283b2e8810cb6b724a",
+   "size": 266
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9a490d5c99106e3c0ef126331623188bf45f1f43a3e24b87834bca7239c908b9",
+  "run_id": "2026-12-08_034140Z_fourth-mode-caps_f97ea93"
+ },
+ "run": {
+  "area": "runtime-telemetry-panel",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "6002c5e2cfea178315f8c68809ae880d2f3acba7",
+  "count_unit": "tests",
+  "date_utc": "2026-12-08T03:57:35Z",
+  "dirty": false,
+  "duration_s": 70.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_035735Z_runtime-telemetry-panel_6002c5e",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 398,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Live telemetry: /recent route, telemetry tail CLI, desktop tab + bridge",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

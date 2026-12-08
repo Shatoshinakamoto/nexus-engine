@@ -77,7 +77,8 @@ The fourth mode contract tests run in the cloud on Linux only. On the PC (Window
 - [ ] FM-PC-XI-9: CAP-430 stagnation escape: run the desktop agent with `NEXUS_STAGNATION_ESCAPE=1` on a task that loops on one search; check the third repeat is refused and the agent changes tool (the agent loop must first read `pivot:*`).
 - [ ] FM-PC-XI-10: power-budget scaling on Windows: `power_budget::read_headroom` reads nothing there yet (`measured: false`); build the Windows reading (GlobalMemoryStatusEx, battery via GetSystemPowerStatus) and check the factor drops on battery below 20 %.
 - [ ] FM-PC-XI-11: tenant root key in hardware: seal `tenancy.key` with the TPM (Windows CNG Platform Crypto Provider) and check `ScopeKeys` derive the same keys after reboot; until then it is a 0600 file.
-- [ ] FM-PC-XI-12: desktop telemetry view: open the desktop, run a cognitive git merge and a latent exchange, and check a live telemetry strip (or `curl -N` against `/v1/nexus/telemetry/stream` with the management token) shows the events at most 60 per second without UI stutter.
+- [ ] FM-PC-XI-13: dream verifier on Windows: today the verifier refuses to spawn outside Linux x86_64 (no seccomp). Build/run a Job Object + restricted token verifier and check a dream cycle consolidates on the PC, and that the child cannot open files.
+- [ ] FM-PC-XI-12: desktop telemetry view: open the desktop (Electron and Tauri), Runtime > **Live telemetry** tab, run a cognitive git merge, a latent exchange and a mesh sync, and check the tab shows the events (topic filter, quick filters, coalesced counts, counters, Pause/Clear) without UI stutter; also run `nexus-runtime telemetry tail --topics mesh.sync --stats` in a terminal and `curl -N` against `/v1/nexus/telemetry/stream` with the management token (at most 60 events per second per id). Built 2026-12-08 by the knowledge mesh thread.
 
 ## Fourth mode Domain VII: SQLite-NX (added 2026-12-07)
 
@@ -89,6 +90,10 @@ The fourth mode contract tests run in the cloud on Linux only. On the PC (Window
   `crates/` through `POST /v1/nexus/db/twin/index` and record the time for one saved file.
 - [ ] FM-PC-6: CAP-280 hardware key: seal the SQLite-NX page-codec key with Windows DPAPI / TPM (not built yet);
   until then only note whether a TPM is present. No GPU work in any of these checks.
+- [ ] FM-PC-VII-1 (added 2026-12-08): on Windows, `cargo test -p nexus-store --features sqlite-nx --test
+  fourth_mode_vii_profiles -- --nocapture`; archive the run. Checks crash recovery of a child process that aborts
+  mid-transition on NTFS, key files (Windows has no 0600 mode: note the ACL of the created key files), and the
+  printed rollback medians, SLA timings and reopen times on the PC.
 
 ## Fourth mode Domains I-II: slice swarms and sweeps (added 2026-12-07)
 
@@ -188,6 +193,10 @@ CPU only, no GPU. Page: `docs/features/fourth-mode-world-state-and-software-agen
   turned on every time the indicator did. No capture is stored.
 - [ ] FM-PC-XII-3: CAP-470 zero-copy GPU texture import is NOT built (GPU work needs the owner's yes and the GPU
   safety rules). When it is, it gets its own check here; until then the row stays open.
+- [ ] FM-PC-XII-4: extended XII topic 7 (DMA-BUF zero-copy into the GPU, CAP-1638, 1646, 1654, 1662, 1670, 1678,
+  1686, 1694, 1702) and deep topic 4 ("ANSI 2D PTY Grid, ELF/DWARF/PCAP & DMA-BUF GPU Ingestor", CAP-13661..13860)
+  are NOT built: both need GPU buffer import, which is GPU work (owner's yes, GPU safety rules). The PTY, DWARF and
+  PCAP parts are built and tested in the cloud; only the DMA-BUF GPU part is missing.
 - [ ] FM-PC-XIII-2 (optional): run the static auditors over the real nexus-engine tree with a small scratch binary
   (`audit_alloc_arithmetic`, `audit_toctou`, `redos_findings`, `audit_crypto_misuse`) and record the finding counts
   and false positives seen; write nothing outside `A:\nexus-tests\fmv\`.

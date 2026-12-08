@@ -79,7 +79,11 @@ pub mod ram_ceiling;
 pub mod repro_capsule;
 pub mod repro_route;
 pub mod power_budget;
+pub mod proprioception;
+pub mod dreaming;
 pub mod telemetry_bus;
+/// `nexus-runtime telemetry tail`: polls `/v1/nexus/telemetry/recent` (CLI twin of the desktop Live telemetry panel).
+pub mod telemetry_tail;
 pub mod tenancy;
 pub mod uncertainty;
 /// Per-request `sla_contract` envelope middleware (CAP-545).
@@ -122,6 +126,7 @@ pub mod fourth_mode_world_swe_profiles;
 pub mod fourth_mode_swe_advisors;
 pub mod fourth_mode_world_vision;
 pub mod fourth_mode_world_docs;
+pub mod fourth_mode_world_dwarf;
 pub mod fuse_native;
 pub mod generation_record;
 pub mod generation_schema;
