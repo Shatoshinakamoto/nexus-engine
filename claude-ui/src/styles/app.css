@@ -3391,3 +3391,22 @@ button.unstyled {
 .dag-node { display: flex; justify-content: space-between; gap: var(--s-2); padding: var(--s-2); border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface); color: var(--text); cursor: pointer; text-align: left; }
 .dag-node:focus-visible { box-shadow: var(--focus); }
 .dag-failed { border-color: var(--danger, #c0392b); }
+
+/* CAP-358: confidence colours of a reply. Colour is never the only cue (WCAG 1.4.1): yellow is dotted, red is wavy. */
+.conf-green {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+.conf-yellow {
+  background: var(--warn-soft);
+  text-decoration: underline dotted var(--warn);
+  text-underline-offset: 3px;
+}
+.conf-red {
+  background: var(--danger-soft);
+  text-decoration: underline wavy var(--danger);
+  text-underline-offset: 3px;
+}
+.confidence-legend {
+  margin-top: 6px;
+}

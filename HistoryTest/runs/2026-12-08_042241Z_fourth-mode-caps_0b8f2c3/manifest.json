@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d2a5dac9e963d892af563a891507cb3dd110d71957b16a876c13c2fc4ff046db",
+   "size": 1575
+  },
+  "command.txt": {
+   "sha256": "c7cb3770b00c82c1c213a268bd68fce91f5e43d7476a661c990c1cb640bd149f",
+   "size": 2957
+  },
+  "environment.md": {
+   "sha256": "83b9dadaa63ace3fb034ce7b37f561bb30e569f1c19d3c4d861f1ff0dc825231",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "f62d4919569a1b32bcead9d9b2becc641115736c235d3ae474729e70e5ae7a6a",
+   "size": 76674
+  },
+  "results/summary.txt": {
+   "sha256": "b5f63ca4784bd95038fa92ac37d25fb9ab6640039e7e72c1651112afb39431ba",
+   "size": 262
+  }
+ },
+ "previous": {
+  "manifest_sha256": "95f861bdd3f178acee831effc3eae390609506519c395d2b4b029602fbaa040a",
+  "run_id": "2026-12-08_041303Z_fourth-mode-caps_08782ba"
+ },
+ "run": {
+  "area": "fourth-mode-caps",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "0b8f2c36e49fb3a16cfaad3b95c42a5f6ae2611e",
+  "count_unit": "tests",
+  "date_utc": "2026-12-08T04:22:41Z",
+  "dirty": false,
+  "duration_s": 1315.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_042241Z_fourth-mode-caps_0b8f2c3",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1151,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "FM-V all TEST_FILES incl. Domain VII telemetry rows and deep grid",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

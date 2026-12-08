@@ -2,7 +2,8 @@
 // File: crates/nexus-runtime/tests/fourth_mode_ix_x_real.rs
 // @security NIST SP 800-53 SA-11 / SI-10, NIST SSDF PW.8, CWE-20 / CWE-400 / CWE-657 / CWE-1059
 // Purpose: FM-V REAL-MODEL tests for CAP-340 (contrastive decoding with an expert / amateur model
-//          pair) and CAP-382 (devil's advocate assumption audit). The CAP-340 real test runs two
+//          pair), CAP-382 (devil's advocate assumption audit), CAP-376 (citation entailment) and CAP-358
+//          (confidence colours streamed through the runtime's /api/chat on a loopback server). The CAP-340 real test runs two
 //          REAL models with one tokenizer (Qwen2.5-Coder-1.5B-Instruct expert, Qwen2.5-0.5B-
 //          Instruct amateur, pinned in scripts/real/fetch_models.py) through the native runtime.
 // Real models: the real-model tests FAIL (never skip) when the models are missing, so an
@@ -229,4 +230,151 @@ Entries never expire [cache](docs/cache.md#L5). The sky is blue.";
         tcorrect += usize::from(flagged == (p.label != "entail"));
     }
     eprintln!("CAP-376 ternary (1.58-bit, no QAT): agreement with float {agree}/{n}, accuracy {tcorrect}/{n}", n = pairs.len());
+}
+
+/// Posts a streamed `/api/chat` request to a runtime on `base` and returns every NDJSON object of the reply.
+fn chat_lines(rt: &tokio::runtime::Runtime, base: &str, body: serde_json::Value) -> Vec<serde_json::Value> {
+    rt.block_on(async {
+        let r = reqwest::Client::new().post(format!("{base}/api/chat")).json(&body).send().await.unwrap();
+        assert_eq!(r.status(), 200);
+        let text = r.text().await.unwrap();
+        text.lines().filter_map(|l| serde_json::from_str::<serde_json::Value>(l).ok()).collect()
+    })
+}
+
+/// CAP-358: confidence colours stream from a real model (Qwen2.5-0.5B-Instruct) through the runtime's `/api/chat` (the route NEXUS Desktop uses): every text piece carries a span; green spans are verbatim copies of the given context (checked independently here), yellow/red follow the token probability, and each probability equals an independent forward pass; without `nexus_confidence` the reply is byte-identical and carries no colours.
+/// (Related, NOT verified by this test: the desktop rendering, covered by claude-ui tests/chat-confidence.test.ts and claude-rust core chat::tests::confidence_spans_are_requested_validated_and_forwarded in their own archived runs.)
+#[test]
+fn cap358_confidence_colours_stream_from_a_real_model() {
+    use nexus_runtime::ChatMessageInput;
+    let path = real("qwen2.5-0.5b-instruct-gguf", "qwen2.5-0.5b-instruct-q8_0.gguf");
+    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("cap358_{}", std::process::id()));
+    let models = dir.join("models");
+    std::fs::create_dir_all(&models).unwrap();
+    // A hard link keeps the file inside the models folder (the server refuses paths that leave it, CWE-22).
+    let _ = std::fs::remove_file(models.join("conf.gguf"));
+    std::fs::hard_link(&path, models.join("conf.gguf")).expect("hard-link the model into the scratch folder");
+    let rt = tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().unwrap();
+    let state = std::sync::Arc::new(nexus_runtime::RuntimeAppState::new(&models, None));
+    let app = nexus_runtime::build_router(state);
+    let listener = rt.block_on(tokio::net::TcpListener::bind("127.0.0.1:0")).unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    rt.spawn(async move { axum::serve(listener, app).await.unwrap() });
+    let tags: serde_json::Value =
+        rt.block_on(async { reqwest::get(format!("{base}/api/tags")).await.unwrap().json().await.unwrap() });
+    let model = tags["models"].as_array().unwrap().iter().filter_map(|m| m["name"].as_str()).find(|n| n.contains("conf")).expect("listed").to_string();
+
+    let passage = "The Rhine rises in the Swiss Alps and flows north through Germany and the Netherlands into the North Sea.";
+    let cases = [
+        ("system", "You copy text exactly when asked.", format!("Passage: \"{passage}\"\nRepeat the passage word for word, nothing else.")),
+        ("system", "You are a creative assistant.", "Invent a name and a one-sentence backstory for a new fictional planet.".to_string()),
+    ];
+    let mut greens = 0usize;
+    let mut non_green = 0usize;
+    let engine = NexusEngine::load_universal(&path, None).expect("load");
+    for (srole, sys, user) in &cases {
+        let msgs = serde_json::json!([{"role": srole, "content": sys}, {"role": "user", "content": user}]);
+        let body = |conf: bool| serde_json::json!({"model": model, "messages": msgs, "stream": true, "nexus_confidence": conf, "options": {"temperature": 0.0, "num_predict": 48}});
+        let lines = chat_lines(&rt, &base, body(true));
+        let plain = chat_lines(&rt, &base, body(false));
+        let text_of = |ls: &[serde_json::Value]| ls.iter().filter_map(|l| l["message"]["content"].as_str()).collect::<String>();
+        let text = text_of(&lines);
+        assert!(!text.is_empty());
+        assert_eq!(text, text_of(&plain), "colours never change the reply");
+        assert!(plain.iter().all(|l| l.get("nexus_epistemic").is_none()), "opt-in only");
+        let context = format!("{sys}\n{user}\n");
+        let chars: Vec<char> = text.chars().collect();
+
+        // Independent probabilities: the same greedy answer token by token through a fresh forward pass.
+        let mi: Vec<ChatMessageInput> = vec![
+            ChatMessageInput { role: srole.to_string(), content: sys.to_string() },
+            ChatMessageInput { role: "user".into(), content: user.clone() },
+        ];
+        let prompt = engine.chat_prompt_token_ids(&mi).unwrap();
+        let mut toks: Vec<(u32, String)> = Vec::new();
+        // A few tokens more than the HTTP request: the HTTP answer must be a prefix of this one (same greedy path).
+        let params = GenParams { max_tokens: 64, temperature: 0.0, ..GenParams::default() };
+        engine.generate_chat(&mi, &params, |t, s| { toks.push((t, s.to_string())); true }).unwrap();
+        let mut st = engine.new_state().unwrap();
+        let mut logits = Vec::new();
+        for (pos, &t) in prompt.iter().enumerate() {
+            logits = engine.forward_token(t, pos, &mut st).unwrap();
+        }
+        let mut probs = Vec::new();
+        for (i, (t, _)) in toks.iter().enumerate() {
+            let max = logits.iter().copied().fold(f32::NEG_INFINITY, f32::max);
+            let sum: f64 = logits.iter().map(|&v| ((v - max) as f64).exp()).sum();
+            probs.push((((logits[*t as usize] - max) as f64).exp() / sum) as f32);
+            logits = engine.forward_token(*t, prompt.len() + i, &mut st).unwrap();
+        }
+        let direct: String = toks.iter().map(|(_, s)| s.as_str()).collect();
+        assert!(direct.starts_with(&text), "same greedy answer: {direct:?} vs {text:?}");
+
+        // Expected probability of each released piece, computed from the independent per-token probabilities: the
+        // lowest probability of every token whose text overlaps the piece (a token with no text yet, part of a
+        // UTF-8 character, joins the next one). The stream gate may cut pieces anywhere, so overlap is by code point.
+        let mut layout: Vec<(u64, u64, f32)> = Vec::new(); // (start, end, p) in code points
+        let mut at = 0u64;
+        let mut carry = f32::INFINITY;
+        for ((_, s), &p) in toks.iter().zip(&probs) {
+            let n = s.chars().count() as u64;
+            let p = p.min(carry);
+            if n == 0 {
+                carry = p;
+                continue;
+            }
+            carry = f32::INFINITY;
+            layout.push((at, at + n, p));
+            at += n;
+        }
+        // Final colour of every code point after applying all spans in order (later spans win, as in the desktop).
+        let mut colour: Vec<Option<&str>> = vec![None; chars.len()];
+        let mut sent = 0u64;
+        for l in &lines {
+            let piece = l["message"]["content"].as_str().unwrap_or("");
+            if piece.is_empty() {
+                continue;
+            }
+            let n = piece.chars().count() as u64;
+            let spans = l["nexus_epistemic"].as_array().unwrap_or_else(|| panic!("piece {piece:?} has no colour"));
+            assert!(!spans.is_empty());
+            let mut covered = sent;
+            for s in spans {
+                let (a, b) = (s["start"].as_u64().unwrap(), s["end"].as_u64().unwrap());
+                assert!(a < b && b <= sent + n, "span inside the text sent so far");
+                let h = s["h"].as_str().unwrap();
+                if h != "green" {
+                    // Inferred spans tile this piece in order; their p is the lowest independent token probability
+                    // over the tokens they overlap (computed above from a fresh forward pass).
+                    assert_eq!(a, covered, "inferred spans tile the piece");
+                    let pmin = layout.iter().filter(|(x, y, _)| *x < b && *y > a).map(|t| t.2).fold(f32::INFINITY, f32::min);
+                    let p = s["p"].as_f64().expect("probability") as f32;
+                    assert!((p - pmin).abs() < 2e-3, "p {p} vs independent {pmin} for {:?}", chars[a as usize..b as usize].iter().collect::<String>());
+                    assert_eq!(s["o"], "inferred");
+                    assert_eq!(h == "yellow", p >= 0.5, "colour follows the threshold");
+                    assert!(h == "yellow" || h == "red");
+                    non_green += 1;
+                } else {
+                    assert_eq!(s["o"], "copy_span");
+                    let span_text: String = chars[a as usize..b as usize].iter().collect();
+                    assert!(span_text.len() >= 24 && context.contains(&span_text), "green {span_text:?} is not a verbatim copy");
+                    greens += 1;
+                }
+                covered = covered.max(b);
+                for c in &mut colour[a as usize..b as usize] {
+                    *c = Some(h);
+                }
+            }
+            assert_eq!(covered, sent + n, "the spans cover the piece");
+            sent += n;
+        }
+        assert!(colour.iter().all(|c| c.is_some()), "every character has a colour");
+        let shown: String = colour.iter().map(|c| match c { Some("green") => 'G', Some("yellow") => 'y', _ => 'r' }).collect();
+        eprintln!("CAP-358 colours {shown}");
+        eprintln!("CAP-358 case {:?}: {} chars, text {:?}", &user[..20], chars.len(), text);
+    }
+    assert!(greens > 0, "the quoted passage was coloured green");
+    assert!(non_green > 0, "the invented answer has inferred / speculative colours");
+    eprintln!("CAP-358 green spans {greens}, inferred/speculative spans {non_green}");
+    let _ = std::fs::remove_dir_all(&dir);
 }

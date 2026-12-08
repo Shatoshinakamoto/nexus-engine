@@ -7,9 +7,9 @@
  */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { MAX_EVENTS, MAX_TOPICS, merge, parsePage, parseTopicFilter, valueText, type TelemetryEvent } from "../src/lib/telemetry";
-import { resolveEndpoint, RUNTIME_ENDPOINTS } from "../src/shared/endpoints";
-import { RUNTIME_ACTIONS, SENSITIVE_RUNTIME_ACTIONS } from "../src/bridge/types";
+import { DB_TOPIC_GROUPS, MAX_EVENTS, MAX_TOPICS, merge, parsePage, parseTopicFilter, valueText, type TelemetryEvent } from "../src/lib/telemetry";
+import { PROXY_ENDPOINTS, resolveEndpoint, RUNTIME_ENDPOINTS } from "../src/shared/endpoints";
+import { PROXY_ACTIONS, RUNTIME_ACTIONS, SENSITIVE_PROXY_ACTIONS, SENSITIVE_RUNTIME_ACTIONS } from "../src/bridge/types";
 
 const ev = (seq: number, over: Partial<TelemetryEvent> = {}): TelemetryEvent => ({
   seq, at_unix_ms: 1_765_000_000_000 + seq, topic: "mesh.sync", id: "team", kind: "progress", value: seq, total: 10, done: false, coalesced: 0, ...over,
@@ -38,6 +38,18 @@ test("endpoint: same rule as the runtime, cursor clamps to 0", () => {
   for (const topics of ["Mesh.Sync", "mesh sync", "a".repeat(65), ["mesh.sync"], "mesh.sync%2F..", "mesh.sync&admin=1", Array.from({ length: 33 }, (_, i) => `t${i}`).join(",")]) {
     assert.throws(() => r({ topics }), /Invalid topics/);
   }
+});
+
+test("dbTelemetryRecent (SQLite-NX database bus, CAP-1286..1293): read-only proxy action, same rule, its own path", () => {
+  assert.ok((PROXY_ACTIONS as readonly string[]).includes("dbTelemetryRecent"));
+  assert.ok(!(SENSITIVE_PROXY_ACTIONS as readonly string[]).includes("dbTelemetryRecent"));
+  const r = (b: unknown) => resolveEndpoint(PROXY_ENDPOINTS, "dbTelemetryRecent", b);
+  assert.deepEqual(r({ topics: "db.twin_sync,db.hybrid", after: 9 }), { method: "GET", path: "/v1/nexus/db/telemetry/recent?topics=db.twin_sync,db.hybrid&after=9" });
+  assert.equal(r(null).path, "/v1/nexus/db/telemetry/recent?after=0");
+  for (const after of [-1, 1.5, "9", 2 ** 53]) assert.ok(r({ after }).path.endsWith("after=0"));
+  for (const topics of ["DB.TWIN", "db twin", "db.twin&x=1", ["db.twin"], "db.twin/../x"]) assert.throws(() => r({ topics }), /Invalid topics/);
+  // Every quick filter passes the same name rule.
+  for (const g of DB_TOPIC_GROUPS) assert.ok(parseTopicFilter(g.topics).ok, g.label);
 });
 
 test("parsePage drops malformed events and sorts by seq", () => {

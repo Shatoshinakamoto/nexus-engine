@@ -1,6 +1,6 @@
 # Fourth mode capability verification (FM-V)
 
-Status 2026-12-08: **4,939 of 16,860** fourth mode capabilities (CAP ids) are verified at contract level. All other
+Status 2026-12-08: **7,495 of 16,860** fourth mode capabilities (CAP ids) are verified at contract level. All other
 CAP ids stay catalogued but unverified. This page explains how a CAP id gets its tick and why the count is small.
 
 ## 1. Overview
@@ -86,6 +86,8 @@ No new crates. The runtime uses the existing `serde_json`; the script uses only 
 
 ## 8. Test evidence
 
+- [`HistoryTest/runs/2026-12-08_044355Z_fourth-mode-caps_6995c35`](../../HistoryTest/runs/2026-12-08_044355Z_fourth-mode-caps_6995c35) (every TEST_FILES file plus nexus-fm-sys, 954 tests, 3,049 ids; adds deep grids Domains 1-2 and grid B 901..932)
+- [`HistoryTest/runs/2026-12-08_042241Z_fourth-mode-caps_0b8f2c3`](../../HistoryTest/runs/2026-12-08_042241Z_fourth-mode-caps_0b8f2c3) (every TEST_FILES file at its commit, 5,611 ids in one run, real-model file in --release with pinned models; adds Domain VII telemetry rows CAP-1286..1293 and deep grid CAP-7861..8860 (840 ids), see [`docs/features/sqlite-nx.md`](./sqlite-nx.md))
 - [`HistoryTest/runs/2026-12-08_043206Z_fourth-mode-caps_05ad163`](../../HistoryTest/runs/2026-12-08_043206Z_fourth-mode-caps_05ad163) (every TEST_FILES file, all 4,939 ids in one run; XII-XIII deep rows with io_uring prefetch column (24 columns per cell))
 - [`HistoryTest/runs/2026-12-08_043206Z_fourth-mode-caps_05ad163`](../../HistoryTest/runs/2026-12-08_043206Z_fourth-mode-caps_05ad163) (every TEST_FILES file, all 4,939 ids in one run; XII-XIII deep rows with io_uring prefetch column (24 columns per cell))
 - [`HistoryTest/runs/2026-12-08_042939Z_fourth-mode-caps_be269b4`](../../HistoryTest/runs/2026-12-08_042939Z_fourth-mode-caps_be269b4) (31 TEST_FILES, real-model file excluded; 4761 ids in one run, 1003 tests pass; adds the Domain VI deep grid CAP-6861..7860 and CAP-215; 4867 after merging main)

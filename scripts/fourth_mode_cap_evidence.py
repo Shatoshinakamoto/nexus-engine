@@ -50,6 +50,8 @@ TEST_FILES = [
     # Real models, run with --release and NEXUS_REAL_MODELS (see the file header); without the
     # models its tests FAIL, so a run lacking them adds none of its ids.
     ROOT / "crates/nexus-runtime/tests/fourth_mode_ix_x_real.rs",
+    # CAP-396 Groth16 disclosure (2026-12-08): run with --release (0.3M-constraint proofs).
+    ROOT / "crates/nexus-zk-audit/tests/fourth_mode_zk_disclosure.rs",
     # Domain VI private knowledge mesh (2026-12-07): docs/features/knowledge-mesh.md
     ROOT / "crates/nexus-mesh/tests/fourth_mode_cap_contracts.rs",
     # Domain VI live mesh: Noise_IK transport, gossip, consultation, sweeps, threshold cells (2026-12-08).
@@ -66,10 +68,16 @@ TEST_FILES = [
     ROOT / "crates/nexus-store/tests/fourth_mode_vii_more_caps.rs",
     # Domain VII extended profile rows CAP-1246..1322 (2026-12-08): qualities x SQLite-NX topics.
     ROOT / "crates/nexus-store/tests/fourth_mode_vii_profiles.rs",
+    # Domain VII telemetry rows CAP-1286..1293 (2026-12-08): db telemetry SSE / recent routes over HTTP.
+    ROOT / "crates/nexus-proxy/tests/fourth_mode_vii_telemetry.rs",
+    # Domain VII deep grid CAP-7861..8860 (2026-12-08): five SQLite-NX engines on the shared deep-grid harness.
+    ROOT / "crates/nexus-proxy/tests/fourth_mode_vii_deep_grid.rs",
     # Domains I-II + sweep/slice routes + grid rows (thread "Build fourth-mode slice swarms and sweeps", 2026-12-07).
     ROOT / "crates/nexus-runtime/tests/fourth_mode_swarm_sweep_caps.rs",
     # Domains I-II finishing rows, hardware primitives (2026-12-08): docs/features/fourth-mode-hw-primitives.md
     ROOT / "crates/nexus-runtime/tests/fourth_mode_domain_i_ii_finish.rs",
+    # Deep grids Domains 1-2 (CAP-1861..3860) on the shared harness fourth_mode_deep_grid.rs (2026-12-08).
+    ROOT / "crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs",
     # Domain XI multi-agent coordination on the task graph (CAP-418..420).
     ROOT / "crates/nexus-store/tests/fourth_mode_coordination_caps.rs",
     # Domain XI working memory and skill transfer in the context packer (CAP-414, CAP-417).
@@ -77,6 +85,8 @@ TEST_FILES = [
     # Domains III-V backbones, self-growth, assimilation + their grid rows (2026-12-07):
     # docs/features/fourth-mode-backbones-growth-assimilation.md
     ROOT / "crates/nexus-runtime/tests/fourth_mode_iii_v_caps.rs",
+    # Domains III-V deep-expansion rows CAP-3861..6860 (2026-12-08): 15 engines x 8 copies x 23 harness columns.
+    ROOT / "crates/nexus-runtime/tests/fourth_mode_iii_v_deep.rs",
     # Domains XII-XIII world state + software agents, base rows and extended profile rows
     # (2026-12-07): docs/features/fourth-mode-world-state-and-software-agents.md
     ROOT / "crates/nexus-runtime/tests/fourth_mode_xii_xiii_contracts.rs",

@@ -1859,6 +1859,7 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             "/v1/nexus/vision/zero-shot",
             post(crate::unx_routes::handle_v1_nexus_vision_zero_shot),
         )
+        .route("/v1/nexus/vision/embed", post(crate::unx_routes::handle_v1_nexus_vision_embed))
         .route(
             "/v1/nexus/speech/contract",
             get(crate::unx_routes::handle_v1_nexus_speech_contract),
@@ -4132,6 +4133,11 @@ struct OllamaChatRequest {
     /// unit as `nexus_injections_applied`. Streamed responses only; ignored otherwise.
     #[serde(default)]
     nexus_timestamps: bool,
+    /// CAP-358: stream per-span confidence colours as `nexus_epistemic` [{start, end, h, o, p}] (code points of the
+    /// streamed text; green = verbatim copy of the given context, yellow = inferred, red = speculative). Streamed
+    /// responses only; ignored otherwise.
+    #[serde(default)]
+    nexus_confidence: bool,
     /// RCR-5 part 3: run this request with a library adapter of the model (its `.nxu` update digest).
     #[serde(default)]
     nexus_adapter: Option<String>,
@@ -4446,6 +4452,15 @@ async fn handle_api_chat(
     let linger_secs = req.nexus_linger_secs;
     // OGEC-3 (text): the clock starts when the request is accepted.
     let mut clock = req.nexus_timestamps.then(crate::ogec_output::TextClock::start);
+    // CAP-358: per-span confidence colours (streamed requests only; ignored otherwise, like the clock). The copy
+    // check searches the caller's own system / user / tool texts (capped in EpistemicStream::new, CWE-400).
+    let mut epi = (req.nexus_confidence && stream_enabled).then(|| {
+        use crate::fourth_mode_confidence_stream as fmc;
+        fmc::EpistemicStream::new(
+            &fmc::context_of(messages.iter().map(|m| (m.role.as_str(), m.content.as_str()))),
+            fmc::YELLOW_MIN,
+        )
+    });
 
     if stream_enabled {
         let (tx, rx) = mpsc::channel::<std::result::Result<String, Infallible>>(64);
@@ -4457,7 +4472,9 @@ async fn handle_api_chat(
             let _adapter = crate::adapter_library::RequestAdapterGuard::set(request_adapter);
             // UNX-RUN-05: the Ollama `format` constraint for sessions started on this thread.
             let _json = crate::json_constraint::ConstraintGuard::set(json_schema.clone());
-            let line_of = |text: &str, stamp: Option<serde_json::Value>| {
+            // CAP-358: the engine records each emitted token's probability on this thread only while asked.
+            let _probs = epi.is_some().then(crate::confidence::TokenProbGuard::set);
+            let line_of = |text: &str, stamp: Option<serde_json::Value>, spans: Vec<serde_json::Value>| {
                 let mut j = serde_json::json!({
                     "model": model_clone,
                     "message": { "role": "assistant", "content": text },
@@ -4465,6 +4482,9 @@ async fn handle_api_chat(
                 });
                 if let Some(st) = stamp {
                     j["nexus_clock"] = st;
+                }
+                if !spans.is_empty() {
+                    j["nexus_epistemic"] = serde_json::Value::Array(spans);
                 }
                 let mut line = j.to_string();
                 line.push('\n');
@@ -4480,6 +4500,9 @@ async fn handle_api_chat(
             let on_piece = |_tok_id: u32, piece: &str| {
                 if let Some(c) = clock.as_mut() {
                     c.on_token();
+                }
+                if let Some(e) = epi.as_mut() {
+                    e.observe(piece, crate::confidence::take_token_probability());
                 }
                 if let Some((_, injector, _)) = &inject {
                     for (k, n) in rb.sync(injector, &mut sg) {
@@ -4499,7 +4522,8 @@ async fn handle_api_chat(
                 if out.is_empty() {
                     return true;
                 }
-                tx.blocking_send(Ok(line_of(&out, clock.as_mut().map(|c| c.stamp()))))
+                let spans = epi.as_mut().map(|e| e.push(&out)).unwrap_or_default();
+                tx.blocking_send(Ok(line_of(&out, clock.as_mut().map(|c| c.stamp()), spans)))
                     .is_ok()
             };
             let result = match inject.as_ref().map(|(_, i, _)| i).or(think.as_ref()) {
@@ -4516,7 +4540,8 @@ async fn handle_api_chat(
             if blocked.is_none() {
                 match sg.finish() {
                     crate::media_stream_gate::Step::Release(t) if !t.is_empty() => {
-                        let _ = tx.blocking_send(Ok(line_of(&t, clock.as_mut().map(|c| c.stamp()))));
+                        let spans = epi.as_mut().map(|e| e.push(&t)).unwrap_or_default();
+                        let _ = tx.blocking_send(Ok(line_of(&t, clock.as_mut().map(|c| c.stamp()), spans)));
                     }
                     crate::media_stream_gate::Step::Release(_) => {}
                     crate::media_stream_gate::Step::Block(r) => blocked = Some(r),

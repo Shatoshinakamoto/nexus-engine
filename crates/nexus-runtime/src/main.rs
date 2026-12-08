@@ -663,9 +663,14 @@ enum TelemetryAction {
     /// Poll GET /v1/nexus/telemetry/recent and print one line per event. The management token is read from
     /// NEXUS_MANAGEMENT_TOKEN only (never a flag, so it stays out of the process list).
     Tail {
-        /// Runtime base URL. Plain http only to 127.0.0.1, ::1 or localhost; other hosts need https.
-        #[arg(long, default_value = "http://127.0.0.1:11436")]
-        url: String,
+        /// Base URL (default http://127.0.0.1:11436 for the runtime, http://127.0.0.1:11435 for the
+        /// db source). Plain http only to 127.0.0.1, ::1 or localhost; other hosts need https.
+        #[arg(long)]
+        url: Option<String>,
+        /// Which bus to read: `runtime` (shared telemetry) or `db` (SQLite-NX database topics
+        /// db.cursor, db.hybrid, ... on nexus-proxy, CAP-1286..1293).
+        #[arg(long, default_value = "runtime")]
+        source: String,
         /// Comma-separated topics (a-z 0-9 _ . : -, at most 32); empty for all topics.
         #[arg(long, default_value = "")]
         topics: String,
@@ -3284,12 +3289,15 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             Ok(false) => Err(nexus_runtime::RuntimeError::Security("the elastic sidecar was refused or is damaged".into())),
             Err(e) => Err(nexus_runtime::RuntimeError::Format(e)),
         },
-        Commands::Telemetry { action: TelemetryAction::Tail { url, topics, interval_ms, polls, stats } } => {
+        Commands::Telemetry { action: TelemetryAction::Tail { url, source, topics, interval_ms, polls, stats } } => {
+            use nexus_runtime::telemetry_tail::TailSource;
+            let source = TailSource::parse(&source).map_err(nexus_runtime::RuntimeError::Format)?;
+            let url = url.unwrap_or_else(|| source.default_url().to_string());
             let opts = nexus_runtime::telemetry_tail::TailOptions { url, topics, interval_ms, polls, stats };
             // SECURITY: the token comes from the environment only and is never printed (CWE-214, CWE-532).
             let token = std::env::var("NEXUS_MANAGEMENT_TOKEN").ok().filter(|t| !t.is_empty());
             let mut out = std::io::stdout();
-            nexus_runtime::telemetry_tail::tail(&opts, token.as_deref(), &mut out)
+            nexus_runtime::telemetry_tail::tail_from(source, &opts, token.as_deref(), &mut out)
                 .await
                 .map(|_| ())
                 .map_err(nexus_runtime::RuntimeError::Format)

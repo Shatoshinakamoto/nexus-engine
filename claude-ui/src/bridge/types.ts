@@ -107,6 +107,8 @@ export const PROXY_ACTIONS = [
   "r9BenchGet",
   "r9BenchStart",
   "r9BenchStop",
+  // SQLite-NX database telemetry (fourth mode CAP-1286..1293, 2026-12-08): the Live telemetry tab's "Database" source.
+  "dbTelemetryRecent",
 ] as const;
 export type ProxyAction = (typeof PROXY_ACTIONS)[number];
 
@@ -390,6 +392,8 @@ export interface ChatRequest {
    * 1..16384). Only for models the NEXUS runtime serves; the proxy refuses it for Ollama models.
    */
   thinkTokens?: number;
+  /** CAP-358: ask the native runtime for per-span confidence colours (`epistemic` events). */
+  confidence?: boolean;
 }
 
 /** How a streaming reply takes an added message: the runtime continues it, or the proxy re-prompts the upstream. */
@@ -424,7 +428,9 @@ export type ChatEvent =
    * MPX-5: a queued follow-up entered after the answer ended; its answer starts after the first `atChars` characters
    * (code points) of this stream, or with the next text when `atChars` is null (restart mode).
    */
-  | { streamId: string; type: "follow-up"; atChars: number | null };
+  | { streamId: string; type: "follow-up"; atChars: number | null }
+  /** CAP-358: confidence colours for text this stream already sent, in code points of the stream (validated by the shell). */
+  | { streamId: string; type: "epistemic"; spans: { start: number; end: number; highlight: "green" | "yellow" | "red"; origin?: string; p?: number }[] };
 
 export interface ChatStats {
   promptTokens: number | null;

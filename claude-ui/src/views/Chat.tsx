@@ -18,6 +18,7 @@ import { asLoad, useBridge } from "../lib/bridge-context";
 import { DocumentAnswer } from "../components/DocumentAnswer";
 import { activeStream, appendDocumentAnswer, canUndo, conversationMarkdown, deleteConversation, injectMessage, KEEP_GOING_TOKENS, keepGoing, newConversation, queuedFollowUps, renameConversation, retryLast, sendMessage, setConversationModel, undoLastMessage, warmModel, type AddKind } from "../lib/chat";
 import { Markdown } from "../lib/markdown";
+import { coverage, HIGHLIGHT_TEXT, segments, type EpiSpan } from "../lib/confidence";
 import { setState, toast, useApp, useAsync, type ChatTurn } from "../lib/store";
 import { MAX_IMAGES_PER_MESSAGE, toPngAttachment, type AttachedImage } from "../lib/images";
 import { WorkspacePanel } from "../components/WorkspacePanel";
@@ -169,6 +170,37 @@ type MessageProps = { turn: ChatTurn; isLatestAssistant: boolean; onInspect: () 
  */
 const MemoMessage = memo(Message, (a: MessageProps, b: MessageProps) => a.turn === b.turn && a.isLatestAssistant === b.isLatestAssistant);
 
+/**
+ * CAP-358: a reply with confidence colours from the native runtime, shown as plain text in coloured runs with a legend.
+ * Colour is never the only cue (WCAG 1.4.1): yellow runs have a dotted underline, red runs a wavy one, and every run
+ * has a tooltip and screen-reader text naming what its colour means.
+ * Security: text goes through React as text nodes only (no HTML, CWE-79); spans were validated by the shell and again
+ * by lib/confidence.ts.
+ */
+function ConfidenceText({ text, spans }: { text: string; spans: EpiSpan[] }) {
+  const segs = segments(text, spans);
+  const cov = coverage(text, spans);
+  return (
+    <>
+      <div className="confidence-text" style={{ whiteSpace: "pre-wrap" }}>
+        {segs.map((s, i) =>
+          s.highlight ? (
+            <span key={i} className={`conf conf-${s.highlight}`} title={HIGHLIGHT_TEXT[s.highlight]} data-confidence={s.highlight}>
+              {s.text}
+            </span>
+          ) : (
+            <span key={i}>{s.text}</span>
+          ),
+        )}
+      </div>
+      <div className="confidence-legend small muted" aria-label="Confidence colours">
+        <span className="conf conf-green">copied {cov.green}%</span> · <span className="conf conf-yellow">inferred {cov.yellow}%</span> ·{" "}
+        <span className="conf conf-red">speculative {cov.red}%</span>
+      </div>
+    </>
+  );
+}
+
 function Message({ turn, isLatestAssistant, onInspect, onRetry, onRegenerate }: MessageProps) {
   const bridge = useBridge();
   const showReceipts = useApp((s) => s.config?.chat.showReceipts ?? true);
@@ -185,7 +217,11 @@ function Message({ turn, isLatestAssistant, onInspect, onRetry, onRegenerate }: 
         <div className="msg-content">
           {assistant ? (
             <>
-              <Markdown text={turn.content} onLink={(url) => void bridge.app.openExternal(url)} />
+              {turn.epistemic?.length ? (
+                <ConfidenceText text={turn.content} spans={turn.epistemic} />
+              ) : (
+                <Markdown text={turn.content} onLink={(url) => void bridge.app.openExternal(url)} />
+              )}
               {turn.streaming ? <span className="cursor" aria-label="Writing" /> : null}
             </>
           ) : (
@@ -237,6 +273,8 @@ export function ChatView() {
   const [paramsOpen, setParamsOpen] = useState(false);
   const [systemPrompt, setSystemPrompt] = useState("");
   const [topP, setTopP] = useState("0.92");
+  // CAP-358: ask the native runtime for confidence colours (direct runtime models only).
+  const [confidenceOn, setConfidenceOn] = useState(false);
   const [attachedImages, setAttachedImages] = useState<AttachedImage[]>([]);
   const [quickMode, setQuickMode] = useState(activeMode);
   const [quickTier, setQuickTier] = useState(activeTier);
@@ -348,6 +386,7 @@ export function ChatView() {
       top_p: Number.isFinite(parsedTopP) && parsedTopP > 0 && parsedTopP <= 1 ? parsedTopP : undefined,
       systemPrompt: systemPrompt.trim() || undefined,
       images: images.length ? images : undefined,
+      confidence: confidenceOn && directNames.has(conv?.model ?? modelOptions[0]?.value ?? defaultModel),
     });
   };
 
@@ -586,6 +625,11 @@ export function ChatView() {
                 Image
               </Button>
               <span className="small muted">Temperature {temperature} · {quickMode.replace(/_/g, " ")}</span>
+              {directNames.has(selectedModel) ? (
+                <label className="small" title="Colour the reply: green = copied word for word from what you gave, yellow = inferred, red = speculative (NEXUS runtime models)">
+                  <input type="checkbox" checked={confidenceOn} onChange={(e) => setConfidenceOn(e.target.checked)} /> Confidence colours
+                </label>
+              ) : null}
               <span style={{ flex: 1 }} />
               {streaming && injectMode ? (
                 <>

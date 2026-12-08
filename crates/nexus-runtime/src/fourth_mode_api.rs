@@ -25,7 +25,7 @@ use axum::response::sse::{Event, KeepAlive, Sse};
 use axum::response::{IntoResponse, Response};
 use axum::Json;
 use nexus_ollama::safetensors_nx::{carve_submodel_cells, compile_ffn_to_cell_major, compute_cells_merkle_root, CellMajorMicroCell};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::collections::{BTreeSet, HashMap};
 use std::sync::{Arc, Mutex, OnceLock};
 
@@ -241,6 +241,27 @@ pub fn pack_bitmap_hex(bits: &[bool]) -> String {
     hex::encode(bytes)
 }
 
+/// One frame of the cortical coverage heatmap bit-vector stream (CAP-526 SSE and CAP-903 telemetry).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct HeatmapFrame {
+    pub bitmap_hex: String,
+    pub visited: usize,
+    pub total: usize,
+    pub coverage_ratio: f64,
+    pub cursor_position: usize,
+    pub findings: usize,
+}
+
+/// Builds a heatmap frame from a sweep and publishes its coverage on the shared telemetry stream
+/// (`sweep.heatmap`, CAP-903) so the desktop and CLI see the same numbers as the per-sweep SSE route.
+/// Only counts and the sanitised sweep id are published, never the bitmap or findings (CWE-200).
+pub fn heatmap_frame(c: &crate::fourth_mode::ProgressiveModelCycler) -> HeatmapFrame {
+    let visited = c.visited_bitmap.iter().filter(|b| **b).count();
+    let total = c.visited_bitmap.len();
+    crate::telemetry_bus::publish("sweep.heatmap", &crate::telemetry_bus::id_of(&c.sweep_id), crate::telemetry_bus::TelemetryKind::Coverage, visited as f64, Some(total as f64), visited == total);
+    HeatmapFrame { bitmap_hex: pack_bitmap_hex(&c.visited_bitmap), visited, total, coverage_ratio: c.coverage_ratio(), cursor_position: c.cursor_position, findings: c.findings.len() }
+}
+
 /// `GET /v1/nexus/sweeps/{id}/heatmap`: Server-Sent Events. The first `heatmap` event is sent at once;
 /// further events are sent only when coverage or findings change, polled every `interval_ms`
 /// (50..=5000, default 500), until `max_events` (1..=200, default 1) or the sweep disappears.
@@ -264,19 +285,18 @@ pub(crate) async fn handle_sweep_heatmap(
         while sent < max_events && tokio::time::Instant::now() < deadline {
             let snap = {
                 let sweeps = state.active_sweeps.read().await;
-                sweeps.get(&id).map(|c| {
-                    let visited = c.visited_bitmap.iter().filter(|b| **b).count();
-                    (pack_bitmap_hex(&c.visited_bitmap), c.findings.len(), visited, c.visited_bitmap.len(), c.coverage_ratio(), c.cursor_position)
-                })
+                sweeps.get(&id).map(heatmap_frame)
             };
-            let Some((bits, findings, visited, total, coverage, cursor)) = snap else {
+            let Some(frame) = snap else {
                 let _ = tx.send(Ok(Event::default().event("end").data(r#"{"reason":"sweep removed"}"#))).await;
                 return;
             };
+            let bits = frame.bitmap_hex.clone();
+            let findings = frame.findings;
             if last.as_ref() != Some(&(bits.clone(), findings)) {
                 let data = serde_json::json!({
-                    "sweep_id": id, "bitmap_hex": bits, "visited": visited, "total": total,
-                    "coverage_ratio": coverage, "cursor_position": cursor, "findings": findings,
+                    "sweep_id": id, "bitmap_hex": bits, "visited": frame.visited, "total": frame.total,
+                    "coverage_ratio": frame.coverage_ratio, "cursor_position": frame.cursor_position, "findings": findings,
                     "paused": is_paused(&id),
                 });
                 if tx.send(Ok(Event::default().event("heatmap").data(data.to_string()))).await.is_err() {

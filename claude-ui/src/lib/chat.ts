@@ -12,6 +12,7 @@
  */
 
 import type { Bridge, ChatEvent, ChatMessage, InjectMode } from "../bridge/types";
+import { cleanSpan, mergeSpans, spansByTurn, trimSpans, type EpiSpan } from "./confidence";
 import { parseReceipt } from "../shared/stream";
 import { fitHistory } from "./chat-history";
 import { getState, newId, recordSavings, setState, setStateDeferred, toast, type ChatTurn, type Conversation } from "./store";
@@ -230,7 +231,7 @@ export async function sendMessage(
   bridge: Bridge,
   convId: string,
   text: string,
-  options: { temperature?: number; top_p?: number; systemPrompt?: string; images?: string[]; thinkTokens?: number } = {},
+  options: { temperature?: number; top_p?: number; systemPrompt?: string; images?: string[]; thinkTokens?: number; confidence?: boolean } = {},
 ): Promise<string | null> {
   const conv = getState().conversations.find((c) => c.id === convId);
   if (!conv) return null;
@@ -270,6 +271,8 @@ export async function sendMessage(
     inject: true,
     // DEV-18: Think's runtime thinking budget, only when the caller says the model is a NEXUS runtime model.
     ...(options.thinkTokens ? { thinkTokens: options.thinkTokens } : {}),
+    // CAP-358: confidence colours, only when the caller says the model is a NEXUS runtime model.
+    ...(options.confidence ? { confidence: true } : {}),
   });
   if (!r.ok) {
     patchTurn(convId, assistantTurn.id, { streaming: false, error: r.error });
@@ -526,7 +529,7 @@ function applyRollback(streamId: string, keepChars: number): void {
   }
   const last = parts[parts.length - 1];
   const room = keep - last.start;
-  patchTurn(l.conv, last.turn, (t) => ({ content: Array.from(t.content).slice(0, room).join(""), streaming: true }));
+  patchTurn(l.conv, last.turn, (t) => ({ content: Array.from(t.content).slice(0, room).join(""), streaming: true, epistemic: trimSpans(t.epistemic, room) }));
   live.set(streamId, { ...l, turn: last.turn, parts, received: keep });
 }
 
@@ -568,6 +571,14 @@ export function handleChatEvent(bridge: Bridge, event: ChatEvent): void {
     case "follow-up":
       applyFollowUp(event.streamId, event.atChars);
       break;
+    case "epistemic": {
+      // CAP-358: colours arrive in stream positions; each part of the reply (a turn) gets its own share.
+      const clean = (Array.isArray(event.spans) ? event.spans : []).map(cleanSpan).filter((s): s is EpiSpan => s !== null);
+      for (const [turn, spans] of spansByTurn(target.parts, clean)) {
+        patchTurnDeferred(target.conv, turn, (t) => ({ epistemic: mergeSpans(t.epistemic, spans) }));
+      }
+      break;
+    }
     case "rollback":
       applyRollback(event.streamId, event.keepChars);
       break;
