@@ -76,6 +76,7 @@ The fourth mode contract tests run in the cloud on Linux only. On the PC (Window
       stop an answer mid-way, add a correction and check the answer continues without re-reading the prompt.
 - [ ] FM-PC-XI-9: CAP-430 stagnation escape: run the desktop agent with `NEXUS_STAGNATION_ESCAPE=1` on a task that loops on one search; check the third repeat is refused and the agent changes tool (the agent loop must first read `pivot:*`).
 - [ ] FM-PC-XI-10: power-budget scaling on Windows: `power_budget::read_headroom` reads nothing there yet (`measured: false`); build the Windows reading (GlobalMemoryStatusEx, battery via GetSystemPowerStatus) and check the factor drops on battery below 20 %.
+- [ ] FM-PC-XI-11: tenant root key in hardware: seal `tenancy.key` with the TPM (Windows CNG Platform Crypto Provider) and check `ScopeKeys` derive the same keys after reboot; until then it is a 0600 file.
 
 ## Fourth mode Domain VII: SQLite-NX (added 2026-12-07)
 

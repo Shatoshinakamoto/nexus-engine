@@ -1,3 +1,9 @@
+## 2026-12-08 - Shared tenant isolation for fourth mode profile rows
+
+### Added
+- `nexus_runtime::tenancy`: (tenant, workspace) scopes, HMAC-SHA256 namespaced keys, AES-256-GCM sealed values,
+  owner-only root key; Domain XI tenant rows CAP-1602..1605, 1607. Page: `docs/features/tenant-isolation.md`.
+
 ## 2026-12-08 - Structured output: response_format and Ollama format (UNX-RUN-05)
 
 ### Added

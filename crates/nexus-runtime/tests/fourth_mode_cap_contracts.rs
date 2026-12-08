@@ -3250,3 +3250,99 @@ fn grid_xi_power_speculative_self_draft() {
         accepted.len()
     });
 }
+
+/// Shared tenant-quality checks on a real topic state (shared `tenancy.rs` module): two tenants
+/// store their own copy of the topic state under the SAME logical key; each reads back only its
+/// own, a third scope reads nothing, namespaced keys differ per scope and never contain the raw
+/// key, a sealed blob moved into another tenant's slot (or with one flipped byte) fails to open,
+/// and the root key file is created owner-only and gives the same keys after reload.
+/// `mutate` changes tenant A's state; tenant B's stored state must be unaffected.
+fn xi_check_tenant<T: serde::Serialize + serde::de::DeserializeOwned + Clone>(state: T, mutate: fn(&mut T)) {
+    use nexus_runtime::tenancy::*;
+    static SEQ: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let n = SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let dir = std::env::temp_dir().join(format!("nexus_fmv_tenant_{}_{n}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let key_path = dir.join("tenancy.key");
+    let root = RootKey::load_or_create(&key_path).unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        assert_eq!(std::fs::metadata(&key_path).unwrap().permissions().mode() & 0o777, 0o600);
+    }
+    let a = ScopeKeys::derive(&root, &TenantScope::new("acme", "ws-1").unwrap());
+    let b = ScopeKeys::derive(&root, &TenantScope::new("globex", "ws-1").unwrap());
+    let c = ScopeKeys::derive(&root, &TenantScope::new("acme", "ws-2").unwrap());
+    let enc = |s: &T| serde_json::to_vec(s).unwrap();
+    let mut sa = state.clone();
+    mutate(&mut sa);
+    let mut v = TenantVault::new();
+    v.put(&a, "topic/state", &enc(&sa)).unwrap();
+    v.put(&b, "topic/state", &enc(&state)).unwrap();
+    assert_eq!(v.len(), 2, "same logical key must not collide across tenants");
+    assert_eq!(v.get(&a, "topic/state").unwrap().unwrap(), enc(&sa));
+    assert_eq!(v.get(&b, "topic/state").unwrap().unwrap(), enc(&state), "tenant B unaffected by A's change");
+    assert!(v.get(&c, "topic/state").unwrap().is_none(), "another workspace of the same tenant sees nothing");
+    let (na, nb) = (a.namespaced("topic/state").unwrap(), b.namespaced("topic/state").unwrap());
+    assert_ne!(na, nb);
+    assert!(!na.contains("topic"));
+    // A blob moved into B's slot does not open under B; a flipped byte does not open under A.
+    let moved = v.raw(&na).unwrap().to_vec();
+    assert!(b.open(&moved).is_err());
+    let mut flipped = moved.clone();
+    let last = flipped.len() - 1;
+    flipped[last] ^= 1;
+    assert!(a.open(&flipped).is_err());
+    let back: T = serde_json::from_slice(&a.open(&moved).unwrap()).unwrap();
+    assert_eq!(enc(&back), enc(&sa));
+    // Reloading the root key gives the same derivation.
+    let again = ScopeKeys::derive(&RootKey::load_or_create(&key_path).unwrap(), a.scope());
+    assert_eq!(again.namespaced("topic/state").unwrap(), na);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// CAP-1602: cognitive_fork() x multi-tenant namespace and key isolation boundary: two tenants keep their own cognitive git repos under the same logical key, a fork in tenant A leaves tenant B's repo untouched, other workspaces read nothing, keys are HMAC-namespaced per (tenant, workspace), and AES-256-GCM sealed state moved across tenants or altered fails to open.
+#[test]
+fn grid_xi_tenant_cognitive_fork() {
+    let (g, _, _, _) = xi_repo();
+    xi_check_tenant(g, |g| {
+        g.fork("tenant-a-only", &[9.0, 9.0], Default::default()).unwrap();
+    });
+}
+
+/// CAP-1603: cognitive_revert() x multi-tenant namespace and key isolation boundary: a revert in tenant A's repo does not change tenant B's sealed repo under the same logical key, other workspaces read nothing, and sealed state moved across tenants or altered fails to open.
+#[test]
+fn grid_xi_tenant_cognitive_revert() {
+    let (g, _, _, _) = xi_repo();
+    xi_check_tenant(g, |g| {
+        let a = g.commits.values().find(|c| c.branch_name == "a").unwrap().commit_id.clone();
+        g.revert(&a, Some("tenant a lesson".into())).unwrap();
+    });
+}
+
+/// CAP-1604: cognitive merge/diff x multi-tenant namespace and key isolation boundary: a merge in tenant A's repo does not change tenant B's sealed repo, keys are namespaced per scope, and sealed state moved across tenants or altered fails to open.
+#[test]
+fn grid_xi_tenant_cognitive_merge_diff() {
+    let (g, _, _, _) = xi_repo();
+    xi_check_tenant(g, |g| {
+        let id = |g: &nexus_runtime::fourth_mode::CognitiveGitRepo, n: &str| g.commits.values().find(|c| c.branch_name == n).unwrap().commit_id.clone();
+        let (a, b) = (id(g, "a"), id(g, "b"));
+        g.merge_reporting_conflicts(&a, &b, 0.5).unwrap();
+    });
+}
+
+/// CAP-1605: latent thought packet bus x multi-tenant namespace and key isolation boundary: tenant A's queued latent packets and tenant B's are stored under the same logical key without collision, A's new packet never reaches B, and sealed frames moved across tenants or altered fail to open.
+#[test]
+fn grid_xi_tenant_latent_packet_bus() {
+    use nexus_runtime::latent_bus::LatentPacket;
+    let st = XiLatentBusState { frames: vec![LatentPacket::new("slice-a", "slice-b", &[0.5, -1.0]).encode().unwrap()] };
+    xi_check_tenant(st, |s| s.frames.push(LatentPacket::new("slice-x", "slice-a", &[7.0]).encode().unwrap()));
+}
+
+/// CAP-1607: speculative self-drafting x multi-tenant namespace and key isolation boundary: tenant A's draft/verifier state and tenant B's are isolated under the same logical key, A's new draft never shows in B, and sealed state moved across tenants or altered fails to open.
+#[test]
+fn grid_xi_tenant_speculative_self_draft() {
+    let st = XiDraftState { draft: vec![5, 9, 2, 7], verifier_top: vec![5, 9, 3, 7], vocab: 32 };
+    xi_check_tenant(st, |s| s.draft.push(11));
+}

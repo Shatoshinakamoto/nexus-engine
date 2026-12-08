@@ -2,6 +2,17 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-08 — Tenant isolation module (shared fourth mode quality)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-639, CWE-330, CWE-732, CWE-20, CWE-400, CWE-532 (no CVE)
+- **Severity:** none assigned (new library control)
+- **Affected:** `crates/nexus-runtime/src/tenancy.rs`
+- **What changed:** per-(tenant, workspace) keys derived by HMAC-SHA256 from a 0600 root key; keys namespaced,
+  values sealed with AES-256-GCM bound to the scope; cross-scope reads impossible.
+- **Why it is secure now:** NIST AC-4 information-flow separation between tenants; SC-12/SC-13 key derivation and
+  authenticated encryption with approved algorithms (ring; not a FIPS-validated module). Residual risk: root key is a
+  file until TPM sealing (FM-PC-XI-11).
+- **Verification:** `grid_xi_tenant_*` and lib unit tests; run folder in `docs/features/fourth-mode-verification.md`.
 ## 2026-12-08 — Schema-constrained output and the silently ignored Ollama `format`
 - **Type:** hardening (new input surface) + patch (ignored security-relevant field)
 - **CVE / CWE / advisory:** CWE-20, CWE-400, CWE-674, CWE-1333, CWE-74 (none filed)
