@@ -1,0 +1,11 @@
+id: 2026-12-08_090645Z_unx-run09-instruct-live_a444fed
+verdict: pass
+verdict_reason: All checks passed.
+passed: 5
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: a444fed08867ae1fce3eb3d88970719d0e55c589
+machine: cloud

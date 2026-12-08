@@ -1836,3 +1836,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-08_082408Z_unx-sec08-c2pa-unit_a084491,2026-12-08T08:24:08Z,unx-sec08-c2pa-unit,a084491,,cloud container,pass,20,0,0,SEC-08 C2PA manifest unit tests (feature c2pa)
 2026-12-08_083806Z_unx-sec08-c2pa-live_a084491,2026-12-08T08:38:06Z,unx-sec08-c2pa-live,a084491,,cloud container,pass,7,0,0,"SEC-08 C2PA on real picture, clip and speech + independent verifier (7/7)"
 2026-12-08_090002Z_unx-run09-instruct-live_782d2e9,2026-12-08T09:00:02Z,unx-run09-instruct-live,782d2e9,,cloud container,partial,4,1,0,"RUN-09 instruction editing live, first run (4/5)"
+2026-12-08_090645Z_unx-run09-instruct-live_a444fed,2026-12-08T09:06:45Z,unx-run09-instruct-live,a444fed,,cloud container,pass,5,0,0,RUN-09 instruction editing live (5/5)

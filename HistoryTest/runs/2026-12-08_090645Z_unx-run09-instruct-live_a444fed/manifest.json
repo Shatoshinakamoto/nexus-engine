@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "914b029925787dc9bb5b55502866ed7dd063f0480c45049c1008fb6c310967d5",
+   "size": 2295
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "137e686cb89812da0a404d49e791435307ecd0c166e7d063e441c799d838ede9",
+   "size": 142
+  },
+  "logs/ie_run2.log": {
+   "sha256": "a470aa24dbb9a192912ce4e48d1bf1a5daa9fb348ed49ef74cafbdfdbc2a6955",
+   "size": 2368
+  },
+  "results/ie_summary2.json": {
+   "sha256": "3eebd3c2cbc81fc1236a992a6bcc5215e45948f61e1bd6e8c8b2ac13f8c67798",
+   "size": 400
+  },
+  "results/summary.txt": {
+   "sha256": "236f58e27b75c6ade52f2f49524d684ff83cbbb109c33f6872ccf826016e0d69",
+   "size": 273
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3c6cdf319d31772bf6e4ebe050b02d2bcec06fc9803d1c9e90ea23b687c00444",
+  "run_id": "2026-12-08_090002Z_unx-run09-instruct-live_782d2e9"
+ },
+ "run": {
+  "area": "unx-run09-instruct-live",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-08T09:13:53Z",
+  "commit": "a444fed08867ae1fce3eb3d88970719d0e55c589",
+  "count_unit": "",
+  "date_utc": "2026-12-08T09:06:45Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_090645Z_unx-run09-instruct-live_a444fed",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 5,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "RUN-09 instruction editing live (5/5)",
+  "verdict": "pass",
+  "verdict_reason": "All checks passed."
+ },
+ "schema": 1
+}
