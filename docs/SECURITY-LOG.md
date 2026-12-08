@@ -10,6 +10,43 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** eight sweep code paths publish to `telemetry_bus`. Events carry counts and ids passed through `id_of` (lower-case allow-list, 64 chars) only; no findings text, file names, coverage bitmaps or query activations. Migration publishes `done` only after signature and findings-root checks pass.
 - **Why it is secure now:** the stream stays behind the management token (`/v1/nexus/telemetry/stream`, NIST AC-3); the bus's 60 Hz limit and bounded ring cap the cost of hot loops (CWE-400); minimal data leaves the process (NIST SC-8 data minimisation intent, CWE-200).
 - **Verification:** `cargo test -p nexus-runtime --test fourth_mode_swarm_sweep_caps gridb_90` (9 passed: 401 without token, 400 on bad topic, own event over SSE, 60 Hz burst); evidence run listed in the checklist banner.
+## 2026-12-08 — Fourth mode XII-XIII: image-injection firewall, C2PA verification, PDF and sensor gates
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-74 (OWASP LLM01), CWE-347, CWE-295, CWE-409, CWE-400, CWE-190, CWE-125, CWE-79,
+  CWE-362, CWE-833 (no CVE)
+- **Severity:** none assigned (new opt-in library controls)
+- **Affected:** `crates/nexus-runtime/src/fourth_mode_world_vision.rs`, `fourth_mode_world_docs.rs`,
+  `fourth_mode_swe_advisors.rs`
+- **What changed:** text in images (including white-on-white text hidden next to strong-contrast content, found by
+  a second faint-ink pass) and QR codes are wrapped in escaped `DATA_UNTRUSTED` envelopes and quarantine the image;
+  C2PA manifests are trusted only when the COSE signature, every X.509 chain link and every hash verify and a chain
+  certificate is pinned (a forged chain that appends the pinned root is refused); PDF inflate output is capped at
+  64 MiB (a decompression bomb test fails closed); synthetic clicks need a confirmed, fresh preview of the same
+  screen; camera / microphone / screen capture is deny-by-default and refused while the indicator is off; the
+  cancel-safety auditor flags `.await` while a `std` lock guard is live.
+- **Why it is secure now:** NIST SI-10 / SI-3 input handling, SI-7 / AU-10 integrity and provenance, AC-3 deny by
+  default, SC-13 with vetted crypto (ring; not a FIPS-validated module). Residual risks: no certificate date / OCSP /
+  time-stamp checks in the C2PA reader; the OCR reads only the built-in bitmap font; the physical LED check is
+  PC-only (FM-PC-XII-2).
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_xii_xiii_more` (18 tests) inside the FM-V
+  evidence run listed in `docs/features/fourth-mode-world-state-and-software-agents.md` §8; dependencies unchanged
+  (no new crates).
+## 2026-12-08 — Private mesh: Noise transport, threshold cells, DP, publication gates, TPM key
+- **Type:** hardening
+- **CVE / CWE / advisory:** none open; RUSTSEC-2024-0011 and RUSTSEC-2026-0626 (snow) avoided by pinning =0.10.3;
+  GHSA-jp37-5qhw-mffw (sharks) avoided by using blahaj =0.7.0. CWE-287, CWE-294, CWE-300, CWE-345, CWE-400,
+  CWE-200, CWE-312, CWE-1007.
+- **Severity:** none assigned (new opt-in controls)
+- **Affected:** `crates/nexus-mesh/src/{transport,gossip,consult,sweep,threshold,dp,diloco,memaudit,preview,advisory,hwkey}.rs`
+- **What changed:** mutually authenticated Noise_IK channels whose Ed25519 certificates are bound to the handshake
+  hash (responder verifies before revealing itself); 16 MiB message cap and 15 s timeouts; zero-retention
+  consultation (only the query hash is audited); Shamir-gated cells released only to the non-revoked owner; DP
+  budget ledger per namespace; publication denied without a signed approval and a clean memorisation audit;
+  advisory feeds archived through the Data Airlock with invisible controls stripped; optional TPM-sealed master key.
+- **Why it is secure now:** NIST SC-8/SC-23 (authenticated, confidential sessions), IA-3 (device authentication),
+  AC-3/AC-4 (namespace and cell release checks), SC-12/SC-28 (sealed keys), AU-10 (signed results, provenance).
+- **Verification:** `cargo test -p nexus-mesh` (43 integration tests + unit tests pass, clippy clean); HistoryTest
+  evidence run listed in the CHANGELOG entry. TPM path not compiled in the cloud: PC check FM-PC-13.
 
 ## 2026-12-08 — Fourth mode hardware primitives (nexus-fm-sys, fourth_mode_hw, fourth_mode_sweep_finish)
 - **Type:** hardening (new opt-in code with unsafe OS calls, cryptography and a remote fetcher)

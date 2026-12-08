@@ -18,6 +18,7 @@ current user.
 |---|---|---|---|
 | `keygen` | `--out PATH` | new Ed25519 key (node or CA), prints public key | refuses to overwrite; keep the CA key offline |
 | `pubkey` | `--key PATH` | prints a key file's public key | |
+| `noise-pubkey` | `--dir DIR` | creates `DIR/noise.key` once (0600) and prints its X25519 public key for peers' `noise_pubkey` (added 2026-12-08) | prints only the public half; pin it out of band like the Ed25519 key |
 | `cert` | `--ca-key PATH --node-pubkey HEX --namespaces a,b [--label S] [--allow-export] [--guest] [--days N=90 (1..=397)] --out PATH` | CA-signed node certificate | `--allow-export` is ignored for `--guest`; short lifetimes are safer |
 | `check` | `--dir DIR` | validates `nexus-mesh.toml`, prints digest, namespaces, peer count | |
 | `status` | `--dir DIR` | counts, per-namespace roots, reputations | |

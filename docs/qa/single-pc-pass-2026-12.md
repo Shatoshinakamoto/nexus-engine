@@ -137,8 +137,13 @@ The fourth mode contract tests run in the cloud on Linux only. On the PC (Window
       release build. No GPU, no network listener.
 - [ ] FM-PC-12 (optional, needs a second machine on the LAN): two nodes with one CA; `export-bundle` on one,
       `import-bundle` on the other from a USB stick; then a CA-signed `revoke` that travels in the next bundle.
-- [ ] FM-PC-13 (CAP-236, not built): note whether the PC has a TPM 2.0 / FIDO2 key usable for sealing the mesh
-      master key (`tpm.msc` or `Get-Tpm` as the owner); this decides the CAP-236 design.
+      Added 2026-12-08: also `cargo test -p nexus-mesh --test fourth_mode_mesh_net_caps` on Windows (loopback
+      Noise_IK), and if a second machine is on the LAN, a `transport.kind = "noise_ik"` link between them
+      (allow the port in Windows Firewall for the private profile only).
+- [ ] FM-PC-13 (CAP-236, built 2026-12-08, Windows only): `cargo test -p nexus-mesh --features tpm --lib hwkey`
+      then a node with `key_protection = "tpm"`: first open creates `master.key.tpm`, second open reads the same
+      data; copying the folder to another PC must fail with `tpm_unseal`. If `Get-Tpm` shows no TPM, record
+      `hardware_key_unavailable`. Code: `crates/nexus-mesh/src/hwkey.rs` (never compiled in the cloud).
 
 ## Fourth mode Domains IX–X (added 2026-12-07)
 
@@ -176,6 +181,13 @@ CPU only, no GPU. Page: `docs/features/fourth-mode-world-state-and-software-agen
   compiled out on Windows). Checks DPI rounding (CAP-471), float canonicalisation and savepoint rename on NTFS.
 - [ ] FM-PC-XIII-1: in the same run, confirm CAP-489 (`git bisect` in temporary worktrees) and CAP-490 (atomic
   two-crate refactor with `cargo check --offline`) pass with Git for Windows; note the time each takes.
+- [ ] FM-PC-XII-2: camera / microphone interlock (CAP-465, added 2026-12-08). With a webcam attached, open it in
+  the Windows Camera app and confirm the physical LED and the Windows privacy indicator light; then run
+  `cargo test -p nexus-runtime --test fourth_mode_xii_xiii_more -- --test-threads=1` and note that every test passes
+  (the scratch-crate tests CAP-503/504/506 need `cargo` on PATH and take a few minutes). Record whether the LED
+  turned on every time the indicator did. No capture is stored.
+- [ ] FM-PC-XII-3: CAP-470 zero-copy GPU texture import is NOT built (GPU work needs the owner's yes and the GPU
+  safety rules). When it is, it gets its own check here; until then the row stays open.
 - [ ] FM-PC-XIII-2 (optional): run the static auditors over the real nexus-engine tree with a small scratch binary
   (`audit_alloc_arithmetic`, `audit_toctou`, `redos_findings`, `audit_crypto_misuse`) and record the finding counts
   and false positives seen; write nothing outside `A:\nexus-tests\fmv\`.

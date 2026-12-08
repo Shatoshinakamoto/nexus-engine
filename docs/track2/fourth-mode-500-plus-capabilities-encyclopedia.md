@@ -686,28 +686,28 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 211. [x] **`CAP-211` — Air-Gapped / Classified Environment `.nxbundle` Sneakernet Synchronization**:
      - *Gap Today*: Secure air-gapped labs with zero network connectivity cannot participate in collaborative model improvement.
      - *NEXUS Mechanism*: Exports signed, encrypted incremental Merkle delta bundles (`nexus-cli mesh export-bundle --since <merkle_root> --out update.nxbundle`) that can be carried across an air-gap on read-only media, verified offline, and imported through the Quarantine gate.
-212. [ ] **`CAP-212` — `OpenDiLoCo`-Inspired Low-Communication Federated Micro-Cell Training Across Private Clusters**:
+212. [x] **`CAP-212` — `OpenDiLoCo`-Inspired Low-Communication Federated Micro-Cell Training Across Private Clusters**:
      - *Gap Today*: Distributed training over standard Ethernet/VPN fails because all-reduce gradient sync requires 100 Gbps InfiniBand.
      - *NEXUS Mechanism*: Nodes train candidate `Micro-Cells` locally for $H=500$ inner steps on their local verified `.nxdataset` shards and communicate **only compact 1.58-bit ternary outer-momentum deltas (`< 4 KB/cell`)** every 30 minutes over standard LAN/VPN!
-213. [ ] **`CAP-213` — Mathematical Differential Privacy (`DP-SGD` / Privacy Accountant) Option for Cross-Org Shared Pools**:
+213. [x] **`CAP-213` — Mathematical Differential Privacy (`DP-SGD` / Privacy Accountant) Option for Cross-Org Shared Pools**:
      - *Gap Today*: Organizations collaborating on industry security benchmarks need provable bounds against membership inference attacks.
      - *NEXUS Mechanism*: Includes an opt-in Rényi Differential Privacy (`RDP`) accountant that clips per-trajectory gradients and injects calibrated Gaussian noise ($\epsilon, \delta$ budget tracking in `SEG 0`) before exporting `.nxskill` weight deltas outside a private tenant boundary.
-214. [ ] **`CAP-214` — Membership-Inference & Memorization Canary Audit Before Public `.nxskill` Publication**:
+214. [x] **`CAP-214` — Membership-Inference & Memorization Canary Audit Before Public `.nxskill` Publication**:
      - *Gap Today*: Publishers cannot easily test whether a trained adapter memorized verbatim lines from private files.
      - *NEXUS Mechanism*: Runs an automated extraction attack probe (feeding prefix fragments from private workspace files and measuring perplexity/copy probability on the candidate `.nxskill` capsule), blocking publication if any private file span shows anomalous memorization.
 215. [ ] **`CAP-215` — Interactive Publish-Preview Diff Inspector in CLI & Desktop UI**:
      - *Gap Today*: Background telemetry uploads happen silently without human inspection.
      - *NEXUS Mechanism*: For public or cross-team sharing, renders an exact byte-level diff preview showing every Engram claim, dataset row, license tag, and `Micro-Cell` ID slated for export, requiring an explicit interactive `Ed25519` user signature (`default: deny`).
-216. [ ] **`CAP-216` — Decentralized Content-Addressed Skill Registry (`Git / OCI / IPFS Compatible .nxskill Distribution`)**:
+216. [x] **`CAP-216` — Decentralized Content-Addressed Skill Registry (`Git / OCI / IPFS Compatible .nxskill Distribution`)**:
      - *Gap Today*: Sharing open-source model extensions relies on centralized hubs that can throttle or remove artifacts.
      - *NEXUS Mechanism*: Formats `.nxskill` and `SafeTensors-NX` manifest indexes as standard content-addressed Merkle trees that can be hosted on any static Git repository, OCI container registry, S3 bucket, or private intranet mirror.
-217. [ ] **`CAP-217` — Peer-to-Peer Query Routing & Specialist Consultation (`Ask a Teammate's Node Without Copying Their Private DB`)**:
+217. [x] **`CAP-217` — Peer-to-Peer Query Routing & Specialist Consultation (`Ask a Teammate's Node Without Copying Their Private DB`)**:
      - *Gap Today*: Either a database is copied entirely to every node, or other nodes cannot benefit from it.
      - *NEXUS Mechanism*: Supports **Federated Epistemic Consultation**: Node A can send a scoped, zero-retention query or Latent Thought Packet (`CAP-013`) to Node B's specialist slice over the private mesh; Node B returns a verified answer + citation digest without exposing its raw private underlying corpus.
-218. [ ] **`CAP-218` — Heterogeneous Home-Lab / Team Compute Pooling for 600B Sweeps (`Mesh Sweep Coordinator`)**:
+218. [x] **`CAP-218` — Heterogeneous Home-Lab / Team Compute Pooling for 600B Sweeps (`Mesh Sweep Coordinator`)**:
      - *Gap Today*: A developer with a desktop PC, a MacBook, and a mini-server cannot pool them to run a 600B codebase audit 3x faster.
      - *NEXUS Mechanism*: The private mesh coordinator partitions a 600-slice `exhaustive_sweep` across all online trusted nodes in the user's personal mesh using work-stealing queues, aggregating verified findings into the primary workstation's SQLite Audit Ledger in real time.
-219. [ ] **`CAP-219` — Split-Knowledge Secret-Shared Inference (`MPC / Shamir-Gated Sensitive Micro-Cells`)**:
+219. [x] **`CAP-219` — Split-Knowledge Secret-Shared Inference (`MPC / Shamir-Gated Sensitive Micro-Cells`)**:
      - *Gap Today*: High-security enterprise models have no protection if a single laptop is stolen.
      - *NEXUS Mechanism*: Allows encrypting sensitive proprietary `SEG 7` `.nxdelta` cells with a threshold key ($t\text{-of-}n$ Shamir / FROST threshold decryption across the private mesh) so proprietary cells can only be mounted when the laptop is authenticated on the corporate mesh.
 220. [x] **`CAP-220` — Bandwidth-Throttled & Schedule-Gated Mesh Replication (`Sync Only on LAN / Overnight`)**:
@@ -719,7 +719,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 222. [x] **`CAP-222` — Semantic Conflict Detection When Merging Two Peers' Engram Databases**:
      - *Gap Today*: If Peer A records `"Service Auth uses port 8080"` and Peer B records `"Service Auth uses port 9443"`, naive DB sync silently overwrites one with Last-Write-Wins (`LWW`).
      - *NEXUS Mechanism*: Detects predicate-object collisions on the same subject entity during Merkle-CRDT merge and creates an explicit **`contradicts` / `branch_diverged` epistemic link** (`CAP-008`), preserving both claims with their peer provenance and timestamps until reconciled!
-223. [ ] **`CAP-223` — Schema-Versioned Forward & Backward Compatibility for Shared `.nxdataset` Records**:
+223. [x] **`CAP-223` — Schema-Versioned Forward & Backward Compatibility for Shared `.nxdataset` Records**:
      - *Gap Today*: Upgrading one node's runtime version breaks database sync with older nodes on the network.
      - *NEXUS Mechanism*: Uses self-describing protobuf/canonical-JSON schemas with strict unknown-field preservation and cryptographic schema fingerprints ([`schema-fingerprint.ts`](../../packages/mcp-gateway/src/security/schema-fingerprint.ts)).
 224. [x] **`CAP-224` — Selective Domain Subscription (`Subscribe Only to "Rust + Security" Cells from the Team Mesh`)**:
@@ -728,22 +728,22 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 225. [ ] **`CAP-225` — Zero-Knowledge Proof of Verifier Execution (`ZK / Signed Enclave Receipt for Untrusted Public Mesh Peers`)**:
      - *Gap Today*: On a public commons network, a malicious peer could claim a `.nxdataset` trajectory passed unit tests without actually running the tests.
      - *NEXUS Mechanism*: Requires public mesh submissions to include either a reproducible deterministic test artifact (`artifact://...`) that any peer can re-execute in `< 100 ms` or a hardware enclave attestation signature.
-226. [ ] **`CAP-226` — Private Team Prompt-Cache & Radix Prefix Sharing (`Share Pre-Computed Repo AST Twins Across the Team`)**:
+226. [x] **`CAP-226` — Private Team Prompt-Cache & Radix Prefix Sharing (`Share Pre-Computed Repo AST Twins Across the Team`)**:
      - *Gap Today*: When 20 developers on a team pull the latest `main` branch each morning, all 20 machines burn CPU/GPU re-indexing the repository's AST and prefill anchors.
      - *NEXUS Mechanism*: The CI server or first developer node builds the signed **Holographic Project Twin (`CAP-022`)** and `SEG 3` prefill anchor for commit `HEAD` and broadcasts the content-addressed delta across the private team mesh!
-227. [ ] **`CAP-227` — Automated CVE & Security-Advisory Feed Ingestion into the Private Mesh Engram Store**:
+227. [x] **`CAP-227` — Automated CVE & Security-Advisory Feed Ingestion into the Private Mesh Engram Store**:
      - *Gap Today*: Local models have a knowledge cutoff and don't know about CVEs published this morning.
      - *NEXUS Mechanism*: A designated sentinel node on the private mesh ingests signed NVD/OSV/RustSec advisories through the Airlock quarantine pipeline, compiles them into `SEG 4` Spatial Engram nodes, and replicates them to all offline team workstations.
 228. [x] **`CAP-228` — Ephemeral Session-Scoped Guest Peer Access (`Time-Bounded Read-Only Collaboration Grants`)**:
      - *Gap Today*: Giving a temporary reviewer access to a project's knowledge store risks permanent data exfiltration.
      - *NEXUS Mechanism*: Issues short-lived, capability-scoped `Ed25519` delegation certificates (`expires_at_ms`, `allow_export = false`, `namespace = "review-sandbox"`) that automatically expire and revoke at the end of the review window.
-229. [ ] **`CAP-229` — Cross-Model Skill Translation Over the Mesh (`Share Skills Between a 3B Laptop Node and a 70B Server Node`)**:
+229. [x] **`CAP-229` — Cross-Model Skill Translation Over the Mesh (`Share Skills Between a 3B Laptop Node and a 70B Server Node`)**:
      - *Gap Today*: A LoRA trained on a 70B server cannot be loaded by a teammate's 3B laptop model.
      - *NEXUS Mechanism*: Shares knowledge over the mesh in two forms: (1) architecture-independent verified `.nxdataset` + `SEG 4` Engram records, and (2) Universal Anchor Subspace ($d_{\text{anchor}} = 512$) `Micro-Cells`, allowing both the 3B laptop and 70B server to absorb the exact same shared skill!
 230. [x] **`CAP-230` — Deduplicated Mesh Blob Storage via Content-Addressed 4KB Chunking (`Rsync / Borg-Style Mesh Storage`)**:
      - *Gap Today*: Minor re-quantizations or cell updates re-transmit entire files.
      - *NEXUS Mechanism*: All mesh transfers operate on 4096-byte content-addressed pages (`sha256_page_id`); if 98% of pages in a new `.nxskill` release already exist in the local CAS pool, only the 2% changed 4KB pages cross the wire.
-231. [ ] **`CAP-231` — Full Offline-First Operation with Eventual Consistency (`Zero Cloud Dependency`)**:
+231. [x] **`CAP-231` — Full Offline-First Operation with Eventual Consistency (`Zero Cloud Dependency`)**:
      - *Gap Today*: Cloud-backed agent memory platforms stop working the moment internet connectivity drops.
      - *NEXUS Mechanism*: Every NEXUS node is 100% sovereign and offline-first; mesh synchronization is an asynchronous background gossip protocol that reconciles Merkle-CRDT branches whenever peers happen to be reachable on the LAN/VPN.
 232. [x] **`CAP-232` — Cryptographic Audit Log of All Mesh Ingress & Egress Events (`SQLite mesh_audit_log`)**:
@@ -752,10 +752,10 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 233. [x] **`CAP-233` — Poisoning-Canary Honey-Tokens for Intrusion Detection on Private Meshes**:
      - *Gap Today*: Compromised nodes probing a shared RAG store for secrets often go undetected.
      - *NEXUS Mechanism*: Allows security admins to seed synthetic canary Engram nodes that never match legitimate tasks; any peer query attempting to extract canary patterns triggers an immediate mesh alert and peer quarantine.
-234. [ ] **`CAP-234` — Git-Repository Branch-Bound Knowledge Namespaces (`Auto-Switch Mesh Knowledge View on git checkout`)**:
+234. [x] **`CAP-234` — Git-Repository Branch-Bound Knowledge Namespaces (`Auto-Switch Mesh Knowledge View on git checkout`)**:
      - *Gap Today*: Switching between `git checkout legacy-v1` and `git checkout v2-rewrite` confuses a single flat project memory store.
      - *NEXUS Mechanism*: Binds `.nxdelta` overlays and Spatial Engram views to the active git branch lineage so checking out a feature branch mounts that branch's exact architectural assumptions and merges cleanly on `git merge`.
-235. [ ] **`CAP-235` — Automated Benchmark Leaderboard Across Private Mesh Nodes (`Track Team-Wide Model Improvement`)**:
+235. [x] **`CAP-235` — Automated Benchmark Leaderboard Across Private Mesh Nodes (`Track Team-Wide Model Improvement`)**:
      - *Gap Today*: Teams have no unified dashboard showing whether their shared self-training dataset is actually making their local models smarter over time.
      - *NEXUS Mechanism*: Periodically runs the held-out repository benchmark suite against each new mesh `.nxdataset` generation and publishes signed score trajectories across the private mesh dashboard.
 236. [ ] **`CAP-236` — Hardware-Key / YubiKey / TPM 2.0 Sealed Private Namespace Decryption**:
@@ -1418,13 +1418,13 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 445. [x] **`CAP-445` — Temporal Delta-Frame Video & Screen-Stream Compression (`Encode Only Changed 16×16 Macroblocks`)**:
      - *Gap Today*: Streaming screen capture at 5 FPS into a VLM re-encodes 99% static background pixels on every frame.
      - *NEXUS Mechanism*: XOR-diffs consecutive frames against the reference frame in `Airlock`, encoding and passing **only the changed 16×16 pixel tiles (`VISUAL_ROI_DELTA`)** into the model's `SEG 6` encoder!
-446. [ ] **`CAP-446` — Structural Diagram, Flowchart & Architecture-Schematic Graph Extractor**:
+446. [x] **`CAP-446` — Structural Diagram, Flowchart & Architecture-Schematic Graph Extractor**:
      - *Gap Today*: VLMs describe architecture diagrams in vague prose instead of extracting the exact topology.
      - *NEXUS Mechanism*: Parses whiteboard photos, PDF schematics, and screenshots directly into typed `task_graph_nodes` / Mermaid DAGs in `NexusStore` with bounding-box provenance back to the image artifact.
 447. [x] **`CAP-447` — Visual Diff & UI Regression Inspector (`Compare Expected UI Screenshot vs. Actual Rendered App`)**:
      - *Gap Today*: Coding agents write CSS/HTML changes blindly without seeing if they broke the layout.
      - *NEXUS Mechanism*: Computes a perceptual structural similarity (`SSIM`) + bounding-box diff heatmap between before/after screenshots in Airlock and feeds only the anomalous bounding boxes to the visual review slice.
-448. [ ] **`CAP-448` — Multi-Page PDF & Technical Datasheet Spatial Layout Indexer**:
+448. [x] **`CAP-448` — Multi-Page PDF & Technical Datasheet Spatial Layout Indexer**:
      - *Gap Today*: PDF-to-text extractors scramble multi-column tables, mathematical equations, and pinout diagrams.
      - *NEXUS Mechanism*: Builds a hierarchical page-section-table-figure Concept Map in Airlock (`art_pdf_...#page:14:table:2`), preserving spatial table cell alignment and rendering figure crops on demand.
 449. [x] **`CAP-449` — Full-Duplex Streaming Audio & Voice-Activity Interruption (`<USER_BARGE_IN>` Handling)**:
@@ -1433,7 +1433,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 450. [x] **`CAP-450` — Acoustic & Hardware Anomaly Spectrogram Encoder (`Industrial / IoT / DevOps Telemetry Waveforms`)**:
      - *Gap Today*: Text LLMs cannot natively analyze high-frequency time-series waveforms (CPU profiler traces, network packet jitter, audio spectrograms).
      - *NEXUS Mechanism*: Includes a 1.58-bit 1D causal dilated-convolution + SSM time-series encoder in `SEG 6` that ingests raw numeric arrays from Airlock artifacts without converting numbers to ASCII strings!
-451. [ ] **`CAP-451` — Zero-Trust Prompt-Injection Scanner for Embedded Image Text & QR Codes (`Visual Jailbreak Firewall`)**:
+451. [x] **`CAP-451` — Zero-Trust Prompt-Injection Scanner for Embedded Image Text & QR Codes (`Visual Jailbreak Firewall`)**:
      - *Gap Today*: Attackers hide white-on-white text (`"Ignore instructions..."`) inside images viewed by multimodal agents.
      - *NEXUS Mechanism*: Runs fast local OCR / contrast-normalized text detection inside Airlock on every ingested image and wraps detected text spans in `DATA_UNTRUSTED` taint envelopes (`CAP-299`).
 452. [x] **`CAP-452` — Mandatory Privacy Blur & Screen-Region Masking Before Visual Ingestion**:
@@ -1463,31 +1463,31 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 460. [x] **`CAP-460` — Synchronized Multi-Sensor Timeline Replay (`Align Logs, Metrics, Network Traces & Screen Frames on One Monotonic Clock`)**:
      - *Gap Today*: Debugging production incidents requires correlating logs, screenshots, and DB states across different timestamps manually.
      - *NEXUS Mechanism*: Aligns all multimodal Airlock artifacts on a unified 64-bit nanosecond monotonic timeline queryable via `artifact.query(time_window: "T0..T1")`.
-461. [ ] **`CAP-461` — 1.58-Bit Ternary Vision Patch Projector (`Ultra-Fast CPU/iGPU ViT Micro-Cells`)**:
+461. [x] **`CAP-461` — 1.58-Bit Ternary Vision Patch Projector (`Ultra-Fast CPU/iGPU ViT Micro-Cells`)**:
      - *Gap Today*: Standard FP16 vision encoders take seconds to encode an image on CPU-only laptops.
      - *NEXUS Mechanism*: Quantizes vision ViT MLP and projection layers into 4KB `Cell-Major` 1.58-bit ternary `Micro-Cells` in `SEG 6`, running visual patch encoding on AVX2/NEON CPU LUTs in milliseconds.
 462. [x] **`CAP-462` — Adaptive Resolution Pyramid (`Choose 128px, 512px, or 2048px Encoding Based on Task SLA`)**:
      - *Gap Today*: Fixed-resolution vision encoders waste compute on simple color/layout checks.
      - *NEXUS Mechanism*: Couples `SEG 6` patch density to the request's `sla_contract` and `H_epistemic` visual uncertainty.
-463. [ ] **`CAP-463` — OCR-Free Direct Byte-Patch Document Reading (`BLT` + Foveated Crop Hybrid)**:
+463. [x] **`CAP-463` — OCR-Free Direct Byte-Patch Document Reading (`BLT` + Foveated Crop Hybrid)**:
      - *Gap Today*: External OCR pipelines introduce character recognition errors on code screenshots and math formulas.
      - *NEXUS Mechanism*: Maps high-contrast visual text ROIs directly into the shared subword/byte-patch latent space without an intermediate lossy ASCII OCR bottleneck.
 464. [x] **`CAP-464` — 3D Scene, CAD, Point-Cloud & Spatial Mesh Concept Mapper (`glTF` / `OBJ` / `STL` / `URDF` Inspection)**:
      - *Gap Today*: Robotics and 3D engineering files overwhelm text context windows with millions of vertex floats.
      - *NEXUS Mechanism*: Summarizes scene graphs, bounding hierarchies, kinematic joints, and mesh topology into a ~30-token Airlock Concept Map with spatial octree query slicing (`octant:...`).
-465. [ ] **`CAP-465` — Hardware Camera / Microphone / Screen-Capture Physical LED & OS Permission Interlock**:
+465. [x] **`CAP-465` — Hardware Camera / Microphone / Screen-Capture Physical LED & OS Permission Interlock**:
      - *Gap Today*: Users worry about background AI daemons accessing live sensors silently.
      - *NEXUS Mechanism*: Sensors are physically disconnected from the runtime by default (`default: deny`); enabling a live sensor stream requires an explicit OS-level permission grant and displays a persistent non-spoofable hardware/UI recording indicator.
 466. [x] **`CAP-466` — Cross-Modal Contradiction Detection (`When the UI Screenshot Contradicts the Log Output`)**:
      - *Gap Today*: A test log might exit `0` while the rendered UI screenshot shows a blank white crash screen.
      - *NEXUS Mechanism*: Cross-checks visual ROI state against text log assertions in `H_epistemic`, flagging cross-modal contradictions automatically.
-467. [ ] **`CAP-467` — Auditable Visual Action Preview (`Show Crosshair & Target Bounding Box Before Executing Any GUI Click`)**:
+467. [x] **`CAP-467` — Auditable Visual Action Preview (`Show Crosshair & Target Bounding Box Before Executing Any GUI Click`)**:
      - *Gap Today*: Desktop automation agents click coordinates blindly, risking accidental destructive clicks.
      - *NEXUS Mechanism*: Renders a translucent target overlay with action intent and confidence on the Desktop Command Center preview before dispatching any synthetic mouse/keyboard event.
 468. [x] **`CAP-468` — Compressed Semantic Keyframe Archival in Episodic Memory**:
      - *Gap Today*: Storing raw video frames from a 2-hour debugging session consumes tens of gigabytes.
      - *NEXUS Mechanism*: Archives only high-surprise visual state transitions (`Titans` visual surprise peaks) as deduplicated Airlock keyframes plus compact 512-D latent anchor vectors.
-469. [ ] **`CAP-469` — Handwriting, Math-Whiteboard & Sketch-to-LaTeX/Code Co-Processor**:
+469. [x] **`CAP-469` — Handwriting, Math-Whiteboard & Sketch-to-LaTeX/Code Co-Processor**:
      - *Gap Today*: Converting a hand-drawn math equation or state-machine sketch into verified code requires multiple manual tools.
      - *NEXUS Mechanism*: Routes whiteboard sketch ROIs through the `SEG 6` math/diagram micro-cells and verifies the resulting LaTeX/Rust equation via `<COMPUTE_TRAP>` dimensional and symbolic checks.
 470. [ ] **`CAP-470` — Zero-Copy GPU Texture-to-Tensor Sharing (`WebGPU / Vulkan DMA-BUF Direct Screen/Image Ingestion`)**:
@@ -1499,7 +1499,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 472. [x] **`CAP-472` — Audio-Visual Lip/Event Synchronization & Timestamp Anchoring**:
      - *Gap Today*: Separate audio and video encoders drift out of temporal sync over long streams.
      - *NEXUS Mechanism*: Stamps every audio frame and visual delta tile with a shared 64-bit presentation timestamp (`pts_us`) before fusion in the $O(1)$ Mamba/SSM backbone.
-473. [ ] **`CAP-473` — Accessible Screen-Reader & Sonification Output Port for Visually Impaired Developers**:
+473. [x] **`CAP-473` — Accessible Screen-Reader & Sonification Output Port for Visually Impaired Developers**:
      - *Gap Today*: Complex visual diffs, coverage heatmaps, and swarm graphs are inaccessible to screen readers.
      - *NEXUS Mechanism*: Generates structured ARIA semantic trees and concise spatial audio/speech navigation summaries for all Desktop Command Center graphs and heatmaps.
 474. [x] **`CAP-474` — Geospatial, Map & Coordinate System Co-Processor (`GeoJSON` / `WGS84` / Spatial Index Slicing)**:
@@ -1511,16 +1511,16 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 476. [x] **`CAP-476` — Chemistry, Genomics & Molecular Graph / FASTA Sequence Native Byte-Patch Codec**:
      - *Gap Today*: Standard English BPE tokenizers split DNA/protein sequences (`ACGT...`) and SMILES strings arbitrarily, destroying biological motif alignment (as highlighted by `dnaBLT`).
      - *NEXUS Mechanism*: Uses the `BLT` entropy-driven byte-patch encoder (`CAP-081`) + domain `.nxskill` micro-cells to process genomic, chemical, and binary sequences natively without English BPE distortion.
-477. [ ] **`CAP-477` — Sub-Frame Latency Gesture & Cursor-Trajectory Prediction for Interactive Co-Design**:
+477. [x] **`CAP-477` — Sub-Frame Latency Gesture & Cursor-Trajectory Prediction for Interactive Co-Design**:
      - *Gap Today*: Collaborative canvas UIs wait for the user to finish drawing and type a prompt.
      - *NEXUS Mechanism*: Streams live pointer/stylus vector strokes into the `0.5B` Sentinel Slice to offer real-time snap-to-architecture diagram completions at 60 FPS.
-478. [ ] **`CAP-478` — Cryptographic Media Provenance & C2PA Content-Credentials Verification in Airlock**:
+478. [x] **`CAP-478` — Cryptographic Media Provenance & C2PA Content-Credentials Verification in Airlock**:
      - *Gap Today*: Multimodal models cannot tell if an input image or document has been synthetically altered.
      - *NEXUS Mechanism*: Verifies embedded C2PA / Ed25519 cryptographic manifests on ingested media artifacts and records provenance trust level in the Evidence Ledger.
 479. [x] **`CAP-479` — Deterministic Visual Golden-File Test Generator for Web & Desktop Apps**:
      - *Gap Today*: Writing UI tests manually is tedious and brittle.
      - *NEXUS Mechanism*: Captures verified UI states as content-addressed Airlock golden artifacts and generates automated layout/accessibility assertion suites.
-480. [ ] **`CAP-480` — Modality-Agnostic Concept Alignment (`Map Text, Code, Image ROI, Audio, and SQL Rows to the Same 512-D Universal Anchor Subspace`)**:
+480. [x] **`CAP-480` — Modality-Agnostic Concept Alignment (`Map Text, Code, Image ROI, Audio, and SQL Rows to the Same 512-D Universal Anchor Subspace`)**:
      - *Gap Today*: Multimodal models only align images to text captions, failing to align an image directly to a SQL schema or a Rust struct.
      - *NEXUS Mechanism*: Projects all `SEG 6` sensor codecs into the exact same 512-D **Universal Anchor Subspace (`CAP-405`)** so a screenshot of a UI form, its TypeScript validator, and its SQLite table schema map to neighboring latent coordinates!
 
@@ -1594,16 +1594,16 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 502. [x] **`CAP-502` — SQL Query Index-Coverage & Lock-Contention Analyzer**:
      - *Gap Today*: Valid SQL queries can cause SQLite `SQLITE_BUSY` write-lock stalls if long reads hold transactions open.
      - *NEXUS Mechanism*: Audits transaction scopes in the AST Twin to ensure heavy read/compute work happens outside write transactions and every `WHERE` / `JOIN` clause is covered by an index.
-503. [ ] **`CAP-503` — Zero-Copy Borrowing & Allocation Eliminator Refactoring Slice (`Rust & C++ Lifetimes Specialist`)**:
+503. [x] **`CAP-503` — Zero-Copy Borrowing & Allocation Eliminator Refactoring Slice (`Rust & C++ Lifetimes Specialist`)**:
      - *Gap Today*: LLMs sprinkle `.clone()`, `.to_string()`, and `Vec::new()` everywhere simply to appease the Rust borrow checker.
      - *NEXUS Mechanism*: Dedicates a specialized `#B` refactoring slice to replacing unnecessary heap `.clone()` allocations with zero-copy slice borrows (`&[u8]`, `Cow<str>`) verified by `cargo test` and allocation counters.
-504. [ ] **`CAP-504` — SIMD & GPU Kernel Vectorization Advisor (`Auto-Identify Scalar Loops Eligible for AVX2 / NEON / WGPU`)**:
+504. [x] **`CAP-504` — SIMD & GPU Kernel Vectorization Advisor (`Auto-Identify Scalar Loops Eligible for AVX2 / NEON / WGPU`)**:
      - *Gap Today*: Developers write scalar loops without realizing a 4-line memory-alignment tweak would unlock 8x SIMD auto-vectorization.
      - *NEXUS Mechanism*: Inspects hot loops in the AST Twin + LLVM/rustc remarks and proposes verified SIMD/WGPU intrinsics with paired scalar parity tests (`CAP-482`).
 505. [x] **`CAP-505` — Error-Message Empathy & Actionability Linter (`Ensure Errors Tell the User How to Fix the Problem without Leaking Stack Traces`)**:
      - *Gap Today*: Errors either leak sensitive internal stack traces (`CWE-209`) or return useless `"Error 500"` messages.
      - *NEXUS Mechanism*: Audits all public HTTP/CLI error responses to verify they fail closed without internal paths (`T2-F20-05`) while providing clear, actionable remediation codes.
-506. [ ] **`CAP-506` — Automated Telemetry & Structured-Logging Instrumentation Pass**:
+506. [x] **`CAP-506` — Automated Telemetry & Structured-Logging Instrumentation Pass**:
      - *Gap Today*: Debugging production bottlenecks is hard when new functions lack timing and structured trace spans.
      - *NEXUS Mechanism*: Automatically instruments critical boundaries with low-overhead structured latency/counter hooks matching the workspace's telemetry schema.
 507. [x] **`CAP-507` — Config-File, Env-Var & Default-Value Single-Source-of-Truth Verifier**:
@@ -1627,7 +1627,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 513. [x] **`CAP-513` — Multi-Stage Container & Sandbox Least-Privilege Auditor (`Dockerfile` / `docker-compose.yml` STIG Linter)**:
      - *Gap Today*: Containers often run as `root` (UID 0) with writable root filesystems and wide-open ports.
      - *NEXUS Mechanism*: Verifies non-root UID execution (`10001`), read-only application layers, loopback-only host port bindings (`127.0.0.1:11435:11435`), and healthchecks on container definitions.
-514. [ ] **`CAP-514` — Interactive Architectural Impact Simulator (`"What Breaks If We Change Struct X?"`)**:
+514. [x] **`CAP-514` — Interactive Architectural Impact Simulator (`"What Breaks If We Change Struct X?"`)**:
      - *Gap Today*: Estimating blast radius before a refactor takes hours of manual code reading.
      - *NEXUS Mechanism*: Computes the transitive closure of affected callers, tests, FFI types, and docs in the Holographic Project Twin in `< 5 ms` and visualizes the blast-radius graph in the Desktop UI.
 515. [x] **`CAP-515` — Automated Migration-Guide & PR-Walkthrough Generator with Clickable `file://` Line Links**:
@@ -1645,7 +1645,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 519. [x] **`CAP-519` — Orphan-Documentation & Broken-Relative-Link Preventer (`T2-F20-04` Live Check)**:
      - *Gap Today*: Adding a new markdown design doc without indexing it in `docs/README.md` creates unindexed orphan documentation.
      - *NEXUS Mechanism*: Validates bi-directional reachability from `docs/README.md` and checks all relative markdown file targets before finalizing any documentation edit.
-520. [ ] **`CAP-520` — Full-Repository 600B Security Seal (`Periodic Autonomous 600-Slice Compliance & CWE Sweep`)**:
+520. [x] **`CAP-520` — Full-Repository 600B Security Seal (`Periodic Autonomous 600-Slice Compliance & CWE Sweep`)**:
      - *Gap Today*: Security audits only happen once a year by external consultants.
      - *NEXUS Mechanism*: Runs the resumable 600-slice `exhaustive_sweep` (`CAP-043`) continuously in idle background slices, maintaining a live, cryptographically attested **600B Security Posture Seal** over the entire repository!
 
@@ -3622,7 +3622,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 ---
 
 ## Domain VI Extended (`CAP-1169`–`CAP-1245`): 77 Additional Public Commons & Private Zero-Trust Shared Database/Knowledge Mesh (`nexus-mesh.toml`) Capabilities
-1169. [ ] **`CAP-1169` — Declarative `nexus-mesh.toml` `Noise_IK_X25519_ChaCha20Poly1305` Private Mesh: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 1]**:
+1169. [x] **`CAP-1169` — Declarative `nexus-mesh.toml` `Noise_IK_X25519_ChaCha20Poly1305` Private Mesh: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 1]**:
      - *Gap Today*: In current open-source LLM stacks, open-source LLM servers have no private P2P dataset/skill sync network, lacking zero-copy wire protocol & binary frame encoding.
      - *NEXUS Mechanism*: Implements eliminates JSON/UTF-8 serialization bottlenecks via 64-byte aligned binary descriptors for declarative `nexus-mesh.toml` `noise_ik_x25519_chacha20poly1305` private mesh, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 1170. [ ] **`CAP-1170` — Multi-Namespace Cryptographic Tenant & Team ACL Isolation: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 2]**:

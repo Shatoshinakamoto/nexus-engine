@@ -18,11 +18,13 @@ Read by `crates/nexus-mesh/src/config.rs` (`MeshConfig::load`). Feature page:
 | `node.label` | string | `nexus-node` | <= 64 chars | no | display name | not used for trust |
 | `node.trusted_cluster_ca_pubkey` | hex | | 64 lower-case hex | **yes** | the team's offline CA key | pinning: only certificates from this key are accepted (IA-5(2)); keep the CA key offline |
 | `node.max_guest_hours` | int | 8 | 1..=168 | no | longest guest grant | short is safer (CAP-228) |
-| `transport.kind` | string | `quic_tls13` | `quic_tls13` | no | transport | `noise_ik` is refused until built |
+| `node.key_protection` | string | `file` | `file`, `tpm` | no | where the mesh master key is kept (CAP-236) | `tpm`: master key sealed by the TPM 2.0 (Windows Platform Crypto Provider, RSA-3072 OAEP-SHA256) in `master.key.tpm`; needs a build with `--features tpm` on Windows, otherwise the node refuses to open (`hardware_key_unavailable`, fail closed). Recommended `tpm` where available (NIST SC-12, SC-28) |
+| `transport.kind` | string | `quic_tls13` | `quic_tls13`, `noise_ik` | no | transport | `noise_ik` = Noise_IK_25519_ChaChaPoly_SHA256 with Ed25519 certificate binding (live sync, consultation, sweeps). Other values refused (`bad_transport`) |
 | `transport.bind_addr` | socket addr | `127.0.0.1:19443` | | no | listen address | loopback by default; LAN only on trusted networks |
 | `peers[].node_pubkey` | hex | | 64 hex, unique | yes per entry | peer key | only listed keys can be named in namespaces (AC-3) |
 | `peers[].addr` | socket addr | none | | no | where to reach the peer | use RFC 1918 / VPN addresses only |
 | `peers[].label` | string | none | | no | display | |
+| `peers[].noise_pubkey` | hex | none | 64 hex | no (yes to dial it over `noise_ik`) | the peer's static X25519 key (`noise.key` public half) | pinned out of band like the Ed25519 key; a wrong key makes the handshake fail (`bad_peer_noise_pubkey` when malformed) |
 | `namespaces.<name>` | table | | name `[a-z0-9][a-z0-9-]{0,62}`, <= 64 | no | one namespace | each has its own AES-256-GCM key |
 | `namespaces.<name>.peers` | hex list | `[]` | listed peers | no | allow-list | deny by default (AC-3) |
 | `namespaces.<name>.subscribe_tags` | list | `[]` (all) | tags `[a-z0-9][a-z0-9_.+-]{0,31}`, <= 64 | no | pull only these tags (CAP-224) | narrow lists reduce exposure and disk use |
@@ -52,14 +54,16 @@ enabled = true                       # opt in
 label = "workstation"
 trusted_cluster_ca_pubkey = "<64 hex of the team CA public key>"
 max_guest_hours = 8
+key_protection = "file"              # "tpm" on a Windows build with --features tpm
 
 [transport]
-kind = "quic_tls13"
+kind = "noise_ik"                    # live mesh link; "quic_tls13" = bundles / HTTP only
 bind_addr = "127.0.0.1:19443"        # loopback until a LAN link is wanted
 
 [[peers]]
 node_pubkey = "<64 hex>"
 addr = "192.0.2.20:19443"            # documentation address
+noise_pubkey = "<64 hex of the peer's noise.key public half>"
 label = "nas"
 
 [namespaces.team-security-core]

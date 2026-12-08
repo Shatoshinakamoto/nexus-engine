@@ -90,9 +90,9 @@ fn cell(seed: u8) -> Vec<u8> {
 // ----------------------------------------------------------------------------- config
 
 /// CAP-201: a declarative nexus-mesh.toml (identity, pinned CA, transport, peers, namespaces with
-/// (Related, NOT verified by this test: CAP-1209 CAP-1217 - Noise_IK transport, desktop telemetry and hardware keys are not built.)
+/// (Related, NOT verified by this test: CAP-1209 CAP-1217 - desktop telemetry and hardware keys are verified elsewhere.)
 /// their own allow-lists, airlock and quarantine rules) parses strictly: unknown keys, bad hex,
-/// unlisted namespace peers, a switched-off airlock and the unbuilt Noise transport are refused.
+/// unlisted namespace peers, a switched-off airlock and unknown transports are refused.
 #[test]
 fn cap201_declarative_mesh_config() {
     let (ca, a, b) = (key(), key(), key());
@@ -111,7 +111,7 @@ fn cap201_declarative_mesh_config() {
         (format!("{text}bogus = 1\n"), "config_parse"),
         (text.replace(&ca.hex, "zz"), "bad_ca_pubkey"),
         (format!("{text}[airlock]\nrequire_pii_scrub = false\n"), "airlock_mandatory"),
-        (format!("{text}[transport]\nkind = \"noise_ik\"\n"), "transport_not_built"),
+        (format!("{text}[transport]\nkind = \"tcp_plain\"\n"), "bad_transport"),
         (text.replacen(&format!("[[peers]]\nnode_pubkey = \"{}\"\naddr = \"192.0.2.10:19443\"\n", b.hex), "", 1), "namespace_peer_unknown"),
         (text.replace("[namespaces.team]", "[namespaces.Team]"), "bad_namespace_name"),
         (text.replace("02:00-06:00", "25:00-06:00"), "bad_window"),
