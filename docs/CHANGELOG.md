@@ -1,3 +1,22 @@
+## 2026-12-08 - SQLite-NX profile qualities (fourth mode Domain VII CAP-1246..1322)
+
+### Added
+- `crates/nexus-store/src/conncell.rs`: one owner-gated connection cell for `NexusStore` and `SqliteNx`;
+  `transition()` runs several store calls as one atomic unit (outer SAVEPOINT, write paths nest as savepoints).
+- `crates/nexus-store/src/sqlite_nx/qualities.rs` (feature `sqlite-nx`): zero-copy 64-byte aligned result
+  frames, Ed25519 provenance receipts (`nx_provenance` table), `with_sla` deadline + output ceiling, tenant
+  scopes (`RootKey`, `ScopeKeys::db_tenant`, `scoped_id`, seal/open), `CanarySuite` with auto-revert, power
+  budget (`read_headroom_from`, `scale`, `run_scaled`) and divergence (`decompose`, `vector_divergence`,
+  `propagate_pipeline`, `coverage`).
+- `crates/nexus-store/tests/fourth_mode_vii_profiles.rs`: 69 profile rows (8 topics x 9 qualities) plus a crash
+  child process; listed in `scripts/fourth_mode_cap_evidence.py`.
+- PC check FM-PC-VII-1 in `docs/qa/single-pc-pass-2026-12.md`.
+
+### Changed
+- Store write transactions go through `conncell::begin_write` (a nested savepoint inside a transition).
+- The sandbox step budget and an SLA deadline share one composed SQLite progress handler.
+- `docs/features/sqlite-nx.md`: Part 3; the extended-row range is CAP-1246..1322 (was listed as 1286..1362).
+
 ## 2026-12-08 - Fourth mode XII-XIII: remaining base rows (advisors, perception, PDF, C2PA, sensors)
 
 ### Added

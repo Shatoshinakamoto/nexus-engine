@@ -89,6 +89,10 @@ The fourth mode contract tests run in the cloud on Linux only. On the PC (Window
   `crates/` through `POST /v1/nexus/db/twin/index` and record the time for one saved file.
 - [ ] FM-PC-6: CAP-280 hardware key: seal the SQLite-NX page-codec key with Windows DPAPI / TPM (not built yet);
   until then only note whether a TPM is present. No GPU work in any of these checks.
+- [ ] FM-PC-VII-1 (added 2026-12-08): on Windows, `cargo test -p nexus-store --features sqlite-nx --test
+  fourth_mode_vii_profiles -- --nocapture`; archive the run. Checks crash recovery of a child process that aborts
+  mid-transition on NTFS, key files (Windows has no 0600 mode: note the ACL of the created key files), and the
+  printed rollback medians, SLA timings and reopen times on the PC.
 
 ## Fourth mode Domains I-II: slice swarms and sweeps (added 2026-12-07)
 

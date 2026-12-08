@@ -23,6 +23,8 @@
 // Dependencies: crate under test, ring + sha2 + hex (independent checks), serde_json.
 // =============================================================================
 #![cfg(feature = "sqlite-nx")]
+// Cells are compared by (row, col) index against a second table, so index loops are clearer here.
+#![allow(clippy::needless_range_loop)]
 
 use nexus_store::sqlite_nx::cursor::{CursorCatalog, CursorTemplate, SlotType};
 use nexus_store::sqlite_nx::hybrid::HybridQuery;

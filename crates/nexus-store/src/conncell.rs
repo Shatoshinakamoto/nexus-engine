@@ -30,9 +30,11 @@ use std::ops::Deref;
 use std::sync::{Condvar, Mutex, MutexGuard};
 use std::thread::ThreadId;
 
+#[cfg(feature = "sqlite-nx")]
 use crate::StoreError;
 
 /// Name of the outer savepoint of a transition (constant: no caller text in SQL, CWE-89).
+#[cfg(feature = "sqlite-nx")]
 const TRANSITION_SAVEPOINT: &str = "nexus_transition";
 
 /// A connection guarded by a mutex plus an "owner" gate for transitions.
@@ -42,6 +44,7 @@ pub(crate) struct ConnCell {
     owner_cv: Condvar,
     /// Active SLA deadline of the owning caller (qualities::with_sla), if any. Every progress
     /// handler installed on this connection also honours it (see `install_progress`).
+    #[cfg(feature = "sqlite-nx")]
     deadline: Mutex<Option<std::time::Instant>>,
 }
 
@@ -55,7 +58,13 @@ impl std::fmt::Debug for ConnCell {
 impl ConnCell {
     /// Wraps an open connection.
     pub(crate) fn new(conn: Connection) -> Self {
-        Self { conn: Mutex::new(conn), owner: Mutex::new(None), owner_cv: Condvar::new(), deadline: Mutex::new(None) }
+        Self {
+            conn: Mutex::new(conn),
+            owner: Mutex::new(None),
+            owner_cv: Condvar::new(),
+            #[cfg(feature = "sqlite-nx")]
+            deadline: Mutex::new(None),
+        }
     }
 
     /// Locks the connection. Waits while another thread owns an open transition.
@@ -76,16 +85,22 @@ impl ConnCell {
         guard
     }
 
+    // Used by the opt-in SQLite-NX quality layer (sqlite_nx/qualities.rs).
+    #[cfg(feature = "sqlite-nx")]
     /// The SLA deadline in force for the current caller, if any.
     pub(crate) fn deadline(&self) -> Option<std::time::Instant> {
         *self.deadline.lock().unwrap_or_else(|e| e.into_inner())
     }
 
+    // Used by the opt-in SQLite-NX quality layer (sqlite_nx/qualities.rs).
+    #[cfg(feature = "sqlite-nx")]
     /// Sets or clears the SLA deadline (only called by the exclusive SLA runner).
     pub(crate) fn set_deadline(&self, d: Option<std::time::Instant>) {
         *self.deadline.lock().unwrap_or_else(|e| e.into_inner()) = d;
     }
 
+    // Used by the opt-in SQLite-NX quality layer (sqlite_nx/qualities.rs).
+    #[cfg(feature = "sqlite-nx")]
     /// Runs `f` while this thread owns the connection (no savepoint): other threads wait.
     /// Re-entrant for the owning thread (then `f` just runs).
     pub(crate) fn exclusive<T>(&self, f: impl FnOnce() -> T) -> Result<T, StoreError> {
@@ -105,6 +120,8 @@ impl ConnCell {
         Ok(f())
     }
 
+    // Used by the opt-in SQLite-NX quality layer (sqlite_nx/qualities.rs).
+    #[cfg(feature = "sqlite-nx")]
     /// Runs `body` as one atomic transition on this thread. If `body` errors, panics or
     /// `verify` returns false, the database goes back to its state before the call.
     ///
@@ -165,7 +182,9 @@ impl ConnCell {
 }
 
 /// Frees the owner gate when dropped (normal return, error or panic).
+#[cfg(feature = "sqlite-nx")]
 struct Release<'a>(&'a ConnCell);
+#[cfg(feature = "sqlite-nx")]
 impl Drop for Release<'_> {
     fn drop(&mut self) {
         let mut owner = self.0.owner.lock().unwrap_or_else(|e| e.into_inner());
@@ -175,6 +194,7 @@ impl Drop for Release<'_> {
 }
 
 /// Result of a transition.
+#[cfg(feature = "sqlite-nx")]
 #[derive(Debug, Clone, PartialEq)]
 pub enum TransitionOutcome<T> {
     /// Body succeeded and `verify` accepted: all its writes are committed.
@@ -211,6 +231,7 @@ impl WriteTx<'_> {
 }
 
 /// SQLite VM steps between progress-handler calls.
+#[cfg(feature = "sqlite-nx")]
 pub(crate) const PROGRESS_EVERY: i32 = 1000;
 
 /// Installs the one progress handler a connection can have, composed of an optional SLA
@@ -219,6 +240,7 @@ pub(crate) const PROGRESS_EVERY: i32 = 1000;
 /// # Security
 /// Composing (instead of each feature installing its own handler) means a sandbox step budget
 /// can never silently replace an SLA deadline or the other way round (CWE-400).
+#[cfg(feature = "sqlite-nx")]
 pub(crate) fn install_progress(conn: &mut Connection, deadline: Option<std::time::Instant>, budget: Option<u64>) -> rusqlite::Result<()> {
     if deadline.is_none() && budget.is_none() {
         return conn.progress_handler(0, None::<fn() -> bool>);

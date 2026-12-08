@@ -2,6 +2,26 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-08 — SQLite-NX transitions, SLA handler composition, frames, provenance, tenant scopes
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-362, CWE-400, CWE-125, CWE-190, CWE-639, CWE-276, CWE-532 addressed)
+- **Severity:** n/a (no vulnerability reported; design hardening)
+- **Affected:** `crates/nexus-store/src/conncell.rs` (new), `src/lib.rs`, `src/sqlite_nx/{mod,sandbox,qualities}.rs`
+  and the write paths of `ledger`, `hybrid`, `twin`, `views`, `entity`, `dp`, `gitidx`, `watch`.
+- **What changed:** (1) an owner gate in front of each store's connection: while one caller's transition or SLA
+  call is open, other threads wait, so their writes can never land inside (and be rolled back with) someone
+  else's transition; (2) the sandbox used to clear every progress handler when it finished, which would have
+  dropped an outer SLA deadline: there is now one composed handler (deadline + step budget); (3) frames from a
+  peer are fully bounds-, padding- and UTF-8-checked before any cell is read; (4) provenance receipts are
+  Ed25519 over a length-prefixed SHA-256 digest and verified against a pinned key; (5) tenant scopes derive
+  database tenant ids, object ids and AES-256-GCM keys by HMAC-SHA256 from a 0600 root key file.
+- **Why it is secure now:** NIST SI-7 (atomic rollback, digest-checked), SC-12/SC-13 (FIPS 140-3 algorithms via
+  `ring`), AC-4 (scope isolation), AU-10 (signed lineage), CWE-400 (deadline interrupts SQLite work).
+  The TPM / OS key store part of the root key is still a PC item (FM-PC-6). No new dependencies.
+- **Verification:** `cargo test -p nexus-store --features sqlite-nx --test fourth_mode_vii_profiles` (70 passed,
+  including a child process that aborts mid-transition) and the whole nexus-store suite with and without the
+  feature; evidence run in `HistoryTest/runs/` (2026-12-08, fourth-mode-caps).
+
 ## 2026-12-08 — Fourth mode XII-XIII: image-injection firewall, C2PA verification, PDF and sensor gates
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-74 (OWASP LLM01), CWE-347, CWE-295, CWE-409, CWE-400, CWE-190, CWE-125, CWE-79,
