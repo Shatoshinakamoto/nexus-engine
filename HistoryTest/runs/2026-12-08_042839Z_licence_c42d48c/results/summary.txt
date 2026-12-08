@@ -1,0 +1,11 @@
+id: 2026-12-08_042839Z_licence_c42d48c
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 198
+failed: 0
+skipped: 9
+count_unit: tests
+exit_code: 0
+duration_s: 1.9
+commit: c42d48cb6e989d940935d8de6a4e0c3ffce13da2
+machine: cloud
