@@ -260,6 +260,16 @@ Thread "Add .dbrt database model format to desktop"; feature pages `features/cat
   model with "Use with bound models automatically" on and confirm the answer uses the taught facts.
 - [ ] DBC-PC-4: research cache from the desktop: look up a link (missing), store a page for it, look up the same link
   with a different spelling (`HTTPS://`, `utm_` parameters, `#fragment`) and confirm `fresh`.
+## `.dbrt` store and architecture (added 2026-12-08)
+
+Plan `roadmap/DBRT-ARCHITECTURE-PLAN.md`, results `research/dbrt-store-benchmark.md`. CPU and disk only, no GPU.
+
+- [ ] DBA-PC-1: on A:, run `scripts/dbrt_store_bench.py` at `--scale 64` (about 1.5 M passages) for the embedded
+  engines, then a store larger than the PC's free RAM (for example a Wikipedia dump split into categories) for
+  `sqlite-fts5-partitioned`, `tantivy` and `mmap-extents`: confirm query RAM stays flat and record cold first-query
+  times from the A: drive. Archive the runs.
+- [ ] DBA-PC-2 (needs DBA-1): chat-quality check of routed context with a real local model: the same 50 questions
+  with catdb off, routed and gated; archive answers and scores (`DBA-13`).
 ## P2P-AI restructure (NR) checks (added 2026-12-07)
 
 Run in the P2P-AI repository (Go gateway, Go node, directory); source of truth: P2P-AI

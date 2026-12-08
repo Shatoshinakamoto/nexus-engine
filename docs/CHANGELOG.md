@@ -1,3 +1,18 @@
+## 2026-12-08 - `.dbrt` architecture plan, ten-engine store benchmark, project overview (DBA-0)
+
+### Added
+- `docs/roadmap/DBRT-ARCHITECTURE-PLAN.md` (`DBA-0`..`DBA-13`): `.dbrt` as its own architecture (small dense core +
+  categorized memory, MoE expert extents and adapters), Ledger-SQLite style partition tiers (hot / warm / sealed
+  archive, split on size), what `.nexus`/`.nxm`/composite and the native runtime bring, ranked capabilities, the path
+  to public database-model endpoints and database-server runtimes; every claim labelled proven, prototype or
+  speculative. Registered in the census (`FEATURE_PLANS`) and the master roadmap table.
+- `scripts/dbrt_store_bench.py` + `docs/commands/dbrt-store-bench.md`: benchmark of SQLite FTS5 (one file and one
+  file per category), sqlite-vec, DuckDB, RocksDB, LMDB, mmap extents, Tantivy, LanceDB and PostgreSQL + pgvector on
+  20 Newsgroups passages, modes full / routed / top-2 / calibrated gate; results in
+  `docs/research/dbrt-store-benchmark.md` (gate keeps recall@1 0.93 vs 0.83 routed and lifts topical precision@10
+  0.55 → 0.70; one file per category makes routed SQLite search 12x faster).
+- `docs/reports/20261208-project-overview-remaining.md`: plain-language overview of what remains.
+- PC checks DBA-PC-1..2 in `docs/qa/single-pc-pass-2026-12.md`.
 ## 2026-12-08 - Realtime voice channel (UNX-RUN-11)
 
 ### Added
