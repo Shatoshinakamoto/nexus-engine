@@ -156,3 +156,21 @@ npm ls --all --json
 
 Missed someone? Open an issue or a pull request against this file. Credits are
 added, never removed, except to correct a mistake.
+
+### ARTEX (safety-pattern inspiration; arm's-length runtime dependency, 2026-12-08)
+
+NEXUS's run-level **agent guardrail** (`crates/nexus-proxy/src/mcp_nx/guardrail.rs`:
+deny-by-default scope, argv-prefix rules, per-run turn/token/side-effect budgets, a
+per-target noise governor, an approval threshold and a hash-chained audit trail)
+independently reimplements the *defensive safety pattern* of ARTEX's "autonomy with
+brakes". NEXUS's opt-in **ARTEX adapter** (`crates/nexus-proxy/src/artex.rs`) lets a
+developer drive their **own, separately installed** ARTEX instance over ARTEX's HTTP
+API at arm's length. **No ARTEX source code is copied or linked into NEXUS** (ARTEX is
+AGPL-3.0; it is a developer-supplied, developer-run program, communicated with as a
+separate work — mere aggregation — so NEXUS keeps its own licence). ARTEX is never
+included in the P2P-AI network. See
+[`docs/roadmap/ARTEX-INTEGRATION-PLAN.md`](docs/roadmap/ARTEX-INTEGRATION-PLAN.md).
+
+| Project | Licence (as stated by the source, 2026-12-08) | What informed NEXUS | Link |
+|---|---|---|---|
+| **ARTEX** (autonomous pentesting console) | AGPL-3.0 | The *defensive* safety pattern only: run-scoped autonomy with scope/deny gates, approval gates, token/turn/budget caps, a target-noise governor, prompt-injection framing on tool output, and an evidence/audit trail. Reimplemented independently in `mcp_nx::guardrail`; no ARTEX code copied. The arm's-length adapter treats a developer-run ARTEX as an external program over its HTTP API. | <https://github.com/baarai/artex>, <https://github.com/RuoJi6/ARTEX>, <https://github.com/jiwoochris/artex-global>, <https://artex.lol/> |

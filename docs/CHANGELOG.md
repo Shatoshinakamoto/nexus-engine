@@ -6,6 +6,25 @@
   results are never imported; done arrives as review; all-or-nothing. "Import from the P2P-AI IDE" card on the
   Develop project Settings page; `nexus-develop act boardImport -`. Window check in `develop-checks.mjs`.
 
+## 2026-12-08 - Agent guardrail + arm's-length ARTEX adapter (ARX)
+
+### Added
+- `crates/nexus-proxy/src/mcp_nx/guardrail.rs`: opt-in run-level agent safety profile
+  (`SafetyProfile`/`GuardedRun`) composing deny-by-default scope (host suffix + path prefix,
+  IP literals never in scope), token-exact argv-prefix rules, per-run turn/token/side-effect
+  budgets, a per-target noise governor, an approval threshold, and a SHA-256 hash-chained,
+  tamper-evident audit trail (`verify_audit()`). Not on the default request path. 13 unit tests.
+- `crates/nexus-proxy/src/artex.rs`: opt-in, arm's-length adapter to a developer-run ARTEX
+  pentesting console over its HTTP API. Off unless `NEXUS_ARTEX=1` + endpoint + token +
+  `NEXUS_ARTEX_AUTHORIZED`; token never logged (`Debug` redacted), response bodies byte-capped,
+  TLS kept. No ARTEX (AGPL-3.0) code vendored. Deliberately not exposed in the P2P-AI network.
+  7 unit tests.
+- `docs/roadmap/ARTEX-INTEGRATION-PLAN.md` (`ARX-1`..`ARX-7`): what ARTEX is, the AGPL boundary
+  and why the integration is arm's-length, the native defensive hardening, and the task list.
+- `docs/features/agent-guardrail.md`: feature page for both modules.
+- `CREDITS.md`: ARTEX credited as safety-pattern inspiration and an arm's-length runtime
+  dependency (no code copied).
+
 ## 2026-12-08 - `.dbrt` architecture plan, ten-engine store benchmark, project overview (DBA-0)
 
 ### Added

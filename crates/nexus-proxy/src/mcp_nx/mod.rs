@@ -13,6 +13,8 @@
 //                        discovery with atomic commit
 //            pinning     canonical SHA-256 schema pins and rug-pull drift blocking
 //            governor    per-tool token buckets, circuit breaker, stdio supervisor
+//            guardrail   run-level deny-by-default policy (scope + argv + budget +
+//                        per-target noise + approval) with a hash-chained audit trail
 //            macros      recorded tool workflows replayed through the gate  (CAP-320)
 //            units       `x-nexus-unit` dimensional checks on tool arguments
 //            schema_infer output-schema inference, versioning, jsonpath key checks
@@ -64,6 +66,10 @@ pub mod frame;
 pub mod failure_gate;
 pub mod gate;
 pub mod governor;
+/// Run-level agent guardrail ("autonomy with brakes"): composes scope/argv/budget/
+/// noise/approval into one deny-by-default policy with a hash-chained audit trail.
+/// Opt-in; constructed by callers, never on the default request path.
+pub mod guardrail;
 pub mod macros;
 pub mod pinning;
 pub mod pipe;

@@ -11,6 +11,9 @@
 //   - FIPS 180-4 / NIST SP 800-131A (SHA-256 Hashing)
 // =============================================================================
 
+/// Opt-in, arm's-length adapter to a developer-run ARTEX pentesting console (off by
+/// default, env-gated, authorized-use-only). No ARTEX code is vendored; see src/artex.rs.
+pub mod artex;
 pub mod cache;
 pub mod error;
 pub mod events;

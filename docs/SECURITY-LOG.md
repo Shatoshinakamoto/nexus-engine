@@ -20,6 +20,15 @@ This log records every security control, hardening change, vulnerability check, 
   nothing), real IDE export imported (`HistoryTest/runs/2026-12-08_074759Z_claude-rust_e8d6004`), window run
   `HistoryTest/runs/2026-12-08_074806Z_develop-native-clickthrough_e8d6004-2`.
 
+## 2026-12-08 — Agent guardrail (deny-by-default run policy) + arm's-length ARTEX adapter
+- **Type:** hardening (new defensive controls) + licence/supply-chain boundary decision
+- **CVE / CWE / advisory:** none. Controls added against CWE-918 (SSRF), CWE-22 (path traversal), CWE-78 (command injection), CWE-400/CWE-770 (resource exhaustion), CWE-209/CWE-532 (info/secret leak in errors/logs), CWE-345 / NIST AU-9/AU-10 (audit integrity), OWASP LLM08 (excessive agency).
+- **Severity:** n/a (preventive). No known vulnerability remediated.
+- **Affected:** `crates/nexus-proxy/src/mcp_nx/guardrail.rs` (new), `crates/nexus-proxy/src/artex.rs` (new), module registration in `lib.rs` and `mcp_nx/mod.rs`.
+- **What changed:** added an opt-in run-level safety profile that binds every agent action to one deny-by-default scope + budget policy with a hash-chained audit trail, and an opt-in arm's-length adapter to a developer-run ARTEX console. ARTEX is AGPL-3.0: a deliberate decision was made NOT to vendor or link ARTEX source (which would relicense NEXUS under AGPL) — NEXUS talks to a separately installed ARTEX over its HTTP API (mere aggregation), keeping NEXUS's Apache-2.0/MIT licence. ARTEX is kept out of the P2P-AI network entirely.
+- **Why it is secure now:** deny by default (NIST AC-3/AC-6); authorization checked before resource accounting; IP literals never in network scope; paths normalized before the scope check; argv matched token-exact with no shell; per-run and per-target ceilings; bearer token never logged and response bodies byte-capped; audit entries SHA-256 chained and verifiable. Following these standards is not a compliance certification.
+- **Verification:** `cargo test -p nexus-proxy --lib` — `mcp_nx::guardrail::tests` 13/13 and `artex::tests` 7/7 pass (2026-12-08). `cargo clippy -p nexus-proxy --lib` clean for the new files. Repo has no CI; a PC run is listed for the single-PC pass. HistoryTest archival to follow with the PC pass.
+
 ## 2026-12-08 — `.dbrt` store benchmark harness; pgvector 0.6.0 (CVE-2026-3172) accepted for benchmark only
 - **Type:** accepted risk (benchmark tooling) + hardening of the harness
 - **CVE / CWE / advisory:** CVE-2026-3172 (pgvector 0.6.0-0.8.1 buffer overflow in parallel HNSW index build; CVSS 3.1 8.1, AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:H; Ubuntu 24.04 status "needs evaluation" per ubuntu.com, checked 2026-12-08; KEV: not listed as far as checked). CWE-89, CWE-22, CWE-59, CWE-400, CWE-502.
