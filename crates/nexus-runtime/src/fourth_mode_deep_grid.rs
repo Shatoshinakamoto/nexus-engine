@@ -13,9 +13,9 @@
 //!   quality mechanism and asserts the observable effect, returning a [`DeepEvidence`] record.
 //!   Generic qualities reuse the shared modules (`tenancy`, `power_budget`, `uncertainty`).
 //!
-//! Columns NOT covered here (no check function yet, so nothing can tick them): io_uring/DirectStorage
-//! prefetch (needs the platform I/O layer) and WebGPU/Vulkan co-execution (owner's PC only). Their
-//! ids stay open. Airlock interception and 512-D anchor alignment (columns 12/13) are re-exported
+//! Column NOT covered (no check function, so nothing can tick it): WebGPU/Vulkan co-execution
+//! (owner's PC only). Its ids stay open. io_uring prefetch, Airlock interception and 512-D anchor
+//! alignment (columns 2/12/13) are re-exported
 //! from `fourth_mode_world_swe_deep`; telemetry (column 24) publishes to the shared telemetry bus.
 //! A generic framed-record engine any domain can plug a topic into is in `fourth_mode_deep_record`.
 //!
@@ -1621,13 +1621,13 @@ pub fn check_telemetry(e: &mut dyn DeepEngine, inputs: &[Vec<u8>]) -> Result<Dee
 }
 
 // ---------------------------------------------------------------------------------------------
-// 12 / 13. Airlock >250-token interception and 512-D anchor alignment (one implementation)
+// 2 / 12 / 13. io_uring prefetch, Airlock >250-token interception, 512-D anchor (one implementation)
 // ---------------------------------------------------------------------------------------------
 
-/// Column 12 (Airlock interception) and column 13 (512-D anchor alignment). Both checks are
+/// Column 2 (io_uring / IoRing prefetch), 12 (Airlock interception) and 13 (512-D anchor). The checks are
 /// engine-generic and were written by the XII-XIII thread; they are re-exported here so every
 /// domain calls the same implementation from the shared harness.
-pub use crate::fourth_mode_world_swe_deep::{check_airlock_interception, check_anchor_alignment};
+pub use crate::fourth_mode_world_swe_deep::{check_airlock_interception, check_anchor_alignment, check_prefetch};
 
 #[cfg(test)]
 mod tests {

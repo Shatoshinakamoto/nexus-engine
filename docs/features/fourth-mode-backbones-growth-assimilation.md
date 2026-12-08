@@ -107,8 +107,8 @@ introduced (checked 2026-12-07 by diffing `Cargo.lock`: no change).
   `#[cfg]` sat between its doc line and `#[test]`; fixed, it ticks with the next evidence run.
 - **Still open:** CAP-114 (live 3D neural firing view in the desktop; the ring, frames and SSE event exist, the 3D
   view does not; it was ticked by an earlier run of another thread before the claim was withdrawn and was
-  removed from the evidence map by hand on 2026-12-08); deep-grid columns 2 (io_uring prefetch) and 16
-  (GPU co-execution) for all 120 III-V engine copies (section 11).
+  removed from the evidence map by hand on 2026-12-08); deep-grid column 16 (GPU co-execution, owner's
+  PC) for all 120 III-V engine copies (section 11).
 - `fourth_mode_domains::linearize_attention_to_ssm_weights` (older code) is a placeholder; CAP-165 is ticked by
   the new `linearized_attention_parallel`, not by it.
 - The growth module does not run a background trainer; a future one must use `growth_limits.rs`.
@@ -176,8 +176,8 @@ foreground keeps answering through the dense path; resumable state whose digests
 Module `crates/nexus-runtime/src/fourth_mode_iii_v_deep.rs` (opt-in) puts each of the 15 deep topics on the
 generic record engine (`fourth_mode_deep_record.rs`). Tests: `tests/fourth_mode_iii_v_deep.rs`, one generated
 test per (topic, copy); each asserts the topic primitive ran on four framed records (one output line each, no
-error, every output passes the topic's independent check), then drives 23 harness columns and checks that the
-evidence ids equal its doc-line ids. Columns 2 and 16 stay open (2 x 120 = 240 ids).
+error, every output passes the topic's independent check), then drives 24 harness columns (column 2 through the real io_uring ring arena) and checks that the
+evidence ids equal its doc-line ids. Column 16 (GPU) stays open (120 ids).
 
 | Topic | Real primitive per record | Independent check |
 |---|---|---|

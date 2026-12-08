@@ -29,6 +29,7 @@ claims no ids.
 |---|---|---|
 | 0 | Zero-copy page-aligned layout | State and input served from 4096-aligned pages behind a 64 B checked sub-header; output equals the heap run |
 | 1 | Ternary LUT | Absmean ternarisation, 5 trits/byte packing, exact 243-entry LUT decode, LUT dot = dense dot, engine runs on ternary weights |
+| 2 | io_uring / IoRing prefetch | `check_prefetch` (re-exported from `fourth_mode_world_swe_deep`): saved state read back as 4 KiB cells through the `nexus-fm-sys` ring arena, overlapping compute; bytes and output equal; a kernel without io_uring fails |
 | 3 | O(1) SSM coupling | Chunked run with carried state = one pass; recurrent state size independent of input length |
 | 4 | Merkle attestation | SHA-256 page tree (leaf/node domain tags), P-256-signed root, per-page proofs; tamper and foreign key refused before load |
 | 5 | CoW `.nxdelta` overlay | Two page overlays on one untouched base rebuild their branches exactly; foreign base refused |
@@ -53,7 +54,6 @@ claims no ids.
 | 13 | 512-D anchor alignment | `check_anchor_alignment` (re-exported): unit 512-D anchors; identical and reordered concept sets give cos 1, other outputs less |
 
 Columns not built yet (no check function, so their ids cannot tick):
-- 2, io_uring/DirectStorage prefetch: needs the platform I/O layer.
 - 16, WebGPU/Vulkan: owner's PC only, under the GPU safety rules.
 
 **Generic engine (2026-12-08).** `crates/nexus-runtime/src/fourth_mode_deep_record.rs` gives any domain a

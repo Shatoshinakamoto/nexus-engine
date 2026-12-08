@@ -6,11 +6,11 @@
 - `fourth_mode_iii_v_deep.rs`: 15 III-V deep topics on real primitives, incl. new `TttMlp` (TTT-MLP fast weights),
   `null_space_split` (surprise-driven null-space expert split), `Lion4BitTrainer` (4-bit momentum, 64 MiB
   ceiling), `subspace_graft` (cross-architecture least-squares bridge) and a GGUF v2/v3 writer.
-- `tests/fourth_mode_iii_v_deep.rs` (in FM-V TEST_FILES): 120 cell tests x 23 columns (CAP-3861..6860 except
-  columns 2 and 16) plus refusal tests.
+- `tests/fourth_mode_iii_v_deep.rs` (in FM-V TEST_FILES): 120 cell tests x 24 columns (CAP-3861..6860 except
+  column 16, GPU) plus refusal tests.
 
 ### Changed
-- Harness re-exports `check_airlock_interception` / `check_anchor_alignment`; harness doc lists columns 12/13.
+- Harness re-exports `check_prefetch` / `check_airlock_interception` / `check_anchor_alignment`; harness doc lists columns 12/13.
 
 ## 2026-12-08 - SQLite-NX deep grid (fourth mode CAP-7861..8860)
 
