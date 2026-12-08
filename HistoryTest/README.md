@@ -167,6 +167,7 @@ runs.
 |---|---|---|---|---|
 | 2026-12-08 04:03:02 | fourth-mode-caps | `d5dbd19` | pass | [Fourth mode CAP evidence: all 26 TEST_FILES (Domain VI telemetry rows)](runs/2026-12-08_040302Z_fourth-mode-caps_d5dbd19/RUN.md) |
 | 2026-12-08 04:03:01 | fourth-mode-caps | `ecc1027` | pass | [Fourth mode CAP contracts: XII-XIII deep-expansion rows](runs/2026-12-08_040301Z_fourth-mode-caps_ecc1027/RUN.md) |
+| 2026-12-08 04:00:33 | fourth-mode-caps | `2e15210` | fail | [Fourth mode CAP evidence: Domains III-V core closure (CAP-098..200) over all TEST_FILES](runs/2026-12-08_040033Z_fourth-mode-caps_2e15210/RUN.md) |
 | 2026-12-08 03:57:35 | runtime-telemetry-panel | `6002c5e` | pass | [Live telemetry: /recent route, telemetry tail CLI, desktop tab + bridge](runs/2026-12-08_035735Z_runtime-telemetry-panel_6002c5e/RUN.md) |
 | 2026-12-08 03:54:39 | fourth-mode-caps | `ad28cf8` | pass | [FM-V evidence: all TEST_FILES incl. Domain VIII deep grid](runs/2026-12-08_035439Z_fourth-mode-caps_ad28cf8/RUN.md) |
 | 2026-12-08 03:44:27 | fourth-mode-caps | `01416fd` | pass | [Fourth mode CAP contracts: XII-XIII extended rows](runs/2026-12-08_034427Z_fourth-mode-caps_01416fd/RUN.md) |

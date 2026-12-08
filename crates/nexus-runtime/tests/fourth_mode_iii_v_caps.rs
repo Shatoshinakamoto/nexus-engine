@@ -3273,3 +3273,514 @@ fn cap200_legacy_projection_fuse_mount() {
     assert!(std::fs::OpenOptions::new().write(true).open(mnt.join("model.gguf")).is_err());
     drop(session);
 }
+
+// =============================================================================
+// Profile rows (2026-12-08): telemetry, multi-tenant, power-budget and divergence columns for every
+// Domain III-V grid topic, through the shared modules (telemetry_bus + desktop /recent route,
+// tenancy, power_budget, uncertainty). Each check runs the topic's real operation.
+// =============================================================================
+
+const PQ_TOKEN: &str = "fmv-iiiv-profiles";
+
+fn pq_json<T: Serialize>(t: &T) -> Vec<u8> {
+    serde_json::to_vec(t).unwrap()
+}
+
+/// Telemetry: `n` real topic steps publish progress to the shared bus; the desktop/CLI source
+/// (management route GET /v1/nexus/telemetry/recent, read by the desktop Live telemetry tab and
+/// `nexus-runtime telemetry tail`) returns them for this topic only, the last one done with n of n.
+fn pq_telemetry<T: Serialize + Clone>(label: &str, state: &T, step: &dyn Fn(&mut T)) {
+    use nexus_runtime::telemetry_bus::*;
+    let topic = format!("fm-{label}");
+    assert!(valid_name(&topic));
+    let id = id_of(&format!("p{}-{label}", std::process::id()));
+    let before = recent(None, RING_CAP).last().map(|e| e.seq).unwrap_or(0);
+    let mut s = state.clone();
+    let n = 6usize;
+    for k in 0..n {
+        step(&mut s);
+        publish(&topic, &id, TelemetryKind::Progress, (k + 1) as f64, Some(n as f64), k + 1 == n);
+    }
+    assert_ne!(pq_json(&s), pq_json(state), "{label}: the topic operation must change the state");
+    let rt = tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().unwrap();
+    rt.block_on(async {
+        use nexus_runtime::server::{build_router, RuntimeAppState};
+        let dir = std::env::temp_dir().join(format!("nexus_iiiv_tel_{}_{label}", std::process::id()));
+        let _ = std::fs::create_dir_all(&dir);
+        let mut st = RuntimeAppState::new(&dir, Some(256));
+        st.management_token = Some(PQ_TOKEN.into());
+        let app = build_router(std::sync::Arc::new(st));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+        let client = reqwest::Client::new();
+        let url = format!("{base}/v1/nexus/telemetry/recent");
+        assert_eq!(client.get(&url).query(&[("topics", topic.as_str())]).send().await.unwrap().status().as_u16(), 401);
+        let page: serde_json::Value = client.get(&url).query(&[("topics", topic.as_str()), ("after", &before.to_string())]).bearer_auth(PQ_TOKEN).send().await.unwrap().json().await.unwrap();
+        let ev: Vec<&serde_json::Value> = page["events"].as_array().unwrap().iter().filter(|e| e["id"] == id.as_str()).collect();
+        assert!(page["events"].as_array().unwrap().iter().all(|e| e["topic"] == topic.as_str()));
+        let last = ev.last().unwrap_or_else(|| panic!("{label}: no telemetry delivered"));
+        assert_eq!((last["done"].as_bool(), last["value"].as_f64(), last["total"].as_f64()), (Some(true), Some(n as f64), Some(n as f64)), "{label}");
+        server.abort();
+        let _ = std::fs::remove_dir_all(&dir);
+    });
+}
+
+/// Multi-tenant isolation: tenant A's advanced state and tenant B's base state live under one
+/// logical key without colliding; B cannot open A's sealed blob; a flipped byte is refused; A's
+/// state restores exactly.
+fn pq_tenant<T: Serialize + DeserializeOwned + Clone>(label: &str, state: &T, step: &dyn Fn(&mut T)) {
+    use nexus_runtime::tenancy::*;
+    let dir = asm_scratch(&format!("pq_tenant_{label}"));
+    let root = RootKey::load_or_create(&dir.join("tenancy.key")).unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        assert_eq!(std::fs::metadata(dir.join("tenancy.key")).unwrap().permissions().mode() & 0o777, 0o600);
+    }
+    let a = ScopeKeys::derive(&root, &TenantScope::new("acme", "ws-1").unwrap());
+    let b = ScopeKeys::derive(&root, &TenantScope::new("globex", "ws-1").unwrap());
+    let c = ScopeKeys::derive(&root, &TenantScope::new("acme", "ws-2").unwrap());
+    let mut sa = state.clone();
+    step(&mut sa);
+    let mut v = TenantVault::new();
+    v.put(&a, "topic/state", &pq_json(&sa)).unwrap();
+    v.put(&b, "topic/state", &pq_json(state)).unwrap();
+    assert_eq!(v.len(), 2, "{label}");
+    assert!(v.get(&c, "topic/state").unwrap().is_none());
+    let na = a.namespaced("topic/state").unwrap();
+    let blob = v.raw(&na).unwrap().to_vec();
+    assert!(b.open(&blob).is_err(), "{label}: cross-tenant open");
+    let mut flipped = blob.clone();
+    let k = flipped.len() / 2;
+    flipped[k] ^= 1;
+    assert!(a.open(&flipped).is_err());
+    let back: T = serde_json::from_slice(&v.get(&a, "topic/state").unwrap().unwrap()).unwrap();
+    assert_eq!(pq_json(&back), pq_json(&sa));
+    assert_eq!(v.get(&b, "topic/state").unwrap().unwrap(), pq_json(state));
+}
+
+/// Power budget: on sysfs-shaped roots (ample, low RAM, warm, hot, discharging, charging) the shared
+/// policy's width factor scales a batch of 8 topic steps, and exactly that many real steps run.
+fn pq_power<T: Serialize + Clone>(label: &str, state: &T, step: &dyn Fn(&mut T)) {
+    use nexus_runtime::power_budget::*;
+    let dir = asm_scratch(&format!("pq_power_{label}"));
+    let cases = [("ok", 12_000_000u64, 50_000i64, None, 1.0f32), ("ram", 1_000_000, 50_000, None, 0.25), ("warm", 12_000_000, 81_000, None, 0.5), ("hot", 12_000_000, 86_000, None, 0.25), ("batt", 12_000_000, 50_000, Some(("Discharging", 15u8)), 0.5), ("ac", 12_000_000, 50_000, Some(("Charging", 5u8)), 1.0)];
+    for (tag, avail, temp, bat, want) in cases {
+        let root = dir.join(tag);
+        nexus_runtime::fourth_mode_deep_grid::write_fake_sysfs(&root, avail, 16_000_000, temp, 85_000, bat).unwrap();
+        let sc = scale(&read_headroom_from(&root), 8);
+        assert_eq!(sc.width_factor, want, "{label}/{tag}: {:?}", sc.reasons);
+        let allowed = sc.allowed(8);
+        let mut s = state.clone();
+        let mut ran = 0;
+        while ran < allowed {
+            step(&mut s);
+            ran += 1;
+        }
+        let expect = ((8.0 * want) as usize).clamp(1, 8);
+        let mut r = state.clone();
+        for _ in 0..expect {
+            step(&mut r);
+        }
+        assert_eq!((ran, pq_json(&s)), (expect, pq_json(&r)), "{label}/{tag}");
+    }
+    assert!((0.25..=1.0).contains(&current_scale().width_factor));
+}
+
+/// Divergence: six slices of the topic (0, 1 or 2 extra steps) are scored by the shared
+/// `uncertainty::vector_divergence`; it equals an independent f64 reference, is 0 for identical
+/// slices and positive when the slices differ.
+fn pq_divergence<T: Clone>(label: &str, state: &T, step: &dyn Fn(&mut T), out: &dyn Fn(&T) -> Vec<f32>) -> f64 {
+    use nexus_runtime::uncertainty::vector_divergence;
+    let slices = |vary: bool| -> Vec<Vec<f32>> {
+        let outs: Vec<Vec<f32>> = (0..6)
+            .map(|k| {
+                let mut s = state.clone();
+                for _ in 0..if vary { k % 3 } else { 0 } {
+                    step(&mut s);
+                }
+                out(&s)
+            })
+            .collect();
+        let d = outs.iter().map(|o| o.len()).max().unwrap_or(1).max(1);
+        outs.into_iter().map(|mut o| { o.resize(d, 0.0); o }).collect()
+    };
+    let same = vector_divergence(&slices(false), None).unwrap();
+    assert!(same.epistemic.abs() < 1e-12, "{label}: identical slices must not diverge");
+    let st = slices(true);
+    let u = vector_divergence(&st, None).unwrap();
+    let (k, d) = (st.len() as f64, st[0].len());
+    let mut epi = 0f64;
+    for j in 0..d {
+        let m: f64 = st.iter().map(|s| s[j] as f64).sum::<f64>() / k;
+        epi += st.iter().map(|s| (s[j] as f64 - m).powi(2)).sum::<f64>() / k;
+    }
+    assert!((u.epistemic - epi / d as f64).abs() < 1e-9, "{label}: {} vs {}", u.epistemic, epi / d as f64);
+    assert!(u.epistemic > 0.0, "{label}: slices that saw different data must diverge");
+    u.epistemic
+}
+
+fn pq_all<T: Serialize + DeserializeOwned + Clone>(label: &str, state: T, step: &dyn Fn(&mut T), out: Option<&dyn Fn(&T) -> Vec<f32>>) {
+    pq_telemetry(label, &state, step);
+    pq_tenant(label, &state, step);
+    pq_power(label, &state, step);
+    if let Some(o) = out {
+        pq_divergence(label, &state, step, o);
+    }
+}
+
+fn blt_state() -> (Vec<u8>, Vec<nexus_runtime::fourth_mode_domains::ByteLatentPatch>) {
+    let raw = b"fn main() { let x = 42; println!(\"{x}\"); } // zzzzzzzzzzzzzzzz".to_vec();
+    let p = nexus_runtime::fourth_mode_domains::segment_blt_entropy_patches(&raw, 2.0, 16);
+    (raw, p)
+}
+
+/// CAP-978 CAP-986 CAP-1002 CAP-1010: BLT entropy byte-patch boundary detector x desktop/CLI telemetry stream, multi-tenant isolation, power-budget scaling, cross-slice divergence (shared telemetry_bus + /recent route, tenancy, power_budget, uncertainty).
+#[test]
+fn profile_iii_blt() {
+    type S = (Vec<u8>, Vec<nexus_runtime::fourth_mode_domains::ByteLatentPatch>);
+    let step = |s: &mut S| { s.0.extend_from_slice(b"q!"); s.1 = nexus_runtime::fourth_mode_domains::segment_blt_entropy_patches(&s.0, 2.0, 16); };
+    let out = |s: &S| s.1.iter().map(|p| p.bytes.len() as f32).collect::<Vec<f32>>();
+    pq_all("iii-blt", blt_state(), &step, Some(&out));
+}
+
+/// CAP-979 CAP-987 CAP-1003 CAP-1011: Coconut continuous latent BFS expander x desktop/CLI telemetry stream, multi-tenant isolation, power-budget scaling, cross-slice divergence.
+#[test]
+fn profile_iii_coconut() {
+    use nexus_runtime::fourth_mode_domains::{step_coconut_latent_bfs, CoconutLatentNode};
+    let root = vec![CoconutLatentNode { node_id: 0, latent_vector: prng(1, 8), value_score: 0.0, visits: 0 }];
+    let f = step_coconut_latent_bfs(&root, &[0.5, -0.5, 1.0], 3);
+    let step = |f: &mut Vec<CoconutLatentNode>| { *f = step_coconut_latent_bfs(f, &[0.1, 0.3], 3); };
+    let out = |f: &Vec<CoconutLatentNode>| { let mut m = vec![0f32; 8]; for n in f { for (a, b) in m.iter_mut().zip(&n.latent_vector) { *a += b / f.len() as f32; } } m };
+    pq_all("iii-coconut", f, &step, Some(&out));
+}
+
+/// CAP-980 CAP-988 CAP-1004 CAP-1012: Titans / MIRAS-YAAD Huber surprise memory gate x desktop/CLI telemetry stream, multi-tenant isolation, power-budget scaling, cross-slice divergence.
+#[test]
+fn profile_iii_titans() {
+    use nexus_runtime::fourth_mode::TitansMirasMemory;
+    let mut m = TitansMirasMemory::new(16, 1.0);
+    m.observe_and_memorize(&prng(3, 16));
+    let step = |m: &mut TitansMirasMemory| { let n = m.memory_slots.iter().map(|v| (v * 1e3) as u64).sum::<u64>(); m.observe_and_memorize(&prng(4 + n % 7, 16)); };
+    let out = |m: &TitansMirasMemory| m.memory_slots.clone();
+    pq_all("iii-titans", m, &step, Some(&out));
+}
+
+/// CAP-981 CAP-989 CAP-1005 CAP-1013: MIRAS-MONETA / MEMORA fast-weight regulariser x desktop/CLI telemetry stream, multi-tenant isolation, power-budget scaling, cross-slice divergence.
+#[test]
+fn profile_iii_moneta() {
+    let mut m = bb::MonetaMemory::new(6, 1.5, 1.5, 0.01, 0.05).unwrap();
+    m.memorize(&prng(1, 6), &prng(2, 6)).unwrap();
+    let step = |m: &mut bb::MonetaMemory| m.memorize(&prng(3, 6), &prng(4, 6)).unwrap();
+    let k = prng(1, 6);
+    let out = move |m: &bb::MonetaMemory| m.read(&k).unwrap();
+    pq_all("iii-moneta", m, &step, Some(&out));
+}
+
+/// CAP-982 CAP-990 CAP-1006 CAP-1014: TTT-MLP inner-loop fast-weight cell x desktop/CLI telemetry stream, multi-tenant isolation, power-budget scaling, cross-slice divergence.
+#[test]
+fn profile_iii_ttt() {
+    use nexus_runtime::fourth_mode_domains::TttFastWeightCell;
+    let mut c = TttFastWeightCell::new(8, 0.05);
+    // Identity fast weights reconstruct exactly (zero residual, no update), so start from a
+    // perturbed matrix: the self-supervised step then has a real gradient to follow.
+    for (i, w) in c.w_fast.iter_mut().enumerate() {
+        *w += 0.2 * prng(i as u64 + 11, 1)[0];
+    }
+    c.observe_and_project(&prng(5, 8));
+    let step = |c: &mut TttFastWeightCell| { c.observe_and_project(&prng(7, 8)); };
+    let x = prng(6, 8);
+    let out = move |c: &TttFastWeightCell| c.clone().observe_and_project(&x);
+    pq_all("iii-ttt", c, &step, Some(&out));
+}
+
+/// CAP-983 CAP-991 CAP-1007: Gated DeltaNet-2 erase/write recurrence x desktop/CLI telemetry stream, multi-tenant isolation, power-budget scaling.
+#[test]
+fn profile_iii_gdn2() {
+    use nexus_runtime::fourth_mode_domains::GatedDeltaNet2State;
+    let mut s = GatedDeltaNet2State::new(8);
+    s.step(&prng(8, 8), &prng(9, 8), 0.5, 0.5);
+    pq_all("iii-gdn2", s, &|s: &mut GatedDeltaNet2State| s.step(&prng(10, 8), &prng(11, 8), 0.3, 0.7), None);
+}
+
+/// CAP-984 CAP-992 CAP-1008: native sparse attention (NSA) + MLA compressor x desktop/CLI telemetry stream, multi-tenant isolation, power-budget scaling.
+#[test]
+fn profile_iii_nsa() {
+    let s = NsaState { cfg: bb::NsaConfig { block: 4, top_blocks: 2, window: 4, gates: [0.2, 0.5, 0.3] }, keys: (0..16).map(|i| prng(i, 4)).collect(), values: (0..16).map(|i| prng(100 + i, 3)).collect() };
+    pq_all("iii-nsa", s, &|s: &mut NsaState| { let n = s.keys.len() as u64; s.keys.push(prng(n, 4)); s.values.push(prng(n + 100, 3)); }, None);
+}
+
+/// CAP-985 CAP-993 CAP-1009: BitNet TL1/TL2 register LUT + Hadamard/Cayley rotation folder x desktop/CLI telemetry stream, multi-tenant isolation, power-budget scaling.
+#[test]
+fn profile_iii_lut() {
+    let s = LutState { w: bb::TernaryMatrix::quantize(&prng(1, 16), 4, 4).unwrap(), rot: bb::cayley_orthogonal(&prng(2, 16), 4).unwrap(), d: 4 };
+    pq_all("iii-lut", s, &|s: &mut LutState| {
+        let r2 = bb::cayley_orthogonal(&prng(5, 16), 4).unwrap();
+        s.rot = (0..16).map(|x| (0..4).map(|k| s.rot[(x / 4) * 4 + k] * r2[k * 4 + x % 4]).sum()).collect();
+    }, None);
+}
+
+fn cat_out(t: &nexus_ollama::safetensors_nx::CellAllocationTable) -> Vec<f32> {
+    let idx: Vec<usize> = (0..t.cells.len()).collect();
+    let mut v = nexus_ollama::safetensors_nx::execute_cell_major_swiglu(&prng(4, 64), &t.cells, &idx).unwrap();
+    v.push(t.cells.len() as f32);
+    v
+}
+
+/// CAP-1055 CAP-1063 CAP-1079 CAP-1087: CAT 4KB page grower x desktop/CLI telemetry stream, multi-tenant isolation, power-budget scaling, cross-slice divergence.
+#[test]
+fn profile_iv_cat() {
+    let step = |t: &mut nexus_ollama::safetensors_nx::CellAllocationTable| { let p = t.cells[t.cells.len() - 1].cell_id; t.trigger_expert_mitosis(p, 3.0, "lin").unwrap(); };
+    pq_all("iv-cat", cat_state(), &step, Some(&cat_out));
+}
+
+/// CAP-1056 CAP-1064 CAP-1080 CAP-1088: surprise-driven expert mitosis x desktop/CLI telemetry stream, multi-tenant isolation, power-budget scaling, cross-slice divergence.
+#[test]
+fn profile_iv_mitosis() {
+    let mut t = cat_state();
+    let p = t.cells[0].cell_id;
+    t.trigger_expert_mitosis(p, 3.0, "lin").unwrap();
+    let step = |t: &mut nexus_ollama::safetensors_nx::CellAllocationTable| { let p = t.cells[0].cell_id; t.trigger_expert_mitosis(p, 2.5, "lin").unwrap(); };
+    let out = |t: &nexus_ollama::safetensors_nx::CellAllocationTable| vec![t.cells.len() as f32, t.growth_events.len() as f32];
+    pq_all("iv-mitosis", t, &step, Some(&out));
+}
+
+/// CAP-1057 CAP-1065 CAP-1081 CAP-1089: verifier-gated content-addressed .nxdataset ledger x desktop/CLI telemetry stream, multi-tenant isolation, power-budget scaling, cross-slice divergence.
+#[test]
+fn profile_iv_ledger() {
+    let mut l = gr::ContentLedger::default();
+    l.append(gr::LedgerRow::new("a", &["t"], &proof(1), 1.0, &["x"])).unwrap();
+    let step = |l: &mut gr::ContentLedger| { let n = l.rows.len() as u8; l.append(gr::LedgerRow::new(&format!("s{n}"), &["t"], &proof(100 + n), 0.5 + n as f32, &[])).unwrap(); };
+    let out = |l: &gr::ContentLedger| l.rows.iter().map(|r| r.reward_score).collect::<Vec<f32>>();
+    pq_all("iv-ledger", l, &step, Some(&out));
+}
+
+/// CAP-1058 CAP-1066 CAP-1082 CAP-1090: FailureMemory -> DPO contrastive pair compiler x desktop/CLI telemetry stream, multi-tenant isolation, power-budget scaling, cross-slice divergence.
+#[test]
+fn profile_iv_dpo_pairs() {
+    let at = |p: &str, t: &str, ok: bool| gr::Attempt { problem_hash: p.into(), text: t.into(), passed: ok };
+    let attempts = vec![at("p", "a + b", true), at("p", "a - b", false)];
+    let s = PairState { pairs: gr::build_contrastive_pairs(&attempts, 0.5), attempts };
+    let step = |s: &mut PairState| { let n = s.attempts.len(); s.attempts.push(gr::Attempt { problem_hash: format!("q{}", n / 2), text: format!("x{n}"), passed: n % 2 == 0 }); s.pairs = gr::build_contrastive_pairs(&s.attempts, 0.5); };
+    let out = |s: &PairState| vec![s.pairs.len() as f32, s.attempts.len() as f32];
+    pq_all("iv-dpo", s, &step, Some(&out));
+}
+
+/// CAP-1059 CAP-1067 CAP-1083 CAP-1091: System-2 -> System-1 reflex distiller x desktop/CLI telemetry stream, multi-tenant isolation, power-budget scaling, cross-slice divergence.
+#[test]
+fn profile_iv_reflex() {
+    let mut r = gr::ReflexCompiler::new(2);
+    r.observe("sig", "out", true);
+    let step = |r: &mut gr::ReflexCompiler| { let n = r.observed.len(); r.observe(&format!("s{}", n / 2), "y", true); r.observe(&format!("s{}", n / 2), "y", true); };
+    let out = |r: &gr::ReflexCompiler| vec![r.reflexes.len() as f32, r.observed.len() as f32];
+    pq_all("iv-reflex", r, &step, Some(&out));
+}
+
+/// CAP-1060 CAP-1068 CAP-1084: cell apoptosis x desktop/CLI telemetry stream, multi-tenant isolation, power-budget scaling.
+#[test]
+fn profile_iv_apoptosis() {
+    let cells = vec![gr::GrownCell { id: 1, weights: prng(1, 8), activations: 10, contribution: 1.0, pinned: true }, gr::GrownCell { id: 2, weights: prng(2, 8), activations: 10, contribution: 1.0, pinned: false }];
+    pq_all("iv-apoptosis", cells, &|c: &mut Vec<gr::GrownCell>| { let id = c.iter().map(|x| x.id).max().unwrap_or(0) + 1; c.push(gr::GrownCell { id, weights: prng(id as u64, 8), activations: 5, contribution: 0.5, pinned: false }); gr::apoptosis(c, 1.0, 0.999); }, None);
+}
+
+/// CAP-1061 CAP-1069 CAP-1085: low-RAM single-cell trainer with ternary Lion momentum x desktop/CLI telemetry stream, multi-tenant isolation, power-budget scaling.
+#[test]
+fn profile_iv_lion() {
+    let s = LionState { opt: gr::LionTernary::new(8, 0.05), w: vec![0.0; 8], target: prng(1, 8) };
+    pq_all("iv-lion", s, &|s: &mut LionState| { let g: Vec<f32> = s.w.iter().zip(&s.target).map(|(a, b)| 2.0 * (a - b)).collect(); s.opt.step(&mut s.w, &g).unwrap(); }, None);
+}
+
+/// CAP-1062 CAP-1070 CAP-1086: embedded SEG 5 canary suite gate x desktop/CLI telemetry stream, multi-tenant isolation, power-budget scaling.
+#[test]
+fn profile_iv_seg5_canary() {
+    let suite = gr::CanarySuite::seal(vec![("1+1".into(), "2".into()), ("2+2".into(), "4".into())], 1.0).unwrap();
+    pq_all("iv-seg5", suite, &|s: &mut gr::CanarySuite| { let mut p = s.prompts.clone(); let n = p.len(); p.push((format!("{n}+0"), n.to_string())); *s = gr::CanarySuite::seal(p, s.baseline_pass_rate).unwrap(); }, None);
+}
+
+/// CAP-1132 CAP-1140 CAP-1156 CAP-1164: Ollama sha256 blob auto-ingestor catalogue x desktop/CLI telemetry stream, multi-tenant isolation, power-budget scaling, cross-slice divergence.
+#[test]
+fn profile_v_ollama() {
+    let dir = asm::scratch("pq_ollama").unwrap();
+    nexus_ollama::synth::build_synthetic_ollama_store(&dir).unwrap();
+    let (ok, _) = asm::discover_and_verify_ollama(&dir).unwrap();
+    let step = |v: &mut Vec<asm::VerifiedOllamaModel>| { let mut m = v[0].clone(); m.full_ref = format!("copy{}", v.len()); m.bytes += v.len() as u64; v.push(m); };
+    let out = |v: &Vec<asm::VerifiedOllamaModel>| v.iter().map(|m| m.bytes as f32 / 1e3).collect::<Vec<f32>>();
+    pq_all("v-ollama", ok, &step, Some(&out));
+}
+
+fn tc_bytes(src: &[f32]) -> Vec<u8> {
+    let b: Vec<u8> = src.iter().flat_map(|v| v.to_le_bytes()).collect();
+    let mut o = Vec::new();
+    asm::stream_transcode_ternary(&b[..], &mut o, 16, 64).unwrap();
+    o
+}
+
+/// CAP-1133 CAP-1141 CAP-1157 CAP-1165: streaming ternary transcoder x desktop/CLI telemetry stream, multi-tenant isolation, power-budget scaling, cross-slice divergence.
+#[test]
+fn profile_v_transcoder() {
+    let src = prng(1, 64);
+    let s = TranscodeState { out: tc_bytes(&src), source: src };
+    let step = |s: &mut TranscodeState| { let n = s.source.len() as u64; s.source.extend(prng(n, 16)); s.out = tc_bytes(&s.source); };
+    let out = |s: &TranscodeState| s.out.iter().map(|b| *b as f32 / 255.0).collect::<Vec<f32>>();
+    pq_all("v-transcoder", s, &step, Some(&out));
+}
+
+fn km_ffn() -> cl::SwigluFfn {
+    // 4 latent "experts": neurons in group g read mostly input dims [4g, 4g+4).
+    let (d, dff) = (16usize, 32usize);
+    let noise = prng(81, dff * d);
+    let mut wg = vec![0f32; dff * d];
+    for n in 0..dff {
+        let g = (n * 7) % 4; // interleaved so clustering has to discover the groups
+        for j in 0..d {
+            wg[n * d + j] = if j / 4 == g { 1.0 + 0.2 * noise[n * d + j] } else { 0.05 * noise[n * d + j] };
+        }
+    }
+    cl::SwigluFfn { d, d_ff: dff, wg, wu: prng(82, dff * d), wd: prng(83, d * dff) }
+}
+
+#[derive(Clone, serde::Serialize, serde::Deserialize)]
+struct KmState {
+    ffn: cl::SwigluFfn,
+    dec: cl::FfnDecomposition,
+    k: usize,
+    iters: usize,
+}
+
+fn km_inv(s: &KmState) -> nexus_runtime::error::Result<()> {
+    s.dec.validate()?;
+    if s.dec.clusters.len() != s.k || s.dec.d_ff != s.ffn.d_ff { return Err(err("k-means state")); }
+    Ok(())
+}
+fn km_step(s: &mut KmState) {
+    s.iters += 1;
+    s.dec = cl::balanced_kmeans_decompose(&s.ffn, s.k, s.iters, 3).unwrap();
+}
+fn km_eval(s: &KmState, x: &Vec<f32>) -> Vec<i64> {
+    s.dec.forward(&s.ffn, x, 1).iter().map(|v| (v * 1e4).round() as i64).collect()
+}
+
+/// CAP-1094 CAP-1102 CAP-1110 CAP-1118 CAP-1126 CAP-1150 CAP-1134 CAP-1142 CAP-1158 CAP-1166: dense FFN -> balanced k-means 4 KB micro-cell sparse decomposer (exact balance, planted expert groups recovered, Cell-Major compile, centroid routing whose top-1 output is closer to dense than a random cluster) x wire frame, invariant gate, provenance, SLA, savepoint rollback, canary fallback, desktop/CLI telemetry stream, multi-tenant isolation, power-budget scaling, cross-slice divergence.
+#[test]
+fn grid_v_kmeans_decomposer() {
+    let ffn = km_ffn();
+    let dec = cl::balanced_kmeans_decompose(&ffn, 4, 10, 3).unwrap();
+    dec.validate().unwrap();
+    // Planted groups recovered: every cluster holds neurons of one latent group only.
+    for ns in &dec.clusters {
+        let g: BTreeSet<usize> = ns.iter().map(|n| (n * 7) % 4).collect();
+        assert_eq!(g.len(), 1, "cluster mixes groups: {ns:?}");
+    }
+    assert!(dec.cell_bytes.iter().all(|b| b % 4096 == 0 && *b > 0));
+    // All clusters = dense; top-1 routed cluster beats a random wrong cluster on inputs aimed at one group.
+    let mut wins = 0;
+    for g in 0..4 {
+        let x: Vec<f32> = (0..16).map(|j| if j / 4 == g { 1.0 } else { 0.0 }).collect();
+        let dense = ffn.forward(&x);
+        assert!(close(&dec.forward(&ffn, &x, 4), &dense, 1e-4));
+        let routed = dec.forward(&ffn, &x, 1);
+        let chosen = dec.route(&x, 1)[0];
+        let other = (chosen + 1) % 4;
+        let wrong = ffn.keep(&dec.clusters[other]).forward(&x);
+        let e = |a: &[f32]| a.iter().zip(&dense).map(|(p, q)| (p - q).powi(2)).sum::<f32>();
+        if e(&routed) < e(&wrong) { wins += 1; }
+    }
+    assert_eq!(wins, 4);
+    assert!(cl::balanced_kmeans_decompose(&ffn, 5, 3, 1).is_err(), "k must divide d_ff");
+    let s = KmState { ffn, dec, k: 4, iters: 10 };
+    let x: Vec<f32> = (0..16).map(|j| if j < 4 { 1.0 } else { 0.0 }).collect();
+    let can = vec![(x.clone(), km_eval(&s, &x))];
+    check_qualities(1094, s.clone(), km_inv, |s| s.dec.clusters[0].pop().map(|_| ()).unwrap_or(()), km_step, |s| { s.dec.centroids.reverse(); }, can, km_eval);
+    let s2 = KmState { dec: cl::balanced_kmeans_decompose(&s.ffn, 4, 0, 1).unwrap(), iters: 0, ..s };
+    pq_all("v-kmeans", s2, &|s: &mut KmState| km_step(s), Some(&|s: &KmState| s.dec.centroids.iter().flatten().copied().collect::<Vec<f32>>()));
+}
+
+/// CAP-1135 CAP-1143 CAP-1159 CAP-1167: attention -> O(1) recurrent linearizer state x desktop/CLI telemetry stream, multi-tenant isolation, power-budget scaling, cross-slice divergence.
+#[test]
+fn profile_v_linearizer() {
+    let mut st = asm::LinearizedAttentionState::new(4, 3);
+    st.step(&prng(1, 4), &prng(2, 4), &prng(3, 3)).unwrap();
+    let s = LinState { st, steps: 1 };
+    let step = |s: &mut LinState| { s.steps += 1; let k = bb::seeded_vec(s.steps as u64, 4, 0.2); s.st.step(&k, &k, &prng(s.steps as u64, 3)).unwrap(); };
+    let out = |s: &LinState| s.st.s.clone();
+    pq_all("v-linearizer", s, &step, Some(&out));
+}
+
+/// CAP-1136 CAP-1144 CAP-1160 CAP-1168: failure-driven teacher harvester x desktop/CLI telemetry stream, multi-tenant isolation, power-budget scaling, cross-slice divergence.
+#[test]
+fn profile_v_harvester() {
+    fn verified(a: &str) -> bool { a.parse::<i64>().is_ok() }
+    let s = HarvestState { budget: 100, archived: vec!["4".into()] };
+    let step = |s: &mut HarvestState| { let mut b = s.budget; let n = s.archived.len(); if let asm::HarvestOutcome::Harvested(a) = asm::harvest_on_gap(&[0.0; 4], 0.5, &mut b, || format!("{}", 7 + n), verified) { s.archived.push(a); } s.budget = b; };
+    let out = |s: &HarvestState| vec![s.archived.len() as f32, s.budget as f32];
+    pq_all("v-harvester", s, &step, Some(&out));
+}
+
+/// CAP-1137 CAP-1145 CAP-1161: Sinkhorn cross-tokenizer transport plan x desktop/CLI telemetry stream, multi-tenant isolation, power-budget scaling.
+#[test]
+fn profile_v_sinkhorn() {
+    let cost: Vec<f32> = prng(1, 12).iter().map(|v| v.abs()).collect();
+    let s = PlanState { rows: 3, cols: 4, plan: nexus_runtime::fourth_mode_domains::sinkhorn_vocab_align(&cost, 3, 4, 50) };
+    pq_all("v-sinkhorn", s, &|s: &mut PlanState| { let c: Vec<f32> = s.plan.iter().map(|p| -p.max(1e-9).ln()).collect(); s.plan = nexus_runtime::fourth_mode_domains::sinkhorn_vocab_align(&c, s.rows, s.cols, 50); }, None);
+}
+
+/// CAP-1138 CAP-1146 CAP-1162: cross-architecture chimera grafter x desktop/CLI telemetry stream, multi-tenant isolation, power-budget scaling.
+#[test]
+fn profile_v_chimera() {
+    let ck = asm::Checkpoint { id: "a".into(), hidden: 4, tensors: [("w".to_string(), (vec![2, 2], prng(1, 4)))].into_iter().collect() };
+    let c = asm::graft_chimera(&[ck], &[("w", "a", "w")]).unwrap();
+    pq_all("v-chimera", c, &|c: &mut asm::Chimera| { let n = c.tensors.len(); c.tensors.insert(format!("t{n}"), (vec![1], vec![n as f32])); c.provenance.insert(format!("t{n}"), "a:w".into()); }, None);
+}
+
+fn bg_inv(s: &cl::BackgroundTileCompile) -> nexus_runtime::error::Result<()> {
+    s.verify()
+}
+fn bg_step(s: &mut cl::BackgroundTileCompile) {
+    if s.is_done() {
+        s.tile_digests.clear();
+    }
+    s.step().unwrap();
+}
+fn bg_eval(s: &cl::BackgroundTileCompile, x: &Vec<f32>) -> (usize, Vec<i64>) {
+    (s.tile_digests.len(), s.chat(x).iter().map(|v| (v * 1e4).round() as i64).collect())
+}
+
+/// CAP-1099 CAP-1107 CAP-1115 CAP-1123 CAP-1131 CAP-1155 CAP-1139 CAP-1147 CAP-1163: live Mode-1 chat while a background worker compiles Cell-Major tiles (a real worker thread compiles every tile while the foreground answers through the dense path with identical answers; resumable state whose digests equal a fresh compile) x wire frame, invariant gate, provenance, SLA, savepoint rollback, canary fallback, desktop/CLI telemetry stream, multi-tenant isolation, power-budget scaling.
+#[test]
+fn grid_v_background_tile_compile() {
+    let ffn = km_ffn();
+    let x = prng(91, 16);
+    let dense = ffn.forward(&x);
+    let job = cl::BackgroundTileCompile::new(ffn.clone(), 4).unwrap();
+    assert_eq!(job.total_tiles(), 8);
+    let shared = std::sync::Arc::new(std::sync::Mutex::new(job));
+    let w = shared.clone();
+    let worker = std::thread::spawn(move || loop {
+        let mut j = w.lock().unwrap();
+        if !j.step().unwrap() { break; }
+        drop(j);
+        std::thread::yield_now();
+    });
+    let mut answers = 0;
+    let mut seen_partial = false;
+    while !shared.lock().unwrap().is_done() {
+        let j = shared.lock().unwrap();
+        seen_partial |= j.tile_digests.len() > 0 && !j.is_done();
+        assert_eq!(j.chat(&x), dense, "Mode-1 answer must not depend on compile progress");
+        answers += 1;
+    }
+    worker.join().unwrap();
+    let done = shared.lock().unwrap().clone();
+    done.verify().unwrap();
+    assert!(done.is_done() && answers > 0);
+    let _ = seen_partial;
+    let mut forged = done.clone();
+    forged.tile_digests[3] = "00".repeat(32);
+    assert!(forged.verify().is_err());
+    let mut s = cl::BackgroundTileCompile::new(ffn, 4).unwrap();
+    s.step().unwrap();
+    let can = vec![(x.clone(), bg_eval(&s, &x))];
+    check_qualities(1099, s.clone(), bg_inv, |s| s.tile_digests[0] = "ff".repeat(32), bg_step, |s| { if s.tile_digests.pop().is_none() { s.tile_digests.push("00".repeat(32)); } }, can, bg_eval);
+    pq_all("v-bgcompile", s, &|s: &mut cl::BackgroundTileCompile| bg_step(s), None);
+}

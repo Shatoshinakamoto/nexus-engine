@@ -3260,3 +3260,177 @@ pub mod legacy_fuse {
         fuser::spawn_mount(ProjectionFs { files }, mountpoint, &cfg).map_err(crate::error::RuntimeError::Io)
     }
 }
+
+// =============================================================================
+// Grid topic V-2 (CAP-1094 row): dense FFN -> balanced k-means 4 KB micro-cell sparse decomposer
+// =============================================================================
+
+/// A dense SwiGLU FFN split into equal-size neuron clusters (balanced k-means over the gate rows),
+/// each compiled into Cell-Major 4 KB micro-cells, with a centroid router for sparse execution.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct FfnDecomposition {
+    pub d: usize,
+    pub d_ff: usize,
+    /// Neuron ids of each cluster (every cluster has exactly `d_ff / k` neurons).
+    pub clusters: Vec<Vec<usize>>,
+    /// Router centroid of each cluster (mean of its normalised gate rows), `[k][d]`.
+    pub centroids: Vec<Vec<f32>>,
+    /// Bytes of one compiled micro-cell group (one cluster), page-rounded.
+    pub cell_bytes: Vec<usize>,
+    pub iterations: usize,
+}
+
+fn normalise(v: &[f32]) -> Vec<f32> {
+    let n = v.iter().map(|x| x * x).sum::<f32>().sqrt().max(1e-12);
+    v.iter().map(|x| x / n).collect()
+}
+
+/// Balanced k-means of the FFN's gate rows into `k` clusters of exactly `d_ff / k` neurons.
+/// Assignment is a greedy capacity-constrained matching by cosine (largest similarities first),
+/// so balance is exact; `iters` Lloyd rounds refine the centroids. Deterministic (seeded init).
+pub fn balanced_kmeans_decompose(ffn: &SwigluFfn, k: usize, iters: usize, seed: u64) -> Result<FfnDecomposition> {
+    ffn.validate()?;
+    if k == 0 || ffn.d_ff % k != 0 || k > 4096 || iters > 100 {
+        return Err(bad("k-means decompose: k must divide d_ff (<= 4096 clusters, <= 100 iterations)"));
+    }
+    let cap = ffn.d_ff / k;
+    let rows: Vec<Vec<f32>> = (0..ffn.d_ff).map(|n| normalise(&ffn.wg[n * ffn.d..(n + 1) * ffn.d])).collect();
+    // Seeded init: k distinct rows chosen by a stride walk.
+    let stride = (seed as usize % ffn.d_ff).max(1) | 1;
+    let mut centroids: Vec<Vec<f32>> = (0..k).map(|i| rows[(i * stride * cap + seed as usize) % ffn.d_ff].clone()).collect();
+    let mut clusters = vec![Vec::new(); k];
+    let mut done = 0;
+    for it in 0..=iters {
+        let mut pairs: Vec<(f32, usize, usize)> = Vec::with_capacity(ffn.d_ff * k);
+        for (n, r) in rows.iter().enumerate() {
+            for (c, cen) in centroids.iter().enumerate() {
+                pairs.push((cosine(r, cen), n, c));
+            }
+        }
+        pairs.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal).then(a.1.cmp(&b.1)).then(a.2.cmp(&b.2)));
+        let mut owner = vec![usize::MAX; ffn.d_ff];
+        let mut fill = vec![0usize; k];
+        for (_, n, c) in pairs {
+            if owner[n] == usize::MAX && fill[c] < cap {
+                owner[n] = c;
+                fill[c] += 1;
+            }
+        }
+        let mut next = vec![Vec::new(); k];
+        for (n, &c) in owner.iter().enumerate() {
+            next[c].push(n);
+        }
+        let stable = next == clusters;
+        clusters = next;
+        done = it;
+        centroids = clusters.iter().map(|ns| normalise(&(0..ffn.d).map(|j| ns.iter().map(|&n| rows[n][j]).sum::<f32>()).collect::<Vec<f32>>())).collect();
+        if stable {
+            break;
+        }
+    }
+    // Compile every cluster into Cell-Major 4 KB micro-cells (gate/up rows + down columns).
+    let mut cell_bytes = Vec::with_capacity(k);
+    for ns in &clusters {
+        let sub = ffn.keep(ns);
+        let cells = nexus_ollama::safetensors_nx::compile_ffn_to_cell_major(0, sub.d, sub.d_ff, sub.d_ff, &sub.wg, &sub.wu, &sub.wd, "kmeans-decompose", "Apache-2.0").map_err(|e| bad(format!("cell compile: {e}")))?;
+        let raw: usize = cells.iter().map(|c| c.gate_packed.len() + c.up_packed.len() + c.down_transposed_packed.len() + 4 * (c.gate_scales.len() + c.up_scales.len() + c.down_scales.len())).sum();
+        cell_bytes.push(raw.div_ceil(CODEC_PAGE) * CODEC_PAGE);
+    }
+    Ok(FfnDecomposition { d: ffn.d, d_ff: ffn.d_ff, clusters, centroids, cell_bytes, iterations: done })
+}
+
+impl FfnDecomposition {
+    /// Clusters chosen for `x`: the `top` largest centroid scores.
+    pub fn route(&self, x: &[f32], top: usize) -> Vec<usize> {
+        let mut s: Vec<(f32, usize)> = self.centroids.iter().enumerate().map(|(c, cen)| (cen.iter().zip(x).map(|(a, b)| a * b).sum::<f32>(), c)).collect();
+        s.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal).then(a.1.cmp(&b.1)));
+        s.into_iter().take(top).map(|p| p.1).collect()
+    }
+    /// Sparse forward: only the routed clusters' neurons run.
+    pub fn forward(&self, ffn: &SwigluFfn, x: &[f32], top: usize) -> Vec<f32> {
+        let mut keep: Vec<usize> = self.route(x, top).into_iter().flat_map(|c| self.clusters[c].iter().copied()).collect();
+        keep.sort_unstable();
+        ffn.keep(&keep).forward(x)
+    }
+    /// Checks exact balance and that clusters partition the neurons.
+    pub fn validate(&self) -> Result<()> {
+        let cap = self.d_ff / self.clusters.len().max(1);
+        let mut seen = vec![false; self.d_ff];
+        for ns in &self.clusters {
+            if ns.len() != cap {
+                return Err(bad("decomposition: unbalanced cluster"));
+            }
+            for &n in ns {
+                if n >= self.d_ff || std::mem::replace(&mut seen[n], true) {
+                    return Err(bad("decomposition: clusters do not partition the neurons"));
+                }
+            }
+        }
+        if seen.iter().any(|s| !s) || self.centroids.len() != self.clusters.len() || self.centroids.iter().any(|c| c.len() != self.d || c.iter().any(|v| !v.is_finite())) {
+            return Err(bad("decomposition: centroids"));
+        }
+        Ok(())
+    }
+}
+
+// =============================================================================
+// Grid topic V-7 (CAP-1099 row): live Mode-1 chat while background workers compile Cell-Major tiles
+// =============================================================================
+
+/// Resumable background compile of a dense FFN into Cell-Major tiles, one tile per step, while the
+/// foreground keeps answering through the dense (Mode-1) path. State is plain data so it can be
+/// framed, saved, rolled back and sealed.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct BackgroundTileCompile {
+    pub ffn: SwigluFfn,
+    pub neurons_per_tile: usize,
+    /// SHA-256 of each compiled tile, in order.
+    pub tile_digests: Vec<String>,
+}
+
+impl BackgroundTileCompile {
+    pub fn new(ffn: SwigluFfn, neurons_per_tile: usize) -> Result<Self> {
+        ffn.validate()?;
+        if neurons_per_tile == 0 || ffn.d_ff % neurons_per_tile != 0 {
+            return Err(bad("tile compile: tile size must divide d_ff"));
+        }
+        Ok(Self { ffn, neurons_per_tile, tile_digests: Vec::new() })
+    }
+    pub fn total_tiles(&self) -> usize {
+        self.ffn.d_ff / self.neurons_per_tile
+    }
+    pub fn is_done(&self) -> bool {
+        self.tile_digests.len() == self.total_tiles()
+    }
+    fn tile_digest(&self, t: usize) -> Result<String> {
+        let ns: Vec<usize> = (t * self.neurons_per_tile..(t + 1) * self.neurons_per_tile).collect();
+        let sub = self.ffn.keep(&ns);
+        let cells = nexus_ollama::safetensors_nx::compile_ffn_to_cell_major(0, sub.d, sub.d_ff, sub.d_ff, &sub.wg, &sub.wu, &sub.wd, "bg-compile", "Apache-2.0").map_err(|e| bad(format!("cell compile: {e}")))?;
+        Ok(hex::encode(cells.first().map(|c| c.merkle_leaf_sha256).unwrap_or([0; 32])))
+    }
+    /// Compiles the next tile (no-op when done). Returns true when a tile was compiled.
+    pub fn step(&mut self) -> Result<bool> {
+        if self.is_done() {
+            return Ok(false);
+        }
+        let d = self.tile_digest(self.tile_digests.len())?;
+        self.tile_digests.push(d);
+        Ok(true)
+    }
+    /// Mode-1 answer during compilation: the dense path, independent of compile progress.
+    pub fn chat(&self, x: &[f32]) -> Vec<f32> {
+        self.ffn.forward(x)
+    }
+    /// Every recorded digest equals a fresh compile of that tile.
+    pub fn verify(&self) -> Result<()> {
+        if self.tile_digests.len() > self.total_tiles() {
+            return Err(bad("tile compile: too many tiles"));
+        }
+        for (t, d) in self.tile_digests.iter().enumerate() {
+            if *d != self.tile_digest(t)? {
+                return Err(sec(format!("tile {t} digest mismatch")));
+            }
+        }
+        Ok(())
+    }
+}
