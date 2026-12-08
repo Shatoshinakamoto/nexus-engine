@@ -1391,6 +1391,8 @@ const MANAGEMENT_PREFIXES: &[&str] = &[
     "/v1/nexus/datasets/export-eval",
     "/v1/nexus/datasets/compact",
     "/v1/nexus/growth/mitosis",
+    "/v1/nexus/growth/compile-rules",
+    "/v1/nexus/slices/resize-inflight",
     "/v1/nexus/growth/apoptosis",
     "/v1/nexus/growth/bisect",
     "/v1/nexus/growth/respond",
@@ -2703,6 +2705,9 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/datasets/compact", post(crate::xiv_routes3::handle_compact))
         .route("/v1/nexus/chimera/align-vocab", post(crate::xiv_routes3::handle_align_vocab))
         .route("/v1/nexus/state/registers", post(crate::xiv_routes3::handle_registers))
+        .route("/v1/nexus/slices/resize-inflight", post(crate::xiv_routes4::handle_resize_inflight))
+        .route("/v1/nexus/growth/compile-rules", post(crate::xiv_routes4::handle_compile_rules))
+        .route("/v1/nexus/contracts/grammar", post(crate::xiv_routes4::handle_grammar))
         .route("/v1/nexus/state/suspend-idle", post(crate::xiv_routes3::handle_suspend_idle))
         .route("/v1/nexus/models/manifest", get(crate::fourth_mode_api::handle_models_manifest))
         .route("/v1/nexus/models/verify-merkle", post(crate::fourth_mode_api::handle_models_verify_merkle))

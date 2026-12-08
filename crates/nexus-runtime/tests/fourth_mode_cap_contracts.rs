@@ -6098,3 +6098,85 @@ async fn xiv_grid2_sweep_steer_certificate_and_model_manifest() {
     assert_eq!(v["verified"], false);
     server.abort();
 }
+
+// ============================================================================ Domain XIV grid endpoints, batch 4
+
+/// Resize-inflight changes a running sweep's parallel slice count at a step boundary and keeps its coverage,
+/// refuses bad input, and the resized sweep mounts the new number of slices on its next step.
+#[tokio::test]
+async fn xiv_grid4_slices_resize_inflight() {
+    use serde_json::json;
+    let (base, _dir, server) = xiv_server("grid4resize", false).await;
+    let u = |p: &str| format!("{base}{p}");
+    let start = json!({"sweep_id": "rz1", "workspace_id": "ws", "config": {"total_model_b": 20.0, "core_trunk_b": 0.5, "slice_size_b": 1.0, "concurrency_m": 2, "quorum_mode": "parallel_sweep"}, "policy": "incremental_turns"});
+    assert_eq!(xiv_call("POST", u("/v1/nexus/sweeps/start"), Some(start), true).await.0, 200);
+    let (s, r) = xiv_call("POST", u("/v1/nexus/slices/resize-inflight"), Some(json!({"sweep_id": "rz1", "concurrency_m": 5})), true).await;
+    assert_eq!(s, 200, "{r}");
+    assert_eq!((r["before"]["concurrency_m"].as_u64(), r["after"]["concurrency_m"].as_u64(), r["resized"].as_bool()), (Some(2), Some(5), Some(true)));
+    assert_eq!(r["visited_slices_kept"], 2);
+    assert!(r["after"]["total_active_ram_mb"].as_f64().unwrap() > r["before"]["total_active_ram_mb"].as_f64().unwrap());
+    let (_, st) = xiv_call("POST", u("/v1/nexus/sweeps/step"), Some(json!({"sweep_id": "rz1", "steps": 1})), true).await;
+    assert_eq!(st["mounted_slices"].as_array().unwrap().len(), 5, "{st}");
+    assert_eq!(xiv_call("POST", u("/v1/nexus/slices/resize-inflight"), Some(json!({"sweep_id": "rz1", "concurrency_m": 0})), true).await.0, 400);
+    assert_eq!(xiv_call("POST", u("/v1/nexus/slices/resize-inflight"), Some(json!({"sweep_id": "rz1", "concurrency_m": 65})), true).await.0, 400);
+    assert_eq!(xiv_call("POST", u("/v1/nexus/slices/resize-inflight"), Some(json!({"sweep_id": "../x", "concurrency_m": 2})), true).await.0, 400);
+    assert_eq!(xiv_call("POST", u("/v1/nexus/slices/resize-inflight"), Some(json!({"sweep_id": "nope", "concurrency_m": 2})), true).await.0, 404);
+    assert_eq!(xiv_call("POST", u("/v1/nexus/slices/resize-inflight"), Some(json!({"sweep_id": "rz1", "concurrency_m": 2})), false).await.0, 401);
+    server.abort();
+}
+
+/// Compile-rules turns `when => then` rules into cells that answer the rule's condition, rejects malformed rules.
+#[tokio::test]
+async fn xiv_grid4_growth_compile_rules() {
+    use serde_json::json;
+    let (base, _dir, server) = xiv_server("grid4rules", false).await;
+    let u = |p: &str| format!("{base}{p}");
+    let rules = json!({"rules": [
+        {"when": "commit message style", "then": "use imperative mood under 72 characters"},
+        "error handling => never unwrap in library code",
+        {"when": "database access", "then": "always use parameterized queries"}
+    ], "epochs": 300});
+    let (s, v) = xiv_call("POST", u("/v1/nexus/growth/compile-rules"), Some(rules), true).await;
+    assert_eq!(s, 200, "{v}");
+    assert_eq!(v["rules_compiled"], 3);
+    assert_eq!(v["rows_used"], 3);
+    assert_eq!(v["hot_swapped"], true, "{v}");
+    assert!(v["cell_bytes"].as_u64().unwrap() <= 64 * 1024);
+    assert_eq!(xiv_call("POST", u("/v1/nexus/growth/compile-rules"), Some(json!({"rules": ["no arrow here"]})), true).await.0, 400);
+    assert_eq!(xiv_call("POST", u("/v1/nexus/growth/compile-rules"), Some(json!({"rules": []})), true).await.0, 400);
+    assert_eq!(xiv_call("POST", u("/v1/nexus/growth/compile-rules"), Some(json!({"rules": ["a => b"]})), false).await.0, 401);
+    server.abort();
+}
+
+/// Grammar masks: the mask of a JSON-Schema lets exactly the tokens through that keep the output valid.
+#[tokio::test]
+async fn xiv_grid4_contracts_grammar() {
+    use serde_json::json;
+    let (base, _dir, server) = xiv_server("grid4grammar", false).await;
+    let u = |p: &str| format!("{base}{p}");
+    let schema = json!({"type": "object", "properties": {"age": {"type": "integer"}, "name": {"type": "string", "maxLength": 4}, "ok": {"type": "boolean"}}, "required": ["age", "name"]});
+    let vocab = ["{", "{\"age\":", "{\"name\":", "[", "x", "{\"age\":12,", "{\"age\":12,\"name\":\"abcde", "{\"age\":12,\"name\":\"ab\"}", "}", "{\"age\":-", "{\"age\":01"];
+    let (s, g) = xiv_call("POST", u("/v1/nexus/contracts/grammar"), Some(json!({"schema": schema, "vocab": vocab})), true).await;
+    assert_eq!(s, 200, "{g}");
+    // Allowed: "{", "{\"age\":", "{\"age\":12,", complete object, "{\"age\":-". Not: name-first (required age is first by order), "[", "x", too long name, "}", "01".
+    let ids: Vec<u64> = g["allowed_token_ids"].as_array().unwrap().iter().map(|v| v.as_u64().unwrap()).collect();
+    assert_eq!(ids, vec![0, 1, 5, 7, 9], "{g}");
+    // The packed mask has exactly those bits set.
+    let hex_mask = g["mask_words_le_hex"].as_str().unwrap();
+    let w = u32::from_le_bytes(hex::decode(hex_mask).unwrap()[..4].try_into().unwrap());
+    assert_eq!(w, (1 << 0) | (1 << 1) | (1 << 5) | (1 << 7) | (1 << 9));
+    assert_eq!(g["state"], "viable");
+    // After a full object the state is complete and nothing but an empty extension remains.
+    let (_, g2) = xiv_call("POST", u("/v1/nexus/contracts/grammar"), Some(json!({"schema": schema, "vocab": [",", "}", "\"ok\":true"], "prefix": "{\"age\":3,\"name\":\"ab\"}"})), true).await;
+    assert_eq!(g2["state"], "complete", "{g2}");
+    assert_eq!(g2["allowed_count"], 0, "{g2}");
+    // A prefix that already violates the schema, bad vocab, and missing auth are refused.
+    assert_eq!(xiv_call("POST", u("/v1/nexus/contracts/grammar"), Some(json!({"schema": schema, "vocab": ["a"], "prefix": "[1"})), true).await.0, 422);
+    assert_eq!(xiv_call("POST", u("/v1/nexus/contracts/grammar"), Some(json!({"schema": schema, "vocab": []})), true).await.0, 400);
+    assert_eq!(xiv_call("POST", u("/v1/nexus/contracts/grammar"), Some(json!({"schema": schema, "vocab": ["a"]})), false).await.0, 401);
+    // enum + array
+    let (_, g3) = xiv_call("POST", u("/v1/nexus/contracts/grammar"), Some(json!({"schema": {"type": "array", "items": {"enum": ["a", "bb"]}, "maxItems": 2}, "vocab": ["[", "[\"a\"", "[\"c\"", "[]", "[\"a\",\"bb\",\"a\"]", "[\"a\",\"bb\"]"]})), true).await;
+    let ids: Vec<u64> = g3["allowed_token_ids"].as_array().unwrap().iter().map(|v| v.as_u64().unwrap()).collect();
+    assert_eq!(ids, vec![0, 1, 3, 5], "{g3}");
+    server.abort();
+}
