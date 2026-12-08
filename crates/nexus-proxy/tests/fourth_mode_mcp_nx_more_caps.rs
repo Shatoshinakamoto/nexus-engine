@@ -1686,3 +1686,74 @@ fn cap306_browser_dom_broker_ephemeral_profile() {
     drop(s2);
     assert!(!p2.exists());
 }
+
+// ----------------------------------------------------------------------------- CAP-1358
+
+fn chain(levels: usize) -> Value {
+    let mut s = json!({"type": "string", "pattern": "^[a-z]+$"});
+    for _ in 0..levels {
+        s = json!({"type": "object", "properties": {"n": s}, "required": ["n"]});
+    }
+    s
+}
+
+/// CAP-1358: the validator's schema set changes only through SQLite WAL savepoints: a
+/// batch with one bad schema (17 levels deep, or a backreference pattern the linear-time
+/// engine refuses) is rolled back as a whole in well under 1 ms and the previous schemas
+/// keep validating; a batch interrupted by a crash leaves the last committed set on reopen.
+#[test]
+fn cap1358_validator_savepoint_rollback_and_recovery() {
+    use nexus_proxy::mcp_nx::validator_store::{admit_schema, ValidatorStore};
+    let dir = tmpdir("vstore");
+    let db = dir.join("validators.db");
+    let mut vs = ValidatorStore::open(&db).unwrap();
+    assert_eq!(vs.apply_batch(&[("fs:read_file".into(), path_schema()), ("deep:ok".into(), chain(15))]).unwrap(), 1);
+    vs.validate("fs:read_file", &json!({"path": "a.rs"})).unwrap();
+    assert!(vs.validate("fs:read_file", &json!({"path": 1})).is_err());
+    let mut ok_args = json!("abc");
+    for _ in 0..15 {
+        ok_args = json!({"n": ok_args});
+    }
+    vs.validate("deep:ok", &ok_args).unwrap();
+
+    assert!(admit_schema(&chain(16)).is_ok());
+    assert!(admit_schema(&chain(17)).is_err());
+    assert!(admit_schema(&json!({"type": "string", "pattern": "(a)\\1"})).is_err(), "backreference");
+    assert!(admit_schema(&json!({"type": "string", "pattern": "(?=x)"})).is_err(), "look-around");
+    assert!(admit_schema(&json!("not an object")).is_err());
+
+    // Bad batches roll back entirely, quickly.
+    let mut times = Vec::new();
+    for bad in [chain(17), json!({"type": "string", "pattern": "(a)\\1"})] {
+        let t = std::time::Instant::now();
+        let e = vs.apply_batch(&[("fs:read_file".into(), json!({"type": "object"})), ("x:bad".into(), bad)]).unwrap_err();
+        times.push(t.elapsed());
+        assert!(matches!(e, McpNxError::Invalid(ref m) if m.starts_with("x:bad")), "{e:?}");
+        assert_eq!(vs.version().unwrap(), 1);
+        assert_eq!(vs.schema("fs:read_file").unwrap().unwrap(), path_schema(), "old schema kept");
+        assert!(vs.schema("x:bad").unwrap().is_none());
+        assert!(vs.validate("fs:read_file", &json!({"path": 1})).is_err(), "still enforced");
+    }
+    assert!(vs.apply_batch(&[("bad id".into(), json!({}))]).is_err());
+    assert_eq!(vs.apply_batch(&[("db:q".into(), json!({"type": "object"}))]).unwrap(), 2);
+
+    // Rollback cost: median of 50 rolled-back batches.
+    let mut rb: Vec<Duration> = (0..50)
+        .map(|_| {
+            let t = std::time::Instant::now();
+            let _ = vs.apply_batch(&[("a:b".into(), json!({"type": "object"})), ("x:bad".into(), chain(17))]);
+            t.elapsed()
+        })
+        .collect();
+    rb.sort();
+    assert!(rb[25] < Duration::from_millis(1), "median rollback {:?} (first {:?})", rb[25], times);
+
+    // Crash mid-update: the open transaction is lost, the committed set survives.
+    vs.begin_uncommitted("fs:read_file", &json!({"type": "object"})).unwrap();
+    drop(vs);
+    let vs = ValidatorStore::open(&db).unwrap();
+    assert_eq!(vs.version().unwrap(), 2);
+    assert_eq!(vs.schema("fs:read_file").unwrap().unwrap(), path_schema());
+    assert!(vs.validate("unknown:tool", &json!({})).is_err(), "unknown tools refused");
+    let _ = std::fs::remove_dir_all(&dir);
+}
