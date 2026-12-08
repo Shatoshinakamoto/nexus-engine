@@ -22,6 +22,7 @@ change code without breaking it. This work builds the deterministic, testable pa
 | [`fourth_mode_world_docs.rs`](../../crates/nexus-runtime/src/fourth_mode_world_docs.rs) (2026-12-08) | CAP-478 C2PA verification for JPEG (JUMBF in APP11, CBOR claim, assertion hash links, `c2pa.hash.data` exclusions, COSE_Sign1 ES256 / ES384 / PS256 / PS384 / EdDSA, X.509 chain links, pinned anchors, evidence-ledger line) and a minimal C2PA signer; 448 PDF spatial layout index (ASCII85 / Flate streams, positioned text, columns, tables, figures, `art_pdf_<12hex>#page:N:table:K` ids); 465 camera / microphone / screen interlock (deny by default, per-session grants, indicator must read ON) |
 | [`fourth_mode_world_swe_profiles.rs`](../../crates/nexus-runtime/src/fourth_mode_world_swe_profiles.rs) | Extended rows CAP-1631..1784: typed records of each built topic, 64-byte aligned `NXWS` binary frames, the re-deriving pre-execution gate; 2026-12-08: new topics XII 0 Airlock magic-byte and dimension inspector (through `nexus_airlock`), XII 5 image-text / QR injection firewall, XIII 7 posture seal; XII 6 PTY now adds DWARF file:line lookup and a PCAP packet; XIII 3 adds async cancel-safety; every finished topic run is published on the shared telemetry bus |
 | [`fourth_mode_world_dwarf.rs`](../../crates/nexus-runtime/src/fourth_mode_world_dwarf.rs) (2026-12-08) | Bounded ELF64 little-endian reader (sections, `SHF_COMPRESSED` zlib, `.symtab` / `.dynsym` functions) and a DWARF v2-v5 `.debug_line` state machine (`addr_to_line`, `addr_to_function`); a writer for small test ELF files. Checked against `gcc -g` output, `llvm-dwarfdump --debug-line` and `addr2line` |
+| [`fourth_mode_world_swe_deep.rs`](../../crates/nexus-runtime/src/fourth_mode_world_swe_deep.rs) (2026-12-08) | Deep-expansion rows CAP-12861..14860 on the shared harness ([`fourth-mode-deep-grid-harness.md`](fourth-mode-deep-grid-harness.md)): nine streaming engines (XII 0-3, XIII 0-4), 8 configured copies each. An engine reads framed JSON records (`0x1E NXWR <8 hex len>:`), runs the real topic primitive per record and keeps an 8-float recurrent byte scorer (weights for the ternary-LUT and canary columns, O(1) state for the SSM column). Adds three generic column checks: Airlock >250-token interception (real `nexus_airlock` + lossless SQLite read-back), 512-D anchor alignment, 60-FPS telemetry on the shared bus. XIII 1 adds a real AVX2 sum-of-squares candidate (`std::arch`, runtime-detected) |
 
 ## 2. How it works
 
@@ -114,7 +115,11 @@ ReportLab with [`make_datasheet.py`](../../crates/nexus-runtime/tests/fixtures/p
   The shared qualities q5 (telemetry bus + SSE stream), q6 (per-tenant AES-256-GCM vaults), q8 (power headroom
   from `/proc` + `/sys`, checked against fake sysfs roots) and q9 (epistemic divergence) are ticked for every
   built topic. The DWARF reader handles DWARF v2-v5 line tables in ELF64 little-endian only (no Mach-O, PE or
-  split DWARF). Deep grids CAP-12861..14860 are not ticked yet.
+  split DWARF). Deep grids: 9 topics x 8 copies x 23 columns ticked. Open: column 2 (io_uring / DirectStorage prefetch) and
+  column 16 (WebGPU / Vulkan co-execution, GPU) for every topic, and all of XII deep topic 4 (title promises
+  DMA-BUF GPU ingestion, FM-PC-XII-4). XIII deep topic 1 is "scalar oracle vs SIMD/WGPU": the SIMD (AVX2) side
+  is built and tested; a WGPU candidate would be GPU work and is not built. A deep cell proves the column
+  mechanism on that engine copy at unit scale (small fixtures), not production throughput.
 - The static auditors are line- and token-based, not full parsers: expect false positives and misses on unusual
   formatting. Treat findings as review prompts.
 - The barge-in detector learns its noise floor from the first 100 ms; speech in that window raises the floor.
