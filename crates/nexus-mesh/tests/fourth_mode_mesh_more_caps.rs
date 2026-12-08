@@ -447,3 +447,256 @@ fn cap223_schema_versioned_records() {
     let bad_type = String::from_utf8(v1).unwrap().replace(r#""tags":["rust"]"#, r#""tags":"rust""#);
     assert_eq!(schema::decode(bad_type.as_bytes()).unwrap_err().0, "schema_field_type");
 }
+
+// ----------------------------------------------------------------------------- CAP-226
+
+/// CAP-226: private team prompt-cache and project-twin sharing: the CI node indexes the repo at
+/// commit HEAD (file hashes + symbol table) and the prefill anchor for one model into signed,
+/// content-addressed pages; a teammate pulls everything once, then for the next commit pulls
+/// only the changed file's pages; the anchor is used only with the same model, the twin only for
+/// the checked-out commit, and an untrusted builder or a tampered manifest is refused.
+#[test]
+fn cap226_team_twin_and_prefill_sharing() {
+    use nexus_mesh::cas::PageStore;
+    use nexus_mesh::twin;
+    let repo = tmpdir("repo");
+    std::fs::create_dir_all(repo.join("src")).unwrap();
+    for i in 0..40 {
+        std::fs::write(repo.join(format!("src/mod{i:02}.rs")), format!("pub fn handler_{i}() {{}}\nstruct State{i};\n")).unwrap();
+    }
+    std::fs::create_dir_all(repo.join(".git")).unwrap();
+    std::fs::write(repo.join(".git/HEAD"), "ref: refs/heads/main\n").unwrap();
+    let (ci, other) = (MeshIdentity::generate().unwrap(), MeshIdentity::generate().unwrap());
+    let ci_pages = PageStore::open(&tmpdir("ci-pages")).unwrap();
+    let model = "aa".repeat(32);
+    let anchor: Vec<u8> = (0..20_000u32).map(|i| (i % 253) as u8).collect();
+    let c1 = "1".repeat(40);
+    let m1 = twin::publish(&ci, &ci_pages, "nexus", &repo, &c1, &model, &anchor).unwrap();
+    let dev = PageStore::open(&tmpdir("dev-pages")).unwrap();
+    let trusted = [ci.public_key()];
+    let t1 = twin::receive(&m1, &trusted, &c1, &model, &dev, &ci_pages).unwrap();
+    assert_eq!(t1.files.len(), 40);
+    assert!(t1.files[3].symbols.contains(&"handler_3".to_string()) && t1.files[3].symbols.contains(&"State3".to_string()));
+    assert_eq!(t1.anchor.as_deref(), Some(&anchor[..]));
+    let first = t1.pages_pulled;
+    // Next commit changes one file: only its page comes over.
+    std::fs::write(repo.join("src/mod07.rs"), "pub fn handler_7_v2() {}\n").unwrap();
+    let c2 = "2".repeat(40);
+    let m2 = twin::publish(&ci, &ci_pages, "nexus", &repo, &c2, &model, &anchor).unwrap();
+    let t2 = twin::receive(&m2, &trusted, &c2, &model, &dev, &ci_pages).unwrap();
+    println!("CAP-226 pages pulled: first commit {first}, next commit {}", t2.pages_pulled);
+    assert_eq!(t2.pages_pulled, 1);
+    assert!(first > 40);
+    // Different local model: twin yes, anchor no.
+    let t3 = twin::receive(&m2, &trusted, &c2, &"bb".repeat(32), &dev, &ci_pages).unwrap();
+    assert!(t3.anchor.is_none() && t3.files.len() == 40);
+    assert_eq!(twin::receive(&m2, &trusted, &c1, &model, &dev, &ci_pages).unwrap_err().0, "commit_mismatch");
+    let m_other = twin::publish(&other, &ci_pages, "nexus", &repo, &c2, &model, &anchor).unwrap();
+    assert_eq!(twin::receive(&m_other, &trusted, &c2, &model, &dev, &ci_pages).unwrap_err().0, "builder_not_trusted");
+    let mut bad = m2.clone();
+    bad.commit = c1.clone();
+    assert_eq!(twin::receive(&bad, &trusted, &c1, &model, &dev, &ci_pages).unwrap_err().0, "twin_sig");
+}
+
+// ----------------------------------------------------------------------------- CAP-227
+
+/// CAP-227: automated security-advisory feed ingestion: a sentinel node signs a batch of
+/// OSV-format advisories, quarantine refuses malformed ids, unknown ecosystems and future-dated
+/// entries and strips markup from summaries, the rest compile into engram claims in the
+/// `advisories` namespace, replicate to an offline workstation by `.nxbundle`, and the
+/// workstation answers "is this version affected?" offline; unsigned or foreign batches are refused.
+#[test]
+fn cap227_advisory_feed_into_mesh() {
+    use nexus_mesh::{advisory, bundle};
+    let (ca, sentinel, ws) = (key(), key(), key());
+    let extra = "[namespaces.advisories]\npeers = [{P}]\nallow_export = true\n";
+    let mk = |me: &Key, peer: &Key| {
+        let cfg = MeshConfig::parse(&cfg_text(&ca, &[peer], &extra.replace("{P}", &format!("\"{}\"", peer.hex)))).unwrap();
+        Store::open(std::path::Path::new(":memory:"), Keyring::new([5u8; 32]), cfg, id(me)).unwrap()
+    };
+    let mut sst = mk(&sentinel, &ws);
+    let mut wst = mk(&ws, &sentinel);
+    let adv = |id: &str, eco: &str, name: &str, intro: &str, fixed: &str, modified: &str, summary: &str| {
+        serde_json::json!({
+            "id": id, "modified": modified, "summary": summary, "aliases": [],
+            "affected": [{"package": {"ecosystem": eco, "name": name}, "ranges": [{"type": "SEMVER", "events": [{"introduced": intro}, {"fixed": fixed}]}]}]
+        }).to_string()
+    };
+    let docs = vec![
+        adv("DEMO-2026-0001", "crates.io", "libparse", "1.2.0", "1.4.3", "2026-11-30T00:00:00Z", "Heap overflow in <b>parser</b>"),
+        adv("DEMO-2026-0002", "PyPI", "fastyaml", "0", "6.0.1", "2026-12-01T00:00:00Z", "Unsafe load"),
+        adv("not an id", "npm", "x", "0", "1.0.0", "2026-12-01T00:00:00Z", "bad id"),
+        adv("DEMO-2026-0003", "MadeUpEco", "y", "0", "1.0.0", "2026-12-01T00:00:00Z", "bad ecosystem"),
+        adv("DEMO-2026-0004", "npm", "z", "0", "1.0.0", "2999-01-01T00:00:00Z", "future"),
+    ];
+    let sid = id(&sentinel);
+    let b = advisory::Batch::sign(&sid, "osv:demo", docs);
+    let sentinels = [sid.public_key()];
+    let rep = advisory::ingest(&mut sst, &b, &sentinels, now_ms()).unwrap();
+    assert_eq!(rep.ingested, 2);
+    let reasons: Vec<&str> = rep.quarantined.iter().map(|q| q.1.as_str()).collect();
+    assert_eq!(reasons, vec!["bad_id", "ecosystem", "bad_modified"]);
+    let summary = sst.claims("advisories").unwrap().into_iter().find(|(_, c)| c.predicate == "summary" && c.subject == "DEMO-2026-0001").unwrap().1;
+    assert!(!summary.object.contains('<'));
+    // Replicate to the offline workstation by bundle.
+    let bytes = bundle::export(&mut sst, "advisories", None, None).unwrap();
+    bundle::import(&mut wst, &bytes, &|_| true).unwrap();
+    assert_eq!(advisory::affected(&wst, "crates.io", "libparse", "1.3.9").unwrap(), vec!["DEMO-2026-0001".to_string()]);
+    assert!(advisory::affected(&wst, "crates.io", "libparse", "1.4.3").unwrap().is_empty());
+    assert!(advisory::affected(&wst, "crates.io", "libparse", "1.10.0").unwrap().is_empty());
+    assert!(advisory::affected(&wst, "crates.io", "libparse", "1.1.9").unwrap().is_empty());
+    assert_eq!(advisory::affected(&wst, "PyPI", "fastyaml", "5.4").unwrap(), vec!["DEMO-2026-0002".to_string()]);
+    // Signature and sentinel checks.
+    let mut forged = b.clone();
+    forged.advisories[0] = forged.advisories[0].replace("1.4.3", "9.9.9");
+    assert_eq!(advisory::ingest(&mut sst, &forged, &sentinels, now_ms()).unwrap_err().0, "batch_sig");
+    let rogue = advisory::Batch::sign(&id(&ws), "osv:demo", vec![]);
+    assert_eq!(advisory::ingest(&mut sst, &rogue, &sentinels, now_ms()).unwrap_err().0, "sentinel_not_trusted");
+}
+
+// ----------------------------------------------------------------------------- CAP-229
+
+/// CAP-229: cross-model skill translation over the mesh: a 256-wide "server" model and a 96-wide
+/// "laptop" model each fit ridge maps to the shared 512-dimensional Universal Anchor Subspace from
+/// the same anchor prompts; a skill direction learned on the server is exported as a 4 KiB anchor
+/// cell, imported by the laptop, and matches the laptop's own ground-truth direction (cosine >
+/// 0.95), while a non-finite or padded-garbage anchor cell is refused.
+#[test]
+fn cap229_cross_model_anchor_translation() {
+    use nexus_mesh::anchor::{self, Mat, D_ANCHOR};
+    let mut s = 7u64;
+    let mut rnd = |r: usize, c: usize| Mat { r, c, d: (0..r * c).map(|_| (lcg(&mut s) as f64 - 0.5) * 2.0).collect() };
+    let latent = 32;
+    let n = 600;
+    // Shared latent concepts z; each model sees them through its own linear embedding.
+    let z = rnd(n, latent);
+    let a_big = rnd(latent, 256);
+    let a_small = rnd(latent, 96);
+    let r_anchor = rnd(latent, D_ANCHOR);
+    let mul = |x: &Mat, y: &Mat| {
+        let mut m = Mat::zeros(x.r, y.c);
+        for i in 0..x.r {
+            for k in 0..x.c {
+                let v = x.d[i * x.c + k];
+                for j in 0..y.c {
+                    m.d[i * y.c + j] += v * y.d[k * y.c + j];
+                }
+            }
+        }
+        m
+    };
+    let (h_big, h_small, e) = (mul(&z, &a_big), mul(&z, &a_small), mul(&z, &r_anchor));
+    let big = anchor::AnchorMap::fit(&h_big, &e, 1e-3).unwrap();
+    let small = anchor::AnchorMap::fit(&h_small, &e, 1e-3).unwrap();
+    // A skill = a latent direction v; on each model it appears as v * A.
+    let v = rnd(1, latent);
+    let skill_big = mul(&v, &a_big).d;
+    let truth_small = mul(&v, &a_small).d;
+    let cell = anchor::to_cell(&big.export(&skill_big).unwrap()).unwrap();
+    assert_eq!(cell.len(), nexus_mesh::skill::CELL_BYTES);
+    let got = small.import(&anchor::from_cell(&cell).unwrap()).unwrap();
+    let cos = anchor::cosine(&got, &truth_small);
+    println!("CAP-229 server->laptop translated skill cosine {cos:.4}");
+    assert!(cos > 0.95, "{cos}");
+    // An unrelated direction does not match (the check is meaningful).
+    let w = rnd(1, latent);
+    assert!(anchor::cosine(&got, &mul(&w, &a_small).d).abs() < 0.8);
+    let mut bad = cell.clone();
+    bad[4000] = 1;
+    assert_eq!(anchor::from_cell(&bad).unwrap_err().0, "anchor_cell");
+    let mut nan = cell.clone();
+    nan[0..4].copy_from_slice(&f32::NAN.to_le_bytes());
+    assert_eq!(anchor::from_cell(&nan).unwrap_err().0, "anchor_cell");
+    assert!(anchor::to_cell(&[0.0; 3]).is_err());
+}
+
+// ----------------------------------------------------------------------------- CAP-234
+
+/// CAP-234: git-branch-bound knowledge namespaces: claims made on a branch live in that branch's
+/// overlay, the view switches automatically when `git checkout` changes HEAD (read from
+/// .git/HEAD, no git process), a detached HEAD sees only the base, and after recording a merge
+/// the target branch's view includes the merged branch's assumptions.
+#[test]
+fn cap234_branch_bound_views() {
+    let (ca, me) = (key(), key());
+    let mut st = store(&ca, &me, &[], "");
+    let repo = tmpdir("branches");
+    std::fs::create_dir_all(repo.join(".git")).unwrap();
+    let checkout = |b: &str| std::fs::write(repo.join(".git/HEAD"), format!("ref: refs/heads/{b}\n")).unwrap();
+    let view = |st: &Store| {
+        let mut v: Vec<String> = st.branch_view("team", &repo).unwrap().into_iter().map(|(_, c)| c.object).collect();
+        v.sort();
+        v
+    };
+    st.add_claim("team", &claim("api", "style", "rest"), None).unwrap(); // base
+    checkout("legacy-v1");
+    st.add_branch_claim("team", &repo, &claim("storage", "engine", "mysql")).unwrap();
+    checkout("v2-rewrite");
+    st.add_branch_claim("team", &repo, &claim("storage", "engine", "sqlite-nx")).unwrap();
+    assert_eq!(view(&st), vec!["rest", "sqlite-nx"]);
+    checkout("legacy-v1");
+    assert_eq!(view(&st), vec!["mysql", "rest"]);
+    checkout("main");
+    assert_eq!(view(&st), vec!["rest"]);
+    std::fs::write(repo.join(".git/HEAD"), format!("{}\n", "c".repeat(40))).unwrap();
+    assert_eq!(view(&st), vec!["rest"]);
+    checkout("main");
+    st.record_branch_merge("team", "v2-rewrite", "main").unwrap();
+    assert_eq!(view(&st), vec!["rest", "sqlite-nx"]);
+    // Bad branch names and HEAD contents are refused.
+    assert_eq!(st.record_branch_merge("team", "../x", "main").unwrap_err().0, "bad_branch");
+    std::fs::write(repo.join(".git/HEAD"), "ref: refs/heads/a..b\n").unwrap();
+    assert_eq!(st.branch_view("team", &repo).unwrap_err().0, "bad_head");
+    // Worktree style `.git` file.
+    let wt = tmpdir("worktree");
+    std::fs::write(wt.join(".git"), format!("gitdir: {}\n", repo.join(".git").display())).unwrap();
+    checkout("legacy-v1");
+    assert_eq!(nexus_mesh::branch::head(&wt).unwrap(), nexus_mesh::branch::Head::Branch("legacy-v1".into()));
+}
+
+// ----------------------------------------------------------------------------- CAP-235
+
+/// CAP-235: automated benchmark leaderboard across private mesh nodes: each node runs the pinned
+/// held-out suite after every shared dataset generation, signs its score, entries replicate to
+/// the other node, both show the same per-node score trajectories and that the team is
+/// improving; forged scores, an unpinned suite and non-members are refused.
+#[test]
+fn cap235_mesh_benchmark_leaderboard() {
+    use nexus_mesh::leaderboard::{self, Suite};
+    let (ca, a, b, outsider) = (key(), key(), key(), key());
+    let mut sa = store(&ca, &a, &[&b], "");
+    let mut sb = store(&ca, &b, &[&a], "");
+    let suite = Suite { name: "repo-heldout".into(), cases: (0..20).map(|i| (format!("q{i}"), format!("a{i}"))).collect() };
+    let pin = suite.hash();
+    // Stand-in models: generation g answers the first k(g) questions right.
+    let model = |k: usize| move |p: &str| -> String {
+        let i: usize = p[1..].parse().unwrap();
+        if i < k { format!("a{i}") } else { "?".into() }
+    };
+    for g in 0..4u32 {
+        let ea = leaderboard::measure(&id(&a), &suite, &"11".repeat(32), g, &model(5 + 4 * g as usize), now_ms());
+        let eb = leaderboard::measure(&id(&b), &suite, &"22".repeat(32), g, &model(3 + 3 * g as usize), now_ms());
+        assert!(sa.leaderboard_add("team", &pin, &ea).unwrap());
+        assert!(sb.leaderboard_add("team", &pin, &eb).unwrap());
+    }
+    // Replicate both ways.
+    for e in sa.leaderboard_entries().unwrap() {
+        sb.leaderboard_add("team", &pin, &e).unwrap();
+    }
+    for e in sb.leaderboard_entries().unwrap() {
+        sa.leaderboard_add("team", &pin, &e).unwrap();
+    }
+    assert_eq!(sa.leaderboard_entries().unwrap(), sb.leaderboard_entries().unwrap());
+    let ta = sb.leaderboard_trajectory(&a.hex, &"11".repeat(32)).unwrap();
+    assert_eq!(ta, vec![(0, 0.25), (1, 0.45), (2, 0.65), (3, 0.85)]);
+    assert!(leaderboard::team_improving(&sa.leaderboard_entries().unwrap()));
+    // Refusals.
+    let mut forged = leaderboard::measure(&id(&a), &suite, &"11".repeat(32), 9, &model(1), now_ms());
+    forged.score = 1.0;
+    assert_eq!(sb.leaderboard_add("team", &pin, &forged).unwrap_err().0, "entry_sig");
+    let easy = Suite { name: "easy".into(), cases: vec![("q0".into(), "a0".into())] };
+    let e = leaderboard::measure(&id(&a), &easy, &"11".repeat(32), 9, &model(1), now_ms());
+    assert_eq!(sb.leaderboard_add("team", &pin, &e).unwrap_err().0, "suite_not_pinned");
+    let e = leaderboard::measure(&id(&outsider), &suite, &"33".repeat(32), 0, &model(20), now_ms());
+    assert_eq!(sb.leaderboard_add("team", &pin, &e).unwrap_err().0, "peer_not_allowed");
+}

@@ -35,7 +35,10 @@
 //!
 //! Dependencies: ring, rusqlite, serde/serde_json, sha2, hex, regex, toml (see Cargo.toml).
 
+pub mod advisory;
+pub mod anchor;
 pub mod brain;
+pub mod branch;
 pub mod bundle;
 pub mod cas;
 pub mod config;
@@ -45,6 +48,7 @@ pub mod dp;
 pub mod frame;
 pub mod gossip;
 pub mod identity;
+pub mod leaderboard;
 pub mod memaudit;
 pub mod namespace;
 pub mod node;
@@ -57,6 +61,7 @@ pub mod store;
 pub mod sweep;
 pub mod threshold;
 pub mod transport;
+pub mod twin;
 
 /// A mesh error: a fixed reason code that is safe to show to users and log.
 ///
