@@ -168,6 +168,7 @@ runs.
 | 2026-12-08 05:42:00 | unx-run17-video | `44d34dc` | pass | [UNX-RUN-17 video frames into a native vision model (SmolVLM)](runs/2026-12-08_054200Z_unx-run17-video_44d34dc/RUN.md) |
 | 2026-12-08 05:27:00 | unx-run15-draft | `b2a36f7` | pass | [UNX-RUN-15 draft-model role: engine tests](runs/2026-12-08_052700Z_unx-run15-draft_b2a36f7/RUN.md) |
 | 2026-12-08 05:25:00 | unx-run15-draft-live | `b2a36f7` | pass | [UNX-RUN-15 draft model on real Qwen models (live HTTP)](runs/2026-12-08_052500Z_unx-run15-draft-live_b2a36f7/RUN.md) |
+| 2026-12-08 05:22:44 | fourth-mode-caps | `7686534` | pass | [Fourth mode CAP evidence: all TEST_FILES (CAP-114 neural firing view)](runs/2026-12-08_052244Z_fourth-mode-caps_7686534/RUN.md) |
 | 2026-12-08 05:18:26 | fourth-mode-caps | `9a01d0f` | pass | [Fourth mode Domain XIV endpoints CAP-544/550/552/554/559/560](runs/2026-12-08_051826Z_fourth-mode-caps_9a01d0f/RUN.md) |
 | 2026-12-08 05:11:00 | fourth-mode-caps | `af97520` | pass | [FM-V evidence: every TEST_FILES entry incl. XI 405-440 + XIV 530-533/546/547/549/551/557/558](runs/2026-12-08_051100Z_fourth-mode-caps_af97520/RUN.md) |
 | 2026-12-08 05:05:24 | fourth-mode-caps | `6e7b9a4` | pass | [FM-V evidence: Domain VI deep columns 2, 12, 13](runs/2026-12-08_050524Z_fourth-mode-caps_6e7b9a4/RUN.md) |

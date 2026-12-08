@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "147cbc0239d69828e624f3d23819faa158ff3d40692c7d8542cab7884795f8dd",
+   "size": 1553
+  },
+  "command.txt": {
+   "sha256": "e341113708d692dafe225c6601059134baea2b2721730c788aeaea955abef1e7",
+   "size": 2491
+  },
+  "environment.md": {
+   "sha256": "230539f9f0ce86455e7967a9e08c373404275021134da42602e7526b258c01c7",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "4e5f5b5678dfcf735aec434a469d8c08baf6ee3da016babd1b573af375656ff8",
+   "size": 104108
+  },
+  "results/summary.txt": {
+   "sha256": "edede6c9b6fe92852963ec719d2124d2ab64d30e93102036d85e29765ea02736",
+   "size": 262
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e33efd4eca5ca8879c26adcd8fe87ac6a36f4132c445e7a308f12be66c7afa55",
+  "run_id": "2026-12-08_050500Z_unx-run25-arbiter_736801d"
+ },
+ "run": {
+  "area": "fourth-mode-caps",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "76865342a22a30c9760f7b6e34b4715bc471be99",
+  "count_unit": "tests",
+  "date_utc": "2026-12-08T05:22:44Z",
+  "dirty": false,
+  "duration_s": 2334.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_052244Z_fourth-mode-caps_7686534",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1580,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Fourth mode CAP evidence: all TEST_FILES (CAP-114 neural firing view)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

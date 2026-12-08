@@ -1812,6 +1812,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-08_050524Z_fourth-mode-caps_6e7b9a4,2026-12-08T05:05:24Z,fourth-mode-caps,6e7b9a4,,cloud container,pass,1526,0,0,"FM-V evidence: Domain VI deep columns 2, 12, 13"
 2026-12-08_051100Z_fourth-mode-caps_af97520,2026-12-08T05:11:00Z,fourth-mode-caps,af97520,,cloud container,pass,1551,0,0,FM-V evidence: every TEST_FILES entry incl. XI 405-440 + XIV 530-533/546/547/549/551/557/558
 2026-12-08_051826Z_fourth-mode-caps_9a01d0f,2026-12-08T05:18:26Z,fourth-mode-caps,9a01d0f,,cloud container,pass,20,0,0,Fourth mode Domain XIV endpoints CAP-544/550/552/554/559/560
+2026-12-08_052244Z_fourth-mode-caps_7686534,2026-12-08T05:22:44Z,fourth-mode-caps,7686534,,cloud container,pass,1580,0,0,Fourth mode CAP evidence: all TEST_FILES (CAP-114 neural firing view)
 2026-12-08_052500Z_unx-run15-draft-live_b2a36f7,2026-12-08T05:25:00Z,unx-run15-draft-live,b2a36f7,,cloud container,pass,15,0,0,UNX-RUN-15 draft model on real Qwen models (live HTTP)
 2026-12-08_052700Z_unx-run15-draft_b2a36f7,2026-12-08T05:27:00Z,unx-run15-draft,b2a36f7,,cloud container,pass,1121,0,5,UNX-RUN-15 draft-model role: engine tests
 2026-12-08_054200Z_unx-run17-video_44d34dc,2026-12-08T05:42:00Z,unx-run17-video,44d34dc,,cloud container,pass,14,0,0,UNX-RUN-17 video frames into a native vision model (SmolVLM)

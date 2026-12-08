@@ -377,7 +377,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 113. [x] **`CAP-113` — Low-Rank Ternary Adapters (`LoTA` — 1.58-Bit Ternary $A \cdot B$ Fast-Weight Deltas)**:
      - *Gap Today*: Standard FP16 LoRA adapters are 10x larger than necessary and require slow float-to-ternary merging.
      - *NEXUS Mechanism*: Parameterizes fast-weight adapters in `SEG 7` as rank-$r$ **Ternary LoTA factors** ($W_{\text{eff}} = W_{\text{base}} + \beta \cdot A_{\{-1,0,1\}} B_{\{-1,0,1\}}$) executed via the exact same integer LUT kernels with zero float overhead.
-114. [ ] **`CAP-114` — Sparse Activation Topology Visualization Stream (`Live 3D Neural Firing Telemetry`)**:
+114. [x] **`CAP-114` — Sparse Activation Topology Visualization Stream (`Live 3D Neural Firing Telemetry`)**:
      - *Gap Today*: Model inference is invisible to the developer.
      - *NEXUS Mechanism*: Emits a low-overhead binary telemetry ring buffer of active `(layer_id, cell_id, activation_norm, surprise_grad)` tuples at 60 FPS so the NexusEngineLLM Desktop App renders a live 3D neural firing graph as the model thinks.
 115. [x] **`CAP-115` — Dynamic Softmax Temperature & Entropy Stabilization (`Logit-Scale Auto-Calibration Across Context Lengths`)**:
