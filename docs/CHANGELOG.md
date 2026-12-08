@@ -9,6 +9,16 @@
 - `crates/nexus-runtime/tests/fourth_mode_mesh_deep.rs` (98 tests, 776 Domain VI deep ids), added to the FM-V
   evidence TEST_FILES.
 
+## 2026-12-08 - Fourth mode XII-XIII deep-expansion rows
+
+### Added
+- `nexus_runtime::fourth_mode_world_swe_deep` (opt-in): nine XII-XIII deep engines (framed JSON records ->
+  real topic primitive, plus a recurrent byte scorer) on the shared deep-grid harness; generic column checks
+  for Airlock >250-token interception, 512-D anchor alignment and 60-FPS telemetry; a real AVX2 candidate
+  kernel for the XIII differential tester.
+- `crates/nexus-runtime/tests/fourth_mode_xii_xiii_deep.rs` (72 cell tests x 23 columns + 3 refusal tests),
+  in the FM-V evidence TEST_FILES.
+
 ## 2026-12-08 - Desktop Live telemetry tab, `/v1/nexus/telemetry/recent` and `nexus-runtime telemetry tail`
 
 ### Added

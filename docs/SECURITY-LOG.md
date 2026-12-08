@@ -18,6 +18,21 @@ This log records every security control, hardening change, vulnerability check, 
 - **Verification:** `cargo test -p nexus-mesh --lib deep`, `cargo test -p nexus-runtime --test fourth_mode_mesh_deep`
   (98 pass), harness self-tests (3 pass); evidence run in the CHANGELOG entry of the same date.
 
+## 2026-12-08 — Fourth mode XII-XIII deep engines: bounded stream framing, AVX2 kernel
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; addresses CWE-20, CWE-125, CWE-400, CWE-502, CWE-94
+- **Severity:** n/a (opt-in library code, not reachable from the server)
+- **Affected:** `crates/nexus-runtime/src/fourth_mode_world_swe_deep.rs`
+- **What changed:** the deep engines read untrusted byte streams: frame lengths are exactly 8 hex digits and
+  capped at 256 KiB, garbage is skipped byte by byte, records may only name the engine's own ops (allow-list),
+  and saved state is checked (magic, version, exact length, finite bounded floats) before use. The new AVX2
+  kernel is `unsafe` only for the intrinsics: it runs after `is_x86_feature_detected!("avx2")` and loads only
+  from `chunks_exact(8)` slices, and its result is checked against a scalar oracle by the differential tester.
+- **Why it is secure now:** malformed input becomes an `{"error"}` line instead of a panic or an out-of-bounds read
+  (NIST SI-10, ASVS V5.1); nothing from a record is executed (CWE-94).
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_xii_xiii_deep` (75 tests, including framing,
+  foreign-op, truncated/NaN state and AVX2-vs-scalar checks); FM-V evidence run linked from the feature page.
+
 ## 2026-12-08 — Live telemetry panel, `/v1/nexus/telemetry/recent` and `telemetry tail`
 - **Type:** hardening (new read surface built with its controls)
 - **CVE / CWE / advisory:** none; CWE-20, CWE-150, CWE-209, CWE-214, CWE-319, CWE-400, CWE-522, CWE-601
