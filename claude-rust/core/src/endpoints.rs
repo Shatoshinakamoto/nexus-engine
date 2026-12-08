@@ -494,6 +494,25 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
         // Live telemetry tab (2026-12-08). SECURITY: `topics` must match the runtime's own rule or be absent / null /
         // "" (CWE-20, CWE-74); `after` is a whole number 0..=2^53-1, anything else reads as 0. No body (CWE-915).
         "telemetryRecent" => EndpointCall::get(telemetry_recent_path("/v1/nexus/telemetry/recent", &o)?),
+        // Neural firing tab (fourth mode CAP-114). SECURITY: `after` is a whole number 0..=2^53-1, anything else
+        // reads as 0; no body (CWE-20, CWE-915).
+        "firingRecent" => {
+            let after = o
+                .get("after")
+                .and_then(Value::as_f64)
+                .filter(|f| f.fract() == 0.0 && (0.0..=9_007_199_254_740_991.0).contains(f))
+                .unwrap_or(0.0) as u64;
+            EndpointCall::get(format!("/v1/nexus/telemetry/firing?after={after}"))
+        }
+        // Capture switch (management POST). SECURITY: only a boolean `enabled` is forwarded (CWE-20, CWE-915).
+        "firingCapture" => match o.get("enabled") {
+            Some(Value::Bool(e)) => {
+                let mut m = Map::new();
+                m.insert("enabled".into(), Value::Bool(*e));
+                EndpointCall::post("/v1/nexus/telemetry/firing/capture", Value::Object(m))
+            }
+            _ => return Err("Invalid enabled".to_string()),
+        },
         // Desktop parity part 2 (owner 2026-12-01). SECURITY: documented keys only (CWE-20, CWE-915); the runtime
         // refuses unknown keys, checks every path (absolute, no "..", no link, right type), writes only new files in
         // its models folder and needs `confirmed` for fuses and signing. Exposure lists (STUN servers, rendezvous,

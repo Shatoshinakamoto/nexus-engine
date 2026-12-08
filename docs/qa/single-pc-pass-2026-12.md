@@ -200,6 +200,10 @@ CPU only, no GPU. Page: `docs/features/fourth-mode-backbones-growth-assimilation
 - [ ] FM-PC-III-2 (2026-12-08): on Windows, `cargo test -p nexus-runtime --test fourth_mode_iii_v_caps cap142`
   passes, then unplug AC on a laptop (or note "desktop, AC only") and touch the mouse while a
   `ConsolidationScheduler` with `SystemPowerProbe` runs; record that it pauses. CPU only.
+- [ ] FM-PC-III-3 (2026-12-08, CAP-114): desktop Runtime > Neural firing: Start capture, chat with a real local
+  dense model loaded in the runtime, and record a short screen capture of the 3D view (points appear per layer,
+  fade, turn smoothly, no stutter on the display GPU; canvas 2D only, no GPU compute). Stop capture and check that
+  tokens per second return to the capture-off value. Note any MoE model shows nothing (documented limit).
 - [ ] FM-PC-V-2 (2026-12-08): real pull: `pull_and_transcode` of a small HF safetensors file (e.g. a 100M
   model) and an Ollama blob into `A:\nexus-tests\fmv\pull\` with the pinned SHA-256; record bytes, time and
   peak memory; delete the outputs afterwards.
@@ -290,6 +294,10 @@ Ids carry the domain number (FM-PC-VIII-n) so parallel fourth mode threads do no
   Unix fds; `BrowserSession::launch` returns an error there). Confirm the error is clean, and on WSL or Linux with
   Chromium run `cargo test -p nexus-proxy --test fourth_mode_mcp_nx_more_caps cap306 -- --test-threads=1` as a
   normal user (the Chromium sandbox stays on; `--no-sandbox` is only used when the test runs as root).
+- [ ] FM-PC-VIII-7 (added 2026-12-08): deep-grid column 16 (WebGPU), the 40 rows CAP-8861..9860 with column 16
+  (5 MCP-NX topics x 8 copies). The shared harness has no WebGPU check yet; once the III-V thread adds it, run
+  `cargo test -p nexus-proxy --test fourth_mode_mcp_nx_deep_grid -- --test-threads=1` on the owner's PC with the
+  owner's yes (GPU rule: bounded submissions under the 2 s TDR, `gpu_safety` only, never the display GPU without opt-in).
 
 ## Not part of this pass
 

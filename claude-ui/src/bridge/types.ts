@@ -203,6 +203,9 @@ export const RUNTIME_ACTIONS = [
   "storageReports",
   // Live telemetry (shared fourth mode quality, 2026-12-08): events after a cursor, optional topic filter (read only).
   "telemetryRecent",
+  // Neural firing (fourth mode CAP-114): one page of firing events after a cursor (read) and the capture switch.
+  "firingRecent",
+  "firingCapture",
   // CAP-215 publish-preview diff inspector (Runtime > Publish preview).
   "meshSkillPreview",
   "meshSkillApprove",

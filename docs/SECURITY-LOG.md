@@ -11,6 +11,14 @@ This log records every security control, hardening change, vulnerability check, 
 - **Dependencies:** axum `ws` adds tokio-tungstenite 0.24.0, tungstenite 0.24.0, utf-8 0.7.6 (sha1 0.10.7 and data-encoding 2.11.1 already locked); OSV queried 2026-12-08: no advisories. `sha1` is only the RFC 6455 handshake hash, not a security use. Test-only `tokio-tungstenite =0.24.0` dev-dependency is the same lock entry.
 - **Why it is secure now:** deny by default (NIST AC-3, CM-7), input validation at the boundary (ASVS V5), bounded resources (NIST SC-5), integrity checks on stored history (NIST SI-7).
 - **Verification:** `cargo test -p nexus-runtime --test fourth_mode_xiv_api` 6/6 (each checks the 401 without a token and malformed input), lib `dialects`/`api_surface`/`is_management` 13/13, `runtime_integration dialect_adapters` 1/1; evidence run listed in `docs/features/fourth-mode-verification.md`.
+## 2026-12-08 — Live neural firing capture (CAP-114): management-only routes, bounded ring, checked frames
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-200, CWE-209, CWE-306, CWE-345, CWE-400, CWE-770, CWE-915
+- **Severity:** n/a (new opt-in feature, capture off by default)
+- **Affected:** `crates/nexus-runtime/src/firing_capture.rs`, `engine.rs` (dense FFN hook), `server.rs` (routes, `/v1/nexus/telemetry/` added to the POST management prefixes), `claude-ui/src/lib/firing.ts`, `claude-ui/src/views/RuntimeFiring.tsx`, both shells' endpoint tables
+- **What changed:** new routes `GET /v1/nexus/telemetry/firing`, `GET /v1/nexus/telemetry/firing/stream` and `POST /v1/nexus/telemetry/firing/capture` require the management token and refuse cross-origin calls; capture is off by default and the switch is logged; every buffer is bounded (ring 65,536 events, 16 cells per layer, 1 Mi surprise entries, 4,096 events per page, 4,096 desktop points); non-finite values are refused; queries and bodies refuse unknown keys with fixed messages; frames carry a SHA-256 tag checked by the Rust and desktop decoders, which also check magic, version, count and exact length.
+- **Why it is secure now:** firing patterns (which reveal what the machine works on) are readable only by the owner's management token holder (NIST AC-3); no content leaves the engine (CWE-200); memory stays bounded under load (NIST SC-5); corrupted frames are dropped (NIST SI-7).
+- **Verification:** `cargo test -p nexus-runtime --features fuse-mount --test fourth_mode_iii_v_caps cap114` and `npx tsx --import ./tests/support/register.mjs --test tests/firing.test.ts` in claude-ui; runs listed in `docs/features/neural-firing-view.md` section 8.
 
 ## 2026-12-08 — Memory arbiter enforces real engine loads (UNX-RUN-25)
 - **Type:** hardening

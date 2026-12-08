@@ -15,6 +15,17 @@
 - Workspace `axum` enables the `ws` feature; `nexus-runtime` dev-dependency `tokio-tungstenite =0.24.0` (tests only).
 - `/v1/nexus/dialects` now lists 5 adapters (`runtime_integration` dialect test updated).
 
+## 2026-12-08 - Live 3D neural firing view (fourth mode CAP-114)
+
+### Added
+- `nexus-runtime` `firing_capture.rs`: opt-in capture of the 16 strongest 64-value cells per dense FFN layer per token
+  (activation norm + forward-only surprise) into a bounded ring; engine hook after the SwiGLU / GeGLU activation.
+- Management routes `GET /v1/nexus/telemetry/firing?after=N` (checksummed `NXFT` frame, base64),
+  `GET /v1/nexus/telemetry/firing/stream` (SSE, 60 Hz grid) and `POST /v1/nexus/telemetry/firing/capture`.
+- Desktop Runtime > Neural firing tab (`RuntimeFiring.tsx`, `lib/firing.ts`): live 3D view on a canvas; bridge actions
+  `firingRecent` / `firingCapture` in claude-ui and claude-rust (parity fixtures regenerated).
+- Tests: `cap114_live_neural_firing_view` (real compiled model) and `claude-ui/tests/firing.test.ts`.
+  Page `docs/features/neural-firing-view.md`; PC check FM-PC-III-3.
 ## 2026-12-08 - Memory arbiter wired into engine loads (UNX-RUN-25)
 
 ### Added
@@ -297,7 +308,8 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 ### Added
 - `crates/nexus-proxy/tests/fourth_mode_mcp_nx_deep_grid.rs`: five MCP-NX engines (transport, router, pins/validator,
   `$ref` pipe, WASI) x eight copies on the shared deep-grid harness; 100 tests, CAP-8861..9860 for the 20 harness
-  columns (800 ids). Added to the FM-V evidence `TEST_FILES`.
+  columns (800 ids). Added to the FM-V evidence `TEST_FILES`. Later the same day: + io_uring prefetch, Airlock
+  interception, 512-D anchor and telemetry columns (160 ids, 121 tests); engine output is now model-facing text tokens.
 
 ## 2026-12-08 - MCP-NX batch 2, desktop tool cards, workflow macros and profile rows (fourth mode Domain VIII)
 

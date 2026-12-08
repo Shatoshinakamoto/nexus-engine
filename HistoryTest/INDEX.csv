@@ -1798,7 +1798,9 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-08_044355Z_fourth-mode-caps_6995c35,2026-12-08T04:43:55Z,fourth-mode-caps,6995c35,,cloud container,pass,890,0,0,"FM-V evidence: every TEST_FILES file + nexus-fm-sys (adds grid B 901..932, CAP-033, deep grids Domains 1-2)"
 2026-12-08_044500Z_doc07-visible-changes_f5d52e9,2026-12-08T04:45:00Z,doc07-visible-changes,f5d52e9,,cloud container,pass,1106,1,5,Section-6 changes 2 and 7 landed with tests
 2026-12-08_044540Z_documents-embed_0c596b1,2026-12-08T04:45:40Z,documents-embed,0c596b1,,cloud container,pass,14,0,0,Documents embedded by the native embedder; re-index job on embedder change
+2026-12-08_045228Z_fourth-mode-caps_03ca40c,2026-12-08T04:52:28Z,fourth-mode-caps,03ca40c,,cloud container,pass,1305,0,0,Fourth mode CAP evidence: all TEST_FILES (III-V deep grids)
 2026-12-08_045303Z_fourth-mode-caps_7bd2bda,2026-12-08T04:53:03Z,fourth-mode-caps,7bd2bda,,cloud container,pass,1322,0,0,"FM-V all TEST_FILES incl. Domain VII deep columns 2, 12, 13"
 2026-12-08_045600Z_vision-clip_dbe3544,2026-12-08T04:56:00Z,vision-clip,dbe3544,,cloud container,pass,10,0,0,Native CLIP image embeddings and zero-shot labels vs transformers
+2026-12-08_045841Z_fourth-mode-caps_0ecf45b,2026-12-08T04:58:41Z,fourth-mode-caps,0ecf45b,,cloud container,pass,1529,0,0,FM-V evidence: all TEST_FILES incl. Domain VIII deep grid columns 2/12/13/24
 2026-12-08_050500Z_unx-run25-arbiter_736801d,2026-12-08T05:05:00Z,unx-run25-arbiter,736801d,,cloud container,pass,35,0,0,UNX-RUN-25 memory arbiter wired into real engine loads
 2026-12-08_051826Z_fourth-mode-caps_9a01d0f,2026-12-08T05:18:26Z,fourth-mode-caps,9a01d0f,,cloud container,pass,20,0,0,Fourth mode Domain XIV endpoints CAP-544/550/552/554/559/560

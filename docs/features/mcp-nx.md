@@ -72,7 +72,9 @@ topic's real operation: frame encode/decode (transport), score + lazy expand (ro
 (pins/validator), stage + `$ref` jsonpath resolve (pipe), and a fixture-verified synthesized wasmi micro-tool
 (WASI). The result also drives an 8-float recurrent state through an 8 x 8 weight matrix, which the ternary, SSM,
 canary and quarantine columns act on. Ids: `8861 + topic*200 + (copy-1)*25 + column`. One test per (topic, column)
-checks all eight copies and asserts each id. 20 harness columns x 5 topics x 8 copies = 800 ids.
+checks all eight copies and asserts each id. Each byte's result is emitted as one 4-letter text token (the text the
+model would see), which the Airlock-interception and 512-D anchor columns read. 24 harness columns x 5 topics x 8
+copies = 960 ids; the WebGPU column is PC-only.
 
 ### NEXUS Desktop
 
@@ -184,10 +186,9 @@ already in `Cargo.lock`; see `docs/SECURITY-LOG.md` (2026-12-07 MCP-NX entry) fo
 - Desktop macro pins use the card's published purpose as the description, so a proxy that shortens descriptions
   makes Rust-recorded macros show "changed since recorded" in the desktop; re-record there.
 - Shared-memory / Arrow transport is not built; frames carry bytes in-process.
-- Deep grid: 800 of the 1,000 rows CAP-8861..9860 are verified through the shared deep-grid harness. The columns
-  io_uring/DirectStorage prefetch, Airlock interception, 512-D anchor alignment, WebGPU and telemetry (200 ids) have
-  no harness check yet. A deep-grid tick proves the harness mechanism on the engine's real MCP-NX operation at unit
-  scale; it does not prove the engine's quality at scale.
+- Deep grid: 960 of the 1,000 rows CAP-8861..9860 are verified through the shared deep-grid harness. The WebGPU /
+  Vulkan column (40 ids) runs on the owner's PC only under the GPU safety rules and stays open. A deep-grid tick proves
+  the harness mechanism on the engine's real MCP-NX operation at unit scale; it does not prove scale.
 - Ed25519 is not post-quantum; receipts are audit evidence, not long-term secrets.
 
 ## 7. Troubleshooting
