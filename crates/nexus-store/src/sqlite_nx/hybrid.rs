@@ -171,7 +171,7 @@ impl SqliteNx {
             None => compute_deterministic_embedding(body, DEFAULT_DIMS),
         };
         let mut conn = self.lock();
-        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let tx = crate::conncell::begin_write(&mut conn, TransactionBehavior::Immediate)?;
         let newer: i64 = tx.query_row(
             "SELECT COUNT(*) FROM nx_docs WHERE tenant = ?1 AND doc_id = ?2 AND superseded_at = ?3 AND recorded_at >= ?4",
             params![tenant, doc_id, TIME_MAX, now],
@@ -240,7 +240,7 @@ impl SqliteNx {
         let known_at = q.known_at.unwrap_or(TIME_MAX - 1);
         let mut conn = self.lock();
         // One DEFERRED transaction: the first SELECT pins the snapshot every engine reads.
-        let tx = conn.transaction_with_behavior(TransactionBehavior::Deferred)?;
+        let tx = crate::conncell::begin_write(&mut conn, TransactionBehavior::Deferred)?;
 
         // --- Engine 1: FTS5 BM25 (lower bm25() = better).
         let mut lexical: Vec<String> = Vec::new();

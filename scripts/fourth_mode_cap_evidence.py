@@ -51,10 +51,14 @@ TEST_FILES = [
     ROOT / "crates/nexus-mesh/tests/fourth_mode_mesh_net_caps.rs",
     # Domain VI DiLoCo, DP, canary audit, registries, schemas, twins, advisories, anchors, branches, leaderboard.
     ROOT / "crates/nexus-mesh/tests/fourth_mode_mesh_more_caps.rs",
+    # Domain VI profile rows CAP-1169..1245 (mesh topics x shared qualities), runtime test (2026-12-08).
+    ROOT / "crates/nexus-runtime/tests/fourth_mode_mesh_profiles.rs",
     # Domain VII SQLite-NX (feature `sqlite-nx`); run with --features sqlite-nx.
     ROOT / "crates/nexus-store/tests/fourth_mode_cap_contracts.rs",
     # Domain VII part 2 (2026-12-08): cursors, views, embedders, entities, compaction, DP budgets.
     ROOT / "crates/nexus-store/tests/fourth_mode_vii_more_caps.rs",
+    # Domain VII extended profile rows CAP-1246..1322 (2026-12-08): qualities x SQLite-NX topics.
+    ROOT / "crates/nexus-store/tests/fourth_mode_vii_profiles.rs",
     # Domains I-II + sweep/slice routes + grid rows (thread "Build fourth-mode slice swarms and sweeps", 2026-12-07).
     ROOT / "crates/nexus-runtime/tests/fourth_mode_swarm_sweep_caps.rs",
     # Domains I-II finishing rows, hardware primitives (2026-12-08): docs/features/fourth-mode-hw-primitives.md
@@ -74,6 +78,12 @@ TEST_FILES = [
     ROOT / "crates/nexus-runtime/tests/fourth_mode_xii_xiii_more.rs",
     # Domain VIII MCP-NX tool layer (crates/nexus-proxy/src/mcp_nx/, thread "Build fourth-mode MCP-NX tool layer").
     ROOT / "crates/nexus-proxy/tests/fourth_mode_mcp_nx_caps.rs",
+    # Domain VIII batch 2 (2026-12-08): failure hints, prefetch, WASI micro-tools + synthesis, competence,
+    # resource sync, process trees, browser broker, validator savepoints, desktop cards, workflow macros.
+    # cap292/cap320 run the claude-ui node tests (needs `npm ci --ignore-scripts` in claude-ui first).
+    ROOT / "crates/nexus-proxy/tests/fourth_mode_mcp_nx_more_caps.rs",
+    # Domain VIII profile rows CAP-1363..1399 through the shared runtime quality modules.
+    ROOT / "crates/nexus-proxy/tests/fourth_mode_mcp_nx_profiles.rs",
 ]
 MD_PATH = ROOT / "docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md"
 TXT_PATH = ROOT / "docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.txt"

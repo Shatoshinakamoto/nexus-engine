@@ -25,7 +25,11 @@ flowchart LR
   falls behind gets one `event: lagged` frame with the number skipped; it is never buffered without bound.
 
 Topics wired today: `cognitive_git.fork`, `cognitive_git.revert`, `cognitive_git.merge`,
-`latent_bus.exchange`, `self_draft.verify`.
+`latent_bus.exchange`, `self_draft.verify`, and the private knowledge mesh topics (2026-12-08) `mesh.noise`,
+`mesh.acl`, `mesh.sync`, `mesh.skill`, `mesh.scrub`, `mesh.quarantine`, `mesh.diloco`, `mesh.tombstone`. The mesh
+publishes through `nexus_mesh::telemetry` (a sink hook, so nexus-mesh does not depend on the runtime);
+`build_router` installs the forwarding sink once (`mesh_routes::install_mesh_telemetry`). Mesh ids are at most
+16 chars: namespace names, peer-key and capsule-id prefixes, `text`/`code`, cell ids.
 
 ## 3. How it is secure
 | Threat | Control |
