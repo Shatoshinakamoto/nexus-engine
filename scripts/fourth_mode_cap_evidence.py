@@ -45,6 +45,11 @@ TEST_FILES = [
     ROOT / "crates/nexus-runtime/tests/fourth_mode_ix_x_close.rs",
     ROOT / "crates/nexus-runtime/tests/fourth_mode_ix_x_ephemeral.rs",
     ROOT / "crates/nexus-runtime/tests/fourth_mode_ix_x_hoare.rs",
+    ROOT / "crates/nexus-runtime/tests/fourth_mode_ix_x_slices.rs",
+    ROOT / "crates/nexus-runtime/tests/fourth_mode_ix_x_profiles.rs",
+    # Real models, run with --release and NEXUS_REAL_MODELS (see the file header); without the
+    # models its tests FAIL, so a run lacking them adds none of its ids.
+    ROOT / "crates/nexus-runtime/tests/fourth_mode_ix_x_real.rs",
     # Domain VI private knowledge mesh (2026-12-07): docs/features/knowledge-mesh.md
     ROOT / "crates/nexus-mesh/tests/fourth_mode_cap_contracts.rs",
     # Domain VI live mesh: Noise_IK transport, gossip, consultation, sweeps, threshold cells (2026-12-08).
@@ -76,6 +81,8 @@ TEST_FILES = [
     ROOT / "crates/nexus-runtime/tests/fourth_mode_xii_xiii_profiles.rs",
     # Domains XII-XIII remaining base rows (2026-12-08): code advisors, perception, PDF, C2PA, sensors.
     ROOT / "crates/nexus-runtime/tests/fourth_mode_xii_xiii_more.rs",
+    # Domains XII-XIII deep-expansion rows CAP-12861..14860 (2026-12-08): 9 engines x 8 copies x 23 columns.
+    ROOT / "crates/nexus-runtime/tests/fourth_mode_xii_xiii_deep.rs",
     # Domain VIII MCP-NX tool layer (crates/nexus-proxy/src/mcp_nx/, thread "Build fourth-mode MCP-NX tool layer").
     ROOT / "crates/nexus-proxy/tests/fourth_mode_mcp_nx_caps.rs",
     # Domain VIII batch 2 (2026-12-08): failure hints, prefetch, WASI micro-tools + synthesis, competence,
@@ -84,6 +91,8 @@ TEST_FILES = [
     ROOT / "crates/nexus-proxy/tests/fourth_mode_mcp_nx_more_caps.rs",
     # Domain VIII profile rows CAP-1363..1399 through the shared runtime quality modules.
     ROOT / "crates/nexus-proxy/tests/fourth_mode_mcp_nx_profiles.rs",
+    # Domain VIII deep grid CAP-8861..9860 through the shared deep-grid harness (20 columns x 5 topics x 8 copies).
+    ROOT / "crates/nexus-proxy/tests/fourth_mode_mcp_nx_deep_grid.rs",
 ]
 MD_PATH = ROOT / "docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md"
 TXT_PATH = ROOT / "docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.txt"

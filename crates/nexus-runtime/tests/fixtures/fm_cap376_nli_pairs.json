@@ -1,0 +1,202 @@
+[
+ {
+  "source": "The cache stores at most 512 entries and evicts the least recently used entry when full.",
+  "claim": "The cache evicts the least recently used entry when it is full.",
+  "label": "entail"
+ },
+ {
+  "source": "The cache stores at most 512 entries and evicts the least recently used entry when full.",
+  "claim": "The cache can hold an unlimited number of entries.",
+  "label": "not"
+ },
+ {
+  "source": "The cache stores at most 512 entries and evicts the least recently used entry when full.",
+  "claim": "The cache is written in Go.",
+  "label": "not"
+ },
+ {
+  "source": "Passwords are hashed with Argon2id before they are written to the database.",
+  "claim": "Passwords are hashed before they are stored.",
+  "label": "entail"
+ },
+ {
+  "source": "Passwords are hashed with Argon2id before they are written to the database.",
+  "claim": "Passwords are stored in plain text.",
+  "label": "not"
+ },
+ {
+  "source": "Passwords are hashed with Argon2id before they are written to the database.",
+  "claim": "The database is backed up every night.",
+  "label": "not"
+ },
+ {
+  "source": "The server listens on port 8080 and only accepts TLS 1.3 connections.",
+  "claim": "The server only accepts TLS 1.3.",
+  "label": "entail"
+ },
+ {
+  "source": "The server listens on port 8080 and only accepts TLS 1.3 connections.",
+  "claim": "The server accepts unencrypted HTTP connections.",
+  "label": "not"
+ },
+ {
+  "source": "The server listens on port 8080 and only accepts TLS 1.3 connections.",
+  "claim": "The server listens on port 443.",
+  "label": "not"
+ },
+ {
+  "source": "Uploads larger than 10 megabytes are rejected with an error.",
+  "claim": "Uploads over 10 megabytes are refused.",
+  "label": "entail"
+ },
+ {
+  "source": "Uploads larger than 10 megabytes are rejected with an error.",
+  "claim": "Uploads of any size are accepted.",
+  "label": "not"
+ },
+ {
+  "source": "Uploads larger than 10 megabytes are rejected with an error.",
+  "claim": "Uploads are scanned for viruses.",
+  "label": "not"
+ },
+ {
+  "source": "The function returns None when the key is missing.",
+  "claim": "If the key is missing, the function returns None.",
+  "label": "entail"
+ },
+ {
+  "source": "The function returns None when the key is missing.",
+  "claim": "The function raises an exception when the key is missing.",
+  "label": "not"
+ },
+ {
+  "source": "The function returns None when the key is missing.",
+  "claim": "The function is thread safe.",
+  "label": "not"
+ },
+ {
+  "source": "Requests are retried three times with exponential backoff before the job fails.",
+  "claim": "Failed requests are retried.",
+  "label": "entail"
+ },
+ {
+  "source": "Requests are retried three times with exponential backoff before the job fails.",
+  "claim": "Requests are never retried.",
+  "label": "not"
+ },
+ {
+  "source": "Requests are retried three times with exponential backoff before the job fails.",
+  "claim": "Each retry waits exactly one second.",
+  "label": "not"
+ },
+ {
+  "source": "The tool runs as an unprivileged user and never requires root.",
+  "claim": "The tool does not need root privileges.",
+  "label": "entail"
+ },
+ {
+  "source": "The tool runs as an unprivileged user and never requires root.",
+  "claim": "The tool must be run as root.",
+  "label": "not"
+ },
+ {
+  "source": "The tool runs as an unprivileged user and never requires root.",
+  "claim": "The tool runs on Windows.",
+  "label": "not"
+ },
+ {
+  "source": "All log lines are written in JSON with a UTC timestamp.",
+  "claim": "Log lines include a timestamp.",
+  "label": "entail"
+ },
+ {
+  "source": "All log lines are written in JSON with a UTC timestamp.",
+  "claim": "Logs are written as plain text without timestamps.",
+  "label": "not"
+ },
+ {
+  "source": "All log lines are written in JSON with a UTC timestamp.",
+  "claim": "Logs are sent to a remote server.",
+  "label": "not"
+ },
+ {
+  "source": "The model was trained on 2 trillion tokens of English text.",
+  "claim": "The model was trained on English text.",
+  "label": "entail"
+ },
+ {
+  "source": "The model was trained on 2 trillion tokens of English text.",
+  "claim": "The model was trained only on code.",
+  "label": "not"
+ },
+ {
+  "source": "The model was trained on 2 trillion tokens of English text.",
+  "claim": "The model has 7 billion parameters.",
+  "label": "not"
+ },
+ {
+  "source": "Version 2.0 removed the deprecated sync API.",
+  "claim": "The sync API is no longer available in version 2.0.",
+  "label": "entail"
+ },
+ {
+  "source": "Version 2.0 removed the deprecated sync API.",
+  "claim": "Version 2.0 added a new sync API.",
+  "label": "not"
+ },
+ {
+  "source": "Version 2.0 removed the deprecated sync API.",
+  "claim": "Version 2.0 was released in March.",
+  "label": "not"
+ },
+ {
+  "source": "The service keeps user data for 30 days and then deletes it.",
+  "claim": "User data is deleted after 30 days.",
+  "label": "entail"
+ },
+ {
+  "source": "The service keeps user data for 30 days and then deletes it.",
+  "claim": "User data is kept forever.",
+  "label": "not"
+ },
+ {
+  "source": "The service keeps user data for 30 days and then deletes it.",
+  "claim": "User data is encrypted at rest.",
+  "label": "not"
+ },
+ {
+  "source": "Only administrators can delete projects.",
+  "claim": "Regular users cannot delete projects.",
+  "label": "entail"
+ },
+ {
+  "source": "Only administrators can delete projects.",
+  "claim": "Any user can delete a project.",
+  "label": "not"
+ },
+ {
+  "source": "Only administrators can delete projects.",
+  "claim": "Administrators can rename projects.",
+  "label": "not"
+ },
+ {
+  "source": "The parser rejects input files that contain null bytes.",
+  "claim": "Files with null bytes are rejected by the parser.",
+  "label": "entail"
+ },
+ {
+  "source": "The parser rejects input files that contain null bytes.",
+  "claim": "The parser accepts files with null bytes.",
+  "label": "not"
+ },
+ {
+  "source": "The parser rejects input files that contain null bytes.",
+  "claim": "The parser supports XML.",
+  "label": "not"
+ },
+ {
+  "source": "Each worker processes one job at a time.",
+  "claim": "A worker handles a single job at once.",
+  "label": "entail"
+ }
+]

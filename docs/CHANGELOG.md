@@ -1,3 +1,30 @@
+## 2026-12-08 - Fourth mode XII-XIII deep-expansion rows
+
+### Added
+- `nexus_runtime::fourth_mode_world_swe_deep` (opt-in): nine XII-XIII deep engines (framed JSON records ->
+  real topic primitive, plus a recurrent byte scorer) on the shared deep-grid harness; generic column checks
+  for Airlock >250-token interception, 512-D anchor alignment and 60-FPS telemetry; a real AVX2 candidate
+  kernel for the XIII differential tester.
+- `crates/nexus-runtime/tests/fourth_mode_xii_xiii_deep.rs` (72 cell tests x 23 columns + 3 refusal tests),
+  in the FM-V evidence TEST_FILES.
+
+## 2026-12-08 - Desktop Live telemetry tab, `/v1/nexus/telemetry/recent` and `nexus-runtime telemetry tail`
+
+### Added
+- Runtime route `GET /v1/nexus/telemetry/recent?topics=a,b&after=N` (management read): polling page of the shared
+  telemetry bus with `events`, `stats`, `last_seq`, `ring_cap`, `oldest_seq` (lost-event detection), at most 500.
+- CLI `nexus-runtime telemetry tail [--url] [--topics] [--interval-ms] [--polls] [--stats]`
+  ([docs/commands/telemetry-tail.md](commands/telemetry-tail.md)).
+- Desktop: Runtime > **Live telemetry** tab (`claude-ui/src/views/RuntimeTelemetry.tsx`, `src/lib/telemetry.ts`):
+  topic filter, quick filters (private mesh, cognitive git, agents and memory), counters, coalesced counts,
+  skipped-events warning, Pause and Clear. Bridge action `telemetryRecent` in claude-ui and claude-rust (parity
+  fixtures regenerated). Desktop window check: PC check FM-PC-XI-12.
+- Evidence: [`HistoryTest/runs/2026-12-08_035735Z_runtime-telemetry-panel_6002c5e`](../HistoryTest/runs/2026-12-08_035735Z_runtime-telemetry-panel_6002c5e/RUN.md) (runtime route + tail, unit tests, claude-ui
+  398 tests pass, claude-rust core 374 tests pass, parity fixtures up to date).
+- Domain VI telemetry rows CAP-1209..1216 closed: the q5 mesh test now also reads each event from the desktop polling
+  page and `telemetry tail`. Evidence [`HistoryTest/runs/2026-12-08_040302Z_fourth-mode-caps_d5dbd19`](../HistoryTest/runs/2026-12-08_040302Z_fourth-mode-caps_d5dbd19/RUN.md) (26 TEST_FILES, 715
+  tests pass), Domain VI 114, FM-V 2,214 / 16,860, after merging main.
+
 ## 2026-12-08 - Fourth mode XII-XIII: extended rows (new topics and shared qualities)
 
 ### Added
@@ -64,6 +91,13 @@
 - Evidence: [`HistoryTest/runs/2026-12-08_034140Z_fourth-mode-caps_f97ea93`](../HistoryTest/runs/2026-12-08_034140Z_fourth-mode-caps_f97ea93/RUN.md) (22 TEST_FILES, 580 tests pass):
   59 Domain VI profile rows ticked, Domain VI 106, FM-V 1,217 / 16,860, after merging main. Telemetry rows CAP-1209..1216 stay open
   until the desktop Live telemetry panel lands.
+
+## 2026-12-08 - MCP-NX deep grid (fourth mode Domain VIII)
+
+### Added
+- `crates/nexus-proxy/tests/fourth_mode_mcp_nx_deep_grid.rs`: five MCP-NX engines (transport, router, pins/validator,
+  `$ref` pipe, WASI) x eight copies on the shared deep-grid harness; 100 tests, CAP-8861..9860 for the 20 harness
+  columns (800 ids). Added to the FM-V evidence `TEST_FILES`.
 
 ## 2026-12-08 - MCP-NX batch 2, desktop tool cards, workflow macros and profile rows (fourth mode Domain VIII)
 

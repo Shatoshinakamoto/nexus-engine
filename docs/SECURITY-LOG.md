@@ -2,6 +2,41 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-08 — Fourth mode XII-XIII deep engines: bounded stream framing, AVX2 kernel
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; addresses CWE-20, CWE-125, CWE-400, CWE-502, CWE-94
+- **Severity:** n/a (opt-in library code, not reachable from the server)
+- **Affected:** `crates/nexus-runtime/src/fourth_mode_world_swe_deep.rs`
+- **What changed:** the deep engines read untrusted byte streams: frame lengths are exactly 8 hex digits and
+  capped at 256 KiB, garbage is skipped byte by byte, records may only name the engine's own ops (allow-list),
+  and saved state is checked (magic, version, exact length, finite bounded floats) before use. The new AVX2
+  kernel is `unsafe` only for the intrinsics: it runs after `is_x86_feature_detected!("avx2")` and loads only
+  from `chunks_exact(8)` slices, and its result is checked against a scalar oracle by the differential tester.
+- **Why it is secure now:** malformed input becomes an `{"error"}` line instead of a panic or an out-of-bounds read
+  (NIST SI-10, ASVS V5.1); nothing from a record is executed (CWE-94).
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_xii_xiii_deep` (75 tests, including framing,
+  foreign-op, truncated/NaN state and AVX2-vs-scalar checks); FM-V evidence run linked from the feature page.
+
+## 2026-12-08 — Live telemetry panel, `/v1/nexus/telemetry/recent` and `telemetry tail`
+- **Type:** hardening (new read surface built with its controls)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-150, CWE-209, CWE-214, CWE-319, CWE-400, CWE-522, CWE-601
+- **Severity:** n/a (no vulnerability); EPSS n/a; KEV no
+- **Affected:** `crates/nexus-runtime/src/telemetry_bus.rs` (`since`, `handle_telemetry_recent`), `server.rs` route,
+  `crates/nexus-runtime/src/telemetry_tail.rs`, `main.rs` (`telemetry tail`), desktop `claude-ui` bridge action
+  `telemetryRecent` + `RuntimeTelemetry.tsx`, `claude-rust/core` endpoint twin.
+- **What changed:** a polling page of the shared telemetry bus for the desktop and the CLI. The route sits under the
+  existing management read prefix `/v1/nexus/telemetry/` (token required when configured, NIST AC-3). `after` must be
+  an unsigned integer and `topics` pass the `[a-z0-9_.:-]{1,64}` allow-list (max 32), else a fixed 400 text with
+  nothing echoed. A page holds at most 500 events. Both bridges (TypeScript and Rust) re-check the same rules before
+  a request. The CLI takes the token only from `NEXUS_MANAGEMENT_TOKEN` (not a flag or the URL), refuses plain http
+  to non-loopback hosts and URL credentials, turns redirects off, caps a page at 1 MiB, and prints `?` for a
+  topic/id that fails the allow-list. The desktop renders text through React only and drops malformed events.
+- **Why it is secure now:** least-privilege read of numbers only (no content), input allow-lists at both ends,
+  bounded memory, no token exposure (ASVS V5.1, V8.3; NIST AC-3, SC-8, SI-10).
+- **Verification:** `crates/nexus-runtime/tests/telemetry_recent_tail.rs`, unit tests in `telemetry_bus.rs` and
+  `telemetry_tail.rs`, `claude-ui/tests/telemetry.test.ts`, claude-rust core tests + parity fixtures; run folder in
+  the CHANGELOG entry of the same date. Run: `HistoryTest/runs/2026-12-08_035735Z_runtime-telemetry-panel_6002c5e` (pass).
+
 ## 2026-12-08 — Fourth mode XII-XIII: bounded ELF/DWARF reader and extended-row gates
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; addresses CWE-125, CWE-190, CWE-400, CWE-409, CWE-117

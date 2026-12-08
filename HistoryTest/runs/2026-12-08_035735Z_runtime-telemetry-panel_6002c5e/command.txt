@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -euo pipefail; cargo test -p nexus-runtime --test telemetry_recent_tail; cargo test -p nexus-runtime --lib telemetry_; (cd claude-ui && npm test 2>&1 | tail -12); (cd claude-rust && cargo test -p claude-rust-core 2>&1 | grep -E "^test result|running"); claude-ui/node_modules/.bin/tsx claude-rust/parity/generate-fixtures.ts --check
