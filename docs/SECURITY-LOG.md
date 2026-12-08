@@ -11,6 +11,32 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** untrusted records cannot exhaust memory or run unexpected code (NIST SI-10, SC-5); state and blob integrity are verified before use (NIST SI-7).
 - **Verification:** `cargo test -p nexus-runtime --test fourth_mode_iii_v_deep` (122 pass, incl. `iii_v_deep_refusals`); evidence run listed in `docs/features/fourth-mode-verification.md`.
 
+## 2026-12-08 — SQLite-NX live database telemetry routes
+- **Type:** hardening (new read-only management surface)
+- **CVE / CWE / advisory:** none; CWE-200, CWE-306, CWE-352, CWE-20, CWE-400 addressed
+- **Severity:** n/a (no vulnerability fixed)
+- **Affected:** crates/nexus-store/src/telemetry.rs, crates/nexus-proxy/src/routes/db.rs, crates/nexus-runtime/src/telemetry_tail.rs, claude-ui and claude-rust endpoint tables
+- **What changed:** database operations publish counts to a bounded in-process bus; nexus-proxy streams them at
+  `/v1/nexus/db/telemetry/stream` and pages them at `/recent`.
+- **Why it is secure now:** both routes sit behind `db_guard` (management token compared in constant time, foreign
+  Origin refused; NIST AC-3, IA-2); topic filters are allow-listed (`[a-z0-9_.:-]{1,64}`, at most 32); events carry
+  operation names and numbers only, never SQL, claim text, paths or row values; at most 64 viewers (503 after),
+  bounded channels drop for a slow viewer instead of blocking the database, and a disconnected viewer frees its slot
+  within one 20 ms poll; the CLI's `--source` picks a fixed path, never operator text.
+- **Verification:** `cargo test -p nexus-proxy --test fourth_mode_vii_telemetry` (8 passed: 401/403/400/503,
+  slot release, no-leak checks per topic), `cargo test -p nexus-store --features sqlite-nx --lib telemetry`,
+  claude-ui `npm test` (399 passed), `cargo test -p claude-rust-core` (parity 13 passed). Archived in the FM-V
+  evidence run named in docs/track2/fourth-mode-cap-evidence.json.
+## 2026-12-08 — Embedding-space guard on the document index (UNX-RUN-26)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-400, CWE-209
+- **Severity:** none
+- **Affected:** `crates/nexus-runtime/src/documents.rs`, `jobs.rs` (`run_embed_job`), `server.rs` (`start_embed_job`), `unx_routes.rs`
+- **What changed:** the index records the space of its vectors; vectors or queries from another space are refused;
+  a new embedder drops all old vectors before re-embedding; model names validated, scope allow-listed, batches bounded.
+- **Why it is secure now:** retrieval can no longer silently mix incompatible vectors (UNX-SR-11), and the new route
+  has the same input validation and bounds as the other model routes (ASVS V5).
+- **Verification:** run `HistoryTest/runs/2026-12-08_044540Z_documents-embed_0c596b1` (14/14).
 ## 2026-12-08 — Fourth mode III-V profile qualities (tenant, telemetry auth, power, divergence)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-200, CWE-284, CWE-345, CWE-400

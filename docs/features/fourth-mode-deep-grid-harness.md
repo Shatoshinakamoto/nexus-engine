@@ -106,11 +106,11 @@ workspace already pins.
   corrupted. An engine whose quality ignores its state fails these checks, which is the intended
   result.
 - The scrubber is pattern-based and catches known key shapes only.
-- Columns 12 (Airlock interception) and 13 (512-D anchor) are written in
+- Columns 2 (io_uring / IoRing prefetch), 12 (Airlock interception) and 13 (512-D anchor) are written in
   [`fourth_mode_world_swe_deep.rs`](../../crates/nexus-runtime/src/fourth_mode_world_swe_deep.rs) (XII-XIII
-  thread) and re-exported from the harness, so `use nexus_runtime::fourth_mode_deep_grid::*` brings them in.
-  Column 24 is the harness's own `check_telemetry` (Domain VI thread); XII-XIII's `check_telemetry_stream` is an
-  equivalent older variant.
+  thread: `check_prefetch`, `check_airlock_interception`, `check_anchor_alignment`) and re-exported from the
+  harness, so `use nexus_runtime::fourth_mode_deep_grid::*` brings them in. Column 24 is the harness's own
+  `check_telemetry` (Domain VI thread); XII-XIII's `check_telemetry_stream` is an equivalent older variant.
 
 ## 7. Troubleshooting
 

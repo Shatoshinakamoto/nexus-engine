@@ -1,0 +1,11 @@
+id: 2026-12-08_044540Z_documents-embed_0c596b1
+verdict: pass
+verdict_reason: All live checks and unit tests pass.
+passed: 14
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 0c596b18c136b1aab2b34bb88e0f9ec05933a4e3
+machine: cloud

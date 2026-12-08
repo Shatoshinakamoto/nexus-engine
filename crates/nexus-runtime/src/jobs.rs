@@ -113,6 +113,9 @@ pub enum JobKind {
     /// A production job: quantise (`UNX-RUN-27`).
     #[serde(rename = "quantise", alias = "quantize")]
     Quantize,
+    /// An embedding job (`UNX-RUN-14` automatic attach, `UNX-RUN-26` re-index): the runtime's own embedder embeds
+    /// the stored document chunks and memories that have no vector; a changed embedder re-embeds everything.
+    Embed,
 }
 
 impl JobKind {
@@ -131,6 +134,7 @@ impl JobKind {
             JobKind::FineTune => "stages",
             JobKind::Merge => "stages",
             JobKind::Quantize => "stages",
+            JobKind::Embed => "texts",
         }
     }
 }
@@ -219,7 +223,86 @@ pub enum JobSpec {
     /// `UNX-SR-24` isolation and bounds rules; resume strictly from
     /// `.safetensors` state this install wrote (`UNX-D18`).
     Production(crate::production_job::ProductionJobSpec),
+    /// An embedding / re-index job (`UNX-RUN-14`, `UNX-RUN-26`).
+    Embed(EmbedJobSpec),
 }
+
+/// Embedding job parameters (`UNX-RUN-14`, `UNX-RUN-26`): both values were allow-listed by the route.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct EmbedJobSpec {
+    /// The embedding model (a validated model name in the models folder).
+    pub model: String,
+    /// `documents`, `memories` or `all`.
+    pub scope: String,
+}
+
+/// Texts embedded per batch: progress and cancel are checked between batches.
+pub const EMBED_JOB_BATCH: usize = 16;
+
+/// Runs an embedding job (`UNX-RUN-14` automatic attach, `UNX-RUN-26` re-index).
+///
+/// Loads the embedder, records its embedding space on the index (a different space drops every vector so all texts
+/// are re-embedded - the visible rebuild), then embeds the pending texts in batches, reporting progress per text and
+/// honouring a cancel between batches. Vectors are attached only while the index is still in the job's space.
+///
+/// Security: the model name was validated by the route (CWE-22); every batch is bounded (`EMBED_JOB_BATCH`,
+/// CWE-400); errors are recorded as fixed text without paths (CWE-209).
+pub async fn run_embed_job(state: Arc<crate::server::RuntimeAppState>, id: String, spec: EmbedJobSpec) {
+    let _ = state.jobs.set_running(&id);
+    let fail = |state: &Arc<crate::server::RuntimeAppState>, id: &str, why: &str| {
+        let _ = state.jobs.finish_failed(id, why);
+        on_job_terminal(state, id, false);
+    };
+    let engine = match state.get_or_load_engine(&spec.model).await {
+        Ok(e) => e,
+        Err(_) => return fail(&state, &id, "the embedding model could not be loaded"),
+    };
+    let space = crate::embed_rerank::embedding_space(&engine, "passage");
+    // A different space drops every vector here (the route already told the caller it is a re-index).
+    let total = {
+        let mut ix = state.documents.write().await;
+        let _dropped = ix.begin_space(space.clone());
+        ix.pending(&spec.scope, crate::documents::MAX_VECTORS).len()
+    };
+    state.jobs.progress(&id, 0, Some(total as u64));
+    let mut done = 0usize;
+    loop {
+        if state.jobs.is_cancelled(&id) {
+            let _ = state.jobs.finish_cancelled(&id);
+            on_job_terminal(&state, &id, false);
+            return;
+        }
+        let batch = state.documents.read().await.pending(&spec.scope, EMBED_JOB_BATCH);
+        if batch.is_empty() {
+            break;
+        }
+        let texts: Vec<String> = batch.iter().map(|p| p.text.clone()).collect();
+        let eng = Arc::clone(&engine);
+        let embedded = tokio::task::spawn_blocking(move || {
+            let refs: Vec<&str> = texts.iter().map(String::as_str).collect();
+            crate::embed_rerank::mean_pool_embed(&eng, &refs, "passage")
+        })
+        .await;
+        let embedded = match embedded {
+            Ok(Ok(v)) if v.len() == batch.len() => v,
+            _ => return fail(&state, &id, "the embedder failed on a batch"),
+        };
+        {
+            let mut ix = state.documents.write().await;
+            for (item, e) in batch.iter().zip(embedded) {
+                if let Err(why) = ix.attach_in_space(&space, item, e.vector) {
+                    drop(ix);
+                    return fail(&state, &id, &format!("attach refused: {why}"));
+                }
+            }
+        }
+        done += batch.len();
+        state.jobs.progress(&id, done as u64, Some(total.max(done) as u64));
+    }
+    let _ = state.jobs.finish_completed(&id, done as u64, total.max(done) as u64);
+    on_job_terminal(&state, &id, true);
+}
+
 
 /// Video generation parameters (`UNX-API-09`): the same bounded fields
 /// the `UNX-RUN-10` contract validates, carried on the job record.
@@ -1538,6 +1621,9 @@ pub fn on_job_terminal(state: &Arc<crate::server::RuntimeAppState>, id: &str, ok
                         promoted,
                         production,
                     ));
+                }
+                JobSpec::Embed(embed) => {
+                    tokio::spawn(run_embed_job(Arc::clone(state), promoted, embed));
                 }
                 _ => {}
             }

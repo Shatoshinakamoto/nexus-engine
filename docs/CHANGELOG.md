@@ -12,6 +12,43 @@
 ### Changed
 - Harness re-exports `check_airlock_interception` / `check_anchor_alignment`; harness doc lists columns 12/13.
 
+## 2026-12-08 - SQLite-NX deep grid (fourth mode CAP-7861..8860)
+
+### Added
+- `crates/nexus-proxy/tests/fourth_mode_vii_deep_grid.rs`: five SQLite-NX engines (latent cursor, hybrid query,
+  codebase twin, artifact_exists + Airlock slicer, authorizer sandbox + seal chain) x 8 copies on the shared
+  deep-grid harness; 21 quality columns each (840 ids), column 24 against the store telemetry bus. In FM-V TEST_FILES.
+
+## 2026-12-08 - SQLite-NX live database telemetry (fourth mode CAP-1286..1293)
+
+### Added
+- `nexus_store::telemetry`: database telemetry bus (off by default; on when nexus-proxy mounts the db routes) with
+  the runtime bus's event schema, 60 Hz per (topic, id) coalescing plus a trailing-edge flush, bounded subscriber
+  channels with per-viewer lag counts and drop-guard subscriptions.
+- Topics `db.cursor`, `db.hybrid`, `db.ledger`, `db.twin`, `db.twin_sync`, `db.exists`, `db.subgoal`, `db.sandbox`
+  published by the SQLite-NX engine (counts only).
+- nexus-proxy `GET /v1/nexus/db/telemetry/stream` (SSE) and `GET /v1/nexus/db/telemetry/recent?topics=&after=N`
+  (same page as the runtime's `/v1/nexus/telemetry/recent`), behind the db management guard.
+- `nexus-runtime telemetry tail --source db`; `telemetry_tail::{TailSource, recent_url_for, tail_from}`.
+- Desktop: Runtime > Live telemetry gets a Runtime / Database source switch and database quick filters; new
+  read-only proxy action `dbTelemetryRecent` in claude-ui and claude-rust (parity fixtures regenerated).
+- Tests: `crates/nexus-proxy/tests/fourth_mode_vii_telemetry.rs` (8, in FM-V TEST_FILES), store unit test,
+  claude-ui endpoint test. PC check FM-PC-VII-2.
+
+### Changed
+- Twin sync reports "done" only after its commit succeeded.
+## 2026-12-08 - Documents embedded by the native embedder; re-index job (UNX-RUN-14, UNX-RUN-26)
+
+### Added
+- `POST /v1/nexus/documents/embed` and the `embed` job kind: the runtime embeds stored document chunks and memories
+  with its own embedder; a different embedder re-embeds everything (`reindex: true`).
+- `embed_model` on `documents/ingest` and `documents/remember`; `query` + `model` on `documents/vector-search`;
+  `embedding_space` and `pending_embeddings` in `documents/stats`. Page: `docs/features/document-embedding.md`.
+- `tests/real/production/live_documents_embed.py` (13 checks).
+
+### Changed
+- Once the runtime's embedder owns the index, `documents/attach` and raw-vector `vector-search` need the index's
+  `space_id`; vectors from another space are refused (`embedding-space-mismatch`).
 ## 2026-12-08 - Fourth mode III-V profile rows and core closures counted (FM-V 4,090)
 
 ### Added
@@ -67,6 +104,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
   pick a `.nxskill`, see every line it would share, tick "I read every line", type the digest prefix, approve
   (sensitive action, native confirmation), save the approval. Bridge actions `meshSkillPreview` / `meshSkillApprove`
   in claude-ui and claude-rust (parity fixtures regenerated).
+- Evidence: [`HistoryTest/runs/2026-12-08_042939Z_fourth-mode-caps_be269b4`](../HistoryTest/runs/2026-12-08_042939Z_fourth-mode-caps_be269b4/RUN.md) (CAP-215 ticked).
 
 ## 2026-12-08 - SD 2.1 matches the diffusers reference (UNX-QA-05)
 
@@ -89,6 +127,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
   (`crates/nexus-runtime/src/fourth_mode_deep_grid.rs`), with a self-test.
 - `crates/nexus-runtime/tests/fourth_mode_mesh_deep.rs` (98 tests, 776 Domain VI deep ids), added to the FM-V
   evidence TEST_FILES.
+- Evidence: [`HistoryTest/runs/2026-12-08_042939Z_fourth-mode-caps_be269b4`](../HistoryTest/runs/2026-12-08_042939Z_fourth-mode-caps_be269b4/RUN.md) (1003 tests pass): 776 deep ids, Domain VI 891.
 
 ## 2026-12-08 - Fourth mode XII-XIII deep-expansion rows
 
@@ -97,8 +136,9 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
   real topic primitive, plus a recurrent byte scorer) on the shared deep-grid harness; generic column checks
   for Airlock >250-token interception, 512-D anchor alignment and 60-FPS telemetry; a real AVX2 candidate
   kernel for the XIII differential tester.
-- `crates/nexus-runtime/tests/fourth_mode_xii_xiii_deep.rs` (72 cell tests x 23 columns + 3 refusal tests),
-  in the FM-V evidence TEST_FILES.
+- `crates/nexus-runtime/tests/fourth_mode_xii_xiii_deep.rs` (72 cell tests + 3 refusal tests), in the FM-V
+  evidence TEST_FILES. Later the same day: column 2 prefetch (`check_prefetch`, state cells read through the
+  `nexus-fm-sys` io_uring ring arena while the engine computes), so each cell test covers 24 columns.
 
 ## 2026-12-08 - Desktop Live telemetry tab, `/v1/nexus/telemetry/recent` and `nexus-runtime telemetry tail`
 

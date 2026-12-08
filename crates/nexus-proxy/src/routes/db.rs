@@ -9,6 +9,11 @@
 //            POST /v1/nexus/db/twin/index    code digital twin sync (CAP-539)
 //            POST /v1/nexus/db/twin/query    symbol definitions, callers, callees, taint
 //            POST /v1/nexus/db/twin/impact   refactor blast radius
+//            GET  /v1/nexus/db/telemetry/stream  live SSE telemetry of the database topics
+//                                            (CAP-1286..1293), same event schema as
+//                                            /v1/nexus/telemetry/stream
+//            GET  /v1/nexus/db/telemetry/recent  events after a cursor as JSON (desktop
+//                                            panel, `nexus-runtime telemetry tail --source db`)
 //          Opt-in: mounted by `server::db_service` under /v1/nexus/db only when
 //          NEXUS_SQLITE_NX=1; otherwise every path there answers 404 `sqlite_nx_off`.
 //          Lives in the proxy (Track 1) because nexus-runtime must not depend on Track 1
@@ -27,6 +32,10 @@
 //   - NIST SC-28: the row-seal key comes from NEXUS_SQLITE_NX_SEAL_KEY (hex, >= 32 bytes);
 //     without it a random per-process key is used (seals then verify only in this process).
 //   - Blocking SQLite work runs on tokio's blocking pool (no stalled async workers).
+//   - Telemetry SSE: behind the same `db_guard`; at most 64 viewers (503 after that); events
+//     carry counts only, never SQL, claim text or paths (CWE-200); a slow viewer gets `lagged`
+//     instead of slowing the database (CWE-400); a closed viewer's bridge thread exits within
+//     one poll interval and frees its slot.
 // Dependencies: nexus-store (feature sqlite-nx), axum, serde_json, getrandom.
 // =============================================================================
 
@@ -34,7 +43,7 @@ use axum::extract::{DefaultBodyLimit, Request, State};
 use axum::http::{header, StatusCode};
 use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
-use axum::routing::post;
+use axum::routing::{get, post};
 use axum::{Json, Router};
 use nexus_store::sqlite_nx::hybrid::HybridQuery;
 use nexus_store::sqlite_nx::ledger::ClaimInput;
@@ -91,12 +100,16 @@ pub fn open_engine() -> Result<Db, String> {
 
 /// Router for /v1/nexus/db when the engine is on (mounted with `nest_service`).
 pub fn router(db: Db) -> Router {
+    // The engine is on, so its telemetry topics publish (off by default in nexus-store).
+    nexus_store::telemetry::enable(true);
     Router::new()
         .route("/ingest", post(handle_ingest))
         .route("/query", post(handle_query))
         .route("/twin/index", post(handle_twin_index))
         .route("/twin/query", post(handle_twin_query))
         .route("/twin/impact", post(handle_twin_impact))
+        .route("/telemetry/stream", get(handle_telemetry_stream))
+        .route("/telemetry/recent", get(handle_telemetry_recent))
         .layer(DefaultBodyLimit::max(DB_MAX_BODY_BYTES))
         .layer(middleware::from_fn(db_guard))
         .with_state(db)
@@ -330,4 +343,96 @@ pub async fn handle_twin_query(State(db): State<Db>, Json(b): Json<TwinNameBody>
 /// `POST /v1/nexus/db/twin/impact` (CAP-539): reverse call-graph blast radius.
 pub async fn handle_twin_impact(State(db): State<Db>, Json(b): Json<TwinNameBody>) -> Response {
     run(db, move |db| Ok(serde_json::to_value(db.twin_impact(&b.tenant, &b.name, b.depth)?)?)).await
+}
+
+/// Query for the telemetry routes: `topics=db.twin,db.hybrid` (empty = all); `after` for recent.
+#[derive(Debug, Default, Deserialize)]
+struct TelemetryQuery {
+    topics: Option<String>,
+    after: Option<u64>,
+}
+
+/// How often a bridge thread wakes to flush trailing (coalesced) values and to see whether its
+/// viewer is still connected: about one 60 Hz frame.
+const BRIDGE_POLL: std::time::Duration = std::time::Duration::from_millis(20);
+
+/// `GET /v1/nexus/db/telemetry/stream?topics=db.twin_sync`: one SSE `telemetry` event per
+/// delivered database metric (JSON, same fields as `/v1/nexus/telemetry/stream`); `lagged`
+/// with `{"skipped": n}` when this viewer fell behind.
+///
+/// # Security
+/// Topic names are allow-listed by `parse_filter` (400 on a bad one, CWE-20); viewers are capped
+/// (503, CWE-400); the bus never blocks on this viewer; no request data reaches the stream.
+async fn handle_telemetry_stream(axum::extract::Query(q): axum::extract::Query<TelemetryQuery>) -> Response {
+    use axum::response::sse::{Event, KeepAlive, Sse};
+    use nexus_store::telemetry;
+    let filter = match telemetry::parse_filter(q.topics.as_deref()) {
+        Ok(f) => f,
+        Err(m) => return (StatusCode::BAD_REQUEST, Json(json!({"error": m, "code": "bad_topics"}))).into_response(),
+    };
+    let Some(sub) = telemetry::subscribe() else {
+        return (StatusCode::SERVICE_UNAVAILABLE, Json(json!({"error": "too many telemetry viewers", "code": "telemetry_busy"}))).into_response();
+    };
+    // Bridge the store's std channel to the async response: a blocking-pool thread forwards
+    // matching events into a small bounded tokio channel.
+    let (tx, rx) = tokio::sync::mpsc::channel::<Event>(256);
+    tokio::task::spawn_blocking(move || {
+        loop {
+            // SECURITY: leave as soon as the viewer is gone so its slot is freed (CWE-400).
+            if tx.is_closed() {
+                return;
+            }
+            // Deliver the latest value of any burst whose 60 Hz frame has passed.
+            telemetry::flush_due();
+            match sub.recv_timeout(BRIDGE_POLL) {
+                Ok(ev) if !filter.is_empty() && !filter.contains(&ev.topic) => {}
+                Ok(ev) => {
+                    let data = serde_json::to_string(&ev).unwrap_or_default();
+                    if tx.blocking_send(Event::default().event("telemetry").data(data)).is_err() {
+                        return;
+                    }
+                }
+                Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {}
+                Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => return,
+            }
+            // Tell this viewer how many events it missed while its channel was full (counts only).
+            let skipped = sub.take_lagged();
+            if skipped > 0 && tx.blocking_send(Event::default().event("lagged").data(format!("{{\"skipped\":{skipped}}}"))).is_err() {
+                return;
+            }
+        }
+    });
+    let events = futures_util::stream::unfold(rx, |mut rx| async move { rx.recv().await.map(|e| (Ok::<Event, std::convert::Infallible>(e), rx)) });
+    Sse::new(events).keep_alive(KeepAlive::default()).into_response()
+}
+
+/// Most events in one `/telemetry/recent` page (same as the runtime's RECENT_MAX).
+const RECENT_MAX: usize = 500;
+
+/// `GET /v1/nexus/db/telemetry/recent?topics=db.twin&after=N`: events with `seq > after`, oldest
+/// first, at most 500 (the newest win), as `{events, stats, last_seq, ring_cap, oldest_seq}`:
+/// the same page shape as the runtime's `/v1/nexus/telemetry/recent`, so the desktop Live
+/// telemetry tab and `nexus-runtime telemetry tail --source db` read it unchanged. A client that
+/// fell more than `ring_cap` events behind sees `oldest_seq > after + 1`.
+///
+/// # Security
+/// Behind `db_guard` (token, Origin); topics allow-listed (400, CWE-20); bounded page (CWE-400).
+async fn handle_telemetry_recent(axum::extract::Query(q): axum::extract::Query<TelemetryQuery>) -> Response {
+    use nexus_store::telemetry;
+    let filter = match telemetry::parse_filter(q.topics.as_deref()) {
+        Ok(f) => f,
+        Err(m) => return (StatusCode::BAD_REQUEST, Json(json!({"error": m, "code": "bad_topics"}))).into_response(),
+    };
+    // Deliver trailing coalesced values first so a poller sees the final value of a burst.
+    telemetry::flush_due();
+    let (events, last_seq, oldest_seq) = telemetry::since(q.after.unwrap_or(0), &filter, RECENT_MAX);
+    Json(json!({
+        "events": events,
+        "stats": telemetry::stats(),
+        "last_seq": last_seq,
+        "ring_cap": telemetry::RING_CAP,
+        "oldest_seq": oldest_seq,
+        "topics": telemetry::TOPICS,
+    }))
+    .into_response()
 }

@@ -1797,6 +1797,7 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             "/v1/nexus/documents/stats",
             get(crate::unx_routes::handle_v1_nexus_documents_stats),
         )
+        .route("/v1/nexus/documents/embed", post(handle_documents_embed_post))
         .route(
             "/v1/nexus/dialects",
             get(crate::unx_routes::handle_v1_nexus_dialects_get),
@@ -5544,6 +5545,12 @@ fn spawn_job_runner(state: &Arc<RuntimeAppState>, id: &str) {
                 tokio::spawn(crate::jobs::run_audio_job(Arc::clone(state), id, audio));
             }
         }
+        // `UNX-RUN-14` / `UNX-RUN-26`: embedding jobs share the cpu lease with other model work.
+        crate::jobs::JobSpec::Embed(embed) => {
+            if state.jobs.acquire(&id, "cpu").unwrap_or(false) {
+                tokio::spawn(crate::jobs::run_embed_job(Arc::clone(state), id, embed));
+            }
+        }
         // `UNX-RUN-27`: a production job runs on a device lease (the
         // supervisor enforces the `UNX-SR-24` isolation and bounds).
         crate::jobs::JobSpec::Production(production) => {
@@ -8563,6 +8570,66 @@ async fn handle_jobs_audio_post(
 }
 
 /// Fixed-refusal mapping for registry errors (they are already path-free).
+/// Starts an embedding job (`UNX-RUN-14` automatic attach, `UNX-RUN-26` re-index) and says whether it is a
+/// re-index: the model's embedding space is compared with the index's before the job is queued.
+///
+/// Security: the model name is validated (CWE-22) and the scope allow-listed (CWE-20) before anything loads; the job
+/// itself is bounded per batch (CWE-400).
+pub(crate) async fn start_embed_job(
+    state: &Arc<RuntimeAppState>,
+    model: &str,
+    scope: &str,
+) -> std::result::Result<serde_json::Value, ApiError> {
+    let model = validate_model_name(model)?;
+    // SECURITY: CWE-20 - allow-listed scope.
+    if !matches!(scope, "documents" | "memories" | "all") {
+        return Err(ApiError(RuntimeError::InvalidInput("scope must be documents, memories or all".into())));
+    }
+    let engine = state.get_or_load_engine(&model).await?;
+    let space = crate::embed_rerank::embedding_space(&engine, "passage");
+    let previous = state.documents.read().await.space().cloned();
+    let reindex = previous.as_ref().is_some_and(|p| space.needs_reindex(p));
+    let record = state
+        .jobs
+        .create(
+            crate::jobs::JobKind::Embed,
+            &model,
+            crate::jobs::JobSpec::Embed(crate::jobs::EmbedJobSpec { model: model.clone(), scope: scope.to_string() }),
+        )
+        .map_err(job_registry_error)?;
+    spawn_job_runner(state, &record.id);
+    Ok(serde_json::json!({
+        "job": record,
+        "space": space,
+        "previous_space": previous,
+        "reindex": reindex,
+        "note": if reindex {
+            "the embedder changed: every stored vector is dropped and re-embedded (UNX-RUN-26)"
+        } else {
+            "texts without a vector are embedded with the runtime's embedder (UNX-RUN-14)"
+        },
+    }))
+}
+
+/// `POST /v1/nexus/documents/embed` body.
+#[derive(Debug, Deserialize)]
+struct DocumentsEmbedRequest {
+    model: String,
+    #[serde(default)]
+    scope: Option<String>,
+}
+
+/// `POST /v1/nexus/documents/embed` (`UNX-RUN-14`, `UNX-RUN-26`): queue an embedding job over the stored chunks and
+/// memories; a different embedder than the index's makes it a full re-index (answered as `reindex: true`).
+async fn handle_documents_embed_post(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<DocumentsEmbedRequest>,
+) -> std::result::Result<(StatusCode, Json<serde_json::Value>), ApiError> {
+    let scope = req.scope.as_deref().unwrap_or("all");
+    let out = start_embed_job(&state, &req.model, scope).await?;
+    Ok((StatusCode::ACCEPTED, Json(out)))
+}
+
 fn job_registry_error(msg: &'static str) -> ApiError {
     ApiError(RuntimeError::InvalidInput(msg.into()))
 }
