@@ -5,6 +5,8 @@
  *          Since 2026-12-01 it also hosts the Peer swarm card (components/PeerSwarm.tsx): status, opt-in consent,
  *          sharing switches, kill switch and downloads from peers (SWM-5 / SWM-9, previously command-line only),
  *          and since 2026-12-02 the Network training card (components/NetworkTraining.tsx, NT-09).
+ *          Since 2026-12-08 (NXLLM N4) router / cluster / peer nodes drive the swarm directly: "Run graph" compiles
+ *          the graph (lib/swarmGraph.ts compileSwarmRun) into a split run and sends it to `swarmGenerate`.
  * Security: peers/labels render as text only; imports are shape-checked and size-limited.
  */
 import { useEffect, useMemo, useState } from "react";
@@ -13,7 +15,8 @@ import { Badge, Button, Callout, Card, Field, Input, KeyValues, Page, Select, St
 import { NetworkTrainingCard } from "../components/NetworkTraining";
 import { PeerSwarm } from "../components/PeerSwarm";
 import { ShareCompute } from "../components/ShareCompute";
-import { addNode, connect, disconnect, emptyGraph, exportJSON, importJSON, isAcyclic, removeNode, type SwarmGraph } from "../lib/swarmGraph";
+import { addNode, compileSwarmRun, connect, disconnect, emptyGraph, exportJSON, importJSON, isAcyclic, removeNode, type SwarmGraph, type SwarmNodeKind } from "../lib/swarmGraph";
+import { swarmGenerateBody, swarmGenerateProblem, swarmGenerateResult, type SwarmGenerateResult } from "../lib/desktopTasks";
 
 interface Peer {
   peer_id: string;
@@ -57,6 +60,11 @@ export function SwarmView() {
   const [planErr, setPlanErr] = useState("");
   const [json, setJson] = useState("");
   const [jsonErr, setJsonErr] = useState("");
+  const [routerModel, setRouterModel] = useState("");
+  const [graphPrompt, setGraphPrompt] = useState("");
+  const [graphBusy, setGraphBusy] = useState(false);
+  const [graphOut, setGraphOut] = useState<SwarmGenerateResult | null>(null);
+  const [graphErr, setGraphErr] = useState("");
 
   useEffect(() => {
     void bridge.runtime.call<{ peers: Peer[] }>("sweepPeersList").then((r) => {
@@ -76,6 +84,33 @@ export function SwarmView() {
     add(`n${Date.now().toString(36)}`, l);
     setLabel("");
   };
+  // NXLLM N4: role nodes; ids are generated here, labels are fixed text.
+  const addKind = (kind: SwarmNodeKind) => {
+    const id = `${kind}-${Date.now().toString(36)}`;
+    const lbl = kind === "router" ? "Router" : kind === "cluster" ? "Cluster" : "Peer stage";
+    setGraph((g) => addNode(g, { id, label: lbl, kind }));
+  };
+  const setModelOnRouter = (m: string) => {
+    setRouterModel(m);
+    setGraph((g) => ({ nodes: g.nodes.map((n) => (n.kind === "router" ? { ...n, model: m.slice(0, 200) } : n)), edges: g.edges }));
+  };
+  const compiled = useMemo(() => compileSwarmRun(graph), [graph]);
+  const graphForm = "run" in compiled
+    ? { model: compiled.run.model, prompt: graphPrompt, stages: compiled.run.stages, maxTokens: 64, temperature: 0, seed: 0 }
+    : null;
+  const graphProblem = "problem" in compiled ? compiled.problem : graphForm ? swarmGenerateProblem(graphForm) : null;
+  const runGraph = async () => {
+    if (!graphForm || graphProblem) return;
+    setGraphBusy(true);
+    setGraphErr("");
+    setGraphOut(null);
+    // SECURITY: sensitive action: the bridge asks the person before the prompt's residuals leave this computer.
+    const r = await bridge.runtime.call<unknown>("swarmGenerate", swarmGenerateBody(graphForm));
+    setGraphBusy(false);
+    const out = r.ok ? swarmGenerateResult(r.data) : null;
+    if (out) setGraphOut(out);
+    else setGraphErr(r.ok ? "The runtime's answer had an unexpected shape." : "The split run was refused or failed (is the peer swarm on with peers online?).");
+  };
   const importPeers = () => (peers ?? []).forEach((p) => add(p.peer_id, p.display_name ?? p.peer_id));
   const doImport = () => {
     if (json.length > MAX_IMPORT) return setJsonErr("Too large.");
@@ -83,7 +118,11 @@ export function SwarmView() {
     if (g.nodes.length === 0) return setJsonErr("Not a valid graph (needs nodes and edges arrays).");
     setJsonErr("");
     setGraph({
-      nodes: g.nodes.filter((n) => typeof n?.id === "string" && typeof n?.label === "string").slice(0, 200),
+      nodes: g.nodes
+        .filter((n) => typeof n?.id === "string" && typeof n?.label === "string")
+        // SECURITY: only a string model name survives import; it is checked again before any run (CWE-20).
+        .map((n) => ({ ...n, model: typeof n.model === "string" ? n.model.slice(0, 200) : undefined }))
+        .slice(0, 200),
       edges: g.edges.filter((e) => typeof e?.from === "string" && typeof e?.to === "string").slice(0, 2000),
     });
   };
@@ -121,7 +160,7 @@ export function SwarmView() {
             <g key={n.id}>
               <circle cx={pos[n.id].x} cy={pos[n.id].y} r={22} fill="var(--surface, transparent)" stroke="var(--accent, currentColor)" strokeWidth={2} />
               <text x={pos[n.id].x} y={pos[n.id].y + 38} textAnchor="middle" fontSize={12} fill="currentColor">
-                {n.label}
+                {n.kind ? `${n.label} (${n.kind})` : n.label}
               </text>
             </g>
           ))}
@@ -139,6 +178,24 @@ export function SwarmView() {
           <Button disabled={!from || !to} onClick={() => setGraph((g) => disconnect(g, from, to))}>Disconnect</Button>
           <Button variant="ghost" disabled={!from} onClick={() => { setGraph((g) => removeNode(g, from)); setFrom(""); }}>Remove “from” node</Button>
         </div>
+        <div className="row" style={{ gap: 8, flexWrap: "wrap", marginTop: 8 }}>
+          <Button onClick={() => addKind("router")} disabled={graph.nodes.some((n) => n.kind === "router")}>Add router</Button>
+          <Button onClick={() => addKind("cluster")}>Add cluster</Button>
+          <Button onClick={() => addKind("peer")}>Add peer stage</Button>
+          <Input aria-label="Router model file" placeholder="Router model (.gguf in models folder)" value={routerModel} onChange={(e) => setModelOnRouter(e.target.value)} />
+        </div>
+        <Field label="Message for a graph run" htmlFor="swarm-graph-prompt">
+          <TextArea id="swarm-graph-prompt" rows={2} value={graphPrompt} onChange={(e) => setGraphPrompt(e.target.value)} />
+        </Field>
+        <Button variant="primary" disabled={!!graphProblem || graphBusy} onClick={() => void runGraph()}>{graphBusy ? "Running…" : "Run graph"}</Button>
+        {graphProblem && graphPrompt ? <Callout tone="warn">{graphProblem}</Callout> : null}
+        {graphErr ? <Callout tone="danger">{graphErr}</Callout> : null}
+        {graphOut ? (
+          <>
+            <KeyValues items={[["Stages", graphOut.plan.map((p) => `${p.layers[0]}–${p.layers[1]} ${p.where}`).join(", ")], ["Seconds", graphOut.seconds.toFixed(2)], ["Finish", graphOut.finish]]} />
+            <pre className="mono" style={{ whiteSpace: "pre-wrap" }}>{graphOut.text}</pre>
+          </>
+        ) : null}
       </Card>
 
       <Card title="Distributed fleet" subtitle="Peers registered with the runtime">
