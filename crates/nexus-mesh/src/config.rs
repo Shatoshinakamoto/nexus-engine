@@ -105,8 +105,8 @@ fn default_guest_hours() -> u32 {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TransportSection {
-    /// Transport kind. Allowed: `quic_tls13` (mutual TLS 1.3, the swarm stack). `noise_ik` is
-    /// named by the encyclopedia but not built yet, so it is refused rather than faked.
+    /// Transport kind. Allowed: `noise_ik` (Noise_IK_25519_ChaChaPoly_SHA256 over TCP with an
+    /// Ed25519 channel binding, transport.rs) and `quic_tls13` (mutual TLS 1.3, the swarm stack).
     #[serde(default = "default_transport")]
     pub kind: String,
     /// Listen address. Default loopback only.
@@ -139,6 +139,10 @@ pub struct PeerEntry {
     /// Display label.
     #[serde(default)]
     pub label: Option<String>,
+    /// The peer's X25519 Noise static public key (64 hex). Required to dial the peer with
+    /// `noise_ik` (the IK pattern needs the responder's static key up front).
+    #[serde(default)]
+    pub noise_pubkey: Option<String>,
 }
 
 /// `[namespaces.<name>]`.
@@ -380,10 +384,8 @@ impl MeshConfig {
             return Err(MeshError("bad_guest_hours"));
         }
         match self.transport.kind.as_str() {
-            "quic_tls13" => {}
-            // SECURITY: the encyclopedia names Noise_IK; it is not implemented, so it is refused
-            // instead of silently falling back to something else (fail closed).
-            "noise_ik" => return Err(MeshError("transport_not_built")),
+            // SECURITY: allow-list of transports; both authenticate both ends (NIST IA-3).
+            "quic_tls13" | "noise_ik" => {}
             _ => return Err(MeshError("bad_transport")),
         }
         self.transport
@@ -396,6 +398,9 @@ impl MeshConfig {
         let mut known = std::collections::BTreeSet::new();
         for p in &self.peers {
             let _: [u8; 32] = parse_hex(&p.node_pubkey).map_err(|_| MeshError("bad_peer_pubkey"))?;
+            if let Some(n) = &p.noise_pubkey {
+                let _: [u8; 32] = parse_hex(n).map_err(|_| MeshError("bad_peer_noise_pubkey"))?;
+            }
             if !known.insert(p.node_pubkey.clone()) {
                 return Err(MeshError("duplicate_peer"));
             }

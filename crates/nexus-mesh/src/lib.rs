@@ -39,13 +39,16 @@ pub mod brain;
 pub mod bundle;
 pub mod cas;
 pub mod config;
+pub mod consult;
 pub mod frame;
+pub mod gossip;
 pub mod identity;
 pub mod namespace;
 pub mod node;
 pub mod scrubber;
 pub mod skill;
 pub mod store;
+pub mod transport;
 
 /// A mesh error: a fixed reason code that is safe to show to users and log.
 ///

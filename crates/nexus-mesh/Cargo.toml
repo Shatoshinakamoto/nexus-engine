@@ -43,3 +43,9 @@ clap.workspace = true
 # Strict TOML parser for nexus-mesh.toml. 1.2.3 is already in Cargo.lock (other crates use it);
 # exact pin, default features (parse + serde). OSV query 2026-12-07: no advisories.
 toml = "=1.2.3"
+# Noise_IK_25519_ChaChaPoly_SHA256 transport (CAP-1169 / live mesh sync). 0.10.3 is past
+# RUSTSEC-2024-0011 and RUSTSEC-2026-0626 (fixed 0.10.2); OSV queried 2026-12-08: no open advisory.
+snow = "=0.10.3"
+# Shamir t-of-n secret sharing over GF(256) for CAP-219 threshold-gated cells. blahaj is the
+# maintained fork of `sharks` that fixes GHSA-jp37-5qhw-mffw (coefficient bias); OSV 2026-12-08: none.
+blahaj = "=0.7.0"
