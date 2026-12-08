@@ -5,7 +5,7 @@ script header: BR rows take the state of the page-09 tasks they name, DR rows ne
 that claims done plus desktop code and tests that cite the id, PAR rows take the state of the BR and
 DR rows that cite them. `claims-done` is the source's own claim, not independent verification.
 
-Totals: claims-done 64, partial 111, unmarked 6
+Totals: claims-done 65, partial 110, unmarked 6
 
 | Id | Derived state | Basis |
 |---|---|---|
@@ -45,7 +45,7 @@ Totals: claims-done 64, partial 111, unmarked 6
 | `BR-34` | claims-done | tasks UNX-FMT-12 |
 | `BR-35` | claims-done | tasks UNX-CMP-11 |
 | `BR-36` | claims-done | tasks UNX-RUN-01, UNX-RUN-05 |
-| `BR-37` | partial | tasks UNX-RUN-15; open: UNX-RUN-15 |
+| `BR-37` | claims-done | tasks UNX-RUN-15 |
 | `BR-38` | claims-done | tasks UNX-RUN-01 |
 | `BR-39` | claims-done | tasks UNX-RUN-16 |
 | `BR-40` | partial | tasks UNX-RUN-14; open: UNX-RUN-14 |
@@ -183,10 +183,10 @@ Totals: claims-done 64, partial 111, unmarked 6
 | `PAR-G8` | partial | from BR-44, DR-39; open: DR-39 |
 | `PAR-L8` | partial | from BR-52, BR-53, DR-46; open: BR-53, DR-46 |
 | `PAR-A9` | claims-done | from BR-07, DR-07 |
-| `PAR-B9` | partial | from BR-37, DR-34; open: BR-37, DR-34 |
+| `PAR-B9` | partial | from BR-37, DR-34; open: DR-34 |
 | `PAR-L9` | partial | from BR-45, BR-54, DR-47; open: DR-47 |
 | `PAR-A10` | partial | from BR-13, DR-07; open: BR-13 |
-| `PAR-B10` | partial | from BR-37, DR-34; open: BR-37, DR-34 |
+| `PAR-B10` | partial | from BR-37, DR-34; open: DR-34 |
 | `PAR-A11` | claims-done | from BR-09, BR-12, DR-07 |
 | `PAR-B11` | partial | from BR-16, DR-14; open: DR-14 |
 | `PAR-A12` | partial | from BR-35, DR-33; open: DR-33 |
