@@ -116,6 +116,72 @@ pub enum TypedEvent {
         text_out: String,
         removed: usize,
     },
+    /// Mid-forward-pass compute-trap interrupt (CAP-322 base): the expression a layer raised
+    /// and the exact value injected back.
+    Interrupt { layer: u32, expr: String, value: f64 },
+    /// Live type-checker co-loop (CAP-330 base): the twin's source files, the generated code
+    /// and the traps raised as (line, receiver type, member name), in order.
+    TypeTrap {
+        twin: Vec<(String, String)>,
+        code: String,
+        traps: Vec<(usize, String, String)>,
+    },
+    /// Contrastive decoding step (CAP-340 base): both models' logits, the settings and the
+    /// token chosen.
+    Contrastive {
+        expert: Vec<f32>,
+        amateur: Vec<f32>,
+        alpha: f32,
+        beta: f32,
+        token: u32,
+    },
+    /// Calibrated abstention decision (CAP-362 base).
+    Abstain {
+        hidden_state: Vec<f32>,
+        candidate_text: String,
+        threshold: f32,
+        abstained: bool,
+    },
+    /// EC-05 provenance enforcement on a task update (CAP-363 base): the update's status and
+    /// provenance id, the ids the store knows, and whether the update was accepted.
+    Ec05 {
+        status: String,
+        provenance_id: Option<String>,
+        known_ids: Vec<String>,
+        accepted: bool,
+    },
+    /// Surgical unlearning by Merkle lineage (CAP-368 base): rows as (row id, lineage) before,
+    /// the revoked lineage, and the row ids that remain.
+    Unlearn {
+        rows: Vec<(String, String)>,
+        revoked: String,
+        remaining: Vec<String>,
+    },
+}
+
+/// EC-05 rule as enforced by `Verifier::verify_task_update` in nexus-proxy: a `completed`
+/// update needs a non-blank provenance id that resolves to a known record; other statuses
+/// pass. (The fourth mode IX/X profile test cross-checks this against the proxy verifier.)
+pub fn ec05_accepts(status: &str, provenance_id: Option<&str>, known_ids: &[String]) -> bool {
+    if status != "completed" {
+        return true;
+    }
+    match provenance_id.map(str::trim) {
+        Some(p) if !p.is_empty() => known_ids.iter().any(|k| k == p),
+        _ => false,
+    }
+}
+
+/// Re-runs the CAP-330 type checker over a twin and generated code; returns the traps as
+/// (line, receiver type, member name).
+pub fn type_traps_for(twin: &[(String, String)], code: &str) -> Result<Vec<(usize, String, String)>> {
+    let mut t = crate::fourth_mode_type_trap::ProjectTwin::default();
+    for (path, src) in twin {
+        t.index_source(path, src)?;
+    }
+    let mut c = crate::fourth_mode_type_trap::TypeTrapChecker::new(&t);
+    // Statements are checked at their terminator; a final unterminated line is not checked.
+    Ok(c.push(code)?.into_iter().map(|x| (x.line, x.receiver_type, x.name)).collect())
 }
 
 impl TypedEvent {
@@ -133,6 +199,12 @@ impl TypedEvent {
             Self::Firewall { .. } => 9,
             Self::Bisect { .. } => 10,
             Self::SupplyGuard { .. } => 11,
+            Self::Interrupt { .. } => 12,
+            Self::TypeTrap { .. } => 13,
+            Self::Contrastive { .. } => 14,
+            Self::Abstain { .. } => 15,
+            Self::Ec05 { .. } => 16,
+            Self::Unlearn { .. } => 17,
         }
     }
 
@@ -150,6 +222,12 @@ impl TypedEvent {
             "firewall",
             "bisect",
             "supply_guard",
+            "interrupt",
+            "type_trap",
+            "contrastive",
+            "abstain",
+            "ec05",
+            "unlearn",
         ][self.kind_code() as usize]
     }
 }
@@ -405,6 +483,84 @@ pub fn verify_event(
                 return Err("sanitised text does not match".into());
             }
         }
+        TypedEvent::Interrupt { layer, expr, value } => {
+            if *layer > 4096 {
+                return Err("layer index out of range".into());
+            }
+            let v = eval_deterministic_compute_trap(expr).map_err(|e| e.to_string())?;
+            if v.to_bits() != value.to_bits() {
+                return Err(format!("interrupt injected {value}, exact value is {v}"));
+            }
+        }
+        TypedEvent::TypeTrap { twin, code, traps } => {
+            let again = type_traps_for(twin, code).map_err(|e| e.to_string())?;
+            if &again != traps {
+                return Err("type traps do not match a re-run of the checker".into());
+            }
+        }
+        TypedEvent::Contrastive {
+            expert,
+            amateur,
+            alpha,
+            beta,
+            token,
+        } => {
+            let sc = crate::fourth_mode_audit_slices::contrastive_scores(
+                expert,
+                amateur,
+                crate::fourth_mode_audit_slices::ContrastConfig { alpha: *alpha, beta: *beta },
+            )
+            .map_err(|e| e.to_string())?;
+            if crate::fourth_mode_audit_slices::argmax(&sc) != Some(*token as usize) {
+                return Err("chosen token is not the contrastive argmax".into());
+            }
+        }
+        TypedEvent::Abstain {
+            hidden_state,
+            candidate_text,
+            threshold,
+            abstained,
+        } => {
+            let p = TypedOutputPorts::evaluate_step(
+                hidden_state,
+                candidate_text,
+                None,
+                BTreeMap::new(),
+                None,
+                *threshold,
+            )
+            .map_err(|e| e.to_string())?;
+            if p.h_epistemic.should_abstain_and_ask != *abstained {
+                return Err("abstention decision does not match the epistemic head".into());
+            }
+        }
+        TypedEvent::Ec05 {
+            status,
+            provenance_id,
+            known_ids,
+            accepted,
+        } => {
+            if ec05_accepts(status, provenance_id.as_deref(), known_ids) != *accepted {
+                return Err("EC-05 decision contradicts the provenance rule".into());
+            }
+        }
+        TypedEvent::Unlearn {
+            rows,
+            revoked,
+            remaining,
+        } => {
+            if revoked.trim().is_empty() {
+                return Err("revoked lineage is empty".into());
+            }
+            let want: Vec<String> = rows
+                .iter()
+                .filter(|(_, l)| l != revoked)
+                .map(|(id, _)| id.clone())
+                .collect();
+            if &want != remaining {
+                return Err("remaining rows do not equal the rows minus the revoked lineage".into());
+            }
+        }
     }
     Ok(())
 }
@@ -425,6 +581,8 @@ impl PreExecGate {
     ) -> std::result::Result<usize, String> {
         match verify_event(&ev, artifacts) {
             Ok(()) => {
+                // P6: every committed event reaches the desktop / CLI telemetry stream.
+                crate::fourth_mode_profile_qualities::publish_event(&ev);
                 self.committed.push(ev);
                 Ok(self.committed.len())
             }
@@ -540,6 +698,12 @@ pub fn telemetry_summary(ev: &TypedEvent) -> serde_json::Value {
         TypedEvent::SupplyGuard {
             allowed, removed, ..
         } => json!({"allowed": allowed, "removed_controls": removed}),
+        TypedEvent::Interrupt { layer, value, .. } => json!({"layer": layer, "value": value}),
+        TypedEvent::TypeTrap { traps, .. } => json!({"traps": traps.len()}),
+        TypedEvent::Contrastive { token, beta, .. } => json!({"token": token, "beta": beta}),
+        TypedEvent::Abstain { abstained, .. } => json!({"abstained": abstained}),
+        TypedEvent::Ec05 { status, accepted, .. } => json!({"status": status, "accepted": accepted}),
+        TypedEvent::Unlearn { rows, remaining, .. } => json!({"removed": rows.len() - remaining.len(), "remaining": remaining.len()}),
     }
 }
 
