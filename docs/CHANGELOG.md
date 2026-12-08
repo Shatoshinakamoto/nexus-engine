@@ -1,3 +1,11 @@
+## 2026-12-08 - Swarm chat served through nexus-proxy (NXLLM N4 exit gate)
+### Added
+- `nexus-proxy` route `POST /v1/nexus/swarm/chat/completions` (`crates/nexus-proxy/src/routes/swarm.rs`): forwards an
+  OpenAI chat body to the runtime's peer-split route and streams JSON or SSE back unchanged. Management-gated,
+  1 MiB body cap, offline switch honoured, 404 `swarm_off` without a runtime upstream.
+- `tests/real/runtime/swarm_chat_e2e.sh` runs three more checks through the proxy when `nexus-proxy` is built.
+  Run `HistoryTest/runs/2026-12-08_112000Z_nxllm-n4-proxy-swarm_85867d8`: 10/10.
+
 ## 2026-12-08 - Measured studies for the mechanism matrix M cells (UNX-QA-09)
 
 ### Added

@@ -269,12 +269,14 @@ benefits must not be confused with model-generation speedups.
   content-addressed slice manifests.)*
 - [ ] The graph editor's cluster/router nodes drive it directly.
   *(Open: the swarm is driven by its own routes and the desktop Swarm panel, not by graph nodes.)*
-- [~] **Exit gate:** a 2-node pipeline split serves one model over the proxy.
-  *(2026-12-07 review: two real `serve` nodes split Qwen3-0.6B's layers and answer
+- [x] **Exit gate:** a 2-node pipeline split serves one model over the proxy.
+  *(Met 2026-12-08: `nexus-proxy` now forwards `POST /v1/nexus/swarm/chat/completions` to the
+  runtime behind the management token; through the proxy the split answer and stream equal the
+  direct split, and a request without a token gets 401 (run
+  `2026-12-08_112000Z_nxllm-n4-proxy-swarm_85867d8`, 10/10). Earlier history: 2026-12-07 review: two real `serve` nodes split Qwen3-0.6B's layers and answer
   `POST /v1/nexus/swarm/chat/completions` through the relay with the same tokens as one node at
   temperature 0 (`tests/real/runtime/swarm_chat_e2e.sh`, run `2026-12-07_211038Z_swarm_d4791e0`).
-  The route is the runtime's OpenAI route; going through `nexus-proxy` in front of it is not
-  tested yet, so the gate stays partial.)*
+  At that time going through `nexus-proxy` in front of it was not yet tested.)*
 
 ### N5 — Learning-based structural changes (research)
 
