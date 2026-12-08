@@ -1533,7 +1533,7 @@ pub async fn run_convert_job(
             state.jobs.progress(&id, 1, Some(2));
             // Invalidate any cached engine under the same name so reloads
             // pick up the fresh file (same behavior as the sync route).
-            state.engines.write().await.remove(&clean_out);
+            state.unload_engine(&clean_out).await;
             state.jobs.progress(&id, 2, Some(2));
             let _ = state.jobs.finish_completed(&id, 2, 2);
             on_job_terminal(&state, &id, true);

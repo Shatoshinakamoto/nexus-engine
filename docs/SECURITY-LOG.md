@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-08 — Memory arbiter enforces real engine loads (UNX-RUN-25)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-400, CWE-770, CWE-362 (none assigned)
+- **Severity:** none (no advisory; resource-exhaustion hardening)
+- **Affected:** `crates/nexus-runtime/src/server.rs` (`get_or_load_engine`, `unload_engine`), `crates/nexus-runtime/src/memory_arbiter.rs` (`plan_fit`), `jobs.rs`
+- **What changed:** with a `cpu` ceiling set, a model load is checked before any weight is read and refused with the arithmetic when it cannot fit; loaded engines are reserved and the arbiter's victims are unloaded under the engines write lock; engines a request holds are pinned for the decision; unloads release reservations. `plan_fit` no longer treats an over-ceiling device as having zero (rather than negative) headroom, which let it admit loads past the ceiling.
+- **Why it is secure now:** model memory is bounded by an operator ceiling and fails closed (NIST SC-5, SC-6; CWE-400/CWE-770); cache and arbiter change under one lock (CWE-362); owner labels are display-safe (CWE-117) and refusals carry no paths (CWE-209).
+- **Verification:** `cargo test -p nexus-runtime --test memory_arbiter_engine_loads` 4/4, `--lib` 1108 passed, `residency_budget` 3/3, `load_singleflight` 2/2, `direct_load` 14/14, live route test `memory_arbiter_refuses_or_evicts_and_tells_why` 1/1, `scripts/verify-run25-requirements.py` 11/11; HistoryTest run below.
+
 ## 2026-12-08 — Native CLIP vision encoder input handling (UNX-RUN-16)
 - **Type:** hardening (new input surface)
 - **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-59, CWE-400, CWE-409, CWE-502, CWE-209

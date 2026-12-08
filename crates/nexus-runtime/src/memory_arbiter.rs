@@ -223,8 +223,13 @@ impl MemoryArbiter {
         };
         let reserved = self.reserved_bytes(device);
         let free = ceiling.saturating_sub(reserved);
+        // Signed headroom: negative when the ceiling was lowered below what is already reserved, so evicting a
+        // victim first pays off that overage before any of it counts toward the new load (UNX-RUN-25 engine
+        // wiring; a saturating zero here would let an over-ceiling device admit a load it cannot hold).
+        let headroom = i128::from(ceiling) - i128::from(reserved);
+        let want = i128::from(bytes);
         let (mut evict, mut freed) = (Vec::new(), 0u64);
-        if bytes > free {
+        if want > headroom {
             // Victims: same-device, unpinned, in policy order.
             let mut candidates: Vec<&Reservation> = self
                 .reservations_on(device)
@@ -236,18 +241,17 @@ impl MemoryArbiter {
                 ArbiterPolicy::LargestFirst => candidates.sort_by(|a, b| b.bytes.cmp(&a.bytes)),
             }
             for victim in candidates {
-                if freed + bytes > free + freed && bytes > free + freed {
-                    evict.push(victim.owner.clone());
-                    freed += victim.bytes;
-                    if free + freed >= bytes {
-                        break;
-                    }
+                if headroom + i128::from(freed) >= want {
+                    break;
                 }
+                evict.push(victim.owner.clone());
+                freed += victim.bytes;
             }
         }
-        let fits_without_eviction = bytes <= free;
-        let total_free = free + freed;
-        let refused = !fits_without_eviction && total_free < bytes;
+        let fits_without_eviction = want <= headroom;
+        let after = headroom + i128::from(freed);
+        let total_free = u64::try_from(after.max(0)).unwrap_or(u64::MAX);
+        let refused = !fits_without_eviction && after < want;
         let pinned_bytes: u64 = self
             .reservations_on(device)
             .into_iter()
@@ -260,7 +264,7 @@ impl MemoryArbiter {
                 reserved,
                 ceiling,
                 bytes,
-                bytes - free,
+                bytes.saturating_sub(free),
                 total_free,
                 pinned_bytes
             )

@@ -1,3 +1,14 @@
+## 2026-12-08 - Memory arbiter wired into engine loads (UNX-RUN-25)
+
+### Added
+- Real model loads go through the `UNX-RUN-25` memory arbiter once a `cpu` ceiling is set: a pre-load fit check (file size) refuses before any weight is read, and after the load the engine's RAM estimate is reserved as `engine:<name>:<hash>`; arbiter victims that are engines are really unloaded (LRU). Engines in use are never victims. Test `crates/nexus-runtime/tests/memory_arbiter_engine_loads.rs`.
+
+### Changed
+- Unloads (Ollama `keep_alive: 0`, re-convert under the same name, RTM-9 residency eviction) release the arbiter reservation (`RuntimeAppState::unload_engine`).
+
+### Fixed
+- `MemoryArbiter::plan_fit` used a saturating zero for free space, so a device whose ceiling had been lowered below its reserved total could admit a load it cannot hold; it now uses signed headroom.
+
 ## 2026-12-08 - Native CLIP vision encoder (UNX-RUN-16)
 
 ### Added
