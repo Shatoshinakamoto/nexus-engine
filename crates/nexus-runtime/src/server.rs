@@ -2999,6 +2999,16 @@ pub async fn serve_runtime(config: ServerConfig) -> Result<()> {
     // CAP-421: hands idle models' weight pages back to the OS (NEXUS_IDLE_SUSPEND_SECS, default 60, 0 = off).
     crate::idle_suspend::spawn_idle_task(Arc::clone(&state));
     let router = build_router_with_limit(state, config.max_body_bytes);
+    // CAP-435: opt-in ring listener (NEXUS_IPC_RING_DIR) answering through this same router; kept alive until exit.
+    #[cfg(unix)]
+    let _ring_listener = match crate::ipc_ring_server::maybe_start(router.clone(), tokio::runtime::Handle::current()) {
+        Some(Ok(g)) => Some(g),
+        Some(Err(e)) => {
+            tracing::warn!("NEXUS_IPC_RING_DIR is set but the ring listener did not start: {e}");
+            None
+        }
+        None => None,
+    };
 
     let addr: SocketAddr = format!("{}:{}", config.host, config.port)
         .parse()

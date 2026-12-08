@@ -70,3 +70,5 @@ nexus-runtime = { path = "../nexus-runtime" }
 windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Threading", "Win32_System_Diagnostics_ToolHelp"] }
 [target.'cfg(unix)'.dependencies]
 libc = "=0.2.191"
+# CAP-435: opt-in memory-mapped ring client to the runtime (NEXUS_RUNTIME_RING_DIR); workspace crate, no new third-party code.
+nexus-fm-sys.workspace = true
