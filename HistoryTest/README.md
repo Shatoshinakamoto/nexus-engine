@@ -171,6 +171,13 @@ runs.
 | 2026-12-08 19:42:25 | p2p-gateway-admin | `4c6aaac` | pass | [claude-ui gateway admin + share compute tests](runs/2026-12-08_194225Z_p2p-gateway-admin_4c6aaac/RUN.md) |
 | 2026-12-08 19:42:05 | p2p-gateway-admin | `4c6aaac` | pass | [runtime p2p node routes + live supervisor test](runs/2026-12-08_194205Z_p2p-gateway-admin_4c6aaac/RUN.md) |
 | 2026-12-08 19:39:28 | p2p-gateway-admin | `4c6aaac` | pass | [runtime p2p gateway admin + node setup lib tests incl. real Go node config check](runs/2026-12-08_193928Z_p2p-gateway-admin_4c6aaac/RUN.md) |
+| 2026-12-08 19:33:14 | ollama-prequant | `1836da1` | pass | [NFL-4 regression: nexus-ollama lib + compiler integration](runs/2026-12-08_193314Z_ollama-prequant_1836da1/RUN.md) |
+| 2026-12-08 19:31:12 | runtime-prequant | `1836da1` | pass | [NFL-4 pre-quantised checkpoints chat natively](runs/2026-12-08_193112Z_runtime-prequant_1836da1/RUN.md) |
+| 2026-12-08 19:30:39 | runtime-prequant | `1836da1` | pass | [NFL-4 real layer check vs BF16 originals](runs/2026-12-08_193039Z_runtime-prequant_1836da1/RUN.md) |
+| 2026-12-08 19:30:18 | ollama-prequant | `1836da1` | pass | [NFL-4 pre-quantised safetensors decoders (unit)](runs/2026-12-08_193018Z_ollama-prequant_1836da1/RUN.md) |
+| 2026-12-08 19:10:45 | runtime-kquant-native | `3af4e13` | pass | [runtime-kquant-native](runs/2026-12-08_191045Z_runtime-kquant-native_3af4e13/RUN.md) |
+| 2026-12-08 19:10:41 | kernels-kquant | `3af4e13` | pass | [kernels-kquant](runs/2026-12-08_191041Z_kernels-kquant_3af4e13/RUN.md) |
+| 2026-12-08 19:00:06 | claude-ui | `7d1467a` | pass | [claude-ui full suite after endpoints traversal test fix](runs/2026-12-08_190006Z_claude-ui_7d1467a/RUN.md) |
 | 2026-12-08 12:33:41 | nxllm-n9-measured-tune | `76c9f24` | pass | [NXLLM N9 exit gate: measured tune trials on Qwen3-0.6B (run 2, deterministic tie rule)](runs/2026-12-08_123341Z_nxllm-n9-measured-tune_76c9f24/RUN.md) |
 | 2026-12-08 12:25:09 | nxllm-n9-measured-tune | `1fbf62f` | partial | [NXLLM N9 measured tune trials on Qwen3-0.6B (run 1: tie-break unstable)](runs/2026-12-08_122509Z_nxllm-n9-measured-tune_1fbf62f/RUN.md) |
 | 2026-12-08 11:45:00 | nxllm-n4-graph-swarm | `38c4ad2` | pass | [NXLLM N4: graph editor router/cluster/peer nodes drive the swarm split](runs/2026-12-08_114500Z_nxllm-n4-graph-swarm_38c4ad2/RUN.md) |

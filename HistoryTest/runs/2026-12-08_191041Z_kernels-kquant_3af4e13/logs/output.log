@@ -1,0 +1,12 @@
+    Finished `release` profile [optimized] target(s) in 0.19s
+     Running unittests src/lib.rs (target/release/deps/nexus_ternary_kernels-c127cb9dcbc350c1)
+
+running 5 tests
+test kquant::tests::q5_k_decoder_matches_ggml_loop ... ok
+test kquant::tests::bf16_matches_reference ... ok
+test kquant::tests::q4_k_matches_dequantised_reference ... ok
+test kquant::tests::q6_k_matches_dequantised_reference ... ok
+test kquant::tests::q5_k_matches_dequantised_reference ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 62 filtered out; finished in 0.00s
+

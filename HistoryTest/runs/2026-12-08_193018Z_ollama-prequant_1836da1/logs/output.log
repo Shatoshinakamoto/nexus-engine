@@ -1,0 +1,24 @@
+   Compiling nexus-ollama v0.1.0 (/home/user/nexus-engine/crates/nexus-ollama)
+    Finished `release` profile [optimized] target(s) in 16.24s
+     Running unittests src/lib.rs (target/release/deps/nexus_ollama-183359fd75154103)
+
+running 3 tests
+test composite_sbom::tests::a_hostile_licence_string_never_becomes_an_expression ... ok
+test prequant::tests::fp8_e4m3_decodes_known_values ... ok
+test dbrt::tests::hostile_headers_are_refused ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 158 filtered out; finished in 0.00s
+
+     Running tests/prequant_formats.rs (target/release/deps/prequant_formats-db19982a1b6becfb)
+
+running 7 tests
+test awq_gemm_decodes_exactly ... ok
+test mlx_affine_2_4_8_bit_decode_exactly ... ok
+test gptq_2_4_8_bit_and_act_order_decode_exactly ... ok
+test real_prequant_matches_bf16_original ... ignored, needs a downloaded pre-quantised checkpoint and a reference slice file
+test ordinary_checkpoints_are_unchanged ... ok
+test fp8_block_and_per_row_scales_decode_exactly ... ok
+test hostile_or_unsupported_layouts_are_refused ... ok
+
+test result: ok. 6 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

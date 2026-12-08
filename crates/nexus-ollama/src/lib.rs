@@ -58,6 +58,7 @@ pub mod lmstudio;
 pub mod nexus_format;
 pub mod ollama;
 pub mod dbrt;
+pub mod prequant;
 pub mod quant;
 pub mod safetensors;
 pub mod safetensors_nx;

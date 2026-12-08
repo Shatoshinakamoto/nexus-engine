@@ -1,0 +1,24 @@
+test_awq (__main__.PrequantReal.test_awq) ... {"model": "qwen2.5-0.5b-instruct-awq", "compile_s": 9.89, "nexus_bytes": 673673984}
+{"model": "qwen2.5-0.5b-instruct-awq", "question": "What is the capital of France? Answer in one word.", "answer": "Paris", "ok": true, "tokens_per_sec": 2.6583710461369545}
+{"model": "qwen2.5-0.5b-instruct-awq", "question": "What is 6 times 7? Answer with the number only.", "answer": "42", "ok": true, "tokens_per_sec": 4.664784471225444}
+{"model": "qwen2.5-0.5b-instruct-awq", "question": "Which planet is the largest in our solar system? Answer in one word.", "answer": "Jupiter", "ok": true, "tokens_per_sec": 5.413782238454028}
+{"model": "qwen2.5-0.5b-instruct-awq", "right": 3, "of": 3}
+ok
+test_fp8 (__main__.PrequantReal.test_fp8) ... skipped 'qwen3-0.6b-fp8 not fetched (scripts/real/fetch_models.py fetch qwen3-0.6b-fp8)'
+test_gptq_int4 (__main__.PrequantReal.test_gptq_int4) ... {"model": "qwen2.5-0.5b-instruct-gptq-int4", "compile_s": 8.42, "nexus_bytes": 529030656}
+{"model": "qwen2.5-0.5b-instruct-gptq-int4", "question": "What is the capital of France? Answer in one word.", "answer": "Paris", "ok": true, "tokens_per_sec": 2.358406831470658}
+{"model": "qwen2.5-0.5b-instruct-gptq-int4", "question": "What is 6 times 7? Answer with the number only.", "answer": "42", "ok": true, "tokens_per_sec": 4.830607922055939}
+{"model": "qwen2.5-0.5b-instruct-gptq-int4", "question": "Which planet is the largest in our solar system? Answer in one word.", "answer": "Jupiter", "ok": true, "tokens_per_sec": 6.663723411098042}
+{"model": "qwen2.5-0.5b-instruct-gptq-int4", "right": 3, "of": 3}
+ok
+test_mlx_4bit (__main__.PrequantReal.test_mlx_4bit) ... {"model": "qwen2.5-0.5b-instruct-mlx-4bit", "compile_s": 7.78, "nexus_bytes": 529030656}
+{"model": "qwen2.5-0.5b-instruct-mlx-4bit", "question": "What is the capital of France? Answer in one word.", "answer": "Paris", "ok": true, "tokens_per_sec": 3.1815336963058165}
+{"model": "qwen2.5-0.5b-instruct-mlx-4bit", "question": "What is 6 times 7? Answer with the number only.", "answer": "42", "ok": true, "tokens_per_sec": 6.294333409588134}
+{"model": "qwen2.5-0.5b-instruct-mlx-4bit", "question": "Which planet is the largest in our solar system? Answer in one word.", "answer": "Mercury", "ok": false, "tokens_per_sec": 6.21159371605364}
+{"model": "qwen2.5-0.5b-instruct-mlx-4bit", "right": 2, "of": 3}
+ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 34.907s
+
+OK (skipped=1)

@@ -73,6 +73,8 @@ pub struct SafetensorsModel {
     pub total_file_bytes: u64,
     tensor_index: HashMap<String, usize>,
     shards: Vec<Mmap>,
+    /// NFL-4: decode plans of logical tensors built from pre-quantised groups (GPTQ / AWQ / MLX / FP8), by name.
+    dequant: HashMap<String, crate::prequant::DequantPlan>,
 }
 
 impl SafetensorsModel {
@@ -257,7 +259,7 @@ impl SafetensorsModel {
             shards.push(mmap);
         }
 
-        Ok(Self {
+        let mut model = Self {
             root_path: p.to_path_buf(),
             metadata,
             config_json,
@@ -268,7 +270,27 @@ impl SafetensorsModel {
             total_file_bytes,
             tensor_index,
             shards,
-        })
+            dequant: HashMap::new(),
+        };
+        // NFL-4: present pre-quantised groups as logical FP32 weights (no-op for ordinary checkpoints).
+        let plans = crate::prequant::normalize(&mut model)?;
+        if !plans.is_empty() {
+            let mut index = HashMap::with_capacity(model.tensors.len());
+            for (i, t) in model.tensors.iter().enumerate() {
+                // SECURITY: a logical name must not shadow a real tensor of the same name (CWE-694).
+                if index.insert(t.name.clone(), i).is_some() {
+                    return fmt_err(format!("pre-quantised tensor '{}' collides with another tensor", t.name));
+                }
+            }
+            model.tensor_index = index;
+            model.dequant = plans;
+        }
+        Ok(model)
+    }
+
+    /// NFL-4: the pre-quantised format of the checkpoint (`gptq`, `awq`, `mlx`, `fp8`), if any.
+    pub fn prequant_method(&self) -> Option<&'static str> {
+        self.dequant.values().next().map(crate::prequant::DequantPlan::method)
     }
 
     /// Looks up a tensor descriptor by exact name.
@@ -286,6 +308,10 @@ impl SafetensorsModel {
 
     /// Returns a zero-copy raw byte slice for `info` from its mapped shard.
     pub fn tensor_bytes(&self, info: &SafetensorsTensorInfo) -> Result<&[u8]> {
+        // SECURITY: a logical (decoded) tensor has no bytes in a shard; refuse rather than return a wrong slice.
+        if info.dtype == crate::prequant::DEQUANT_DTYPE {
+            return fmt_err(format!("tensor '{}' is decoded from a pre-quantised group and has no raw bytes", info.name));
+        }
         let shard = self
             .shards
             .get(info.shard_idx)
@@ -313,6 +339,13 @@ impl SafetensorsModel {
 
     /// Reads and converts `info` to FP32 (`F32`, `F16`, `BF16`, `I8`, `U8`, `I16`, `I32`, `F64`).
     pub fn read_tensor_f32_by_info(&self, info: &SafetensorsTensorInfo) -> Result<Vec<f32>> {
+        if info.dtype == crate::prequant::DEQUANT_DTYPE {
+            let plan = self
+                .dequant
+                .get(&info.name)
+                .ok_or_else(|| Error::NotFound(format!("no decode plan for '{}'", info.name)))?;
+            return crate::prequant::dequantize(self, plan);
+        }
         let raw = self.tensor_bytes(info)?;
         let n = info.num_elements;
         let mut out = vec![0.0f32; n];

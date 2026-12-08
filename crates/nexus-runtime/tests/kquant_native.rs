@@ -49,6 +49,13 @@ fn block_decoders_equal_the_load_time_dequantiser() {
         let want = dequantize(GgmlType::Q6_K, &b6, kq::QK_K).unwrap();
         assert!(y.iter().zip(&want).all(|(a, b)| a.to_bits() == b.to_bits()), "Q6_K seed {seed}");
 
+        let mut b5 = xorshift(kq::Q5_K_BLOCK_BYTES, seed + 300);
+        b5[0..2].copy_from_slice(&(0x2000u16 + seed as u16 * 0x0101).to_le_bytes());
+        b5[2..4].copy_from_slice(&(0x1800u16 + seed as u16 * 0x0103).to_le_bytes());
+        kq::dequant_block_q5_k(b5.as_slice().try_into().unwrap(), &mut y);
+        let want = dequantize(GgmlType::Q5_K, &b5, kq::QK_K).unwrap();
+        assert!(y.iter().zip(&want).all(|(a, b)| a.to_bits() == b.to_bits()), "Q5_K seed {seed}");
+
         let bf: Vec<u8> = xorshift(64, seed + 200).chunks(2).flat_map(|c| [c[0], c[1] & 0x3f]).collect();
         let want = dequantize(GgmlType::BF16, &bf, 32).unwrap();
         for (i, c) in bf.chunks(2).enumerate() {
@@ -141,7 +148,7 @@ fn real_kquant_model_runs_in_place() {
         NexusEngine::from_direct_file(file, None).unwrap().prompt_token_ids(prompt).unwrap()
     };
     let native = run(&path, "native K-quant", QuantPolicy::Q8_0, true, &ids, gen);
-    let kq_tensors: usize = ["Q4_K", "Q6_K", "BF16"].iter().map(|k| native.counts.get(*k).copied().unwrap_or(0)).sum();
+    let kq_tensors: usize = ["Q4_K", "Q5_K", "Q6_K", "BF16"].iter().map(|k| native.counts.get(*k).copied().unwrap_or(0)).sum();
     assert!(kq_tensors > 0, "no tensor stayed in place: {:?}", native.counts);
     let q8 = run(&path, "Q8_0 transcode (default)", QuantPolicy::Q8_0, false, &ids, gen);
     assert!(!q8.counts.contains_key("Q4_K"), "default load must still transcode");

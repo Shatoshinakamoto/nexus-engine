@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+env NEXUS_KQUANT_MODEL=/root/.cache/nexus-real-models/qwen2.5-0.5b-instruct-q5km-gguf/qwen2.5-0.5b-instruct-q5_k_m.gguf NEXUS_KQUANT_GEN=16 cargo test --release -p nexus-runtime --test kquant_native -- --nocapture

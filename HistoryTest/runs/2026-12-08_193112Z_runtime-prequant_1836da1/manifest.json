@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "436de11e69b9aacf8246a226a14e0c6e1de0e880a693ac6795c0bc49ecd488b2",
+   "size": 1550
+  },
+  "command.txt": {
+   "sha256": "60ac70ffde08ab2537c1b4dec8aa91dea4c7c8252d8ae96e12c473ad19d9a8b6",
+   "size": 115
+  },
+  "environment.md": {
+   "sha256": "06ed7fb622273266cda91b65cd2fb1d75080a8bf703d8d4dda3c0915f1c214f4",
+   "size": 232
+  },
+  "logs/output.log": {
+   "sha256": "0a03a3f092a4c590ad44b2952c5276f1bd01e1fab02a2086fb5c737039ef1301",
+   "size": 2503
+  },
+  "results/summary.txt": {
+   "sha256": "626a2c30e8bef3fa52e8af0e60a7cf9f31a02ec04f0d3fa2a0a2ccf25f07c9d7",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "608d83fc6e7f1e4bbbae0a7d4fd0dd5639663ee3fd859340bfe599bd19a4cc26",
+  "run_id": "2026-12-08_193039Z_runtime-prequant_1836da1"
+ },
+ "run": {
+  "area": "runtime-prequant",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "1836da10637f3d8071cec686ea4f4f7878e6a419",
+  "count_unit": "tests",
+  "date_utc": "2026-12-08T19:31:12Z",
+  "dirty": true,
+  "duration_s": 35.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_193112Z_runtime-prequant_1836da1",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 3,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NFL-4 pre-quantised checkpoints chat natively",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

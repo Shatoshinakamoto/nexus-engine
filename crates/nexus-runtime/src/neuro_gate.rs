@@ -732,6 +732,7 @@ pub fn matvec_tensor_active_blocks(
         // NFL-2 K-quant / BF16 tensors have no block-masked kernel: the caller runs the plain matvec.
         NexusTensorDtype::Ternary2BitGrouped
         | NexusTensorDtype::Q4_K
+        | NexusTensorDtype::Q5_K
         | NexusTensorDtype::Q6_K
         | NexusTensorDtype::BF16 => return Ok(false),
     };
@@ -761,6 +762,7 @@ pub fn matvec_tensor_active_blocks(
             }
             NexusTensorDtype::Ternary2BitGrouped
             | NexusTensorDtype::Q4_K
+            | NexusTensorDtype::Q5_K
             | NexusTensorDtype::Q6_K
             | NexusTensorDtype::BF16 => unreachable!("handled above"),
         };

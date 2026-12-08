@@ -12,6 +12,31 @@
 - `scripts/sync-p2p-core.py` also copies `deploy/nexus/parity-pass-list.json` and rewrites PEM private-key headers
   in copied tests (T2-F20-03). Synced from P2P-AI 7fe9c038.
 - Runs: `HistoryTest/runs/2026-12-08_193928Z_p2p-gateway-admin_4c6aaac`, `..._194205Z_...`, `..._194225Z_...`, `..._194233Z_...`, `..._194345Z_...`, `..._194350Z_...` (e2e 19/19).
+## 2026-12-08 — NFL-4: pre-quantised safetensors (GPTQ, AWQ, MLX, FP8) load natively
+
+### Added
+- `crates/nexus-ollama/src/prequant.rs`: GPTQ 2/4/8-bit (v1/v2 zeros, act-order `g_idx`), AWQ GEMM 4-bit, MLX affine 2/4/8-bit and FP8 (block / per-tensor / per-row) checkpoints are decoded to FP32 per tensor at load and encoded with the compile policy; used by `nexus-ollama compile` and the direct loader. bitsandbytes and EXL2 are refused by name.
+- `SafetensorsModel::prequant_method()`; tests `crates/nexus-ollama/tests/prequant_formats.rs`; real-run tools `tests/real/runtime/{prequant_layer_ref.py,run_prequant_layer_check.sh,test_prequant_real.py}`; pinned fetch ids `qwen2.5-0.5b-instruct-gptq-int4`, `qwen2.5-0.5b-instruct-awq`, `qwen2.5-0.5b-instruct-mlx-4bit`, `qwen3-0.6b-fp8`, `qwen3-0.6b`.
+- Docs: `docs/features/native-prequant-safetensors.md`; NFL-4 row done in `docs/roadmap/NATIVE-FORMAT-LOADING-PLAN.md`.
+
+## 2026-12-08 - claude-ui endpoints traversal test green again
+### Fixed
+- `claude-ui/tests/endpoints.test.ts` "routes are absolute loopback paths without traversal" threw
+  "Invalid enabled" since CAP-114 (d66e5ade): the test sends one shared hostile body to every action, and the new
+  `firingCapture` route correctly refuses a non-boolean `enabled`. The shared body now carries `enabled: false`,
+  like the valid `job_id`/`task_id`/`action`/`op` it already had, so every route's path is checked again. Test-only
+  change; no product code or security control changed (the refusal stays tested in `tests/firing.test.ts`).
+  Suite 416 pass / 0 fail / 3 skipped, run `HistoryTest/runs/2026-12-08_190006Z_claude-ui_7d1467a`.
+## 2026-12-08 - Native Q5_K kernel (NFL-2 follow-up)
+
+### Added
+- `nexus-ternary-kernels::kquant`: `Q5_K_BLOCK_BYTES`, `dequant_block_q5_k`, `matvec_q5_k` (portable + AVX2, same
+  bits). `NexusTensorDtype::Q5_K`; with `NEXUS_KQUANT_NATIVE=1` Q5_K tensors stay in place in every matvec path,
+  the shard planner and embedding lookup. Qwen 2.5 0.5B `Q5_K_M`: greedy tokens equal, 7.3e-4 of the logit range vs a
+  full F16 transcode ([`2026-12-08_191041Z`](../HistoryTest/runs/2026-12-08_191041Z_kernels-kquant_3af4e13/RUN.md),
+  [`2026-12-08_191045Z`](../HistoryTest/runs/2026-12-08_191045Z_runtime-kquant-native_3af4e13/RUN.md)).
+- `scripts/real/fetch_models.py` / `models.lock.json`: `qwen2.5-0.5b-instruct-q5km-gguf` (official Qwen GGUF,
+  Apache-2.0, pinned revision and sha256).
 
 ## 2026-12-08 - NXLLM N9 measured tune (exit gate)
 ### Added
