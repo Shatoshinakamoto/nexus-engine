@@ -21,7 +21,7 @@ use clap::{Parser, Subcommand};
 use nexus_mesh::identity::{MeshIdentity, NodeCert, Role};
 use nexus_mesh::node::MeshNode;
 use nexus_mesh::store::Tombstone;
-use nexus_mesh::{bundle, brain, skill, MeshError};
+use nexus_mesh::{bundle, brain, preview, skill, MeshError};
 
 #[derive(Parser)]
 #[command(name = "nexus-mesh", about = "NEXUS private knowledge mesh (fourth mode, Domain VI)")]
@@ -124,6 +124,24 @@ enum Cmd {
     InspectSkill {
         #[arg(long = "in")]
         input: PathBuf,
+    },
+    /// CAP-215: print every line a capsule would export and the digest an approval signs.
+    PreviewSkill {
+        #[arg(long = "in")]
+        input: PathBuf,
+    },
+    /// CAP-215: approve a capsule's preview with a key after showing it. `--confirm` must be the first 12 characters
+    /// of the preview digest (without it the digest prefix is asked for on the terminal). Writes the approval JSON.
+    ApproveSkill {
+        #[arg(long = "in")]
+        input: PathBuf,
+        /// Approver key (PKCS#8, from `keygen`).
+        #[arg(long)]
+        key: PathBuf,
+        #[arg(long)]
+        confirm: Option<String>,
+        #[arg(long)]
+        out: PathBuf,
     },
     /// Write an encrypted .nxbrain backup (passphrase from NEXUS_MESH_PASSPHRASE).
     BrainExport {
@@ -235,6 +253,33 @@ fn run(cli: Cli) -> Result<serde_json::Value, MeshError> {
             let c = skill::Capsule::parse(&read_capped(&input, nexus_mesh::config::MAX_CAPSULE_BYTES + 64)?)?;
             json!({"capsule_id": c.capsule_id, "manifest": c.manifest, "claims": c.claims.len(),
                    "rows": c.rows.len(), "heldout": c.heldout.len()})
+        }
+        Cmd::PreviewSkill { input } => {
+            let p = preview::build(&read_capped(&input, nexus_mesh::config::MAX_CAPSULE_BYTES + 64)?)?;
+            // The diff-style text goes to stderr so stdout stays one JSON document.
+            eprint!("{}", preview::render(&p));
+            json!({"capsule_id": p.capsule_id, "digest": p.digest, "lines": p.lines.len()})
+        }
+        Cmd::ApproveSkill { input, key, confirm, out } => {
+            let p = preview::build(&read_capped(&input, nexus_mesh::config::MAX_CAPSULE_BYTES + 64)?)?;
+            // SECURITY: the preview is always shown before anything is signed (CAP-215, default deny).
+            eprint!("{}", preview::render(&p));
+            let typed = match confirm {
+                Some(c) => c,
+                None => {
+                    eprint!("Type the first 12 characters of the preview digest to approve: ");
+                    let mut line = String::new();
+                    std::io::stdin().read_line(&mut line).map_err(|_| MeshError("io"))?;
+                    line
+                }
+            };
+            if typed.trim().to_ascii_lowercase() != p.digest[..12] {
+                return Err(MeshError("approval_not_confirmed"));
+            }
+            let id = MeshIdentity::from_pkcs8(&read_capped(&key, 4096)?)?;
+            let a = preview::approve(&id, &p);
+            nexus_mesh::write_atomic(&out, &serde_json::to_vec_pretty(&a).map_err(|_| MeshError("encode"))?)?;
+            json!({"approved": true, "capsule_id": p.capsule_id, "digest": p.digest, "approver": a.approver})
         }
         Cmd::BrainExport { dir, out } => {
             let n = MeshNode::open(&dir)?;

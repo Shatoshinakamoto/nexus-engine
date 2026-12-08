@@ -577,6 +577,9 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
                 &["adapter", "base", "arch", "alpha", "rows", "steps", "lifetime_days", "output_name", "confirmed"],
             )),
         ),
+        // CAP-215 publish-preview diff inspector (documented keys only; the runtime verifies and signs).
+        "meshSkillPreview" => EndpointCall::post("/v1/nexus/skills/preview", Value::Object(pick_keys(&o, &["capsule_b64"]))),
+        "meshSkillApprove" => EndpointCall::post("/v1/nexus/skills/approve", Value::Object(pick_keys(&o, &["capsule_b64", "digest", "confirmed"]))),
         "nxuPack" => EndpointCall::post("/v1/nexus/updates/pack", Value::Object(pick_keys(&o, &["file", "against", "stride", "output_name"]))),
         "nxuUnpack" => EndpointCall::post("/v1/nexus/updates/unpack", Value::Object(pick_keys(&o, &["file", "against", "output_name"]))),
         "musicStart" => EndpointCall::post(

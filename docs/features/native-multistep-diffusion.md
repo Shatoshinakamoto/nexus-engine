@@ -48,6 +48,7 @@ flowchart LR
   4. The scheduler steps.
   5. The VAE decodes, and the picture becomes RGB8.
   - Starting noise comes from the same seeded generator SD-Turbo uses, so a seed fixes the picture.
+- **GELU (QA-05, 2026-12-08):** the CLIP text encoder and the U-Net feed-forward use the exact (erf) GELU, as PyTorch, transformers and diffusers do. candle-transformers 0.11.1 uses a tanh approximation in both places; that alone moved pictures up to 120/255 per pixel from the diffusers reference (SSIM 0.989). The blocks are vendored in `crates/nexus-runtime/src/sd_blocks/` (copied from candle-transformers 0.11.1, MIT OR Apache-2.0, changes marked `NEXUS change`). With the fix NEXUS matches diffusers within 1/255 per pixel (SSIM 0.99999). Set `NEXUS_SD_GELU=tanh` to get the earlier pictures back; any other value keeps the exact GELU.
 - **Provenance:** outputs are recorded as model `sd2-multistep`, backend `candle-sd2-multistep`, with the U-Net's SHA-256.
 
 ## 3. How it is secure
@@ -95,8 +96,9 @@ let rgb = p.generate(&SdRequest { prompt, negative: "", width: 512, height: 512,
 
 ## 5. Dependencies
 
-No new dependency:
+No new crate:
 
+- `tracing` 0.1.44 is now named by `nexus-runtime` directly (for the spans in the vendored SD blocks); it was already in the lockfile through candle.
 - `candle-core`, `candle-nn` and `candle-transformers` 0.11.1, and `tokenizers`, are already pinned in the workspace; see [`../SECURITY-LOG.md`](../SECURITY-LOG.md).
 - `cargo audit` and OSV status are as recorded for those pins.
 
@@ -117,6 +119,7 @@ No new dependency:
 | Symptom | Fix |
 |---|---|
 | `steps-out-of-range:1..=8` with 20 steps | No multi-step folder was found; check the folder name (`sd21-base`) is a real directory with `unet/config.json` (`cross_attention_dim` 1024). |
+| A picture made before 2026-12-08 comes out slightly different for the same seed | Expected: the GELU fix changed pictures (max 120/255 on edges). Set `NEXUS_SD_GELU=tanh` to reproduce the old ones. |
 | `guidance-out-of-range` | `cfg_scale` must be 1.0 to 20.0 for this backend (the contract allows up to 30 for outside workers). |
 | `generation-failed:...weights-missing` | A component file is missing; run `fetch_models.py verify sd21-base`. |
 | `content-blocked:...no-image-classifier-installed` | Install the image safety classifier; pictures are never returned unchecked. |
@@ -126,3 +129,4 @@ No new dependency:
 - Real SD 2.1-base, DDIM and UniPC, determinism, step hook, refusals and four 512 x 512 pictures: [`HistoryTest/runs/2026-12-01_100500Z_runtime-diffusion_ebd4065`](../../HistoryTest/runs/2026-12-01_100500Z_runtime-diffusion_ebd4065/RUN.md).
 - Route wiring (backend choice, named limits, a real guided 12-step DDIM request through consent, prompt and output gates, mark and storage; 7 of 7 passed, 313 s for the render): [`HistoryTest/runs/2026-12-01_105434Z_runtime-diffusion_169dfa6`](../../HistoryTest/runs/2026-12-01_105434Z_runtime-diffusion_169dfa6/RUN.md).
 - Pre-step skip hook (`SkipHook`) on real SD 2.1-base: no skip equals the plain path, a skipped step reuses the previous prediction, step 0 refused; plus 43 image library tests: [`HistoryTest/runs/2026-12-01_145739Z_runtime-diffusion_632b2e8`](../../HistoryTest/runs/2026-12-01_145739Z_runtime-diffusion_632b2e8/RUN.md).
+- Reference match (QA-05): float64 reference, tanh-patched reference and the fixed NEXUS picture; NEXUS vs diffusers max 1/255, SSIM 0.99999: [`HistoryTest/runs/2026-12-08_035000Z_qa05-sd-drift_db478fd`](../../HistoryTest/runs/2026-12-08_035000Z_qa05-sd-drift_db478fd/RUN.md).

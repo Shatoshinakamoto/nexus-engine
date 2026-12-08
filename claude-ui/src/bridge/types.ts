@@ -203,6 +203,9 @@ export const RUNTIME_ACTIONS = [
   "storageReports",
   // Live telemetry (shared fourth mode quality, 2026-12-08): events after a cursor, optional topic filter (read only).
   "telemetryRecent",
+  // CAP-215 publish-preview diff inspector (Runtime > Publish preview).
+  "meshSkillPreview",
+  "meshSkillApprove",
   // Desktop parity part 2 (owner 2026-12-01): peer swarm, big-model slices, GPU offload, `.nxu` sign/pack/unpack,
   // music and speech streams, and the runtime tasks the window polls.
   "swarmStatus",
@@ -326,6 +329,8 @@ export const SENSITIVE_RUNTIME_ACTIONS: readonly RuntimeAction[] = [
   "gpuCheckStart",
   "gpuBenchStart",
   "nxuSignStart",
+  // CAP-215: approving a publish preview signs with this node's mesh key.
+  "meshSkillApprove",
   // NT-09: network training receives updates from strangers (and with publish shares this model's updates); enabling,
   // disabling or deleting a generation changes every later answer of that model.
   "networkTrainingSet",

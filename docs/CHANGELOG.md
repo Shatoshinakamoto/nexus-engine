@@ -23,6 +23,73 @@
 
 ### Changed
 - Twin sync reports "done" only after its commit succeeded.
+## 2026-12-08 - Fourth mode III-V profile rows and core closures counted (FM-V 4,090)
+
+### Added
+- Domain III-V profile rows CAP-938..1168 complete: telemetry (shared bus -> `GET /v1/nexus/telemetry/recent`),
+  tenant isolation, power-budget scaling and divergence tests for all 24 topics; V topic 2 balanced k-means FFN
+  decomposer and V topic 7 background Cell-Major tile compile (`fourth_mode_iii_v_closure.rs`).
+- Evidence run `2026-12-08_042229Z_fourth-mode-caps_b5ce6e6`: +221 ids, FM-V 4,090 / 16,860.
+
+### Changed
+- Shared deep-grid harness re-exports the Airlock interception and 512-D anchor checks (one implementation for
+  every domain); the Domain VI telemetry column is the harness's `check_telemetry`.
+
+### Fixed
+- CAP-114 removed from the evidence map: its title promises the desktop 3D firing view, which is not built.
+- CAP-200 FUSE test: `#[cfg]` moved above the doc line so the evidence script can read the claim.
+
+## 2026-12-08 - Visible behaviour changes landed (page 09, section 6; `UNX-DOC-07`)
+
+Announced in advance on page 09, section 6; this entry closes the crosswalk (all seven changes have landed).
+
+### Changed
+- **Change 1:** `unified_capabilities` in `POST /v1/nexus/format/verify` differs from file to file: it is derived
+  from the file's verified tag record (`UNX-TAX-06`). Files with no tag record yet report the container's own facts
+  (`nxm-v2`, `page-aligned-4k`, `nxm-v2.1-composite`, `native-nexus`).
+- **Change 2:** `GET /v1/nexus/models` no longer returns constants for a micro-cell `.nxm` (no embedded manifest):
+  `architecture_kind` and `quant_policy` come from the file's superblock or read `"unknown"`, and
+  `compression_ratio`, `mean_cosine_similarity` and `active_param_ratio` come from the file or are `null`
+  (previously `NxmV2MicroCell`, `ternary-cell-major`, 0.0, 1.0 and 1.0 for every file). Superblock strings are
+  echoed only when short and printable. Files with a manifest keep their real values.
+- **Change 5:** a `.nxm` v2.1 file that fails its integrity check does not load; `integrity_state` reports
+  `covered-verified`, `covered-failed` or `not-covered` (plain v2 and `.nexus` v1 files are "not covered").
+- **Change 6:** a non-zero `encrypted_segments_mask` on a plain v2 file is reported as a warning (segments are read as
+  plaintext); a v2.1 file with a non-zero mask is refused (`UNX-CON-12`).
+- **Change 7:** converting a GGUF that has no `general.architecture` key now fails with "architecture unknown"
+  instead of treating it as `llama` (`UNX-GAP-17`, `UNX-INV-10`). Detection already reported unknown architectures as
+  unknown.
+## 2026-12-08 - Licence registry: MNPL and four ADR-056 flags
+
+### Added
+- `registry/unx-license-flags.json`: licence `mnpl-0.1` (`LicenseRef-MNPL-0.1`; `non-commercial`, `no-host`) and
+  flags `no-host`, `host-is-distribution`, `distill-derivative`, `output-naming`; `gemma`, `llama3.1`, `llama3.2`,
+  `qwen`, `qwen-research` carry the new flags (P2P-AI ADR-056, kept in step with its Go registry)
+  ([docs/files/unx-license-flag-table.md](files/unx-license-flag-table.md)).
+- `nexus-detect` licence text fingerprint and SPDX row for MNPL, with a detection test case. Evidence:
+  [`HistoryTest/runs/2026-12-08_042839Z_licence_c42d48c`](../HistoryTest/runs/2026-12-08_042839Z_licence_c42d48c/RUN.md) (pass).
+## 2026-12-08 - Publish-preview diff inspector in CLI and desktop (CAP-215)
+
+### Added
+- `nexus-mesh preview-skill` / `approve-skill` (typed digest prefix required before signing).
+- Runtime `POST /v1/nexus/skills/preview` and `POST /v1/nexus/skills/approve` (management routes; approval needs
+  `confirmed: true` and the runtime's own digest; signed with the node's mesh key and audited).
+- Desktop Runtime > **Publish preview** tab (`claude-ui/src/views/RuntimePublishPreview.tsx`, `src/lib/publishPreview.ts`):
+  pick a `.nxskill`, see every line it would share, tick "I read every line", type the digest prefix, approve
+  (sensitive action, native confirmation), save the approval. Bridge actions `meshSkillPreview` / `meshSkillApprove`
+  in claude-ui and claude-rust (parity fixtures regenerated).
+
+## 2026-12-08 - SD 2.1 matches the diffusers reference (UNX-QA-05)
+
+### Fixed
+- Native SD 2.1 multi-step pictures now use the exact (erf) GELU in the CLIP text encoder and the U-Net feed-forward,
+  as diffusers does. candle-transformers' tanh approximation was the whole cause of the QA-05 gap (max 120/255, SSIM
+  0.989); NEXUS now matches diffusers within 1/255 (SSIM 0.99999). Blocks vendored in
+  `crates/nexus-runtime/src/sd_blocks/`; `NEXUS_SD_GELU=tanh` restores the old pictures.
+
+### Changed
+- `scripts/real/sd_reference_compare.py`: `--ref-dtype float64`, `--gelu-tanh none|clip|unet|both` and
+  `--also-compare NAME=PNG` for drift studies; the VAE decode runs after freeing the U-Net (float64 fits in 15 GB).
 ## 2026-12-08 - Fourth mode Domain VI deep grid (mesh engines) and harness telemetry column
 
 ### Added
@@ -5580,13 +5647,13 @@ Every deliberate compatibility exception announced in advance on page 09, sectio
 
 | # | Announced change (page 09, section 6) | State | Announcing entry |
 |---|---|---|---|
-| 1 | `unified_capabilities` will differ from file to file (today one constant list for every `.nxm`/`.nexus`) | pending (`UNX-P1` tagging) | entry will be added when the derived tags land |
-| 2 | Constant listing fields (`architecture_kind`, `quant_policy`, similarity, compression, active parameters) become file-derived or `unknown` | pending (`UNX-P1` tagging) | entry will be added when the derived values land |
+| 1 | `unified_capabilities` will differ from file to file (today one constant list for every `.nxm`/`.nexus`) | landed (`UNX-TAX-06`, `UNX-INV-05`) | the format-verify route derives the list from the file's verified tag record (`derived_capabilities`); see "Visible behaviour changes landed (2026-12-08)" below |
+| 2 | Constant listing fields (`architecture_kind`, `quant_policy`, similarity, compression, active parameters) become file-derived or `unknown` | landed 2026-12-08 | "Visible behaviour changes landed (2026-12-08)" below |
 | 3 | New fields appear in inspect and list responses | landed incrementally since 2026-11-25 | each field names itself: scan output gained `production_artefacts` (2026-11-26, this changelog), fit and explain fields, safety classes and support tiers from `UNX-DET-*`/`UNX-FMT-*` entries below |
 | 4 | Pickle-based files move from "convertible after export" to "refused, with a sandboxed conversion offered" | refusal and offer landed on 2026-11-26; the desktop list label follows the desktop work | "Sandboxed S2 converter built (`UNX-SEC-03`)" below (the refusal gate itself landed with the backend-protocol S2 policy, 2026-11-26) |
-| 5 | A file written under the new profile that fails an integrity check will not load; plain v2 files are labelled "not covered" | pending (`.nxm` v2.1 write path) | entry will be added when the profiled writer lands |
-| 6 | A non-zero encryption mask on a plain v2 file is reported with a warning (segments read as plaintext); a 2.1 file with a non-zero mask is refused | pending (`.nxm` v2.1 read path) | entry will be added when the mask handling lands |
-| 7 | An unknown architecture is reported as unknown instead of falling back to `DenseTransformer` or `llama` (`UNX-GAP-17`, `UNX-INV-10`) | pending (loader work) | entry will be added when the honest reporting lands |
+| 5 | A file written under the new profile that fails an integrity check will not load; plain v2 files are labelled "not covered" | landed (`.nxm` v2.1 composite, `UNX-CON-*`) | `file_integrity_state` reports `covered-verified` / `covered-failed` / `not-covered`; see the entry below |
+| 6 | A non-zero encryption mask on a plain v2 file is reported with a warning (segments read as plaintext); a 2.1 file with a non-zero mask is refused | landed (`UNX-CON-12`) | `nxm_v2_mask_warnings` (v2) and the v2.1 reader's refusal; see the entry below |
+| 7 | An unknown architecture is reported as unknown instead of falling back to `DenseTransformer` or `llama` (`UNX-GAP-17`, `UNX-INV-10`) | landed 2026-12-08 | detection already kept unknown as unknown (`nexus-detect` real-model tests); the converter now refuses a GGUF with no `general.architecture` instead of reading it as `llama`; see the entry below |
 
 The rule this section enforces: a behaviour change from section 6 merges together with its changelog entry, never after.
 

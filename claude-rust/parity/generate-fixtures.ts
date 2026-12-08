@@ -512,6 +512,8 @@ const POST_FREEZE_ACTIONS: ReadonlySet<string> = new Set([
   "gpuTensors",
   "gpuBenchStart",
   "nxuSignStart",
+  "meshSkillPreview",
+  "meshSkillApprove",
   "nxuPack",
   "nxuUnpack",
   "musicStart",

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3a8179446e7ba2e4090d214ee2f872a6b8e27281acc7f9745b171c01e2f14d3e",
+   "size": 1613
+  },
+  "command.txt": {
+   "sha256": "c88f0933759e0ae01c92e486dee55d9d29a5b552aed397b524a80ecae74f5368",
+   "size": 1813
+  },
+  "environment.md": {
+   "sha256": "e8430702af4843b032a11ae7baf256a91d79a43000168a541b64bac20eba8538",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "f06a32ba8ef3fff1320c9c4a23c50f96390d202fadfd2d40ed62924ffbb7d714",
+   "size": 50830
+  },
+  "results/summary.txt": {
+   "sha256": "1957ad67dbba70db31f8c17b69971e49fea478739d3fe22c6ff6bfa291db3787",
+   "size": 262
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c3f8130d53af0987dffdba72fd67f898bdabb8dd67fc4866dd0aec4e46ace617",
+  "run_id": "2026-12-08_034427Z_fourth-mode-caps_01416fd"
+ },
+ "run": {
+  "area": "fourth-mode-caps",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "2e1521058f556beea1ad6f81c3275016f526e664",
+  "count_unit": "tests",
+  "date_utc": "2026-12-08T04:00:33Z",
+  "dirty": true,
+  "duration_s": 602.2,
+  "exit_code": 101,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_040033Z_fourth-mode-caps_2e15210",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 0,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Fourth mode CAP evidence: Domains III-V core closure (CAP-098..200) over all TEST_FILES",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}

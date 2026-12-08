@@ -363,6 +363,11 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   // absent for all topics; anything else is refused here (CWE-20, CWE-74). `after` is a whole number 0..2^53-1
   // (anything else reads as 0). No body is forwarded (CWE-915).
   telemetryRecent: (b) => ({ method: "GET", path: telemetryRecentPath("/v1/nexus/telemetry/recent", b) }),
+  // CAP-215 publish-preview diff inspector. SECURITY: documented keys only (CWE-915); the runtime decodes and verifies
+  // the capsule, and signs an approval only for the digest of the preview it rebuilds itself, with `confirmed: true`
+  // (default deny). `meshSkillApprove` is a SENSITIVE action (native confirmation + audit).
+  meshSkillPreview: (b) => ({ method: "POST", path: "/v1/nexus/skills/preview", body: pick(obj(b), ["capsule_b64"]) }),
+  meshSkillApprove: (b) => ({ method: "POST", path: "/v1/nexus/skills/approve", body: pick(obj(b), ["capsule_b64", "digest", "confirmed"]) }),
   // Desktop parity part 2 (owner 2026-12-01). SECURITY: documented keys only (CWE-20, CWE-915); the runtime refuses
   // unknown keys, checks every path (absolute, no "..", no link, right type), writes only new files in its models
   // folder and needs `confirmed` for fuses and signing. Exposure lists (STUN servers, rendezvous, trusted peers) stay

@@ -31,7 +31,8 @@ use candle_nn as nn;
 use candle_nn::Module;
 use candle_transformers::models::stable_diffusion::embeddings::{TimestepEmbedding, Timesteps};
 use candle_transformers::models::stable_diffusion::unet_2d::{BlockConfig, UNet2DConditionModelConfig};
-use candle_transformers::models::stable_diffusion::unet_2d_blocks::{
+// The blocks come from the vendored copy (crate::sd_blocks) so the feed-forward GELU can be the exact one (QA-05).
+use crate::sd_blocks::unet_2d_blocks::{
     CrossAttnDownBlock2D, CrossAttnDownBlock2DConfig, CrossAttnUpBlock2D, CrossAttnUpBlock2DConfig, DownBlock2D,
     DownBlock2DConfig, UNetMidBlock2DCrossAttn, UNetMidBlock2DCrossAttnConfig, UpBlock2D, UpBlock2DConfig,
 };
@@ -86,6 +87,22 @@ impl DeepCacheUNet {
     /// # Errors
     /// Missing or mis-shaped weights.
     pub fn new(vs: nn::VarBuilder, in_channels: usize, out_channels: usize, config: UNet2DConditionModelConfig) -> Result<Self> {
+        Self::new_with_gelu(vs, in_channels, out_channels, config, false)
+    }
+
+    /// Like [`Self::new`], choosing the attention feed-forward GELU: `exact_gelu = true` is the erf GELU that
+    /// diffusers runs (matches the reference picture, QA-05); `false` is candle's tanh approximation (bit-identical
+    /// to `candle_transformers`' U-Net).
+    ///
+    /// # Errors
+    /// Missing or mis-shaped weights.
+    pub fn new_with_gelu(
+        vs: nn::VarBuilder,
+        in_channels: usize,
+        out_channels: usize,
+        config: UNet2DConditionModelConfig,
+        exact_gelu: bool,
+    ) -> Result<Self> {
         let use_flash_attn = false;
         let n_blocks = config.blocks.len();
         if n_blocks == 0 {
@@ -125,6 +142,7 @@ impl DeepCacheUNet {
                         sliced_attention_size,
                         use_linear_projection: config.use_linear_projection,
                         transformer_layers_per_block,
+                        exact_gelu,
                     };
                     Ok(DownBlock::CrossAttn(CrossAttnDownBlock2D::new(
                         vs_db.pp(i.to_string()),
@@ -155,6 +173,7 @@ impl DeepCacheUNet {
             resnet_groups: Some(config.norm_num_groups),
             use_linear_projection: config.use_linear_projection,
             transformer_layers_per_block: mid_transformer_layers_per_block,
+            exact_gelu,
             ..Default::default()
         };
         let mid_block =
@@ -188,6 +207,7 @@ impl DeepCacheUNet {
                         sliced_attention_size,
                         use_linear_projection: config.use_linear_projection,
                         transformer_layers_per_block,
+                        exact_gelu,
                     };
                     Ok(UpBlock::CrossAttn(CrossAttnUpBlock2D::new(
                         vs_ub.pp(i.to_string()),
@@ -363,6 +383,21 @@ mod tests {
         let ya = a.forward(&x, 500.0, &t).unwrap().flatten_all().unwrap().to_vec1::<f32>().unwrap();
         let yb = b.forward(&x, 500.0, &t).unwrap().flatten_all().unwrap().to_vec1::<f32>().unwrap();
         assert_eq!(ya, yb);
+    }
+
+    #[test]
+    fn exact_gelu_changes_the_output_slightly() {
+        let dev = Device::Cpu;
+        let vm = nn::VarMap::new();
+        let vb = nn::VarBuilder::from_varmap(&vm, DType::F32, &dev);
+        let a = DeepCacheUNet::new(vb.clone(), 4, 4, tiny_config()).unwrap();
+        let b = DeepCacheUNet::new_with_gelu(vb, 4, 4, tiny_config(), true).unwrap();
+        let (x, t) = inputs();
+        let ya = a.forward(&x, 500.0, &t).unwrap().flatten_all().unwrap().to_vec1::<f32>().unwrap();
+        let yb = b.forward(&x, 500.0, &t).unwrap().flatten_all().unwrap().to_vec1::<f32>().unwrap();
+        assert_ne!(ya, yb, "the exact GELU must be in use");
+        let max = ya.iter().zip(&yb).map(|(p, q)| (p - q).abs()).fold(0f32, f32::max);
+        assert!(max < 0.05, "same weights, nearly the same function: {max}");
     }
 
     #[test]

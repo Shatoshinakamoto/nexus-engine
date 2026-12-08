@@ -65,7 +65,7 @@ Components (one module each):
 | `diloco` | ternary (1.58-bit) outer deltas, block absmean scales + error feedback, < 4 KiB per 16 384-param cell, Nesterov outer optimiser, 30-min schedule | 212 |
 | `dp` | per-trajectory clipping + Gaussian noise (CSPRNG), RDP accountant, per-namespace ε ledger vs `[privacy] max_epsilon` | 213 |
 | `memaudit` | extraction-probe + word canary audit of a capsule against private workspace files | 214 |
-| `preview` | publish preview (every claim/row/tag/cell + digest) and Ed25519 approval from allow-listed approvers | (215, CLI side) |
+| `preview` | publish preview (every claim/row/tag/cell + digest) and Ed25519 approval from allow-listed approvers; CLI `preview-skill` / `approve-skill`, runtime `POST /v1/nexus/skills/preview` + `/approve`, desktop Runtime > Publish preview | 215 |
 | `oci` | OCI image layout v1.1 export/import, IPFS CIDv1 raw blocks | 216 |
 | `schema` | canonical-JSON `.nxdataset` envelopes with schema fingerprints, unknown-field preservation, v1↔v2 | 223 |
 | `reexec` | re-execution receipts for `artifact://` checks (regex / text cases) | (225, no ZK/enclave) |
@@ -224,8 +224,9 @@ curl -H "Authorization: Bearer $TOKEN" -d '{"capsule_b64":"...","bench":{"heldou
   model-perplexity probing of trained weights.
 - **CAP-225:** re-execution receipts exist; zero-knowledge proofs and enclave attestation are not
   built (`attestation_not_supported`), so CAP-225 stays open.
-- **CAP-215:** the CLI/library preview and approval are built; the desktop panel (CAP-1212) is not, so
-  CAP-215 stays open.
+- **CAP-215 (built 2026-12-08):** the desktop Publish preview tab and `approve-skill` sign with a key that is on
+  this computer (the node's mesh key, or the `--key` file). The publish gate only accepts approvers on its
+  allow-list, so add the approver key there deliberately. The desktop window check is PC check FM-PC-11b.
 - **Threshold cells (CAP-219):** Shamir key shares, not FROST/MPC inference; the cell is opened on
   the owner's node once t shares arrive.
 - Not built: desktop panels (CAP-1209..1216).
