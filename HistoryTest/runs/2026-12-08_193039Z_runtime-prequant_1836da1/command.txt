@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash tests/real/runtime/run_prequant_layer_check.sh

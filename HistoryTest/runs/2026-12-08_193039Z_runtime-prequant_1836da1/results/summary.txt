@@ -1,0 +1,11 @@
+id: 2026-12-08_193039Z_runtime-prequant_1836da1
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 5
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 29.5
+commit: 1836da10637f3d8071cec686ea4f4f7878e6a419
+machine: cloud

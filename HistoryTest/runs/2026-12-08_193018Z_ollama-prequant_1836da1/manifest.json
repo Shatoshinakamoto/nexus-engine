@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8e5dbb54dba44165b4adb49a005787f0860bf883e85012254b7b82fc5e2e01b7",
+   "size": 1539
+  },
+  "command.txt": {
+   "sha256": "511a6141292631b13e956ce069201e4c6c82cf8f45fc7673cac8a121e46b8126",
+   "size": 176
+  },
+  "environment.md": {
+   "sha256": "d795c6946628870047e16969e4244175dcf49e067cfe00845ec96107caa720a1",
+   "size": 205
+  },
+  "logs/output.log": {
+   "sha256": "65546c9f8ddce699be942179a4112562ae90eec4f44f137451cc424f1569ef7a",
+   "size": 1175
+  },
+  "results/summary.txt": {
+   "sha256": "3131c4e69f62717bc5be0bea46da15d0d0da6cd9416f7af6de0bd1e68ffb759c",
+   "size": 256
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e3ff67737b132ce6c6d6b67cda8fd92e88d2f5fece52041416cf513683ff0db0",
+  "run_id": "2026-12-08_191045Z_runtime-kquant-native_3af4e13"
+ },
+ "run": {
+  "area": "ollama-prequant",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "1836da10637f3d8071cec686ea4f4f7878e6a419",
+  "count_unit": "tests",
+  "date_utc": "2026-12-08T19:30:18Z",
+  "dirty": true,
+  "duration_s": 16.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_193018Z_ollama-prequant_1836da1",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 9,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NFL-4 pre-quantised safetensors decoders (unit)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

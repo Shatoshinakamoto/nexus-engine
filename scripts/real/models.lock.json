@@ -1443,6 +1443,161 @@
           "sha256": "041474553fcabfc2a2d67903f9d2c2e50bd92528e670da4f33b5d0ce6e59fd55"
         }
       ]
+    },
+    "qwen2.5-0.5b-instruct-gptq-int4": {
+      "repo": "Qwen/Qwen2.5-0.5B-Instruct-GPTQ-Int4",
+      "revision": "c34a4a91629f09f73a285f32dbd26106b033c654",
+      "licence": "apache-2.0",
+      "licence_note": "",
+      "role": "GPTQ int4 safetensors of Qwen2.5 0.5B (NFL-4)",
+      "files": [
+        {
+          "path": "config.json",
+          "size": 1258,
+          "git_blob": "be02c67081f5102a73bf7c3ff12ba5a5e8c2b351"
+        },
+        {
+          "path": "generation_config.json",
+          "size": 242,
+          "git_blob": "93ae5cd24a811a897fc22022f13d85cabb90d7d6"
+        },
+        {
+          "path": "model.safetensors",
+          "size": 459383592,
+          "sha256": "44a35e86a46fe9735e3d8bc85a3c015a6d5d51dbf9917f907b18593dbe8bac3a"
+        },
+        {
+          "path": "tokenizer.json",
+          "size": 7031645,
+          "git_blob": "450c878a19e58fd31cdd5f99d9fea007e0d29771"
+        },
+        {
+          "path": "tokenizer_config.json",
+          "size": 7305,
+          "git_blob": "07bfe0640cb5a0037f9322287fbfc682806cf672"
+        }
+      ]
+    },
+    "qwen2.5-0.5b-instruct-awq": {
+      "repo": "Qwen/Qwen2.5-0.5B-Instruct-AWQ",
+      "revision": "db09cd27ead7fee40cdee309693cf83601b9c899",
+      "licence": "apache-2.0",
+      "licence_note": "",
+      "role": "AWQ GEMM int4 safetensors of Qwen2.5 0.5B (NFL-4)",
+      "files": [
+        {
+          "path": "config.json",
+          "size": 837,
+          "git_blob": "d1a2b9faa724267f673fec43582b4c2091df1133"
+        },
+        {
+          "path": "generation_config.json",
+          "size": 242,
+          "git_blob": "a292a8d0fc7af5ca21dcad00162cb4eb0a1b331d"
+        },
+        {
+          "path": "model.safetensors",
+          "size": 730652248,
+          "sha256": "c50d807b7bed7ff314308972e0f4bcf4e5a70bc60ad88fc7df53940831ed0c1b"
+        },
+        {
+          "path": "tokenizer.json",
+          "size": 7031645,
+          "git_blob": "443909a61d429dff23010e5bddd28ff530edda00"
+        },
+        {
+          "path": "tokenizer_config.json",
+          "size": 7305,
+          "git_blob": "07bfe0640cb5a0037f9322287fbfc682806cf672"
+        }
+      ]
+    },
+    "qwen2.5-0.5b-instruct-mlx-4bit": {
+      "repo": "mlx-community/Qwen2.5-0.5B-Instruct-4bit",
+      "revision": "a5339a4131f135d0fdc6a5c8b5bbed2753bbe0f3",
+      "licence": "apache-2.0",
+      "licence_note": "",
+      "role": "MLX affine 4-bit safetensors of Qwen2.5 0.5B (NFL-4)",
+      "files": [
+        {
+          "path": "config.json",
+          "size": 783,
+          "git_blob": "e3c0e76e4e54c951f36d49e3042347b58382136e"
+        },
+        {
+          "path": "model.safetensors",
+          "size": 278064920,
+          "sha256": "ddffab9cbc7bf6dde941c6724841eeca8981fcfa81ca20ff8efff1396326d153"
+        },
+        {
+          "path": "model.safetensors.index.json",
+          "size": 44209,
+          "git_blob": "8831428421e282132532f717fcaba43f8c7f5445"
+        },
+        {
+          "path": "tokenizer.json",
+          "size": 7031673,
+          "git_blob": "d24314ef7f0afd1b678c2e24c767e19f24f86b0e"
+        },
+        {
+          "path": "tokenizer_config.json",
+          "size": 7308,
+          "git_blob": "482ccbc1096b0e9400e86e33f189681c2aebdab9"
+        }
+      ]
+    },
+    "qwen3-0.6b-fp8": {
+      "repo": "Qwen/Qwen3-0.6B-FP8",
+      "revision": "e5be08033360965ceca7b0ffd72d521a51331ce0",
+      "licence": "apache-2.0",
+      "licence_note": "",
+      "role": "block-FP8 (128x128) safetensors of Qwen3 0.6B (NFL-4)",
+      "files": [
+        {
+          "path": "config.json",
+          "size": 894,
+          "git_blob": "2a54038f9fabc193fd0e992ba2052075fc04a5a3"
+        },
+        {
+          "path": "generation_config.json",
+          "size": 121,
+          "git_blob": "632c6f654084aa5ab3aab17a661a04eeb624695c"
+        },
+        {
+          "path": "model.safetensors",
+          "size": 1062975744,
+          "sha256": "0ea0df1b2e16e0039d33f7381a47a157735963ac201e9dc4780be174a2283510"
+        },
+        {
+          "path": "tokenizer.json",
+          "size": 11422654,
+          "sha256": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4"
+        },
+        {
+          "path": "tokenizer_config.json",
+          "size": 9732,
+          "git_blob": "417d038a63fa3de29cfde265caedae14d1a58d92"
+        }
+      ]
+    },
+    "qwen3-0.6b": {
+      "repo": "Qwen/Qwen3-0.6B",
+      "revision": "c1899de289a04d12100db370d81485cdf75e47ca",
+      "licence": "apache-2.0",
+      "licence_note": "",
+      "role": "BF16 original of qwen3-0.6b-fp8; only range-fetched by prequant_layer_ref.py (NFL-4)",
+      "files": [
+        {
+          "path": "config.json",
+          "size": 726,
+          "git_blob": "f5c3703b78ae2a478ae15b247e9f855e0ce2107b"
+        },
+        {
+          "path": "model.safetensors",
+          "size": 1503300328,
+          "sha256": "f47f71177f32bcd101b7573ec9171e6a57f4f4d31148d38e382306f42996874b"
+        }
+      ]
     }
   }
 }

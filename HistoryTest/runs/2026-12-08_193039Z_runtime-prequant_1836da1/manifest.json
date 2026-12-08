@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e654ea019308c5e1065253d3a0dad5cb9e4b77ed4569658de670013051693884",
+   "size": 1539
+  },
+  "command.txt": {
+   "sha256": "3eafddfd610bca91e23aa594fe197243608f1f68ed30af4a51adeae223667fcd",
+   "size": 115
+  },
+  "environment.md": {
+   "sha256": "c8fb35370e2883ddf90f5fd8030466fdb641e92ba97068550694dafcb8616f57",
+   "size": 232
+  },
+  "logs/output.log": {
+   "sha256": "341afe338224a707da620da3278a0a47315bc633450e74ff61656355f6d78dc0",
+   "size": 17556
+  },
+  "results/summary.txt": {
+   "sha256": "00d6097bace7040e126c448eeb9a60b3b294fd773166f92a8b119b8386a5f58c",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "39995be98eccbca9201c86b96ca851ac122c1e3218369894a7ab20eab35731bc",
+  "run_id": "2026-12-08_193018Z_ollama-prequant_1836da1"
+ },
+ "run": {
+  "area": "runtime-prequant",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "1836da10637f3d8071cec686ea4f4f7878e6a419",
+  "count_unit": "tests",
+  "date_utc": "2026-12-08T19:30:39Z",
+  "dirty": true,
+  "duration_s": 29.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_193039Z_runtime-prequant_1836da1",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 5,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NFL-4 real layer check vs BF16 originals",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

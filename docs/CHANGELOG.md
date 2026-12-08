@@ -1,3 +1,10 @@
+## 2026-12-08 — NFL-4: pre-quantised safetensors (GPTQ, AWQ, MLX, FP8) load natively
+
+### Added
+- `crates/nexus-ollama/src/prequant.rs`: GPTQ 2/4/8-bit (v1/v2 zeros, act-order `g_idx`), AWQ GEMM 4-bit, MLX affine 2/4/8-bit and FP8 (block / per-tensor / per-row) checkpoints are decoded to FP32 per tensor at load and encoded with the compile policy; used by `nexus-ollama compile` and the direct loader. bitsandbytes and EXL2 are refused by name.
+- `SafetensorsModel::prequant_method()`; tests `crates/nexus-ollama/tests/prequant_formats.rs`; real-run tools `tests/real/runtime/{prequant_layer_ref.py,run_prequant_layer_check.sh,test_prequant_real.py}`; pinned fetch ids `qwen2.5-0.5b-instruct-gptq-int4`, `qwen2.5-0.5b-instruct-awq`, `qwen2.5-0.5b-instruct-mlx-4bit`, `qwen3-0.6b-fp8`, `qwen3-0.6b`.
+- Docs: `docs/features/native-prequant-safetensors.md`; NFL-4 row done in `docs/roadmap/NATIVE-FORMAT-LOADING-PLAN.md`.
+
 ## 2026-12-08 - claude-ui endpoints traversal test green again
 ### Fixed
 - `claude-ui/tests/endpoints.test.ts` "routes are absolute loopback paths without traversal" threw

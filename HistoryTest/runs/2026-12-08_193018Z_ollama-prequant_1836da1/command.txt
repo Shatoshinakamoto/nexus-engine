@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+cargo test --release -p nexus-ollama --test prequant_formats --lib -- prequant fp8 gptq awq mlx hostile ordinary

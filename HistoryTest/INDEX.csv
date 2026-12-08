@@ -1867,3 +1867,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-08_190006Z_claude-ui_7d1467a,2026-12-08T19:00:06Z,claude-ui,7d1467a,,cloud container,pass,416,0,3,claude-ui full suite after endpoints traversal test fix
 2026-12-08_191041Z_kernels-kquant_3af4e13,2026-12-08T19:10:41Z,kernels-kquant,3af4e13,,cloud container,pass,5,0,0,kernels-kquant
 2026-12-08_191045Z_runtime-kquant-native_3af4e13,2026-12-08T19:10:45Z,runtime-kquant-native,3af4e13,,cloud container,pass,2,0,0,runtime-kquant-native
+2026-12-08_193018Z_ollama-prequant_1836da1,2026-12-08T19:30:18Z,ollama-prequant,1836da1,,cloud container,pass,9,0,1,NFL-4 pre-quantised safetensors decoders (unit)
+2026-12-08_193039Z_runtime-prequant_1836da1,2026-12-08T19:30:39Z,runtime-prequant,1836da1,,cloud container,pass,5,0,0,NFL-4 real layer check vs BF16 originals
+2026-12-08_193112Z_runtime-prequant_1836da1,2026-12-08T19:31:12Z,runtime-prequant,1836da1,,cloud container,pass,3,0,1,NFL-4 pre-quantised checkpoints chat natively
+2026-12-08_193314Z_ollama-prequant_1836da1,2026-12-08T19:33:14Z,ollama-prequant,1836da1,,cloud container,pass,172,0,0,NFL-4 regression: nexus-ollama lib + compiler integration

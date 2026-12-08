@@ -1,3 +1,12 @@
+## 2026-12-08 — Pre-quantised safetensors decoders (NFL-4)
+- **Type:** hardening (new untrusted-input parser)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-125, CWE-129, CWE-190, CWE-400, CWE-694, CWE-754 addressed by design
+- **Severity:** n/a (no known vulnerability)
+- **Affected:** `crates/nexus-ollama/src/prequant.rs`, `crates/nexus-ollama/src/safetensors.rs`
+- **What changed:** GPTQ / AWQ / MLX / FP8 groups in untrusted safetensors files are decoded at load. Every shape relation is validated before decode, `g_idx` entries are range-checked, element counts are overflow-checked and capped (2^34 per tensor), unknown methods / bit widths / versions and bitsandbytes / EXL2 are refused by name, logical names may not collide with real tensors, and a decoded tensor cannot be sliced as raw shard bytes.
+- **Why it is secure now:** input validation at the trust boundary (NIST SP 800-53 SI-10, OWASP ASVS V5.1), fail closed on unknown layouts (CWE-754), bounded resource use (CWE-400).
+- **Verification:** hostile-layout unit tests and real checkpoints: `HistoryTest/runs/2026-12-08_193018Z_ollama-prequant_1836da1`, `2026-12-08_193039Z_runtime-prequant_1836da1`, `2026-12-08_193112Z_runtime-prequant_1836da1`.
+
 ## 2026-12-08 — Native Q5_K kernel input checks (NFL-2)
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-125, CWE-190 (none filed)

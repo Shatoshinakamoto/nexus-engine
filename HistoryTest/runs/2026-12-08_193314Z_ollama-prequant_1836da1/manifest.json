@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b86a0918c2b6753163b4955c0c70cd24b431b94120491fcd5123d6fb60d60997",
+   "size": 1472
+  },
+  "command.txt": {
+   "sha256": "2d4bc52c9a5fc9dbe86d808c3db66c7e3c371941850ddbf8748992ee76486a6c",
+   "size": 134
+  },
+  "environment.md": {
+   "sha256": "f27cc2a130ac572477fc5bbe7d527b0775e08448adfbf0588320a461c16d939e",
+   "size": 205
+  },
+  "logs/output.log": {
+   "sha256": "ce43a0690406ede9de3d102faa14d01805b51741e685cab02f751d4c31b466f6",
+   "size": 13439
+  },
+  "results/summary.txt": {
+   "sha256": "a61361ed8fab607c1b4ca220ccc5e2b6db505151032613a57445daf8010e3c3c",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7d39c1ce809cd151d877a5388d2df1b1860b9696ac58ab5be71eacb0afcd4e91",
+  "run_id": "2026-12-08_193112Z_runtime-prequant_1836da1"
+ },
+ "run": {
+  "area": "ollama-prequant",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "1836da10637f3d8071cec686ea4f4f7878e6a419",
+  "count_unit": "tests",
+  "date_utc": "2026-12-08T19:33:14Z",
+  "dirty": true,
+  "duration_s": 0.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_193314Z_ollama-prequant_1836da1",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 172,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NFL-4 regression: nexus-ollama lib + compiler integration",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
