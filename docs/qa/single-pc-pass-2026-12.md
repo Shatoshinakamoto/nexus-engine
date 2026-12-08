@@ -290,6 +290,10 @@ Ids carry the domain number (FM-PC-VIII-n) so parallel fourth mode threads do no
   Unix fds; `BrowserSession::launch` returns an error there). Confirm the error is clean, and on WSL or Linux with
   Chromium run `cargo test -p nexus-proxy --test fourth_mode_mcp_nx_more_caps cap306 -- --test-threads=1` as a
   normal user (the Chromium sandbox stays on; `--no-sandbox` is only used when the test runs as root).
+- [ ] FM-PC-VIII-7 (added 2026-12-08): deep-grid column 16 (WebGPU), the 40 rows CAP-8861..9860 with column 16
+  (5 MCP-NX topics x 8 copies). The shared harness has no WebGPU check yet; once the III-V thread adds it, run
+  `cargo test -p nexus-proxy --test fourth_mode_mcp_nx_deep_grid -- --test-threads=1` on the owner's PC with the
+  owner's yes (GPU rule: bounded submissions under the 2 s TDR, `gpu_safety` only, never the display GPU without opt-in).
 
 ## Not part of this pass
 
