@@ -1,3 +1,19 @@
+## 2026-12-08 - Opt-in guardrail gate on the tool-execute path (ARX-6)
+
+### Added
+- `crates/nexus-proxy/src/mcp_nx/tool_gate.rs`: opt-in binding of the run-level guardrail to
+  `POST /nexus/tools/execute` (behind `NEXUS_GUARDRAIL=1`). Enforces per-session turn/token/
+  side-effect budgets and records a hash-chained audit entry for every tool call, before dispatch.
+  Off by default; when off the tool path is unchanged. The registry allow-list, trusted side-effect
+  level and approval-id flow stay authoritative; the gate adds only budgets + audit (a `NeedsApproval`
+  verdict proceeds, since real approval is downstream). Budgets tunable via
+  `NEXUS_GUARDRAIL_MAX_TURNS/_MAX_TOKENS/_MAX_SIDE_EFFECTS`. 5 unit tests.
+
+### Changed
+- `crates/nexus-proxy/src/routes/tools.rs`: `tools_execute_handler` calls the gate first when
+  enabled; a denial returns 403 and no tool runs. The level checked is the trusted registry level.
+- Feature page and ARTEX plan (ARX-6 done).
+
 ## 2026-12-08 - C2PA Content Credentials on generated media (UNX-SEC-08)
 
 ### Added

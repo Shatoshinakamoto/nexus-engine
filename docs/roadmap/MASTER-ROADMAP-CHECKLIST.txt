@@ -953,8 +953,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/ARTEX-INTEGRATION-PLAN.md:125 | source-unmarked | independently-verified=no | status=✅ this change
 [ ] ARX-5 | Opt-in `/v1/nexus/artex/*` route + `nexus-artex` CLI for the adapter (behind `NEXUS_ARTEX=1`)
     source=docs/roadmap/ARTEX-INTEGRATION-PLAN.md:126 | source-unmarked | independently-verified=no | status=✅ built on `main`
-[ ] ARX-6 | Wire `GuardedRun`/`engagement` into the agent/tool execution path as an opt-in gate
-    source=docs/roadmap/ARTEX-INTEGRATION-PLAN.md:127 | source-unmarked | independently-verified=no | status=⬜ follow-up
+[ ] ARX-6 | Wire the guardrail into the tool-execute path as an opt-in gate (`mcp_nx::tool_gate`, `NEXUS_GUARDRAIL=1`)
+    source=docs/roadmap/ARTEX-INTEGRATION-PLAN.md:127 | source-unmarked | independently-verified=no | status=✅ built on `main`
 [ ] ARX-7 | Live test against a developer-run ARTEX instance (not in cloud; needs the external tool — on the PC pass)
     source=docs/roadmap/ARTEX-INTEGRATION-PLAN.md:128 | source-unmarked | independently-verified=no | status=⬜ on PC pass
 [ ] ARX-8 | `mcp_nx::engagement` clean-room gated orchestrator (dry-run executor; human approval for active steps)

@@ -51,6 +51,23 @@ pub async fn tools_execute_handler(
     let req: ToolExecuteRequest = serde_json::from_value(raw_body)
         .map_err(|e| ProxyError::BadRequest(format!("Failed to parse ToolExecuteRequest: {e}")))?;
 
+    // ARX-6: opt-in guardrail gate (NEXUS_GUARDRAIL=1). Enforces per-session usage budgets
+    // and records a hash-chained audit entry for every tool call, BEFORE dispatch. It does
+    // not replace the registry allow-list, trusted side-effect level or approval-id flow
+    // below (those stay authoritative); it only adds budgets + audit. SECURITY: the level
+    // is the TRUSTED one from the registry, never the request's self-declared field.
+    if crate::mcp_nx::tool_gate::enabled() {
+        let level = trusted_side_effect_level(&req.tool_name, &state.store);
+        let est = crate::mcp_nx::estimate_tokens(&req.args.to_string());
+        let session_id = req.session_id.clone().unwrap_or_else(|| "default-session".to_string());
+        if let crate::mcp_nx::tool_gate::GateDecision::Deny { message, .. } =
+            crate::mcp_nx::tool_gate::gate(&session_id, &req.tool_name, &level, est, now_epoch_ms().max(0) as u64)
+        {
+            // Denied by policy -> 403 (deny by default, NIST AC-3). No tool was executed.
+            return Err(ProxyError::PermissionDenied(message));
+        }
+    }
+
     if state.mcp_gateway.is_some() {
         if let Ok(Some(card)) = state.store.get_tool_card(&req.tool_name) {
             if req.tool_name.trim() != card.id.as_str() {

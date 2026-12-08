@@ -74,6 +74,9 @@ pub mod guardrail;
 /// gated worker -> findings). Human approval required for every active/offensive step;
 /// NEXUS ships only a dry-run executor. Opt-in; never on the default request path.
 pub mod engagement;
+/// Opt-in binding of the guardrail to the tool-execute path (ARX-6, NEXUS_GUARDRAIL=1):
+/// per-session usage budgets + a hash-chained audit of tool calls. Off by default.
+pub mod tool_gate;
 pub mod macros;
 pub mod pinning;
 pub mod pipe;

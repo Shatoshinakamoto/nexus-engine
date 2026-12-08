@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-08 — Opt-in guardrail gate on the tool-execute path (ARX-6)
+- **Type:** hardening (new opt-in control on an existing path)
+- **CVE / CWE / advisory:** none. Controls for NIST CM-7 (off by default), AC-3 (deny on budget/ malformed id), SC-5 / CWE-400 / CWE-770 (per-session budgets; session map hard-capped, fails closed when full or on a poisoned lock), NIST AU-9/AU-10 (hash-chained per-call audit), and a defence against a model under-declaring its own risk (the TRUSTED registry level is used, not the request field; OWASP LLM08).
+- **Severity:** n/a (preventive; opt-in, off by default).
+- **Affected:** `crates/nexus-proxy/src/mcp_nx/tool_gate.rs` (new), `crates/nexus-proxy/src/routes/tools.rs` (gate call added), `mcp_nx/mod.rs` (registration).
+- **What changed:** when NEXUS_GUARDRAIL=1, every tool-execute call is checked against a per-session GuardedRun before dispatch; budgets are enforced and each call is audited. It does not replace the registry allow-list, trusted level or approval-id flow (those remain authoritative); it only adds budgets + a tamper-evident audit, so it cannot weaken an existing check. When off, the tool path is byte-for-byte unchanged.
+- **Why it is secure now:** deny by default on exhaustion/malformed id (AC-3); bounded per-session state that fails closed (SC-5, CWE-770); trusted level only (LLM08); verifiable audit (AU-10). Following these standards is not a compliance certification.
+- **Verification:** `cargo test -p nexus-proxy --lib mcp_nx::tool_gate` 5/5 pass; full new-module set (guardrail/engagement/artex/routes::artex/tool_gate) green; `cargo clippy` clean for the new files (2026-12-08). Repo has no CI; a PC run is listed for the single-PC pass.
+
 ## 2026-12-08 — C2PA Content Credentials on generated media (UNX-SEC-08)
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-327, CWE-732, CWE-59, CWE-295, CWE-400, CWE-22, CWE-209, CWE-200 (none assigned)

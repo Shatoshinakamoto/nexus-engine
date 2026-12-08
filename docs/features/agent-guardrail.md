@@ -118,6 +118,22 @@ nexus-artex install --repo baarai/artex --tag v1.2.3 \
 Both paths only forward to your own ARTEX; ARTEX owns scope and the human-approval gate on every
 active step. Neither is exposed in the P2P-AI network.
 
+### Opt-in tool-path gate (ARX-6)
+
+With `NEXUS_GUARDRAIL=1`, every `POST /nexus/tools/execute` call is first checked by
+`mcp_nx::tool_gate` against a **per-session** `GuardedRun`: it enforces per-session usage budgets
+and records a hash-chained audit entry for each call, then proceeds to the normal pipeline. Off by
+default; when off the tool path is byte-for-byte unchanged.
+
+It is deliberately narrow so it does not duplicate or fight the existing controls — the MCP
+registry allow-list, the trusted side-effect level, and the approval-id flow stay authoritative for
+*which* tools run and for real human approval. The gate adds, on top: (a) budgets and (b) audit. A
+guardrail `NeedsApproval` verdict is treated as "proceed" (approval is enforced downstream); the
+gate blocks only on a malformed tool id (`403`) or an exhausted budget (`403`, reason in the body).
+The side-effect level used is the **trusted** one from the registry, never the request's
+self-declared field. Budgets default generous-but-bounded and can be tightened with
+`NEXUS_GUARDRAIL_MAX_TURNS` / `NEXUS_GUARDRAIL_MAX_TOKENS` / `NEXUS_GUARDRAIL_MAX_SIDE_EFFECTS`.
+
 ## 5. Dependencies
 
 | Name | Version | Purpose | CVE check |
