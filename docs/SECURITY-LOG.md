@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-08 — Realtime voice channel over WebSocket (UNX-RUN-11)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-306, CWE-346, CWE-400, CWE-20, CWE-22, CWE-209, CWE-532 (none assigned); no new crates
+- **Severity:** none (new untrusted-input path built with controls)
+- **Affected:** `crates/nexus-runtime/src/realtime_ws.rs` (new), `server.rs`, `api_surface.rs`, `speech_transcribe.rs`, `ogec_speech.rs`
+- **What changed:** a WebSocket that runs Whisper, a chat model and the native voice on caller audio. It is a management read route (token, same origin), refused before the upgrade when models are missing, the model cannot load or 8 channels are open; messages, chunks, turns, history, answer length and idle time are capped; events and settings are typed and range checked; transcript and every sentence pass the content gate; answers are stored with the provenance mark; errors are fixed strings.
+- **Why it is secure now:** NIST AC-3 / SC-5 / SI-10, OWASP API4 (resource consumption), CWE-306/400/20 controls.
+- **Verification:** `cargo test --release -p nexus-runtime --lib -- realtime api_surface speech_transcribe ogec_speech` 22/22; live `live_realtime_voice.py` 18/18 incl. no-token 401, bad model 400, channel cap 429, malformed events (HistoryTest runs 2026-12-08_061758Z / 062400Z).
+
 ## 2026-12-08 — Native OCR of client page pictures (UNX-RUN-14)
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-22, CWE-59, CWE-400, CWE-20, CWE-209 (none assigned); no new crates

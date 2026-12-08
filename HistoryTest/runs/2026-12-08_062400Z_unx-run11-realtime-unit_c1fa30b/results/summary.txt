@@ -1,0 +1,11 @@
+id: 2026-12-08_062400Z_unx-run11-realtime-unit_c1fa30b
+verdict: pass
+verdict_reason: all pass
+passed: 22
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: c1fa30b84630b5a860b3ad27339b18a350fe975f
+machine: cloud

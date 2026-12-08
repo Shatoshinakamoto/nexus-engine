@@ -1,3 +1,17 @@
+## 2026-12-08 - Realtime voice channel (UNX-RUN-11)
+
+### Added
+- `crate::realtime_ws`: `GET /v1/nexus/realtime/ws?model=` WebSocket voice channel - server VAD turns, native Whisper
+  transcript, chat answer spoken sentence by sentence by the native voice while the model writes, barge-in cancel with
+  the queued audio flushed, wall-clock delays in `response.done` and `nexus.delays.get`; answers stored with the
+  provenance mark. Live test `tests/real/production/live_realtime_voice.py` (18/18).
+- `speech_transcribe::load_asr` (shared Whisper loader) and `ogec_speech::realtime_speak` (one gated, streamed
+  sentence).
+
+### Changed
+- `POST /v1/nexus/realtime/channel` answers with the WebSocket path when Whisper and a native voice are installed;
+  the honest refusal stays when they are not.
+
 ## 2026-12-08 - Native text recognition for image-only pages (UNX-RUN-14 nx:ocr)
 
 ### Added

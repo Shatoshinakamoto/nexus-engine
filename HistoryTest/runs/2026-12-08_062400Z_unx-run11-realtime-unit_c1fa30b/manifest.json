@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "35da04fc971c59c21f61dff51c3b615404721d6d72868aa4dcb64548d5deb1cd",
+   "size": 1631
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "8c6f83b2d6f500544920cb6c8c60284b3b25f9e75bc427194d50afc6951fe616",
+   "size": 142
+  },
+  "logs/rt_unit.log": {
+   "sha256": "98d86f631427c0741f4c3c2cb642de0a08df165b80af969f2afea7ee4a74aeb7",
+   "size": 2013
+  },
+  "results/summary.txt": {
+   "sha256": "0e238c8cc963e3331425598b895f2283f2c7d9e0b69d0b7545dcd1b8d0008acb",
+   "size": 264
+  }
+ },
+ "previous": {
+  "manifest_sha256": "cc360fa2624324d2f5664adcf9fa4fb32422aab3528e574a04e26f8dfa784de1",
+  "run_id": "2026-12-08_061758Z_unx-run11-realtime-live_c1fa30b"
+ },
+ "run": {
+  "area": "unx-run11-realtime-unit",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-08T06:27:00Z",
+  "commit": "c1fa30b84630b5a860b3ad27339b18a350fe975f",
+  "count_unit": "",
+  "date_utc": "2026-12-08T06:24:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_062400Z_unx-run11-realtime-unit_c1fa30b",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 22,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "UNX-RUN-11 realtime channel unit + HTTP tests",
+  "verdict": "pass",
+  "verdict_reason": "all pass"
+ },
+ "schema": 1
+}

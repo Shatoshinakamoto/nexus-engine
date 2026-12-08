@@ -288,6 +288,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 - [Document embedding and re-index](features/document-embedding.md) - documents and memories embedded by the native embedder, text queries, re-index job, mixed spaces refused (UNX-RUN-14, UNX-RUN-26)
 - [Native CLIP vision encoder](features/native-clip-vision.md) - image embeddings and zero-shot labels computed natively (UNX-RUN-16)
 - [Native text recognition (nx:ocr)](features/native-ocr.md) - image-only pages read by a local TrOCR model, indexed with citations (UNX-RUN-14)
+- [Realtime voice channel](features/realtime-voice.md) - WebSocket speech both ways: VAD turns, Whisper, chat model, native voice, barge-in, measured delays (UNX-RUN-11)
 - [Video input for vision models](features/video-input.md) - animated GIF / Motion-JPEG AVI frames sampled into a native vision model (UNX-RUN-17)
 - [Draft-model speculative decoding](features/draft-model-speculation.md) - attach a same-tokenizer draft model to a loaded model without reload; lossless greedy draft-verify (UNX-RUN-15, NXLLM N3)
 - [`features/licence-detection-and-pools.md`](features/licence-detection-and-pools.md) - licence detection across every model format and projects, licence inheritance in grow/merge, and runtime licence pools (D31, LIC-1..LIC-11 plan shared with P2P-AI; opt-in loader licence gate `NEXUS_LICENCE_ACCEPTED`). Commands: [`commands/licence-detect.md`](commands/licence-detect.md), [`commands/licence-pool.md`](commands/licence-pool.md).

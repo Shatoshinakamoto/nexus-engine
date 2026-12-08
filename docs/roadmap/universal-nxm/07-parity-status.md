@@ -37,7 +37,7 @@ Totals: claims-done 70, partial 105, unmarked 6
 | `BR-26` | claims-done | tasks UNX-SEC-07 |
 | `BR-27` | claims-done | tasks UNX-API-11 |
 | `BR-28` | partial | tasks UNX-RUN-10, UNX-API-09; open: UNX-RUN-10, UNX-API-09 |
-| `BR-29` | partial | tasks UNX-RUN-11, UNX-API-09; open: UNX-RUN-11, UNX-API-09 |
+| `BR-29` | partial | tasks UNX-RUN-11, UNX-API-09; open: UNX-API-09 |
 | `BR-30` | claims-done | tasks UNX-RSH-01 |
 | `BR-31` | claims-done | tasks UNX-RUN-18 |
 | `BR-32` | claims-done | tasks UNX-API-10 |

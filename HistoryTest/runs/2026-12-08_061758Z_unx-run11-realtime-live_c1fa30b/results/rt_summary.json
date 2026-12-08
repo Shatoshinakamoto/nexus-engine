@@ -1,0 +1,42 @@
+{
+ "turn1": {
+  "delays": {
+   "asr_ms": 1626,
+   "first_audio_latency_ms": 2459,
+   "first_text_ms": 248,
+   "sentences": 1,
+   "tts_ms": 1291,
+   "turn_to_done_ms": 3430
+  },
+  "asr_ms": 1626,
+  "answer": "The capital of France is Paris.",
+  "client_wall_s": 3.44
+ },
+ "barge_in": {
+  "flush_ms": 1,
+  "engine_stop_ms": 847,
+  "next_answer_delays": {
+   "asr_ms": 1319,
+   "first_audio_latency_ms": 2497,
+   "first_text_ms": 296,
+   "roundtrip_ms": 2511,
+   "sentences": 1,
+   "tts_ms": 2094,
+   "turn_to_done_ms": 4188
+  }
+ },
+ "session_delays": {
+  "delays": {
+   "barge_ins": 1,
+   "first_audio_latency_ms": 2459,
+   "flush_ms": [
+    1,
+    0
+   ],
+   "roundtrip_ms": 2511
+  },
+  "dropped_audio_frames": 2,
+  "flush_budget_ms": 50,
+  "type": "nexus.delays"
+ }
+}
