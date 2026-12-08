@@ -1846,3 +1846,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-08_094532Z_fourth-mode-caps_051b14b,2026-12-08T09:45:32Z,fourth-mode-caps,051b14b,,cloud container,pass,11,0,0,Domain XIV batch 2: quality columns over 59 endpoints (targeted)
 2026-12-08_094621Z_fourth-mode-caps_110ad5f,2026-12-08T09:46:21Z,fourth-mode-caps,110ad5f,,cloud container,pass,11,0,0,Domain XIV batch 2: quality columns over 59 endpoints (targeted)
 2026-12-08_095023Z_fourth-mode-caps_0bd1dfa,2026-12-08T09:50:23Z,fourth-mode-caps,0bd1dfa,,cloud container,pass,7,0,0,Domain XIV batch 2b: layer tests with streaming exclusions and profile rows
+2026-12-08_100121Z_proxy_49fe7b4,2026-12-08T10:01:21Z,proxy,49fe7b4,claude/artex-e2e-1796724065,cloud container,pass,5,0,0,ARTEX arm's-length adapter e2e socket test (ARX-7)

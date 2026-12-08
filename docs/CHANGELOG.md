@@ -5,6 +5,19 @@
 - `nexus-store` feature `sqlite-nx` no longer enables `rusqlite/session` (unused; it forced libsqlite3-sys bindgen and libclang on Windows).
 - `nexus-fm-sys` test `parses_kernel_sysfs_formats` is `cfg(unix)` (fake sysfs path contains ':', invalid on Windows).
 
+## 2026-12-08 - ARTEX adapter: fail-closed non-2xx + e2e socket test (ARX-7)
+
+### Added
+- `tests/artex_adapter_e2e.rs`: end-to-end test driving `ArtexClient` against a real loopback axum server over a
+  TCP socket. Verifies the bearer token is sent only as an `Authorization` header (CWE-522), the forwarded task body
+  shape including the NEXUS authorization assertion, response parsing, the `MAX_BODY` response cap (CWE-400), and the
+  new fail-closed non-2xx path. 5/5 pass. HistoryTest run `2026-12-08_100121Z_proxy_49fe7b4`.
+
+### Changed
+- `ArtexClient::check_status` (`src/artex.rs`): `get_json`/`post_json` now reject any non-2xx upstream response before
+  parsing a body, surfacing only the numeric status (never the body) in the error (CWE-703, CWE-209, CWE-200). Closes
+  the in-cloud-verifiable portion of ARX-7; live acceptance vs a real developer-run ARTEX stays ARX-PC-1 (PC pass).
+
 ## 2026-12-08 - MCP-NX execute-path approval (HX-17, opt-in)
 
 ### Added

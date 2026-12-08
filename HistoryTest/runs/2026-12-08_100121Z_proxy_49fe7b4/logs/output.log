@@ -1,0 +1,16 @@
+    Updating crates.io index
+   Compiling nexus-fm-sys v0.1.0 (/home/user/nexus-engine/crates/nexus-fm-sys)
+   Compiling nexus-proxy v0.1.0 (/home/user/nexus-engine/crates/nexus-proxy)
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 1m 56s
+     Running tests/artex_adapter_e2e.rs (target/debug/deps/artex_adapter_e2e-75d608fea74fca78)
+
+running 5 tests
+test health_sends_bearer_and_parses_ok ... ok
+test create_engagement_sends_expected_body ... ok
+test non_2xx_status_fails_closed_without_body ... ok
+test findings_parses_list ... ok
+test oversized_response_is_rejected ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+

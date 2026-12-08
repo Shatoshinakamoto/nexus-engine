@@ -118,6 +118,11 @@ nexus-artex install --repo baarai/artex --tag v1.2.3 \
 Both paths only forward to your own ARTEX; ARTEX owns scope and the human-approval gate on every
 active step. Neither is exposed in the P2P-AI network.
 
+The adapter fails closed on the upstream: any non-2xx HTTP status from ARTEX is turned into an error
+*before* the body is parsed, and the error carries only the numeric status (never the upstream body),
+so a 4xx/5xx is never read as success and an ARTEX error page cannot leak into ours (CWE-703,
+CWE-209/CWE-200). Response bodies are byte-capped at `MAX_BODY` (4 MiB, CWE-400).
+
 ### Opt-in tool-path gate (ARX-6)
 
 With `NEXUS_GUARDRAIL=1`, every `POST /nexus/tools/execute` call is first checked by
@@ -146,10 +151,11 @@ self-declared field. Budgets default generous-but-bounded and can be tightened w
 
 - `guardrail` scope is a **lexical** path check; callers that follow symlinks must also pin the
   real path.
-- The ARTEX adapter is not yet wired to a route/CLI (plan item ARX-5) and `GuardedRun` is not yet
-  an automatic gate on the tool path (ARX-6); both are used directly by callers/tests for now.
 - `NEXUS_ARTEX_AUTHORIZED` records intent; it does not verify that authorization exists. The
   developer is responsible for authorization and scope on every engagement.
+- NEXUS validates only the transport and the request shape; ARTEX's own scope and human-approval
+  gates remain authoritative. Live behaviour against a real developer-run ARTEX is an owner-PC
+  acceptance item (ARX-PC-1), since it needs the external AGPL tool.
 
 ## 7. Troubleshooting
 
@@ -160,6 +166,15 @@ self-declared field. Budgets default generous-but-bounded and can be tightened w
 
 ## 8. Test evidence
 
-Unit tests ship with the modules: `mcp_nx::guardrail::tests` (13) and `artex::tests` (7), all
-passing (`cargo test -p nexus-proxy --lib`, 2026-12-08). The repo has no CI; a PC run is listed
-for the single-PC pass.
+Unit tests ship with the modules: `mcp_nx::guardrail::tests` (13), `artex::tests` (10) and
+`routes::artex::tests` (2), `mcp_nx::engagement::tests` (8) and `mcp_nx::tool_gate::tests` (5), all
+passing (`cargo test -p nexus-proxy --lib`, 2026-12-08).
+
+An end-to-end socket test, `tests/artex_adapter_e2e.rs` (5 tests), drives `ArtexClient` against a
+real loopback HTTP server over a TCP socket: it confirms the bearer header is sent (CWE-522), the
+forwarded task body shape including the NEXUS authorization assertion, response parsing, the
+`MAX_BODY` cap (CWE-400), and the fail-closed non-2xx path (CWE-703/CWE-209). Archived as
+HistoryTest run `2026-12-08_100121Z_proxy_49fe7b4` (pass, 5/5).
+
+The repo has no CI; live acceptance against a real developer-run ARTEX is listed as ARX-PC-1 on the
+single-PC pass.

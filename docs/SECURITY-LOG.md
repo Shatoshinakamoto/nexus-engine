@@ -20,6 +20,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-08 — ARTEX adapter fails closed on non-2xx upstream responses (ARX-7)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-703 (fail closed on upstream error status), CWE-209 / CWE-200 (error carries only the numeric status, never the upstream body), CWE-522 (token sent only as a bearer header), CWE-400 (response byte cap).
+- **Severity:** n/a (preventive; adapter is opt-in and off by default).
+- **Affected:** `crates/nexus-proxy/src/artex.rs` (`ArtexClient::check_status`, `get_json`, `post_json`); test `crates/nexus-proxy/tests/artex_adapter_e2e.rs` (new).
+- **What changed:** `get_json`/`post_json` now call `check_status` and return `ArtexError::Transport("artex returned HTTP <code>")` for any non-2xx status before reading the body, so a 4xx/5xx is never parsed as a successful result and an upstream error page cannot leak into our error.
+- **Why it is secure now:** fail-closed error handling (NIST SI-11); the error message excludes the response body and headers (NIST SI-11, AU-9). Verified end-to-end over a real socket: a 503 becomes an error that contains "503" and not the upstream body; the bearer header, body shape, parse and 4 MiB cap are all exercised.
+- **Verification:** `cargo test -p nexus-proxy --test artex_adapter_e2e` (5/5), `cargo test -p nexus-proxy --lib artex::` (12/12); HistoryTest run `2026-12-08_100121Z_proxy_49fe7b4`.
+
 ## 2026-12-08 — Domain XIV opt-in quality layer (signed receipts, idempotency, budgets, tenant namespaces)
 - **Type:** hardening (new opt-in controls; off by default)
 - **CVE / CWE / advisory:** none. CWE-400 (bounded buffers/caches), CWE-20 / CWE-117 (header allow-list), CWE-306 (management guard unchanged; layer reads are management reads), CWE-532 (spans hold no body text).
