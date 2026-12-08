@@ -257,6 +257,19 @@ the SD 2.1 / SD-Turbo backend (`image_produce::produce_image`), reports progress
 an `output_id`; an image preview job renders 256 x 256 in 4 steps. Edit jobs are refused with a named reason that
 points to `POST /v1/nexus/image/generate` with `init_image`.
 
+## 6d. Measured speech quality on public sets (added 2026-12-08, `UNX-QA-04`)
+
+Measured in the cloud (Intel Xeon 2.10 GHz, 4 vCPU, CPU only) with `tests/real/production/live_speech_measure.py`
+(run `HistoryTest/runs/2026-12-07_234255Z_qa04-speech-measure_b435a91`):
+
+| Set | Engine | Result |
+|---|---|---|
+| LibriSpeech test-clean, all 2,620 utterances | native Whisper tiny | WER 8.83% (about 8.3% over answered ones), CER 4.19%, RTF 0.222 |
+| LJSpeech-1.1, 100 lines | native VITS (LJSpeech) | RTF 0.343, median time to first audio 422 ms, round-trip WER 10.3% |
+
+Ten transcripts (0.38%) were refused by the locked child-safety text filter. They are audiobook sentences, so these are
+false positives of the text classifier; the rule stays locked (decision D10) and the refusals count as empty answers.
+
 ## 7. Troubleshooting
 
 | Symptom | Cause and fix |

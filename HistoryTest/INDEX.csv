@@ -1752,3 +1752,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_233939Z_fourth-mode-caps_6a3cbb4,2026-12-07T23:39:39Z,fourth-mode-caps,6a3cbb4,,cloud container,pass,472,0,0,"Fourth mode CAP contracts, all TEST_FILES incl. Domains XII-XIII; adds CAP-430 stagnation escape"
 2026-12-07_234237Z_qa03-conformance_b435a91,2026-12-07T23:42:37Z,qa03-conformance,b435a91,,cloud container,pass,,,,UNX-QA-03 conformance with FIM suffix (Qwen2.5-Coder-0.5B for fill-in-middle)
 2026-12-07_234255Z_qa04-speech-measure_b435a91,2026-12-07T23:42:55Z,qa04-speech-measure,b435a91,,cloud container,fail,,,,"UNX-QA-04 speech measures: LibriSpeech test-clean (2,620) + 100 LJSpeech lines"
+2026-12-08_011143Z_qa03-conformance_39bae0e,2026-12-08T01:11:43Z,qa03-conformance,39bae0e,,cloud container,pass,,,,"UNX-QA-03 conformance: every suite live (chat, FIM, embeddings, TTS, image)"

@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 1747.
+      field: only 3 item(s) are marked independently verified, not 1749.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -453,7 +453,7 @@ docs/roadmap/universal-nxm/06-ecosystem-software-catalog.md | checkbox-only | to
 docs/roadmap/universal-nxm/07-nexus-parity-map.md | checkboxes + parity rows | total=181 | source-claimed complete=59 | needs review=122 | independently verified=0 | not independently verified=181
 docs/roadmap/universal-nxm/07-parity-status.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/universal-nxm/08-security-and-supply-chain.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md | checkboxes + UNX backlog | total=191 | source-claimed complete=167 | needs review=24 | independently verified=3 | not independently verified=188
+docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md | checkboxes + UNX backlog | total=191 | source-claimed complete=169 | needs review=22 | independently verified=3 | not independently verified=188
 docs/roadmap/universal-nxm/09_UNX-CON-13.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/universal-nxm/10-handoff-and-next-steps.md | checkboxes + registered plan section | total=2 | source-claimed complete=2 | needs review=0 | independently verified=0 | not independently verified=2
 docs/roadmap/universal-nxm/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -500,7 +500,7 @@ site/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs rev
 tests/e2e/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 
-===== UNX task backlog | total=191 | source-claimed complete=167 | needs review=24 | independently verified=3 | not independently verified=188 =====
+===== UNX task backlog | total=191 | source-claimed complete=169 | needs review=22 | independently verified=3 | not independently verified=188 =====
 [x] UNX-DOC-01 | Record owner decisions `UNX-D1` to `UNX-D18`
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:89 | source-claims-done | independently-verified=yes | phase=P0; dependencies=none; label=Done on 2026-11-24, recorded on 2026-11-26:
 [x] UNX-DOC-02 | Tag Record specification with a JSON Schema
@@ -692,7 +692,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] UNX-RUN-05 | First backend: GGUF text with projector, embeddings, reranking and schema-constrained output
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:213 | source-partial | independently-verified=no | phase=P3; dependencies=`UNX-SEC-06`; label=Partial (updated 2026-12-07 23:42Z):
 [ ] UNX-RUN-06 | Speech backends
-    source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:214 | source-partial | independently-verified=no | phase=P4; dependencies=`UNX-SEC-06`; label=Met on 2026-11-28 (Partial: decode conformance awaits the isolated engine):
+    source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:214 | source-partial | independently-verified=no | phase=P4; dependencies=`UNX-SEC-06`; label=Partial (updated 2026-12-08):
 [x] UNX-RUN-07 | Cascade voice pipeline
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:215 | source-claims-done | independently-verified=no | phase=P4; dependencies=`UNX-RUN-06`; label=Met on 2026-12-07 (the cascade executes):
 [x] UNX-RUN-08 | GPU job queue and scheduling, previews and job arrays, on the job record of `UNX-RUN-20`
@@ -762,7 +762,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] UNX-API-06 | Keys, trusted hosts and origin rules (moved from P3 by review F-G08, so management routes are protected from the phase in which they appear)
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:253 | source-claims-done | independently-verified=no | phase=P2; dependencies=none; label=Source done on 2026-11-26:
 [ ] UNX-API-07 | Transcription and speech routes
-    source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:254 | source-partial | independently-verified=no | phase=P4; dependencies=`UNX-RUN-06`; label=Source done on 2026-11-26 (Partial: transcription answers wait on the isolated engine):
+    source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:254 | source-partial | independently-verified=no | phase=P4; dependencies=`UNX-RUN-06`; label=Partial (updated 2026-12-08):
 [x] UNX-API-08 | Job routes; image generation and edit routes
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:255 | source-claims-done | independently-verified=no | phase=P5; dependencies=`UNX-RUN-08`; label=Met on 2026-12-07 (render added):
 [ ] UNX-API-09 | Video route and realtime channel
@@ -845,10 +845,10 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:309 | source-claims-done | independently-verified=no | phase=P0, P1; dependencies=none; label=Done on 2026-12-07:
 [x] UNX-QA-02 | Tagger accuracy report
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:310 | source-claims-done | independently-verified=no | phase=P1; dependencies=`UNX-DET-05`; label=Done on 2026-11-26 (reconciliation):
-[ ] UNX-QA-03 | Conformance suites per task
-    source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:311 | source-partial | independently-verified=no | phase=P3 onward; dependencies=none; label=Partial (updated 2026-12-07 23:42Z; no suite fails now):
-[ ] UNX-QA-04 | Speech measures on a public sample set
-    source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:312 | source-partial | independently-verified=no | phase=P4; dependencies=none; label=Source done on 2026-11-26 (Partial: real numbers await a backend and target hardware):
+[x] UNX-QA-03 | Conformance suites per task
+    source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:311 | source-claims-done | independently-verified=no | phase=P3 onward; dependencies=none; label=Done on 2026-12-08:
+[x] UNX-QA-04 | Speech measures on a public sample set
+    source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:312 | source-claims-done | independently-verified=no | phase=P4; dependencies=none; label=Done on 2026-12-08:
 [ ] UNX-QA-05 | Image reproducibility against a reference engine with fixed seeds
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:313 | source-partial | independently-verified=no | phase=P5; dependencies=none; label=Partial (measured 2026-12-07; the tolerance is not met):
 [x] UNX-QA-06 | Memory arbitration tests across component kinds

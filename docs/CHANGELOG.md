@@ -1,3 +1,16 @@
+## 2026-12-08 - Conformance suites all live; speech measures published (UNX-QA-03, UNX-QA-04)
+
+### Added
+- `scripts/conformance-suite.py --tts-model` and `--image-model`: the text-to-speech and text-to-image suites drive the
+  native backends live (WAV / PNG answers, 64 MiB read cap) and are decided pass or fail instead of declared.
+- `docs/features/real-media-production.md` section 6d: measured Whisper tiny and VITS numbers on public sets.
+
+### Evidence
+- `HistoryTest/runs/2026-12-08_011143Z_qa03-conformance_39bae0e`: 15 suites pass, 0 fail.
+- `HistoryTest/runs/2026-12-07_234255Z_qa04-speech-measure_b435a91`: LibriSpeech test-clean WER 8.83% (2,620
+  utterances), VITS RTF 0.343; one check fails because 10 transcripts were blocked by the child-safety text filter
+  (false positives, see the run notes).
+
 ## 2026-12-07 - Fill-in-the-middle on /v1/completions (UNX-QA-03, UNX-RUN-05)
 
 ### Added

@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "656539f940f75b4c16690033afb1ca1017b4a247d941062506ce79c90473932f",
+   "size": 1774
+  },
+  "command.txt": {
+   "sha256": "b42dcc9dd3e6d1996157641a919a2df57ad6de3dfc41161abab16732c8e04890",
+   "size": 287
+  },
+  "environment.md": {
+   "sha256": "497c73881eae1f7f313ce5597e1a70f82dddc06bfe75fd041d5c8036662d5d0b",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "20fbb1d5871374d69c4bc680eeec38c52b7ccdd9cb736a36984d7edcd0ae33d4",
+   "size": 3455
+  },
+  "results/report.json": {
+   "sha256": "20fbb1d5871374d69c4bc680eeec38c52b7ccdd9cb736a36984d7edcd0ae33d4",
+   "size": 3455
+  },
+  "results/summary.txt": {
+   "sha256": "60ca5ca5a833e6985c2f7f0d79480c38344e8a01753186d21a6c0e2c0675b25d",
+   "size": 297
+  }
+ },
+ "previous": {
+  "manifest_sha256": "bf11fed7de00ef002ee81564d5e5fa52744285b5cab0ff451492f97eec9638ec",
+  "run_id": "2026-12-07_234255Z_qa04-speech-measure_b435a91"
+ },
+ "run": {
+  "area": "qa03-conformance",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "39bae0e17a4e2df00ca96c2674d0be2454bbb6b3",
+  "count_unit": "",
+  "date_utc": "2026-12-08T01:11:43Z",
+  "dirty": false,
+  "duration_s": 33.8,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_011143Z_qa03-conformance_39bae0e",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "UNX-QA-03 conformance: every suite live (chat, FIM, embeddings, TTS, image)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
