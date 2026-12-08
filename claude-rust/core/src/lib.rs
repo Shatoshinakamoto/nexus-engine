@@ -68,6 +68,7 @@ pub mod coord;
 pub mod coord_runner;
 pub mod credit_match;
 pub mod develop;
+pub mod develop_import;
 pub mod develop_channel;
 pub mod work_loop;
 pub mod agent_cli;

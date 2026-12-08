@@ -462,7 +462,7 @@ pub const BACKENDS: [&str; 4] = ["ollama", "nexus", "nexus-sliced", "nexus-proxy
 
 /// Actions that change the board through [`apply`]. `checkApprove`, `checkRun`, `creditScan` and
 /// `importWorkflows` need the window (dialogs, attached folders) and are handled by the bridge.
-pub const ACTIONS: [&str; 22] = [
+pub const ACTIONS: [&str; 23] = [
     "projectCreate",
     "projectUpdate",
     "projectRemove",
@@ -485,23 +485,26 @@ pub const ACTIONS: [&str; 22] = [
     "routingSet",
     "activityClear",
     "checkRevoke",
+    // G-20 (2026-12-08): records exported by the P2P-AI IDE Agent workspace (develop-export/v1).
+    "boardImport",
 ];
 
 /// Actions only the person may take.
-const PERSON_ONLY: [&str; 4] = [
+const PERSON_ONLY: [&str; 5] = [
     "projectRemove",
     "routingSet",
     "activityClear",
     "checkRevoke",
+    "boardImport",
 ];
 
 // ---------------------------------------------------------------------------------------------------------------
 // Validation helpers.
 // ---------------------------------------------------------------------------------------------------------------
 
-type R<T> = Result<T, String>;
+pub(crate) type R<T> = Result<T, String>;
 
-fn bad(msg: &str) -> String {
+pub(crate) fn bad(msg: &str) -> String {
     msg.to_string()
 }
 
@@ -542,7 +545,7 @@ pub fn text(
     Ok(s)
 }
 
-fn one_of(v: Option<&Value>, label: &str, allowed: &[&str], default: Option<&str>) -> R<String> {
+pub(crate) fn one_of(v: Option<&Value>, label: &str, allowed: &[&str], default: Option<&str>) -> R<String> {
     match v.and_then(Value::as_str) {
         Some(s) if allowed.contains(&s) => Ok(s.to_string()),
         None if default.is_some() && v.is_none_or(Value::is_null) => {
@@ -580,7 +583,7 @@ fn opt_id(p: &Value, key: &str) -> R<Option<String>> {
     }
 }
 
-fn id_list(p: &Value, key: &str) -> R<Option<Vec<String>>> {
+pub(crate) fn id_list(p: &Value, key: &str) -> R<Option<Vec<String>>> {
     match p.get(key) {
         None | Some(Value::Null) => Ok(None),
         Some(Value::Array(a)) if a.len() <= MAX_LIST => {
@@ -611,7 +614,7 @@ fn flag(p: &Value, key: &str) -> R<Option<bool>> {
 }
 
 /// Reads an optional artifact format from the closed list [`NOTE_FORMATS`].
-fn note_format(p: &Value) -> R<Option<String>> {
+pub(crate) fn note_format(p: &Value) -> R<Option<String>> {
     if has(p, "format") {
         Ok(Some(one_of(
             p.get("format"),
@@ -709,7 +712,7 @@ pub fn check_workdir(s: &str) -> R<String> {
     Ok(s.to_string())
 }
 
-fn argv_field(p: &Value) -> R<Vec<String>> {
+pub(crate) fn argv_field(p: &Value) -> R<Vec<String>> {
     let Some(Value::Array(a)) = p.get("argv") else {
         return Err(bad("argv must be a list of words, the program first."));
     };
@@ -726,7 +729,7 @@ fn argv_field(p: &Value) -> R<Vec<String>> {
     Ok(out)
 }
 
-fn timeout_field(p: &Value, default: u64) -> R<u64> {
+pub(crate) fn timeout_field(p: &Value, default: u64) -> R<u64> {
     match p.get("timeoutSecs") {
         None | Some(Value::Null) => Ok(default),
         Some(v) => match v.as_u64() {
@@ -736,7 +739,7 @@ fn timeout_field(p: &Value, default: u64) -> R<u64> {
     }
 }
 
-fn priority_field(p: &Value, default: u8) -> R<u8> {
+pub(crate) fn priority_field(p: &Value, default: u8) -> R<u8> {
     match p.get("priority") {
         None | Some(Value::Null) => Ok(default),
         Some(v) => match v.as_u64() {
@@ -785,7 +788,7 @@ fn checklist_field(p: &Value) -> R<Option<Vec<ChecklistLine>>> {
 // Board rules.
 // ---------------------------------------------------------------------------------------------------------------
 
-fn project_exists(b: &Board, id: &str) -> R<()> {
+pub(crate) fn project_exists(b: &Board, id: &str) -> R<()> {
     if b.projects.iter().any(|p| p.id == id) {
         Ok(())
     } else {
@@ -793,7 +796,7 @@ fn project_exists(b: &Board, id: &str) -> R<()> {
     }
 }
 
-fn log(b: &mut Board, actor: Actor, now: f64, text_: String) {
+pub(crate) fn log(b: &mut Board, actor: Actor, now: f64, text_: String) {
     let t: String = text_.chars().take(300).collect();
     b.activity.push(Activity {
         at: now,
@@ -863,7 +866,7 @@ fn makes_cycle(b: &Board, id: &str, deps: &[String]) -> bool {
     false
 }
 
-fn next_order(b: &Board, project: &str, state: &str) -> f64 {
+pub(crate) fn next_order(b: &Board, project: &str, state: &str) -> f64 {
     b.items
         .iter()
         .filter(|i| i.project_id == project && i.state == state)
@@ -978,6 +981,7 @@ pub fn apply(b: &mut Board, actor: Actor, action: &str, p: &Value, now: f64) -> 
     }
     let author = actor.as_str().to_string();
     match action {
+        "boardImport" => crate::develop_import::import(b, p, now),
         "projectCreate" => {
             if b.projects.len() >= MAX_PROJECTS {
                 return Err(format!("At most {MAX_PROJECTS} projects."));

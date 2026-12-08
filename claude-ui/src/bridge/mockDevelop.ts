@@ -245,7 +245,9 @@ export function mockDevelopAct(action: DevelopAction, p: Record<string, unknown>
     x.rev += 1;
     return { ok: true, value, rev: x.rev };
   };
-  if (model && ["projectRemove", "routingSet", "activityClear", "checkRevoke", "bypassSet"].includes(action)) return fail("Only the person can do that.");
+  if (model && ["projectRemove", "routingSet", "activityClear", "checkRevoke", "bypassSet", "boardImport"].includes(action)) return fail("Only the person can do that.");
+  // The browser preview has no import (develop_import.rs does it in the app).
+  if (action === "boardImport") return fail("Import works in the desktop app.");
   // Bypass permissions (mirrors develop_bridge.rs): a model may use the window powers only while the project's window is open.
   if (model && ["checkApprove", "checkRun", "creditScan", "importWorkflows"].includes(action)) {
     const pid = action === "checkApprove" || action === "checkRun" ? x.checks.find((c) => c.id === p.id)?.projectId : str(p.projectId);
