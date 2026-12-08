@@ -2643,6 +2643,8 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         // catdb management prefix, so the management token is required.
         .route("/v1/nexus/catdb/sites", get(crate::sitelearn_routes::handle_sites))
         .route("/v1/nexus/catdb/sites/config", post(crate::sitelearn_routes::handle_config_post))
+        // SL-1: the desktop's narrow settings merge (window-safe keys only; never the private-host exceptions).
+        .route("/v1/nexus/catdb/sites/settings", post(crate::sitelearn_routes::handle_settings_post))
         .route("/v1/nexus/catdb/sites/op", post(crate::sitelearn_routes::handle_op))
         // Fourth-mode Domain XIV (2026-12-07): carve / merge-delta (CAP-522/523), sweep lifecycle
         // pause/resume/export/import (CAP-525) and the coverage heatmap SSE (CAP-526). Management routes.

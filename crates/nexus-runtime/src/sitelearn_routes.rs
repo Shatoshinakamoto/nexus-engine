@@ -79,7 +79,10 @@ fn err(code: &str) -> Response {
 
 /// Checks the switches every learning action needs.
 async fn gate(state: &Arc<RuntimeAppState>) -> Result<SiteLearnConfig, &'static str> {
-    if !load_catdb_config(&state.models_dir).map_err(|e| e.0)?.enabled {
+    if !load_catdb_config(&state.models_dir)
+        .map_err(|e| e.0)?
+        .enabled
+    {
         return Err("catdb_disabled");
     }
     // SECURITY: offline mode means no outbound fetches at all (NIST SC-7).
@@ -107,7 +110,8 @@ pub async fn handle_sites(State(state): State<Arc<RuntimeAppState>>) -> Response
     };
     let ledger_path = catdb_dir(&state.models_dir).join(nexus_sitelearn::learner::LEDGER_FILE);
     if !ledger_path.is_file() {
-        return Json(json!({"config": cfg, "sites": [], "usage": {"pages": 0, "bytes": 0}})).into_response();
+        return Json(json!({"config": cfg, "sites": [], "usage": {"pages": 0, "bytes": 0}}))
+            .into_response();
     }
     match open(&state.models_dir, cfg.clone()) {
         Ok(sl) => {
@@ -115,8 +119,12 @@ pub async fn handle_sites(State(state): State<Arc<RuntimeAppState>>) -> Response
                 Ok(s) => s,
                 Err(e) => return err(e.0),
             };
-            let (pages, bytes) = sl.ledger().usage(nexus_sitelearn::now_ms()).unwrap_or((0, 0));
-            Json(json!({"config": cfg, "sites": sites, "usage": {"pages": pages, "bytes": bytes}})).into_response()
+            let (pages, bytes) = sl
+                .ledger()
+                .usage(nexus_sitelearn::now_ms())
+                .unwrap_or((0, 0));
+            Json(json!({"config": cfg, "sites": sites, "usage": {"pages": pages, "bytes": bytes}}))
+                .into_response()
         }
         Err(e) => err(e),
     }
@@ -127,11 +135,16 @@ pub async fn handle_config_post(
     State(state): State<Arc<RuntimeAppState>>,
     Json(cfg): Json<SiteLearnConfig>,
 ) -> Response {
+    let _g = CONFIG_LOCK.lock().await;
+    store_config(&state.models_dir, cfg)
+}
+
+/// Validates and atomically writes `sitelearn.json`, with an audit line. Caller holds `CONFIG_LOCK`.
+fn store_config(models_dir: &Path, cfg: SiteLearnConfig) -> Response {
     if let Err(e) = cfg.validate() {
         return err(e.0);
     }
-    let _g = CONFIG_LOCK.lock().await;
-    let dir = catdb_dir(&state.models_dir);
+    let dir = catdb_dir(models_dir);
     if std::fs::create_dir_all(&dir).is_err() {
         return err("io");
     }
@@ -140,7 +153,9 @@ pub async fn handle_config_post(
         Err(_) => return err("internal"),
     };
     let tmp = dir.join(format!(".{CONFIG_FILE}.{}.tmp", std::process::id()));
-    if std::fs::write(&tmp, bytes).is_err() || std::fs::rename(&tmp, config_path(&state.models_dir)).is_err() {
+    if std::fs::write(&tmp, bytes).is_err()
+        || std::fs::rename(&tmp, config_path(models_dir)).is_err()
+    {
         let _ = std::fs::remove_file(&tmp);
         return err("io");
     }
@@ -152,12 +167,66 @@ pub async fn handle_config_post(
     Json(json!({"config": cfg})).into_response()
 }
 
+/// Body of `POST /v1/nexus/catdb/sites/settings` (SL-1, the desktop card): only the keys a window may change.
+///
+/// SECURITY (CWE-915 mass assignment, CWE-918): the network-trust keys (`insecure_allow_private_hosts`,
+/// `allow_hosts`, `deny_hosts`, `allowed_ports`, `https_only`, `extra_root_ca_file`, `use_system_proxy`,
+/// `trusted_bundle_keys`) are NOT here: they stay whatever the owner wrote in `sitelearn.json` or sent to
+/// `/sites/config`. Unknown fields are refused (422). The merged result is validated against the ceilings.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct WindowSettings {
+    pub enabled: Option<bool>,
+    pub refresh_days: Option<u32>,
+    pub auto_refresh: Option<bool>,
+    pub max_pages_per_site: Option<u32>,
+    pub max_depth: Option<u32>,
+    pub min_host_delay_ms: Option<u64>,
+    pub pages_per_tick: Option<u32>,
+    pub max_pages_per_hour: Option<u32>,
+    pub use_sitemaps: Option<bool>,
+    pub pages_per_user_per_day: Option<u32>,
+}
+
+/// `POST /v1/nexus/catdb/sites/settings`: merges [`WindowSettings`] into the current config.
+pub async fn handle_settings_post(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(w): Json<WindowSettings>,
+) -> Response {
+    // SECURITY: read-modify-write under one lock, so two windows cannot lose each other's change (CWE-362).
+    let _g = CONFIG_LOCK.lock().await;
+    let cfg = {
+        let mut cfg = match load_config(&state.models_dir) {
+            Ok(c) => c,
+            Err(e) => return err(e.0),
+        };
+        macro_rules! set {
+            ($($f:ident),*) => { $( if let Some(v) = w.$f { cfg.$f = v; } )* };
+        }
+        set!(
+            enabled,
+            refresh_days,
+            auto_refresh,
+            max_pages_per_site,
+            max_depth,
+            min_host_delay_ms,
+            pages_per_tick,
+            max_pages_per_hour,
+            use_sitemaps,
+            pages_per_user_per_day
+        );
+        cfg
+    };
+    // Same validation, atomic write and audit line as the full config route.
+    store_config(&state.models_dir, cfg)
+}
+
 /// Body of `POST /v1/nexus/catdb/sites/op`.
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SiteOp {
     /// `learn`, `pages`, `set_refresh`, `pause`, `resume`, `forget`, `tick`, `changes`, `key`,
-    /// `export`, `import`, `suggest`.
+    /// `export`, `import`, `suggest`, `stats`.
     pub op: String,
     /// `learn`: the request.
     #[serde(default)]
@@ -197,7 +266,10 @@ pub struct SiteOp {
 }
 
 /// `POST /v1/nexus/catdb/sites/op`.
-pub async fn handle_op(State(state): State<Arc<RuntimeAppState>>, Json(op): Json<SiteOp>) -> Response {
+pub async fn handle_op(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(op): Json<SiteOp>,
+) -> Response {
     // Read-only and local ops work without the network gate; learning and ticks need it.
     let needs_gate = matches!(op.op.as_str(), "learn" | "tick" | "resume");
     // `import` writes into a catdb but fetches nothing: catdb must be on, offline mode is fine.
@@ -282,6 +354,19 @@ pub async fn handle_op(State(state): State<Arc<RuntimeAppState>>, Json(op): Json
                 }
                 Ok(json!({"enabled": sl.config().enabled, "asks_to_learn": intent.asks_to_learn, "links": links}))
             }
+            // Small summary for the desktop card header: site counts by status and this hour's usage.
+            "stats" => {
+                let sites = sl.ledger().sites().map_err(|e| e.0)?;
+                let mut by_status = serde_json::Map::new();
+                for s in &sites {
+                    let n = by_status.get(&s.status).and_then(Value::as_u64).unwrap_or(0) + 1;
+                    by_status.insert(s.status.clone(), json!(n));
+                }
+                let (pages, bytes) = sl.ledger().usage(nexus_sitelearn::now_ms()).unwrap_or((0, 0));
+                Ok(json!({"enabled": sl.config().enabled, "sites": sites.len(), "by_status": by_status,
+                          "usage": {"pages": pages, "bytes": bytes},
+                          "budget": {"pages_per_hour": sl.config().max_pages_per_hour, "bytes_per_hour": sl.config().max_bytes_per_hour}}))
+            }
             "key" => Ok(json!({"public_key": sl.public_key().map_err(|e| e.0)?})),
             "export" => serde_json::to_value(sl.export_bundle(site()?).map_err(|e| e.0)?).map_err(|_| "internal"),
             "import" => {
@@ -289,7 +374,7 @@ pub async fn handle_op(State(state): State<Arc<RuntimeAppState>>, Json(op): Json
                 let catdb = op.catdb.as_deref().ok_or("missing_field")?;
                 let out = sl.import_bundle(b, catdb, op.category.as_deref()).map_err(|e| e.0)?;
                 // SECURITY: audit trail of every accepted import with the publisher key prefix (NIST AU-2).
-                eprintln!("[nexus-runtime] sitelearn: bundle imported from {}", &b.public_key.get(..16).unwrap_or(""));
+                eprintln!("[nexus-runtime] sitelearn: bundle imported from {}", b.public_key.get(..16).unwrap_or(""));
                 serde_json::to_value(out).map_err(|_| "internal")
             }
             _ => Err("unknown_op"),
@@ -304,14 +389,24 @@ pub async fn handle_op(State(state): State<Arc<RuntimeAppState>>, Json(op): Json
 
 /// Background updater: learns queued sites and refreshes due ones, one tick per `tick_secs`.
 pub async fn run_loop(state: Arc<RuntimeAppState>) {
-    if std::env::var(ENV_LOOP).map(|v| v.trim() == "0").unwrap_or(false) {
+    if std::env::var(ENV_LOOP)
+        .map(|v| v.trim() == "0")
+        .unwrap_or(false)
+    {
         return;
     }
     loop {
-        let period = load_config(&state.models_dir).map(|c| c.tick_secs).unwrap_or(60).clamp(5, 3600);
+        let period = load_config(&state.models_dir)
+            .map(|c| c.tick_secs)
+            .unwrap_or(60)
+            .clamp(5, 3600);
         tokio::time::sleep(Duration::from_secs(period)).await;
-        let Ok(cfg) = gate(&state).await else { continue };
-        let Ok(mut sl) = open(&state.models_dir, cfg) else { continue };
+        let Ok(cfg) = gate(&state).await else {
+            continue;
+        };
+        let Ok(mut sl) = open(&state.models_dir, cfg) else {
+            continue;
+        };
         let tick_report = sl.tick(Duration::from_secs(period).mul_f32(0.8)).await;
         match &tick_report {
             Ok(r) if r.requests > 0 || r.refreshes_started > 0 => eprintln!(
@@ -326,7 +421,12 @@ pub async fn run_loop(state: Arc<RuntimeAppState>) {
                 // SL-8: one line per finished crawl so the owner sees what changed.
                 eprintln!(
                     "[nexus-runtime] sitelearn: site {} {} pages={} new={} changed={} removed={}",
-                    f.site_id, f.status, f.pages_learned, f.changes.new, f.changes.changed, f.changes.removed
+                    f.site_id,
+                    f.status,
+                    f.pages_learned,
+                    f.changes.new,
+                    f.changes.changed,
+                    f.changes.removed
                 );
             }
         }

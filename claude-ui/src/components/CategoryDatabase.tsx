@@ -7,6 +7,7 @@
  *          research are cached and learned, so a link is not read again.
  *          The card turns the feature on or off, creates databases (optionally bound to a model so its chats get the
  *          context), teaches passages, tries a prompt (route + context), uses the research cache and forgets passages.
+ *          It also holds the "Learned sites" section (LearnedSites.tsx): whole sites read slowly into a database.
  * Inputs: `catdbConfig`, `catdbList`, `catdbOp` through the bridge; the person's typing; the local model list.
  * Outputs: `catdbConfigSet` and `catdbOp` runtime calls.
  * Security:
@@ -24,6 +25,7 @@ import { toast } from "../lib/store";
 import { bareModelName, dbNameProblem, rememberBody, teachBody } from "../lib/catdb";
 import type { LocalModel } from "../bridge/types";
 import { Badge, Button, Callout, Card, CodeBlock, Field, Input, Select, Switch, TextArea } from "./ui";
+import { LearnedSites } from "./LearnedSites";
 
 interface DbStats {
   categories: number;
@@ -250,6 +252,7 @@ export function CategoryDatabase({ models }: { models: LocalModel[] }) {
               ) : <span className="small muted">No passages.</span>}
             </>
           ) : null}
+          <LearnedSites databases={list.databases.map((d) => d.name)} preferDb={db} />
         </>
       )}
     </Card>

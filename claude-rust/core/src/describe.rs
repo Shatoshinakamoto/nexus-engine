@@ -883,6 +883,34 @@ pub fn describe_runtime(action: &str, call: &EndpointCall) -> ApprovalRequest {
                 if on { "Turn on" } else { "Turn off" },
             )
         }
+        "sitesSettingsSet" => {
+            // Absent `enabled` means "leave it as it is": a settings change, not a switch.
+            let on = b.get("enabled").and_then(Value::as_bool);
+            req(
+                act,
+                body,
+                match on {
+                    Some(true) => "on".into(),
+                    Some(false) => "off".into(),
+                    None => "settings".into(),
+                },
+                match on {
+                    Some(true) => "Turn on site learning?".into(),
+                    Some(false) => "Turn off site learning?".into(),
+                    None => "Change site learning settings?".into(),
+                },
+                vec![
+                    "Site learning reads the web sites you ask for, slowly in the background, and teaches their pages to a category database on this computer. It obeys robots.txt, never reads private network addresses, and re-reads a site at most once per refresh window.".into(),
+                    "The private-address exceptions, proxy, extra certificates and trusted bundle publishers are not changed here; they stay as set in sitelearn.json.".into(),
+                    format!("Request: {}", brief(Some(&Value::Object(b.clone())), FULL)),
+                ],
+                match on {
+                    Some(true) => "Turn on",
+                    Some(false) => "Turn off",
+                    None => "Save",
+                },
+            )
+        }
         "generationsSet" => {
             let action = b.get("action").and_then(Value::as_str).unwrap_or("");
             let (title, detail, allow): (&str, &str, &str) = match action {

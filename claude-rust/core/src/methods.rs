@@ -172,7 +172,7 @@ pub const PROXY_ACTIONS: [&str; 47] = [
 ];
 
 /// nexus-runtime routes the window may ask the shell to call.
-pub const RUNTIME_ACTIONS: [&str; 134] = [
+pub const RUNTIME_ACTIONS: [&str; 137] = [
     "health",
     "models",
     "safeguardsGet",
@@ -326,6 +326,10 @@ pub const RUNTIME_ACTIONS: [&str; 134] = [
     "catdbConfigSet",
     "catdbList",
     "catdbOp",
+    // Site learning into catdb (docs/features/site-learning.md): list, window settings, operations.
+    "sitesList",
+    "sitesSettingsSet",
+    "sitesOp",
 ];
 
 /// Proxy actions that change state or run code: confirmed natively and audited.
@@ -346,7 +350,7 @@ pub const SENSITIVE_PROXY_ACTIONS: [&str; 12] = [
 ];
 
 /// Runtime actions that change state: confirmed natively and audited.
-pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 51] = [
+pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 52] = [
     "safeguardsToggle",
     "safeguardsProfile",
     "governorSet",
@@ -412,6 +416,8 @@ pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 51] = [
     "generationsSet",
     // catdb: turning it on (or on for bound models) changes what every chat of those models is given as context.
     "catdbConfigSet",
+    // Site learning: turning it on (or raising its pace) lets the runtime fetch web pages in the background.
+    "sitesSettingsSet",
 ];
 
 /// Named slots of the encrypted vault.
