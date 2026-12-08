@@ -10,9 +10,14 @@ Two opt-in, defensive additions for autonomous agent runs in NEXUS Engine (2026-
   with a tamper-evident audit trail. It composes the existing MCP-NX primitives (approval,
   governor, taint framing, audit) into one coherent run-level policy — the piece that was
   missing.
-- **`artex` adapter** — an **arm's-length** client that lets a developer drive their **own,
-  separately installed** ARTEX pentesting console from NEXUS over ARTEX's HTTP API. Off by
-  default, authorized-use-only, and never part of the P2P-AI network.
+- **`mcp_nx::engagement`** — a clean-room, guardrail-bound **authorized-engagement orchestrator**:
+  the gated console (plan → intent → worker → findings) that runs an authorized pentest. Human
+  approval is required for **every** offensive action; NEXUS ships only a dry-run executor and no
+  offensive tooling. Off by default.
+- **`artex` adapter + installer** — an **arm's-length** client that lets a developer drive their
+  **own, separately installed** ARTEX pentesting console over ARTEX's HTTP API, plus an opt-in
+  helper to download and SHA-256-verify the developer's own pinned ARTEX release. Off by default,
+  authorized-use-only, and never part of the P2P-AI network.
 
 Both are **inspired by** the open-source ARTEX console's "autonomy with brakes" and are
 independent reimplementations; no ARTEX (AGPL-3.0) code is copied into NEXUS. See

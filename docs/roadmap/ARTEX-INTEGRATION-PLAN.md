@@ -23,9 +23,15 @@ P2P-AI network. Investigation (2026-12-08):
 
 **Owner decisions (2026-12-08):**
 1. Make ARTEX **usable from NEXUS Engine** for regular and open-source developers.
-2. **Keep ARTEX out of the P2P-AI network** — no support in nodes or gateways.
-3. (Earlier, still in force) independently reimplement ARTEX's **defensive agent-safety patterns**
-   natively in NEXUS, opt-in.
+2. **Keep ARTEX out of the P2P-AI network** — no support in nodes or gateways. (Note: the
+   *defensive* guardrail patterns were separately ported to P2P-AI; the ARTEX console is not.)
+3. Independently reimplement ARTEX's **defensive agent-safety patterns** natively in NEXUS, opt-in.
+4. (Later, 08:22–08:27Z) **Clean-room reimplement the orchestration capability** as NEXUS's own
+   original code under NEXUS's own licence — bound hard to the guardrail, with mandatory
+   authorized-scope assertion and **human approval for every offensive action** (no fully
+   unattended autonomous attacks). Keep the arm's-length adapter and add an opt-in installer so
+   both paths exist. Owner confirmed the gated "authorized console around developer-brought
+   tooling, dry-run executor only" framing.
 
 ## 1. The AGPL-3.0 boundary (why arm's-length, not a port)
 
@@ -76,6 +82,39 @@ one deny-by-default profile. Built as `mcp_nx::guardrail` (no ARTEX code; the *p
 
 Opt-in: constructed by callers, never on the default request path.
 
+## 3a. Clean-room native orchestrator (`mcp_nx::engagement`)
+
+NEXUS's own original orchestration scaffolding — the authorized, **gated** console. Written
+clean-room from the observed "plan → intents → workers → evidence-bound findings, with brakes"
+shape; **no ARTEX source was read, translated or copied** (stated in the file header and
+CREDITS). It is the workflow + safety envelope, not an attack toolkit:
+
+- `EngagementSpec` (name, goal, **mandatory authorization attestation**, guardrail
+  `SafetyProfile`). `Engagement::start` fails closed without the authorization and clamps the
+  approval threshold so destructive actions are always gated.
+- `Intent` carries a guardrail `Action` and an `OffensiveClass` (`Passive` recon vs `Active`
+  intrusive). `propose_passive` runs non-intrusive steps the guardrail allows; it **refuses any
+  `Active` intent** (`needs_human_approval`).
+- `execute_active(intent, &HumanApproval, now)` is the only way an offensive step runs, and the
+  `HumanApproval` argument is mandatory in the signature — **there is no unattended path**.
+  `preview_active` lets a host show the person what would happen without executing.
+- `Executor` trait is injected by the developer (their own tools, or their arm's-length ARTEX).
+  NEXUS ships only `DryRunExecutor` (performs nothing). **No exploits, payloads, scanners,
+  detection-evasion or mass-targeting are bundled.**
+- `Finding`s are anchored to the guardrail's hash-chained audit sequence numbers.
+
+"Full ARTEX-style capability" is realised by plugging the developer's tooling (or ARTEX) into
+this gated harness; the human-approval gate is the only thing standing between it and full
+autonomy, by design.
+
+## 3b. Opt-in ARTEX installer (`artex::download_pinned`)
+
+A helper that fetches the developer's **own** pinned ARTEX release from the fixed
+`github.com/<repo>/releases/download/<tag>/<asset>` URL, byte-capped and over verified TLS, and
+**verifies a required SHA-256** before returning the bytes (CWE-494 / NIST SI-7). Off unless
+`NEXUS_ARTEX_INSTALL=1`; it never extracts or runs anything — installing and running ARTEX is the
+developer's own step and responsibility.
+
 ## 4. Task list
 
 | id | task | status |
@@ -84,9 +123,11 @@ Opt-in: constructed by callers, never on the default request path.
 | ARX-2 | `mcp_nx::guardrail` native run-level safety profile + audit trail | ✅ built on `main` |
 | ARX-3 | `artex.rs` arm's-length adapter (env-gated, authorized-use-only, no AGPL code) | ✅ built on `main` |
 | ARX-4 | Docs: this plan, feature pages, CREDITS, CHANGELOG, SECURITY-LOG | ✅ this change |
-| ARX-5 | Opt-in NEXUS route/CLI wiring for the adapter (`/v1/nexus/artex/*` behind `NEXUS_ARTEX=1`) | ⬜ follow-up |
+| ARX-5 | Opt-in NEXUS route/CLI wiring for the adapter + orchestrator (`/v1/nexus/artex/*` behind `NEXUS_ARTEX=1`) | ⬜ follow-up |
 | ARX-6 | Wire `GuardedRun` into the agent/tool execution path as an opt-in gate | ⬜ follow-up |
 | ARX-7 | Live test against a developer-run ARTEX instance (not in cloud; needs the external tool) | ⬜ follow-up |
+| ARX-8 | `mcp_nx::engagement` clean-room gated orchestrator (dry-run executor; human approval for active steps) | ✅ built on `main` |
+| ARX-9 | `artex::download_pinned` opt-in installer (pinned + SHA-256 verified; no auto-run) | ✅ built on `main` |
 
 Explicitly **out of scope / not planned:** any ARTEX support in P2P-AI nodes or gateways; any
 offensive capability built into NEXUS itself; any vendoring of ARTEX source.
