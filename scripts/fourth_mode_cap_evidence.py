@@ -80,6 +80,8 @@ TEST_FILES = [
     ROOT / "crates/nexus-proxy/tests/fourth_mode_mcp_nx_more_caps.rs",
     # Domain VIII profile rows CAP-1363..1399 through the shared runtime quality modules.
     ROOT / "crates/nexus-proxy/tests/fourth_mode_mcp_nx_profiles.rs",
+    # Domain VIII deep grid CAP-8861..9860 through the shared deep-grid harness (20 columns x 5 topics x 8 copies).
+    ROOT / "crates/nexus-proxy/tests/fourth_mode_mcp_nx_deep_grid.rs",
 ]
 MD_PATH = ROOT / "docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md"
 TXT_PATH = ROOT / "docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.txt"
