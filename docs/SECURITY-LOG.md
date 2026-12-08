@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-08 — Clean-room gated pentest orchestrator + verified ARTEX installer
+- **Type:** hardening (gated capability with controls) + supply-chain integrity + clean-room/licence boundary
+- **CVE / CWE / advisory:** none. Controls for OWASP LLM08 (excessive agency), NIST AC-3/AC-6 (authorized, deny-by-default), NIST AU-9/AU-10 (audit integrity), NIST SC-5 / CWE-400 / CWE-770 (budgets/caps), CWE-494 / NIST SI-7 (download integrity), CWE-918 / CWE-22 (fixed-host, path-validated download URL), CWE-532 (no secret in errors).
+- **Severity:** n/a (preventive; a gated authorized-pentest tool, opt-in and off by default).
+- **Affected:** `crates/nexus-proxy/src/mcp_nx/engagement.rs` (new), `crates/nexus-proxy/src/artex.rs` (installer added), module registration in `mcp_nx/mod.rs`.
+- **What changed:** added a NEXUS-native, clean-room orchestrator for AUTHORIZED penetration testing, bound to the deny-by-default guardrail. By construction it is not a turnkey autonomous attack engine: no engagement without an authorization attestation; every offensive (`Active`) action requires an explicit human approval (there is no code path that executes one unattended); NEXUS ships only a dry-run executor and bundles no exploits, payloads, detection-evasion or mass-targeting — the actual tooling is developer-supplied or their arm's-length ARTEX. Clean-room: written from observed behaviour, not by reading/translating/copying ARTEX's AGPL source. Also added an opt-in installer that only downloads a developer-pinned ARTEX release and verifies its SHA-256 before returning the bytes; it never extracts or runs anything.
+- **Why it is secure now:** human-in-the-loop on every offensive action (OWASP LLM08); authorization mandatory and deny-by-default scope/budgets inherited from the guardrail (NIST AC-3/AC-6, SC-5); tamper-evident audit (AU-9/AU-10); downloads integrity-verified and host/path-locked (SI-7, CWE-918/22). Following these standards is not a compliance certification; this is tooling for authorized engagements only.
+- **Verification:** `cargo test -p nexus-proxy --lib` — `mcp_nx::engagement::tests` 8/8 and `artex::tests` 10/10 pass (2026-12-08); `cargo clippy -p nexus-proxy --lib` clean for the new files. Repo has no CI; a PC run is listed for the single-PC pass.
+
 ## 2026-12-08 — Native video generation (UNX-RUN-10 / UNX-API-09)
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-400, CWE-20, CWE-22, CWE-345, CWE-209, CWE-532 (none assigned); no new crates (gif =0.14.2 already pinned, OSV clean 2026-12-08)

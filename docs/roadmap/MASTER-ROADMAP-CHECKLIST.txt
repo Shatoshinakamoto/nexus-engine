@@ -13,7 +13,7 @@ registered non-checkbox action/milestone sections. See PLAN_SECTIONS in the
 generator for exact section boundaries. Source lines are
 navigation hints; the full source supplies context and acceptance criteria.
 
-TOTAL INVENTORY ENTRIES = 18229. This is a source-entry count, NOT a
+TOTAL INVENTORY ENTRIES = 18231. This is a source-entry count, NOT a
 count of unique engineering tasks or a workload estimate. It deliberately
 includes overlapping plans, hierarchical milestones/subtasks, research
 proposals, recurring release work, historical items and templates. CAP mirror
@@ -448,7 +448,7 @@ docs/research/qat-ternary-study.md | checkbox-only | total=0 | source-claimed co
 docs/research/runtime-methods-brainstorm.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/selective-retrieval-plan.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md | checkboxes + feature-plan task rows | total=13 | source-claimed complete=1 | needs review=12 | independently verified=0 | not independently verified=13
-docs/roadmap/ARTEX-INTEGRATION-PLAN.md | checkboxes + feature-plan task rows | total=7 | source-claimed complete=0 | needs review=7 | independently verified=0 | not independently verified=7
+docs/roadmap/ARTEX-INTEGRATION-PLAN.md | checkboxes + feature-plan task rows | total=9 | source-claimed complete=0 | needs review=9 | independently verified=0 | not independently verified=9
 docs/roadmap/COORDINATOR-WORKFLOWS-PLAN.md | checkboxes + feature-plan task rows | total=18 | source-claimed complete=18 | needs review=0 | independently verified=0 | not independently verified=18
 docs/roadmap/DBRT-ARCHITECTURE-PLAN.md | checkboxes + feature-plan task rows | total=14 | source-claimed complete=1 | needs review=13 | independently verified=0 | not independently verified=14
 docs/roadmap/DESKTOP-UI-PORT-GOALS.md | checkbox-only | total=13 | source-claimed complete=13 | needs review=0 | independently verified=0 | not independently verified=13
@@ -914,7 +914,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] UNX-RSH-09 | Study: quantisation-aware training or distillation into the Nexus ternary layout, against today's round-to-nearest conversion, on one small public model
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:334 | source-claims-done | independently-verified=no | phase=P7; dependencies=`UNX-RSH-01`; label=Met on 2026-11-26 (Report with a verdict, task-level: [`../../research/qat-ternary-study.md`](../../research/qat-ternary-study.md)):
 
-===== Feature-plan task rows | total=410 | source-claimed complete=254 | needs review=156 | independently verified=0 | not independently verified=410 =====
+===== Feature-plan task rows | total=412 | source-claimed complete=254 | needs review=158 | independently verified=0 | not independently verified=412 =====
 [x] ALR-0 | This plan, index links, changelog (with `MDC-0`).
     source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:129 | source-claims-done | independently-verified=no | status=`[x]` this PR
 [ ] ALR-1 | **Engine protocol v1** spec in `docs/specs/`: OpenAI-compatible `/v1/chat/completions`, `/v1/completions`, `/v1/embeddings`; `/v1/nexus/engine/info` (name, language, version, devices, model formats, capabilities such as streaming, mid-prompt injection, images, audio); `/health`; error shape; JSON Schemas.
@@ -942,19 +942,23 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] ALR-12 | **Contributor guide**: how to write an engine, a kernel plugin, run conformance and benchmarks; desktop Settings › Engines page to register, start and label engines (Rust UI, no other language in the app).
     source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:141 | source-unchecked | independently-verified=no | status=`[ ]` deferred (owner 2026-12-02)
 [ ] ARX-1 | Identify ARTEX, licence, nature; decide approach
-    source=docs/roadmap/ARTEX-INTEGRATION-PLAN.md:83 | source-partial | independently-verified=no | status=✅ done
+    source=docs/roadmap/ARTEX-INTEGRATION-PLAN.md:122 | source-partial | independently-verified=no | status=✅ done
 [ ] ARX-2 | `mcp_nx::guardrail` native run-level safety profile + audit trail
-    source=docs/roadmap/ARTEX-INTEGRATION-PLAN.md:84 | source-unmarked | independently-verified=no | status=✅ built on `main`
+    source=docs/roadmap/ARTEX-INTEGRATION-PLAN.md:123 | source-unmarked | independently-verified=no | status=✅ built on `main`
 [ ] ARX-3 | `artex.rs` arm's-length adapter (env-gated, authorized-use-only, no AGPL code)
-    source=docs/roadmap/ARTEX-INTEGRATION-PLAN.md:85 | source-unmarked | independently-verified=no | status=✅ built on `main`
+    source=docs/roadmap/ARTEX-INTEGRATION-PLAN.md:124 | source-unmarked | independently-verified=no | status=✅ built on `main`
 [ ] ARX-4 | Docs: this plan, feature pages, CREDITS, CHANGELOG, SECURITY-LOG
-    source=docs/roadmap/ARTEX-INTEGRATION-PLAN.md:86 | source-unmarked | independently-verified=no | status=✅ this change
-[ ] ARX-5 | Opt-in NEXUS route/CLI wiring for the adapter (`/v1/nexus/artex/*` behind `NEXUS_ARTEX=1`)
-    source=docs/roadmap/ARTEX-INTEGRATION-PLAN.md:87 | source-unmarked | independently-verified=no | status=⬜ follow-up
+    source=docs/roadmap/ARTEX-INTEGRATION-PLAN.md:125 | source-unmarked | independently-verified=no | status=✅ this change
+[ ] ARX-5 | Opt-in NEXUS route/CLI wiring for the adapter + orchestrator (`/v1/nexus/artex/*` behind `NEXUS_ARTEX=1`)
+    source=docs/roadmap/ARTEX-INTEGRATION-PLAN.md:126 | source-unmarked | independently-verified=no | status=⬜ follow-up
 [ ] ARX-6 | Wire `GuardedRun` into the agent/tool execution path as an opt-in gate
-    source=docs/roadmap/ARTEX-INTEGRATION-PLAN.md:88 | source-unmarked | independently-verified=no | status=⬜ follow-up
+    source=docs/roadmap/ARTEX-INTEGRATION-PLAN.md:127 | source-unmarked | independently-verified=no | status=⬜ follow-up
 [ ] ARX-7 | Live test against a developer-run ARTEX instance (not in cloud; needs the external tool)
-    source=docs/roadmap/ARTEX-INTEGRATION-PLAN.md:89 | source-unmarked | independently-verified=no | status=⬜ follow-up
+    source=docs/roadmap/ARTEX-INTEGRATION-PLAN.md:128 | source-unmarked | independently-verified=no | status=⬜ follow-up
+[ ] ARX-8 | `mcp_nx::engagement` clean-room gated orchestrator (dry-run executor; human approval for active steps)
+    source=docs/roadmap/ARTEX-INTEGRATION-PLAN.md:129 | source-unmarked | independently-verified=no | status=✅ built on `main`
+[ ] ARX-9 | `artex::download_pinned` opt-in installer (pinned + SHA-256 verified; no auto-run)
+    source=docs/roadmap/ARTEX-INTEGRATION-PLAN.md:130 | source-unmarked | independently-verified=no | status=✅ built on `main`
 [x] CWF-0 | This plan: owner habits O1..O11 mapped to tasks; registered in the master roadmap inventory.
     source=docs/roadmap/COORDINATOR-WORKFLOWS-PLAN.md:53 | source-claims-done | independently-verified=no | status=done 2026-12-07
 [x] CWF-1 | Core store `claude-rust/core/src/coord.rs`: roles (one coordinator per project, person-assigned), statuses with `waitingOn` and progress lines, messages (direct, to "coordinator", to "person"), relays that keep the original sender and copy cited person words, trust set by the store (person/model/system), delivery once, rate limit 30/min, caps and pruning.

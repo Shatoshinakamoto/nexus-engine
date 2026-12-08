@@ -1,3 +1,23 @@
+## 2026-12-08 - Clean-room gated pentest orchestrator + ARTEX installer (ARX-8/9)
+
+### Added
+- `crates/nexus-proxy/src/mcp_nx/engagement.rs`: clean-room, guardrail-bound authorized-engagement
+  orchestrator (plan -> intent -> gated worker -> findings). Original NEXUS code written from
+  observed behaviour only; no ARTEX (AGPL) source read or copied (stated in the file header).
+  An engagement cannot start without an authorization attestation; every `Active` (offensive)
+  intent requires an explicit `HumanApproval` (no unattended path, OWASP LLM08); NEXUS ships only
+  a `DryRunExecutor` and bundles no exploits/payloads/evasion/mass-targeting; findings anchor to
+  the guardrail's hash-chained audit. 8 unit tests.
+- `crates/nexus-proxy/src/artex.rs`: opt-in installer `download_pinned` (gated by
+  `NEXUS_ARTEX_INSTALL=1`) that fetches the developer's own pinned ARTEX release from a fixed
+  github.com releases URL, byte-capped over TLS, and verifies a required SHA-256 (CWE-494 /
+  NIST SI-7) before returning bytes; never extracts or runs anything. 3 new unit tests.
+
+### Changed
+- `docs/roadmap/ARTEX-INTEGRATION-PLAN.md` and `docs/features/agent-guardrail.md`: document the
+  clean-room orchestrator, the installer, and the owner's gated "authorized console around
+  developer-brought tooling, dry-run executor only" decision.
+
 ## 2026-12-08 - Native video generation (UNX-RUN-10 / UNX-API-09)
 
 ### Added
