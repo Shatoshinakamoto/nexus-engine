@@ -1,0 +1,79 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e3e9df08fd8198f45b821739232dc5fa28954cce4ec5eb4b70af245ec01b843a",
+   "size": 2437
+  },
+  "artifacts/Cargo.toml": {
+   "sha256": "073349c2df709b1379a2a6919a80a455d758450256603638d025c2fca6932acc",
+   "size": 164
+  },
+  "artifacts/main.rs": {
+   "sha256": "8cf6dde9a7431010ef326e98a574d9a344eaf879457caf3aef4b58a0eb3e34ad",
+   "size": 1345
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "e4c9137b6214dda5b0d09252bb9b0dc843af9f3d8c9a3a67d38a1018d570c511",
+   "size": 130
+  },
+  "logs/core-unit.log": {
+   "sha256": "180702b81b5ac0591d9b4652f7c4ecb5d29ec77f20029d699555c57aeb74f435",
+   "size": 25519
+  },
+  "logs/run.log": {
+   "sha256": "ee0d30465d26b4b366228878408294bbe5bec18d697e5d325e820d5b6073fdd8",
+   "size": 1579
+  },
+  "results/2-ide-export.json": {
+   "sha256": "d8745f956e01b2359c1b6606fd0ca1f78fd568c8bac231dd5c5eb8ca622d9caf",
+   "size": 1479
+  },
+  "results/summary.txt": {
+   "sha256": "f36dc4c6b102c0a2e36bcbd5bcf9e2f92fd582ea6b24393f206f636b2de5794b",
+   "size": 268
+  }
+ },
+ "previous": {
+  "manifest_sha256": "fdacd1a5881b0109467c22df9021632a989194fb7a0de3e7f9aa6ed95d3ea48b",
+  "run_id": "2026-12-08_065103Z_dbrt-store-bench_26a9373-2"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-08T07:47:59Z",
+  "commit": "e8d6004b5bb76eadfe513c60bcd5c7ac19559ab0",
+  "count_unit": "",
+  "date_utc": "2026-12-08T07:47:59Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "843dd47281cede9d091f49d604cb07f7e113f318",
+  "id": "2026-12-08_074759Z_claude-rust_e8d6004",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 367,
+  "record": "imported",
+  "redactions": {
+   "logs/core-unit.log": {
+    "hostname": 2,
+    "secret": 1
+   }
+  },
+  "requested_by": "Build Develop tab and NEXUS CLI",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "G-20 cross-repo: the IDE's own export_develop output imported with nexus-develop boardImport",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

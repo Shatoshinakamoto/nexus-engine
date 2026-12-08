@@ -1,0 +1,9 @@
+[package]
+name = "g20x"
+version = "0.0.0"
+edition = "2021"
+publish = false
+[dependencies]
+p2p-ide-core = { path = "/tmp/ide-wt/core" }
+serde_json = "1"
+[workspace]

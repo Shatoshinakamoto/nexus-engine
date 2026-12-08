@@ -9,8 +9,9 @@ opt-in library code; nothing changes runtime defaults.
 
 ## 2. How it works
 Every engine is a **streaming kernel** wrapped in `StreamEngine<K>`:
-- `run` reads input bytes one at a time, updates a fixed-size recurrent state and writes one byte per input
-  byte. Chunked runs therefore equal one pass, and the saved state (weights + state, binary layout `NXDS`)
+- `run` reads input bytes one at a time, updates a fixed-size recurrent state and writes one text token per
+  input byte (the step's output byte as `x` + two hex digits and a space, e.g. `x8a `), so text consumers such as the Airlock and
+  the 512-D anchor read it as tokens. Chunked runs therefore equal one pass, and the saved state (weights + state, binary layout `NXDS`)
   fully decides behaviour.
 - Each engine has real weights for its topic. `quality(probe)` compares its computation against the same
   computation with weights regenerated from the seed. Corrupted weights lower the score.
@@ -34,7 +35,7 @@ reads them back through the nexus-fm-sys `RingArena`, loading cell k+1 while cel
 Linux, IoRing on Windows 11, a reader thread elsewhere). The restored engine must give identical output.
 
 Evidence: `crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs` is generated with one `#[test]` per
-(domain, topic, column), 210 tests covering 21 columns (1,680 ids). It also has 4 engine-semantics tests.
+(domain, topic, column), 240 tests covering 24 columns (1,920 ids). It also has 4 engine-semantics tests.
 
 ## 3. How it is secure
 | Threat | Control |
@@ -61,8 +62,7 @@ No new crates. The code uses rusqlite, sha2, hex and nexus-fm-sys, which nexus-r
 
 ## 6. Limitations & known risks
 - Ticks are contract level. They do not show 600B scale or NVMe throughput.
-- These columns are still open: 12 (Airlock >250-token) and 13 (512-D anchor), which have no harness check yet;
-  24 (telemetry), until the harness adds it; and 16 (WebGPU), which is PC only.
+- Column 16 (WebGPU / Vulkan co-execution) is still open: it is GPU work, PC only and needs the owner's yes.
 - Windows IoRing prefetch is type-checked in the cloud only; the real run is PC check FM-PC-30.
 
 ## 7. Troubleshooting
@@ -73,3 +73,7 @@ No new crates. The code uses rusqlite, sha2, hex and nexus-fm-sys, which nexus-r
 ## 8. Test evidence
 See the evidence run listed in the checklist banner of
 [FOURTH-MODE-IMPLEMENTATION-CHECKLIST.md](../track2/FOURTH-MODE-IMPLEMENTATION-CHECKLIST.md).
+- [`2026-12-08_060031Z_fourth-mode-caps_24c9501`](../../HistoryTest/runs/2026-12-08_060031Z_fourth-mode-caps_24c9501/RUN.md):
+  all 244 tests in `fourth_mode_deep_i_ii_caps.rs` pass, including the airlock (12), anchor (13) and
+  telemetry (24) columns. The earlier try `2026-12-08_051318Z_fourth-mode-caps_24c9501` failed on a
+  Domain VIII 1 ms timing bound and is kept with a note.

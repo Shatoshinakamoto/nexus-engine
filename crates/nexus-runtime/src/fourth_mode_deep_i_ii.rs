@@ -7,7 +7,7 @@
 //          prefetch column check (column 2) on the nexus-fm-sys io_uring / IoRing ring arena.
 //
 // Design: every engine is a streaming kernel. `run` consumes input bytes one at a time, updates a
-//          fixed-size recurrent state and emits one byte per input byte, so chunked runs equal one pass
+//          fixed-size recurrent state and emits one hex token ("x8a ") per input byte, so chunked runs equal one pass
 //          (SSM column) and the saved state fully determines behaviour (savepoint / tenant / receipt).
 //          Each engine has real weights (cell-major FFN rows, co-located up/down records, eviction costs,
 //          a shared trunk, a ternary-coded tensor, slice priorities, decay rates, rule severities, judge
@@ -178,9 +178,15 @@ impl<K: Kernel> DeepEngine for StreamEngine<K> {
         if input.len() > MAX_INPUT {
             return Err(bad("deep engine input too large"));
         }
-        let mut out = Vec::with_capacity(input.len());
+        // Output is a text token stream: each step's output byte as "x" + two lower-case hex digits and a
+        // space ("x8a "), so downstream text consumers (Airlock interception, 512-D concept anchors, logs)
+        // see one word token per input byte (the "x" keeps tokens from being all-digit numbers, which
+        // concept extraction drops). Exactly 4 bytes per input byte, so chunked runs concatenate.
+        const HEX: &[u8; 16] = b"0123456789abcdef";
+        let mut out = Vec::with_capacity(4 * input.len());
         for &b in input {
-            out.push(self.kernel.step(&self.weights, &mut self.state, b));
+            let o = self.kernel.step(&self.weights, &mut self.state, b);
+            out.extend_from_slice(&[b'x', HEX[(o >> 4) as usize], HEX[(o & 15) as usize], b' ']);
         }
         Ok(out)
     }

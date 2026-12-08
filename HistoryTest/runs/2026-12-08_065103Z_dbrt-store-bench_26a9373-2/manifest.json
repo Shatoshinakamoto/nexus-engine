@@ -1,0 +1,106 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7431ddcaa5200de6be42b93b805cb5259e6bc4d3d255c8d5b49a53c7930f717d",
+   "size": 2442
+  },
+  "artifacts/gate.json": {
+   "sha256": "2c29281b41bc78ee8ff099244cf6a5be2ccaf33c6392945e5b67579673719b9a",
+   "size": 30
+  },
+  "artifacts/meta.json": {
+   "sha256": "ede41c8c0327b8e2ff94825a0f2139e2b250de155c903fdd4a3bd29ebb59c0af",
+   "size": 1142
+  },
+  "command.txt": {
+   "sha256": "8d5edabb6d42b1e6c3a31221f163b171316dc01c9cfbb4b7434df81024b627e8",
+   "size": 150
+  },
+  "environment.md": {
+   "sha256": "b16f5e056af9001b9678b27e2dfd947f6fa9f26d829cd23ecf0a008e6b292412",
+   "size": 208
+  },
+  "logs/dbbench-x8-run.log": {
+   "sha256": "5a228b50059da9257040ec83b17f35d85eede42ca4f8007f9614937b0e4bc9a7",
+   "size": 5970
+  },
+  "logs/output.log": {
+   "sha256": "8183a1011fc3c31b34dc34d5edaef36785728e32b97b0282d3c6367484667b8a",
+   "size": 5847
+  },
+  "results/results/duckdb.json": {
+   "sha256": "a535590359560935bcf60d4013870c055a8972cc61366020887d8a353b1ca0b2",
+   "size": 1948
+  },
+  "results/results/lancedb.json": {
+   "sha256": "2b12752df0bef1a16872710eb74921e39a1939996976fb44e6d5cf40160ffe3f",
+   "size": 1935
+  },
+  "results/results/lmdb.json": {
+   "sha256": "1f35afb2f8d1d132a0f202b7bcd7992cc535dd35f3b1e2d6c229a0d140b84a8f",
+   "size": 1927
+  },
+  "results/results/mmap-extents.json": {
+   "sha256": "630af0ed9c19d5ac3a1111f087146cefce4b98adfb98ad4bc1ebbdac2c19a511",
+   "size": 1936
+  },
+  "results/results/rocksdb.json": {
+   "sha256": "d280afd2ab8d7aa17b43f9baabb162c7cd3da8cf8bc949253aeca830f94a7958",
+   "size": 1936
+  },
+  "results/results/sqlite-fts5-partitioned.json": {
+   "sha256": "ba380aa6773482ca8da575dfe5ea9c735789f0b7e9719d4b5acd45d91518cceb",
+   "size": 1313
+  },
+  "results/results/sqlite-fts5.json": {
+   "sha256": "90ddc7250cc203fb30d23f532521e0b366992836a28e9ba1baa94d8108d4af54",
+   "size": 1306
+  },
+  "results/results/sqlite-vec.json": {
+   "sha256": "18ccf3b751a957d012a0f1da261cfcc20b40986ef7cb1c3d1295925c334222ff",
+   "size": 1293
+  },
+  "results/results/tantivy.json": {
+   "sha256": "bfa7b7961c2c9418f7b3a6ba30d3cbb875f5c79fc612a8dc3e2d0d3a6e423708",
+   "size": 1290
+  },
+  "results/summary.txt": {
+   "sha256": "07939aa3e4f657b60d1eb78ab16f31a2a71c56bfb01e0483e9403fb0cc62ff87",
+   "size": 266
+  }
+ },
+ "previous": {
+  "manifest_sha256": "590a7a19eb1d90a3709e72c60007941d00c0d81d4c5a42a2e24a391b45b1931d",
+  "run_id": "2026-12-08_065103Z_dbrt-store-bench_26a9373"
+ },
+ "run": {
+  "area": "dbrt-store-bench",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "26a93730",
+  "count_unit": "",
+  "date_utc": "2026-12-08T06:51:03Z",
+  "dirty": false,
+  "duration_s": 0.2,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_065103Z_dbrt-store-bench_26a9373-2",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Add .dbrt database model format to desktop (DBA-0)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "dbrt store benchmark, 8x corpus",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

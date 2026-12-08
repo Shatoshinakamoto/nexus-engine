@@ -308,7 +308,7 @@ fn board_tools() -> Value {
         .filter(|a| {
             !matches!(
                 *a,
-                "projectRemove" | "routingSet" | "activityClear" | "checkRevoke"
+                "projectRemove" | "routingSet" | "activityClear" | "checkRevoke" | "boardImport"
             )
         })
         .collect();

@@ -1,0 +1,44 @@
+{"ok":true,"value":{"id":"pj_b47521589544ed6a","name":"IDE bridge","description":"","workspaces":[],"docsFolder":"docs/develop","instructions":"","knowledge":[],"starred":false,"archived":false,"bypassUntil":0.0,"repos":[],"createdAt":1796715633913.0,"updatedAt":1796715633913.0},"rev":1}
+PJ=pj_b47521589544ed6a
+{
+  "checks": [
+    {
+      "approvedDigest": null,
+      "argv": [
+        "cargo",
+        "test"
+      ],
+      "createdAt": 0.0,
+      "id": "ck_4baebabd91de56e3",
+      "name": "unit tests",
+      "projectId": "pj_b47521589544ed6a",
+      "source": "person",
+      "timeoutSecs": 600,
+      "updatedAt": 0.0,
+      "workdir": ""
+    }
+  ],
+  "from": "ade/v1",
+  "items": [
+    {
+      "author": "person",
+      "checkIds": [
+        "ck_4baebabd91de56e3"
+      ],
+      "createdAt": 1765000000000.0,
+      "detail": "",
+      "id": "it_2c320777255fbe9b",
+      "kind": "goal",
+      "order": 0.0
+--- import 1
+{"ok":true,"value":{"projectId":"pj_b47521589544ed6a","from":"ade/v1","added":{"items":2,"checks":1,"notes":1},"updated":{"items":0,"checks":0,"notes":0},"approvalsCleared":0,"doneToReview":0},"rev":2}
+--- import 2 (same file again)
+{"ok":true,"value":{"projectId":"pj_b47521589544ed6a","from":"ade/v1","added":{"items":0,"checks":0,"notes":0},"updated":{"items":2,"checks":1,"notes":1},"approvalsCleared":0,"doneToReview":0},"rev":3}
+--- board
+Project IDE bridge (pj_b47521589544ed6a)
+[queued]
+- it_2c320777255fbe9b goal p1: Ship the IDE bridge
+- it_cba1892977e80674 todo p1: Write the import docs
+[checks]
+- ck_4baebabd91de56e3 unit tests not passed
+

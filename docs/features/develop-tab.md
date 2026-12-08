@@ -202,6 +202,15 @@ Claude Desktop, LM Studio, AnythingLLM and Antigravity also run MCP servers as p
 | Task cards with diffs | With a folder attached, a model may propose whole files in ```nexus-file path="…"``` blocks (DEV-19, like Codex task cards). The answer shows a **Changes** card: each file as a diff against the folder, **Keep** (saved through the reviewed save, which asks in a native dialog showing the diff), **Discard**, **Undo** after Keep, and **Run checks** for the checks linked to the chat's board items, so the item can only be marked done once they pass. |
 | Memory across chats | The project board is the memory; no separate personal memory |
 
+### Import from the P2P-AI IDE (G-20, 2026-12-08)
+
+The IDE's Agent workspace and Develop keep the same kinds of records. In the IDE press **Share with NEXUS Develop**,
+type the Develop project id and copy the JSON; in Develop open the project's **Settings** and paste it under
+**Import from the P2P-AI IDE** (or run `nexus-develop act boardImport - < file`). Ids keep their 16 hex characters,
+so a run or artifact naming an item in one app names the same item in the other, and importing again updates the
+records. Check approvals and results never come along: approve each check again here. Items done in the IDE arrive in
+review until their checks pass here. Code: `claude-rust/core/src/develop_import.rs`.
+
 ## 2. How it works
 
 ```mermaid
@@ -441,6 +450,11 @@ and `mcp-server-time` `==2026.12.5`; OSV.dev listed no advisories for these vers
 | A reply did not change the board | The callout lists skipped actions and why (unknown id, not allowed from chat, bad JSON). |
 
 ## 8. Test evidence
+
+- G-20 import (2026-12-08): the IDE's own `export_develop` output imported with `nexus-develop`
+  (`HistoryTest/runs/2026-12-08_074759Z_claude-rust_e8d6004`) and in the real window
+  (`HistoryTest/runs/2026-12-08_074806Z_develop-native-clickthrough_e8d6004-2`, pass; run 1 `..._e8d6004` failed on
+  a harness selector).
 
 - DEV-3 and DEV-7 (2026-12-07, real window, Qwen2.5-Coder 1.5B on the native runtime):
   `HistoryTest/runs/2026-12-07_225349Z_develop-native-clickthrough_88a9b50-2` (pass, run 6: note saved to

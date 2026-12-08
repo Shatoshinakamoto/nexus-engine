@@ -111,6 +111,10 @@ FEATURE_PLANS = {
  # 2026-12-07: native documenter and summaries (thread "Build native documenter and project summaries").
  'docs/roadmap/DOCUMENTER-AND-SUMMARIES-PLAN.md': r'DOC-\d+[a-z]?',
  'docs/roadmap/QUALITY-HUB-PLAN.md': r'QAH-\d+[a-z]?',
+ # 2026-12-08: .dbrt architecture and store benchmark (thread "Add .dbrt database model format to desktop").
+ 'docs/roadmap/DBRT-ARCHITECTURE-PLAN.md': r'DBA-\d+[a-z]?',
+ # 2026-12-08: ARTEX integration + native agent-safety hardening (thread "Plan bringing Artex into NEXUS and P2P-AI").
+ 'docs/roadmap/ARTEX-INTEGRATION-PLAN.md': r'ARX-\d+[a-z]?',
 }
 FEATURE_ROW = {path: re.compile(r'^\|\s*`?(' + ident + r')`?(?=[\s|])([^|]*)\|(.*)\|\s*$')
                for path, ident in FEATURE_PLANS.items()}

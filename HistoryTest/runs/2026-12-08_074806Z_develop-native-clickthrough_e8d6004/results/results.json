@@ -1,0 +1,72 @@
+{
+  "model": "qwen2.5-coder-1.5b-instruct-q8_0.gguf",
+  "ports": {
+    "proxy": 46401,
+    "runtime": 33517,
+    "gateway": 42985,
+    "ollama": 39361
+  },
+  "results": [
+    {
+      "n": 1,
+      "name": "the app starts its real proxy and native runtime (no mock upstream, no Ollama)",
+      "ok": true,
+      "ms": 5751,
+      "detail": [
+        "proxy:running",
+        "runtime:running",
+        "gateway:stopped",
+        "ollama:stopped"
+      ]
+    },
+    {
+      "n": 2,
+      "name": "Develop: a new chat in a project answers with the local model (native runtime, direct GGUF)",
+      "ok": true,
+      "ms": 25809,
+      "detail": {
+        "model": "qwen2.5-coder-1.5b-instruct-q8_0",
+        "reply": "qwen2.5-coder-1.5b-instruct-q8_0\n\n\n\n\n👍\n👎\nThe capital of France is Paris.\n\n765 in · 7 out · 23.5 s",
+        "thread": "th_f39358a2bbe3644f"
+      }
+    },
+    {
+      "n": 3,
+      "name": "Develop › Project: Import from the P2P-AI IDE adds the IDE's records with their ids and without approvals (G-20)",
+      "ok": false,
+      "ms": 20439,
+      "error": "no import box on the project page"
+    },
+    {
+      "n": 4,
+      "name": "every main view opens without page errors",
+      "ok": true,
+      "ms": 16390,
+      "detail": {
+        "views": [
+          "Home",
+          "Chat",
+          "Models",
+          "Develop",
+          "Studio",
+          "IDE / ADE",
+          "Tools",
+          "Workflows",
+          "Memory",
+          "Runtime",
+          "API",
+          "Connections",
+          "Router",
+          "9router",
+          "Swarm & Graph",
+          "Fourth mode",
+          "Research",
+          "Activity",
+          "Help",
+          "Settings",
+          "Collapse"
+        ]
+      }
+    }
+  ]
+}

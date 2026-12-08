@@ -439,6 +439,40 @@ export async function developChecks(h) {
     return { ...review, credit: { name: credit.name, url: credit.url, status: credit.status, usedIn: credit.usedIn } };
   });
 
+  await check("Develop › Project: Import from the P2P-AI IDE adds the IDE's records with their ids and without approvals (G-20)", async () => {
+    expect(projectId, "no project from the first check");
+    // NEXUS_IDE_EXPORT: a file written by the IDE's export_develop (P2P-AI-IDE core/src/ade.rs); otherwise a
+    // document of the same shape (contract: P2P-AI-IDE docs/features/develop-parity-contract.md).
+    const hex = "a1b2c3d4e5f60718";
+    const doc = process.env.NEXUS_IDE_EXPORT
+      ? JSON.parse(readFileSync(process.env.NEXUS_IDE_EXPORT, "utf8"))
+      : {
+          schema: "develop-export/v1",
+          from: "ade/v1",
+          items: [{ id: `it_${hex}`, projectId, kind: "goal", title: "Ship the IDE bridge", detail: "", state: "done", priority: 1, order: 0, checkIds: [`ck_${hex}`], author: "person", createdAt: 1, updatedAt: 1 }],
+          checks: [{ id: `ck_${hex}`, projectId, name: "unit tests", argv: ["cargo", "test"], workdir: "", timeoutSecs: 600, source: "person", approvedDigest: null, createdAt: 0, updatedAt: 0 }],
+          notes: [{ id: `nt_${hex}`, projectId, kind: "brainstorm", title: "Idea: share runs too", body: "Later.", format: "", author: "person", createdAt: 1, updatedAt: 1 }],
+        };
+    const ids = [...doc.items, ...doc.checks, ...doc.notes].map((r) => r.id);
+    await nav("Chat");
+    await openDevelop();
+    await click(`(//aside[@aria-label='Develop navigation']//button[contains(@class,'dev-tree-row')][contains(normalize-space(), 'PC pass project')])[1]`);
+    // The project page's own Settings button (the app sidebar has one too).
+    await click(`//header[contains(@class,'dev-home-head')]//button[normalize-space()='Settings']`);
+    await waitFor(() => wd.exec(`return !!document.querySelector('textarea[aria-label="IDE export JSON"]');`), 20_000, "no import box on the project page");
+    await setField('textarea[aria-label="IDE export JSON"]', JSON.stringify(doc));
+    await click(btn("Import into this project"));
+    const status = await waitFor(() => wd.exec(`const s = document.querySelector('[role="status"]'); return s && /added/.test(s.innerText) ? s.innerText : null;`), 20_000, "no import result");
+    const board = (await value("develop.get", {}))?.board;
+    const all = [...(board?.items ?? []), ...(board?.checks ?? []), ...(board?.notes ?? [])];
+    const missing = ids.filter((id) => !all.some((r) => r.id === id && r.projectId === projectId));
+    expect(missing.length === 0, `not imported: ${missing.join(", ")}`);
+    const approved = (board?.checks ?? []).filter((c) => doc.checks.some((d) => d.id === c.id) && (c.approvedDigest || c.lastRun));
+    expect(approved.length === 0, "an imported check came with an approval or a result");
+    await wd.screenshot("dev-g20-import.png");
+    return { status, ids, source: process.env.NEXUS_IDE_EXPORT ? "IDE export_develop output" : "inline document" };
+  });
+
   await check("Develop › Quality hub (QAH-14) and Docs & summaries (DOC-10/12): the window steps of the documenter thread", async () => {
     for (const k of Object.keys(steps)) delete steps[k];
     await openDevelop();

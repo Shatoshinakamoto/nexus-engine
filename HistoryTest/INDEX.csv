@@ -1811,16 +1811,25 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-08_050500Z_unx-run25-arbiter_736801d,2026-12-08T05:05:00Z,unx-run25-arbiter,736801d,,cloud container,pass,35,0,0,UNX-RUN-25 memory arbiter wired into real engine loads
 2026-12-08_050524Z_fourth-mode-caps_6e7b9a4,2026-12-08T05:05:24Z,fourth-mode-caps,6e7b9a4,,cloud container,pass,1526,0,0,"FM-V evidence: Domain VI deep columns 2, 12, 13"
 2026-12-08_051100Z_fourth-mode-caps_af97520,2026-12-08T05:11:00Z,fourth-mode-caps,af97520,,cloud container,pass,1551,0,0,FM-V evidence: every TEST_FILES entry incl. XI 405-440 + XIV 530-533/546/547/549/551/557/558
+2026-12-08_051318Z_fourth-mode-caps_24c9501,2026-12-08T05:13:18Z,fourth-mode-caps,24c9501,,cloud container,fail,1340,1,0,Fourth mode CAP evidence: all TEST_FILES (Domains I-II deep columns 12/13/24)
 2026-12-08_051826Z_fourth-mode-caps_9a01d0f,2026-12-08T05:18:26Z,fourth-mode-caps,9a01d0f,,cloud container,pass,20,0,0,Fourth mode Domain XIV endpoints CAP-544/550/552/554/559/560
 2026-12-08_052244Z_fourth-mode-caps_7686534,2026-12-08T05:22:44Z,fourth-mode-caps,7686534,,cloud container,pass,1580,0,0,Fourth mode CAP evidence: all TEST_FILES (CAP-114 neural firing view)
 2026-12-08_052500Z_unx-run15-draft-live_b2a36f7,2026-12-08T05:25:00Z,unx-run15-draft-live,b2a36f7,,cloud container,pass,15,0,0,UNX-RUN-15 draft model on real Qwen models (live HTTP)
 2026-12-08_052700Z_unx-run15-draft_b2a36f7,2026-12-08T05:27:00Z,unx-run15-draft,b2a36f7,,cloud container,pass,1121,0,5,UNX-RUN-15 draft-model role: engine tests
 2026-12-08_054200Z_unx-run17-video_44d34dc,2026-12-08T05:42:00Z,unx-run17-video,44d34dc,,cloud container,pass,14,0,0,UNX-RUN-17 video frames into a native vision model (SmolVLM)
 2026-12-08_055800Z_unx-run14-ocr_d3751c1,2026-12-08T05:58:00Z,unx-run14-ocr,d3751c1,,cloud container,pass,23,0,0,UNX-RUN-14 nx:ocr: native TrOCR reads image-only pages
+2026-12-08_060031Z_fourth-mode-caps_24c9501,2026-12-08T06:00:31Z,fourth-mode-caps,24c9501,,cloud container,pass,1479,0,0,Fourth mode CAP evidence: all TEST_FILES (re-run after Domain VIII timing flake)
 2026-12-08_061758Z_unx-run11-realtime-live_c1fa30b,2026-12-08T06:17:58Z,unx-run11-realtime-live,c1fa30b,,cloud container,pass,18,0,0,"UNX-RUN-11 realtime voice channel live (WebSocket, Whisper-tiny + Qwen2.5 0.5B + VITS)"
 2026-12-08_062400Z_unx-run11-realtime-unit_c1fa30b,2026-12-08T06:24:00Z,unx-run11-realtime-unit,c1fa30b,,cloud container,pass,22,0,0,UNX-RUN-11 realtime channel unit + HTTP tests
+2026-12-08_063036Z_fourth-mode-caps_8d617c4,2026-12-08T06:30:36Z,fourth-mode-caps,8d617c4,,cloud container,fail,1681,1,0,FM-V evidence: all 39 TEST_FILES incl. IX-X deep grids CAP-9861..11860
 2026-12-08_064558Z_unx-run10-video-live_60e1fd3,2026-12-08T06:45:58Z,unx-run10-video-live,60e1fd3,,cloud container,invalid,3,0,0,"RUN-10 native video live test, first attempt (aborted)"
+2026-12-08_065103Z_dbrt-store-bench_26a9373,2026-12-08T06:51:03Z,dbrt-store-bench,26a9373,,cloud container,pass,,,,"dbrt store benchmark, 1x corpus"
+2026-12-08_065103Z_dbrt-store-bench_26a9373-2,2026-12-08T06:51:03Z,dbrt-store-bench,26a9373,,cloud container,pass,,,,"dbrt store benchmark, 8x corpus"
 2026-12-08_070320Z_unx-run10-video-live_60e1fd3,2026-12-08T07:03:20Z,unx-run10-video-live,60e1fd3,,cloud container,partial,9,3,0,"RUN-10 native video live test, second run (9/12)"
+2026-12-08_070859Z_fourth-mode-caps_0e6e76c,2026-12-08T07:08:59Z,fourth-mode-caps,0e6e76c,,cloud container,pass,1712,0,0,FM-V evidence: all 39 TEST_FILES incl. IX-X deep grids CAP-9861..11860 (rerun after CAP-545 test fix)
+2026-12-08_074759Z_claude-rust_e8d6004,2026-12-08T07:47:59Z,claude-rust,e8d6004,,cloud container,pass,367,0,,G-20 cross-repo: the IDE's own export_develop output imported with nexus-develop boardImport
 2026-12-08_074800Z_unx-run10-video-live_60e1fd3,2026-12-08T07:48:00Z,unx-run10-video-live,60e1fd3,,cloud container,partial,11,1,0,"RUN-10 native video live test, final run (11/12)"
+2026-12-08_074806Z_develop-native-clickthrough_e8d6004,2026-12-08T07:48:06Z,develop-native-clickthrough,e8d6004,,cloud container,fail,3,1,,"G-20 Import from the P2P-AI IDE on the Develop project page, run 1"
+2026-12-08_074806Z_develop-native-clickthrough_e8d6004-2,2026-12-08T07:48:06Z,develop-native-clickthrough,e8d6004,,cloud container,pass,4,0,,"G-20 Import from the P2P-AI IDE on the Develop project page, run 2"
 2026-12-08_081155Z_unx-run10-i2v-reference_60e1fd3,2026-12-08T08:11:55Z,unx-run10-i2v-reference,60e1fd3,,cloud container,pass,1,0,0,RUN-10 image-to-video vs the diffusers img2img reference
 2026-12-08_081226Z_unx-run10-unit_60e1fd3,2026-12-08T08:12:26Z,unx-run10-unit,60e1fd3,,cloud container,pass,19,0,0,RUN-10 video generation unit tests

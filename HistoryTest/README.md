@@ -167,17 +167,26 @@ runs.
 |---|---|---|---|---|
 | 2026-12-08 08:12:26 | unx-run10-unit | `60e1fd3` | pass | [RUN-10 video generation unit tests](runs/2026-12-08_081226Z_unx-run10-unit_60e1fd3/RUN.md) |
 | 2026-12-08 08:11:55 | unx-run10-i2v-reference | `60e1fd3` | pass | [RUN-10 image-to-video vs the diffusers img2img reference](runs/2026-12-08_081155Z_unx-run10-i2v-reference_60e1fd3/RUN.md) |
+| 2026-12-08 07:48:06 | develop-native-clickthrough | `e8d6004` | pass | [G-20 Import from the P2P-AI IDE on the Develop project page, run 2](runs/2026-12-08_074806Z_develop-native-clickthrough_e8d6004-2/RUN.md) |
+| 2026-12-08 07:48:06 | develop-native-clickthrough | `e8d6004` | fail | [G-20 Import from the P2P-AI IDE on the Develop project page, run 1](runs/2026-12-08_074806Z_develop-native-clickthrough_e8d6004/RUN.md) |
 | 2026-12-08 07:48:00 | unx-run10-video-live | `60e1fd3` | partial | [RUN-10 native video live test, final run (11/12)](runs/2026-12-08_074800Z_unx-run10-video-live_60e1fd3/RUN.md) |
+| 2026-12-08 07:47:59 | claude-rust | `e8d6004` | pass | [G-20 cross-repo: the IDE's own export_develop output imported with nexus-develop boardImport](runs/2026-12-08_074759Z_claude-rust_e8d6004/RUN.md) |
+| 2026-12-08 07:08:59 | fourth-mode-caps | `0e6e76c` | pass | [FM-V evidence: all 39 TEST_FILES incl. IX-X deep grids CAP-9861..11860 (rerun after CAP-545 test fix)](runs/2026-12-08_070859Z_fourth-mode-caps_0e6e76c/RUN.md) |
 | 2026-12-08 07:03:20 | unx-run10-video-live | `60e1fd3` | partial | [RUN-10 native video live test, second run (9/12)](runs/2026-12-08_070320Z_unx-run10-video-live_60e1fd3/RUN.md) |
+| 2026-12-08 06:51:03 | dbrt-store-bench | `26a9373` | pass | [dbrt store benchmark, 8x corpus](runs/2026-12-08_065103Z_dbrt-store-bench_26a9373-2/RUN.md) |
+| 2026-12-08 06:51:03 | dbrt-store-bench | `26a9373` | pass | [dbrt store benchmark, 1x corpus](runs/2026-12-08_065103Z_dbrt-store-bench_26a9373/RUN.md) |
 | 2026-12-08 06:45:58 | unx-run10-video-live | `60e1fd3` | invalid | [RUN-10 native video live test, first attempt (aborted)](runs/2026-12-08_064558Z_unx-run10-video-live_60e1fd3/RUN.md) |
+| 2026-12-08 06:30:36 | fourth-mode-caps | `8d617c4` | fail | [FM-V evidence: all 39 TEST_FILES incl. IX-X deep grids CAP-9861..11860](runs/2026-12-08_063036Z_fourth-mode-caps_8d617c4/RUN.md) |
 | 2026-12-08 06:24:00 | unx-run11-realtime-unit | `c1fa30b` | pass | [UNX-RUN-11 realtime channel unit + HTTP tests](runs/2026-12-08_062400Z_unx-run11-realtime-unit_c1fa30b/RUN.md) |
 | 2026-12-08 06:17:58 | unx-run11-realtime-live | `c1fa30b` | pass | [UNX-RUN-11 realtime voice channel live (WebSocket, Whisper-tiny + Qwen2.5 0.5B + VITS)](runs/2026-12-08_061758Z_unx-run11-realtime-live_c1fa30b/RUN.md) |
+| 2026-12-08 06:00:31 | fourth-mode-caps | `24c9501` | pass | [Fourth mode CAP evidence: all TEST_FILES (re-run after Domain VIII timing flake)](runs/2026-12-08_060031Z_fourth-mode-caps_24c9501/RUN.md) |
 | 2026-12-08 05:58:00 | unx-run14-ocr | `d3751c1` | pass | [UNX-RUN-14 nx:ocr: native TrOCR reads image-only pages](runs/2026-12-08_055800Z_unx-run14-ocr_d3751c1/RUN.md) |
 | 2026-12-08 05:42:00 | unx-run17-video | `44d34dc` | pass | [UNX-RUN-17 video frames into a native vision model (SmolVLM)](runs/2026-12-08_054200Z_unx-run17-video_44d34dc/RUN.md) |
 | 2026-12-08 05:27:00 | unx-run15-draft | `b2a36f7` | pass | [UNX-RUN-15 draft-model role: engine tests](runs/2026-12-08_052700Z_unx-run15-draft_b2a36f7/RUN.md) |
 | 2026-12-08 05:25:00 | unx-run15-draft-live | `b2a36f7` | pass | [UNX-RUN-15 draft model on real Qwen models (live HTTP)](runs/2026-12-08_052500Z_unx-run15-draft-live_b2a36f7/RUN.md) |
 | 2026-12-08 05:22:44 | fourth-mode-caps | `7686534` | pass | [Fourth mode CAP evidence: all TEST_FILES (CAP-114 neural firing view)](runs/2026-12-08_052244Z_fourth-mode-caps_7686534/RUN.md) |
 | 2026-12-08 05:18:26 | fourth-mode-caps | `9a01d0f` | pass | [Fourth mode Domain XIV endpoints CAP-544/550/552/554/559/560](runs/2026-12-08_051826Z_fourth-mode-caps_9a01d0f/RUN.md) |
+| 2026-12-08 05:13:18 | fourth-mode-caps | `24c9501` | fail | [Fourth mode CAP evidence: all TEST_FILES (Domains I-II deep columns 12/13/24)](runs/2026-12-08_051318Z_fourth-mode-caps_24c9501/RUN.md) |
 | 2026-12-08 05:11:00 | fourth-mode-caps | `af97520` | pass | [FM-V evidence: every TEST_FILES entry incl. XI 405-440 + XIV 530-533/546/547/549/551/557/558](runs/2026-12-08_051100Z_fourth-mode-caps_af97520/RUN.md) |
 | 2026-12-08 05:05:24 | fourth-mode-caps | `6e7b9a4` | pass | [FM-V evidence: Domain VI deep columns 2, 12, 13](runs/2026-12-08_050524Z_fourth-mode-caps_6e7b9a4/RUN.md) |
 | 2026-12-08 05:05:00 | unx-run25-arbiter | `736801d` | pass | [UNX-RUN-25 memory arbiter wired into real engine loads](runs/2026-12-08_050500Z_unx-run25-arbiter_736801d/RUN.md) |

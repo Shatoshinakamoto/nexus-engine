@@ -1,0 +1,39 @@
+{
+ "passages": 189400,
+ "train_posts": 11314,
+ "test_posts": 7532,
+ "vocab": 106435,
+ "dim": 128,
+ "scale": 8,
+ "router_accuracy": {
+  "known_top1": 0.88,
+  "known_top2": 0.9325,
+  "topical_top1": 0.735,
+  "topical_top2": 0.845,
+  "gate_margin": 0.4857950568652344,
+  "known_gated_share": 0.6625,
+  "topical_gated_share": 0.5025
+ },
+ "leaf_sizes": {
+  "computers/hardware/pc-hardware": 7616,
+  "computers/hardware/mac-hardware": 6608,
+  "computers/software/graphics": 8704,
+  "computers/software/ms-windows": 7888,
+  "computers/software/x-window": 11824,
+  "recreation/vehicles/autos": 7264,
+  "recreation/vehicles/motorcycles": 7272,
+  "recreation/sport/baseball": 7464,
+  "recreation/sport/hockey": 10568,
+  "science/engineering/cryptography": 12944,
+  "science/engineering/electronics": 7616,
+  "science/natural/medicine": 10368,
+  "science/natural/space": 10864,
+  "religion/belief/atheism": 8336,
+  "religion/belief/christianity": 13048,
+  "religion/belief/religion-misc": 7400,
+  "politics/debate/guns": 10400,
+  "politics/debate/mideast": 15760,
+  "politics/debate/politics-misc": 10928,
+  "marketplace/classifieds/for-sale": 6528
+ }
+}

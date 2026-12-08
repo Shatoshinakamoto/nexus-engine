@@ -11,6 +11,41 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** NIST SI-10 / SC-5 / SI-7, EU AI Act Art. 50 marking, OWASP API4 (resource consumption).
 - **Verification:** unit 19/19 (`2026-12-08_081226Z_unx-run10-unit_60e1fd3`); live 11/12 incl. consent 403, digest 404, 7 named refusals, served bytes equal and marked (`2026-12-08_074800Z_unx-run10-video-live_60e1fd3`); reference comparison pass (`2026-12-08_081155Z_unx-run10-i2v-reference_60e1fd3`).
 
+## 2026-12-08 — Develop boardImport: records from another app (G-20)
+- **Type:** hardening (new input path with controls)
+- **CVE / CWE / advisory:** none; controls for CWE-20, CWE-22, CWE-117, CWE-345, CWE-400, CWE-639, CWE-1007
+- **Severity:** n/a
+- **Affected:** `claude-rust/core/src/develop_import.rs` (new), `develop.rs` (ACTIONS, PERSON_ONLY),
+  `bin/nexus-develop.rs` (not offered to MCP models), `claude-ui/src/components/develop/DevelopProject.tsx`
+- **What changed:** a person-only action imports the P2P-AI IDE's export. Incoming approvals and check results are
+  ignored; a check whose command or folder changes loses an approval made here; imported "done" becomes "review";
+  every field goes through the board's own validators (lengths, control and bidi characters, allow-listed kinds and
+  states, relative folders only); ids must be `it_`/`ck_`/`nt_` + 16 hex and may not belong to another project; at
+  most 2,000 records; the import is applied to a copy and swapped in only when all records pass. The UI caps the
+  paste at 4 MiB.
+- **Why it is secure now:** least privilege (NIST AC-6) and re-approval where the command runs (approvals bound to
+  this machine's argv+workdir hash), input validation (ASVS V5), integrity of the board (all-or-nothing).
+- **Verification:** `develop_import` tests (ids kept, approvals dropped, model refused, 6 invalid documents change
+  nothing), real IDE export imported (`HistoryTest/runs/2026-12-08_074759Z_claude-rust_e8d6004`), window run
+  `HistoryTest/runs/2026-12-08_074806Z_develop-native-clickthrough_e8d6004-2`.
+
+## 2026-12-08 — Agent guardrail (deny-by-default run policy) + arm's-length ARTEX adapter
+- **Type:** hardening (new defensive controls) + licence/supply-chain boundary decision
+- **CVE / CWE / advisory:** none. Controls added against CWE-918 (SSRF), CWE-22 (path traversal), CWE-78 (command injection), CWE-400/CWE-770 (resource exhaustion), CWE-209/CWE-532 (info/secret leak in errors/logs), CWE-345 / NIST AU-9/AU-10 (audit integrity), OWASP LLM08 (excessive agency).
+- **Severity:** n/a (preventive). No known vulnerability remediated.
+- **Affected:** `crates/nexus-proxy/src/mcp_nx/guardrail.rs` (new), `crates/nexus-proxy/src/artex.rs` (new), module registration in `lib.rs` and `mcp_nx/mod.rs`.
+- **What changed:** added an opt-in run-level safety profile that binds every agent action to one deny-by-default scope + budget policy with a hash-chained audit trail, and an opt-in arm's-length adapter to a developer-run ARTEX console. ARTEX is AGPL-3.0: a deliberate decision was made NOT to vendor or link ARTEX source (which would relicense NEXUS under AGPL) — NEXUS talks to a separately installed ARTEX over its HTTP API (mere aggregation), keeping NEXUS's Apache-2.0/MIT licence. ARTEX is kept out of the P2P-AI network entirely.
+- **Why it is secure now:** deny by default (NIST AC-3/AC-6); authorization checked before resource accounting; IP literals never in network scope; paths normalized before the scope check; argv matched token-exact with no shell; per-run and per-target ceilings; bearer token never logged and response bodies byte-capped; audit entries SHA-256 chained and verifiable. Following these standards is not a compliance certification.
+- **Verification:** `cargo test -p nexus-proxy --lib` — `mcp_nx::guardrail::tests` 13/13 and `artex::tests` 7/7 pass (2026-12-08). `cargo clippy -p nexus-proxy --lib` clean for the new files. Repo has no CI; a PC run is listed for the single-PC pass. HistoryTest archival to follow with the PC pass.
+
+## 2026-12-08 — `.dbrt` store benchmark harness; pgvector 0.6.0 (CVE-2026-3172) accepted for benchmark only
+- **Type:** accepted risk (benchmark tooling) + hardening of the harness
+- **CVE / CWE / advisory:** CVE-2026-3172 (pgvector 0.6.0-0.8.1 buffer overflow in parallel HNSW index build; CVSS 3.1 8.1, AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:H; Ubuntu 24.04 status "needs evaluation" per ubuntu.com, checked 2026-12-08; KEV: not listed as far as checked). CWE-89, CWE-22, CWE-59, CWE-400, CWE-502.
+- **Severity:** High for a shared PostgreSQL server; not reachable here (throw-away cluster, Unix socket only, single benchmark role, no other users).
+- **Affected:** `scripts/dbrt_store_bench.py` (development benchmark, not shipped); OS package `postgresql-16-pgvector 0.6.0-1ubuntu0.1` on the cloud VM only.
+- **What changed:** new harness. Dataset SHA-256 pinned and read in memory with member caps; all SQL parameterized, identifiers allow-listed; PostgreSQL started as the unprivileged `postgres` user with `listen_addresses=''`, client is a non-superuser role owning only the `bench` database; work dirs 0700 (traversal-only 0711 for the cluster path); pickle only for self-written files in the 0700 work dir. Python packages audited with `pip-audit` 2026-12-08: no known vulnerabilities (duckdb 2.0.1, rocksdict 0.3.29, lmdb 3.0.0, lancedb 0.42.1, pyarrow 26.0.1, tantivy 0.27.0, sqlite-vec 0.1.9, psycopg 3.3.9, numpy 2.5.5, scikit-learn 1.9.1, scipy 1.18.1, psutil 7.2.2).
+- **Why it is secure now:** least privilege (NIST AC-6), no network listener (SC-7), integrity pin (SI-7), parameterized queries (CWE-89). The plan records that any server use of pgvector needs a release with the CVE-2026-3172 fix (NIST RA-5, SI-2).
+- **Verification:** `pip-audit -l` (no known vulnerabilities); benchmark runs archived in HistoryTest (see `docs/research/dbrt-store-benchmark.md` §7).
 ## 2026-12-08 — Realtime voice channel over WebSocket (UNX-RUN-11)
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-306, CWE-346, CWE-400, CWE-20, CWE-22, CWE-209, CWE-532 (none assigned); no new crates

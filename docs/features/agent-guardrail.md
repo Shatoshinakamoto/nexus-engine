@@ -1,0 +1,118 @@
+# Agent guardrail (`mcp_nx::guardrail`) and the ARTEX adapter
+
+## 1. Overview
+
+Two opt-in, defensive additions for autonomous agent runs in NEXUS Engine (2026-12-08):
+
+- **`mcp_nx::guardrail`** — a run/engagement-level **deny-by-default safety profile** that an
+  agent run is bound to, so every action it proposes (tool call, command, network connection,
+  file read/write) is checked against one agreed scope and set of budgets *before* it happens,
+  with a tamper-evident audit trail. It composes the existing MCP-NX primitives (approval,
+  governor, taint framing, audit) into one coherent run-level policy — the piece that was
+  missing.
+- **`artex` adapter** — an **arm's-length** client that lets a developer drive their **own,
+  separately installed** ARTEX pentesting console from NEXUS over ARTEX's HTTP API. Off by
+  default, authorized-use-only, and never part of the P2P-AI network.
+
+Both are **inspired by** the open-source ARTEX console's "autonomy with brakes" and are
+independent reimplementations; no ARTEX (AGPL-3.0) code is copied into NEXUS. See
+[`../roadmap/ARTEX-INTEGRATION-PLAN.md`](../roadmap/ARTEX-INTEGRATION-PLAN.md) and
+[`../../CREDITS.md`](../../CREDITS.md).
+
+## 2. How it works
+
+```mermaid
+flowchart LR
+  A[Agent proposes Action] --> G{GuardedRun.check}
+  G -->|turn ceiling| L[Limit]
+  G -->|scope / argv / tool-id| R[Refused]
+  G -->|per-target rate| L
+  G -->|token / side-effect budget| L
+  G -->|at/above approval level| P[NeedsApproval -> approval.rs]
+  G -->|all pass| OK[Allow]
+  G --> AUD[(hash-chained audit entry)]
+```
+
+`SafetyProfile` is the immutable operator-authored policy: `scope` (host suffix allow-list +
+filesystem-path prefix allow-list), `argv` (allowed command prefixes), `budget`
+(`max_turns` / `max_tokens` / `max_side_effects`), `noise` (per-target token bucket) and
+`approval_at` (the lowest side-effect level that needs a human yes). `GuardedRun::new(profile)`
+holds the live budget, per-target buckets and the audit trail; `check(action, now_ms)` returns
+`Allow` / `NeedsApproval` / `Refused` / `Limit` and appends one audit entry. `verify_audit()`
+recomputes the chain to detect any edit, insert or reorder.
+
+## 3. How it is secure
+
+| Control | Standard |
+|---|---|
+| Deny by default: an action is allowed only if it matches scope **and** stays in budget; empty scope allows nothing | NIST AC-3 / AC-6, OWASP ASVS V1.2 / V5 |
+| Authorization checked **before** resource accounting, so an out-of-scope call is reported, not billed/masked | NIST AC-3 |
+| Network targets must be allow-listed hostnames; IP literals never qualify (metadata-endpoint / rebinding defence) | CWE-918 |
+| Paths lexically normalized before the prefix check (`/root/../etc` judged as `/etc`) | CWE-22 |
+| Exec matched against token-exact argv-prefixes; no shell, no re-parse | CWE-78 |
+| Per-run turn/token/side-effect ceilings and per-target rate buckets; refused probes still cost a turn and are recorded | CWE-400 / CWE-770, NIST SC-5, AU-2 |
+| Each audit entry carries the SHA-256 of the action and chains the previous entry's hash | NIST AU-9 / AU-10 |
+| Side-effect level is operator/registry-owned, never taken from the model's request | OWASP LLM08 |
+| ARTEX adapter: off unless `NEXUS_ARTEX=1` + endpoint + token + authorization assertion; token sent only as a bearer header, never logged; response bodies byte-capped; TLS verification kept | NIST AC-3, CWE-522 / CWE-532 / CWE-400 / CWE-918 |
+
+Writing code to these standards is not a compliance certification; formal compliance needs an
+assessment.
+
+## 4. How to use it
+
+### Guardrail
+```rust
+use nexus_proxy::mcp_nx::guardrail::*;
+
+let mut profile = SafetyProfile::locked_down();          // deny everything to start
+profile.scope.allow_host("*.staging.example.com")?;      // in-scope hosts
+profile.scope.allow_root("/data/project")?;              // in-scope files
+profile.argv.allow_prefix(&["git", "status"])?;          // allowed commands
+profile.budget = BudgetCfg { max_turns: 200, max_tokens: 2_000_000, max_side_effects: 30 };
+profile.approval_at = Level::Destructive;                // destructive needs a human yes
+
+let mut run = GuardedRun::new(profile);
+let v = run.check(&Action::Net { host: "api.staging.example.com".into(), port: 443 }, now_ms)?;
+if v.is_allow() { /* perform the action */ }
+// run.audit() is the append-only, verifiable decision trail.
+```
+
+### ARTEX adapter (developer opt-in)
+```bash
+export NEXUS_ARTEX=1
+export NEXUS_ARTEX_ENDPOINT=http://127.0.0.1:8787   # your own ARTEX server
+export NEXUS_ARTEX_TOKEN=...                          # from your secrets manager
+export NEXUS_ARTEX_AUTHORIZED="engagement-1234"       # the authorization you hold
+```
+The adapter refuses to forward anything unless all four are set. You install and run ARTEX
+yourself; NEXUS only talks to it.
+
+## 5. Dependencies
+
+| Name | Version | Purpose | CVE check |
+|---|---|---|---|
+| `reqwest` | workspace pin | ARTEX adapter HTTP client | existing pin; no new dep (2026-12-08) |
+| `serde_json`, `sha2`/`hex`, `thiserror`, `futures-util` | workspace pins | JSON, hashing, errors, streaming | existing pins |
+| **ARTEX** | AGPL-3.0, developer-supplied | external runtime program, **not** a build dependency | the developer scans their own install |
+
+## 6. Limitations & known risks
+
+- `guardrail` scope is a **lexical** path check; callers that follow symlinks must also pin the
+  real path.
+- The ARTEX adapter is not yet wired to a route/CLI (plan item ARX-5) and `GuardedRun` is not yet
+  an automatic gate on the tool path (ARX-6); both are used directly by callers/tests for now.
+- `NEXUS_ARTEX_AUTHORIZED` records intent; it does not verify that authorization exists. The
+  developer is responsible for authorization and scope on every engagement.
+
+## 7. Troubleshooting
+
+- `artex adapter disabled` — set `NEXUS_ARTEX=1` and the endpoint/token vars.
+- `authorization not asserted` — set `NEXUS_ARTEX_AUTHORIZED`.
+- Guardrail `Refused { out_of_scope }` — add the host/root to `scope`; remember IP literals are
+  never in scope.
+
+## 8. Test evidence
+
+Unit tests ship with the modules: `mcp_nx::guardrail::tests` (13) and `artex::tests` (7), all
+passing (`cargo test -p nexus-proxy --lib`, 2026-12-08). The repo has no CI; a PC run is listed
+for the single-PC pass.

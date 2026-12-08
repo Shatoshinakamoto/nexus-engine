@@ -1926,9 +1926,11 @@ async fn cap545_sla_contract_envelope() {
         .await
         .unwrap();
     assert_eq!(r.status().as_u16(), 401);
-    // The tuner keeps its own `sla_contract` field (exempt path).
+    // The tuner keeps its own `sla_contract` field (exempt path). Since 9a01d0f4 (Domain XIV) `/v1/nexus/tuner/`
+    // is a management prefix, so the request carries the management token (SECURITY: auth is not bypassed).
     let r = client
         .post(format!("{base}/v1/nexus/tuner/sla"))
+        .bearer_auth("sla-token")
         .json(&json!({"total_model_b": 8.0, "sla_contract": {"max_ram_mb": 4096.0, "target_tok_per_sec": 20.0,
             "min_epistemic_confidence": 0.8, "thermal_celsius": 50.0}}))
         .send()

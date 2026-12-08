@@ -14,6 +14,48 @@
 - Tests: `tests/real/production/live_video_gen.py`, `scripts/real/video_clip_score.py`,
   `scripts/real/img2img_reference.py`, example `video_zero_probe`.
 
+## 2026-12-08 - Develop: import from the P2P-AI IDE (G-20)
+
+### Added
+- `boardImport` Develop action (`claude-rust/core/src/develop_import.rs`, person only): reads the IDE Agent workspace's
+  `develop-export/v1` into a project, keeping `it_`/`ck_`/`nt_` ids so re-imports update; approvals and check
+  results are never imported; done arrives as review; all-or-nothing. "Import from the P2P-AI IDE" card on the
+  Develop project Settings page; `nexus-develop act boardImport -`. Window check in `develop-checks.mjs`.
+
+## 2026-12-08 - Agent guardrail + arm's-length ARTEX adapter (ARX)
+
+### Added
+- `crates/nexus-proxy/src/mcp_nx/guardrail.rs`: opt-in run-level agent safety profile
+  (`SafetyProfile`/`GuardedRun`) composing deny-by-default scope (host suffix + path prefix,
+  IP literals never in scope), token-exact argv-prefix rules, per-run turn/token/side-effect
+  budgets, a per-target noise governor, an approval threshold, and a SHA-256 hash-chained,
+  tamper-evident audit trail (`verify_audit()`). Not on the default request path. 13 unit tests.
+- `crates/nexus-proxy/src/artex.rs`: opt-in, arm's-length adapter to a developer-run ARTEX
+  pentesting console over its HTTP API. Off unless `NEXUS_ARTEX=1` + endpoint + token +
+  `NEXUS_ARTEX_AUTHORIZED`; token never logged (`Debug` redacted), response bodies byte-capped,
+  TLS kept. No ARTEX (AGPL-3.0) code vendored. Deliberately not exposed in the P2P-AI network.
+  7 unit tests.
+- `docs/roadmap/ARTEX-INTEGRATION-PLAN.md` (`ARX-1`..`ARX-7`): what ARTEX is, the AGPL boundary
+  and why the integration is arm's-length, the native defensive hardening, and the task list.
+- `docs/features/agent-guardrail.md`: feature page for both modules.
+- `CREDITS.md`: ARTEX credited as safety-pattern inspiration and an arm's-length runtime
+  dependency (no code copied).
+
+## 2026-12-08 - `.dbrt` architecture plan, ten-engine store benchmark, project overview (DBA-0)
+
+### Added
+- `docs/roadmap/DBRT-ARCHITECTURE-PLAN.md` (`DBA-0`..`DBA-13`): `.dbrt` as its own architecture (small dense core +
+  categorized memory, MoE expert extents and adapters), Ledger-SQLite style partition tiers (hot / warm / sealed
+  archive, split on size), what `.nexus`/`.nxm`/composite and the native runtime bring, ranked capabilities, the path
+  to public database-model endpoints and database-server runtimes; every claim labelled proven, prototype or
+  speculative. Registered in the census (`FEATURE_PLANS`) and the master roadmap table.
+- `scripts/dbrt_store_bench.py` + `docs/commands/dbrt-store-bench.md`: benchmark of SQLite FTS5 (one file and one
+  file per category), sqlite-vec, DuckDB, RocksDB, LMDB, mmap extents, Tantivy, LanceDB and PostgreSQL + pgvector on
+  20 Newsgroups passages, modes full / routed / top-2 / calibrated gate; results in
+  `docs/research/dbrt-store-benchmark.md` (gate keeps recall@1 0.93 vs 0.83 routed and lifts topical precision@10
+  0.55 → 0.70; one file per category makes routed SQLite search 12x faster).
+- `docs/reports/20261208-project-overview-remaining.md`: plain-language overview of what remains.
+- PC checks DBA-PC-1..2 in `docs/qa/single-pc-pass-2026-12.md`.
 ## 2026-12-08 - Realtime voice channel (UNX-RUN-11)
 
 ### Added
@@ -128,6 +170,13 @@
   bisect and surgical unlearn, slopsquat guard, Trojan-Unicode sanitizer), each with an independent verifier.
 - Tests `crates/nexus-runtime/tests/fourth_mode_ix_x_deep.rs` (generated; 80 cells x 24 ids + 2), added to the FM-V
   TEST_FILES. Column 16 (GPU) stays open: PC check FM-PC-IX-6.
+
+### Evidence
+- Run `HistoryTest/runs/2026-12-08_063036Z_fourth-mode-caps_8d617c4` (fail, kept): all deep tests passed; CAP-545's
+  test got 401 from `/v1/nexus/tuner/sla` after Domain XIV made `/v1/nexus/tuner/` a management prefix. Test fixed
+  to send the management token.
+- Run `HistoryTest/runs/2026-12-08_070859Z_fourth-mode-caps_0e6e76c` (pass, 1,715 tests over all 39 TEST_FILES): ticks the 1,920 deep ids.
+  Domain IX 1,077 / 1,117, Domain X 1,077 / 1,117; FM-V total 12,973 / 16,860.
 
 ## 2026-12-08 - Fourth mode IX-X: CAP-358 confidence colours, CAP-396 zero-knowledge disclosure, CAP-340/376/382/399, 114 profile rows
 
