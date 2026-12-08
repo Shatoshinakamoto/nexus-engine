@@ -833,3 +833,18 @@ pub fn route_cells_with_telemetry(
     );
     plan
 }
+
+/// Per-rule `(sink, sanitised)` flags for one source line, in rule order sql, shell, path, alloc, hash.
+/// Used by the deep-grid repo auditor and quorum engines (`fourth_mode_deep_i_ii.rs`), which stream
+/// source text line by line. Pure string matching on caller text; nothing is executed (CWE-94).
+pub fn line_rule_flags(line: &str) -> [(bool, bool); 5] {
+    let mut out = [(false, false); 5];
+    let t = line.trim();
+    if t.starts_with("//") || t.starts_with('#') && !t.starts_with("#[") {
+        return out;
+    }
+    for (o, r) in out.iter_mut().zip(SINK_RULES.iter()) {
+        *o = ((r.sink)(line), (r.safe)(line));
+    }
+    out
+}

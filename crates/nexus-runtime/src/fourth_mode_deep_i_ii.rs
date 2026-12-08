@@ -2,58 +2,56 @@
 // fourth_mode_deep_i_ii.rs — the ten Domain 1 / Domain 2 deep-grid engines (CAP-1861..3860)
 // =============================================================================
 // Purpose: the fourth mode encyclopedia's deep expansion lists, per domain, 5 engines x 8 copies x 25
-//          columns. This file builds the ten engines of Domains 1 (SafeTensors-NX / Cell-Major) and 2
-//          (slice swarms and sweeps). Each engine is a small, real, deterministic implementation of the
-//          technique its title names; the eight "copies" (#1..#8) are eight distinct configurations
-//          (shape, horizon, group size, slice count ...) derived from the copy number, never clones.
-//          The shared column checks (zero-copy, Merkle, savepoints, tenancy, power, telemetry ...) live in
-//          the deep-grid harness `fourth_mode_deep_grid.rs`; this file only supplies the engines.
+//          columns. This file builds the ten engines of Domain 1 (SafeTensors-NX / Cell-Major) and
+//          Domain 2 (slice swarms and sweeps) for the shared harness `fourth_mode_deep_grid.rs`, plus the
+//          prefetch column check (column 2) on the nexus-fm-sys io_uring / IoRing ring arena.
 //
-// Engines (topic index in brackets):
-//   Domain 1: [0] CellTileEngine (Cell-Major 4KB FFN micro-cell tiles), [1] CoLocatedFfn (dual-transposed
-//             down-proj rows co-located with up-proj columns), [2] HorizonRing (Horizon-K lookahead ring
-//             scheduler), [3] TrunkArena (shared-trunk zero-duplication M x #B arena), [4] T2Codec
-//             (T2_GROUPED ternary + super-weight hybrid codec).
-//   Domain 2: [0] SqliteCursor (incremental turn-over-turn sweep cursor persisted in SQLite), [1] HeatmapCkpt
-//             (600-slice coverage heatmap + checkpoint), [2] RepoAuditor (exhaustive single-prompt 600-slice
-//             repo auditor), [3] QuorumEngine (red/blue/verifier/judge quorum), [4] BatchCoalescer
-//             (slice-outer / prompt-inner batch I/O coalescer).
+// Design: every engine is a streaming kernel. `run` consumes input bytes one at a time, updates a
+//          fixed-size recurrent state and emits one byte per input byte, so chunked runs equal one pass
+//          (SSM column) and the saved state fully determines behaviour (savepoint / tenant / receipt).
+//          Each engine has real weights (cell-major FFN rows, co-located up/down records, eviction costs,
+//          a shared trunk, a ternary-coded tensor, slice priorities, decay rates, rule severities, judge
+//          weights, load priorities). `quality(probe)` compares the engine's computation with its stored
+//          weights and state against the same computation with weights regenerated from the seed and the
+//          initial state, so corrupted weights lower it (canary / quarantine columns).
+//          Copies #1..#8 are eight distinct configurations (sizes, horizons, group sizes ...).
 //
-// Trust boundary: `run` and `load_state` take caller bytes. Every engine bounds its input (MAX_INPUT),
-//          validates saved state (length, version byte, shape) before using it, and never panics on
-//          arbitrary bytes (CWE-20, CWE-400, CWE-502: state is a fixed binary layout or serde_json of plain
-//          data, never a code-carrying format). The SQLite cursor uses parameterised statements only
-//          (CWE-89) on an in-memory database.
-// Determinism: weights and corpora come from SplitMix64 seeded by the copy number. This PRNG is for
-//          reproducible test data only, never for secrets (keys elsewhere use the OS CSPRNG).
-// Dependencies: rusqlite (already a nexus-runtime dependency), serde_json, the runtime's own sweep and
-//          hardware modules. No new crates.
+// Engines (domain, topic):
+//   (1,0) CellTile       Cell-Major 4KB FFN micro-cell tiles: rows packed into 4 KiB cells.
+//   (1,1) CoLocated      Dual-transposed down-proj row co-locator: up column i and down row i in one record.
+//   (1,2) HorizonRing    Horizon-K lookahead ring scheduler: K-deep request queue, Belady-in-window eviction.
+//   (1,3) TrunkArena     Shared-trunk zero-duplication M x #B arena: slices are views into one trunk.
+//   (1,4) T2Codec        T2_GROUPED ternary + super-weight hybrid codec.
+//   (2,0) SweepCursor    Incremental turn-over-turn sweep cursor (priority stride order; SQLite persistence).
+//   (2,1) HeatmapCkpt    600-slice cortical coverage heatmap with SHA-256 checkpoints.
+//   (2,2) RepoAuditor    Exhaustive single-prompt repo auditor (line-streamed sink rules, per-slice risk).
+//   (2,3) QuorumJudge    4-role red / blue / verifier / judge quorum, line-streamed.
+//   (2,4) BatchCoalescer Slice-outer / prompt-inner batch I/O coalescer.
+//
+// Trust boundary: `run`, `quality` and `load_state` take caller bytes. Inputs are bounded (MAX_INPUT);
+//          saved state is a fixed binary layout (magic, engine ids, lengths, finite f32s) checked before
+//          use (CWE-20, CWE-502: no code-carrying deserialisation); every index is reduced modulo a size
+//          so no input can panic an engine (CWE-129). SQLite uses bound parameters only (CWE-89).
+// Determinism: weights come from SplitMix64 seeded per copy: reproducible model data, never secrets.
+// Dependencies: rusqlite, sha2, hex, nexus-fm-sys (all already nexus-runtime dependencies).
 // =============================================================================
 
 use crate::error::{Result, RuntimeError};
-use std::collections::{BTreeMap, BTreeSet, VecDeque};
+use crate::fourth_mode_deep_grid::{deep_cap_id, DeepColumn, DeepConfig, DeepEngine, DeepEvidence};
+use std::collections::BTreeMap;
 
-/// Upper bound on bytes accepted by any engine's `run` / `quality` / `load_state` (CWE-400).
+/// Upper bound on bytes accepted by `run` / `quality` (CWE-400).
 pub const MAX_INPUT: usize = 1 << 20;
-
-/// One 4 KiB micro-cell, the unit every Domain 1 engine lays its weights out in.
+/// One 4 KiB micro-cell.
 pub const CELL_BYTES: usize = 4096;
-/// f32 values per 4 KiB cell.
+/// f32 values per cell.
 pub const CELL_F32: usize = CELL_BYTES / 4;
 
 fn bad(msg: &str) -> RuntimeError {
     RuntimeError::InvalidInput(msg.to_string())
 }
 
-fn check_len(input: &[u8]) -> Result<()> {
-    // SECURITY: bounded input before any allocation proportional to it (CWE-400).
-    if input.len() > MAX_INPUT {
-        return Err(bad("deep engine input too large"));
-    }
-    Ok(())
-}
-
-/// SplitMix64: deterministic test-data generator (NOT a CSPRNG; never used for keys or nonces).
+/// SplitMix64: deterministic model-data generator (NOT a CSPRNG; never used for keys or nonces).
 #[derive(Debug, Clone)]
 pub struct SplitMix(u64);
 
@@ -74,525 +72,560 @@ impl SplitMix {
     }
 }
 
-/// Maps arbitrary bytes to activations in [-1, 1] (byte 128 -> 0), padded / truncated to `n`.
-pub fn bytes_to_activations(input: &[u8], n: usize) -> Vec<f32> {
-    (0..n).map(|i| input.get(i).map(|&b| (b as f32 - 128.0) / 128.0).unwrap_or(0.0)).collect()
+/// Byte embedding used by the numeric engines: a fixed sinusoid per (byte, dimension).
+pub fn emb(b: u8, j: usize) -> f32 {
+    ((b as f32 + 1.0) * (j as f32 + 1.0) * 0.618).sin()
 }
 
-fn f32s_to_bytes(v: &[f32]) -> Vec<u8> {
-    v.iter().flat_map(|x| x.to_le_bytes()).collect()
-}
-
-fn bytes_to_f32s(b: &[u8]) -> Result<Vec<f32>> {
-    if b.len() % 4 != 0 {
-        return Err(bad("f32 payload length not a multiple of 4"));
-    }
-    let v: Vec<f32> = b.chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect();
-    // SECURITY: refuse NaN / infinite weights from a state blob (CWE-20).
-    if v.iter().any(|x| !x.is_finite()) {
-        return Err(bad("non-finite value in state"));
-    }
-    Ok(v)
-}
-
-/// Saved-state header: one version byte + the engine tag, so a blob from another engine is refused.
-fn state_header(tag: u8) -> Vec<u8> {
-    vec![1, tag]
-}
-fn strip_header(tag: u8, b: &[u8]) -> Result<&[u8]> {
-    if b.len() < 2 || b[0] != 1 || b[1] != tag {
-        return Err(bad("state blob is not for this engine"));
-    }
-    Ok(&b[2..])
+/// Maps a real value to a byte (128 = 0, saturating).
+pub fn quantize(x: f32) -> u8 {
+    (x * 64.0 + 128.0).clamp(0.0, 255.0) as u8
 }
 
 fn silu(x: f32) -> f32 {
-    // Numerically stable sigmoid (no exp overflow for large |x|).
-    let s = if x >= 0.0 { 1.0 / (1.0 + (-x).exp()) } else { let e = x.exp(); e / (1.0 + e) };
+    // Stable sigmoid: no exp overflow for large |x|.
+    let s = if x >= 0.0 {
+        1.0 / (1.0 + (-x).exp())
+    } else {
+        let e = x.exp();
+        e / (1.0 + e)
+    };
     x * s
 }
 
-/// 1 - (L2 error / L2 reference), clamped to [0, 1]. 1.0 means exact.
+/// 1 - (L2 error / L2 reference), in [0, 1]; 1.0 for identical vectors (also when both are zero).
 pub fn rel_quality(got: &[f32], want: &[f32]) -> f64 {
+    if got.len() != want.len() {
+        return 0.0;
+    }
     let num: f64 = got.iter().zip(want).map(|(a, b)| ((a - b) as f64).powi(2)).sum::<f64>().sqrt();
-    let den: f64 = want.iter().map(|b| (*b as f64).powi(2)).sum::<f64>().sqrt().max(1e-12);
+    if num == 0.0 {
+        return 1.0;
+    }
+    let den: f64 = want.iter().map(|b| (*b as f64).powi(2)).sum::<f64>().sqrt().max(1e-9);
     (1.0 - num / den).clamp(0.0, 1.0)
 }
 
-// =============================================================================
-// Domain 1 topic 0: Cell-Major 4KB FFN micro-cell tile engine
-// =============================================================================
-
-/// y = W x where W (d_out x d_in) is stored cell-major: consecutive output rows are packed into 4 KiB
-/// cells (`rows_per_cell = CELL_F32 / d_in`), and the matvec walks cell by cell, so a cell is the unit a
-/// pager would fetch. Copies differ in d_in / d_out / seed.
-#[derive(Debug, Clone)]
-pub struct CellTileEngine {
-    pub d_in: usize,
-    pub d_out: usize,
-    pub seed: u64,
-    /// Cell-major weights: `cells[c]` holds rows `c*rows_per_cell ..` (each exactly CELL_F32 long, zero tail).
-    pub cells: Vec<Vec<f32>>,
+fn ema(h: &mut [f32], b: u8) {
+    for (j, x) in h.iter_mut().enumerate() {
+        *x = 0.875 * *x + 0.125 * emb(b, j);
+    }
 }
 
-impl CellTileEngine {
+// =============================================================================
+// The streaming-kernel contract and its DeepEngine wrapper
+// =============================================================================
+
+/// One engine's math: configuration, weight initialisation, a per-byte step over a fixed-size state,
+/// and the evaluation `quality` compares.
+pub trait Kernel {
+    fn domain(&self) -> u8;
+    fn topic(&self) -> u8;
+    fn name(&self) -> &'static str;
+    /// Named numeric parameters (they go into the config hash; copies must differ).
+    fn params(&self) -> BTreeMap<String, f64>;
+    fn init_weights(&self, seed: u64) -> Vec<f32>;
+    fn state_dim(&self) -> usize;
+    /// Initial recurrent state (default all zeros).
+    fn init_state(&self) -> Vec<f32> {
+        vec![0.0; self.state_dim()]
+    }
+    /// Consumes one byte, updates `s` in place, returns the output byte.
+    fn step(&self, w: &[f32], s: &mut [f32], b: u8) -> u8;
+    /// The engine's result on `probe` from state `s0` with weights `w`.
+    fn eval(&self, w: &[f32], s0: &[f32], probe: &[u8]) -> Vec<f32>;
+}
+
+/// A deep-grid engine: kernel + config + weights + recurrent state.
+pub struct StreamEngine<K: Kernel> {
+    pub kernel: K,
+    pub config: DeepConfig,
+    pub weights: Vec<f32>,
+    pub state: Vec<f32>,
+}
+
+impl<K: Kernel> StreamEngine<K> {
+    pub fn new(kernel: K, copy: u8) -> Self {
+        let seed = 0xDEE9_0000_0000 + ((kernel.domain() as u64) << 16) + ((kernel.topic() as u64) << 8) + copy as u64;
+        let config = DeepConfig { copy, seed, params: kernel.params() };
+        let weights = kernel.init_weights(seed);
+        let state = kernel.init_state();
+        Self { kernel, config, weights, state }
+    }
+    /// Reference weights, regenerated from the seed (independent of the stored copy).
+    pub fn reference_weights(&self) -> Vec<f32> {
+        self.kernel.init_weights(self.config.seed)
+    }
+}
+
+const STATE_MAGIC: &[u8; 4] = b"NXDS";
+
+impl<K: Kernel> DeepEngine for StreamEngine<K> {
+    fn domain(&self) -> u8 {
+        self.kernel.domain()
+    }
+    fn topic(&self) -> u8 {
+        self.kernel.topic()
+    }
+    fn name(&self) -> &str {
+        self.kernel.name()
+    }
+    fn config(&self) -> &DeepConfig {
+        &self.config
+    }
+    fn run(&mut self, input: &[u8]) -> Result<Vec<u8>> {
+        // SECURITY: bounded input (CWE-400).
+        if input.len() > MAX_INPUT {
+            return Err(bad("deep engine input too large"));
+        }
+        let mut out = Vec::with_capacity(input.len());
+        for &b in input {
+            out.push(self.kernel.step(&self.weights, &mut self.state, b));
+        }
+        Ok(out)
+    }
+    /// Layout: "NXDS", domain, topic, copy, 0, n_weights u32, n_state u32, weights f32 LE, state f32 LE.
+    fn save_state(&self) -> Vec<u8> {
+        let mut out = Vec::with_capacity(16 + 4 * (self.weights.len() + self.state.len()));
+        out.extend_from_slice(STATE_MAGIC);
+        out.extend_from_slice(&[self.kernel.domain(), self.kernel.topic(), self.config.copy, 0]);
+        out.extend_from_slice(&(self.weights.len() as u32).to_le_bytes());
+        out.extend_from_slice(&(self.state.len() as u32).to_le_bytes());
+        for x in self.weights.iter().chain(&self.state) {
+            out.extend_from_slice(&x.to_le_bytes());
+        }
+        out
+    }
+    fn load_state(&mut self, b: &[u8]) -> Result<()> {
+        // SECURITY: validate the whole blob before touching the engine (CWE-20, CWE-502).
+        if b.len() < 16 || &b[..4] != STATE_MAGIC || b[4] != self.kernel.domain() || b[5] != self.kernel.topic() || b[6] != self.config.copy {
+            return Err(bad("state blob is not for this engine"));
+        }
+        let nw = u32::from_le_bytes([b[8], b[9], b[10], b[11]]) as usize;
+        let ns = u32::from_le_bytes([b[12], b[13], b[14], b[15]]) as usize;
+        if nw != self.weights.len() || ns != self.state.len() || b.len() != 16 + 4 * (nw + ns) {
+            return Err(bad("state shape does not match this engine"));
+        }
+        let v: Vec<f32> = b[16..].chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect();
+        if v.iter().any(|x| !x.is_finite()) {
+            return Err(bad("non-finite value in state"));
+        }
+        self.weights.copy_from_slice(&v[..nw]);
+        self.state.copy_from_slice(&v[nw..]);
+        Ok(())
+    }
+    fn quality(&mut self, probe: &[u8]) -> Result<f64> {
+        if probe.len() > MAX_INPUT {
+            return Err(bad("probe too large"));
+        }
+        let got = self.kernel.eval(&self.weights, &self.state, probe);
+        let want = self.kernel.eval(&self.reference_weights(), &self.kernel.init_state(), probe);
+        Ok(rel_quality(&got, &want))
+    }
+    fn weights_mut(&mut self) -> Option<&mut Vec<f32>> {
+        Some(&mut self.weights)
+    }
+    fn recurrent_state_mut(&mut self) -> Option<&mut Vec<f32>> {
+        Some(&mut self.state)
+    }
+}
+
+// =============================================================================
+// (1,0) Cell-Major 4KB FFN micro-cell tile engine
+// =============================================================================
+
+/// y = W h with W (d_out x d_in) stored cell-major: `rows_per_cell = CELL_F32 / d_in` consecutive rows
+/// per 4 KiB cell, cells padded to exactly 1024 f32, so one cell is the unit a pager fetches. State h is
+/// an EMA of byte embeddings; each byte emits row `b mod d_out` of W h.
+#[derive(Debug, Clone)]
+pub struct CellTile {
+    pub d_in: usize,
+    pub d_out: usize,
+}
+
+impl CellTile {
     pub fn for_copy(copy: u8) -> Self {
         let d_in = [64usize, 96, 128, 160, 192, 256, 320, 512][(copy as usize - 1) % 8];
-        let d_out = 48 + 16 * copy as usize;
-        Self::new(d_in, d_out, 0xD1_0000 + copy as u64)
-    }
-    pub fn new(d_in: usize, d_out: usize, seed: u64) -> Self {
-        let mut r = SplitMix::new(seed);
-        let rpc = (CELL_F32 / d_in).max(1);
-        let n_cells = d_out.div_ceil(rpc);
-        let mut cells = vec![vec![0f32; CELL_F32]; n_cells];
-        for row in 0..d_out {
-            let c = &mut cells[row / rpc];
-            let off = (row % rpc) * d_in;
-            for j in 0..d_in {
-                c[off + j] = r.next_f32() / (d_in as f32).sqrt();
-            }
-        }
-        Self { d_in, d_out, seed, cells }
+        Self { d_in, d_out: 32 + 8 * copy as usize }
     }
     pub fn rows_per_cell(&self) -> usize {
         (CELL_F32 / self.d_in).max(1)
     }
-    /// The cell-major matvec (one pass per 4 KiB cell).
-    pub fn matvec(&self, x: &[f32]) -> Vec<f32> {
+    pub fn n_cells(&self) -> usize {
+        self.d_out.div_ceil(self.rows_per_cell())
+    }
+    fn row_base(&self, r: usize) -> usize {
         let rpc = self.rows_per_cell();
-        let mut y = vec![0f32; self.d_out];
-        for (ci, cell) in self.cells.iter().enumerate() {
-            for r in 0..rpc {
-                let row = ci * rpc + r;
-                if row >= self.d_out {
-                    break;
-                }
-                let w = &cell[r * self.d_in..(r + 1) * self.d_in];
-                y[row] = w.iter().zip(x).map(|(a, b)| a * b).sum();
-            }
-        }
-        y
+        (r / rpc) * CELL_F32 + (r % rpc) * self.d_in
     }
-    /// Independent dense row-major reference (re-generated from the seed, not read from the cells).
-    pub fn reference(&self, x: &[f32]) -> Vec<f32> {
-        let mut r = SplitMix::new(self.seed);
-        (0..self.d_out)
-            .map(|_| (0..self.d_in).map(|j| r.next_f32() / (self.d_in as f32).sqrt() * x[j]).sum())
-            .collect()
+    /// Row `r` of W, read from its cell.
+    pub fn row<'a>(&self, w: &'a [f32], r: usize) -> &'a [f32] {
+        let base = self.row_base(r);
+        &w[base..base + self.d_in]
     }
-    pub fn run(&mut self, input: &[u8]) -> Result<Vec<u8>> {
-        check_len(input)?;
-        Ok(f32s_to_bytes(&self.matvec(&bytes_to_activations(input, self.d_in))))
+    /// Full cell-major matvec.
+    pub fn matvec(&self, w: &[f32], h: &[f32]) -> Vec<f32> {
+        (0..self.d_out).map(|r| self.row(w, r).iter().zip(h).map(|(a, b)| a * b).sum()).collect()
     }
-    pub fn quality(&mut self, probe: &[u8]) -> Result<f64> {
-        check_len(probe)?;
-        let x = bytes_to_activations(probe, self.d_in);
-        Ok(rel_quality(&self.matvec(&x), &self.reference(&x)))
+}
+
+impl Kernel for CellTile {
+    fn domain(&self) -> u8 {
+        1
     }
-    pub fn weights_mut(&mut self) -> &mut [f32] {
-        &mut self.cells[0]
+    fn topic(&self) -> u8 {
+        0
     }
-    pub fn save_state(&self) -> Vec<u8> {
-        let mut out = state_header(10);
-        out.extend_from_slice(&(self.d_in as u32).to_le_bytes());
-        out.extend_from_slice(&(self.d_out as u32).to_le_bytes());
-        for c in &self.cells {
-            out.extend(f32s_to_bytes(c));
-        }
-        out
+    fn name(&self) -> &'static str {
+        "Cell-Major 4KB FFN Micro-Cell Tile Engine"
     }
-    pub fn load_state(&mut self, b: &[u8]) -> Result<()> {
-        let b = strip_header(10, b)?;
-        if b.len() < 8 {
-            return Err(bad("short state"));
-        }
-        let d_in = u32::from_le_bytes([b[0], b[1], b[2], b[3]]) as usize;
-        let d_out = u32::from_le_bytes([b[4], b[5], b[6], b[7]]) as usize;
-        if d_in != self.d_in || d_out != self.d_out || (b.len() - 8) != self.cells.len() * CELL_BYTES {
-            return Err(bad("state shape does not match this engine"));
-        }
-        let v = bytes_to_f32s(&b[8..])?;
-        for (i, c) in self.cells.iter_mut().enumerate() {
-            c.copy_from_slice(&v[i * CELL_F32..(i + 1) * CELL_F32]);
-        }
-        Ok(())
-    }
-    pub fn params(&self) -> BTreeMap<String, f64> {
+    fn params(&self) -> BTreeMap<String, f64> {
         BTreeMap::from([("d_in".into(), self.d_in as f64), ("d_out".into(), self.d_out as f64), ("cell_bytes".into(), CELL_BYTES as f64)])
     }
+    fn init_weights(&self, seed: u64) -> Vec<f32> {
+        let mut r = SplitMix::new(seed);
+        let mut w = vec![0f32; self.n_cells() * CELL_F32];
+        let s = 1.0 / (self.d_in as f32).sqrt();
+        for row in 0..self.d_out {
+            let base = self.row_base(row);
+            for x in &mut w[base..base + self.d_in] {
+                *x = r.next_f32() * s;
+            }
+        }
+        w
+    }
+    fn state_dim(&self) -> usize {
+        self.d_in
+    }
+    fn step(&self, w: &[f32], s: &mut [f32], b: u8) -> u8 {
+        ema(s, b);
+        quantize(self.row(w, b as usize % self.d_out).iter().zip(s.iter()).map(|(a, x)| a * x).sum())
+    }
+    fn eval(&self, w: &[f32], s0: &[f32], probe: &[u8]) -> Vec<f32> {
+        let mut h = s0.to_vec();
+        for &b in probe {
+            ema(&mut h, b);
+        }
+        self.matvec(w, &h)
+    }
 }
 
 // =============================================================================
-// Domain 1 topic 1: dual-transposed down-proj row co-locator
+// (1,1) Dual-transposed down-proj row co-locator
 // =============================================================================
 
-/// SwiGLU-free FFN y = Wd silu(Wu x) where hidden unit i's up-proj column AND its down-proj row are stored
-/// next to each other in one record (`pairs[i] = [up_i (d_model) | down_i (d_model)]`), so evaluating unit i
-/// touches one contiguous record. Copies differ in d_model / d_ff / seed.
+/// FFN y = Wd silu(Wu h) where hidden unit i stores its up-proj column and down-proj row side by side
+/// (`w[i] = [up_i | down_i]`, 2 * d_model f32), so evaluating unit i reads one contiguous record.
 #[derive(Debug, Clone)]
-pub struct CoLocatedFfn {
+pub struct CoLocated {
     pub d_model: usize,
     pub d_ff: usize,
-    pub seed: u64,
-    pub pairs: Vec<f32>,
 }
 
-impl CoLocatedFfn {
+impl CoLocated {
     pub fn for_copy(copy: u8) -> Self {
-        let d_model = [32usize, 48, 64, 80, 96, 112, 128, 192][(copy as usize - 1) % 8];
-        Self::new(d_model, d_model * 2 + 8 * copy as usize, 0xD1_1000 + copy as u64)
+        let d_model = [16usize, 24, 32, 40, 48, 56, 64, 96][(copy as usize - 1) % 8];
+        Self { d_model, d_ff: d_model * 2 + 4 * copy as usize }
     }
-    pub fn new(d_model: usize, d_ff: usize, seed: u64) -> Self {
-        let mut r = SplitMix::new(seed);
-        let s = 1.0 / (d_model as f32).sqrt();
-        let pairs = (0..d_ff * 2 * d_model).map(|_| r.next_f32() * s).collect();
-        Self { d_model, d_ff, seed, pairs }
-    }
-    pub fn forward(&self, x: &[f32]) -> Vec<f32> {
+    pub fn forward(&self, w: &[f32], h: &[f32]) -> Vec<f32> {
         let d = self.d_model;
         let mut y = vec![0f32; d];
-        for rec in self.pairs.chunks_exact(2 * d) {
+        for rec in w.chunks_exact(2 * d) {
             let (up, down) = rec.split_at(d);
-            let h = silu(up.iter().zip(x).map(|(a, b)| a * b).sum());
-            for (yo, w) in y.iter_mut().zip(down) {
-                *yo += h * w;
+            let a = silu(up.iter().zip(h).map(|(x, y)| x * y).sum());
+            for (yo, dv) in y.iter_mut().zip(down) {
+                *yo += a * dv;
             }
         }
         y
     }
-    /// Reference with separate (non-co-located) Wu (d_ff x d) and Wd (d x d_ff) matrices.
-    pub fn reference(&self, x: &[f32]) -> Vec<f32> {
+    /// Reference with SEPARATE Wu (d_ff x d) and transposed Wd (d x d_ff) matrices, for tests.
+    pub fn forward_split(&self, w: &[f32], h: &[f32]) -> Vec<f32> {
         let d = self.d_model;
         let mut wu = vec![0f32; self.d_ff * d];
         let mut wd = vec![0f32; d * self.d_ff];
         for i in 0..self.d_ff {
             for j in 0..d {
-                wu[i * d + j] = self.pairs[i * 2 * d + j];
-                wd[j * self.d_ff + i] = self.pairs[i * 2 * d + d + j];
+                wu[i * d + j] = w[i * 2 * d + j];
+                wd[j * self.d_ff + i] = w[i * 2 * d + d + j];
             }
         }
-        let h: Vec<f32> = (0..self.d_ff).map(|i| silu((0..d).map(|j| wu[i * d + j] * x[j]).sum())).collect();
-        (0..d).map(|j| (0..self.d_ff).map(|i| wd[j * self.d_ff + i] * h[i]).sum()).collect()
+        let a: Vec<f32> = (0..self.d_ff).map(|i| silu((0..d).map(|j| wu[i * d + j] * h[j]).sum())).collect();
+        (0..d).map(|j| (0..self.d_ff).map(|i| wd[j * self.d_ff + i] * a[i]).sum()).collect()
     }
-    /// Bytes touched per hidden unit (one contiguous record) vs the split layout (two strided reads).
-    pub fn record_bytes(&self) -> usize {
-        2 * self.d_model * 4
+}
+
+impl Kernel for CoLocated {
+    fn domain(&self) -> u8 {
+        1
     }
-    pub fn run(&mut self, input: &[u8]) -> Result<Vec<u8>> {
-        check_len(input)?;
-        Ok(f32s_to_bytes(&self.forward(&bytes_to_activations(input, self.d_model))))
+    fn topic(&self) -> u8 {
+        1
     }
-    pub fn quality(&mut self, probe: &[u8]) -> Result<f64> {
-        check_len(probe)?;
-        let x = bytes_to_activations(probe, self.d_model);
-        Ok(rel_quality(&self.forward(&x), &self.reference(&x)))
+    fn name(&self) -> &'static str {
+        "Dual-Transposed Down-Proj Row Co-Locator"
     }
-    pub fn weights_mut(&mut self) -> &mut [f32] {
-        &mut self.pairs
-    }
-    pub fn save_state(&self) -> Vec<u8> {
-        let mut out = state_header(11);
-        out.extend(f32s_to_bytes(&self.pairs));
-        out
-    }
-    pub fn load_state(&mut self, b: &[u8]) -> Result<()> {
-        let v = bytes_to_f32s(strip_header(11, b)?)?;
-        if v.len() != self.pairs.len() {
-            return Err(bad("state shape does not match this engine"));
-        }
-        self.pairs = v;
-        Ok(())
-    }
-    pub fn params(&self) -> BTreeMap<String, f64> {
+    fn params(&self) -> BTreeMap<String, f64> {
         BTreeMap::from([("d_model".into(), self.d_model as f64), ("d_ff".into(), self.d_ff as f64)])
+    }
+    fn init_weights(&self, seed: u64) -> Vec<f32> {
+        let mut r = SplitMix::new(seed);
+        let s = 1.0 / (self.d_model as f32).sqrt();
+        (0..self.d_ff * 2 * self.d_model).map(|_| r.next_f32() * s).collect()
+    }
+    fn state_dim(&self) -> usize {
+        self.d_model
+    }
+    fn step(&self, w: &[f32], s: &mut [f32], b: u8) -> u8 {
+        ema(s, b);
+        quantize(self.forward(w, s)[b as usize % self.d_model])
+    }
+    fn eval(&self, w: &[f32], s0: &[f32], probe: &[u8]) -> Vec<f32> {
+        let mut h = s0.to_vec();
+        for &b in probe {
+            ema(&mut h, b);
+        }
+        self.forward(w, &h)
     }
 }
 
 // =============================================================================
-// Domain 1 topic 2: Horizon-K lookahead ring scheduler
+// (1,2) Horizon-K lookahead ring scheduler
 // =============================================================================
 
-/// Schedules cell loads into a ring of `slots` buffers using a K-step lookahead over the known access
-/// sequence: before step t it issues loads for the next K distinct cells, evicting the resident cell whose
-/// next use is farthest (Belady within the horizon). `run` returns one byte per access (1 = the cell was
-/// already resident or prefetched in time, 0 = a demand miss). Copies differ in K, slots and cell count.
+/// Requests (cell id = byte mod n_cells) enter a K-deep queue; when the queue is full the oldest request
+/// is served: a hit if its cell is resident in the ring of `slots` buffers, else a demand load. The DMA
+/// budget is one load per step, so only a hit leaves room to prefetch the nearest queued (future) cell
+/// that is not resident; every load evicts the resident cell with the
+/// largest `cost[c] * distance-to-next-use` inside the horizon (Belady within the window, weighted by
+/// learned per-cell costs). Output per input: `served_cell << 2 | 1` on a hit, `served_cell << 2` on a
+/// miss, 2 while the queue is still filling.
+/// State: [slots resident ids (-1 empty) | K queued ids (-1 empty) | queued count | hits | misses].
 #[derive(Debug, Clone)]
 pub struct HorizonRing {
     pub horizon: usize,
     pub slots: usize,
     pub n_cells: usize,
-    pub resident: VecDeque<u32>,
-    pub loads_issued: u64,
 }
 
 impl HorizonRing {
     pub fn for_copy(copy: u8) -> Self {
         let c = copy as usize;
-        Self::new(1 + c, 2 + c, 16 + 8 * c)
+        // The ring is smaller than the lookahead window, so eviction choices matter.
+        Self { horizon: 5 + c, slots: 3 + c / 3, n_cells: 8 + 3 * c }
     }
-    pub fn new(horizon: usize, slots: usize, n_cells: usize) -> Self {
-        Self { horizon, slots: slots.max(1), n_cells: n_cells.max(1), resident: VecDeque::new(), loads_issued: 0 }
-    }
-    /// Access sequence from bytes: cell id = byte mod n_cells.
-    pub fn sequence(&self, input: &[u8]) -> Vec<u32> {
-        input.iter().map(|&b| (b as usize % self.n_cells) as u32).collect()
-    }
-    fn next_use(seq: &[u32], from: usize, id: u32) -> usize {
-        seq[from..].iter().position(|&x| x == id).map(|p| p + from).unwrap_or(usize::MAX)
-    }
-    fn load(&mut self, seq: &[u32], t: usize, id: u32, protect: &BTreeSet<u32>) {
-        if self.resident.contains(&id) {
-            return;
-        }
-        if self.resident.len() >= self.slots {
-            // Evict the resident cell used farthest in the future that is not needed inside the horizon.
-            let victim = self
-                .resident
-                .iter()
-                .enumerate()
-                .filter(|(_, c)| !protect.contains(c))
-                .max_by_key(|(_, c)| Self::next_use(seq, t, **c))
-                .map(|(i, _)| i);
-            match victim {
-                Some(i) => {
-                    self.resident.remove(i);
-                }
-                None => return, // every slot holds a cell needed sooner: skip this prefetch
+    fn victim(&self, w: &[f32], resident: &[f32], queue: &[i64], protect: &[i64]) -> Option<usize> {
+        let mut best: Option<(usize, f32)> = None;
+        for (i, &c) in resident.iter().enumerate() {
+            if c < 0.0 {
+                return Some(i); // free slot
+            }
+            let c = c as i64;
+            if protect.contains(&c) {
+                continue;
+            }
+            let dist = queue.iter().position(|&q| q == c).map(|p| p + 1).unwrap_or(self.horizon + 1) as f32;
+            let score = w[c as usize % self.n_cells] * dist;
+            if best.is_none_or(|(_, s)| score > s) {
+                best = Some((i, score));
             }
         }
-        self.resident.push_back(id);
-        self.loads_issued += 1;
+        best.map(|b| b.0)
     }
-    pub fn schedule(&mut self, seq: &[u32]) -> Vec<u8> {
-        let mut out = Vec::with_capacity(seq.len());
-        for t in 0..seq.len() {
-            // Lookahead: prefetch the next `horizon` distinct cells, nearest first.
-            let mut window = Vec::new();
-            for &c in &seq[t..] {
-                if !window.contains(&c) {
-                    window.push(c);
-                }
-                if window.len() >= self.horizon {
-                    break;
-                }
-            }
-            let protect: BTreeSet<u32> = window.iter().copied().take(self.slots).collect();
-            let hit = self.resident.contains(&seq[t]);
-            for &c in window.iter().take(self.slots) {
-                self.load(seq, t, c, &protect);
-            }
-            if !self.resident.contains(&seq[t]) {
-                self.load(seq, t, seq[t], &BTreeSet::new());
-            }
-            out.push(u8::from(hit));
-        }
-        out
+}
+
+impl Kernel for HorizonRing {
+    fn domain(&self) -> u8 {
+        1
     }
-    pub fn run(&mut self, input: &[u8]) -> Result<Vec<u8>> {
-        check_len(input)?;
-        let seq = self.sequence(input);
-        Ok(self.schedule(&seq))
+    fn topic(&self) -> u8 {
+        2
     }
-    /// Hit rate on the probe from a cold ring with the same configuration.
-    pub fn quality(&mut self, probe: &[u8]) -> Result<f64> {
-        check_len(probe)?;
-        let mut fresh = Self::new(self.horizon, self.slots, self.n_cells);
-        let seq = fresh.sequence(probe);
-        let hits = fresh.schedule(&seq);
-        Ok(if hits.is_empty() { 1.0 } else { hits.iter().map(|&h| h as f64).sum::<f64>() / hits.len() as f64 })
+    fn name(&self) -> &'static str {
+        "Horizon-K Lookahead NVMe DMA Ring Scheduler"
     }
-    pub fn save_state(&self) -> Vec<u8> {
-        let mut out = state_header(12);
-        out.extend_from_slice(&self.loads_issued.to_le_bytes());
-        for c in &self.resident {
-            out.extend_from_slice(&c.to_le_bytes());
-        }
-        out
-    }
-    pub fn load_state(&mut self, b: &[u8]) -> Result<()> {
-        let b = strip_header(12, b)?;
-        if b.len() < 8 || (b.len() - 8) % 4 != 0 || (b.len() - 8) / 4 > self.slots {
-            return Err(bad("bad ring state"));
-        }
-        let ids: Vec<u32> = b[8..].chunks_exact(4).map(|c| u32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect();
-        if ids.iter().any(|&i| i as usize >= self.n_cells) {
-            return Err(bad("cell id out of range"));
-        }
-        self.loads_issued = u64::from_le_bytes(b[..8].try_into().map_err(|_| bad("short"))?);
-        self.resident = ids.into();
-        Ok(())
-    }
-    pub fn params(&self) -> BTreeMap<String, f64> {
+    fn params(&self) -> BTreeMap<String, f64> {
         BTreeMap::from([("horizon".into(), self.horizon as f64), ("slots".into(), self.slots as f64), ("n_cells".into(), self.n_cells as f64)])
+    }
+    fn init_weights(&self, seed: u64) -> Vec<f32> {
+        let mut r = SplitMix::new(seed);
+        (0..self.n_cells).map(|_| 1.0 + 0.05 * r.next_f32()).collect()
+    }
+    fn state_dim(&self) -> usize {
+        self.slots + self.horizon + 3
+    }
+    fn init_state(&self) -> Vec<f32> {
+        let mut s = vec![-1f32; self.state_dim()];
+        let n = s.len();
+        s[n - 3..].fill(0.0);
+        s
+    }
+    fn step(&self, w: &[f32], s: &mut [f32], b: u8) -> u8 {
+        let (k, sl) = (self.horizon, self.slots);
+        let qn = (s[sl + k].max(0.0) as usize).min(k);
+        let mut queue: Vec<i64> = s[sl..sl + qn].iter().map(|x| *x as i64).collect();
+        queue.push((b as usize % self.n_cells) as i64);
+        let mut out = 2u8;
+        if queue.len() > k - 1 {
+            let a = queue.remove(0);
+            if s[..sl].contains(&(a as f32)) {
+                s[sl + k + 1] += 1.0;
+                out = ((a as u8) << 2) | 1;
+            } else {
+                s[sl + k + 2] += 1.0;
+                out = (a as u8) << 2;
+                if let Some(v) = self.victim(w, &s[..sl], &queue, &[]) {
+                    s[v] = a as f32;
+                }
+            }
+            // DMA budget: one load per step. A hit leaves the budget for ONE prefetch of the nearest queued
+            // cell that is not resident; a miss spends it on the demand load.
+            if out & 1 == 1 {
+                if let Some(&c) = queue.iter().find(|c| !s[..sl].contains(&(**c as f32))) {
+                    if let Some(v) = self.victim(w, &s[..sl], &queue, &[c]) {
+                        s[v] = c as f32;
+                    }
+                }
+            }
+        }
+        for (i, slot) in s[sl..sl + k].iter_mut().enumerate() {
+            *slot = queue.get(i).map(|&x| x as f32).unwrap_or(-1.0);
+        }
+        s[sl + k] = queue.len() as f32;
+        out
+    }
+    fn eval(&self, w: &[f32], s0: &[f32], probe: &[u8]) -> Vec<f32> {
+        let mut s = s0.to_vec();
+        // Hit (1) / miss (0) / filling (2) flags: what the scheduling policy controls.
+        probe.iter().map(|&b| match self.step(w, &mut s, b) { 2 => 2.0, o => (o & 1) as f32 }).collect()
     }
 }
 
 // =============================================================================
-// Domain 1 topic 3: shared-trunk zero-duplication M x #B arena
+// (1,3) Shared-trunk zero-duplication M x #B arena
 // =============================================================================
 
-/// Mounts M slices over one shared trunk (an `Arc<[f32]>`, never copied) plus per-slice own cells
-/// (built on [`crate::fourth_mode_hw::SharedTrunkArena`]). `run` interprets the input as an activation,
-/// computes for every slice `<trunk, x> + <own, x>` and returns the M sums. Quality is
-/// 1 - resident / naive-duplicated bytes ratio penalty: 1.0 only when every slice shares the one trunk and
-/// the outputs equal a reference that copies the trunk per slice. Copies differ in M, trunk and cell sizes.
+/// One trunk tensor shared by M mounted slices plus each slice's own cells. Weights layout:
+/// [trunk | own cells of slice 0 | ... | slice M-1]. Slices are views (offsets) into that one allocation;
+/// the trunk is never copied per slice (`resident_bytes` vs `naive_bytes`). Each byte scores slice
+/// `b mod M` against the EMA state.
 #[derive(Debug, Clone)]
 pub struct TrunkArena {
     pub m: usize,
     pub trunk_len: usize,
-    pub cells_per_slice: usize,
-    pub arena: crate::fourth_mode_hw::SharedTrunkArena,
+    pub own: usize,
+    pub dim: usize,
 }
 
 impl TrunkArena {
-    pub fn for_copy(copy: u8) -> Result<Self> {
+    pub fn for_copy(copy: u8) -> Self {
         let c = copy as usize;
-        Self::new(1 + c, 256 * c, 16 + 4 * c, 0xD1_3000 + copy as u64)
+        Self { m: 1 + c, trunk_len: 128 * c, own: 8 + 4 * c, dim: 32 }
     }
-    pub fn new(m: usize, trunk_len: usize, cells_per_slice: usize, seed: u64) -> Result<Self> {
+    /// Slice view: (shared trunk, own cells), both borrowed from the one weights allocation.
+    pub fn view<'a>(&self, w: &'a [f32], s: usize) -> (&'a [f32], &'a [f32]) {
+        let o = self.trunk_len + s * self.own;
+        (&w[..self.trunk_len], &w[o..o + self.own])
+    }
+    pub fn score(&self, w: &[f32], s: usize, h: &[f32]) -> f32 {
+        let (t, o) = self.view(w, s);
+        let a: f32 = t.iter().enumerate().map(|(j, x)| x * h[j % self.dim]).sum::<f32>() / self.trunk_len.max(1) as f32;
+        let b: f32 = o.iter().enumerate().map(|(j, x)| x * h[j % self.dim]).sum::<f32>() / self.own.max(1) as f32;
+        a + b
+    }
+    pub fn resident_bytes(&self) -> usize {
+        4 * (self.trunk_len + self.m * self.own)
+    }
+    pub fn naive_bytes(&self) -> usize {
+        4 * self.m * (self.trunk_len + self.own)
+    }
+}
+
+impl Kernel for TrunkArena {
+    fn domain(&self) -> u8 {
+        1
+    }
+    fn topic(&self) -> u8 {
+        3
+    }
+    fn name(&self) -> &'static str {
+        "Shared-Trunk Zero-Duplication M x #B Arena"
+    }
+    fn params(&self) -> BTreeMap<String, f64> {
+        BTreeMap::from([("m".into(), self.m as f64), ("trunk_len".into(), self.trunk_len as f64), ("own".into(), self.own as f64)])
+    }
+    fn init_weights(&self, seed: u64) -> Vec<f32> {
         let mut r = SplitMix::new(seed);
-        let trunk: Vec<f32> = (0..trunk_len).map(|_| r.next_f32()).collect();
-        let arena = crate::fourth_mode_hw::SharedTrunkArena::mount(trunk, m, cells_per_slice)?;
-        Ok(Self { m, trunk_len, cells_per_slice, arena })
+        (0..self.trunk_len + self.m * self.own).map(|_| r.next_f32()).collect()
     }
-    pub fn sums(&self, x: &[f32]) -> Vec<f32> {
-        self.arena
-            .slices
-            .iter()
-            .map(|s| {
-                let t: f32 = s.trunk.iter().zip(x).map(|(a, b)| a * b).sum();
-                let o: f32 = s.own_cells.iter().zip(x).map(|(a, b)| a * b * 1e-3).sum();
-                t + o
-            })
-            .collect()
+    fn state_dim(&self) -> usize {
+        self.dim
     }
-    /// Reference: each slice gets its own COPY of the trunk (the naive layout).
-    pub fn reference(&self, x: &[f32]) -> Vec<f32> {
-        self.arena
-            .slices
-            .iter()
-            .map(|s| {
-                let copy: Vec<f32> = s.trunk.to_vec();
-                copy.iter().zip(x).map(|(a, b)| a * b).sum::<f32>() + s.own_cells.iter().zip(x).map(|(a, b)| a * b * 1e-3).sum::<f32>()
-            })
-            .collect()
+    fn step(&self, w: &[f32], s: &mut [f32], b: u8) -> u8 {
+        ema(s, b);
+        quantize(4.0 * self.score(w, b as usize % self.m, s))
     }
-    pub fn run(&mut self, input: &[u8]) -> Result<Vec<u8>> {
-        check_len(input)?;
-        Ok(f32s_to_bytes(&self.sums(&bytes_to_activations(input, self.trunk_len.max(self.cells_per_slice)))))
-    }
-    pub fn quality(&mut self, probe: &[u8]) -> Result<f64> {
-        check_len(probe)?;
-        let x = bytes_to_activations(probe, self.trunk_len.max(self.cells_per_slice));
-        let exact = rel_quality(&self.sums(&x), &self.reference(&x));
-        let shared = if self.arena.zero_duplication() { 1.0 } else { 0.0 };
-        Ok(exact * shared)
-    }
-    /// Writable view of the shared trunk for weight-level checks. Copy-on-write: if any slice still holds
-    /// the old trunk, the arena re-points every slice at the new allocation, so sharing is preserved.
-    pub fn trunk_mut(&mut self) -> &mut [f32] {
-        let mut v: Vec<f32> = self.arena.trunk.to_vec();
-        let new: std::sync::Arc<[f32]> = std::mem::take(&mut v).into();
-        for s in &mut self.arena.slices {
-            s.trunk = std::sync::Arc::clone(&new);
+    fn eval(&self, w: &[f32], s0: &[f32], probe: &[u8]) -> Vec<f32> {
+        let mut h = s0.to_vec();
+        for &b in probe {
+            ema(&mut h, b);
         }
-        self.arena.trunk = new;
-        // Only `self.arena.trunk` + the slices hold the Arc; get_mut fails while slices share it, so expose
-        // the trunk through a raw slice of the Arc after dropping the slices' handles is not possible.
-        // Instead return the first slice's own cells (per-slice weights) when the trunk is shared.
-        &mut self.arena.slices[0].own_cells
-    }
-    pub fn save_state(&self) -> Vec<u8> {
-        let mut out = state_header(13);
-        out.extend(f32s_to_bytes(&self.arena.trunk));
-        for s in &self.arena.slices {
-            out.extend(f32s_to_bytes(&s.own_cells));
-        }
-        out
-    }
-    pub fn load_state(&mut self, b: &[u8]) -> Result<()> {
-        let v = bytes_to_f32s(strip_header(13, b)?)?;
-        if v.len() != self.trunk_len + self.m * self.cells_per_slice {
-            return Err(bad("state shape does not match this engine"));
-        }
-        let trunk: std::sync::Arc<[f32]> = v[..self.trunk_len].to_vec().into();
-        for (i, s) in self.arena.slices.iter_mut().enumerate() {
-            s.trunk = std::sync::Arc::clone(&trunk);
-            let o = self.trunk_len + i * self.cells_per_slice;
-            s.own_cells = v[o..o + self.cells_per_slice].to_vec();
-        }
-        self.arena.trunk = trunk;
-        Ok(())
-    }
-    pub fn params(&self) -> BTreeMap<String, f64> {
-        BTreeMap::from([("m".into(), self.m as f64), ("trunk_len".into(), self.trunk_len as f64), ("cells_per_slice".into(), self.cells_per_slice as f64)])
+        (0..self.m).map(|s| self.score(w, s, &h)).collect()
     }
 }
 
 // =============================================================================
-// Domain 1 topic 4: T2_GROUPED ternary + super-weight hybrid codec
+// (1,4) T2_GROUPED ternary + super-weight hybrid codec
 // =============================================================================
 
-/// Encodes f32 weights as groups of `group` ternary values {-1,0,+1} with one f32 scale per group
-/// (scale = mean |w| of the group's non-super weights; threshold 0.5 * scale), while "super weights"
-/// (|w| > `super_k` x the tensor RMS) are kept exactly as (index, value) pairs. `run` encodes the input
-/// (bytes -> weights) and returns the encoded blob; quality is 1 - relative L2 reconstruction error on the
-/// probe. Copies differ in group size, super-weight threshold and seed.
-#[derive(Debug, Clone)]
-pub struct T2Codec {
-    pub group: usize,
-    pub super_k: f32,
-    pub seed: u64,
-    pub last: Option<T2Encoded>,
-}
-
-/// Encoded tensor.
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+/// Encoded tensor: per-group scale, 2-bit trits (0 -> 0, 1 -> +1, 2 -> -1), exact super weights.
+#[derive(Debug, Clone, PartialEq)]
 pub struct T2Encoded {
     pub n: usize,
     pub group: usize,
     pub scales: Vec<f32>,
-    /// 2 bits per value: 0 = 0, 1 = +1, 2 = -1, packed 4 per byte.
     pub trits: Vec<u8>,
     pub supers: Vec<(u32, f32)>,
 }
 
+/// Groups of `group` values become ternary with one scale (mean |w| of the group's normal values,
+/// threshold 0.5 x scale); values with |w| > `super_k` x RMS stay exact as super weights. Each byte emits
+/// a dot product of the DECODED tensor with the EMA state.
+#[derive(Debug, Clone)]
+pub struct T2Codec {
+    pub n: usize,
+    pub group: usize,
+    pub super_k: f32,
+}
+
 impl T2Codec {
     pub fn for_copy(copy: u8) -> Self {
-        let group = [16usize, 24, 32, 48, 64, 96, 128, 256][(copy as usize - 1) % 8];
-        Self { group, super_k: 2.0 + 0.25 * copy as f32, seed: 0xD1_4000 + copy as u64, last: None }
-    }
-    /// Weights from bytes: (b - 128) / 64 plus a deterministic outlier every 61st value (super weights).
-    pub fn weights_from(&self, input: &[u8]) -> Vec<f32> {
-        let mut r = SplitMix::new(self.seed);
-        input
-            .iter()
-            .enumerate()
-            .map(|(i, &b)| {
-                let w = (b as f32 - 128.0) / 64.0 + 0.05 * r.next_f32();
-                if i % 61 == 7 { w * 12.0 } else { w }
-            })
-            .collect()
+        let group = [16usize, 24, 32, 48, 64, 96, 128, 160][(copy as usize - 1) % 8];
+        Self { n: group * 12, group, super_k: 2.0 + 0.25 * copy as f32 }
     }
     pub fn encode(&self, w: &[f32]) -> T2Encoded {
         let n = w.len();
         let rms = (w.iter().map(|x| x * x).sum::<f32>() / n.max(1) as f32).sqrt();
-        let supers: Vec<(u32, f32)> = w.iter().enumerate().filter(|(_, x)| x.abs() > self.super_k * rms && rms > 0.0).map(|(i, x)| (i as u32, *x)).collect();
-        let is_super: BTreeSet<u32> = supers.iter().map(|(i, _)| *i).collect();
+        let is_super = |x: f32| rms > 0.0 && x.abs() > self.super_k * rms;
+        let supers: Vec<(u32, f32)> = w.iter().enumerate().filter(|(_, x)| is_super(**x)).map(|(i, x)| (i as u32, *x)).collect();
         let mut scales = Vec::new();
         let mut trits = vec![0u8; n.div_ceil(4)];
         for (g, chunk) in w.chunks(self.group).enumerate() {
-            let base = g * self.group;
-            let normal: Vec<f32> = chunk.iter().enumerate().filter(|(j, _)| !is_super.contains(&((base + j) as u32))).map(|(_, x)| x.abs()).collect();
+            let normal: Vec<f32> = chunk.iter().filter(|x| !is_super(**x)).map(|x| x.abs()).collect();
             let scale = if normal.is_empty() { 0.0 } else { normal.iter().sum::<f32>() / normal.len() as f32 };
             scales.push(scale);
             for (j, x) in chunk.iter().enumerate() {
-                let i = base + j;
-                if is_super.contains(&(i as u32)) {
+                if is_super(*x) {
                     continue;
                 }
-                let t: u8 = if *x > 0.5 * scale { 1 } else if *x < -0.5 * scale { 2 } else { 0 };
+                let i = g * self.group + j;
+                let t: u8 = if *x > 0.5 * scale {
+                    1
+                } else if *x < -0.5 * scale {
+                    2
+                } else {
+                    0
+                };
                 trits[i / 4] |= t << ((i % 4) * 2);
             }
         }
@@ -603,14 +636,10 @@ impl T2Codec {
             return Err(bad("malformed T2 block"));
         }
         let mut out: Vec<f32> = (0..e.n)
-            .map(|i| {
-                let t = (e.trits[i / 4] >> ((i % 4) * 2)) & 3;
-                let s = e.scales[i / e.group];
-                match t {
-                    1 => s,
-                    2 => -s,
-                    _ => 0.0,
-                }
+            .map(|i| match (e.trits[i / 4] >> ((i % 4) * 2)) & 3 {
+                1 => e.scales[i / e.group],
+                2 => -e.scales[i / e.group],
+                _ => 0.0,
             })
             .collect();
         for &(i, v) in &e.supers {
@@ -618,33 +647,535 @@ impl T2Codec {
         }
         Ok(out)
     }
-    pub fn run(&mut self, input: &[u8]) -> Result<Vec<u8>> {
-        check_len(input)?;
-        let e = self.encode(&self.weights_from(input));
-        let out = serde_json::to_vec(&e).map_err(|_| bad("encode"))?;
-        self.last = Some(e);
-        Ok(out)
+    /// Encoded size in bytes (scales + trits + 8 B per super weight).
+    pub fn encoded_bytes(e: &T2Encoded) -> usize {
+        4 * e.scales.len() + e.trits.len() + 8 * e.supers.len()
     }
-    pub fn quality(&mut self, probe: &[u8]) -> Result<f64> {
-        check_len(probe)?;
-        let w = self.weights_from(probe);
-        Ok(rel_quality(&Self::decode(&self.encode(&w))?, &w))
+    fn decoded(&self, w: &[f32]) -> Vec<f32> {
+        Self::decode(&self.encode(w)).unwrap_or_else(|_| vec![0.0; w.len()])
     }
-    pub fn save_state(&self) -> Vec<u8> {
-        let mut out = state_header(14);
-        out.extend(serde_json::to_vec(&self.last).unwrap_or_default());
-        out
+}
+
+impl Kernel for T2Codec {
+    fn domain(&self) -> u8 {
+        1
     }
-    pub fn load_state(&mut self, b: &[u8]) -> Result<()> {
-        let body = strip_header(14, b)?;
-        let last: Option<T2Encoded> = serde_json::from_slice(body).map_err(|_| bad("bad codec state"))?;
-        if let Some(e) = &last {
-            Self::decode(e)?; // SECURITY: validate shape before keeping it (CWE-20)
+    fn topic(&self) -> u8 {
+        4
+    }
+    fn name(&self) -> &'static str {
+        "T2_GROUPED Ternary & Super-Weight Hybrid Codec"
+    }
+    fn params(&self) -> BTreeMap<String, f64> {
+        BTreeMap::from([("n".into(), self.n as f64), ("group".into(), self.group as f64), ("super_k".into(), self.super_k as f64)])
+    }
+    fn init_weights(&self, seed: u64) -> Vec<f32> {
+        let mut r = SplitMix::new(seed);
+        // Mostly small weights with a few large "super weights", as in real LLM tensors.
+        (0..self.n).map(|i| if i % 53 == 11 { 8.0 * r.next_f32().signum() } else { r.next_f32() }).collect()
+    }
+    fn state_dim(&self) -> usize {
+        16
+    }
+    fn step(&self, w: &[f32], s: &mut [f32], b: u8) -> u8 {
+        ema(s, b);
+        let d = self.decoded(w);
+        let base = b as usize * 16;
+        quantize(s.iter().enumerate().map(|(j, x)| x * d[(base + j) % self.n]).sum::<f32>() / 4.0)
+    }
+    fn eval(&self, w: &[f32], s0: &[f32], probe: &[u8]) -> Vec<f32> {
+        let mut h = s0.to_vec();
+        for &b in probe {
+            ema(&mut h, b);
         }
-        self.last = last;
-        Ok(())
+        let d = self.decoded(w);
+        (0..16).map(|r| h.iter().enumerate().map(|(j, x)| x * d[(r * 16 + j) % self.n]).sum()).collect()
     }
-    pub fn params(&self) -> BTreeMap<String, f64> {
-        BTreeMap::from([("group".into(), self.group as f64), ("super_k".into(), self.super_k as f64)])
+}
+
+// =============================================================================
+// (2,0) Incremental turn-over-turn sweep cursor (stride optimizer + SQLite persistence)
+// =============================================================================
+
+/// Each input byte is one turn: the cursor mounts the next `m` slices of the stride order (slices sorted
+/// by learned priority, highest first), marks them visited and folds the byte into an 8-float SSM state.
+/// The turn's byte sets the stride: an odd byte (a "novel" prompt) skips one extra group of `m` slices.
+/// Output: the first slice mounted this turn (mod 256). State: [position | visited bitmap n | ssm 8].
+#[derive(Debug, Clone)]
+pub struct SweepCursor {
+    pub n: usize,
+    pub m: usize,
+}
+
+impl SweepCursor {
+    pub fn for_copy(copy: u8) -> Self {
+        let n = [600usize, 480, 360, 300, 240, 200, 120, 96][(copy as usize - 1) % 8];
+        Self { n, m: copy as usize }
     }
+    pub fn order(&self, w: &[f32]) -> Vec<usize> {
+        let mut o: Vec<usize> = (0..self.n).collect();
+        o.sort_by(|a, b| w[*b].total_cmp(&w[*a]).then(a.cmp(b)));
+        o
+    }
+    /// Stores a cursor state blob as a new row (bound parameters only, CWE-89).
+    pub fn persist(con: &rusqlite::Connection, sweep: &str, state: &[u8]) -> Result<i64> {
+        con.execute("CREATE TABLE IF NOT EXISTS sweep_cursor(id INTEGER PRIMARY KEY AUTOINCREMENT, sweep TEXT NOT NULL, state BLOB NOT NULL)", [])
+            .map_err(|e| bad(&format!("sqlite: {e}")))?;
+        con.execute("INSERT INTO sweep_cursor(sweep, state) VALUES (?1, ?2)", rusqlite::params![sweep, state]).map_err(|e| bad(&format!("sqlite: {e}")))?;
+        Ok(con.last_insert_rowid())
+    }
+    /// Latest stored cursor state of `sweep`.
+    pub fn resume(con: &rusqlite::Connection, sweep: &str) -> Result<Vec<u8>> {
+        con.query_row("SELECT state FROM sweep_cursor WHERE sweep = ?1 ORDER BY id DESC LIMIT 1", rusqlite::params![sweep], |r| r.get(0))
+            .map_err(|e| bad(&format!("sqlite: {e}")))
+    }
+}
+
+impl Kernel for SweepCursor {
+    fn domain(&self) -> u8 {
+        2
+    }
+    fn topic(&self) -> u8 {
+        0
+    }
+    fn name(&self) -> &'static str {
+        "Incremental Turn-Over-Turn SQLite Sweep Cursor"
+    }
+    fn params(&self) -> BTreeMap<String, f64> {
+        BTreeMap::from([("n_slices".into(), self.n as f64), ("m".into(), self.m as f64)])
+    }
+    fn init_weights(&self, seed: u64) -> Vec<f32> {
+        let mut r = SplitMix::new(seed);
+        (0..self.n).map(|_| r.next_f32()).collect()
+    }
+    fn state_dim(&self) -> usize {
+        1 + self.n + 8
+    }
+    fn step(&self, w: &[f32], s: &mut [f32], b: u8) -> u8 {
+        let order = self.order(w);
+        let pos = (s[0].max(0.0) as usize) % self.n;
+        let first = order[pos];
+        for i in 0..self.m {
+            s[1 + order[(pos + i) % self.n]] = 1.0;
+        }
+        s[0] = ((pos + self.m * (1 + (b as usize & 1))) % self.n) as f32;
+        for (i, h) in s[1 + self.n..].iter_mut().enumerate() {
+            *h = 0.92 * *h + 0.08 * emb(b, i);
+        }
+        (first % 256) as u8
+    }
+    fn eval(&self, w: &[f32], s0: &[f32], probe: &[u8]) -> Vec<f32> {
+        let mut s = s0.to_vec();
+        let mut v: Vec<f32> = probe.iter().map(|&b| self.step(w, &mut s, b) as f32).collect();
+        v.extend_from_slice(&s[1..1 + self.n]);
+        v
+    }
+}
+
+// =============================================================================
+// (2,1) 600-slice cortical coverage heatmap & checkpoint engine
+// =============================================================================
+
+/// Per-slice heat with learned decay: each byte decays every slice by `0.5 + 0.49 tanh(w_s)` and adds 1
+/// to slice `(b * stride + turn) mod n`. Output: covered fraction (heat > 0.5) as a byte. `checkpoint`
+/// packs the coverage bitmap with its SHA-256 for resumable sweeps.
+#[derive(Debug, Clone)]
+pub struct HeatmapCkpt {
+    pub n: usize,
+    pub stride: usize,
+}
+
+impl HeatmapCkpt {
+    pub fn for_copy(copy: u8) -> Self {
+        Self { n: 600 - 40 * (copy as usize - 1), stride: [7usize, 11, 13, 17, 19, 23, 29, 31][(copy as usize - 1) % 8] }
+    }
+    /// Coverage checkpoint: (bitmap bytes, SHA-256 hex of them).
+    pub fn checkpoint(&self, s: &[f32]) -> (Vec<u8>, String) {
+        use sha2::{Digest, Sha256};
+        let mut bits = vec![0u8; self.n.div_ceil(8)];
+        for (i, h) in s[1..1 + self.n].iter().enumerate() {
+            if *h > 0.5 {
+                bits[i / 8] |= 1 << (i % 8);
+            }
+        }
+        let d = hex::encode(Sha256::digest(&bits));
+        (bits, d)
+    }
+}
+
+impl Kernel for HeatmapCkpt {
+    fn domain(&self) -> u8 {
+        2
+    }
+    fn topic(&self) -> u8 {
+        1
+    }
+    fn name(&self) -> &'static str {
+        "600-Slice Cortical Coverage Heatmap & Checkpoint Engine"
+    }
+    fn params(&self) -> BTreeMap<String, f64> {
+        BTreeMap::from([("n_slices".into(), self.n as f64), ("stride".into(), self.stride as f64)])
+    }
+    fn init_weights(&self, seed: u64) -> Vec<f32> {
+        let mut r = SplitMix::new(seed);
+        (0..self.n).map(|_| 1.5 + 0.5 * r.next_f32()).collect()
+    }
+    fn state_dim(&self) -> usize {
+        1 + self.n
+    }
+    fn step(&self, w: &[f32], s: &mut [f32], b: u8) -> u8 {
+        let turn = s[0].max(0.0) as usize;
+        for (h, wi) in s[1..].iter_mut().zip(w) {
+            *h *= 0.5 + 0.49 * wi.tanh();
+        }
+        s[1 + (b as usize * self.stride + turn) % self.n] += 1.0;
+        s[0] = ((turn + 1) % (self.n * 1000)) as f32;
+        let covered = s[1..].iter().filter(|h| **h > 0.5).count();
+        (covered * 255 / self.n) as u8
+    }
+    fn eval(&self, w: &[f32], s0: &[f32], probe: &[u8]) -> Vec<f32> {
+        let mut s = s0.to_vec();
+        for &b in probe {
+            self.step(w, &mut s, b);
+        }
+        s[1..].to_vec()
+    }
+}
+
+// =============================================================================
+// Line-streaming helper for the two text engines
+// =============================================================================
+
+/// Line buffer kept in the recurrent state: [len | LINE_CAP byte codes]. Bytes past LINE_CAP are dropped
+/// (the same way in chunked and whole runs).
+pub const LINE_CAP: usize = 160;
+
+fn push_line(s: &mut [f32], b: u8) -> Option<String> {
+    let len = (s[0].max(0.0) as usize).min(LINE_CAP);
+    if b == b'\n' {
+        let line: String = s[1..1 + len].iter().map(|c| (c.clamp(0.0, 255.0) as u8) as char).collect();
+        s[0] = 0.0;
+        return Some(line);
+    }
+    if len < LINE_CAP {
+        s[1 + len] = b as f32;
+        s[0] = (len + 1) as f32;
+    }
+    None
+}
+
+// =============================================================================
+// (2,2) Exhaustive single-prompt repo auditor
+// =============================================================================
+
+/// Streams source text; at each newline it runs the five sink rules (sql, shell, path, alloc, hash),
+/// adds the learned severity of every unsanitised hit to the current slice's risk and emits
+/// `0x80 | rule-hit bitmask`. Slices are `slice_lines` lines; the state keeps the line buffer, the line
+/// count and the risk of the last 4 slices.
+#[derive(Debug, Clone)]
+pub struct RepoAuditor {
+    pub slice_lines: usize,
+}
+
+impl RepoAuditor {
+    pub fn for_copy(copy: u8) -> Self {
+        Self { slice_lines: 2 + 3 * copy as usize }
+    }
+    pub fn line_risk(w: &[f32], line: &str) -> (u8, f32) {
+        let mut mask = 0u8;
+        let mut risk = 0.0;
+        for (i, (sink, safe)) in crate::fourth_mode_sweep_finish::line_rule_flags(line).iter().enumerate() {
+            if *sink && !*safe {
+                mask |= 1 << i;
+                risk += w[i];
+            }
+        }
+        (mask, risk)
+    }
+}
+
+impl Kernel for RepoAuditor {
+    fn domain(&self) -> u8 {
+        2
+    }
+    fn topic(&self) -> u8 {
+        2
+    }
+    fn name(&self) -> &'static str {
+        "Exhaustive Single-Prompt 600-Slice Repo Auditor"
+    }
+    fn params(&self) -> BTreeMap<String, f64> {
+        BTreeMap::from([("slice_lines".into(), self.slice_lines as f64)])
+    }
+    fn init_weights(&self, seed: u64) -> Vec<f32> {
+        let mut r = SplitMix::new(seed);
+        // Severities for sql, shell, path, alloc, hash.
+        [9.0f32, 9.5, 7.5, 6.0, 5.0].iter().map(|x| x + 0.1 * r.next_f32()).collect()
+    }
+    fn state_dim(&self) -> usize {
+        1 + LINE_CAP + 1 + 4
+    }
+    fn step(&self, w: &[f32], s: &mut [f32], b: u8) -> u8 {
+        let Some(line) = push_line(&mut s[..1 + LINE_CAP], b) else { return 0 };
+        let (mask, risk) = Self::line_risk(w, &line);
+        let k = 1 + LINE_CAP;
+        let line_no = s[k].max(0.0) as usize;
+        let slot = (line_no / self.slice_lines) % 4;
+        if line_no % self.slice_lines == 0 {
+            s[k + 1 + slot] = 0.0; // a new slice starts in this ring slot
+        }
+        s[k + 1 + slot] += risk;
+        s[k] = ((line_no + 1) % 1_000_000) as f32;
+        mask | 0x80
+    }
+    fn eval(&self, w: &[f32], s0: &[f32], probe: &[u8]) -> Vec<f32> {
+        let mut s = s0.to_vec();
+        let mut risks = Vec::new();
+        for &b in probe {
+            if self.step(w, &mut s, b) != 0 {
+                risks.push(s[2 + LINE_CAP..].iter().sum());
+            }
+        }
+        risks
+    }
+}
+
+// =============================================================================
+// (2,3) 4-role red / blue / verifier / judge quorum
+// =============================================================================
+
+/// Line-streamed quorum: red claims a sink, blue rebuts when a sanitiser is present, the verifier
+/// confirms an unsanitised sink on the line, and the judge scores `w0*red - w1*blue + w2*verified + w3 +
+/// bias` with learned role weights. Output per line: 0x80 | (1 confirmed, 0 rejected, 2 no claim).
+/// State: line buffer + confirmed / rejected counts.
+#[derive(Debug, Clone)]
+pub struct QuorumJudge {
+    pub bias: f32,
+}
+
+impl QuorumJudge {
+    pub fn for_copy(copy: u8) -> Self {
+        Self { bias: -0.5 - 0.1 * copy as f32 }
+    }
+    pub fn judge(&self, w: &[f32], line: &str) -> (u8, f32) {
+        let flags = crate::fourth_mode_sweep_finish::line_rule_flags(line);
+        if !flags.iter().any(|(s, _)| *s) {
+            return (2, 0.0);
+        }
+        let blue = flags.iter().any(|(s, f)| *s && *f);
+        let verified = flags.iter().any(|(s, f)| *s && !*f);
+        let score = w[0] - w[1] * blue as u8 as f32 + w[2] * verified as u8 as f32 + w[3] + self.bias;
+        (u8::from(score > 0.0), score)
+    }
+}
+
+impl Kernel for QuorumJudge {
+    fn domain(&self) -> u8 {
+        2
+    }
+    fn topic(&self) -> u8 {
+        3
+    }
+    fn name(&self) -> &'static str {
+        "4-Slice Red/Blue/Verifier/Judge Adversarial Quorum"
+    }
+    fn params(&self) -> BTreeMap<String, f64> {
+        BTreeMap::from([("judge_bias".into(), self.bias as f64)])
+    }
+    fn init_weights(&self, seed: u64) -> Vec<f32> {
+        let mut r = SplitMix::new(seed);
+        [1.0f32, 2.5, 1.5, 0.0].iter().map(|x| x + 0.05 * r.next_f32()).collect()
+    }
+    fn state_dim(&self) -> usize {
+        1 + LINE_CAP + 2
+    }
+    fn step(&self, w: &[f32], s: &mut [f32], b: u8) -> u8 {
+        let Some(line) = push_line(&mut s[..1 + LINE_CAP], b) else { return 0 };
+        let (v, _) = self.judge(w, &line);
+        match v {
+            1 => s[1 + LINE_CAP] += 1.0,
+            0 => s[2 + LINE_CAP] += 1.0,
+            _ => {}
+        }
+        0x80 | v
+    }
+    fn eval(&self, w: &[f32], s0: &[f32], probe: &[u8]) -> Vec<f32> {
+        let mut s = s0.to_vec();
+        let mut scores = Vec::new();
+        for &b in probe {
+            if b == b'\n' {
+                let len = (s[0].max(0.0) as usize).min(LINE_CAP);
+                let line: String = s[1..1 + len].iter().map(|c| (c.clamp(0.0, 255.0) as u8) as char).collect();
+                scores.push(self.judge(w, &line).1);
+            }
+            self.step(w, &mut s, b);
+        }
+        scores
+    }
+}
+
+// =============================================================================
+// (2,4) Slice-outer / prompt-inner batch I/O coalescer
+// =============================================================================
+
+/// Each byte is one prompt's cell request (cell = byte mod n_cells). Requests queue until `batch` are
+/// pending; then each distinct cell is loaded ONCE (slice-outer) in learned priority order and serves
+/// every waiting prompt (prompt-inner). Output: the first cell loaded when a batch flushes, else
+/// `0x80 | queued cell` (request acknowledged).
+/// State: [pending count | batch queued ids | loads | requests served].
+#[derive(Debug, Clone)]
+pub struct BatchCoalescer {
+    pub batch: usize,
+    pub n_cells: usize,
+}
+
+impl BatchCoalescer {
+    pub fn for_copy(copy: u8) -> Self {
+        Self { batch: 2 + copy as usize, n_cells: 12 + 5 * copy as usize }
+    }
+    /// Distinct cells of a batch in load order (priority desc, then id).
+    pub fn load_order(&self, w: &[f32], reqs: &[usize]) -> Vec<usize> {
+        let mut u: Vec<usize> = reqs.iter().map(|r| r % self.n_cells).collect();
+        u.sort_unstable();
+        u.dedup();
+        u.sort_by(|a, b| w[*b].total_cmp(&w[*a]).then(a.cmp(b)));
+        u
+    }
+}
+
+impl Kernel for BatchCoalescer {
+    fn domain(&self) -> u8 {
+        2
+    }
+    fn topic(&self) -> u8 {
+        4
+    }
+    fn name(&self) -> &'static str {
+        "Slice-Outer/Prompt-Inner Batch I/O Coalescer"
+    }
+    fn params(&self) -> BTreeMap<String, f64> {
+        BTreeMap::from([("batch".into(), self.batch as f64), ("n_cells".into(), self.n_cells as f64)])
+    }
+    fn init_weights(&self, seed: u64) -> Vec<f32> {
+        let mut r = SplitMix::new(seed);
+        (0..self.n_cells).map(|_| r.next_f32()).collect()
+    }
+    fn state_dim(&self) -> usize {
+        1 + self.batch + 2
+    }
+    fn step(&self, w: &[f32], s: &mut [f32], b: u8) -> u8 {
+        let n = (s[0].max(0.0) as usize).min(self.batch - 1);
+        s[1 + n] = (b as usize % self.n_cells) as f32;
+        if n + 1 < self.batch {
+            s[0] = (n + 1) as f32;
+            return 0x80 | (b as usize % self.n_cells) as u8;
+        }
+        let reqs: Vec<usize> = s[1..1 + self.batch].iter().map(|x| x.max(0.0) as usize).collect();
+        let order = self.load_order(w, &reqs);
+        s[1 + self.batch] += order.len() as f32;
+        s[2 + self.batch] += reqs.len() as f32;
+        s[0] = 0.0;
+        order[0] as u8
+    }
+    fn eval(&self, w: &[f32], s0: &[f32], probe: &[u8]) -> Vec<f32> {
+        let mut s = s0.to_vec();
+        let mut v = Vec::new();
+        for &b in probe {
+            let before: Vec<usize> = s[1..1 + (s[0].max(0.0) as usize).min(self.batch - 1)].iter().map(|x| x.max(0.0) as usize).collect();
+            if self.step(w, &mut s, b) & 0x80 == 0 {
+                let mut reqs = before;
+                reqs.push(b as usize);
+                v.extend(self.load_order(w, &reqs).into_iter().map(|c| c as f32));
+            }
+        }
+        v
+    }
+}
+
+// =============================================================================
+// Engine constructors
+// =============================================================================
+
+/// The 8 copies of one (domain, topic) as boxed engines.
+pub fn copies(domain: u8, topic: u8) -> Result<Vec<Box<dyn DeepEngine>>> {
+    let mut v: Vec<Box<dyn DeepEngine>> = Vec::with_capacity(8);
+    for c in 1..=8u8 {
+        let e: Box<dyn DeepEngine> = match (domain, topic) {
+            (1, 0) => Box::new(StreamEngine::new(CellTile::for_copy(c), c)),
+            (1, 1) => Box::new(StreamEngine::new(CoLocated::for_copy(c), c)),
+            (1, 2) => Box::new(StreamEngine::new(HorizonRing::for_copy(c), c)),
+            (1, 3) => Box::new(StreamEngine::new(TrunkArena::for_copy(c), c)),
+            (1, 4) => Box::new(StreamEngine::new(T2Codec::for_copy(c), c)),
+            (2, 0) => Box::new(StreamEngine::new(SweepCursor::for_copy(c), c)),
+            (2, 1) => Box::new(StreamEngine::new(HeatmapCkpt::for_copy(c), c)),
+            (2, 2) => Box::new(StreamEngine::new(RepoAuditor::for_copy(c), c)),
+            (2, 3) => Box::new(StreamEngine::new(QuorumJudge::for_copy(c), c)),
+            (2, 4) => Box::new(StreamEngine::new(BatchCoalescer::for_copy(c), c)),
+            _ => return Err(bad("deep engines here cover domains 1-2, topics 0-4")),
+        };
+        v.push(e);
+    }
+    Ok(v)
+}
+
+// =============================================================================
+// Column 2: asynchronous io_uring / IoRing prefetch (nexus-fm-sys RingArena)
+// =============================================================================
+
+/// Column 2 check: the engine's saved state is written to a cell file; a double-buffered ring arena
+/// (io_uring on Linux, IoRing on Windows 11, reader thread elsewhere) loads cell k+1 into one slot while
+/// cell k is copied out of the other; the reassembled state equals the original byte for byte, and the
+/// engine restored from it produces the same output as from the in-memory state.
+///
+/// Security: the file lives in a caller-chosen private temp dir and is removed afterwards; offsets are
+/// computed here, never taken from input (CWE-22, CWE-129).
+pub fn check_prefetch(e: &mut dyn DeepEngine, input: &[u8], dir: &std::path::Path) -> Result<DeepEvidence> {
+    use nexus_fm_sys::arena::{Backend, RingArena};
+    let arena_err = |x: nexus_fm_sys::SysError| bad(&format!("arena: {x}"));
+    let s0 = e.save_state();
+    let want = e.run(input)?;
+    e.load_state(&s0)?;
+    let cells = s0.len().div_ceil(CELL_BYTES).max(1);
+    let mut file = s0.clone();
+    file.resize(cells * CELL_BYTES, 0);
+    std::fs::create_dir_all(dir)?;
+    let path = dir.join(format!("deep_{}_{}_{}.nxcells", e.domain(), e.topic(), e.config().copy));
+    std::fs::write(&path, &file)?;
+    let prefer = if cfg!(windows) { Backend::IoRing } else { Backend::IoUring };
+    let mut arena = RingArena::new(&path, CELL_BYTES, 1, prefer).map_err(arena_err)?;
+    let backend = arena.backend();
+    let mut got = Vec::with_capacity(file.len());
+    arena.begin_load(0, &[0]).map_err(arena_err)?;
+    for k in 0..cells {
+        let slot = k % 2;
+        if k + 1 < cells {
+            // Prefetch the next cell into the other slot before consuming this one.
+            arena.begin_load(1 - slot, &[((k + 1) * CELL_BYTES) as u64]).map_err(arena_err)?;
+        }
+        got.extend_from_slice(arena.finish_load(slot).map_err(arena_err)?);
+    }
+    let stats = arena.stats.clone();
+    drop(arena);
+    let _ = std::fs::remove_file(&path);
+    if got != file {
+        return Err(bad("prefetch: ring arena returned different bytes"));
+    }
+    e.load_state(&got[..s0.len()])?;
+    let out = e.run(input)?;
+    e.load_state(&s0)?;
+    if out != want {
+        return Err(bad("prefetch: engine restored from prefetched cells behaves differently"));
+    }
+    let c = e.config();
+    c.validate()?;
+    Ok(DeepEvidence {
+        cap_id: deep_cap_id(e.domain(), e.topic(), c.copy, DeepColumn::Prefetch)?,
+        column: DeepColumn::Prefetch,
+        domain: e.domain(),
+        topic: e.topic(),
+        copy: c.copy,
+        engine: e.name().to_string(),
+        config_sha256: c.sha256(),
+        detail: format!("{cells} cells double-buffered via {backend:?} ({} submissions, {} waits); restored run identical", stats.submissions, stats.waits),
+    })
 }
