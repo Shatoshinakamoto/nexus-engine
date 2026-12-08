@@ -113,6 +113,10 @@ blake3 = { version = "=1.8.9", default-features = false, features = ["std", "pur
 # Fourth mode P1 binary frames (extended CAPs): CBOR payload codec, exact pin of the version already in Cargo.lock.
 # OSV query 2026-12-07: no advisories for ciborium 0.2.2. Decoding is bounded by the 64-byte header length check first.
 ciborium = "=0.2.2"
+# Fourth mode CAP-428 pluggable cognitive scheduler (cognitive_scheduler.rs): user schedulers run as WebAssembly in
+# wasmi with NO host imports, a fuel limit and a 1 MiB memory cap (CWE-400, CWE-94). Same exact pin and features as
+# nexus-proxy (already in Cargo.lock, no new crate). OSV query 2026-12-08: no advisories for wasmi 2.0.5.
+wasmi = { version = "=2.0.5", default-features = false, features = ["std", "validate", "auto-dispatch"] }
 
 [features]
 # Opt-in FUSE mount of .nxm projections (CAP-200); Linux/macOS only.
@@ -124,6 +128,8 @@ reqwest.workspace = true
 # T2-F20-03). rcgen is the rustls project's certificate generator; ring provider (already in the lock) and PEM only.
 # Exact pin; checked with cargo audit / OSV on 2026-12-07 (see docs/SECURITY-LOG.md).
 rcgen = { version = "=0.14.12", default-features = false, features = ["crypto", "ring", "pem"] }
+# TEST ONLY: CAP-428 tests compile small WebAssembly text schedulers. Same pin as nexus-proxy (in Cargo.lock).
+wat = "=1.264.0"
 # TEST ONLY: tests/fourth_mode_xiv_api.rs speaks to the CAP-550 debugger and CAP-559 NEXUS-Wire WebSockets.
 # Same exact version axum's "ws" feature already locks (no extra download); OSV checked 2026-12-08: no advisories.
 tokio-tungstenite = { version = "=0.24.0", default-features = false, features = ["connect"] }

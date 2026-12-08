@@ -2,6 +2,18 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-08 — Domain XI: sandboxed WebAssembly schedulers, tamper-checked proof handles
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-94, CWE-400, CWE-345, CWE-835, CWE-20 (no CVE)
+- **Severity:** n/a (new opt-in modules)
+- **Affected:** crates/nexus-runtime/src/{cognitive_scheduler,hier_stream,tree_spec,energy_task}.rs
+- **What changed:** user scheduler policies run in wasmi with no host imports, 256 KiB module cap, 100,000 fuel per
+  call and 1 MiB memory; scheduler output is validated. Proof artifacts are re-hashed against their handle on
+  expand. Draft trees refuse forward/cyclic parent links and are capped at 64 nodes. RAPL counters are read-only.
+- **Why it is secure now:** untrusted code cannot reach the host and cannot run unbounded (NIST SC-39, SI-10).
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_cap_contracts` (cap409/427/428/433) in the
+  FM-V evidence run; wasmi 2.0.5 and wat 1.264.0 OSV-checked 2026-12-08, no advisories.
+
 ## 2026-12-08 — Domain XI base controls: signed goal envelope, path-free env register, verified A/B overlays
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-347, CWE-862, CWE-200, CWE-20, CWE-117, CWE-345, CWE-400, CWE-89 (no CVE)

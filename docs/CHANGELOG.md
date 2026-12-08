@@ -313,6 +313,12 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
   rule `maybe_suspend` applies; suspension count and released bytes kept; `idle.suspend` telemetry event.
   Domain XI topic 7 rows CAP-1561..1625 step 8. `Cargo.lock` re-resolved (`aes`/`cipher` version labels).
 
+## 2026-12-08 - Fourth mode Domain XI base capabilities (CAP-409, 427, 428, 433)
+### Added
+- `tree_spec` (CAP-409 tree speculative verification), `energy_task` (CAP-427 RAPL energy per verified task),
+  `cognitive_scheduler` (CAP-428 pluggable schedulers, sandboxed WebAssembly), `hier_stream` (CAP-433).
+- See docs/features/fourth-mode-domain-xi-base.md.
+
 ## 2026-12-08 - Fourth mode Domain XI base capabilities (CAP-429, 432, 434, 438, 440)
 
 ### Added

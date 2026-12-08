@@ -4327,3 +4327,241 @@ fn cap438_overnight_goal_envelope() {
     assert!(GoalEnvelope { allowed_tools: vec!["root".into()], ..env.clone() }.sign(&key).is_err());
     assert!(GoalEnvelope { max_wall_hours: f64::NAN, ..env.clone() }.sign(&key).is_err());
 }
+
+// -----------------------------------------------------------------------------
+// Domain XI base ids closed 2026-12-08 (lead thread, batch 2): CAP-409, 427, 428, 433.
+// -----------------------------------------------------------------------------
+
+/// Toy target model: next token after a sequence (deterministic, depends on the last two tokens).
+fn xi_target_next(seq: &[u32]) -> u32 {
+    let a = *seq.last().unwrap_or(&0) as u64;
+    let b = if seq.len() >= 2 { seq[seq.len() - 2] as u64 } else { 7 };
+    ((a * 31 + b * 17 + 3) % 50) as u32
+}
+
+/// CAP-409: tree-structured speculative verification: a draft tree of 32 candidates is verified in ONE batched verifier call under a causal tree-attention mask (each node sees only its ancestors, checked independently and by the verifier itself), the accepted path plus bonus token equals sequential greedy decoding token for token, the tree accepts more tokens than the best single linear draft when the right continuation sits on a side branch, and malformed trees (forward parent, too deep) or a wrong-length verifier answer are refused.
+#[test]
+fn cap409_tree_speculative_verification() {
+    use nexus_runtime::tree_spec::*;
+    struct Target {
+        calls: usize,
+    }
+    impl TreeVerifier for Target {
+        fn verify_tree(&mut self, prefix: &[u32], tree: &DraftTree, mask: &[Vec<bool>]) -> Vec<u32> {
+            self.calls += 1;
+            let mut out = vec![xi_target_next(prefix)];
+            for i in 0..tree.tokens.len() {
+                // Build node i's context ONLY from what the mask lets it see.
+                let mut seq = prefix.to_vec();
+                seq.extend((0..tree.tokens.len()).filter(|&j| mask[i][j]).map(|j| tree.tokens[j]));
+                out.push(xi_target_next(&seq));
+            }
+            out
+        }
+    }
+    let prefix = vec![5u32, 9, 2];
+    // Greedy reference continuation.
+    let mut greedy = prefix.clone();
+    for _ in 0..8 {
+        greedy.push(xi_target_next(&greedy));
+    }
+    let g = greedy[3..].to_vec();
+    // Tree: 4 wrong first tokens + the right one at index 4; under it, branches; 32 nodes total.
+    let mut tokens = vec![];
+    let mut parent = vec![];
+    for w in 0..4u32 {
+        tokens.push((g[0] + 1 + w) % 50);
+        parent.push(None);
+    }
+    tokens.push(g[0]);
+    parent.push(None); // node 4 = correct
+    tokens.push((g[1] + 3) % 50);
+    parent.push(Some(4)); // wrong child
+    tokens.push(g[1]);
+    parent.push(Some(4)); // node 6 = correct
+    tokens.push(g[2]);
+    parent.push(Some(6)); // node 7 = correct
+    tokens.push((g[3] + 1) % 50);
+    parent.push(Some(7)); // wrong at depth 4
+    while tokens.len() < 32 {
+        tokens.push((tokens.len() as u32 * 7) % 50);
+        parent.push(Some(tokens.len() - 2));
+    }
+    let tree = DraftTree { tokens: tokens.clone(), parent: parent.clone() };
+    // Mask: independent ancestor computation.
+    let mask = tree_attention_mask(&tree).unwrap();
+    for i in 0..32 {
+        let mut anc = std::collections::BTreeSet::new();
+        let mut c = Some(i);
+        while let Some(x) = c {
+            anc.insert(x);
+            c = parent[x];
+        }
+        for j in 0..32 {
+            assert_eq!(mask[i][j], anc.contains(&j), "mask[{i}][{j}]");
+        }
+    }
+    let mut v = Target { calls: 0 };
+    let out = verify_tree(&prefix, &tree, &mut v).unwrap();
+    assert_eq!(v.calls, 1, "the whole tree is verified in one pass");
+    assert_eq!(out.path, vec![4, 6, 7]);
+    assert_eq!(out.tokens, g[..4].to_vec(), "equals sequential greedy decoding");
+    // Best linear draft (first-root chain) accepts only the bonus token.
+    let (lin, streak) = nexus_runtime::fourth_mode_domains::verify_speculative_self_draft(&[tokens[0], tokens[5]], &g[..2]);
+    assert_eq!(streak, 0);
+    assert!(out.tokens.len() > lin.len());
+    // Refusals.
+    assert!(verify_tree(&prefix, &DraftTree { tokens: vec![1, 2], parent: vec![Some(1), None] }, &mut v).is_err());
+    let deep = DraftTree { tokens: vec![1; 33], parent: (0..33).map(|i| if i == 0 { None } else { Some(i - 1) }).collect() };
+    assert!(deep.depths().is_err());
+    struct Short;
+    impl TreeVerifier for Short {
+        fn verify_tree(&mut self, _: &[u32], _: &DraftTree, _: &[Vec<bool>]) -> Vec<u32> {
+            vec![1]
+        }
+    }
+    assert!(verify_tree(&prefix, &tree, &mut Short).is_err());
+}
+
+/// CAP-427: continuous energy-per-solved-task (joules per verified outcome) telemetry: package energy counters are read from a powercap/RAPL tree (fake sysfs: exact joules, wrap-around through max_energy_range_uj, a backwards counter without a range refused, sub-zones and traversal names ignored), each task is metered start to finish, the ledger keeps joules and Wh per VERIFIED outcome per route, the router choice is the route with the lowest joules per verified task (not the fastest), and each task publishes an `energy.task` event.
+#[test]
+fn cap427_energy_per_verified_task() {
+    use nexus_runtime::energy_task::*;
+    static SEQ: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let root = std::env::temp_dir().join(format!("nexus_fmv_rapl_{}_{}", std::process::id(), SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed)));
+    let _ = std::fs::remove_dir_all(&root);
+    for (z, e, r) in [("intel-rapl:0", "1000000", Some("262143328850")), ("intel-rapl:1", "5000", None)] {
+        std::fs::create_dir_all(root.join(z)).unwrap();
+        std::fs::write(root.join(z).join("energy_uj"), e).unwrap();
+        if let Some(r) = r {
+            std::fs::write(root.join(z).join("max_energy_range_uj"), r).unwrap();
+        }
+    }
+    std::fs::create_dir_all(root.join("intel-rapl:0:0")).unwrap(); // sub-zone: ignored
+    std::fs::write(root.join("intel-rapl:0:0").join("energy_uj"), "1").unwrap();
+    let m = RaplMeter::from_root(&root);
+    assert_eq!(m.zones.len(), 2);
+    let a = m.read().unwrap();
+    // Task: +2.5 J on zone 0 and +0.5 J on zone 1.
+    let (t, j) = meter_task(&m, "route.big", || {
+        std::fs::write(root.join("intel-rapl:0/energy_uj"), "3500000").unwrap();
+        std::fs::write(root.join("intel-rapl:1/energy_uj"), "505000").unwrap();
+        true
+    })
+    .unwrap();
+    assert!((j.unwrap() - 3.0).abs() < 1e-9);
+    assert!(t.verified);
+    // Wrap-around on zone 0.
+    let x = vec![262_143_328_000u64, 0];
+    let y = vec![1_000u64, 0];
+    assert!((m.joules_between(&x, &y).unwrap() - (262_143_328_850u64 - 262_143_328_000 + 1_000 + 1) as f64 / 1e6).abs() < 1e-12);
+    // Backwards without a declared range (zone 1): refused.
+    assert!(m.joules_between(&[0, 10], &[0, 5]).is_err());
+    let _ = a;
+    // Ledger: the fast route burns more energy per VERIFIED task than the slow one.
+    let mut l = EnergyLedger::default();
+    for (route, joules, ok) in [("fast.7b", 40.0, false), ("fast.7b", 40.0, true), ("fast.7b", 40.0, false), ("slow.70b", 90.0, true), ("slow.70b", 10.0, true)] {
+        l.record(&TaskEnergy { route: route.into(), joules, verified: ok }).unwrap();
+    }
+    assert_eq!(l.routes["fast.7b"].joules_per_verified(), 120.0);
+    assert_eq!(l.routes["slow.70b"].joules_per_verified(), 50.0);
+    assert!((l.routes["slow.70b"].wh_per_verified() - 50.0 / 3600.0).abs() < 1e-12);
+    assert_eq!(l.best_route(1), Some("slow.70b"));
+    assert_eq!(l.best_route(3), None);
+    assert!(l.record(&TaskEnergy { route: "Bad Route".into(), joules: 1.0, verified: true }).is_err());
+    assert!(l.record(&TaskEnergy { route: "r".into(), joules: f64::NAN, verified: true }).is_err());
+    let ev = nexus_runtime::telemetry_bus::recent(Some("energy.task"), 64);
+    assert!(ev.iter().any(|e| e.id == "slow.70b" && e.done));
+    // No RAPL: nothing metered.
+    let none = RaplMeter::from_root(&root.join("missing"));
+    assert!(!none.available());
+    assert_eq!(meter_task(&none, "r", || true).unwrap().1, None);
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// CAP-428: pluggable custom cognitive scheduler policies (WASM and Rust plugins): built-in top-k and round-robin cycling, a Rust plugin and a WebAssembly plugin (score(slice, step, task, router_milli) -> i32, compiled from WAT) select slices through one registry whose output validation refuses out-of-range, duplicate or too many slices; the WASM plugin's choice equals an independent top-k over the same formula; modules that import anything are refused, an infinite loop ends with out-of-fuel instead of hanging, and quorum voting needs a strict majority.
+#[test]
+fn cap428_pluggable_cognitive_scheduler() {
+    use nexus_runtime::cognitive_scheduler::*;
+    let ctx = SchedContext { router_scores: vec![0.1, 0.9, 0.5, 0.7, 0.2, 0.8], k: 3, step: 2, task: 11 };
+    let mut reg = SchedulerRegistry::with_builtins();
+    assert_eq!(reg.select("top_k", &ctx).unwrap(), vec![1, 5, 3]);
+    assert_eq!(reg.select("round_robin", &ctx).unwrap(), vec![0, 1, 2]); // (2*3 + i) % 6
+    // WASM plugin: score = router_milli + 1000 * ((slice + task) % 2) (prefers odd-sum slices).
+    let wat = r#"(module (func (export "score") (param $s i32) (param $step i32) (param $t i32) (param $r i32) (result i32)
+        local.get $r
+        local.get $s local.get $t i32.add i32.const 2 i32.rem_u i32.const 1000 i32.mul
+        i32.add))"#;
+    let wasm = wat::parse_str(wat).unwrap();
+    reg.register("odd_bias", Box::new(WasmScheduler::compile(&wasm).unwrap())).unwrap();
+    let got = reg.select("odd_bias", &ctx).unwrap();
+    let mut want: Vec<(i64, usize)> = ctx.router_scores.iter().enumerate().map(|(i, s)| ((*s * 1000.0) as i64 + 1000 * ((i as i64 + 11) % 2), i)).collect();
+    want.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
+    assert_eq!(got, want.iter().take(3).map(|x| x.1).collect::<Vec<_>>());
+    // Imports refused; infinite loop runs out of fuel.
+    let imp = wat::parse_str(r#"(module (import "wasi_snapshot_preview1" "fd_write" (func (param i32 i32 i32 i32) (result i32))) (func (export "score") (param i32 i32 i32 i32) (result i32) i32.const 0))"#).unwrap();
+    assert!(WasmScheduler::compile(&imp).is_err());
+    let lp = wat::parse_str(r#"(module (func (export "score") (param i32 i32 i32 i32) (result i32) (loop $l br $l) i32.const 0))"#).unwrap();
+    let e = WasmScheduler::compile(&lp).err().unwrap().to_string();
+    assert!(e.contains("fuel"), "{e}");
+    assert!(WasmScheduler::compile(b"not wasm").is_err());
+    // A Rust plugin that misbehaves is caught by the registry.
+    struct Bad(Vec<usize>);
+    impl CognitiveScheduler for Bad {
+        fn select(&mut self, _: &SchedContext) -> nexus_runtime::error::Result<Vec<usize>> {
+            Ok(self.0.clone())
+        }
+    }
+    for b in [vec![6], vec![1, 1], vec![0, 1, 2, 3], vec![]] {
+        reg.register("bad", Box::new(Bad(b))).unwrap();
+        assert!(reg.select("bad", &ctx).is_err());
+    }
+    assert!(reg.select("top_k", &SchedContext { k: 7, ..ctx.clone() }).is_err());
+    assert!(reg.select("top_k", &SchedContext { router_scores: vec![f32::NAN], k: 1, ..ctx.clone() }).is_err());
+    // Quorum.
+    let v = |xs: &[&str]| xs.iter().enumerate().map(|(i, s)| (i, s.to_string())).collect::<Vec<_>>();
+    assert_eq!(reg.quorum("top_k", &v(&["a", "b", "a"])).unwrap(), Some("a".into()));
+    assert_eq!(reg.quorum("top_k", &v(&["a", "b", "a", "b"])).unwrap(), None);
+}
+
+/// CAP-433: hierarchical interruptible streaming output: the first frame is the executive answer with expandable proof handles (art_proof_ + SHA-256 prefix of each section), the proof sections are already archived in the Airlock store when it is sent, a client can stop after the first frame, expanding a handle later returns the exact section from the archive without any model call and re-checks its hash (a tampered archive is refused), and bad handles never reach the store.
+#[test]
+fn cap433_hierarchical_streaming() {
+    use nexus_runtime::hier_stream::*;
+    let store = nexus_store::NexusStore::open_in_memory().unwrap();
+    let sections = vec![
+        ("Proof: borrow overlap\u{7}".to_string(), "Line 42 takes &mut v while v.iter() is alive; NLL cannot shorten it.".to_string()),
+        ("Repro".to_string(), "cargo test -p demo borrow_case -- --exact".to_string()),
+    ];
+    let first = publish(&store, "Use v.iter().cloned().collect() before the mutable borrow.", &sections, 1).unwrap();
+    let Frame::Executive { text, proofs } = &first else { panic!("first frame must be executive") };
+    assert!(text.starts_with("Use v.iter()"));
+    assert_eq!(proofs.len(), 2);
+    assert_eq!(proofs[0].title, "Proof: borrow overlap", "control characters removed");
+    use sha2::Digest;
+    assert_eq!(proofs[0].id, format!("art_proof_{}", &hex::encode(sha2::Sha256::digest(sections[0].1.as_bytes()))[..24]));
+    // Already archived when the first frame goes out.
+    assert!(store.artifact_exists(&proofs[1].id, 2).unwrap());
+    // Interrupt after the first frame.
+    let mut s = HierStream::new(&store, first.clone(), 2);
+    assert_eq!(s.next().unwrap().unwrap(), first);
+    assert!(s.next().is_none());
+    // Expand on demand later.
+    let mut s = HierStream::new(&store, first.clone(), 3);
+    s.request(&proofs[1].id);
+    s.next();
+    match s.next().unwrap().unwrap() {
+        Frame::Proof { id, title, text } => assert_eq!((id, title, text), (proofs[1].id.clone(), "Repro".to_string(), sections[1].1.clone())),
+        f => panic!("{f:?}"),
+    }
+    // Bad handles.
+    for h in ["art_proof_zz", "../etc/passwd", "art_proof_000000000000000000000000"] {
+        assert!(expand(&store, h, 3).is_err(), "{h}");
+    }
+    // Tampered archive: same id, different bytes.
+    let other = nexus_store::NexusStore::open_in_memory().unwrap();
+    other.insert_artifact(&nexus_store::Artifact { id: proofs[0].id.clone(), tool_name: "x".into(), args_hash: "x".into(), raw_payload: b"forged".to_vec(), byte_size: 6, structure_map: "{}".into(), created_at: 1, ttl: None }).unwrap();
+    assert!(expand(&other, &proofs[0].id, 3).is_err());
+    assert!(publish(&store, "", &sections, 1).is_err());
+    assert!(publish(&store, &"x".repeat(2001), &sections, 1).is_err());
+}

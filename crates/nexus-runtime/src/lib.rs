@@ -87,6 +87,10 @@ pub mod degradation;
 pub mod shadow_clone;
 pub mod env_register;
 pub mod goal_runner;
+pub mod tree_spec;
+pub mod energy_task;
+pub mod cognitive_scheduler;
+pub mod hier_stream;
 pub mod telemetry_bus;
 /// `nexus-runtime telemetry tail`: polls `/v1/nexus/telemetry/recent` (CLI twin of the desktop Live telemetry panel).
 pub mod telemetry_tail;
