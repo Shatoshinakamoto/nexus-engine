@@ -42,6 +42,8 @@ members = [
     "crates/nexus-fm-sys",
     # Opt-in fourth mode CAP-396 zero-knowledge audit disclosure (Groth16 / BLS12-381): docs/features/zk-audit-disclosure.md
     "crates/nexus-zk-audit",
+    # Opt-in fourth mode CAP-255/CAP-263 federated virtual tables + Arrow/DuckDB co-execution: docs/features/federation.md
+    "crates/nexus-federation",
 ]
 
 [workspace.package]

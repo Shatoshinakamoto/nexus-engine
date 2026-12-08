@@ -82,6 +82,9 @@ TEST_FILES = [
     ROOT / "crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs",
     # Domain XI multi-agent coordination on the task graph (CAP-418..420).
     ROOT / "crates/nexus-store/tests/fourth_mode_coordination_caps.rs",
+    # Domain VII CAP-255 / CAP-263 (2026-12-08): real Postgres + MariaDB servers started by the tests; see
+    # docs/features/federation.md for the prerequisites (NEXUS_FED_PG_BIN, NEXUS_FED_MARIADB_DIR).
+    ROOT / "crates/nexus-federation/tests/fourth_mode_federation.rs",
     # Domain XI working memory and skill transfer in the context packer (CAP-414, CAP-417).
     ROOT / "crates/nexus-packer/tests/fourth_mode_cap_contracts.rs",
     # Domains III-V backbones, self-growth, assimilation + their grid rows (2026-12-07):
