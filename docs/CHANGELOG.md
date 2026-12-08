@@ -1,3 +1,30 @@
+## 2026-12-08 - Fourth mode IX-X: CAP-358 confidence colours, CAP-396 zero-knowledge disclosure, CAP-340/376/382/399, 114 profile rows
+
+### Added
+- CAP-358: `"nexus_confidence": true` on the runtime's `POST /api/chat` stream adds token-level `nexus_epistemic`
+  spans (green = verbatim copy of 24+ bytes from the caller's system/user/tool text, yellow = token probability
+  >= 0.5, red = below or unknown) (`crates/nexus-runtime/src/fourth_mode_confidence_stream.rs`; per-token
+  probability via `confidence::TokenProbGuard`, recorded by the engine only while a guard is set). Proxy refuses
+  the field for Ollama models (`check_confidence`). Desktop: claude-rust core forwards validated spans as an
+  `epistemic` event; claude-ui `src/lib/confidence.ts` maps them onto turns (follow-ups, rollbacks) and the chat
+  view shows coloured runs with a legend and a "Confidence colours" checkbox for direct runtime models.
+- CAP-396: new opt-in crate `crates/nexus-zk-audit` - Groth16 (bellman 0.15 / groth16 0.2.2 / BLS12-381) proof that a
+  CWE pattern check passed or failed on a file with a public SHA-256, without the file
+  ([features/zk-audit-disclosure.md](features/zk-audit-disclosure.md)).
+- CAP-399 `fourth_mode_hoare.rs` (CDCL solver, Hoare contracts on a loop-free Rust subset, edit check over callers);
+  CAP-340 / CAP-382 `fourth_mode_audit_slices.rs`; CAP-376 `fourth_mode_nli.rs` (native RoBERTa NLI from
+  safetensors, pinned `nli-minilm2-l6-h768` in `scripts/real/fetch_models.py`, float64 reference
+  `scripts/real/nli_ref.py`); profile qualities P4/P5/P6/P7/P9/P10 in `fourth_mode_profile_qualities.rs`.
+- Tests: `fourth_mode_ix_x_{hoare,slices,profiles,real}.rs` (runtime; `_real` needs `--release` and
+  `NEXUS_REAL_MODELS`), `nexus-zk-audit/tests/fourth_mode_zk_disclosure.rs` (release), claude-ui
+  `tests/chat-confidence.test.ts`, claude-rust core `chat::tests::confidence_spans_are_requested_validated_and_forwarded`.
+- PC checks FM-PC-IX-1..5 in `docs/qa/single-pc-pass-2026-12.md`.
+
+### Evidence
+- Run `HistoryTest/runs/2026-12-08_040726Z_fourth-mode-caps_34f9a78` (verdict fail, kept): every IX-X test passed;
+  the Domain VIII timing test `cap1358_validator_savepoint_rollback_and_recovery` failed (median rollback 1.15 ms
+  vs a 1 ms bound) while another build loaded the CPU. The ticking run follows in the next entry / commit.
+
 ## 2026-12-08 - Desktop Live telemetry tab, `/v1/nexus/telemetry/recent` and `nexus-runtime telemetry tail`
 
 ### Added

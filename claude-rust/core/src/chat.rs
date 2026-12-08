@@ -179,6 +179,13 @@ pub fn validate_chat_request(input: &Value) -> Result<Value, BridgeError> {
             None => return Err(bad("The thinking budget is out of range.".into())),
         },
     }
+    // CAP-358: per-span confidence colours (native runtime models only; the proxy refuses it for Ollama models).
+    // SECURITY: strict boolean, anything else is a malformed request (CWE-20).
+    match r.get("confidence") {
+        None | Some(Value::Bool(false)) | Some(Value::Null) => {}
+        Some(Value::Bool(true)) => body["nexus_confidence"] = Value::Bool(true),
+        Some(_) => return Err(bad("The chat request is malformed.".into())),
+    }
     if !options.is_empty() {
         body["options"] = Value::Object(options);
     }
@@ -248,6 +255,52 @@ const MAX_ANNOUNCED_INJECTIONS: usize = 64;
 
 /// Largest `keepChars` passed to the window on a rollback: the window's own cap on one reply's text (`lib/chat.ts`).
 const MAX_ROLLBACK_KEEP_CHARS: u64 = 1_000_000;
+
+/// CAP-358: most confidence spans taken from one stream line (the runtime sends at most one per token of the piece,
+/// plus one; a piece is at most a few lines because the content gate releases text by sentence).
+const MAX_EPISTEMIC_SPANS_PER_LINE: usize = 512;
+
+/// CAP-358: validates the `nexus_epistemic` spans of one stream line and returns the ones the window may colour.
+///
+/// Each span is `{start, end, h}` in characters (code points) of this stream's text, `h` one of green / yellow /
+/// red. `o` (origin: copy_span / compute_trap / verified_tool / inferred) and `p` (support probability) are passed
+/// on when they are valid.
+///
+/// Security: the spans come from the proxy (untrusted). Allow-listed colour and origin words, whole numbers with
+/// `start < end <= 1,000,000` (the window's text cap), at most 512 spans a line, and `p` must be finite in 0..=1;
+/// anything else is dropped, never guessed (CWE-20, CWE-400).
+pub fn epistemic_spans(v: Option<&Value>) -> Vec<Value> {
+    let Some(Value::Array(items)) = v else {
+        return Vec::new();
+    };
+    items
+        .iter()
+        .take(MAX_EPISTEMIC_SPANS_PER_LINE)
+        .filter_map(|it| {
+            let start = it.get("start")?.as_u64()?;
+            let end = it.get("end")?.as_u64()?;
+            if start >= end || end > MAX_ROLLBACK_KEEP_CHARS {
+                return None;
+            }
+            let h = match it.get("h")?.as_str()? {
+                "green" => "green",
+                "yellow" => "yellow",
+                "red" => "red",
+                _ => return None,
+            };
+            let mut out = json!({ "start": start, "end": end, "highlight": h });
+            if let Some(o) = it.get("o").and_then(Value::as_str).filter(|o| {
+                matches!(*o, "copy_span" | "compute_trap" | "verified_tool" | "inferred")
+            }) {
+                out["origin"] = json!(o);
+            }
+            if let Some(p) = it.get("p").and_then(Value::as_f64).filter(|p| p.is_finite() && (0.0..=1.0).contains(p)) {
+                out["p"] = json!(p);
+            }
+            Some(out)
+        })
+        .collect()
+}
 
 /// True for a proxy injection id (32 lowercase hex characters).
 fn valid_inject_id(id: &str) -> bool {
@@ -482,6 +535,11 @@ impl ChatStreams {
             let text = chunk_text(&obj);
             if !text.is_empty() {
                 (self.emit)(json!({ "streamId": id, "type": "delta", "content": text }));
+            }
+            // CAP-358: confidence colours for text this stream already sent (after the delta they describe).
+            let spans = epistemic_spans(obj.get("nexus_epistemic"));
+            if !spans.is_empty() {
+                (self.emit)(json!({ "streamId": id, "type": "epistemic", "spans": spans }));
             }
             if obj.get("done") == Some(&Value::Bool(true)) {
                 *saw_done = true;
@@ -877,6 +935,52 @@ mod tests {
         );
         assert_eq!(events[3]["stats"]["promptTokens"], 3);
         assert_eq!(chats.open(), 0);
+    }
+
+    /// CAP-358: `confidence: true` becomes `nexus_confidence`, and a line's `nexus_epistemic` spans reach the window
+    /// as an `epistemic` event after its delta, validated (bad colours, ranges and probabilities are dropped).
+    #[tokio::test]
+    async fn confidence_spans_are_requested_validated_and_forwarded() {
+        let base = json!({"model": "m", "messages": [{"role": "user", "content": "hi"}]});
+        let mut on = base.clone();
+        on["confidence"] = json!(true);
+        assert_eq!(validate_chat_request(&on).unwrap()["nexus_confidence"], true);
+        assert!(validate_chat_request(&base).unwrap().get("nexus_confidence").is_none());
+        let mut bad = base.clone();
+        bad["confidence"] = json!("yes");
+        assert!(validate_chat_request(&bad).is_err());
+
+        let (port, _) = serve(|_| {
+            let body = concat!(
+                "{\"message\":{\"content\":\"Paris\"},\"nexus_epistemic\":[",
+                "{\"start\":0,\"end\":5,\"h\":\"green\",\"o\":\"copy_span\",\"p\":0.9},",
+                "{\"start\":5,\"end\":5,\"h\":\"red\"},",
+                "{\"start\":0,\"end\":2,\"h\":\"<script>\"},",
+                "{\"start\":0,\"end\":99999999,\"h\":\"red\"},",
+                "{\"start\":1,\"end\":3,\"h\":\"yellow\",\"o\":\"evil\",\"p\":7}]}\n",
+                "{\"done\":true}\n"
+            );
+            vec![
+                b"HTTP/1.1 200 OK\r\ncontent-type: application/x-ndjson\r\nconnection: close\r\n\r\n".to_vec(),
+                body.as_bytes().to_vec(),
+            ]
+        })
+        .await;
+        let (emit, seen) = collector();
+        let chats = ChatStreams::new(Arc::new(move || port), emit, ChatLimits::default());
+        assert_eq!(chats.start(&on)["ok"], true);
+        let events = wait_done(&seen).await;
+        let types: Vec<&str> = events.iter().map(|e| e["type"].as_str().unwrap()).collect();
+        assert_eq!(types, vec!["meta", "delta", "epistemic", "done"]);
+        assert_eq!(
+            events[2]["spans"],
+            json!([
+                {"start": 0, "end": 5, "highlight": "green", "origin": "copy_span", "p": 0.9},
+                {"start": 1, "end": 3, "highlight": "yellow"}
+            ])
+        );
+        let many: Vec<Value> = (0..1000).map(|i| json!({"start": i, "end": i + 1, "h": "red"})).collect();
+        assert_eq!(epistemic_spans(Some(&Value::Array(many))).len(), MAX_EPISTEMIC_SPANS_PER_LINE);
     }
 
     /// MPI-12: an injectable stream keeps the proxy's id in the shell, tells the window it is ready, and
