@@ -48,6 +48,7 @@ pub mod media;
 pub mod migrate;
 pub mod multitwin;
 pub mod page_codec;
+pub mod qualities;
 pub mod replay;
 pub mod sandbox;
 pub mod twin;
@@ -73,7 +74,7 @@ pub const TIME_MAX: i64 = i64::MAX;
 /// The HMAC key never leaves this struct and is never logged (CWE-532). Callers pass it
 /// from a secrets store or the environment; tests use a fixed dummy key.
 pub struct SqliteNx {
-    conn: Mutex<Connection>,
+    conn: crate::conncell::ConnCell,
     seal_key: hmac::Key,
     /// Human sign-offs for simulated migrations: token -> (approver, approved_at). Kept in
     /// memory on purpose: writing them into the database would change the image the token
@@ -146,11 +147,11 @@ impl SqliteNx {
             "PRAGMA auto_vacuum = INCREMENTAL; PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000;",
         )?;
         conn.execute_batch(SCHEMA)?;
-        for extra in [dp::SCHEMA, entity::SCHEMA, embed::SCHEMA, views::SCHEMA, media::SCHEMA, gitidx::SCHEMA, watch::SCHEMA, archive::SCHEMA] {
+        for extra in [dp::SCHEMA, entity::SCHEMA, embed::SCHEMA, views::SCHEMA, media::SCHEMA, gitidx::SCHEMA, watch::SCHEMA, archive::SCHEMA, qualities::SCHEMA] {
             conn.execute_batch(extra)?;
         }
         Ok(Self {
-            conn: Mutex::new(conn),
+            conn: crate::conncell::ConnCell::new(conn),
             seal_key: hmac::Key::new(hmac::HMAC_SHA256, seal_key),
             signoffs: Mutex::new(Default::default()),
         })
@@ -159,7 +160,7 @@ impl SqliteNx {
     /// Locks the connection; a poisoned lock is recovered because SQLite itself rolls back
     /// any half-finished transaction when the guard's statement is dropped.
     pub(crate) fn lock(&self) -> MutexGuard<'_, Connection> {
-        self.conn.lock().unwrap_or_else(|e| e.into_inner())
+        self.conn.lock()
     }
 
     /// Locks the sign-off map.

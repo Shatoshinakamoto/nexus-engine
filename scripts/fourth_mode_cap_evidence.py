@@ -55,6 +55,8 @@ TEST_FILES = [
     ROOT / "crates/nexus-store/tests/fourth_mode_cap_contracts.rs",
     # Domain VII part 2 (2026-12-08): cursors, views, embedders, entities, compaction, DP budgets.
     ROOT / "crates/nexus-store/tests/fourth_mode_vii_more_caps.rs",
+    # Domain VII extended profile rows CAP-1246..1322 (2026-12-08): qualities x SQLite-NX topics.
+    ROOT / "crates/nexus-store/tests/fourth_mode_vii_profiles.rs",
     # Domains I-II + sweep/slice routes + grid rows (thread "Build fourth-mode slice swarms and sweeps", 2026-12-07).
     ROOT / "crates/nexus-runtime/tests/fourth_mode_swarm_sweep_caps.rs",
     # Domains I-II finishing rows, hardware primitives (2026-12-08): docs/features/fourth-mode-hw-primitives.md

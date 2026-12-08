@@ -573,7 +573,7 @@ impl SqliteNx {
         let t0 = Instant::now();
         let mut report = SyncReport::default();
         let mut conn = self.lock();
-        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let tx = crate::conncell::begin_write(&mut conn, TransactionBehavior::Immediate)?;
         let mut sent = BTreeSet::new();
         for f in files {
             validate_twin_path(&f.path)?;
@@ -627,7 +627,7 @@ impl SqliteNx {
         self.twin_sync(tenant, &[TwinFile { path: path.into(), content: content.into() }], false)
     }
 
-    fn twin_delete_file(tx: &rusqlite::Transaction<'_>, tenant: &str, path: &str) -> Result<(), StoreError> {
+    fn twin_delete_file(tx: &rusqlite::Connection, tenant: &str, path: &str) -> Result<(), StoreError> {
         for t in ["nx_twin_files", "nx_twin_ast", "nx_twin_symbols", "nx_twin_calls", "nx_twin_taint", "nx_twin_fields"] {
             // Table names come from the fixed list above, never from input.
             // SECURITY: table names are constants from the loop list; values bound (CWE-89).
@@ -637,7 +637,7 @@ impl SqliteNx {
     }
 
     fn twin_insert_file(
-        tx: &rusqlite::Transaction<'_>,
+        tx: &rusqlite::Connection,
         tenant: &str,
         path: &str,
         hash: &str,
