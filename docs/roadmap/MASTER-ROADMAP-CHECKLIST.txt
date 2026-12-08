@@ -2,7 +2,7 @@ NEXUS MASTER ROADMAP - COMBINED RECURSIVE CHECKLIST
 Source snapshot: current checkout; run python3 -I scripts/master-roadmap-inventory.py
 
 SCOPE AND COUNTING
-463 reachable local Markdown documents traced recursively from
+464 reachable local Markdown documents traced recursively from
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md; HistoryTest, external URLs and generated/dependency
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 2003.
+      field: only 3 item(s) are marked independently verified, not 2006.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -207,6 +207,7 @@ docs/features/documenter.md | checkbox-only | total=0 | source-claimed complete=
 docs/features/drive-safeguards.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/fit-predictor.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/fourth-mode-backbones-growth-assimilation.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/fourth-mode-deep-grid-harness.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/fourth-mode-domain-xi-profiles.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/fourth-mode-hw-primitives.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/fourth-mode-swarm-sweeps.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -457,10 +458,10 @@ docs/roadmap/universal-nxm/03-capability-and-tag-taxonomy.md | checkbox-only | t
 docs/roadmap/universal-nxm/04-automatic-detection-and-tagging.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/universal-nxm/05-composite-nxm-container.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/universal-nxm/06-ecosystem-software-catalog.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/roadmap/universal-nxm/07-nexus-parity-map.md | checkboxes + parity rows | total=181 | source-claimed complete=62 | needs review=119 | independently verified=0 | not independently verified=181
+docs/roadmap/universal-nxm/07-nexus-parity-map.md | checkboxes + parity rows | total=181 | source-claimed complete=63 | needs review=118 | independently verified=0 | not independently verified=181
 docs/roadmap/universal-nxm/07-parity-status.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/universal-nxm/08-security-and-supply-chain.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md | checkboxes + UNX backlog | total=191 | source-claimed complete=170 | needs review=21 | independently verified=3 | not independently verified=188
+docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md | checkboxes + UNX backlog | total=191 | source-claimed complete=172 | needs review=19 | independently verified=3 | not independently verified=188
 docs/roadmap/universal-nxm/09_UNX-CON-13.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/universal-nxm/10-handoff-and-next-steps.md | checkboxes + registered plan section | total=2 | source-claimed complete=2 | needs review=0 | independently verified=0 | not independently verified=2
 docs/roadmap/universal-nxm/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -507,7 +508,7 @@ site/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs rev
 tests/e2e/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 
-===== UNX task backlog | total=191 | source-claimed complete=170 | needs review=21 | independently verified=3 | not independently verified=188 =====
+===== UNX task backlog | total=191 | source-claimed complete=172 | needs review=19 | independently verified=3 | not independently verified=188 =====
 [x] UNX-DOC-01 | Record owner decisions `UNX-D1` to `UNX-D18`
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:89 | source-claims-done | independently-verified=yes | phase=P0; dependencies=none; label=Done on 2026-11-24, recorded on 2026-11-26:
 [x] UNX-DOC-02 | Tag Record specification with a JSON Schema
@@ -698,8 +699,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:212 | source-claims-done | independently-verified=no | phase=P3; dependencies=none; label=Met on 2026-11-28:
 [x] UNX-RUN-05 | First backend: GGUF text with projector, embeddings, reranking and schema-constrained output
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:213 | source-claims-done | independently-verified=no | phase=P3; dependencies=`UNX-SEC-06`; label=Done on 2026-12-08:
-[ ] UNX-RUN-06 | Speech backends
-    source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:214 | source-partial | independently-verified=no | phase=P4; dependencies=`UNX-SEC-06`; label=Partial (updated 2026-12-08):
+[x] UNX-RUN-06 | Speech backends
+    source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:214 | source-claims-done | independently-verified=no | phase=P4; dependencies=`UNX-SEC-06`; label=Done on 2026-12-08:
 [x] UNX-RUN-07 | Cascade voice pipeline
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:215 | source-claims-done | independently-verified=no | phase=P4; dependencies=`UNX-RUN-06`; label=Met on 2026-12-07 (the cascade executes):
 [x] UNX-RUN-08 | GPU job queue and scheduling, previews and job arrays, on the job record of `UNX-RUN-20`
@@ -768,8 +769,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:252 | source-claims-done | independently-verified=no | phase=P3; dependencies=`UNX-RUN-05`; label=Source done on 2026-11-26:
 [x] UNX-API-06 | Keys, trusted hosts and origin rules (moved from P3 by review F-G08, so management routes are protected from the phase in which they appear)
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:253 | source-claims-done | independently-verified=no | phase=P2; dependencies=none; label=Source done on 2026-11-26:
-[ ] UNX-API-07 | Transcription and speech routes
-    source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:254 | source-partial | independently-verified=no | phase=P4; dependencies=`UNX-RUN-06`; label=Partial (updated 2026-12-08):
+[x] UNX-API-07 | Transcription and speech routes
+    source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:254 | source-claims-done | independently-verified=no | phase=P4; dependencies=`UNX-RUN-06`; label=Done on 2026-12-08:
 [x] UNX-API-08 | Job routes; image generation and edit routes
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:255 | source-claims-done | independently-verified=no | phase=P5; dependencies=`UNX-RUN-08`; label=Met on 2026-12-07 (render added):
 [ ] UNX-API-09 | Video route and realtime channel
@@ -1907,7 +1908,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] docs/track2/universal-model-design.md:578 | Add evidence-based configuration search and actual cross-backend execution,
     source=docs/track2/universal-model-design.md:578 | source-unmarked | independently-verified=no | section=8. Suggested incremental milestones
 
-===== UNX parity/backend/desktop requirements | total=181 | source-claimed complete=62 | needs review=119 | independently verified=0 | not independently verified=181 =====
+===== UNX parity/backend/desktop requirements | total=181 | source-claimed complete=63 | needs review=118 | independently verified=0 | not independently verified=181 =====
 [x] PAR-A1 | Recognise models by content, not extension
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:53 | source-claims-done | independently-verified=no
 [x] PAR-A2 | Capability labels per model
@@ -2098,8 +2099,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:212 | source-claims-done | independently-verified=no
 [ ] BR-20 | Document extraction and vector index beside full-text search
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:213 | source-partial | independently-verified=no
-[ ] BR-21 | Speech recognition, speech synthesis and voice-activity backends and routes
-    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:214 | source-partial | independently-verified=no
+[x] BR-21 | Speech recognition, speech synthesis and voice-activity backends and routes
+    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:214 | source-claims-done | independently-verified=no
 [x] BR-22 | Cascade voice pipeline with streaming
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:215 | source-claims-done | independently-verified=no
 [x] BR-23 | Job queue: submit, progress events, previews, cancel, result, persistence across restarts

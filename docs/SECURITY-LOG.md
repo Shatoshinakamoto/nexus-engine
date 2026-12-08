@@ -32,6 +32,38 @@ This log records every security control, hardening change, vulnerability check, 
   when the test process runs as root (cloud containers, where Chromium refuses to start sandboxed). Product code
   never sets it by default; `BrowserConfig::no_sandbox` is documented as dev-only. Windows Job Object behaviour is
   verified on the owner's PC (FM-PC-VIII-4).
+## 2026-12-08 — Compressed audio decoding (new dependency) and streamed transcripts
+- **Type:** hardening (new parser surface, new dependency)
+- **CVE / CWE / advisory:** CWE-409, CWE-400, CWE-20, CWE-209, CWE-200 (none filed); OSV.dev: no advisories for
+  `symphonia` 0.6.1, its 11 sub-crates or `extended` 0.1.0 (checked 2026-12-08)
+- **Severity:** no CVSS; new untrusted-input decoder
+- **Affected:** `crates/nexus-runtime/src/{audio_decode,speech_transcribe,speech_asr_candle,unx_routes,vision_input,embed_rerank}.rs`, `Cargo.toml`
+- **What changed:** compressed uploads are decoded by a pure-Rust library pinned exactly, with default features off
+  and only six codecs/containers built. The container is sniffed from bytes; decoding stops at 600 s of decoded
+  audio (decompression bomb guard); sample rate and channels are range-checked; errors are fixed reason strings.
+  Streamed transcripts pass the output content gate per delta and again as a whole before storage.
+- **Why it is secure now:** bounded expansion (CWE-409/400), allow-listed formats (CWE-20), no decoder internals in
+  responses (CWE-209), no ungated text leaves the server (CWE-200; NIST SI-10, SC-5).
+- **Verification:** `HistoryTest/runs/2026-12-08_033802Z_runtime-audio-formats_0c4433a` (11-minute FLAC silence
+  refused at 125 KB; all format and stream checks pass).
+
+## 2026-12-08 — Fourth mode deep-grid harness and III-V closure: new minijinja and fuser dependencies
+- **Type:** hardening
+- **CVE / CWE / advisory:** none open; RUSTSEC-2021-0154 / GHSA-cvmj-47v9-35m9 (fuser < 0.16) does not apply to 0.19.0;
+  CWE-22, CWE-59, CWE-89, CWE-117, CWE-200, CWE-328, CWE-400, CWE-532, CWE-693, CWE-918
+- **Severity:** n/a (new opt-in code)
+- **Affected:** `crates/nexus-runtime` (`fourth_mode_deep_grid.rs`, `fourth_mode_iii_v_closure.rs`), workspace `Cargo.toml`
+- **What changed:** added `minijinja =3.1.0` (fuel-limited chat template rendering, no filesystem loader) and optional
+  `fuser =0.19.0` (feature `fuse-mount`, read-only mount). OSV API queried 2026-12-08 for fuser 0.19.0, minijinja 3.1.0,
+  nix 0.31.4, num_enum(_derive) 0.7.6, page_size 0.6.0, proc-macro-crate 3.5.0, ref-cast(-impl) 1.0.27,
+  toml_edit 0.25.21, bindgen 0.73.2: no advisories. Harness: signed Merkle roots checked before state loads, deny-by-default
+  verifier gate, bound SQL parameters, outbound secret scrubbing, JSON-escaped logs, size caps, no `unsafe`. Closure:
+  host allow-list + https-only pulls with SHA-256 pinning and `.partial` + rename, loopback-only projection server
+  with connection/header/time caps, symlink-free repo walk under a canonical root, signed scorecards.
+- **Why it is secure now:** NIST SI-7, SI-10, SC-8, SC-28, AC-4, AU-9; OWASP ASVS V5/V12; fail closed.
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_deep_grid_harness`, `--lib fourth_mode_deep_grid`,
+  and the FM-V evidence run that follows this change (`HistoryTest/runs/*fourth-mode-caps*`).
+
 
 ## 2026-12-08 — Fourth mode XII-XIII: image-injection firewall, C2PA verification, PDF and sensor gates
 - **Type:** hardening

@@ -1,0 +1,13 @@
+{"id": "AF-001", "pass": true, "detail": {"ok": 40, "clips": 40, "corpus_wer": 0.05906040268456376}}
+{"id": "AF-010", "pass": true, "detail": {"format": "flac", "ok": 40, "clips": 40, "corpus_wer": 0.05906040268456376, "wav_wer": 0.05906040268456376}}
+{"id": "AF-011", "pass": true, "detail": {"format": "mp3", "ok": 40, "clips": 40, "corpus_wer": 0.05503355704697987, "wav_wer": 0.05906040268456376}}
+{"id": "AF-012", "pass": true, "detail": {"format": "ogg", "ok": 40, "clips": 40, "corpus_wer": 0.06040268456375839, "wav_wer": 0.05906040268456376}}
+{"id": "AF-013", "pass": true, "detail": {"format": "m4a", "ok": 40, "clips": 40, "corpus_wer": 0.05906040268456376, "wav_wer": 0.05906040268456376}}
+{"id": "AF-020", "pass": true, "detail": {"status": 200, "answer": "{\"nexus_audio\":{\"backend\":\"candle-whisper\",\"model\":\"whisper-tiny\",\"model_sha256\":\"7ebd0e69e78190ffe1438491fa05cc1f5c1aa3"}}
+{"id": "AF-030", "pass": true, "detail": {"status": 415, "answer": "{\"error\":{\"code\":\"audio-format-unsupported\",\"message\":\"audio-format-unsupported:webm is not decoded; send wav, flac, mp3, ogg (vorbis) or m4a\",\"param\":null,\"typ"}}
+{"id": "AF-040", "pass": true, "detail": {"status": 400, "bytes": 125285, "answer": "{\"error\":{\"code\":\"invalid-audio\",\"message\":\"audio-too-long\",\"param\":null,\"type\":\"invalid_request_error\"}}"}}
+{"id": "AF-050", "pass": true, "detail": {"content_type": "text/event-stream", "deltas": 2, "done": 1}}
+{"id": "AF-051", "pass": true, "detail": {"joined": "He hoped there would be stew for dinner, turnips and carrots and bruised potatoes and fat mutton pieces to be ladled out", "done": "He hoped there would be stew for dinner, turnips and carrots and bruised potatoes and fat mutton pieces to be ladled out", "plain": "He hoped there would be stew for dinner, turnips and carrots and bruised potatoes and fat mutton pieces to be ladled out"}}
+{"id": "AF-052", "pass": true, "detail": {"first_delta_s": 5.345368901000256, "done_s": 9.225121226000283}}
+{"id": "AF-053", "pass": true, "detail": {"status": 400, "answer": "{\"error\":{\"code\":\"invalid-parameter\",\"message\":\"stream-unsupported:streaming answers use the json or text response format\",\"param\":null,\"type\":\"invalid_request_"}}
+{"summary": "live_audio_formats", "checks": 12, "failed": 0, "findings": 0}

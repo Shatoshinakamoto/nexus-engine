@@ -19,6 +19,36 @@
   emit telemetry when a host installs a sink (no-op otherwise).
 - `nexus-proxy` dev-dependency on `nexus-runtime` (tests only). Root `Cargo.toml` builds wasmi crates at opt-level 3
   in dev profiles.
+## 2026-12-08 - Compressed speech uploads and streaming transcription (UNX-RUN-06, UNX-API-07)
+
+### Added
+- `crates/nexus-runtime/src/audio_decode.rs`: FLAC, MP3, Ogg Vorbis and MP4/M4A AAC to 16-bit mono WAV
+  (`symphonia` =0.6.1), used by transcription, translation, the voice cascade and chat `input_audio` parts.
+- `stream=true` on `/v1/audio/transcriptions` and `/v1/audio/translations`: `transcript.text.delta` per window,
+  `transcript.text.done` at the end (`WhisperAsr::run_with`, `speech_transcribe::transcribe_upload`).
+- `tests/real/production/live_audio_formats.py`.
+
+### Changed
+- WebM/Opus uploads get `415 audio-format-unsupported` instead of a misleading `backend-unavailable`.
+
+### Evidence
+- `HistoryTest/runs/2026-12-08_033802Z_runtime-audio-formats_0c4433a` (all checks pass).
+- `HistoryTest/runs/2026-12-08_032656Z_runtime-audio-decode-unit_8e2dc83` (unit + route tests pass).
+## 2026-12-08 - Fourth mode shared deep-grid harness and Domains III-V closure engines
+
+### Added
+- `nexus_runtime::fourth_mode_deep_grid`: shared harness for the deep-expansion grids (CAP-1861..16860), with the
+  id formula, the `DeepEngine` trait, distinct-config check, and 20 column checks (page-aligned layout, ternary LUT,
+  O(1) recurrent coupling, signed Merkle attestation, `.nxdelta` overlays, verifier gate, tenant scoping, power
+  throttling, savepoints, divergence, SQLite ACID, canary, novelty scheduling, bitemporal, outbound scrub,
+  quarantine floor, proof receipts, SLA governor, attribution, tombstone unlearning). Self-tests in
+  `crates/nexus-runtime/tests/fourth_mode_deep_grid_harness.rs`. Doc: `docs/features/fourth-mode-deep-grid-harness.md`.
+- `nexus_runtime::fourth_mode_iii_v_closure`: engines for the open Domain III-V core ids (concept planner, firing
+  telemetry ring, idle/AC consolidation scheduler, repo-immersion brain, Mamba-1/Mamba-2/RG-LRU/RWKV-7 mixers,
+  SEG6 codecs, chat-template formatter, shape-only layout detection, engram offload, signed capability scorecard,
+  hybrid distillation, RoPE harmonisation, push transcoder + HF/Ollama pull, legacy projections over HTTP and FUSE).
+- Workspace dependency `minijinja =3.1.0`; optional `fuser =0.19.0` behind `nexus-runtime` feature `fuse-mount`.
+
 
 ## 2026-12-08 - Fourth mode XII-XIII: remaining base rows (advisors, perception, PDF, C2PA, sensors)
 

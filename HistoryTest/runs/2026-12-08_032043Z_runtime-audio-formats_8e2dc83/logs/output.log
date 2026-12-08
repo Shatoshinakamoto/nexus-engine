@@ -1,0 +1,9 @@
+{"id": "AF-001", "pass": true, "detail": {"ok": 40, "clips": 40, "corpus_wer": 0.05906040268456376}}
+{"id": "AF-010", "pass": true, "detail": {"format": "flac", "ok": 40, "clips": 40, "corpus_wer": 0.05906040268456376, "wav_wer": 0.05906040268456376}}
+{"id": "AF-011", "pass": true, "detail": {"format": "mp3", "ok": 40, "clips": 40, "corpus_wer": 0.05503355704697987, "wav_wer": 0.05906040268456376}}
+{"id": "AF-012", "pass": true, "detail": {"format": "ogg", "ok": 40, "clips": 40, "corpus_wer": 0.06040268456375839, "wav_wer": 0.05906040268456376}}
+{"id": "AF-013", "pass": true, "detail": {"format": "m4a", "ok": 40, "clips": 40, "corpus_wer": 0.05906040268456376, "wav_wer": 0.05906040268456376}}
+{"id": "AF-020", "pass": true, "detail": {"status": 200, "answer": "{\"nexus_audio\":{\"backend\":\"candle-whisper\",\"model\":\"whisper-tiny\",\"model_sha256\":\"7ebd0e69e78190ffe1438491fa05cc1f5c1aa3"}}
+{"id": "AF-030", "pass": true, "detail": {"status": 503, "answer": "{\"error\":{\"code\":\"backend-unavailable\",\"message\":\"no speech backend is installed; the speech-to-text worker is user-installed and isolated (UNX-D6), and the aud"}}
+{"id": "AF-040", "pass": true, "detail": {"status": 400, "bytes": 125285, "answer": "{\"error\":{\"code\":\"invalid-audio\",\"message\":\"audio-too-long\",\"param\":null,\"type\":\"invalid_request_error\"}}"}}
+{"summary": "live_audio_formats", "checks": 8, "failed": 0, "findings": 0}

@@ -113,7 +113,8 @@ pub fn clips_from_base64_wav(
             })?;
             let bytes = base64_decode(b64, crate::embed_rerank::MAX_AUDIO_PART_BYTES)
                 .map_err(|_| RuntimeError::InvalidInput("an audio part is not valid base64 or is too large".into()))?;
-            let pcm = crate::speech_asr_candle::decode_wav_to_mono_16k(&bytes)
+            // WAV, or FLAC/MP3/Ogg Vorbis/MP4 AAC decoded first (UNX-RUN-06, 2026-12-08); bounded either way.
+            let pcm = crate::audio_decode::decode_any_to_mono_16k(bytes)
                 .map_err(|e| RuntimeError::InvalidInput(format!("an audio part could not be decoded: {e}")))?;
             Ok((ord, pcm.samples))
         })
