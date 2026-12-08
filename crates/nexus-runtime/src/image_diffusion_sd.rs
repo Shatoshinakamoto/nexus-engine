@@ -33,8 +33,10 @@ use std::path::{Path, PathBuf};
 
 use candle_core::{DType, Device, Module, Tensor};
 use candle_nn::VarBuilder;
+// CLIP comes from the vendored blocks so its GELU can be the exact one the model was trained with (QA-05).
+use crate::sd_blocks::clip;
 use candle_transformers::models::stable_diffusion::{
-    clip, ddim::DDIMSchedulerConfig, schedulers::PredictionType, schedulers::SchedulerConfig,
+    ddim::DDIMSchedulerConfig, schedulers::PredictionType, schedulers::SchedulerConfig,
     schedulers::TimestepSpacing, uni_pc::UniPCSchedulerConfig, vae,
 };
 use tokenizers::Tokenizer;
@@ -170,6 +172,12 @@ pub fn is_sd2_multistep_folder(dir: &Path) -> bool {
     unet_ok && sched["timestep_spacing"].as_str() != Some("trailing")
 }
 
+/// `NEXUS_SD_GELU` value -> exact GELU? Only the literal `tanh` selects candle's approximation; anything else
+/// (unset, empty, unknown) keeps the exact GELU that matches the reference engine.
+fn exact_gelu_from_env(v: Option<&str>) -> bool {
+    v.map(str::trim) != Some("tanh")
+}
+
 /// Loads a component's weights, half or full precision, as f32 (CPU arithmetic).
 fn component(path: Option<PathBuf>, cap: u64, device: &Device, what: &str) -> Result<(VarBuilder<'static>, String), String> {
     let path = path.ok_or_else(|| format!("{what}-weights-missing"))?;
@@ -201,10 +209,16 @@ impl SdPipeline {
         let device = Device::Cpu;
         let (tokenizer, bos, eos, pad) = build_tokenizer(dir)?;
         let (vb, _) = component(weight_file(dir, "text_encoder", "model"), MAX_TEXT_ENCODER_BYTES, &device, "text-encoder")?;
-        let text_model = clip::ClipTextTransformer::new(vb, &clip::Config::v2_1()).map_err(e2s)?;
+        // QA-05: exact (erf) GELU by default, as transformers/diffusers run SD 2.1; candle's tanh approximation moved
+        // pictures up to 120/255 per pixel. NEXUS_SD_GELU=tanh brings back the earlier pictures (allow-list: any
+        // other value keeps the exact GELU).
+        let exact_gelu = exact_gelu_from_env(std::env::var("NEXUS_SD_GELU").ok().as_deref());
+        let clip_cfg = if exact_gelu { clip::Config::v2_1_exact() } else { clip::Config::v2_1() };
+        let text_model = clip::ClipTextTransformer::new(vb, &clip_cfg).map_err(e2s)?;
         let (vb, model_sha256) =
             component(weight_file(dir, "unet", "diffusion_pytorch_model"), MAX_UNET_BYTES, &device, "unet")?;
-        let unet = crate::unet_deepcache::DeepCacheUNet::new(vb, 4, 4, unet_config()).map_err(e2s)?;
+        let unet =
+            crate::unet_deepcache::DeepCacheUNet::new_with_gelu(vb, 4, 4, unet_config(), exact_gelu).map_err(e2s)?;
         let (vb, _) = component(weight_file(dir, "vae", "diffusion_pytorch_model"), MAX_VAE_BYTES, &device, "vae")?;
         let vae = vae::AutoEncoderKL::new(vb, 3, 3, vae_config()).map_err(e2s)?;
         Ok(Self { tokenizer, bos, eos, pad, text_model, unet, vae, device, prediction, steps_offset, model_sha256 })
@@ -392,6 +406,16 @@ pub fn find_sd2_multistep_dir(models_dir: &Path) -> Option<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn gelu_choice_defaults_to_exact() {
+        assert!(exact_gelu_from_env(None));
+        assert!(exact_gelu_from_env(Some("")));
+        assert!(exact_gelu_from_env(Some("erf")));
+        assert!(exact_gelu_from_env(Some("TANH; rm -rf /")));
+        assert!(!exact_gelu_from_env(Some("tanh")));
+        assert!(!exact_gelu_from_env(Some(" tanh ")));
+    }
 
     #[test]
     fn scheduler_names_are_allow_listed() {

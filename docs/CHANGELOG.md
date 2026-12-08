@@ -1,3 +1,15 @@
+## 2026-12-08 - SD 2.1 matches the diffusers reference (UNX-QA-05)
+
+### Fixed
+- Native SD 2.1 multi-step pictures now use the exact (erf) GELU in the CLIP text encoder and the U-Net feed-forward,
+  as diffusers does. candle-transformers' tanh approximation was the whole cause of the QA-05 gap (max 120/255, SSIM
+  0.989); NEXUS now matches diffusers within 1/255 (SSIM 0.99999). Blocks vendored in
+  `crates/nexus-runtime/src/sd_blocks/`; `NEXUS_SD_GELU=tanh` restores the old pictures.
+
+### Changed
+- `scripts/real/sd_reference_compare.py`: `--ref-dtype float64`, `--gelu-tanh none|clip|unet|both` and
+  `--also-compare NAME=PNG` for drift studies; the VAE decode runs after freeing the U-Net (float64 fits in 15 GB).
+
 ## 2026-12-08 - MCP-NX batch 2, desktop tool cards, workflow macros and profile rows (fourth mode Domain VIII)
 
 ### Added
