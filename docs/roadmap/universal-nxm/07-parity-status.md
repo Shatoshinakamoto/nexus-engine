@@ -5,7 +5,7 @@ script header: BR rows take the state of the page-09 tasks they name, DR rows ne
 that claims done plus desktop code and tests that cite the id, PAR rows take the state of the BR and
 DR rows that cite them. `claims-done` is the source's own claim, not independent verification.
 
-Totals: claims-done 70, partial 105, unmarked 6
+Totals: claims-done 72, partial 103, unmarked 6
 
 | Id | Derived state | Basis |
 |---|---|---|
@@ -33,11 +33,11 @@ Totals: claims-done 70, partial 105, unmarked 6
 | `BR-22` | claims-done | tasks UNX-RUN-07 |
 | `BR-23` | claims-done | tasks UNX-RUN-08, UNX-API-08 |
 | `BR-24` | partial | tasks UNX-RUN-09, UNX-API-08; open: UNX-RUN-09 |
-| `BR-25` | partial | tasks UNX-SEC-08, UNX-RUN-09; open: UNX-SEC-08, UNX-RUN-09 |
+| `BR-25` | partial | tasks UNX-SEC-08, UNX-RUN-09; open: UNX-RUN-09 |
 | `BR-26` | claims-done | tasks UNX-SEC-07 |
 | `BR-27` | claims-done | tasks UNX-API-11 |
-| `BR-28` | partial | tasks UNX-RUN-10, UNX-API-09; open: UNX-RUN-10, UNX-API-09 |
-| `BR-29` | partial | tasks UNX-RUN-11, UNX-API-09; open: UNX-API-09 |
+| `BR-28` | claims-done | tasks UNX-RUN-10, UNX-API-09 |
+| `BR-29` | claims-done | tasks UNX-RUN-11, UNX-API-09 |
 | `BR-30` | claims-done | tasks UNX-RSH-01 |
 | `BR-31` | claims-done | tasks UNX-RUN-18 |
 | `BR-32` | claims-done | tasks UNX-API-10 |
@@ -122,7 +122,7 @@ Totals: claims-done 70, partial 105, unmarked 6
 | `PAR-E1` | partial | from BR-18, DR-15; open: DR-15 |
 | `PAR-F1` | partial | from BR-21, DR-18; open: DR-18 |
 | `PAR-G1` | partial | from BR-23, BR-24, DR-20; open: BR-24, DR-20 |
-| `PAR-H1` | partial | from BR-28, DR-26; open: BR-28, DR-26 |
+| `PAR-H1` | partial | from BR-28, DR-26; open: DR-26 |
 | `PAR-I1` | partial | from BR-11, DR-27; open: DR-27 |
 | `PAR-J1` | partial | from BR-32, DR-37; open: DR-37 |
 | `PAR-K1` | partial | from BR-15, DR-13; open: DR-13 |
@@ -144,9 +144,9 @@ Totals: claims-done 70, partial 105, unmarked 6
 | `PAR-C3` | partial | from BR-40, DR-35; open: DR-35 |
 | `PAR-D3` | partial | from BR-27, DR-24; open: DR-24 |
 | `PAR-E3` | partial | from BR-42, DR-38; open: DR-38 |
-| `PAR-F3` | partial | from BR-22, BR-29, DR-19; open: BR-29, DR-19 |
+| `PAR-F3` | partial | from BR-22, BR-29, DR-19; open: DR-19 |
 | `PAR-G3` | partial | from DR-39; open: DR-39 |
-| `PAR-H3` | partial | from BR-28, DR-26; open: BR-28, DR-26 |
+| `PAR-H3` | partial | from BR-28, DR-26; open: DR-26 |
 | `PAR-I3` | partial | from BR-31, DR-40; open: DR-40 |
 | `PAR-J3` | partial | from BR-19, DR-17; open: DR-17 |
 | `PAR-K3` | partial | from BR-33, DR-28, DR-48, DR-50; open: DR-48, DR-50 |

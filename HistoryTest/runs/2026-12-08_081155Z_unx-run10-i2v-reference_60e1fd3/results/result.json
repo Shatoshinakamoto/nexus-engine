@@ -1,0 +1,16 @@
+{
+ "settings": {
+  "strength": 0.35,
+  "steps": 20,
+  "size": 256,
+  "guidance": 7.5,
+  "seed": 3,
+  "prompt": "a lighthouse on a cliff by the sea, photo"
+ },
+ "diffusers_ref_clip_cos": 0.7172,
+ "nexus_ref_clip_cos": 0.7211,
+ "unrelated_ref_clip_cos": 0.5436,
+ "diffusers_ref_change_small": 18.797,
+ "nexus_ref_change_small": 24.08,
+ "pass": true
+}

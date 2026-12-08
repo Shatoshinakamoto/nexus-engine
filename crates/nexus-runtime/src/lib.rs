@@ -31,6 +31,8 @@ pub mod audio_produce;
 pub mod av;
 /// UNX-RUN-17: short-video decode (animated GIF, Motion-JPEG AVI) and frame sampling for vision models.
 pub mod video_frames;
+pub mod video_zero;
+pub mod video_produce;
 /// UNX-RUN-14 `nx:ocr`: native text recognition for image-only document pages (TrOCR).
 pub mod ocr;
 pub(crate) mod ocr_trocr_model;
@@ -216,6 +218,7 @@ pub mod media_minor_detector;
 pub mod media_output_registry;
 pub mod media_produce;
 pub mod media_provenance;
+pub mod c2pa_manifest;
 pub mod media_safeguards;
 pub mod media_safety_models;
 pub mod media_signing;

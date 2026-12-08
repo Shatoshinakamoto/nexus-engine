@@ -70,6 +70,10 @@ pub mod governor;
 /// noise/approval into one deny-by-default policy with a hash-chained audit trail.
 /// Opt-in; constructed by callers, never on the default request path.
 pub mod guardrail;
+/// Clean-room, guardrail-bound authorized-engagement orchestrator (plan -> intent ->
+/// gated worker -> findings). Human approval required for every active/offensive step;
+/// NEXUS ships only a dry-run executor. Opt-in; never on the default request path.
+pub mod engagement;
 pub mod macros;
 pub mod pinning;
 pub mod pipe;

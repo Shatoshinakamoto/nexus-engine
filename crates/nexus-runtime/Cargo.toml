@@ -122,9 +122,19 @@ wasmi = { version = "=2.0.5", default-features = false, features = ["std", "vali
 # 2026-12-08: no advisories for snow 0.10.3.
 snow = "=0.10.3"
 
+# UNX-SEC-08 (c2pa_manifest.rs, 2026-12-08): opt-in C2PA Content Credentials on generated PNG/WAV/GIF outputs.
+# Feature `c2pa` only (the default build is unchanged). c2pa-rs is the Content Authenticity Initiative's reference
+# SDK (MIT OR Apache-2.0); default features off (no OpenSSL, no HTTP clients: nothing is fetched at sign or read
+# time), pure-Rust crypto. Exact pin; OSV.dev 2026-12-08: no advisories for c2pa. rcgen (same pin as the dev
+# dependency) makes the installation's local C2PA signing certificate.
+c2pa = { version = "=0.92.5", default-features = false, features = ["rust_native_crypto"], optional = true }
+rcgen = { version = "=0.14.12", default-features = false, features = ["crypto", "ring", "pem"], optional = true }
+
 [features]
 # Opt-in FUSE mount of .nxm projections (CAP-200); Linux/macOS only.
 fuse-mount = ["dep:fuser"]
+# Opt-in C2PA Content Credentials on generated media (UNX-SEC-08); see docs/features/c2pa-content-credentials.md.
+c2pa = ["dep:c2pa", "dep:rcgen"]
 
 [dev-dependencies]
 reqwest.workspace = true

@@ -418,6 +418,8 @@ pub const CHAT_MAX_BODY_BYTES: usize = 24 * 1024 * 1024;
 
 /// Builds the configured Axum router with all middleware and routes.
 pub fn build_router(state: AppState) -> Router {
+    // Captured before `.with_state(state)` consumes state, for the opt-in ARTEX nest below.
+    let artex_http = state.http_client.clone();
     Router::new()
         // Core diagnostic & state endpoints
         .route("/health", get(health_handler))
@@ -591,6 +593,9 @@ pub fn build_router(state: AppState) -> Router {
         // Opt-in SQLite-NX fourth-mode database (Domain VII, CAP-539/540) under /v1/nexus/db, only when
         // NEXUS_SQLITE_NX=1; it has its own management gate (Origin + token) and body cap.
         .nest_service("/v1/nexus/db", db_service())
+        // Opt-in arm's-length ARTEX adapter under /v1/nexus/artex, only when NEXUS_ARTEX=1 (owner rule: opt-in,
+        // off by default). It forwards to a developer-run ARTEX; it has its own management gate (Origin + token).
+        .nest_service("/v1/nexus/artex", artex_service(artex_http))
         // SECURITY: the profile's gate (token, allow-listed routes, fresh sessions, limits); a no-op when it is off.
         .layer(middleware::from_fn(crate::p2p_profile::profile_middleware))
         .layer(middleware::from_fn(localhost_cors_middleware))
@@ -614,6 +619,16 @@ fn router9_service() -> Router {
         }
     } else {
         off("9router endpoint is off; start the proxy with NEXUS_ROUTER9=1".into())
+    }
+}
+
+/// The nested ARTEX adapter service: the real router when `NEXUS_ARTEX=1`, else a 404 saying how to turn it on.
+/// SECURITY: off by default (NIST CM-7); forwards only to the operator's own developer-run ARTEX endpoint.
+fn artex_service(http: reqwest::Client) -> Router {
+    if crate::routes::artex::artex_enabled() {
+        crate::routes::artex::router(http)
+    } else {
+        crate::routes::artex::off_router("ARTEX adapter is off; start the proxy with NEXUS_ARTEX=1".into())
     }
 }
 

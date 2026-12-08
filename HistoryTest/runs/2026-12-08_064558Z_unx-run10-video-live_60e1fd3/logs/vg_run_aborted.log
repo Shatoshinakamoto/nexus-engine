@@ -1,0 +1,3 @@
+{"id": "VG-001", "pass": true, "detail": {"status": 200, "frames": 8, "seconds": 530.2, "report": {"elapsed_ms": 517547, "first_frame_steps": 2, "frames": 8, "joint_steps": 19, "motion_latent_px": [6.0, 6.0], "steps": 20}, "refused": null, "bytes": 220533}}
+{"id": "VG-002", "pass": true, "detail": {"output": {"backend": "candle-sd2-text2video-zero", "consent_id": null, "created_utc": "2026-12-08T06:54:51Z", "file_name": "output.gif", "id": "out_5970b9931fbf8b57", "mark_embedded": true, "media": "video", "model": "sd2-multistep", "output_sha256": "17404253b58a7c80627946a1d6b0742bd4636f33075b06b293e60347350040ce", "provenance": "marked", "quarantined_date": "", "signed": true}}}
+{"id": "VG-003", "pass": true, "detail": {"content_type": "image/gif", "same_bytes": true}}

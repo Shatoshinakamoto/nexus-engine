@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "64d664d7fdf06b6253b0f4a98eb5a57ecd60ed3087687c78062e83748ef34a43",
+   "size": 2236
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "0d7eac502407e1e0482e171ad61f62c800efba073c0b34a0d2e7ee13adc053eb",
+   "size": 142
+  },
+  "logs/log.txt": {
+   "sha256": "c20af874f0e071faf54b053a645371fdee1ca2e8691e9a3aa1274c75478c77a2",
+   "size": 1233
+  },
+  "results/result.json": {
+   "sha256": "251559b11540e23d0744989bf8bf21f0075eb1c40df4f380dc02e4bc99e4a9a2",
+   "size": 348
+  },
+  "results/summary.txt": {
+   "sha256": "7867a756be29bc8b0f243e25ed5d8ab8d67b6bd410b5b8ffede52bb6c06a8c83",
+   "size": 404
+  }
+ },
+ "previous": {
+  "manifest_sha256": "225dbfaddb3686e50ab1857ce09a05d04783a37fda539b27e11fa693a326655e",
+  "run_id": "2026-12-08_074800Z_unx-run10-video-live_60e1fd3"
+ },
+ "run": {
+  "area": "unx-run10-i2v-reference",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-08T08:12:26Z",
+  "commit": "60e1fd3688e2e108d955397a5093babfd5ce814f",
+  "count_unit": "",
+  "date_utc": "2026-12-08T08:11:55Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_081155Z_unx-run10-i2v-reference_60e1fd3",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "RUN-10 image-to-video vs the diffusers img2img reference",
+  "verdict": "pass",
+  "verdict_reason": "NEXUS keeps the picture as well as the reference pipeline (slightly better by CLIP, slightly worse by raw change, which the cross-frame motion adds)."
+ },
+ "schema": 1
+}

@@ -1,3 +1,67 @@
+## 2026-12-08 - C2PA Content Credentials on generated media (UNX-SEC-08)
+
+### Added
+- `crate::c2pa_manifest` behind the opt-in `c2pa` build feature (c2pa =0.92.5, rcgen =0.14.12): stored PNG, WAV
+  and GIF outputs get an embedded ES256-signed C2PA manifest (`c2pa.created`, trainedAlgorithmicMedia, assertion
+  `org.nexus-engine.generation`) after the NEXUS mark; local installation signing identity in
+  `<models>/provenance-signing/c2pa/`; `NEXUS_C2PA=0` switches it off.
+- `GET /v1/nexus/production/outputs/:id/c2pa` - validated manifest summary.
+- Output records gain `c2pa`; sidecars gain `c2pa_manifest` (`media_provenance::sidecar_json`).
+- Tests: `tests/real/production/live_c2pa_outputs.py`; independent offline verifier `scripts/real/c2pa_verify`
+  (encypher-c2pa, test tooling only).
+
+## 2026-12-08 - Opt-in ARTEX route + `nexus-artex` CLI (ARX-5)
+
+### Added
+- `crates/nexus-proxy/src/routes/artex.rs`: opt-in `/v1/nexus/artex/*` routes (status, health,
+  engagements, findings) mounted only when `NEXUS_ARTEX=1`, behind the same loopback management gate
+  as `/v1/nexus/db` (Origin + optional `NEXUS_MANAGEMENT_TOKEN`); otherwise `404 artex_off`. Forwards
+  to the developer's own ARTEX via the arm's-length adapter; creating an engagement requires
+  `NEXUS_ARTEX_AUTHORIZED`. 2 unit tests.
+- `crates/nexus-proxy/src/bin/nexus-artex.rs` (`[[bin]] nexus-artex`): terminal client for the adapter
+  (`status`/`health`/`engagement`/`findings`/`install`); fails closed unless enabled + configured;
+  token never printed; `install` SHA-256-verifies and writes 0600, never runs the artifact.
+- `docs/commands/nexus-artex.md`; PC-pass item `ARX-PC-1` (live test vs a real ARTEX, owner's PC only).
+
+### Changed
+- `crates/nexus-proxy/src/server.rs`: mount the opt-in ARTEX service under `/v1/nexus/artex`.
+- Feature page and ARTEX plan (ARX-5 done; ARX-7 moved to the PC pass).
+## 2026-12-08 - Clean-room gated pentest orchestrator + ARTEX installer (ARX-8/9)
+
+### Added
+- `crates/nexus-proxy/src/mcp_nx/engagement.rs`: clean-room, guardrail-bound authorized-engagement
+  orchestrator (plan -> intent -> gated worker -> findings). Original NEXUS code written from
+  observed behaviour only; no ARTEX (AGPL) source read or copied (stated in the file header).
+  An engagement cannot start without an authorization attestation; every `Active` (offensive)
+  intent requires an explicit `HumanApproval` (no unattended path, OWASP LLM08); NEXUS ships only
+  a `DryRunExecutor` and bundles no exploits/payloads/evasion/mass-targeting; findings anchor to
+  the guardrail's hash-chained audit. 8 unit tests.
+- `crates/nexus-proxy/src/artex.rs`: opt-in installer `download_pinned` (gated by
+  `NEXUS_ARTEX_INSTALL=1`) that fetches the developer's own pinned ARTEX release from a fixed
+  github.com releases URL, byte-capped over TLS, and verifies a required SHA-256 (CWE-494 /
+  NIST SI-7) before returning bytes; never extracts or runs anything. 3 new unit tests.
+
+### Changed
+- `docs/roadmap/ARTEX-INTEGRATION-PLAN.md` and `docs/features/agent-guardrail.md`: document the
+  clean-room orchestrator, the installer, and the owner's gated "authorized console around
+  developer-brought tooling, dry-run executor only" decision.
+
+## 2026-12-08 - Native video generation (UNX-RUN-10 / UNX-API-09)
+
+### Added
+- `crate::video_zero`: Text2Video-Zero on the native SD 2.1 multi-step backend - first frame alone, later frames
+  warped by a global latent motion and noised forward, then a joint DDIM loop with cross-frame attention to frame 1
+  (`sd_blocks::attention::with_cross_frame`); image-to-video from a digest-keyed upload at a chosen strength; frames
+  decoded and written as a looping GIF (fixed 252-colour palette, ordered dither).
+- `crate::video_produce`: `POST /v1/nexus/video/generate` and `POST /v1/nexus/jobs/video` render natively when
+  `sd21-base` is installed - limits, consent (face-identity for an outside picture), prompt gate, input and every
+  frame through the image classifier, marked and stored output. Audio jobs (`POST /v1/nexus/jobs/audio`) render with
+  the native MusicGen backend.
+- GIF provenance: `media_provenance` embeds the Art. 50 mark as a `NEXUSMRK1.0` application extension plus a
+  comment; GIF outputs are stored and served as `image/gif`.
+- Tests: `tests/real/production/live_video_gen.py`, `scripts/real/video_clip_score.py`,
+  `scripts/real/img2img_reference.py`, example `video_zero_probe`.
+
 ## 2026-12-08 - Develop: import from the P2P-AI IDE (G-20)
 
 ### Added

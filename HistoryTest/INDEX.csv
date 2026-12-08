@@ -1822,11 +1822,18 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-08_061758Z_unx-run11-realtime-live_c1fa30b,2026-12-08T06:17:58Z,unx-run11-realtime-live,c1fa30b,,cloud container,pass,18,0,0,"UNX-RUN-11 realtime voice channel live (WebSocket, Whisper-tiny + Qwen2.5 0.5B + VITS)"
 2026-12-08_062400Z_unx-run11-realtime-unit_c1fa30b,2026-12-08T06:24:00Z,unx-run11-realtime-unit,c1fa30b,,cloud container,pass,22,0,0,UNX-RUN-11 realtime channel unit + HTTP tests
 2026-12-08_063036Z_fourth-mode-caps_8d617c4,2026-12-08T06:30:36Z,fourth-mode-caps,8d617c4,,cloud container,fail,1681,1,0,FM-V evidence: all 39 TEST_FILES incl. IX-X deep grids CAP-9861..11860
+2026-12-08_064558Z_unx-run10-video-live_60e1fd3,2026-12-08T06:45:58Z,unx-run10-video-live,60e1fd3,,cloud container,invalid,3,0,0,"RUN-10 native video live test, first attempt (aborted)"
 2026-12-08_065103Z_dbrt-store-bench_26a9373,2026-12-08T06:51:03Z,dbrt-store-bench,26a9373,,cloud container,pass,,,,"dbrt store benchmark, 1x corpus"
 2026-12-08_065103Z_dbrt-store-bench_26a9373-2,2026-12-08T06:51:03Z,dbrt-store-bench,26a9373,,cloud container,pass,,,,"dbrt store benchmark, 8x corpus"
+2026-12-08_070320Z_unx-run10-video-live_60e1fd3,2026-12-08T07:03:20Z,unx-run10-video-live,60e1fd3,,cloud container,partial,9,3,0,"RUN-10 native video live test, second run (9/12)"
 2026-12-08_070859Z_fourth-mode-caps_0e6e76c,2026-12-08T07:08:59Z,fourth-mode-caps,0e6e76c,,cloud container,pass,1712,0,0,FM-V evidence: all 39 TEST_FILES incl. IX-X deep grids CAP-9861..11860 (rerun after CAP-545 test fix)
 2026-12-08_074759Z_claude-rust_e8d6004,2026-12-08T07:47:59Z,claude-rust,e8d6004,,cloud container,pass,367,0,,G-20 cross-repo: the IDE's own export_develop output imported with nexus-develop boardImport
+2026-12-08_074800Z_unx-run10-video-live_60e1fd3,2026-12-08T07:48:00Z,unx-run10-video-live,60e1fd3,,cloud container,partial,11,1,0,"RUN-10 native video live test, final run (11/12)"
 2026-12-08_074806Z_develop-native-clickthrough_e8d6004,2026-12-08T07:48:06Z,develop-native-clickthrough,e8d6004,,cloud container,fail,3,1,,"G-20 Import from the P2P-AI IDE on the Develop project page, run 1"
 2026-12-08_074806Z_develop-native-clickthrough_e8d6004-2,2026-12-08T07:48:06Z,develop-native-clickthrough,e8d6004,,cloud container,pass,4,0,,"G-20 Import from the P2P-AI IDE on the Develop project page, run 2"
+2026-12-08_081155Z_unx-run10-i2v-reference_60e1fd3,2026-12-08T08:11:55Z,unx-run10-i2v-reference,60e1fd3,,cloud container,pass,1,0,0,RUN-10 image-to-video vs the diffusers img2img reference
+2026-12-08_081226Z_unx-run10-unit_60e1fd3,2026-12-08T08:12:26Z,unx-run10-unit,60e1fd3,,cloud container,pass,19,0,0,RUN-10 video generation unit tests
+2026-12-08_082408Z_unx-sec08-c2pa-unit_a084491,2026-12-08T08:24:08Z,unx-sec08-c2pa-unit,a084491,,cloud container,pass,20,0,0,SEC-08 C2PA manifest unit tests (feature c2pa)
+2026-12-08_083806Z_unx-sec08-c2pa-live_a084491,2026-12-08T08:38:06Z,unx-sec08-c2pa-live,a084491,,cloud container,pass,7,0,0,"SEC-08 C2PA on real picture, clip and speech + independent verifier (7/7)"
 2026-12-08_083853Z_runtime-fitroute_9af8d86,2026-12-08T08:38:53Z,runtime-fitroute,9af8d86,,cloud container,pass,2,0,0,GET /v1/nexus/fit: live HTTP test + fit_facts unit tests (+ real-model smoke in results)
 2026-12-08_084744Z_runtime-fitroute_9af8d86,2026-12-08T08:47:44Z,runtime-fitroute,9af8d86,,cloud container,pass,1,0,0,GET /v1/nexus/fit live HTTP test (the earlier run's filter skipped it)

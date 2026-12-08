@@ -66,6 +66,10 @@ pub struct OutputRecord {
     /// True when the mark carries this installation's Ed25519 signature.
     #[serde(default)]
     pub signed: bool,
+    /// True when the file also carries an embedded, signed C2PA manifest (UNX-SEC-08, opt-in
+    /// `c2pa` build feature). Older records load as false.
+    #[serde(default)]
+    pub c2pa: bool,
 }
 
 /// What a caller hands over to be stored.
@@ -118,11 +122,11 @@ pub fn store_output(models_dir: &Path, a: StoreArgs<'_>) -> Result<OutputRecord,
     if a.payload.is_empty() || a.payload.len() > MAX_OUTPUT_BYTES {
         return Err("output-size-invalid".into());
     }
-    if !matches!(a.ext, "txt" | "wav" | "png") {
+    if !matches!(a.ext, "txt" | "wav" | "png" | "gif") {
         return Err("output-extension-not-allowed".into());
     }
     let created = now_utc();
-    let (bytes, sidecar, embedded, signed) = if a.provenance_on {
+    let (bytes, sidecar, embedded, signed, c2pa) = if a.provenance_on {
         // SECURITY: the mark is signed when the installation key can be used; a key that cannot be
         // loaded leaves the mark unsigned (reported as `unsigned`), it never blocks the output.
         let signer = crate::media_signing::SigningKey::load_or_create(models_dir).ok();
@@ -137,9 +141,30 @@ pub fn store_output(models_dir: &Path, a: StoreArgs<'_>) -> Result<OutputRecord,
         )
         .map_err(|e| e.to_string())?;
         let signed = m.mark.signature.is_some();
-        (m.bytes, Some(m.sidecar), m.embedded, signed)
+        // UNX-SEC-08: with the opt-in `c2pa` build, the marked file also gets a signed C2PA
+        // manifest. It goes in AFTER the NEXUS mark so its hard binding covers the final
+        // bytes; the sidecar is then re-bound to those bytes.
+        // SECURITY: fail closed - a build that promises Content Credentials never stores an
+        // output without them (the request answers the fixed refusal instead).
+        match crate::c2pa_manifest::mime_for_ext(a.ext).filter(|_| crate::c2pa_manifest::enabled()) {
+            Some(mime) => {
+                let info = crate::c2pa_manifest::GenerationInfo {
+                    media: a.media,
+                    model: a.model,
+                    model_sha256: a.model_sha256,
+                    backend: a.backend,
+                    created_utc: &created,
+                    payload_sha256: &m.mark.payload_sha256,
+                };
+                let with = crate::c2pa_manifest::embed(models_dir, &m.bytes, mime, &info).map_err(str::to_string)?;
+                let sc = crate::media_provenance::sidecar_json(&m.mark, m.embedded, &with, true)
+                    .map_err(str::to_string)?;
+                (with, Some(sc), m.embedded, signed, true)
+            }
+            None => (m.bytes, Some(m.sidecar), m.embedded, signed, false),
+        }
     } else {
-        (a.payload, None, false, false)
+        (a.payload, None, false, false, false)
     };
     let id = new_output_id()?;
     let parent = root(models_dir);
@@ -176,6 +201,7 @@ pub fn store_output(models_dir: &Path, a: StoreArgs<'_>) -> Result<OutputRecord,
         mark_embedded: embedded,
         quarantined_date: String::new(),
         signed,
+        c2pa,
     };
     let json =
         serde_json::to_vec_pretty(&record).map_err(|_| "record-serialise-failed".to_string())?;

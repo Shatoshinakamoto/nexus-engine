@@ -240,6 +240,35 @@ impl SdPipeline {
         self.text_model.forward(&t).map_err(e2s)
     }
 
+    // ---- UNX-RUN-10 (2026-12-08): narrow accessors for `video_zero.rs` (same weights, same calls) ----
+
+    pub(crate) fn device(&self) -> &Device {
+        &self.device
+    }
+    pub(crate) fn prediction(&self) -> candle_transformers::models::stable_diffusion::schedulers::PredictionType {
+        self.prediction
+    }
+    pub(crate) fn steps_offset(&self) -> usize {
+        self.steps_offset
+    }
+    /// CLIP embedding of a text (cut to the 77-token window).
+    pub(crate) fn embed_text(&self, text: &str) -> Result<Tensor, String> {
+        self.embed(text)
+    }
+    /// One full U-Net pass.
+    pub(crate) fn unet_forward(&self, input: &Tensor, t: f64, text: &Tensor) -> Result<Tensor, String> {
+        self.unet
+            .forward_pass(input, t, text, crate::unet_deepcache::UNetPass::Full, None)
+            .map_err(e2s)
+    }
+    pub(crate) fn vae_decode(&self, lat: &Tensor) -> Result<Tensor, String> {
+        self.vae.decode(lat).map_err(e2s)
+    }
+    /// A sample of the VAE posterior for an image in -1..1 (1, 3, H, W).
+    pub(crate) fn vae_encode_sample(&self, img: &Tensor) -> Result<Tensor, String> {
+        self.vae.encode(img).and_then(|d| d.sample()).map_err(e2s)
+    }
+
     /// Text-to-image. Returns RGB8 pixels.
     pub fn generate(&self, req: &SdRequest<'_>) -> Result<Vec<u8>, String> {
         self.generate_with_hook(req, None)

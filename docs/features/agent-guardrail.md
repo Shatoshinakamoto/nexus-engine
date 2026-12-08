@@ -10,9 +10,14 @@ Two opt-in, defensive additions for autonomous agent runs in NEXUS Engine (2026-
   with a tamper-evident audit trail. It composes the existing MCP-NX primitives (approval,
   governor, taint framing, audit) into one coherent run-level policy — the piece that was
   missing.
-- **`artex` adapter** — an **arm's-length** client that lets a developer drive their **own,
-  separately installed** ARTEX pentesting console from NEXUS over ARTEX's HTTP API. Off by
-  default, authorized-use-only, and never part of the P2P-AI network.
+- **`mcp_nx::engagement`** — a clean-room, guardrail-bound **authorized-engagement orchestrator**:
+  the gated console (plan → intent → worker → findings) that runs an authorized pentest. Human
+  approval is required for **every** offensive action; NEXUS ships only a dry-run executor and no
+  offensive tooling. Off by default.
+- **`artex` adapter + installer** — an **arm's-length** client that lets a developer drive their
+  **own, separately installed** ARTEX pentesting console over ARTEX's HTTP API, plus an opt-in
+  helper to download and SHA-256-verify the developer's own pinned ARTEX release. Off by default,
+  authorized-use-only, and never part of the P2P-AI network.
 
 Both are **inspired by** the open-source ARTEX console's "autonomy with brakes" and are
 independent reimplementations; no ARTEX (AGPL-3.0) code is copied into NEXUS. See
@@ -86,6 +91,32 @@ export NEXUS_ARTEX_AUTHORIZED="engagement-1234"       # the authorization you ho
 ```
 The adapter refuses to forward anything unless all four are set. You install and run ARTEX
 yourself; NEXUS only talks to it.
+
+### Opt-in route and CLI (ARX-5)
+
+With `NEXUS_ARTEX=1`, the proxy mounts the adapter under `/v1/nexus/artex/*` (loopback, behind the
+same management gate as `/v1/nexus/db` — foreign `Origin` → 403, `NEXUS_MANAGEMENT_TOKEN` → 401 if
+set); otherwise every path there returns `404 artex_off`:
+
+| Method + path | Does |
+|---|---|
+| `GET /v1/nexus/artex/status` | enabled + configured (no secrets) |
+| `POST /v1/nexus/artex/health` | ping the developer's ARTEX |
+| `POST /v1/nexus/artex/engagements` | create an engagement (`{name, goal, scope_targets[]}`); needs `NEXUS_ARTEX_AUTHORIZED` |
+| `GET /v1/nexus/artex/findings` | read findings (read-only) |
+
+The same thing from the terminal, via the `nexus-artex` binary (see
+[`docs/commands/nexus-artex.md`](../commands/nexus-artex.md)):
+```bash
+nexus-artex status
+nexus-artex health
+nexus-artex engagement --name "web assess" --goal "assess staging" --target staging.example.com
+nexus-artex findings
+nexus-artex install --repo baarai/artex --tag v1.2.3 \
+  --asset artex-linux-amd64.tar.gz --sha256 <hex> --out ./artex.tar.gz   # needs NEXUS_ARTEX_INSTALL=1
+```
+Both paths only forward to your own ARTEX; ARTEX owns scope and the human-approval gate on every
+active step. Neither is exposed in the P2P-AI network.
 
 ## 5. Dependencies
 

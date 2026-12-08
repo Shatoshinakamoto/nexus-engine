@@ -2,6 +2,50 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-08 — C2PA Content Credentials on generated media (UNX-SEC-08)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-327, CWE-732, CWE-59, CWE-295, CWE-400, CWE-22, CWE-209, CWE-200 (none assigned)
+- **Severity:** none (new opt-in signing path built with controls)
+- **Affected:** `crates/nexus-runtime/src/c2pa_manifest.rs` (new), `media_output_registry.rs`, `media_provenance.rs`, `media_produce.rs`, `server.rs`, `Cargo.toml` (feature `c2pa`)
+- **What changed:** generated PNG/WAV/GIF outputs can carry a signed C2PA manifest (c2pa-rs reference SDK, ES256, no HTTP clients compiled in). The installation key is created atomically with mode 0600 and never served; signing failure refuses the output (fail closed); the read route parses only stored outputs by checked id, size-capped, fixed errors; the manifest carries no prompt or consent ids. The local certificate is reported as untrusted, never presented as trusted.
+- **Why it is secure now:** NIST SC-12 / SC-13 / SI-7 / SC-7, EU AI Act Art. 50(2) machine-readable marking.
+- **Verification:** unit 20/20 (`2026-12-08_082408Z_unx-sec08-c2pa-unit_a084491`); live 7/7 incl. independent verifier and tamper detection (`2026-12-08_083806Z_unx-sec08-c2pa-live_a084491`).
+
+## 2026-12-08 — Accepted risks: dependencies of the opt-in `c2pa` feature and its test verifier
+- **Type:** accepted risk
+- **CVE / CWE / advisory:** RUSTSEC-2023-0071 / GHSA-c38w-74pg-36hr (rsa 0.9.10, Marvin timing attack, CVSS 3.1 5.9 AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:N/A:N); RUSTSEC-2024-0370 (proc-macro-error 1.0.4 unmaintained); RUSTSEC-2026-0620 (curve25519-dalek 4.1.3 AVX-512 scalar multiplication bug, test verifier lock only). EPSS / KEV: not listed for these crates.
+- **Severity:** low in this use
+- **Affected:** builds with `-F c2pa` (rsa, proc-macro-error); `scripts/real/c2pa_verify/Cargo.lock` (curve25519-dalek, test tooling, not shipped). The workspace lock already has curve25519-dalek 5.1.0 (fixed).
+- **What changed:** nothing upgradable: c2pa 0.92.5 requires rsa ^0.9 (fix only in 0.10) and encypher-c2pa 1.10.0 requires ed25519-dalek 2 (curve25519-dalek 4).
+- **Why it is secure now:** the Marvin attack needs RSA private-key operations; NEXUS signs with ECDSA P-256 and holds no RSA private key, so rsa only verifies public signatures of other files. proc-macro-error runs at build time only. The verifier checks ES256 manifests and is never shipped. Feature is off by default. Review on each c2pa upgrade.
+- **Verification:** OSV.dev batch query of all 97 new lock entries and the verifier's 172 entries, 2026-12-08.
+
+## 2026-12-08 — Opt-in ARTEX route + nexus-artex CLI (ARX-5)
+- **Type:** hardening (new gated surface with controls)
+- **CVE / CWE / advisory:** none. Controls for NIST CM-7 (off by default), AC-3 (deny by default), CWE-306/CWE-352 (management gate: Origin + optional constant-time token), CWE-918/CWE-522/CWE-532 (endpoint/token from operator env only, never request/model; token never printed), CWE-400 (body cap), CWE-494 / NIST SI-7 (install verifies SHA-256), CWE-276 (install output written 0600 on Unix).
+- **Severity:** n/a (preventive; opt-in developer convenience, off by default).
+- **Affected:** `crates/nexus-proxy/src/routes/artex.rs` (new), `crates/nexus-proxy/src/bin/nexus-artex.rs` (new), `server.rs` (mount), `Cargo.toml` ([[bin]]).
+- **What changed:** exposed the existing arm's-length adapter through an opt-in loopback route and a CLI so developers can use it without writing Rust. Both only forward to the developer's own ARTEX; both fail closed unless `NEXUS_ARTEX=1` and the endpoint/token/authorization env are set; ARTEX keeps its own scope and human-approval gate. No ARTEX code added; no new third-party dependency. Not exposed in the P2P-AI network.
+- **Why it is secure now:** off by default (CM-7); loopback + management gate (AC-3, CWE-306/352); secrets only from env and never echoed (CWE-522/532); download integrity-verified and host/path-locked, never executed (SI-7, CWE-494). Following these standards is not a compliance certification; authorized engagements only.
+- **Verification:** `cargo test -p nexus-proxy --lib routes::artex` 2/2 pass; `nexus-artex` smoke test shows fail-closed on each missing env (2026-12-08); `cargo clippy` clean for the new files. Live run vs a real ARTEX is PC-pass item ARX-PC-1 (needs the external tool).
+## 2026-12-08 — Clean-room gated pentest orchestrator + verified ARTEX installer
+- **Type:** hardening (gated capability with controls) + supply-chain integrity + clean-room/licence boundary
+- **CVE / CWE / advisory:** none. Controls for OWASP LLM08 (excessive agency), NIST AC-3/AC-6 (authorized, deny-by-default), NIST AU-9/AU-10 (audit integrity), NIST SC-5 / CWE-400 / CWE-770 (budgets/caps), CWE-494 / NIST SI-7 (download integrity), CWE-918 / CWE-22 (fixed-host, path-validated download URL), CWE-532 (no secret in errors).
+- **Severity:** n/a (preventive; a gated authorized-pentest tool, opt-in and off by default).
+- **Affected:** `crates/nexus-proxy/src/mcp_nx/engagement.rs` (new), `crates/nexus-proxy/src/artex.rs` (installer added), module registration in `mcp_nx/mod.rs`.
+- **What changed:** added a NEXUS-native, clean-room orchestrator for AUTHORIZED penetration testing, bound to the deny-by-default guardrail. By construction it is not a turnkey autonomous attack engine: no engagement without an authorization attestation; every offensive (`Active`) action requires an explicit human approval (there is no code path that executes one unattended); NEXUS ships only a dry-run executor and bundles no exploits, payloads, detection-evasion or mass-targeting — the actual tooling is developer-supplied or their arm's-length ARTEX. Clean-room: written from observed behaviour, not by reading/translating/copying ARTEX's AGPL source. Also added an opt-in installer that only downloads a developer-pinned ARTEX release and verifies its SHA-256 before returning the bytes; it never extracts or runs anything.
+- **Why it is secure now:** human-in-the-loop on every offensive action (OWASP LLM08); authorization mandatory and deny-by-default scope/budgets inherited from the guardrail (NIST AC-3/AC-6, SC-5); tamper-evident audit (AU-9/AU-10); downloads integrity-verified and host/path-locked (SI-7, CWE-918/22). Following these standards is not a compliance certification; this is tooling for authorized engagements only.
+- **Verification:** `cargo test -p nexus-proxy --lib` — `mcp_nx::engagement::tests` 8/8 and `artex::tests` 10/10 pass (2026-12-08); `cargo clippy -p nexus-proxy --lib` clean for the new files. Repo has no CI; a PC run is listed for the single-PC pass.
+
+## 2026-12-08 — Native video generation (UNX-RUN-10 / UNX-API-09)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-400, CWE-20, CWE-22, CWE-345, CWE-209, CWE-532 (none assigned); no new crates (gif =0.14.2 already pinned, OSV clean 2026-12-08)
+- **Severity:** none (new generation path built with controls)
+- **Affected:** `crates/nexus-runtime/src/video_zero.rs`, `video_produce.rs` (new), `sd_blocks/attention.rs`, `image_diffusion_sd.rs`, `media_provenance.rs`, `media_output_registry.rs`, `media_produce.rs`, `jobs.rs`, `server.rs`
+- **What changed:** native clips are rendered only after the limits (frames 2..=16, sides 64..=512 in steps of 64, a latent memory budget, steps 4..=100, motion and strength ranges), the consent check (an outside starting picture needs a face-identity consent), the prompt gate and a present image classifier; the starting picture is read by its SHA-256 handle and re-hashed (mismatch refused); the input picture and every frame pass the pixel classifier; the GIF carries the signed AI-generated mark and is stored with its record. The GIF mark reader walks blocks with bounds and refuses truncated files. Errors are fixed strings.
+- **Why it is secure now:** NIST SI-10 / SC-5 / SI-7, EU AI Act Art. 50 marking, OWASP API4 (resource consumption).
+- **Verification:** unit 19/19 (`2026-12-08_081226Z_unx-run10-unit_60e1fd3`); live 11/12 incl. consent 403, digest 404, 7 named refusals, served bytes equal and marked (`2026-12-08_074800Z_unx-run10-video-live_60e1fd3`); reference comparison pass (`2026-12-08_081155Z_unx-run10-i2v-reference_60e1fd3`).
+
 ## 2026-12-08 — Develop boardImport: records from another app (G-20)
 - **Type:** hardening (new input path with controls)
 - **CVE / CWE / advisory:** none; controls for CWE-20, CWE-22, CWE-117, CWE-345, CWE-400, CWE-639, CWE-1007

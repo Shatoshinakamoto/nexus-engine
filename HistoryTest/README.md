@@ -167,12 +167,19 @@ runs.
 |---|---|---|---|---|
 | 2026-12-08 08:47:44 | runtime-fitroute | `9af8d86` | pass | [GET /v1/nexus/fit live HTTP test (the earlier run's filter skipped it)](runs/2026-12-08_084744Z_runtime-fitroute_9af8d86/RUN.md) |
 | 2026-12-08 08:38:53 | runtime-fitroute | `9af8d86` | pass | [GET /v1/nexus/fit: live HTTP test + fit_facts unit tests (+ real-model smoke in results)](runs/2026-12-08_083853Z_runtime-fitroute_9af8d86/RUN.md) |
+| 2026-12-08 08:38:06 | unx-sec08-c2pa-live | `a084491` | pass | [SEC-08 C2PA on real picture, clip and speech + independent verifier (7/7)](runs/2026-12-08_083806Z_unx-sec08-c2pa-live_a084491/RUN.md) |
+| 2026-12-08 08:24:08 | unx-sec08-c2pa-unit | `a084491` | pass | [SEC-08 C2PA manifest unit tests (feature c2pa)](runs/2026-12-08_082408Z_unx-sec08-c2pa-unit_a084491/RUN.md) |
+| 2026-12-08 08:12:26 | unx-run10-unit | `60e1fd3` | pass | [RUN-10 video generation unit tests](runs/2026-12-08_081226Z_unx-run10-unit_60e1fd3/RUN.md) |
+| 2026-12-08 08:11:55 | unx-run10-i2v-reference | `60e1fd3` | pass | [RUN-10 image-to-video vs the diffusers img2img reference](runs/2026-12-08_081155Z_unx-run10-i2v-reference_60e1fd3/RUN.md) |
 | 2026-12-08 07:48:06 | develop-native-clickthrough | `e8d6004` | pass | [G-20 Import from the P2P-AI IDE on the Develop project page, run 2](runs/2026-12-08_074806Z_develop-native-clickthrough_e8d6004-2/RUN.md) |
 | 2026-12-08 07:48:06 | develop-native-clickthrough | `e8d6004` | fail | [G-20 Import from the P2P-AI IDE on the Develop project page, run 1](runs/2026-12-08_074806Z_develop-native-clickthrough_e8d6004/RUN.md) |
+| 2026-12-08 07:48:00 | unx-run10-video-live | `60e1fd3` | partial | [RUN-10 native video live test, final run (11/12)](runs/2026-12-08_074800Z_unx-run10-video-live_60e1fd3/RUN.md) |
 | 2026-12-08 07:47:59 | claude-rust | `e8d6004` | pass | [G-20 cross-repo: the IDE's own export_develop output imported with nexus-develop boardImport](runs/2026-12-08_074759Z_claude-rust_e8d6004/RUN.md) |
 | 2026-12-08 07:08:59 | fourth-mode-caps | `0e6e76c` | pass | [FM-V evidence: all 39 TEST_FILES incl. IX-X deep grids CAP-9861..11860 (rerun after CAP-545 test fix)](runs/2026-12-08_070859Z_fourth-mode-caps_0e6e76c/RUN.md) |
+| 2026-12-08 07:03:20 | unx-run10-video-live | `60e1fd3` | partial | [RUN-10 native video live test, second run (9/12)](runs/2026-12-08_070320Z_unx-run10-video-live_60e1fd3/RUN.md) |
 | 2026-12-08 06:51:03 | dbrt-store-bench | `26a9373` | pass | [dbrt store benchmark, 8x corpus](runs/2026-12-08_065103Z_dbrt-store-bench_26a9373-2/RUN.md) |
 | 2026-12-08 06:51:03 | dbrt-store-bench | `26a9373` | pass | [dbrt store benchmark, 1x corpus](runs/2026-12-08_065103Z_dbrt-store-bench_26a9373/RUN.md) |
+| 2026-12-08 06:45:58 | unx-run10-video-live | `60e1fd3` | invalid | [RUN-10 native video live test, first attempt (aborted)](runs/2026-12-08_064558Z_unx-run10-video-live_60e1fd3/RUN.md) |
 | 2026-12-08 06:30:36 | fourth-mode-caps | `8d617c4` | fail | [FM-V evidence: all 39 TEST_FILES incl. IX-X deep grids CAP-9861..11860](runs/2026-12-08_063036Z_fourth-mode-caps_8d617c4/RUN.md) |
 | 2026-12-08 06:24:00 | unx-run11-realtime-unit | `c1fa30b` | pass | [UNX-RUN-11 realtime channel unit + HTTP tests](runs/2026-12-08_062400Z_unx-run11-realtime-unit_c1fa30b/RUN.md) |
 | 2026-12-08 06:17:58 | unx-run11-realtime-live | `c1fa30b` | pass | [UNX-RUN-11 realtime voice channel live (WebSocket, Whisper-tiny + Qwen2.5 0.5B + VITS)](runs/2026-12-08_061758Z_unx-run11-realtime-live_c1fa30b/RUN.md) |

@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "79dd56389f49c7dcb58b94bc19c1570531521d0c7ab1b23400192b190c0fe75f",
+   "size": 2425
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "3debead352f064220d9b3d4e6a099f3c25d5287ec60b3c69a07b5032d8be756b",
+   "size": 138
+  },
+  "logs/c2_run.log": {
+   "sha256": "d10bf679154f0d1dadd7fb568f2004ebba2f3ee2c5b1697d952710050972af2b",
+   "size": 11001
+  },
+  "results/c2_summary.json": {
+   "sha256": "778f34919b853edbff3bcc2e3805bb1fb9b5e55fa38320c6d2f4fc8420333646",
+   "size": 11623
+  },
+  "results/summary.txt": {
+   "sha256": "530e11d6b59103fa7a885b5cf997fc131b30fe190c0458ba168f870415e7e613",
+   "size": 320
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5eb782f9f94586bd345d9d6b945a7078e302c88305517726a49d2a46c096506c",
+  "run_id": "2026-12-08_082408Z_unx-sec08-c2pa-unit_a084491"
+ },
+ "run": {
+  "area": "unx-sec08-c2pa-live",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-08T08:40:22Z",
+  "commit": "a084491e8d795f6b6993753990bd2682bae2e51a",
+  "count_unit": "",
+  "date_utc": "2026-12-08T08:38:06Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_083806Z_unx-sec08-c2pa-live_a084491",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 7,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "SEC-08 C2PA on real picture, clip and speech + independent verifier (7/7)",
+  "verdict": "pass",
+  "verdict_reason": "Every check passed; trust is untrusted by design (local certificate)."
+ },
+ "schema": 1
+}

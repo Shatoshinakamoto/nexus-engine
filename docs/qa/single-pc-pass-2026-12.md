@@ -317,6 +317,15 @@ Ids carry the domain number (FM-PC-VIII-n) so parallel fourth mode threads do no
   `cargo test -p nexus-proxy --test fourth_mode_mcp_nx_deep_grid -- --test-threads=1` on the owner's PC with the
   owner's yes (GPU rule: bounded submissions under the 2 s TDR, `gpu_safety` only, never the display GPU without opt-in).
 
+- [ ] ARX-PC-1 (added 2026-12-08): live test of the arm's-length ARTEX adapter against a REAL,
+  developer-run ARTEX (needs the external AGPL tool, so it only runs on the owner's PC, not the
+  cloud). Install ARTEX per its own docs, start it on loopback, then with `NEXUS_ARTEX=1` +
+  `NEXUS_ARTEX_ENDPOINT`/`NEXUS_ARTEX_TOKEN`/`NEXUS_ARTEX_AUTHORIZED` set, run `nexus-artex status`,
+  `nexus-artex health`, create a tiny engagement scoped ONLY to a target you own/are authorized for,
+  and `nexus-artex findings`. Confirm the proxy route `/v1/nexus/artex/status` answers and that it
+  is `404 artex_off` without `NEXUS_ARTEX=1`. Authorized targets only; ARTEX owns the approval gate.
+  No GPU. Keep the token out of any screenshot/log.
+
 ## Not part of this pass
 
 ALR-1..12 (alternative runtimes, deferred 2026-12-02) and GPU MDC-5..19 stay parked until the owner reopens them.

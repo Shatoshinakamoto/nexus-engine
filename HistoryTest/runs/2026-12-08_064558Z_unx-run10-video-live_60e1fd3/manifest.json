@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "fdee69c76fb4b4de6dc0cac912734d847831f71a87e79dbabf33f37defed685c",
+   "size": 1802
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "a5f335d0e259e26de49dfc8462abac2019b744a6620b898efeb91bc4efa746d5",
+   "size": 139
+  },
+  "logs/vg_run_aborted.log": {
+   "sha256": "b6cc96dc3e7cd2c5d094c3b96d406f83d372aa5d2629271921cec957ae598d86",
+   "size": 778
+  },
+  "results/summary.txt": {
+   "sha256": "6c09bd525aedff2e84e68edc2eadb47d2e09644f6f3720e76952ebbf9024a140",
+   "size": 448
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7dccaa473dbfce00c4dfb03ea0cb805c81722e43bdcfcc606e1f69db30f832ed",
+  "run_id": "2026-12-08_062400Z_unx-run11-realtime-unit_c1fa30b"
+ },
+ "run": {
+  "area": "unx-run10-video-live",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-08T07:45:42Z",
+  "commit": "60e1fd3688e2e108d955397a5093babfd5ce814f",
+  "count_unit": "",
+  "date_utc": "2026-12-08T06:45:58Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_064558Z_unx-run10-video-live_60e1fd3",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 3,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "RUN-10 native video live test, first attempt (aborted)",
+  "verdict": "invalid",
+  "verdict_reason": "Aborted on purpose after a motion-units bug was found (pixels of a 512 grid were applied as latent pixels). Tree differs from the recorded commit in that one constant; kept for the record only."
+ },
+ "schema": 1
+}

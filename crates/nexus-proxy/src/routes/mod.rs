@@ -6,6 +6,8 @@
 // =============================================================================
 
 pub mod airlock;
+/// Opt-in arm's-length ARTEX adapter routes under /v1/nexus/artex (NEXUS_ARTEX=1).
+pub mod artex;
 pub mod authors;
 pub mod chat;
 pub mod context_pack;

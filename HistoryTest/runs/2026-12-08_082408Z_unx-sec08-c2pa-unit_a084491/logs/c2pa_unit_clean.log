@@ -1,0 +1,27 @@
+    Finished `release` profile [optimized] target(s) in 8m 11s
+     Running unittests src/lib.rs (target/release/deps/nexus_runtime-5c39578e62745d1a)
+
+running 20 tests
+test media_output_registry::tests::a_stored_output_has_a_record_a_sidecar_and_reads_back ... ok
+test media_output_registry::tests::a_tampered_stored_file_is_detected_on_read ... ok
+test media_output_registry::tests::hostile_ids_and_payloads_are_refused ... ok
+test c2pa_manifest::tests::hostile_and_unsupported_inputs_are_refused ... ok
+test media_output_registry::tests::with_the_provenance_rule_off_the_record_says_so_and_no_sidecar_is_written ... ok
+test media_output_registry::tests::revoking_a_consent_quarantines_exactly_its_outputs ... ok
+test c2pa_manifest::tests::a_png_gets_a_valid_manifest_and_an_edit_breaks_it ... ok
+test media_produce::tests::a_blocked_prompt_is_refused_before_any_model_is_loaded ... ok
+test media_produce::tests::the_dedicated_minor_detector_is_part_of_the_default_gate ... ok
+test media_produce::tests::the_chat_routes_are_gated_too ... ok
+test media_provenance::tests::a_changed_output_fails_sidecar_verification ... ok
+test media_produce::tests::revoking_a_consent_quarantines_its_produced_outputs_over_both_routes ... ok
+test media_provenance::tests::a_png_gets_ai_generated_text_chunks_with_valid_crcs ... ok
+test media_provenance::tests::a_wav_is_marked_in_the_file_and_the_riff_size_stays_correct ... ok
+test media_provenance::tests::crc32_matches_the_known_check_value ... ok
+test media_provenance::tests::hostile_files_are_refused_without_panicking ... ok
+test media_provenance::tests::text_is_unchanged_and_marked_by_sidecar_only ... ok
+test media_provenance::tests::a_signed_mark_survives_embedding_and_any_edit_invalidates_it ... ok
+test media_produce::tests::the_provenance_rule_off_stores_an_unmarked_output_and_says_so ... ok
+test media_produce::tests::the_ollama_style_routes_are_gated_too_streamed_or_not ... ok
+
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 1112 filtered out; finished in 0.02s
+

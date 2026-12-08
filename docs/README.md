@@ -91,6 +91,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/features/gpu-backends.md`](./features/gpu-backends.md) | Selectable GPU backends (`MDC-19`, 2026-12-02): the existing wgpu WGSL kernel stays default; CubeCL over wgpu 30, CUDA and ROCm HIP are optional features under the GPU safety rules. |
 | [`docs/commands/gen-provider-catalog.md`](./commands/gen-provider-catalog.md) | `scripts/gen-provider-catalog.py`: regenerates the Connections provider presets from 9router's list and the models.dev catalog. |
 | [`docs/commands/nexus-gpu-bench.md`](./commands/nexus-gpu-bench.md) | `nexus-gpu-bench`: list GPUs per backend; with `--yes-use-gpu`, compare backends for parity and speed. |
+| [`docs/commands/nexus-artex.md`](./commands/nexus-artex.md) | `nexus-artex`: opt-in CLI for the arm's-length ARTEX adapter (status/health/engagement/findings/install); env config, flags, exit codes, security notes. |
 | [`docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md`](./roadmap/ALTERNATIVE-RUNTIMES-PLAN.md) | Alternative language runtimes beside the Rust engine (`ALR-0`..`ALR-12`, 2026-12-02, **deferred by the owner** in favour of Rust options): engine protocol, Python and ONNX Runtime engines, C ABI kernel plugins, cross-engine benchmarks; the Rust desktop app stays. |
 | [`docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md`](./roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md) | Drive health, benchmark archive and opt-in diagnostics (`DRV-*`, `BENCH-*`, `DIAG-*`, 2026-12-02): drive safeguards built and planned, the benchmark archive, the opt-in diagnostics store and endpoint plan with its privacy rules. |
 | [`docs/roadmap/DIAGNOSTICS-UPLOAD-DESIGN.md`](./roadmap/DIAGNOSTICS-UPLOAD-DESIGN.md) | DIAG-6 design (rewritten 2026-12-07 to the owner's direction): decentralized, opt-in public diagnostics over the NEXUS swarm, STRIDE threat model, field allow-list, user notice, collector caps. |
@@ -294,6 +295,8 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 - [Document embedding and re-index](features/document-embedding.md) - documents and memories embedded by the native embedder, text queries, re-index job, mixed spaces refused (UNX-RUN-14, UNX-RUN-26)
 - [Native CLIP vision encoder](features/native-clip-vision.md) - image embeddings and zero-shot labels computed natively (UNX-RUN-16)
 - [Native text recognition (nx:ocr)](features/native-ocr.md) - image-only pages read by a local TrOCR model, indexed with citations (UNX-RUN-14)
+- [C2PA Content Credentials](features/c2pa-content-credentials.md) - opt-in signed C2PA manifests on generated PNG/WAV/GIF, read route, independent verifier (UNX-SEC-08)
+- [Native video generation](features/native-video-generation.md) - text-to-video and image-to-video on SD 2.1 (Text2Video-Zero), marked GIF, consent, jobs (UNX-RUN-10 / UNX-API-09)
 - [Realtime voice channel](features/realtime-voice.md) - WebSocket speech both ways: VAD turns, Whisper, chat model, native voice, barge-in, measured delays (UNX-RUN-11)
 - [Video input for vision models](features/video-input.md) - animated GIF / Motion-JPEG AVI frames sampled into a native vision model (UNX-RUN-17)
 - [Draft-model speculative decoding](features/draft-model-speculation.md) - attach a same-tokenizer draft model to a loaded model without reload; lossless greedy draft-verify (UNX-RUN-15, NXLLM N3)
