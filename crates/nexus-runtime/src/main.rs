@@ -255,6 +255,11 @@ enum Commands {
         /// variables (off by default). See docs/features/rubiks-cube-runtime.md (RCR-13).
         #[arg(long, value_parser = clap::value_parser!(u64).range(1..=64))]
         max_sessions: Option<u64>,
+        /// Fourth mode CAP-383: zero-retention ephemeral mode. Only inference and status routes are served
+        /// (everything else gets 403), and every response carries `X-Nexus-Ephemeral: zero-retention`.
+        /// Same as NEXUS_EPHEMERAL_ZERO_RETENTION=1. See docs/features/fourth-mode-typed-output-provenance.md.
+        #[arg(long, default_value_t = false)]
+        ephemeral_zero_retention: bool,
     },
 
     /// Grow a GGUF model's parameter count (depth up-scaling, FFN widening or
@@ -2830,7 +2835,13 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             p2p_max_concurrent,
             max_sessions,
             enable_p2p_control,
+            ephemeral_zero_retention,
         } => {
+            if ephemeral_zero_retention {
+                // SECURITY: deny-by-default route set for the whole process (CAP-383, NIST SC-4 / MP-6).
+                nexus_runtime::fourth_mode_assurance::enable_ephemeral_mode();
+                eprintln!("[nexus-runtime] zero-retention ephemeral mode on: inference and status routes only");
+            }
             if enable_p2p_control {
                 // SECURITY: still refused while the volunteer profile is active (checked per request).
                 nexus_runtime::p2p_control::enable();

@@ -1,0 +1,11 @@
+id: 2026-12-08_030018Z_runtime-json-constraint-unit_a076a90
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 16
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 196.7
+commit: a076a908bf2de1ad2a43868d8b290d756ce22170
+machine: cloud

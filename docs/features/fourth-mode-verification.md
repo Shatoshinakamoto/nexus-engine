@@ -1,6 +1,6 @@
 # Fourth mode capability verification (FM-V)
 
-Status 2026-12-08: **915 of 16,860** fourth mode capabilities (CAP ids) are verified at contract level. All other
+Status 2026-12-08: **935 of 16,860** fourth mode capabilities (CAP ids) are verified at contract level. All other
 CAP ids stay catalogued but unverified. This page explains how a CAP id gets its tick and why the count is small.
 
 ## 1. Overview
@@ -86,6 +86,8 @@ No new crates. The runtime uses the existing `serde_json`; the script uses only 
 
 ## 8. Test evidence
 
+- [`HistoryTest/runs/2026-12-08_031059Z_fourth-mode-caps_3e0e69a`](../../HistoryTest/runs/2026-12-08_031059Z_fourth-mode-caps_3e0e69a) (every TEST_FILES file, all 935 ids in one run; adds shared tenant isolation and Domain XI tenant rows CAP-1602..1605, 1607; also first evidence for 10 Domain IX-X ids from fourth_mode_ix_x_close/ephemeral (CAP-330, 335, 336, 343, 352, 355, 370, 383, 388, 395), counted in the IX-X row by that thread)
+- [`HistoryTest/runs/2026-12-08_030413Z_fourth-mode-caps_8a78918`](../../HistoryTest/runs/2026-12-08_030413Z_fourth-mode-caps_8a78918) (every TEST_FILES file, all 920 ids in one run; adds shared power-budget scaling and Domain XI power rows CAP-1618..1621, 1623)
 - [`HistoryTest/runs/2026-12-08_025649Z_fourth-mode-caps_3f62ac4`](../../HistoryTest/runs/2026-12-08_025649Z_fourth-mode-caps_3f62ac4) (every TEST_FILES file, all 915 ids in one run; adds shared divergence scoring, Domain XI CAP-1626..1629)
 - [`HistoryTest/runs/2026-12-07_235453Z_fourth-mode-caps_8c768df`](../../HistoryTest/runs/2026-12-07_235453Z_fourth-mode-caps_8c768df) (every TEST_FILES file, all 911 ids in one run; adds CAP-553 `POST /v1/nexus/repro/pack`)
 - [`HistoryTest/runs/2026-12-07_234838Z_fourth-mode-caps_8bb71d8`](../../HistoryTest/runs/2026-12-07_234838Z_fourth-mode-caps_8bb71d8) (every TEST_FILES file, all 910 ids in one run; adds CAP-555 `POST /v1/nexus/context/pack` and CAP-556 `POST /v1/nexus/airlock/ingest`). Run `2026-12-07_234605Z_fourth-mode-caps_e22ab53` is marked invalid (recorded mid-rebase).

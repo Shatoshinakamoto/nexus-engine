@@ -6949,8 +6949,9 @@ impl NexusEngine {
     where
         F: FnMut(u32, &str) -> bool,
     {
-        if let Some(batch) = self.batcher.get() {
+        if let Some(batch) = self.batcher.get().filter(|_| !crate::json_constraint::installed()) {
             // Served through the continuous-batching scheduler (`serving.rs`); same session logic, same tokens.
+            // A `response_format` constraint is request-scoped on this thread, so those requests run here instead.
             params.validate()?;
             return batch.run(prompt_ids, params, on_token);
         }
@@ -7016,6 +7017,20 @@ impl NexusEngine {
             .lock()
             .unwrap_or_else(|p| p.into_inner())
             .stats()
+    }
+
+    /// UNX-RUN-05: the JSON guide for a session started while a `response_format` constraint is installed on this
+    /// thread (`json_constraint::ConstraintGuard`), or `None`. The vocabulary's raw bytes are built per request.
+    fn json_guide_for_request(&self) -> Option<crate::json_constraint::JsonGuide> {
+        let schema = crate::json_constraint::installed_schema()?;
+        let n = self.tokenizer.vocab_size();
+        let vocab: Vec<Option<Box<[u8]>>> = (0..n as u32)
+            .map(|id| self.tokenizer.constraint_bytes(id).map(Vec::into_boxed_slice))
+            .collect();
+        Some(crate::json_constraint::JsonGuide {
+            machine: crate::json_constraint::JsonMachine::new(schema),
+            vocab: std::sync::Arc::new(vocab),
+        })
     }
 
     pub fn begin_session<'e>(
@@ -7183,6 +7198,7 @@ impl NexusEngine {
             think_extensions: 0,
             forced: std::collections::VecDeque::new(),
             logit_bias: Vec::new(),
+            json: self.json_guide_for_request(),
             live_updates: 0,
             base_params: params.clone(),
             compact: None,
@@ -7760,6 +7776,9 @@ pub struct GenSession<'e> {
     pending_answer_mark: Option<usize>,
     /// MPX-9: `(token id, bias)` added to the logits before each sampled token (validated; empty = off).
     logit_bias: Vec<(u32, f32)>,
+    /// UNX-RUN-05 (2026-12-08): `response_format` constraint; only tokens that keep the answer valid JSON for the
+    /// schema are sampled, and the answer ends when the value is complete (None = plain text).
+    json: Option<crate::json_constraint::JsonGuide>,
     /// MPX-9: live parameter updates applied to this session.
     live_updates: usize,
     /// MPX-11: the request's own parameters (before any live update); a rewind starts over with them.
@@ -8082,6 +8101,32 @@ impl<'e> GenSession<'e> {
 
     /// Handles one accepted token exactly as the serial loop does: stop token, streaming, stop sequences,
     /// cancellation. Returns `false` when generation ended.
+    /// UNX-RUN-05: samples under the JSON constraint. The usual sample is kept when the schema allows it; otherwise
+    /// the logits are masked to the allowed tokens and sampled again, which draws from exactly the masked
+    /// distribution. Logit bias applies first, as for unconstrained sampling.
+    ///
+    /// # Errors
+    /// `InvalidInput("json-constraint-dead-end")` when no token of the vocabulary can continue the answer.
+    fn sample_constrained(&mut self) -> Result<u32> {
+        let mut logits = self.last_logits.clone();
+        for &(id, b) in &self.logit_bias {
+            if let Some(v) = logits.get_mut(id as usize) {
+                *v += b;
+            }
+        }
+        let first = self.sampler.sample(&logits, &self.history, &self.params)?;
+        let guide = self.json.as_ref().expect("constrained session");
+        if guide.allows(first) {
+            return Ok(first);
+        }
+        if !guide.mask(&mut logits, 512) {
+            return Err(RuntimeError::InvalidInput(
+                "json-constraint-dead-end: no token of this vocabulary can continue the JSON answer".into(),
+            ));
+        }
+        self.sampler.sample(&logits, &self.history, &self.params)
+    }
+
     fn emit<F: FnMut(u32, &str) -> bool>(&mut self, tok: u32, on_token: &mut F) -> bool {
         if self.engine.tokenizer.is_stop_token(tok) {
             self.finish_reason = "stop".to_string();
@@ -8156,6 +8201,7 @@ impl<'e> GenSession<'e> {
         }
         let mut tok = match self.forced.pop_front() {
             Some(t) => t,
+            None if self.json.is_some() => self.sample_constrained()?,
             None if self.logit_bias.is_empty() => self
                 .sampler
                 .sample(&self.last_logits, &self.history, &self.params)?,
@@ -8180,13 +8226,24 @@ impl<'e> GenSession<'e> {
         if !self.emit(tok, on_token) {
             return Ok(None);
         }
+        // UNX-RUN-05: the constrained answer ends exactly when its JSON value is complete.
+        if let Some(g) = &mut self.json {
+            g.advance(tok);
+            if g.machine.is_complete() {
+                self.finish_reason = "stop".to_string();
+                self.done = true;
+                return Ok(None);
+            }
+        }
         self.track_think(tok);
         let pos = self.prompt_ids.len() + self.injected + self.step - 1;
         let remaining = self.max_gen - self.step;
         let mut tokens = vec![tok];
         // MPX-7: no drafts while the thinking budget is enforced or a cue is being written: a drafted `</think>`
         // would enter the context before the budget check could replace it.
-        let think_guard = self.min_think > 0 && (self.in_think || !self.forced.is_empty());
+        // UNX-RUN-05: no drafts under a JSON constraint either (a draft token is not checked against the schema).
+        let think_guard =
+            (self.min_think > 0 && (self.in_think || !self.forced.is_empty())) || self.json.is_some();
         // AR-10: stop drafting for the rest of the session once its drafts keep failing (same tokens, less work).
         if (self.drafter.is_some() || self.early_exit.is_some())
             && crate::spec_auto_off::should_stop(self.spec_report.proposed, self.spec_report.accepted)
@@ -8478,6 +8535,7 @@ impl<'e> GenSession<'e> {
         self.ttft_ms = old.ttft_ms;
         self.spec_report = old.spec_report;
         self.logit_bias = old.logit_bias;
+        self.json = old.json;
         self.live_updates = old.live_updates;
         self.base_params = old.base_params;
         self.min_think = old.min_think;

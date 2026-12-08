@@ -1,0 +1,55 @@
+ Downloading crates ...
+  Downloaded oid-registry v0.8.1
+  Downloaded num-conv v0.2.2
+  Downloaded synstructure v0.13.2
+  Downloaded asn1-rs-derive v0.6.0
+  Downloaded lazy_static v1.5.1
+  Downloaded powerfmt v0.2.1
+  Downloaded time-core v0.1.9
+  Downloaded rusticata-macros v4.1.0
+  Downloaded asn1-rs-impl v0.2.0
+  Downloaded bit-vec v0.9.1
+  Downloaded data-encoding v2.11.1
+  Downloaded deranged v0.5.9
+  Downloaded pem v4.0.0
+  Downloaded num-integer v0.1.47
+  Downloaded time-macros v0.2.32
+  Downloaded yasna v0.6.0
+  Downloaded der-parser v10.0.0
+  Downloaded rcgen v0.14.12
+  Downloaded asn1-rs v0.7.2
+  Downloaded num-bigint v0.4.8
+  Downloaded time v0.3.55
+  Downloaded x509-parser v0.18.1
+   Compiling deranged v0.5.9
+   Compiling powerfmt v0.2.1
+   Compiling num-conv v0.2.2
+   Compiling time-core v0.1.9
+   Compiling pem v4.0.0
+   Compiling time v0.3.55
+   Compiling yasna v0.6.0
+   Compiling rcgen v0.14.12
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 3m 16s
+     Running unittests src/lib.rs (target/release/deps/nexus_runtime-f4f81064761d87cf)
+
+running 16 tests
+test backend_first::tests::load_plan_refuses_an_mmproj_folder_without_a_text_model ... ok
+test backend_first::tests::load_plan_reads_a_complete_shard_set_with_a_paired_mmproj ... ok
+test backend_first::tests::load_plan_refuses_an_incomplete_shard_set ... ok
+test backend_first::tests::matrix_covers_the_claimed_tasks_and_known_suites ... ok
+test backend_first::tests::load_plan_flags_unproven_and_mismatched_projector_lineage ... ok
+test backend_first::tests::schema_descriptor_surfaces_the_declared_support ... ok
+test generation_schema::tests::openai_extras_validation_refuses_with_named_reasons ... ok
+test generation_schema::tests::alias_resolution_is_case_and_separator_insensitive ... ok
+test generation_schema::tests::the_registry_parses_and_names_the_task ... ok
+test backend_first::tests::load_plan_refuses_an_unknown_or_undeclared_architecture ... ok
+test json_constraint::tests::caps_hold ... ok
+test json_constraint::tests::guide_masks_to_allowed_tokens ... ok
+test json_constraint::tests::parse_shapes ... ok
+test json_constraint::tests::json_object_accepts_objects_only ... ok
+test json_constraint::tests::schema_keys_types_required_and_enum ... ok
+test json_constraint::tests::refs_unions_and_refusals ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 1072 filtered out; finished in 0.00s
+

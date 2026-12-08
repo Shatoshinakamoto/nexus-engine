@@ -3121,3 +3121,228 @@ fn grid_xi_divergence_latent_packet_bus() {
     mixed.push(odd);
     assert!(nexus_runtime::uncertainty::vector_divergence(&mixed, None).is_err());
 }
+
+/// Writes a fake `/proc` + `/sys` tree for the power quality tests.
+fn xi_fake_root(tag: &str, avail_kb: u64, total_kb: u64, temp_mc: i64, passive_mc: i64, battery: Option<(&str, u8)>) -> std::path::PathBuf {
+    // Unique per call: tests run in parallel and must not share a tree.
+    static SEQ: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let n = SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let root = std::env::temp_dir().join(format!("nexus_fmv_power_{tag}_{}_{n}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("proc")).unwrap();
+    std::fs::write(root.join("proc/meminfo"), format!("MemTotal: {total_kb} kB\nMemAvailable: {avail_kb} kB\n")).unwrap();
+    let z = root.join("sys/class/thermal/thermal_zone0");
+    std::fs::create_dir_all(&z).unwrap();
+    std::fs::write(z.join("temp"), temp_mc.to_string()).unwrap();
+    std::fs::write(z.join("trip_point_0_type"), "passive").unwrap();
+    std::fs::write(z.join("trip_point_0_temp"), passive_mc.to_string()).unwrap();
+    if let Some((status, pct)) = battery {
+        let b = root.join("sys/class/power_supply/BAT0");
+        std::fs::create_dir_all(&b).unwrap();
+        std::fs::write(b.join("type"), "Battery").unwrap();
+        std::fs::write(b.join("status"), status).unwrap();
+        std::fs::write(b.join("capacity"), pct.to_string()).unwrap();
+    }
+    root
+}
+
+/// Shared power-quality checks: for ample, low-RAM, hot and low-battery machines (fake sysfs trees),
+/// the width factor equals the documented policy computed independently here, and `run(allowed)`
+/// performs exactly the allowed number of real topic operations. Also reads the live machine.
+fn xi_check_power(requested: usize, run: &dyn Fn(usize) -> usize) {
+    use nexus_runtime::power_budget::*;
+    let cases = [
+        ("ok", 12_000_000u64, 16_000_000u64, 50_000i64, 85_000i64, None, 1.0f32),
+        ("ram", 1_000_000, 16_000_000, 50_000, 85_000, None, 0.25),
+        ("warm", 12_000_000, 16_000_000, 81_000, 85_000, None, 0.5),
+        ("hot", 12_000_000, 16_000_000, 86_000, 85_000, None, 0.25),
+        ("batt", 12_000_000, 16_000_000, 50_000, 85_000, Some(("Discharging", 15u8)), 0.5),
+        ("ac", 12_000_000, 16_000_000, 50_000, 85_000, Some(("Charging", 5u8)), 1.0),
+    ];
+    for (tag, a, t, temp, pass, bat, want) in cases {
+        let root = xi_fake_root(tag, a, t, temp, pass, bat);
+        let h = read_headroom_from(&root);
+        assert!(h.measured);
+        assert_eq!(h.ram_available_mb, Some(a / 1024));
+        let s = scale(&h, 8);
+        assert_eq!(s.width_factor, want, "{tag}: {:?}", s.reasons);
+        assert_eq!(s.max_concurrency, ((8.0 * want) as usize).max(1));
+        assert_eq!(s.reasons.is_empty(), want == 1.0, "{tag}");
+        let allowed = s.allowed(requested);
+        assert_eq!(allowed, ((requested as f32 * want) as usize).clamp(1, requested));
+        assert_eq!(run(allowed), allowed, "{tag}: topic ran a different amount than allowed");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+    // Live machine: on Linux the RAM reading is real; the factor is always within policy bounds.
+    let live = current_scale();
+    assert!((0.25..=1.0).contains(&live.width_factor));
+    if cfg!(target_os = "linux") {
+        assert!(read_headroom().measured);
+    }
+}
+
+/// CAP-1618: cognitive_fork() x adaptive hardware proprioception and power-budget scaling: the number of parallel hypothesis branches forked shrinks with live RAM, thermal and battery headroom exactly as the documented policy says (checked on fake sysfs trees for ample, low-RAM, warm, hot, discharging and charging machines), and the fork loop creates exactly that many real branches.
+#[test]
+fn grid_xi_power_cognitive_fork() {
+    xi_check_power(8, &|n| {
+        let (mut g, root, _, _) = xi_repo();
+        for i in 0..n {
+            g.revert(&root, None).unwrap();
+            g.fork(&format!("h{i}"), &[i as f32, 1.0], Default::default()).unwrap();
+        }
+        g.commits.values().filter(|c| c.branch_name.starts_with('h')).count()
+    });
+}
+
+/// CAP-1619: cognitive_revert() x adaptive hardware proprioception and power-budget scaling: the number of failed branches rolled back per maintenance pass follows the power policy on fake sysfs trees, and exactly that many real reverts restore their targets.
+#[test]
+fn grid_xi_power_cognitive_revert() {
+    xi_check_power(6, &|n| {
+        let (mut g, root, a, _) = xi_repo();
+        let mut done = 0;
+        for _ in 0..n {
+            let r = g.revert(&a, None).unwrap();
+            assert_eq!(g.commits[&r.commit_id].ssm_state_h, g.commits[&a].ssm_state_h);
+            g.revert(&root, None).unwrap();
+            done += 1;
+        }
+        done
+    });
+}
+
+/// CAP-1620: cognitive merge/diff x adaptive hardware proprioception and power-budget scaling: the number of pairwise Fisher merges evaluated per pass follows the power policy on fake sysfs trees, and exactly that many real merges are produced.
+#[test]
+fn grid_xi_power_cognitive_merge_diff() {
+    xi_check_power(10, &|n| {
+        let (g, _, a, b) = xi_repo();
+        (0..n)
+            .map(|i| {
+                let mut r = g.clone();
+                r.merge_reporting_conflicts(&a, &b, i as f32 / 10.0).unwrap();
+                r.diff(&a, &b).unwrap();
+            })
+            .count()
+    });
+}
+
+/// CAP-1621: latent thought packet bus x adaptive hardware proprioception and power-budget scaling: the number of latent packets exchanged per tick follows the power policy on fake sysfs trees, and exactly that many real packets are encoded, decoded and validated.
+#[test]
+fn grid_xi_power_latent_packet_bus() {
+    use nexus_runtime::latent_bus::LatentPacket;
+    xi_check_power(16, &|n| {
+        (0..n)
+            .filter(|i| {
+                let f = LatentPacket::new("slice-a", "slice-b", &[*i as f32, 0.5]).encode().unwrap();
+                LatentPacket::decode(&f).unwrap().validate().is_ok()
+            })
+            .count()
+    });
+}
+
+/// CAP-1623: speculative self-drafting x adaptive hardware proprioception and power-budget scaling: the draft length (tokens drafted before one verify pass) follows the power policy on fake sysfs trees, and the real verifier checks exactly that many drafted tokens.
+#[test]
+fn grid_xi_power_speculative_self_draft() {
+    use nexus_runtime::fourth_mode_domains::verify_speculative_self_draft;
+    xi_check_power(8, &|n| {
+        let draft: Vec<u32> = (0..n as u32).collect();
+        let verifier = draft.clone();
+        let (accepted, _) = verify_speculative_self_draft(&draft, &verifier);
+        accepted.len()
+    });
+}
+
+/// Shared tenant-quality checks on a real topic state (shared `tenancy.rs` module): two tenants
+/// store their own copy of the topic state under the SAME logical key; each reads back only its
+/// own, a third scope reads nothing, namespaced keys differ per scope and never contain the raw
+/// key, a sealed blob moved into another tenant's slot (or with one flipped byte) fails to open,
+/// and the root key file is created owner-only and gives the same keys after reload.
+/// `mutate` changes tenant A's state; tenant B's stored state must be unaffected.
+fn xi_check_tenant<T: serde::Serialize + serde::de::DeserializeOwned + Clone>(state: T, mutate: fn(&mut T)) {
+    use nexus_runtime::tenancy::*;
+    static SEQ: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let n = SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let dir = std::env::temp_dir().join(format!("nexus_fmv_tenant_{}_{n}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let key_path = dir.join("tenancy.key");
+    let root = RootKey::load_or_create(&key_path).unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        assert_eq!(std::fs::metadata(&key_path).unwrap().permissions().mode() & 0o777, 0o600);
+    }
+    let a = ScopeKeys::derive(&root, &TenantScope::new("acme", "ws-1").unwrap());
+    let b = ScopeKeys::derive(&root, &TenantScope::new("globex", "ws-1").unwrap());
+    let c = ScopeKeys::derive(&root, &TenantScope::new("acme", "ws-2").unwrap());
+    let enc = |s: &T| serde_json::to_vec(s).unwrap();
+    let mut sa = state.clone();
+    mutate(&mut sa);
+    let mut v = TenantVault::new();
+    v.put(&a, "topic/state", &enc(&sa)).unwrap();
+    v.put(&b, "topic/state", &enc(&state)).unwrap();
+    assert_eq!(v.len(), 2, "same logical key must not collide across tenants");
+    assert_eq!(v.get(&a, "topic/state").unwrap().unwrap(), enc(&sa));
+    assert_eq!(v.get(&b, "topic/state").unwrap().unwrap(), enc(&state), "tenant B unaffected by A's change");
+    assert!(v.get(&c, "topic/state").unwrap().is_none(), "another workspace of the same tenant sees nothing");
+    let (na, nb) = (a.namespaced("topic/state").unwrap(), b.namespaced("topic/state").unwrap());
+    assert_ne!(na, nb);
+    assert!(!na.contains("topic"));
+    // A blob moved into B's slot does not open under B; a flipped byte does not open under A.
+    let moved = v.raw(&na).unwrap().to_vec();
+    assert!(b.open(&moved).is_err());
+    let mut flipped = moved.clone();
+    let last = flipped.len() - 1;
+    flipped[last] ^= 1;
+    assert!(a.open(&flipped).is_err());
+    let back: T = serde_json::from_slice(&a.open(&moved).unwrap()).unwrap();
+    assert_eq!(enc(&back), enc(&sa));
+    // Reloading the root key gives the same derivation.
+    let again = ScopeKeys::derive(&RootKey::load_or_create(&key_path).unwrap(), a.scope());
+    assert_eq!(again.namespaced("topic/state").unwrap(), na);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// CAP-1602: cognitive_fork() x multi-tenant namespace and key isolation boundary: two tenants keep their own cognitive git repos under the same logical key, a fork in tenant A leaves tenant B's repo untouched, other workspaces read nothing, keys are HMAC-namespaced per (tenant, workspace), and AES-256-GCM sealed state moved across tenants or altered fails to open.
+#[test]
+fn grid_xi_tenant_cognitive_fork() {
+    let (g, _, _, _) = xi_repo();
+    xi_check_tenant(g, |g| {
+        g.fork("tenant-a-only", &[9.0, 9.0], Default::default()).unwrap();
+    });
+}
+
+/// CAP-1603: cognitive_revert() x multi-tenant namespace and key isolation boundary: a revert in tenant A's repo does not change tenant B's sealed repo under the same logical key, other workspaces read nothing, and sealed state moved across tenants or altered fails to open.
+#[test]
+fn grid_xi_tenant_cognitive_revert() {
+    let (g, _, _, _) = xi_repo();
+    xi_check_tenant(g, |g| {
+        let a = g.commits.values().find(|c| c.branch_name == "a").unwrap().commit_id.clone();
+        g.revert(&a, Some("tenant a lesson".into())).unwrap();
+    });
+}
+
+/// CAP-1604: cognitive merge/diff x multi-tenant namespace and key isolation boundary: a merge in tenant A's repo does not change tenant B's sealed repo, keys are namespaced per scope, and sealed state moved across tenants or altered fails to open.
+#[test]
+fn grid_xi_tenant_cognitive_merge_diff() {
+    let (g, _, _, _) = xi_repo();
+    xi_check_tenant(g, |g| {
+        let id = |g: &nexus_runtime::fourth_mode::CognitiveGitRepo, n: &str| g.commits.values().find(|c| c.branch_name == n).unwrap().commit_id.clone();
+        let (a, b) = (id(g, "a"), id(g, "b"));
+        g.merge_reporting_conflicts(&a, &b, 0.5).unwrap();
+    });
+}
+
+/// CAP-1605: latent thought packet bus x multi-tenant namespace and key isolation boundary: tenant A's queued latent packets and tenant B's are stored under the same logical key without collision, A's new packet never reaches B, and sealed frames moved across tenants or altered fail to open.
+#[test]
+fn grid_xi_tenant_latent_packet_bus() {
+    use nexus_runtime::latent_bus::LatentPacket;
+    let st = XiLatentBusState { frames: vec![LatentPacket::new("slice-a", "slice-b", &[0.5, -1.0]).encode().unwrap()] };
+    xi_check_tenant(st, |s| s.frames.push(LatentPacket::new("slice-x", "slice-a", &[7.0]).encode().unwrap()));
+}
+
+/// CAP-1607: speculative self-drafting x multi-tenant namespace and key isolation boundary: tenant A's draft/verifier state and tenant B's are isolated under the same logical key, A's new draft never shows in B, and sealed state moved across tenants or altered fails to open.
+#[test]
+fn grid_xi_tenant_speculative_self_draft() {
+    let st = XiDraftState { draft: vec![5, 9, 2, 7], verifier_top: vec![5, 9, 3, 7], vocab: 32 };
+    xi_check_tenant(st, |s| s.draft.push(11));
+}

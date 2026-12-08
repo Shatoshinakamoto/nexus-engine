@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a9068d5e8ab4821a6d6b854e80f8bd11bad2dd40b514fb6245e4395e508bd43f",
+   "size": 1614
+  },
+  "command.txt": {
+   "sha256": "3b3277c7a4ebfeb060b85003b90551ef28efeccff10fe0e83453abd659bcb1a6",
+   "size": 287
+  },
+  "environment.md": {
+   "sha256": "3bfd74f14b1b7499b6bac0e7fb0c7b9c790ce5a9be75ca20d094599811728cf0",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "4735b561bf757ec0bf90ea5b76a848ccbccb4ebf2d6967821937ef0444f28300",
+   "size": 3605
+  },
+  "results/report.json": {
+   "sha256": "4735b561bf757ec0bf90ea5b76a848ccbccb4ebf2d6967821937ef0444f28300",
+   "size": 3605
+  },
+  "results/summary.txt": {
+   "sha256": "f7c500be5f128768407a671cf00c0e9feed1b0e9b14898d53f8dfa1f23b5ac7b",
+   "size": 298
+  }
+ },
+ "previous": {
+  "manifest_sha256": "13a9969c17652f5bcfd9034eb2434ed30857b623a2e589acca2849ebf0225b65",
+  "run_id": "2026-12-08_030018Z_runtime-json-constraint-unit_a076a90"
+ },
+ "run": {
+  "area": "qa03-conformance",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "f316bce66fc89167e68044613da6e4a226faf47e",
+  "count_unit": "",
+  "date_utc": "2026-12-08T03:03:51Z",
+  "dirty": false,
+  "duration_s": 149.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_030351Z_qa03-conformance_f316bce",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "UNX-QA-03 conformance with real structured output",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
