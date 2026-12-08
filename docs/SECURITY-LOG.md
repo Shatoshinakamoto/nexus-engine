@@ -2,6 +2,18 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-08 — Mesh telemetry events
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-200, CWE-532 considered
+- **Severity:** none assigned
+- **Affected:** `crates/nexus-mesh/src/telemetry.rs`, emit points in transport, config, bundle, scrubber, skill, store,
+  diloco; `crates/nexus-runtime/src/mesh_routes.rs`, `server.rs`
+- **What changed:** mesh operations publish counts only, with ids cut to 16 public characters (namespace names, key
+  and capsule-id prefixes); no claim text, keys or paths. The sink is set once (OnceLock) and the runtime bus
+  re-validates names and rate-limits per (topic, id); the SSE route needs the management token.
+- **Why it is secure now:** NIST AU-9 / SI-11 (no sensitive content in telemetry), AC-3 (management-only stream).
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_mesh_profiles` (11 pass); evidence run in CHANGELOG.
+
 ## 2026-12-08 — Private mesh: Noise transport, threshold cells, DP, publication gates, TPM key
 - **Type:** hardening
 - **CVE / CWE / advisory:** none open; RUSTSEC-2024-0011 and RUSTSEC-2026-0626 (snow) avoided by pinning =0.10.3;

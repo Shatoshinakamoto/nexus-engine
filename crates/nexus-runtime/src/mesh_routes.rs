@@ -44,6 +44,25 @@ use nexus_mesh::{bundle, MeshError};
 
 use crate::server::RuntimeAppState;
 
+/// Forwards one nexus-mesh telemetry event to the shared runtime telemetry bus (CAP-1209..1216).
+fn forward_mesh_telemetry(topic: &str, id: &str, kind: nexus_mesh::telemetry::Kind, value: f64, total: Option<f64>, done: bool) {
+    use crate::telemetry_bus::{publish, TelemetryKind};
+    let k = match kind {
+        nexus_mesh::telemetry::Kind::Progress => TelemetryKind::Progress,
+        nexus_mesh::telemetry::Kind::Coverage => TelemetryKind::Coverage,
+        nexus_mesh::telemetry::Kind::Epistemic => TelemetryKind::Epistemic,
+    };
+    // SECURITY: the bus re-validates topic and id names and rate-limits per (topic, id).
+    let _ = publish(topic, id, k, value, total, done);
+}
+
+/// Installs the mesh -> runtime telemetry sink once per process (first install wins). Mesh events
+/// carry counts and short public ids only, and reach subscribers through the
+/// management-protected SSE route `/v1/nexus/telemetry/stream`.
+pub fn install_mesh_telemetry() {
+    let _ = nexus_mesh::telemetry::set_sink(forward_mesh_telemetry);
+}
+
 /// Serialises mesh operations (one writer at a time on the SQLite store).
 static MESH_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 

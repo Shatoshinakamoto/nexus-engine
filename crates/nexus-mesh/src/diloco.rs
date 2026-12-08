@@ -148,7 +148,9 @@ pub fn seal(id: &MeshIdentity, cell_id: &str, round: u64, d: &TernaryDelta, dp: 
     let mut b = body(cell_id, round, d, &dpb, &id.public_key())?;
     let sig = id.sign(Purpose::OuterDelta, &b);
     frame::put_field(&mut b, &sig)?;
-    frame::encode(FrameKind::OuterDelta, &b)
+    let out = frame::encode(FrameKind::OuterDelta, &b)?;
+    crate::telemetry::emit("mesh.diloco", cell_id, crate::telemetry::Kind::Progress, out.len() as f64, Some(f64::from(d.n)), true);
+    Ok(out)
 }
 
 fn arr<const N: usize>(b: &[u8]) -> Result<[u8; N]> {

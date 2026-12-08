@@ -1,3 +1,12 @@
+## 2026-12-08 - Fourth mode Domain VI profile rows (mesh x shared qualities) and mesh telemetry
+
+### Added
+- `nexus_mesh::profile`: deterministic records of the eight mesh topics for the profile rows CAP-1169..1245.
+- `nexus_mesh::telemetry` sink hook; mesh operations publish `mesh.*` topics; the runtime router forwards them to the
+  shared telemetry bus (`mesh_routes::install_mesh_telemetry`).
+- `crates/nexus-runtime/tests/fourth_mode_mesh_profiles.rs` (frames, gate, provenance, SLA, savepoints, tenant +
+  sealed key, canary, power, divergence, telemetry), added to the FM-V evidence TEST_FILES.
+
 ## 2026-12-08 - Fourth mode Domain VI: live private mesh and remaining mesh capabilities
 
 ### Added
