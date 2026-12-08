@@ -1722,7 +1722,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 543. [x] **`CAP-543` — `POST /v1/nexus/latent/exchange` — Binary Latent Thought Bus Endpoint (`100× Faster Agent-to-Agent Telepathy`)**:
      - *Gap Today*: Multi-agent microservices communicate over slow verbose JSON text prompts.
      - *NEXUS API Contract*: Accepts and returns binary `application/x-nexus-latent-v1` `Latent Thought Packets` (`512-D Anchor Vectors + Epistemic Covariance + Provenance IDs`), bypassing text tokenization and decoding completely between agent services!
-544. [ ] **`CAP-544` — `POST /v1/nexus/stream/state-patch` — Live Schema-Synchronized RFC 6902 JSON-Patch & SQLite State Stream**:
+544. [x] **`CAP-544` — `POST /v1/nexus/stream/state-patch` — Live Schema-Synchronized RFC 6902 JSON-Patch & SQLite State Stream**:
      - *Gap Today*: Frontend apps have to parse half-finished JSON strings from streaming text tokens.
      - *NEXUS API Contract*: Streams atomic, schema-validated RFC 6902 JSON Patch operations (`add`, `replace`, `remove`, `test`) and provenance citations directly from `H_state_delta` to reactive UI state stores.
 545. [x] **`CAP-545` — Per-Request Programmable `sla_contract` Envelope Across All Inference & Audit Endpoints**:
@@ -1740,19 +1740,19 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 549. [ ] **`CAP-549` — `GET /v1/nexus/epistemic/calibration` — Live Model Uncertainty & Brier-Score Reliability Telemetry API**:
      - *Gap Today*: Developers have no API to inspect whether their model's confidence scores are calibrated or drifting on their domain.
      - *NEXUS API Contract*: Returns empirical Expected Calibration Error (`ECE`), Brier curves, abstention precision/recall, and per-domain Verifier pass rates across the active workspace.
-550. [ ] **`CAP-550` — `POST /v1/nexus/debug/breakpoint` — Interactive Neural Reasoning Debugger & Step-Through API**:
+550. [x] **`CAP-550` — `POST /v1/nexus/debug/breakpoint` — Interactive Neural Reasoning Debugger & Step-Through API**:
      - *Gap Today*: No LLM server lets a developer attach a step-through debugger to pause generation on internal reasoning events.
      - *NEXUS API Contract*: Attaches a WebSocket debug session that pauses token/latent generation on `<COMPUTE_TRAP>`, `H_state_delta`, or cell-activation watchpoints, allowing live inspection and editing of working memory slots mid-generation!
 551. [ ] **`CAP-551` — `POST /v1/nexus/eval/canary` — Built-In Benchmark & Regression Gate Execution API**:
      - *Gap Today*: Running evaluations requires external Python harnesses (`lm-eval-harness`) disconnected from the production runtime.
      - *NEXUS API Contract*: Runs the embedded `SEG 5` Canary Regression Suite (`CAP-133`) or a custom `.nxdataset` eval benchmark in-process, returning bit-exact reproducibility, latency quantiles (`ttft_ms`, `tok/s`), peak RAM/VRAM, and Watt-hours.
-552. [ ] **`CAP-552` — `POST /v1/nexus/tuner/profile` — Adaptive Device-Performance & Target-`tok/s` Auto-Tuner API (`Roadmap N9 / M9`)**:
+552. [x] **`CAP-552` — `POST /v1/nexus/tuner/profile` — Adaptive Device-Performance & Target-`tok/s` Auto-Tuner API (`Roadmap N9 / M9`)**:
      - *Gap Today*: Users must manually tune thread counts, batch sizes, quant levels, and GPU offload layers to hit a desired token speed.
      - *NEXUS API Contract*: Accepts `{"target_tok_per_sec": 60, "max_ram_gb": 8, "min_quality_floor": 0.95}`, runs paired local hardware trials across `$M \times #B$` slice sizes and SIMD/WGPU backends, and returns the optimal measured configuration (or an honest evidence-based infeasibility report if physically impossible on that hardware).
 553. [x] **`CAP-553` — `POST /v1/nexus/repro/pack` — One-Click `.nxrepro` Deterministic Failure-Reproduction Bundle API**:
      - *Gap Today*: Reporting a model or agent failure to teammates lacks reproducible state context.
      - *NEXUS API Contract*: Packages the exact RNG seed, active slice IDs, `< 16 MB` SSM checkpoint, Airlock Concept Maps, and tool fixture recordings into a secret-scrubbed `.nxrepro` capsule.
-554. [ ] **`CAP-554` — `GET /v1/nexus/atlas/map` — Interactive 3D Cortical Atlas & Micro-Cell Topology API**:
+554. [x] **`CAP-554` — `GET /v1/nexus/atlas/map` — Interactive 3D Cortical Atlas & Micro-Cell Topology API**:
      - *Gap Today*: Model internals are opaque binary blobs with no introspectable architecture map.
      - *NEXUS API Contract*: Returns the hierarchical Cortical Atlas of all 600 `#B` slices, their 64-D Concept Centroids, domain specialization tags, parameter counts, and `.nxdelta` growth history for visual rendering in the Desktop Command Center.
 555. [x] **`CAP-555` — `POST /v1/nexus/context/pack` — Direct Access to the Deterministic 6-Section KV-Prefix Stabilizer & Working-Memory Packer**:
@@ -1767,10 +1767,10 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 558. [ ] **`CAP-558` — `POST /v1/nexus/pipe/execute` — Compositional Multi-Slice Unix-Pipe Execution API**:
      - *Gap Today*: Chaining 3 specialist models requires 3 client round-trips and 3 text-decoding bottlenecks.
      - *NEXUS API Contract*: Executes a declarative pipeline of `#B` slices (`["1b:ast-parser", "1b:cwe-hunter", "1b:rust-patcher", "verifier:cargo-test"]`) entirely inside the runtime over the binary Latent Thought Bus (`CAP-543`) in one single HTTP call.
-559. [ ] **`CAP-559` — Bi-Directional WebSocket / gRPC / HTTP3 Multiplexed Binary Streaming Protocol (`NEXUS-Wire v1`)**:
+559. [x] **`CAP-559` — Bi-Directional WebSocket / gRPC / HTTP3 Multiplexed Binary Streaming Protocol (`NEXUS-Wire v1`)**:
      - *Gap Today*: HTTP/1.1 text-only SSE (`text/event-stream`) cannot multiplex binary Latent Thought Packets, audio frames, visual ROI deltas, and JSON-Patch state updates on one connection.
      - *NEXUS API Contract*: Provides a multiplexed binary frame protocol alongside standard OpenAI SSE and Ollama NDJSON so desktop apps, IDEs, and mesh peers stream all 6 typed output heads (`CAP-321`) over a single zero-blocking channel.
-560. [ ] **`CAP-560` — OpenAI Responses API, Assistants API, Ollama API & MCP Client/Server Universal Polyglot Gateway**:
+560. [x] **`CAP-560` — OpenAI Responses API, Assistants API, Ollama API & MCP Client/Server Universal Polyglot Gateway**:
      - *Gap Today*: Developers have to rewrite client code when switching between OpenAI `/v1/chat/completions`, OpenAI `/v1/responses`, Ollama `/api/chat`, Anthropic tool formats, and MCP servers.
      - *NEXUS API Contract*: [`crates/nexus-proxy`](../../crates/nexus-proxy/src/lib.rs) acts as a universal polyglot translator—allowing any existing IDE plugin (Continue.dev, Cursor, Cline, Open WebUI, OpenClaw, Claude Code, standard OpenAI/Ollama SDKs) to connect unmodified while gaining 100% of the 560 NEXUS Mode 1–4 capabilities under the hood!
 

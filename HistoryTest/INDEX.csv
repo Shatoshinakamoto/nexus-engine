@@ -1801,3 +1801,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-08_045303Z_fourth-mode-caps_7bd2bda,2026-12-08T04:53:03Z,fourth-mode-caps,7bd2bda,,cloud container,pass,1322,0,0,"FM-V all TEST_FILES incl. Domain VII deep columns 2, 12, 13"
 2026-12-08_045600Z_vision-clip_dbe3544,2026-12-08T04:56:00Z,vision-clip,dbe3544,,cloud container,pass,10,0,0,Native CLIP image embeddings and zero-shot labels vs transformers
 2026-12-08_050500Z_unx-run25-arbiter_736801d,2026-12-08T05:05:00Z,unx-run25-arbiter,736801d,,cloud container,pass,35,0,0,UNX-RUN-25 memory arbiter wired into real engine loads
+2026-12-08_051826Z_fourth-mode-caps_9a01d0f,2026-12-08T05:18:26Z,fourth-mode-caps,9a01d0f,,cloud container,pass,20,0,0,Fourth mode Domain XIV endpoints CAP-544/550/552/554/559/560

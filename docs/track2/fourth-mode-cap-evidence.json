@@ -6205,6 +6205,7 @@
     "CAP-5437": "2026-12-08_045303Z_fourth-mode-caps_7bd2bda",
     "CAP-5438": "2026-12-08_045303Z_fourth-mode-caps_7bd2bda",
     "CAP-5439": "2026-12-08_045303Z_fourth-mode-caps_7bd2bda",
+    "CAP-544": "2026-12-08_051826Z_fourth-mode-caps_9a01d0f",
     "CAP-5440": "2026-12-08_045303Z_fourth-mode-caps_7bd2bda",
     "CAP-5441": "2026-12-08_045303Z_fourth-mode-caps_7bd2bda",
     "CAP-5442": "2026-12-08_045303Z_fourth-mode-caps_7bd2bda",
@@ -6265,6 +6266,7 @@
     "CAP-5497": "2026-12-08_045303Z_fourth-mode-caps_7bd2bda",
     "CAP-5498": "2026-12-08_045303Z_fourth-mode-caps_7bd2bda",
     "CAP-5499": "2026-12-08_045303Z_fourth-mode-caps_7bd2bda",
+    "CAP-550": "2026-12-08_051826Z_fourth-mode-caps_9a01d0f",
     "CAP-5500": "2026-12-08_045303Z_fourth-mode-caps_7bd2bda",
     "CAP-5501": "2026-12-08_045303Z_fourth-mode-caps_7bd2bda",
     "CAP-5503": "2026-12-08_045303Z_fourth-mode-caps_7bd2bda",
@@ -6284,6 +6286,7 @@
     "CAP-5517": "2026-12-08_045303Z_fourth-mode-caps_7bd2bda",
     "CAP-5518": "2026-12-08_045303Z_fourth-mode-caps_7bd2bda",
     "CAP-5519": "2026-12-08_045303Z_fourth-mode-caps_7bd2bda",
+    "CAP-552": "2026-12-08_051826Z_fourth-mode-caps_9a01d0f",
     "CAP-5520": "2026-12-08_045303Z_fourth-mode-caps_7bd2bda",
     "CAP-5521": "2026-12-08_045303Z_fourth-mode-caps_7bd2bda",
     "CAP-5522": "2026-12-08_045303Z_fourth-mode-caps_7bd2bda",
@@ -6304,6 +6307,7 @@
     "CAP-5537": "2026-12-08_045303Z_fourth-mode-caps_7bd2bda",
     "CAP-5538": "2026-12-08_045303Z_fourth-mode-caps_7bd2bda",
     "CAP-5539": "2026-12-08_045303Z_fourth-mode-caps_7bd2bda",
+    "CAP-554": "2026-12-08_051826Z_fourth-mode-caps_9a01d0f",
     "CAP-5540": "2026-12-08_045303Z_fourth-mode-caps_7bd2bda",
     "CAP-5541": "2026-12-08_045303Z_fourth-mode-caps_7bd2bda",
     "CAP-5542": "2026-12-08_045303Z_fourth-mode-caps_7bd2bda",
@@ -6354,6 +6358,7 @@
     "CAP-5587": "2026-12-08_045303Z_fourth-mode-caps_7bd2bda",
     "CAP-5588": "2026-12-08_045303Z_fourth-mode-caps_7bd2bda",
     "CAP-5589": "2026-12-08_045303Z_fourth-mode-caps_7bd2bda",
+    "CAP-559": "2026-12-08_051826Z_fourth-mode-caps_9a01d0f",
     "CAP-5590": "2026-12-08_045303Z_fourth-mode-caps_7bd2bda",
     "CAP-5591": "2026-12-08_045303Z_fourth-mode-caps_7bd2bda",
     "CAP-5592": "2026-12-08_045303Z_fourth-mode-caps_7bd2bda",
@@ -6364,6 +6369,7 @@
     "CAP-5597": "2026-12-08_045303Z_fourth-mode-caps_7bd2bda",
     "CAP-5598": "2026-12-08_045303Z_fourth-mode-caps_7bd2bda",
     "CAP-5599": "2026-12-08_045303Z_fourth-mode-caps_7bd2bda",
+    "CAP-560": "2026-12-08_051826Z_fourth-mode-caps_9a01d0f",
     "CAP-5600": "2026-12-08_045303Z_fourth-mode-caps_7bd2bda",
     "CAP-5601": "2026-12-08_045303Z_fourth-mode-caps_7bd2bda",
     "CAP-5603": "2026-12-08_045303Z_fourth-mode-caps_7bd2bda",
@@ -16702,6 +16708,7 @@
     "CAP-5437": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
     "CAP-5438": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
     "CAP-5439": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
+    "CAP-544": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
     "CAP-5440": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
     "CAP-5441": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
     "CAP-5442": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
@@ -16762,6 +16769,7 @@
     "CAP-5497": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
     "CAP-5498": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
     "CAP-5499": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
+    "CAP-550": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
     "CAP-5500": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
     "CAP-5501": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
     "CAP-5503": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
@@ -16781,6 +16789,7 @@
     "CAP-5517": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
     "CAP-5518": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
     "CAP-5519": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
+    "CAP-552": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
     "CAP-5520": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
     "CAP-5521": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
     "CAP-5522": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
@@ -16801,6 +16810,7 @@
     "CAP-5537": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
     "CAP-5538": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
     "CAP-5539": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
+    "CAP-554": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
     "CAP-5540": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
     "CAP-5541": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
     "CAP-5542": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
@@ -16851,6 +16861,7 @@
     "CAP-5587": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
     "CAP-5588": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
     "CAP-5589": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
+    "CAP-559": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
     "CAP-5590": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
     "CAP-5591": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
     "CAP-5592": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
@@ -16861,6 +16872,7 @@
     "CAP-5597": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
     "CAP-5598": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
     "CAP-5599": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
+    "CAP-560": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
     "CAP-5600": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
     "CAP-5601": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
     "CAP-5603": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
@@ -39630,6 +39642,9 @@
     "CAP-5439": [
       "deep_ledger_c8"
     ],
+    "CAP-544": [
+      "cap544_state_patch_stream_is_atomic_schema_checked_and_persisted"
+    ],
     "CAP-5440": [
       "deep_ledger_c8"
     ],
@@ -39810,6 +39825,9 @@
     "CAP-5499": [
       "deep_reflex_c2"
     ],
+    "CAP-550": [
+      "cap550_breakpoint_debugger_pauses_steps_edits_and_streams"
+    ],
     "CAP-5500": [
       "deep_reflex_c2"
     ],
@@ -39866,6 +39884,9 @@
     ],
     "CAP-5519": [
       "deep_reflex_c3"
+    ],
+    "CAP-552": [
+      "cap552_tuner_profile_measures_trials_and_reports_infeasibility"
     ],
     "CAP-5520": [
       "deep_reflex_c3"
@@ -39926,6 +39947,9 @@
     ],
     "CAP-5539": [
       "deep_reflex_c4"
+    ],
+    "CAP-554": [
+      "cap554_atlas_map_lists_slices_centroids_and_growth"
     ],
     "CAP-5540": [
       "deep_reflex_c4"
@@ -40077,6 +40101,9 @@
     "CAP-5589": [
       "deep_reflex_c6"
     ],
+    "CAP-559": [
+      "cap559_nexus_wire_multiplexes_typed_channels"
+    ],
     "CAP-5590": [
       "deep_reflex_c6"
     ],
@@ -40106,6 +40133,9 @@
     ],
     "CAP-5599": [
       "deep_reflex_c6"
+    ],
+    "CAP-560": [
+      "cap560_polyglot_gateway_assistants_and_mcp"
     ],
     "CAP-5600": [
       "deep_reflex_c6"
