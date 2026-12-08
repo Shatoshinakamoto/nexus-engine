@@ -4,6 +4,15 @@
 - `POST /v1/nexus/convert/stream` (SSE, CAP-534), `POST /v1/nexus/harvest/teacher` (CAP-535), `POST /v1/nexus/chimera/graft` (CAP-536); `xiv_growth.rs` refactored to `train_items`; new `xiv_models.rs`.
 - `xiv_layer.rs`: opt-in header-driven idempotency, dry run, signed receipts, tenant namespaces, token-bucket budgets and W3C traces for every `/v1/nexus/*` route; `GET /v1/nexus/layer/{spans,metrics,stats}`.
 - 260 Domain XIV ids verified (FM-V 13,233 / 16,860); see `docs/features/fourth-mode-domain-xiv-quality-layer.md`.
+
+## 2026-12-08 - MCP-NX read-only tool listing route (IDE HX-17)
+
+### Added
+- `GET /v1/nexus/mcp/tools[?server=&class=]` (`crates/nexus-proxy/src/routes/mcp_nx.rs`): lists registered tool cards as
+  `{id, server, name, description, input_schema, class, read_only}`. Opt-in (`NEXUS_MCP_NX=1`, else 404 `mcp_nx_off`),
+  loopback management gate (foreign Origin 403, `NEXUS_MANAGEMENT_TOKEN` 401). Read-only; embeddings/tags not returned.
+  Test: `crates/nexus-proxy/tests/mcp_nx_tools_route.rs`. Docs: `docs/features/mcp-nx.md` section 9.
+
 ## 2026-12-08 - Fourth mode Domain XI deep grid (CAP-11861..12860)
 
 ### Added

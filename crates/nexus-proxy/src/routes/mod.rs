@@ -8,6 +8,8 @@
 pub mod airlock;
 /// Opt-in arm's-length ARTEX adapter routes under /v1/nexus/artex (NEXUS_ARTEX=1).
 pub mod artex;
+/// Opt-in read-only MCP-NX tool listing GET /v1/nexus/mcp/tools (NEXUS_MCP_NX=1).
+pub mod mcp_nx;
 pub mod authors;
 pub mod chat;
 pub mod context_pack;

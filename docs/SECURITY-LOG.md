@@ -10,6 +10,16 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** per-request opt-in headers; Ed25519 execution receipts (NIST SC-13, AU-10); HMAC-SHA-256 tenant namespaces; token-bucket budgets (SC-5); new routes `convert/stream`, `harvest/teacher`, `chimera/graft` registered as management routes.
 - **Why it is secure now:** untouched pass-through without the headers; every input validated before use; 5xx never cached; per-process CSPRNG keys.
 - **Verification:** `cargo test -p nexus-runtime --test fourth_mode_xiv_layer` 7/7 and `fourth_mode_cap_contracts cap53` pass; run `HistoryTest/runs/2026-12-08_092506Z_fourth-mode-caps_590bc9c`. No new dependencies, so no new CVE lookup.
+
+## 2026-12-08 — MCP-NX read-only tool listing route
+- **Type:** hardening (new opt-in read-only surface)
+- **CVE / CWE / advisory:** none. Controls for CWE-306, CWE-352, CWE-208, CWE-200, CWE-209, CWE-20, CWE-400; NIST CM-7, AC-3.
+- **Severity:** n/a (preventive; off by default, no new dependencies).
+- **Affected:** `crates/nexus-proxy/src/routes/mcp_nx.rs`, `src/server.rs` route table.
+- **What changed:** `GET /v1/nexus/mcp/tools` returns tool name, description, schema and read/write class only.
+- **Why it is secure now:** opt-in env flag; Origin + management-token gate (constant-time); filters allow-listed; output capped; no embeddings or tags.
+- **Verification:** `cargo test -p nexus-proxy --test mcp_nx_tools_route` passed (1/1) on 2026-12-08; no HistoryTest folder in this repo.
+
 ## 2026-12-08 — Federated read-only database access and DuckDB analytics (CAP-255, CAP-263)
 - **Type:** hardening (new opt-in capability with its own controls) and dependency addition
 - **CVE / CWE / advisory:** none found. Controls for CWE-89, CWE-943, CWE-22, CWE-59, CWE-73, CWE-400, CWE-522, CWE-319 (remote hosts refused), CWE-532, NIST AC-3, AC-6, SC-5, SI-10, AU-2.
