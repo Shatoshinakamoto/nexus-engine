@@ -1,3 +1,24 @@
+## 2026-12-08 - SQLite-NX part 2 (fourth mode Domain VII)
+
+### Added
+- `crates/nexus-store/src/sqlite_nx/`: `cursor.rs` (latent cursors), `dp.rs` (privacy budgets), `embed.rs`
+  (versioned embedders), `entity.rs` (entity resolution), `maint.rs` (idle compaction), `views.rs` (materialized
+  views + learned indexes), `vecstore.rs` (mmap IVF fragments), `media.rs` (dHash index), `migrate.rs`
+  (versioned migrations + drift), `gitidx.rs` (git history), `multitwin.rs` (multi-repo twins), `watch.rs`
+  (watchdog triggers), `archive.rs` (zstd dictionaries), `replay.rs` (journal replay); `src/capsule.rs`
+  (`.nxproject`). All behind the `sqlite-nx` feature.
+- `NexusStore::prune_expired_artifacts_batch`, `NexusStore::artifact_count`; covering index `idx_artifacts_exists`.
+- Airlock `hot_cache.rs` (ARC L1 cache) and `log_trace.rs` (root-cause header in Concept Maps).
+- `ContextPacker::scrub_subgoal_compact` (25-word episodic summary).
+- Twin: struct fields (`nx_twin_fields`).
+- Tests: `crates/nexus-store/tests/fourth_mode_vii_more_caps.rs`; FM-V CAP-241, 244, 248, 250..252, 254, 259,
+  260, 264, 266, 269..279.
+
+### Changed
+- `NexusStore::artifact_exists` uses a cached statement over the covering index.
+- SQLite-NX files are created with `auto_vacuum = INCREMENTAL`.
+- Airlock Concept Maps of intercepted logs carry a `[root-cause]` line (second line).
+
 ## 2026-12-08 - Shared tenant isolation for fourth mode profile rows
 
 ### Added

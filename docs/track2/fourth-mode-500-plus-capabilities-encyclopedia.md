@@ -778,7 +778,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 
 ## Domain VII (`CAP-241`–`CAP-280`): Native Database Co-Processing (`SQLite-NX`, Embedded Property Graphs, Multimodal Vectors, Bitemporal Ledgers & Holographic Codebase Twins)
 
-241. [ ] **`CAP-241` — Model-Native Latent Database Cursors (`H_state_delta` Direct Binding to [`NexusStore`](../../crates/nexus-store/src/lib.rs))**:
+241. [x] **`CAP-241` — Model-Native Latent Database Cursors (`H_state_delta` Direct Binding to [`NexusStore`](../../crates/nexus-store/src/lib.rs))**:
      - *Gap Today*: Models query databases by generating raw SQL text, waiting for an external script to execute it, and parsing huge text tables back through the tokenizer.
      - *NEXUS Mechanism*: Binds `H_state_delta` and `H_compute_trap` directly to parameterized [`NexusStore`](../../crates/nexus-store/src/lib.rs) SQLite WAL prepared statements, returning typed row cursors and Airlock Concept Maps directly into bounded working-memory slots.
 242. [x] **`CAP-242` — Hybrid Tri-Engine Retrieval Co-Processor (`FTS5 BM25 + Float32 Vector Cosine + Recursive CTE Graph Walk in One Atomic Query`)**:
@@ -787,7 +787,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 243. [x] **`CAP-243` — Bitemporal Evidence & Fact Ledger (`valid_time` vs. `transaction_time` SQLite Versioning)**:
      - *Gap Today*: Standard RAG databases overwrite old facts, making it impossible to ask "what did our API contract require as of commit `v1.4` vs `v2.0`?"
      - *NEXUS Mechanism*: Stores both **Valid Time** (`[valid_from_utc, valid_until_utc]`) and **Transaction Time** (`[recorded_at_utc, superseded_at_utc]`) on every Engram claim and task node, enabling point-in-time historical queries.
-244. [ ] **`CAP-244` — Embedded Columnar Vector & Multimodal Lance-Style Fragment Store (`SEG 4` Zero-Copy Vector Mmap)**:
+244. [x] **`CAP-244` — Embedded Columnar Vector & Multimodal Lance-Style Fragment Store (`SEG 4` Zero-Copy Vector Mmap)**:
      - *Gap Today*: Loading a 1M-entry vector index into Python/Node RAM consumes gigabytes of heap memory.
      - *NEXUS Mechanism*: Formats `SEG 4` Spatial Engram embeddings as 64-byte-aligned IVF-PQ / HNSW memory-mapped pages on disk so querying 10 million Engram facts faults in `< 2 MB` of index pages.
 245. [x] **`CAP-245` — Embedded Property-Graph Co-Processor (`KùzuDB`-Style CSR Adjacency Lists Inside `SEG 4`)**:
@@ -799,25 +799,25 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 247. [x] **`CAP-247` — Incremental Tree-Sitter / Compiler-Backed Live Twin Sync on File Save (`< 15 ms` Delta Re-Index)**:
      - *Gap Today*: Re-indexing a repository for RAG takes minutes after branch switches.
      - *NEXUS Mechanism*: Hashes files by SHA-256 Merkle tree and re-parses only the modified AST subtrees on file save, keeping the Holographic Codebase Twin transactionally synchronized with disk in `< 15 ms`.
-248. [ ] **`CAP-248` — Fast Zero-BLOB Metadata & Provenance Existence Check ([`NexusStore::artifact_exists`](../../crates/nexus-store/src/lib.rs))**:
+248. [x] **`CAP-248` — Fast Zero-BLOB Metadata & Provenance Existence Check ([`NexusStore::artifact_exists`](../../crates/nexus-store/src/lib.rs))**:
      - *Gap Today*: Checking artifact validity by loading full `raw_payload` BLOBs causes severe memory amplification on multi-megabyte tool outputs.
      - *NEXUS Mechanism*: Queries only `SELECT created_at, ttl FROM artifacts WHERE id = ?1` via indexed metadata columns, verifying provenance (`EC-05`) and cache TTL in `< 20 µs` with zero BLOB allocation.
 249. [x] **`CAP-249` — SQLite Savepoint-Bound Speculative Agent Transactions (`ROLLBACK TO SAVEPOINT` on Tool/Verifier Failure)**:
      - *Gap Today*: When an autonomous agent fails on step 4 of a 6-step plan, its intermediate database writes from steps 1–3 leave the store in a corrupted half-finished state.
      - *NEXUS Mechanism*: Wraps every multi-step agent sub-goal in a named SQLite savepoint (`SAVEPOINT nexus_subgoal_k`) paired with `cognitive_fork()` (`CAP-014`); if verification fails, both the neural SSM state and the SQLite database roll back atomically!
-250. [ ] **`CAP-250` — Parameterized SQL-Injection Immunity & FTS5 Query Sanitization ([`sanitize_fts5_query`](../../crates/nexus-store/src/lib.rs))**:
+250. [x] **`CAP-250` — Parameterized SQL-Injection Immunity & FTS5 Query Sanitization ([`sanitize_fts5_query`](../../crates/nexus-store/src/lib.rs))**:
      - *Gap Today*: Dynamic SQL or raw FTS5 `MATCH` strings built from LLM outputs are vulnerable to `CWE-89` injection and FTS5 syntax crashes.
      - *NEXUS Mechanism*: Enforces 100% parameterized `rusqlite::params!` bindings across the workspace and strips all FTS5 operator syntax (`"`, `'`, `;`, `--`, `*`, `:`, `AND`, `OR`, `NOT`, `NEAR`) before token-quoted binding.
-251. [ ] **`CAP-251` — Content-Addressed Artifact Deduplication & Automatic TTL Garbage Collection**:
+251. [x] **`CAP-251` — Content-Addressed Artifact Deduplication & Automatic TTL Garbage Collection**:
      - *Gap Today*: Repeated tool calls fill SQLite databases with duplicate multi-megabyte JSON/log dumps.
      - *NEXUS Mechanism*: Computes deterministic domain-separated SHA-256 IDs (`art_<hash12>`) over `(tool_name, args_hash, payload_bytes)` so identical outputs deduplicate automatically, while expired TTL artifacts are swept incrementally.
-252. [ ] **`CAP-252` — 4-Mode Zero-Copy Artifact Slicing Engine ([`Airlock::query_artifact`](../../crates/nexus-airlock/src/lib.rs): `jsonpath:`, `lines:`, `regex:`, `head:`/`tail:`)**:
+252. [x] **`CAP-252` — 4-Mode Zero-Copy Artifact Slicing Engine ([`Airlock::query_artifact`](../../crates/nexus-airlock/src/lib.rs): `jsonpath:`, `lines:`, `regex:`, `head:`/`tail:`)**:
      - *Gap Today*: Dumping a 50,000-token MCP tool output into the prompt blows out the context window and degrades reasoning (`Data Dump Overload`).
      - *NEXUS Mechanism*: Replaces `> 250`-token outputs with a `~30-token` structural Concept Map and lets the model slice exact sub-spans on demand via ReDoS-safe linear-time regex, 1-indexed line ranges, or JSONPath.
 253. [x] **`CAP-253` — Schema-Aware Relational Table Concept Maps (`Auto-Summarize 100k-Row SQL/CSV Results into Schema + Quartile Histograms`)**:
      - *Gap Today*: When a database query returns 50,000 rows, LLMs either truncate after row 20 or crash.
      - *NEXUS Mechanism*: Automatically computes column types, null ratios, distinct cardinality, min/median/max quantiles, and top-3 sample rows in the ~30-token Airlock Concept Map so the model can issue targeted aggregate or filter sub-queries.
-254. [ ] **`CAP-254` — Semantic Materialized Views & Learned Index Triggers in `SQLite-NX`**:
+254. [x] **`CAP-254` — Semantic Materialized Views & Learned Index Triggers in `SQLite-NX`**:
      - *Gap Today*: Agents repeatedly run the same expensive multi-step search and summarization queries over static project files.
      - *NEXUS Mechanism*: Caches verified evidence program outputs as **Semantic Materialized Views** keyed by `(query_canonical_hash, source_merkle_root, acl_scope)`, invalidating automatically only when an underlying source file hash changes.
 255. [ ] **`CAP-255` — Cross-Database Federated Virtual Tables (`Mount Postgres, MySQL, DuckDB, Parquet & Git Logs as Virtual Airlock Tables`)**:
@@ -832,10 +832,10 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 258. [x] **`CAP-258` — Epistemic Conflict & Contradiction Graph Table (`claim_edges: supports | contradicts | supersedes`)**:
      - *Gap Today*: Databases have no native representation for two authoritative documents that contradict each other.
      - *NEXUS Mechanism*: Models `contradicts` and `supersedes` as first-class directed edges in SQLite; querying an entity returns both the primary claim and any active unresolved contradiction edges.
-259. [ ] **`CAP-259` — Deterministic Hash-Embedding Fallback + Pluggable Neural Micro-Embedder in `SQLite-NX`**:
+259. [x] **`CAP-259` — Deterministic Hash-Embedding Fallback + Pluggable Neural Micro-Embedder in `SQLite-NX`**:
      - *Gap Today*: External embedding APIs fail offline or drift when the embedding provider updates their model.
      - *NEXUS Mechanism*: Combines the zero-dependency deterministic feature-hash trigram embedder ([`compute_deterministic_embedding`](../../crates/nexus-store/src/lib.rs)) with an optional 1.58-bit `SEG 3` local neural micro-embedder, versioning every vector by `embedding_model_id`.
-260. [ ] **`CAP-260` — Sub-Goal Working-Memory Scrubber & Episodic Compaction ([`ContextPacker::scrub_subgoal`](../../crates/nexus-packer/src/lib.rs))**:
+260. [x] **`CAP-260` — Sub-Goal Working-Memory Scrubber & Episodic Compaction ([`ContextPacker::scrub_subgoal`](../../crates/nexus-packer/src/lib.rs))**:
      - *Gap Today*: Completed intermediate tool calls clutter the active prompt forever (`Reasoning Drift`).
      - *NEXUS Mechanism*: When a task node transitions to `completed` with verified provenance (`EC-05`), scrubs all intermediate verbose tool turns for that sub-goal out of Working Memory and replaces them with a single 25-word verified episodic summary fact in SQLite!
 261. [x] **`CAP-261` — Cryptographic Per-Row HMAC / Merkle Integrity Seal in `SQLite-NX` (`Tamper-Evident Local State`)**:
@@ -847,13 +847,13 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 263. [ ] **`CAP-263` — Zero-Copy Arrow / DuckDB Analytical Co-Execution Over `.nxdataset` & Airlock Artifacts**:
      - *Gap Today*: LLMs are terrible at computing exact group-by aggregations, joins, or standard deviations over large CSV/JSON artifacts in text.
      - *NEXUS Mechanism*: Exposes tabular Airlock artifacts (`art_<hash12>`) as zero-copy in-memory tables to a deterministic SQL analytical `<COMPUTE_TRAP>`, returning exact aggregate numbers into the model's hidden state.
-264. [ ] **`CAP-264` — Automatic Entity Resolution & Canonical Alias Merging in the Engram Graph**:
+264. [x] **`CAP-264` — Automatic Entity Resolution & Canonical Alias Merging in the Engram Graph**:
      - *Gap Today*: Knowledge graphs fragment when `"NexusStore"`, `"nexus_store"`, and `"crates/nexus-store/src/lib.rs"` are stored as three disconnected nodes.
      - *NEXUS Mechanism*: Uses AST symbol resolution + high-threshold embedding + lexical blocking to merge synonyms into canonical entity IDs with preserved alias edges.
 265. [x] **`CAP-265` — Time-Decay & Frequency-Boosted Episodic Memory Ranking (`ACT-R` Cognitive Activation Formula)**:
      - *Gap Today*: Vector similarity returns 6-month-old obsolete notes with the same weight as facts verified 2 minutes ago.
      - *NEXUS Mechanism*: Ranks `memory.recall` candidates by a hybrid cognitive activation score combining BM25 + vector cosine + temporal recency decay $\ln(\sum t_k^{-d})$ + verification confidence weight.
-266. [ ] **`CAP-266` — Automatic Dead-Artifact & Orphan-Node Compaction (`VACUUM` & WAL Checkpoint Governor)**:
+266. [x] **`CAP-266` — Automatic Dead-Artifact & Orphan-Node Compaction (`VACUUM` & WAL Checkpoint Governor)**:
      - *Gap Today*: Long-running SQLite WAL files grow unboundedly under continuous agent writes.
      - *NEXUS Mechanism*: Schedules non-blocking `PRAGMA wal_checkpoint(TRUNCATE)` and incremental page reclamation during idle intervals between chat turns.
 267. [x] **`CAP-267` — Natural-Language-to-Verified-SQLite Query Compiler with Read-Only Authorizer Sandbox**:
@@ -862,37 +862,37 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 268. [x] **`CAP-268` — Graph-Topology Loop & Deadlock Detector on Task Graphs (`DAG Cycle Prevention`)**:
      - *Gap Today*: Agents updating their own task graphs can create circular `depends_on` dependencies ($A \to B \to C \to A$), hanging the scheduler.
      - *NEXUS Mechanism*: Validates acyclicity on `depends_on` edges before committing `task.update` transactions in `NexusStore`.
-269. [ ] **`CAP-269` — Binary Media & Vision Header Indexing Inside SQLite (`MIME, Dimensions & Perceptual Hash Columns`)**:
+269. [x] **`CAP-269` — Binary Media & Vision Header Indexing Inside SQLite (`MIME, Dimensions & Perceptual Hash Columns`)**:
      - *Gap Today*: Binary artifacts stored in databases cannot be searched by image resolution, format, or visual similarity.
      - *NEXUS Mechanism*: Pairs [`inspect_binary_magic_headers`](../../crates/nexus-airlock/src/lib.rs) (`mime:image/png`, `dimensions:WxH`) with compact 64-bit dHash/pHash perceptual hashes in the artifact index for instant visual deduplication and lookup.
-270. [ ] **`CAP-270` — Differential Privacy Query Budget Tracker on Sensitive Database Tables**:
+270. [x] **`CAP-270` — Differential Privacy Query Budget Tracker on Sensitive Database Tables**:
      - *Gap Today*: Repeated aggregate queries against a sensitive table can reconstruct private rows via intersection attacks.
      - *NEXUS Mechanism*: Tracks per-session query entropy against restricted tables and enforces a configurable privacy budget ceiling.
-271. [ ] **`CAP-271` — Automated Schema Drift & Migration Compatibility Checker Across Releases**:
+271. [x] **`CAP-271` — Automated Schema Drift & Migration Compatibility Checker Across Releases**:
      - *Gap Today*: Upgrading an AI runtime breaks existing user SQLite databases.
      - *NEXUS Mechanism*: Embeds versioned, forward-only idempotent schema migration scripts with automatic pre-migration atomic backup snapshots.
-272. [ ] **`CAP-272` — Sub-Millisecond In-Memory L1 Hot-Artifact Ring Cache Ahead of SQLite L2 Disk**:
+272. [x] **`CAP-272` — Sub-Millisecond In-Memory L1 Hot-Artifact Ring Cache Ahead of SQLite L2 Disk**:
      - *Gap Today*: Slicing the same active file artifact 10 times in a turn hits SQLite disk I/O 10 times.
      - *NEXUS Mechanism*: Keeps the last $K$ active Airlock payloads in a memory-bounded, SHA-256-indexed L1 ARC cache in Rust RAM for `< 5 µs` `artifact.query` slicing.
-273. [ ] **`CAP-273` — Structured Log & Stack-Trace Structural Parser in [`Airlock::analyze_structure`](../../crates/nexus-airlock/src/lib.rs)**:
+273. [x] **`CAP-273` — Structured Log & Stack-Trace Structural Parser in [`Airlock::analyze_structure`](../../crates/nexus-airlock/src/lib.rs)**:
      - *Gap Today*: Huge compiler or test failure logs hide the first actual root-cause error behind 5,000 lines of cascading noise.
      - *NEXUS Mechanism*: Automatically extracts root-cause error codes, file:line spans, and panic backtrace frames into the ~30-token Concept Map header so the model jumps straight to the exact failing line via `lines:start-end`.
-274. [ ] **`CAP-274` — Git Blame, Commit History & PR Context Indexing in the Project Twin**:
+274. [x] **`CAP-274` — Git Blame, Commit History & PR Context Indexing in the Project Twin**:
      - *Gap Today*: Models propose code changes that re-introduce a bug that was deliberately fixed 3 commits ago.
      - *NEXUS Mechanism*: Indexes recent git commit messages, regression test links, and blame metadata alongside AST nodes in the Holographic Project Twin (`CAP-246`).
-275. [ ] **`CAP-275` — Multi-Workspace Federation Query (`Search Across All Authorized Local Repositories Simultaneously`)**:
+275. [x] **`CAP-275` — Multi-Workspace Federation Query (`Search Across All Authorized Local Repositories Simultaneously`)**:
      - *Gap Today*: Developers working across 4 microservices in separate repos cannot query cross-repo API contracts in one pass.
      - *NEXUS Mechanism*: Allows mounting multiple authorized project twins in read-only mode so the model verifies microservice producer/consumer schema compatibility across repos.
-276. [ ] **`CAP-276` — Watchdog Trigger Tables (`Database Triggers That Wake Sentinel Model Slices on Condition Match`)**:
+276. [x] **`CAP-276` — Watchdog Trigger Tables (`Database Triggers That Wake Sentinel Model Slices on Condition Match`)**:
      - *Gap Today*: Databases are passive storage; they cannot wake an AI reasoning slice when an invariant breaks.
      - *NEXUS Mechanism*: Allows registering declarative SQL predicates in `NexusStore` that wake the `1 × 0.5B` Sentinel Slice (`CAP-031`) the instant an anomalous event or test failure row is inserted.
-277. [ ] **`CAP-277` — Compressed Zstd Dictionary Archival for Cold Historical Artifacts**:
+277. [x] **`CAP-277` — Compressed Zstd Dictionary Archival for Cold Historical Artifacts**:
      - *Gap Today*: Raw JSON and source-code artifacts in SQLite have 85%+ byte redundancy.
      - *NEXUS Mechanism*: Trains a per-workspace 64 KB Zstd compression dictionary on common JSON/code tokens, compressing archived cold `raw_payload` BLOBs by $6\times\text{ to }10\times$ transparently.
-278. [ ] **`CAP-278` — Deterministic Replay of Entire Agent Database Histories (`Time-Travel Debugging from Turn 0 to Turn N`)**:
+278. [x] **`CAP-278` — Deterministic Replay of Entire Agent Database Histories (`Time-Travel Debugging from Turn 0 to Turn N`)**:
      - *Gap Today*: Debugging why an agent failed 20 turns ago is impossible once state has mutated.
      - *NEXUS Mechanism*: Because every `NexusStore` mutation and tool output is timestamped and content-addressed, developers can scrub a timeline slider in the Desktop UI to reconstruct the exact Working Memory and database state at any historical millisecond.
-279. [ ] **`CAP-279` — Exportable Portable Project Context Capsule (`.nxproject` Single-File Handoff)**:
+279. [x] **`CAP-279` — Exportable Portable Project Context Capsule (`.nxproject` Single-File Handoff)**:
      - *Gap Today*: Handing an ongoing coding or research session to a colleague loses all active task graphs, memory facts, and Airlock artifacts.
      - *NEXUS Mechanism*: Exports a scoped, secret-scrubbed `.nxproject` SQLite bundle containing the active Task Graph, Episodic Memory, and referenced Airlock artifacts for instant 1-file handoff.
 280. [ ] **`CAP-280` — Hardware-Encrypted SQLite Page Codec (`SQLCipher` / AES-256-GCM Page-Level Database Encryption)**:

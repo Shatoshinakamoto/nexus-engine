@@ -2,6 +2,23 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-08 — SQLite-NX part 2: new zstd dependency and hardening of new modules
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-89, CWE-22, CWE-78, CWE-200, CWE-338, CWE-400, CWE-409, CWE-532
+- **Severity:** n/a (new opt-in code)
+- **Affected:** `crates/nexus-store` (feature `sqlite-nx`), `crates/nexus-airlock`, `crates/nexus-packer`
+- **What changed:** added `zstd =0.13.6` (zstd-safe 7.4.2, zstd-sys 2.2.0+zstd.1.6.0); OSV API queried
+  2026-12-08 for all three and for memmap2 0.9.12 / miniz_oxide 0.9.1: no advisories. New code binds every value;
+  identifiers only from the live schema plus an allow-list; a source-scan test requires a `SECURITY:` note on every
+  format!-built SQL in nexus-store. Decompression is size-capped and hash-checked (PNG, zstd). DP noise uses the OS
+  CSPRNG. Git runs without a shell and stores no author data. Capsules scrub secrets and are hash-verified on import.
+  Multi-repo mounts are read-only and limited to authorized roots.
+- **Why it is secure now:** NIST SI-10 / SI-7 / AC-3 / CP-9 / CM-3; OWASP ASVS V5; least data (privacy).
+- **Verification:** `cargo test -p nexus-store --features sqlite-nx` (all pass), airlock and packer suites; FM-V
+  evidence run of 2026-12-08 (fourth-mode-caps) in `HistoryTest/runs/`.
+- **Accepted risk:** floating-point Laplace sampling (Mironov 2012) and pattern-based secret scrubbing; documented in
+  `docs/features/sqlite-nx.md`.
+
 ## 2026-12-08 — Tenant isolation module (shared fourth mode quality)
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-639, CWE-330, CWE-732, CWE-20, CWE-400, CWE-532 (no CVE)
