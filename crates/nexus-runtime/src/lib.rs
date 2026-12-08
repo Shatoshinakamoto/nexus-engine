@@ -86,6 +86,7 @@ pub mod fourth_mode_domains;
 pub mod fourth_mode_core;
 pub mod fourth_mode_sweep_engine;
 pub mod fourth_mode_hw;
+pub mod fourth_mode_sweep_finish;
 pub mod fourth_mode_grid;
 pub mod fourth_mode_api;
 pub mod fourth_mode_safeguards;
