@@ -19,6 +19,18 @@ This log records every security control, hardening change, vulnerability check, 
   --test fourth_mode_mesh_profiles cap215`, `claude-ui/tests/publish-preview.test.ts`, claude-rust core tests; evidence
   run in the CHANGELOG.
 
+## 2026-12-08 — Vendored candle SD blocks (exact GELU) for SD 2.1
+- **Type:** hardening (supply-chain provenance of copied code)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-617 (no `unimplemented!` panic left in the copied flash-attention stub)
+- **Severity:** none (correctness fix)
+- **Affected:** `crates/nexus-runtime/src/sd_blocks/{mod,attention,clip,unet_2d_blocks}.rs`, `unet_deepcache.rs`, `image_diffusion_sd.rs`
+- **What changed:** three files copied from candle-transformers 0.11.1 (MIT OR Apache-2.0) with each change marked
+  `NEXUS change` and the origin in every file header (SSDF PS.3, NIST SA-15); the flash-attention stub returns an error
+  instead of panicking; `NEXUS_SD_GELU` is read through an allow-list (only `tanh` changes behaviour). `tracing`
+  0.1.44 is named directly; it was already in the lockfile, no new crate.
+- **Why it is secure now:** no new input surface; weights still come size-capped and hashed; the copied code can be
+  diffed against upstream when candle is updated.
+- **Verification:** 6/6 unit tests; QA-05 reference match max 1/255, SSIM 0.99999 (run `HistoryTest/runs/2026-12-08_035000Z_qa05-sd-drift_db478fd`).
 ## 2026-12-08 — Domain VI deep-grid engines and harness telemetry column
 - **Type:** hardening (new opt-in test-grade engines built with their controls)
 - **CVE / CWE / advisory:** none; CWE-20, CWE-200, CWE-323, CWE-345, CWE-400

@@ -170,6 +170,7 @@ runs.
 | 2026-12-08 04:03:01 | fourth-mode-caps | `ecc1027` | pass | [Fourth mode CAP contracts: XII-XIII deep-expansion rows](runs/2026-12-08_040301Z_fourth-mode-caps_ecc1027/RUN.md) |
 | 2026-12-08 03:57:35 | runtime-telemetry-panel | `6002c5e` | pass | [Live telemetry: /recent route, telemetry tail CLI, desktop tab + bridge](runs/2026-12-08_035735Z_runtime-telemetry-panel_6002c5e/RUN.md) |
 | 2026-12-08 03:54:39 | fourth-mode-caps | `ad28cf8` | pass | [FM-V evidence: all TEST_FILES incl. Domain VIII deep grid](runs/2026-12-08_035439Z_fourth-mode-caps_ad28cf8/RUN.md) |
+| 2026-12-08 03:50:00 | qa05-sd-drift | `db478fd` | pass | [SD 2.1 vs diffusers: drift source found (tanh GELU) and fixed](runs/2026-12-08_035000Z_qa05-sd-drift_db478fd/RUN.md) |
 | 2026-12-08 03:44:27 | fourth-mode-caps | `01416fd` | pass | [Fourth mode CAP contracts: XII-XIII extended rows](runs/2026-12-08_034427Z_fourth-mode-caps_01416fd/RUN.md) |
 | 2026-12-08 03:44:19 | fourth-mode-caps | `68ba6bb` | pass | [FM-V evidence: all 23 TEST_FILES incl. Domain VII profile rows CAP-1246..1322 (SQLite-NX qualities)](runs/2026-12-08_034419Z_fourth-mode-caps_68ba6bb/RUN.md) |
 | 2026-12-08 03:41:40 | fourth-mode-caps | `f97ea93` | pass | [Fourth mode CAP evidence: all 22 TEST_FILES (Domain VI profile rows)](runs/2026-12-08_034140Z_fourth-mode-caps_f97ea93/RUN.md) |
