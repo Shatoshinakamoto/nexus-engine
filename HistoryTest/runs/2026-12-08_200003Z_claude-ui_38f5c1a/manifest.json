@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "78ff0ee68f23230d4768bbade8cad88a0a30d4deb9610b0eb420fa41c8f321bb",
+   "size": 1467
+  },
+  "command.txt": {
+   "sha256": "1657c2c8ce18fc06efd3e355d45005096aa1a47080f40e1f595421a3184fcf4e",
+   "size": 80
+  },
+  "environment.md": {
+   "sha256": "96b013fbd74e07dc86533217a49cf99a345957ee94a979c3b18e9eb338d283ff",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "3f05a338b868db9676126a899f56eb9de6a8de846edb0dce3da8189d0caee754",
+   "size": 87388
+  },
+  "results/summary.txt": {
+   "sha256": "53ad7577d34c3cfbd5a0c770ce78916c958329e8ebb7660abe328554b43b8d8e",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "acc85498ebfdf1062a01294aff1fc57a0cd23b0be00928f5c8ff067dfb5c3fa1",
+  "run_id": "2026-12-08_195359Z_p2p-latent_e6bf279"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "38f5c1a385f37d37c605b91a2ef6f6154ccc1f98",
+  "count_unit": "tests",
+  "date_utc": "2026-12-08T20:00:03Z",
+  "dirty": false,
+  "duration_s": 15.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_200003Z_claude-ui_38f5c1a",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 426,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "p2p-porting-desktop-redesign",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-ui full suite after Phase D isolation readout",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

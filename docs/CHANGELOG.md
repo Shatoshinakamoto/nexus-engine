@@ -1,3 +1,8 @@
+## 2026-12-08 - P2P porting Phase D: isolation readout
+### Added
+- Share compute node card shows **Isolation** (the supervisor's profile, or "native process, no container").
+  PC check 16 added for a measured multi-user sweep speedup. Run `HistoryTest/runs/2026-12-08_200003Z_claude-ui_38f5c1a`.
+
 ## 2026-12-08 - P2P porting C1: latent thought packets over P2PG mutual TLS
 ### Added
 - `nexus_p2pg::latent`: fourth-mode `LatentThoughtPacket`s (NXLP anchor vectors) as a NEXUS extension frame
