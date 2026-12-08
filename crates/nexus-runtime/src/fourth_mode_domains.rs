@@ -1008,9 +1008,12 @@ pub fn verify_speculative_self_draft(
         } else {
             // Accept the verifier's correction token and stop the draft streak
             accepted.push(verifier_top_tokens[i]);
+            // CAP-1599 telemetry: accepted draft streak vs drafted length (epistemic agreement).
+            crate::telemetry_bus::publish("self_draft.verify", "draft", crate::telemetry_bus::TelemetryKind::Epistemic, i as f64, Some(n as f64), true);
             return (accepted, i);
         }
     }
+    crate::telemetry_bus::publish("self_draft.verify", "draft", crate::telemetry_bus::TelemetryKind::Epistemic, n as f64, Some(n as f64), true);
     (accepted, n)
 }
 

@@ -1,3 +1,10 @@
+## 2026-12-08 - Shared live telemetry stream for fourth mode profile rows
+
+### Added
+- `nexus_runtime::telemetry_bus` and `GET /v1/nexus/telemetry/stream?topics=..` (management SSE route): progress,
+  coverage and epistemic events, 60 Hz per (topic, id) with coalescing, bounded ring and channel. Published by
+  cognitive git fork/revert/merge, latent bus exchange and speculative self-draft verify. Domain XI telemetry rows
+  CAP-1594..1597, 1599. Page: `docs/features/telemetry-stream.md`.
 ## 2026-12-08 - SQLite-NX part 2 (fourth mode Domain VII)
 
 ### Added
