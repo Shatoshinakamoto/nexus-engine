@@ -3905,3 +3905,101 @@ fn grid_xi_power_sleep_cycle_dreaming() {
         st.dream(&can, &p, std::time::Duration::from_secs(3600), &xi_verifier()).unwrap().replayed
     });
 }
+
+// -----------------------------------------------------------------------------
+// Domain XI topic 7: zero-overhead idle suspension, controller state `IdlePeriod`
+// (`idle_suspend.rs`, the exact decision rule `maybe_suspend` uses), nine profile rows
+// (CAP-1561 + 8k, k = 0..8; no divergence row exists for topic 7).
+// -----------------------------------------------------------------------------
+
+fn xi_idle_state() -> nexus_runtime::idle_suspend::IdlePeriod {
+    let mut p = nexus_runtime::idle_suspend::IdlePeriod::new(std::time::Duration::from_secs(60), 1_000);
+    p.advance(10_000);
+    p
+}
+
+/// CAP-1561 CAP-1569 CAP-1577 CAP-1585 CAP-1593 CAP-1617: zero-MB idle clean-mmap suspension x wire frame, invariant gate, provenance, SLA, savepoint rollback, canary self-healing fallback (state = the idle-period controller snapshot whose `due()` rule the server's `maybe_suspend` applies).
+#[test]
+fn grid_xi_idle_suspension() {
+    use nexus_runtime::idle_suspend::IdlePeriod;
+    let st = xi_idle_state();
+    // Canaries: does a suspension become due after advancing the clock by x ms?
+    let cans: Vec<(u64, bool)> = [0u64, 49_999, 50_000, 120_000].iter().map(|&x| {
+        let mut p = st.clone();
+        p.advance(x);
+        (x, p.due())
+    }).collect();
+    assert_eq!(cans.iter().map(|c| c.1).collect::<Vec<_>>(), vec![false, false, true, true]);
+    xi_check_qualities(
+        1561,
+        st,
+        |s| s.check(),
+        |s| s.last_activity_ms = s.now_ms + 1,
+        |s| {
+            // One controller tick: 30 s pass; suspend when due; a request arrives.
+            s.advance(30_000);
+            if s.due() {
+                s.mark_suspended(4096);
+            }
+            s.note();
+        },
+        |s| s.idle_after_ms = 0,
+        cans,
+        |s: &IdlePeriod, x: &u64| {
+            let mut p = s.clone();
+            p.advance(*x);
+            p.due()
+        },
+    );
+    // Once per idle period, and a new request opens a new period.
+    let mut p = xi_idle_state();
+    p.advance(60_000);
+    assert!(p.due());
+    p.mark_suspended(10);
+    assert!(!p.due());
+    p.note();
+    p.advance(60_000);
+    assert!(p.due());
+}
+
+/// CAP-1601: zero-MB idle clean-mmap suspension x real-time desktop UI and CLI telemetry stream: a real `maybe_suspend` pass publishes an `idle.suspend` event (released bytes, model count) received over the management-protected SSE route, with 60 Hz limiting and coalescing.
+#[test]
+fn grid_xi_telemetry_idle_suspension() {
+    let v = xi_check_telemetry(
+        "idle.suspend",
+        Box::new(|| {
+            use nexus_runtime::idle_suspend::*;
+            note_activity();
+            std::thread::sleep(std::time::Duration::from_millis(5));
+            let none: Vec<&nexus_runtime::NexusEngine> = Vec::new();
+            assert!(maybe_suspend(none, std::time::Duration::from_millis(1)).is_empty());
+            assert!(snapshot(std::time::Duration::from_millis(1)).suspensions >= 1);
+        }),
+        |id| id == "runtime",
+    );
+    assert_eq!(v["done"], true);
+    assert_eq!(v["total"], 0.0);
+}
+
+/// CAP-1609: zero-MB idle clean-mmap suspension x multi-tenant namespace and key isolation boundary: two tenants keep their own idle controllers under the same logical key, a suspension in tenant A leaves tenant B's untouched, other workspaces read nothing, and sealed state moved across tenants or altered fails to open.
+#[test]
+fn grid_xi_tenant_idle_suspension() {
+    xi_check_tenant(xi_idle_state(), |s| {
+        s.advance(60_000);
+        s.mark_suspended(1 << 20);
+    });
+}
+
+/// CAP-1625: zero-MB idle clean-mmap suspension x adaptive hardware proprioception and power-budget scaling: the idle time before weights are released shrinks with RAM, thermal and battery headroom exactly as the power policy says (fake sysfs trees), and the real controller becomes due after exactly that many 1-second ticks.
+#[test]
+fn grid_xi_power_idle_suspension() {
+    xi_check_power(60, &|secs| {
+        let mut p = nexus_runtime::idle_suspend::IdlePeriod::new(std::time::Duration::from_secs(secs as u64), 0);
+        let mut ticks = 0;
+        while !p.due() {
+            p.advance(1_000);
+            ticks += 1;
+        }
+        ticks
+    });
+}

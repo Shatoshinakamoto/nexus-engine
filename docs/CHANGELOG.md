@@ -1,3 +1,10 @@
+## 2026-12-08 - Idle suspension controller state (fourth mode Domain XI topic 7)
+
+### Changed
+- `idle_suspend::IdlePeriod`: serialisable controller snapshot (`due()`, `mark_suspended()`, `note()`), now the
+  rule `maybe_suspend` applies; suspension count and released bytes kept; `idle.suspend` telemetry event.
+  Domain XI topic 7 rows CAP-1561..1625 step 8. `Cargo.lock` re-resolved (`aes`/`cipher` version labels).
+
 ## 2026-12-08 - Sleep-cycle counterfactual dreaming (fourth mode CAP-410)
 
 ### Added
