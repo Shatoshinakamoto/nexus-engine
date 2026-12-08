@@ -110,6 +110,12 @@ Checks this thread needs in that pass, all CPU only, on the A: drive:
 6. `NRT-6` tool task set (`tests/real/runtime/tool_loop_bench.py`) on the families too big for the cloud box:
    a Llama 3.1/3.2 instruct GGUF, Mistral 7B Instruct v0.3 (Mistral `[TOOL_CALLS]` tokens), gpt-oss 20B (Harmony),
    and Gemma 4 26B-A4B; record the score per family beside the cloud results.
+7. Leftover rows of the Rubik's Cube / mid-prompt plans (added 2026-12-08, owned by this thread):
+   `RCR-7` slice-swept serving under a RAM cap below the model size (DeepSeek V2-Lite with a job-object / memory
+   limit, then the 671B on A:): disk bytes per token per session with 1, 2 and 4 sessions; `MPI-11` and `MPX-4` the
+   proxy's labelled restart and follow-up / context paths against the PC's real Ollama (compatibility check only).
+8. Format checks are listed in [NATIVE-FORMAT-LOADING-PLAN.md](NATIVE-FORMAT-LOADING-PLAN.md) section 9 (K-quant
+   default-on, desktop model fingerprint select, FP8 full chat + a 7B GPTQ / AWQ load).
 
 ## 3. Security
 
