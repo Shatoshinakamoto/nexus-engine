@@ -104,6 +104,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/features/ram-ceiling.md`](./features/ram-ceiling.md) | Fourth mode RAM ceiling (CAP-423, 2026-12-07): slice plans kept under 70% of available RAM, scaled down or refused. |
 | [`docs/features/tenant-isolation.md`](./features/tenant-isolation.md) | Shared fourth mode tenant quality (2026-12-08): (tenant, workspace) HMAC-namespaced keys and AES-256-GCM sealed values. |
 | [`docs/features/telemetry-stream.md`](./features/telemetry-stream.md) | Shared fourth mode telemetry quality (2026-12-08): 60 Hz-limited progress/metric events over `GET /v1/nexus/telemetry/stream` (management SSE). |
+| [`docs/commands/telemetry-tail.md`](./commands/telemetry-tail.md) | `nexus-runtime telemetry tail` (2026-12-08): terminal view of the shared telemetry bus via `GET /v1/nexus/telemetry/recent`; flags, token handling, output, exit codes |
 | [`docs/features/power-budget.md`](./features/power-budget.md) | Shared fourth mode power quality (2026-12-08): live RAM, thermal and battery headroom to a width factor and concurrency cap. |
 | [`docs/features/divergence-scoring.md`](./features/divergence-scoring.md) | Shared fourth mode divergence quality (2026-12-08): exact aleatoric/epistemic split across slices, multi-hop propagation, calibration coverage. |
 | [`docs/features/stagnation-escape.md`](./features/stagnation-escape.md) | Fourth mode stagnation escape (CAP-430, 2026-12-07, opt-in): refuse a tool call that made no progress twice, rotate to the most orthogonal slice. |

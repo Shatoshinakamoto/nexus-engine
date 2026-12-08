@@ -495,6 +495,13 @@ enum Commands {
         action: NxnAction,
     },
 
+    /// Fourth mode live telemetry: `tail` prints the shared telemetry bus of a running `nexus-runtime serve`
+    /// (the CLI twin of the desktop Runtime -> Live telemetry tab). See docs/commands/telemetry-tail.md.
+    Telemetry {
+        #[command(subcommand)]
+        action: TelemetryAction,
+    },
+
     /// NNS-9 elastic precision: build or verify the on-disk 2-bit expert sidecar that cold routed experts read
     /// from (`NEXUS_NNS_ELASTIC_SIDECAR`). See docs/commands/elastic.md.
     Elastic {
@@ -647,6 +654,30 @@ enum Commands {
         /// Emit machine-readable JSON benchmark report.
         #[arg(long, default_value_t = false)]
         json: bool,
+    },
+}
+
+/// `nexus-runtime telemetry ...` actions (see docs/commands/telemetry-tail.md).
+#[derive(Debug, Subcommand)]
+enum TelemetryAction {
+    /// Poll GET /v1/nexus/telemetry/recent and print one line per event. The management token is read from
+    /// NEXUS_MANAGEMENT_TOKEN only (never a flag, so it stays out of the process list).
+    Tail {
+        /// Runtime base URL. Plain http only to 127.0.0.1, ::1 or localhost; other hosts need https.
+        #[arg(long, default_value = "http://127.0.0.1:11436")]
+        url: String,
+        /// Comma-separated topics (a-z 0-9 _ . : -, at most 32); empty for all topics.
+        #[arg(long, default_value = "")]
+        topics: String,
+        /// Poll interval in milliseconds (clamped to 100..=60000).
+        #[arg(long, default_value_t = 500)]
+        interval_ms: u64,
+        /// Stop after this many polls (default: run until interrupted).
+        #[arg(long)]
+        polls: Option<u64>,
+        /// Also print the bus counters after each page with events.
+        #[arg(long, default_value_t = false)]
+        stats: bool,
     },
 }
 
@@ -3249,6 +3280,16 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             Ok(false) => Err(nexus_runtime::RuntimeError::Security("the elastic sidecar was refused or is damaged".into())),
             Err(e) => Err(nexus_runtime::RuntimeError::Format(e)),
         },
+        Commands::Telemetry { action: TelemetryAction::Tail { url, topics, interval_ms, polls, stats } } => {
+            let opts = nexus_runtime::telemetry_tail::TailOptions { url, topics, interval_ms, polls, stats };
+            // SECURITY: the token comes from the environment only and is never printed (CWE-214, CWE-532).
+            let token = std::env::var("NEXUS_MANAGEMENT_TOKEN").ok().filter(|t| !t.is_empty());
+            let mut out = std::io::stdout();
+            nexus_runtime::telemetry_tail::tail(&opts, token.as_deref(), &mut out)
+                .await
+                .map(|_| ())
+                .map_err(nexus_runtime::RuntimeError::Format)
+        }
         Commands::Nxn { action } => match run_nxn(action) {
             Ok(true) => Ok(()),
             Ok(false) => Err(nexus_runtime::RuntimeError::Security("the .nxn profile was refused".into())),

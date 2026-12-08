@@ -80,6 +80,8 @@ pub mod repro_capsule;
 pub mod repro_route;
 pub mod power_budget;
 pub mod telemetry_bus;
+/// `nexus-runtime telemetry tail`: polls `/v1/nexus/telemetry/recent` (CLI twin of the desktop Live telemetry panel).
+pub mod telemetry_tail;
 pub mod tenancy;
 pub mod uncertainty;
 /// Per-request `sla_contract` envelope middleware (CAP-545).
