@@ -91,6 +91,7 @@
       "stream": "stream",
       "n": "accepted only when exactly 1 (one choice is the only mode)",
       "user": "ignored metadata",
+      "response_format": "/v1/chat/completions: text, json_object or json_schema (type, properties, required, additionalProperties, items, enum, const, minItems, maxItems, maxLength, anyOf, $ref to $defs); decoded under the constraint, other keywords refused by name",
       "suffix": "/v1/completions only: fill-in-the-middle when the model has FIM control tokens (Qwen/StarCoder/DeepSeek families); refused with fim-unsupported otherwise"
     },
     "refused": {
@@ -100,8 +101,7 @@
       "best_of": "sampling is single-pass; best_of would silently multiply cost for the same output",
       "echo": "not implemented",
       "logprobs": "not implemented",
-      "top_logprobs": "not implemented",
-      "response_format": "JSON mode is not implemented; use the schema/grammar surface that the structured-output capability names"
+      "top_logprobs": "not implemented"
     },
     "refused_conditionally": {
       "n": "refused when n > 1"

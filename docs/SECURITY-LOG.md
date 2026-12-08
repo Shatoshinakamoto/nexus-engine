@@ -2,6 +2,48 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-08 — SQLite-NX part 2: new zstd dependency and hardening of new modules
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-89, CWE-22, CWE-78, CWE-200, CWE-338, CWE-400, CWE-409, CWE-532
+- **Severity:** n/a (new opt-in code)
+- **Affected:** `crates/nexus-store` (feature `sqlite-nx`), `crates/nexus-airlock`, `crates/nexus-packer`
+- **What changed:** added `zstd =0.13.6` (zstd-safe 7.4.2, zstd-sys 2.2.0+zstd.1.6.0); OSV API queried
+  2026-12-08 for all three and for memmap2 0.9.12 / miniz_oxide 0.9.1: no advisories. New code binds every value;
+  identifiers only from the live schema plus an allow-list; a source-scan test requires a `SECURITY:` note on every
+  format!-built SQL in nexus-store. Decompression is size-capped and hash-checked (PNG, zstd). DP noise uses the OS
+  CSPRNG. Git runs without a shell and stores no author data. Capsules scrub secrets and are hash-verified on import.
+  Multi-repo mounts are read-only and limited to authorized roots.
+- **Why it is secure now:** NIST SI-10 / SI-7 / AC-3 / CP-9 / CM-3; OWASP ASVS V5; least data (privacy).
+- **Verification:** `cargo test -p nexus-store --features sqlite-nx` (all pass), airlock and packer suites; FM-V
+  evidence run of 2026-12-08 (fourth-mode-caps) in `HistoryTest/runs/`.
+- **Accepted risk:** floating-point Laplace sampling (Mironov 2012) and pattern-based secret scrubbing; documented in
+  `docs/features/sqlite-nx.md`.
+
+## 2026-12-08 — Tenant isolation module (shared fourth mode quality)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-639, CWE-330, CWE-732, CWE-20, CWE-400, CWE-532 (no CVE)
+- **Severity:** none assigned (new library control)
+- **Affected:** `crates/nexus-runtime/src/tenancy.rs`
+- **What changed:** per-(tenant, workspace) keys derived by HMAC-SHA256 from a 0600 root key; keys namespaced,
+  values sealed with AES-256-GCM bound to the scope; cross-scope reads impossible.
+- **Why it is secure now:** NIST AC-4 information-flow separation between tenants; SC-12/SC-13 key derivation and
+  authenticated encryption with approved algorithms (ring; not a FIPS-validated module). Residual risk: root key is a
+  file until TPM sealing (FM-PC-XI-11).
+- **Verification:** `grid_xi_tenant_*` and lib unit tests; run folder in `docs/features/fourth-mode-verification.md`.
+## 2026-12-08 — Schema-constrained output and the silently ignored Ollama `format`
+- **Type:** hardening (new input surface) + patch (ignored security-relevant field)
+- **CVE / CWE / advisory:** CWE-20, CWE-400, CWE-674, CWE-1333, CWE-74 (none filed)
+- **Severity:** no CVSS; internal finding: Ollama `format` was accepted and ignored, so callers got unchecked text
+- **Affected:** `crates/nexus-runtime/src/{json_constraint,engine,server,tokenizer,backend_first}.rs`
+- **What changed:** `response_format` / `format` compile into a bounded schema (256 nodes, depth 16, 64 properties,
+  64 enum values) and a byte-level recognizer with an explicit stack (nesting 32, whitespace runs 64, strings 8 KiB).
+  Unknown keywords, `pattern` and `format` are refused by name; control and stop tokens are never allowed inside
+  the JSON; combinations with tools or injection are refused.
+- **Why it is secure now:** no constraint is ever claimed without being enforced (CWE-20, NIST SI-10); every
+  resource is capped (CWE-400/674); no regular expressions (CWE-1333); answers cannot carry turn markers (CWE-74).
+- **Verification:** `HistoryTest/runs/2026-12-08_030018Z_runtime-json-constraint-unit_a076a90` (16 pass),
+  `HistoryTest/runs/2026-12-08_031123Z_qa03-conformance_321979b` (15 suites pass).
+
 ## 2026-12-07 — Repro capsule route (CAP-553)
 - **Type:** hardening (new management route)
 - **CVE / CWE / advisory:** CWE-306, CWE-200, CWE-532, CWE-22, CWE-400 (no CVE)

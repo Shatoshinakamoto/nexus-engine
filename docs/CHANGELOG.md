@@ -1,3 +1,62 @@
+## 2026-12-08 - SQLite-NX part 2 (fourth mode Domain VII)
+
+### Added
+- `crates/nexus-store/src/sqlite_nx/`: `cursor.rs` (latent cursors), `dp.rs` (privacy budgets), `embed.rs`
+  (versioned embedders), `entity.rs` (entity resolution), `maint.rs` (idle compaction), `views.rs` (materialized
+  views + learned indexes), `vecstore.rs` (mmap IVF fragments), `media.rs` (dHash index), `migrate.rs`
+  (versioned migrations + drift), `gitidx.rs` (git history), `multitwin.rs` (multi-repo twins), `watch.rs`
+  (watchdog triggers), `archive.rs` (zstd dictionaries), `replay.rs` (journal replay); `src/capsule.rs`
+  (`.nxproject`). All behind the `sqlite-nx` feature.
+- `NexusStore::prune_expired_artifacts_batch`, `NexusStore::artifact_count`; covering index `idx_artifacts_exists`.
+- Airlock `hot_cache.rs` (ARC L1 cache) and `log_trace.rs` (root-cause header in Concept Maps).
+- `ContextPacker::scrub_subgoal_compact` (25-word episodic summary).
+- Twin: struct fields (`nx_twin_fields`).
+- Tests: `crates/nexus-store/tests/fourth_mode_vii_more_caps.rs`; FM-V CAP-241, 244, 248, 250..252, 254, 259,
+  260, 264, 266, 269..279.
+
+### Changed
+- `NexusStore::artifact_exists` uses a cached statement over the covering index.
+- SQLite-NX files are created with `auto_vacuum = INCREMENTAL`.
+- Airlock Concept Maps of intercepted logs carry a `[root-cause]` line (second line).
+
+## 2026-12-08 - Shared tenant isolation for fourth mode profile rows
+
+### Added
+- `nexus_runtime::tenancy`: (tenant, workspace) scopes, HMAC-SHA256 namespaced keys, AES-256-GCM sealed values,
+  owner-only root key; Domain XI tenant rows CAP-1602..1605, 1607. Page: `docs/features/tenant-isolation.md`.
+
+## 2026-12-08 - Structured output: response_format and Ollama format (UNX-RUN-05)
+
+### Added
+- `crates/nexus-runtime/src/json_constraint.rs`: JSON Schema subset compiler, byte-level JSON recognizer and logit
+  mask; `RuntimeTokenizer::constraint_bytes`; `GenSession::sample_constrained`.
+- `response_format` (`text`, `json_object`, `json_schema`) on `POST /v1/chat/completions`; `format` (`"json"` or a
+  schema) on `/api/chat` and `/api/generate`. Docs: `features/structured-output.md`.
+- Conformance `structured-output` suite checks real schema-matching answers on both dialects.
+
+### Changed
+- `registry/unx-generation-params.json`: `response_format` moved from refused to mapped; the first-backend
+  descriptor reports native support.
+
+### Fixed
+- Ollama `format` was accepted and silently ignored; it is now enforced or refused by name.
+
+### Evidence
+- `HistoryTest/runs/2026-12-08_030018Z_runtime-json-constraint-unit_a076a90` (16 unit tests pass).
+- `HistoryTest/runs/2026-12-08_031123Z_qa03-conformance_321979b` (15 suites pass).
+## 2026-12-08 - Shared power-budget scaling for fourth mode profile rows
+
+### Added
+- `nexus_runtime::power_budget`: read-only RAM/thermal/battery headroom (Linux) to a width factor and concurrency
+  cap; Domain XI power rows CAP-1618..1621, 1623. Page: `docs/features/power-budget.md`.
+
+## 2026-12-08 - Shared divergence scoring for fourth mode profile rows
+
+### Added
+- `nexus_runtime::uncertainty`: exact aleatoric/epistemic split (law of total variance, BALD), affine multi-hop
+  propagation and calibration coverage; Domain XI divergence rows CAP-1626..1629 use it on fork, revert,
+  merge/diff and latent-bus state. Page: `docs/features/divergence-scoring.md`.
+
 ## 2026-12-08 - Conformance suites all live; speech measures published (UNX-QA-03, UNX-QA-04)
 
 ### Added
