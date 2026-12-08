@@ -2,6 +2,14 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-08 — `.dbrt` store benchmark harness; pgvector 0.6.0 (CVE-2026-3172) accepted for benchmark only
+- **Type:** accepted risk (benchmark tooling) + hardening of the harness
+- **CVE / CWE / advisory:** CVE-2026-3172 (pgvector 0.6.0-0.8.1 buffer overflow in parallel HNSW index build; CVSS 3.1 8.1, AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:H; Ubuntu 24.04 status "needs evaluation" per ubuntu.com, checked 2026-12-08; KEV: not listed as far as checked). CWE-89, CWE-22, CWE-59, CWE-400, CWE-502.
+- **Severity:** High for a shared PostgreSQL server; not reachable here (throw-away cluster, Unix socket only, single benchmark role, no other users).
+- **Affected:** `scripts/dbrt_store_bench.py` (development benchmark, not shipped); OS package `postgresql-16-pgvector 0.6.0-1ubuntu0.1` on the cloud VM only.
+- **What changed:** new harness. Dataset SHA-256 pinned and read in memory with member caps; all SQL parameterized, identifiers allow-listed; PostgreSQL started as the unprivileged `postgres` user with `listen_addresses=''`, client is a non-superuser role owning only the `bench` database; work dirs 0700 (traversal-only 0711 for the cluster path); pickle only for self-written files in the 0700 work dir. Python packages audited with `pip-audit` 2026-12-08: no known vulnerabilities (duckdb 2.0.1, rocksdict 0.3.29, lmdb 3.0.0, lancedb 0.42.1, pyarrow 26.0.1, tantivy 0.27.0, sqlite-vec 0.1.9, psycopg 3.3.9, numpy 2.5.5, scikit-learn 1.9.1, scipy 1.18.1, psutil 7.2.2).
+- **Why it is secure now:** least privilege (NIST AC-6), no network listener (SC-7), integrity pin (SI-7), parameterized queries (CWE-89). The plan records that any server use of pgvector needs a release with the CVE-2026-3172 fix (NIST RA-5, SI-2).
+- **Verification:** `pip-audit -l` (no known vulnerabilities); benchmark runs archived in HistoryTest (see `docs/research/dbrt-store-benchmark.md` §7).
 ## 2026-12-08 — Realtime voice channel over WebSocket (UNX-RUN-11)
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-306, CWE-346, CWE-400, CWE-20, CWE-22, CWE-209, CWE-532 (none assigned); no new crates
