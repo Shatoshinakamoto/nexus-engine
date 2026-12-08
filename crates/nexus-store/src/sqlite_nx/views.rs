@@ -156,7 +156,7 @@ impl SqliteNx {
             return Err(StoreError::Validation("view result over 1 MiB".into()));
         }
         let mut conn = self.lock();
-        let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
+        let tx = crate::conncell::begin_write(&mut conn, rusqlite::TransactionBehavior::Immediate)?;
         // Re-check the root inside the write transaction: if a dependency changed while the
         // program ran, the result is returned but not cached (it may mix old and new sources).
         if self.deps_root(&tx, tenant, &deps)? == root {

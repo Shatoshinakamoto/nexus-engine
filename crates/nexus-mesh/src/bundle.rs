@@ -154,5 +154,6 @@ pub fn import(store: &mut Store, bytes: &[u8], verify_row: &dyn Fn(&GeneralizedR
         }
     }
     let rep = store.import_items(&b.header.origin, &b.id, &b.items, verify_row)?;
+    crate::telemetry::emit("mesh.sync", &b.header.namespace, crate::telemetry::Kind::Progress, f64::from(rep.accepted + rep.duplicates), Some(b.items.len() as f64), true);
     Ok((rep, applied))
 }
