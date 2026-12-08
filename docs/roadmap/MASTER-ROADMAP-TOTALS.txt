@@ -1,15 +1,15 @@
 NEXUS MASTER ROADMAP - RECURSIVE NUMERICAL CENSUS
 Source: docs/roadmap/MASTER-UNIFIED-ROADMAP.md; generator: scripts/master-roadmap-inventory.py
-Reachable Markdown documents: 474
+Reachable Markdown documents: 475
 
 SOURCE_ENTRIES_TOTAL = 18202
 SOURCE_CHECKED_CHECKBOXES = 11003
-SOURCE_CLAIMS_DONE_ROWS = 515
-SOURCE_PARTIAL_ROWS = 203
+SOURCE_CLAIMS_DONE_ROWS = 517
+SOURCE_PARTIAL_ROWS = 201
 SOURCE_UNCHECKED_CHECKBOXES = 6376
 SOURCE_UNMARKED_ENTRIES = 105
-SOURCE_CHECKED_OR_CLAIMED_DONE = 11518
-SOURCE_PARTIAL_UNCHECKED_OR_UNMARKED = 6684
+SOURCE_CHECKED_OR_CLAIMED_DONE = 11520
+SOURCE_PARTIAL_UNCHECKED_OR_UNMARKED = 6682
 FEATURE_PLAN_TASK_ROWS = 389
 FEATURE_PLAN_ROWS_CLAIMED_DONE = 253
 FEATURE_PLAN_ROWS_PARTIAL = 71
@@ -31,8 +31,8 @@ Fourth Mode CAP catalog: total=16860; checked=10662; claims-done=0; partial=0; u
 Historical/deprecated checkboxes: total=27; checked=27; claims-done=0; partial=0; unchecked=0; unmarked=0; independently-verified=0
 Other linked document checkboxes: total=337; checked=242; claims-done=0; partial=0; unchecked=95; unmarked=0; independently-verified=0
 Release checkboxes: total=87; checked=72; claims-done=0; partial=0; unchecked=15; unmarked=0; independently-verified=0
-UNX parity/backend/desktop requirements: total=181; checked=0; claims-done=65; partial=110; unchecked=0; unmarked=6; independently-verified=0
-UNX task backlog: total=191; checked=0; claims-done=178; partial=13; unchecked=0; unmarked=0; independently-verified=3
+UNX parity/backend/desktop requirements: total=181; checked=0; claims-done=66; partial=109; unchecked=0; unmarked=6; independently-verified=0
+UNX task backlog: total=191; checked=0; claims-done=179; partial=12; unchecked=0; unmarked=0; independently-verified=3
 Unmarked plan actions and milestones: total=117; checked=0; claims-done=19; partial=9; unchecked=1; unmarked=88; independently-verified=0
 
 BY SOURCE DOCUMENT (source entries, not deduplicated)
@@ -73,8 +73,8 @@ docs/roadmap/RUNTIME-METHODS-PLAN.md: total=20; checked-or-claimed=4; partial-un
 docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md: total=30; checked-or-claimed=20; partial-unchecked-or-unmarked=10
 docs/roadmap/SWEEP-MODES-ROADMAP.md: total=46; checked-or-claimed=30; partial-unchecked-or-unmarked=16
 docs/roadmap/VERIFICATION-AND-DEBUG-GOALS.md: total=41; checked-or-claimed=41; partial-unchecked-or-unmarked=0
-docs/roadmap/universal-nxm/07-nexus-parity-map.md: total=181; checked-or-claimed=65; partial-unchecked-or-unmarked=116
-docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md: total=191; checked-or-claimed=178; partial-unchecked-or-unmarked=13
+docs/roadmap/universal-nxm/07-nexus-parity-map.md: total=181; checked-or-claimed=66; partial-unchecked-or-unmarked=115
+docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md: total=191; checked-or-claimed=179; partial-unchecked-or-unmarked=12
 docs/roadmap/universal-nxm/10-handoff-and-next-steps.md: total=2; checked-or-claimed=2; partial-unchecked-or-unmarked=0
 docs/security/audit-2026-12-05.md: total=6; checked-or-claimed=5; partial-unchecked-or-unmarked=1
 docs/specs/02_NEXUS_Roadmap_and_Task_Backlog.md: total=20; checked-or-claimed=20; partial-unchecked-or-unmarked=0
