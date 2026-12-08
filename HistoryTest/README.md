@@ -167,6 +167,10 @@ runs.
 |---|---|---|---|---|
 | 2026-12-08 03:38:10 | deep-grid-harness | `14856f8` | pass | [Fourth mode deep-grid harness self-tests (after scanner-safe fixture change)](runs/2026-12-08_033810Z_deep-grid-harness_14856f8/RUN.md) |
 | 2026-12-08 03:37:45 | deep-grid-harness | `fdee1b9` | pass | [Fourth mode deep-grid harness self-tests](runs/2026-12-08_033745Z_deep-grid-harness_fdee1b9/RUN.md) |
+| 2026-12-08 03:23:07 | fourth-mode-caps | `fe21c23` | pass | [Fourth mode CAP evidence: shared telemetry stream, Domain XI telemetry rows](runs/2026-12-08_032307Z_fourth-mode-caps_fe21c23/RUN.md) |
+| 2026-12-08 03:22:19 | fourth-mode-caps | `0dc315f` | pass | [Fourth mode CAP contracts: XII-XIII remaining base rows](runs/2026-12-08_032219Z_fourth-mode-caps_0dc315f/RUN.md) |
+| 2026-12-08 03:22:01 | fourth-mode-caps | `ae21bff` | pass | [Fourth mode CAP evidence: all TEST_FILES (Domain VI live mesh + remaining mesh ids)](runs/2026-12-08_032201Z_fourth-mode-caps_ae21bff/RUN.md) |
+| 2026-12-08 03:21:21 | fourth-mode-caps | `ea74104` | pass | [Fourth mode CAP contracts, all TEST_FILES; adds Domain I-II hardware primitives, remaining core rows, grid A columns/top](runs/2026-12-08_032121Z_fourth-mode-caps_ea74104/RUN.md) |
 | 2026-12-08 03:19:12 | fourth-mode-caps | `86c869f` | pass | [FM-V evidence: all TEST_FILES incl. Domain VII part 2 (SQLite-NX)](runs/2026-12-08_031912Z_fourth-mode-caps_86c869f/RUN.md) |
 | 2026-12-08 03:11:23 | qa03-conformance | `321979b` | pass | [UNX-QA-03 conformance: structured output on OpenAI and Ollama dialects](runs/2026-12-08_031123Z_qa03-conformance_321979b/RUN.md) |
 | 2026-12-08 03:10:59 | fourth-mode-caps | `3e0e69a` | pass | [Fourth mode CAP contracts, all 16 TEST_FILES; adds shared tenant isolation and Domain XI tenant rows](runs/2026-12-08_031059Z_fourth-mode-caps_3e0e69a/RUN.md) |

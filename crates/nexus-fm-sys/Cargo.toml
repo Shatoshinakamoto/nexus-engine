@@ -1,0 +1,39 @@
+# =============================================================================
+# File: crates/nexus-fm-sys/Cargo.toml
+# Purpose: Fourth mode OS primitives (opt-in, 2026-12-08): O_DIRECT / FILE_FLAG_NO_BUFFERING aligned reads,
+#          preadv2 vectored reads, the io_uring (Linux) / IoRing (Windows) double-buffered ring arena,
+#          userfaultfd (Linux) / VirtualAlloc2 placeholder (Windows) paging, read-only shared memory
+#          (memfd / FileMapping), thermal / battery / RAPL sensors and NUMA topology. Kept in its own small
+#          crate so the Windows code can be type-checked with `cargo check --target x86_64-pc-windows-msvc`
+#          without the C toolchains the runtime's other dependencies need.
+# Security Controls: NIST SP 800-218 PW.4 (only crates already in Cargo.lock, pinned exactly), CWE-119/CWE-787
+#          (every unsafe block is bounds-checked and documented), CWE-400 (all sizes capped).
+# Dependencies: libc 0.2.191 (already pinned by nexus-runtime), io-uring 0.7.17 (already in Cargo.lock via
+#          an existing dependency; tokio-rs project; OSV query 2026-12-08: no advisories), windows-sys 0.61.2
+#          (already pinned by nexus-runtime).
+# =============================================================================
+
+[package]
+name = "nexus-fm-sys"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+thiserror.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+# Raw syscalls: O_DIRECT, preadv2, memfd_create, mmap, sched_setaffinity, userfaultfd ioctls.
+libc = "=0.2.191"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# Kernel submission-queue I/O for the double-buffered ring arena (CAP-010).
+io-uring = "=0.7.17"
+
+[target.'cfg(windows)'.dependencies]
+# IoRing, FILE_FLAG_NO_BUFFERING, CreateFileMappingW / MapViewOfFile, VirtualAlloc2 placeholders and
+# GetSystemPowerStatus.
+windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_Memory", "Win32_System_Power", "Win32_System_SystemInformation", "Win32_System_Threading", "Win32_System_IO"] }
+
+[dev-dependencies]

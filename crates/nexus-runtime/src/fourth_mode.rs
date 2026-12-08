@@ -1223,6 +1223,8 @@ impl CognitiveGitRepo {
         };
         let commit_id = self.insert_commit(commit)?;
         self.head_commit_id = commit_id.clone();
+        // CAP-1594 telemetry: fork done (ids and counts only, CWE-200).
+        crate::telemetry_bus::publish("cognitive_git.fork", &crate::telemetry_bus::id_of(&commit_id), crate::telemetry_bus::TelemetryKind::Progress, self.commits.len() as f64, None, true);
         Ok(commit_id)
     }
 
@@ -1264,6 +1266,8 @@ impl CognitiveGitRepo {
         child.failure_memory_lessons.push(lesson);
         let id = self.insert_commit(child)?;
         self.head_commit_id = id.clone();
+        // CAP-1595 telemetry: revert done (ids and counts only, CWE-200).
+        crate::telemetry_bus::publish("cognitive_git.revert", &crate::telemetry_bus::id_of(&id), crate::telemetry_bus::TelemetryKind::Progress, self.commits.len() as f64, None, true);
         Ok(self.commits[&id].clone())
     }
 
@@ -1391,7 +1395,11 @@ impl CognitiveGitRepo {
             .map(|(m, orig)| m - orig)
             .collect();
         match self.fork_with_anchors("merged", &delta, merged_bindings, db_snapshot_sha256, kv_anchor_id) {
-            Ok(id) => Ok((id, conflicts)),
+            Ok(id) => {
+                // CAP-1596 telemetry: merge done; epistemic value = number of conflicting bindings.
+                crate::telemetry_bus::publish("cognitive_git.merge", &crate::telemetry_bus::id_of(&id), crate::telemetry_bus::TelemetryKind::Epistemic, conflicts.len() as f64, None, true);
+                Ok((id, conflicts))
+            }
             Err(e) => {
                 // A failed merge leaves HEAD where it was.
                 self.head_commit_id = prev_head;

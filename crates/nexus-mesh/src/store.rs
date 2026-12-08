@@ -335,7 +335,9 @@ impl std::fmt::Debug for Store {
     }
 }
 
-fn item_id(kind: ItemType, namespace: &str, plaintext: &[u8]) -> String {
+/// Content id of an item: hex SHA-256 over kind, namespace and canonical plaintext. Public so a
+/// consulting peer can check a citation digest against the claim it was given (CAP-217).
+pub fn item_id(kind: ItemType, namespace: &str, plaintext: &[u8]) -> String {
     let k: &[u8] = match kind {
         ItemType::Row => b"row",
         ItemType::Claim => b"claim",
@@ -1180,6 +1182,12 @@ impl Store {
     /// and when the query touches a canary needle it raises an audit alert and quarantines the
     /// peer (`CAP-233`). Returns matching claims (subject or object contains `needle`).
     pub fn peer_query(&mut self, peer: &str, ns: &str, needle: &str) -> Result<Vec<Claim>> {
+        Ok(self.peer_query_cited(peer, ns, needle)?.into_iter().map(|(_, c)| c).collect())
+    }
+
+    /// Like [`Store::peer_query`] but keeps each claim's content id (the citation digest the
+    /// asker can re-derive with [`item_id`], CAP-217).
+    pub fn peer_query_cited(&mut self, peer: &str, ns: &str, needle: &str) -> Result<Vec<(String, Claim)>> {
         self.sender_ok(ns, peer)?;
         if needle.is_empty() || needle.len() > 256 {
             return Err(MeshError("bad_query"));
@@ -1204,8 +1212,7 @@ impl Store {
         let all = self.claims(ns)?;
         Ok(all
             .into_iter()
-            .map(|(_, c)| c)
-            .filter(|c| c.subject.contains(needle) || c.object.contains(needle))
+            .filter(|(_, c)| c.subject.contains(needle) || c.object.contains(needle))
             .take(100)
             .collect())
     }
@@ -1282,6 +1289,11 @@ impl Store {
     }
 
     /// Direct connection access for the `.nxbrain` backup (read-only use).
+    /// Mutable connection for crate modules that keep their own tables (dp.rs, sweep.rs ...).
+    pub(crate) fn conn_mut(&mut self) -> &mut Connection {
+        &mut self.conn
+    }
+
     pub(crate) fn conn(&self) -> &Connection {
         &self.conn
     }

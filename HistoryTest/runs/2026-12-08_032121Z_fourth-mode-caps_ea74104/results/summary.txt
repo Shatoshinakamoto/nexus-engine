@@ -1,0 +1,11 @@
+id: 2026-12-08_032121Z_fourth-mode-caps_ea74104
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 497
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 415.4
+commit: ea74104fadf0fd54729774eec06d3e666f0d90c9
+machine: cloud

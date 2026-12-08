@@ -3346,3 +3346,162 @@ fn grid_xi_tenant_speculative_self_draft() {
     let st = XiDraftState { draft: vec![5, 9, 2, 7], verifier_top: vec![5, 9, 3, 7], vocab: 32 };
     xi_check_tenant(st, |s| s.draft.push(11));
 }
+
+/// Shared telemetry-quality check: serves the runtime router with a management token, opens
+/// `GET /v1/nexus/telemetry/stream?topics=<topic>` (401 without the token, 400 for a bad filter),
+/// runs `op` (a real topic operation that publishes), and returns the first `telemetry` SSE event
+/// of that topic whose id passes `want_id`. Also checks the 60 Hz limit per (topic, id) on a
+/// burst: delivered <= frames elapsed + 1, the rest counted as coalesced, the final event delivered.
+fn xi_check_telemetry(topic: &'static str, op: Box<dyn FnOnce() + Send>, want_id: fn(&str) -> bool) -> serde_json::Value {
+    use nexus_runtime::server::{build_router, RuntimeAppState};
+    use nexus_runtime::telemetry_bus::*;
+    let rt = tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().unwrap();
+    rt.block_on(async move {
+        let dir = std::env::temp_dir().join(format!("nexus_fmv_tel_{}_{}", std::process::id(), topic));
+        let _ = std::fs::create_dir_all(&dir);
+        let mut st = RuntimeAppState::new(&dir, Some(256));
+        st.management_token = Some("fmv-tel".into());
+        let app = build_router(std::sync::Arc::new(st));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+        let client = reqwest::Client::new();
+        let url = format!("{base}/v1/nexus/telemetry/stream");
+        assert_eq!(client.get(&url).query(&[("topics", topic)]).send().await.unwrap().status().as_u16(), 401);
+        let bad = client.get(&url).query(&[("topics", "Bad Topic")]).bearer_auth("fmv-tel").send().await.unwrap();
+        assert_eq!(bad.status().as_u16(), 400);
+        let mut resp = client.get(&url).query(&[("topics", topic)]).bearer_auth("fmv-tel").send().await.unwrap();
+        assert_eq!(resp.status().as_u16(), 200);
+        // Give the subscription a moment to register before the operation publishes.
+        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+        tokio::task::spawn_blocking(op).await.unwrap();
+        let mut buf = String::new();
+        let found = tokio::time::timeout(std::time::Duration::from_secs(10), async {
+            loop {
+                let chunk = resp.chunk().await.unwrap().expect("stream ended");
+                buf.push_str(&String::from_utf8_lossy(&chunk));
+                while let Some(end) = buf.find("\n\n") {
+                    let block: String = buf.drain(..end + 2).collect();
+                    if !block.contains("event: telemetry") {
+                        continue;
+                    }
+                    let data = block.lines().find_map(|l| l.strip_prefix("data: ")).unwrap();
+                    let v: serde_json::Value = serde_json::from_str(data).unwrap();
+                    assert_eq!(v["topic"], topic, "filter must only pass the requested topic");
+                    if want_id(v["id"].as_str().unwrap()) {
+                        return v;
+                    }
+                }
+            }
+        })
+        .await
+        .expect("no telemetry event within 10 s");
+        // 60 Hz per (topic, id): a tight burst of 300 updates.
+        let id = format!("burst-{}", std::process::id());
+        let t0 = std::time::Instant::now();
+        let mut sent = 0u64;
+        for i in 0..300 {
+            if publish(topic, &id, TelemetryKind::Progress, i as f64, Some(300.0), false) {
+                sent += 1;
+            }
+        }
+        assert!(publish(topic, &id, TelemetryKind::Progress, 300.0, Some(300.0), true));
+        let frames = (t0.elapsed().as_secs_f64() * 60.0).ceil() as u64 + 1;
+        assert!(sent <= frames, "{sent} delivered in {frames} frames");
+        let mine: Vec<TelemetryEvent> = recent(Some(topic), RING_CAP).into_iter().filter(|e| e.id == id).collect();
+        assert_eq!(mine.len() as u64, sent + 1);
+        assert_eq!(mine.iter().map(|e| e.coalesced).sum::<u64>() + sent + 1, 301);
+        assert!(mine.last().unwrap().done);
+        server.abort();
+        let _ = std::fs::remove_dir_all(&dir);
+        found
+    })
+}
+
+/// CAP-1594: cognitive_fork() x real-time desktop UI and CLI telemetry stream: a real fork publishes a `cognitive_git.fork` progress event (commit id, commit count) that a subscriber receives over the management-protected SSE route `/v1/nexus/telemetry/stream`, with 60 Hz limiting per (topic, id), coalesced counts and the final event always delivered.
+#[test]
+fn grid_xi_telemetry_cognitive_fork() {
+    let v = xi_check_telemetry(
+        "cognitive_git.fork",
+        Box::new(|| {
+            let (mut g, _, _, _) = xi_repo();
+            let id = g.fork("tel", &[4.0, 4.0], Default::default()).unwrap();
+            std::fs::write(std::env::temp_dir().join(format!("nexus_fmv_tel_fork_{}", std::process::id())), &id).unwrap();
+        }),
+        |_| true,
+    );
+    let id = std::fs::read_to_string(std::env::temp_dir().join(format!("nexus_fmv_tel_fork_{}", std::process::id()))).unwrap();
+    let _ = v;
+    let all = nexus_runtime::telemetry_bus::recent(Some("cognitive_git.fork"), 4096);
+    let ev = all.iter().find(|e| e.id == nexus_runtime::telemetry_bus::id_of(&id)).expect("the fork's own event");
+    assert_eq!(ev.kind, nexus_runtime::telemetry_bus::TelemetryKind::Progress);
+    assert!(ev.done && ev.value >= 4.0);
+}
+
+/// CAP-1595: cognitive_revert() x real-time desktop UI and CLI telemetry stream: a real revert publishes a `cognitive_git.revert` event received over the SSE route, with 60 Hz limiting and coalescing.
+#[test]
+fn grid_xi_telemetry_cognitive_revert() {
+    let v = xi_check_telemetry(
+        "cognitive_git.revert",
+        Box::new(|| {
+            let (mut g, root, _, _) = xi_repo();
+            g.revert(&root, Some("telemetry".into())).unwrap();
+        }),
+        |_| true,
+    );
+    assert_eq!(v["kind"], "progress");
+    assert_eq!(v["done"], true);
+}
+
+/// CAP-1596: cognitive merge/diff x real-time desktop UI and CLI telemetry stream: a real merge with a conflicting binding publishes a `cognitive_git.merge` epistemic event whose value equals the number of conflicts reported by the merge itself, received over the SSE route.
+#[test]
+fn grid_xi_telemetry_cognitive_merge_diff() {
+    let path = std::env::temp_dir().join(format!("nexus_fmv_tel_merge_{}", std::process::id()));
+    let p2 = path.clone();
+    let v = xi_check_telemetry(
+        "cognitive_git.merge",
+        Box::new(move || {
+            let (mut g, _, a, b) = xi_repo();
+            let (id, conflicts) = g.merge_reporting_conflicts(&a, &b, 0.5).unwrap();
+            std::fs::write(&p2, format!("{}\n{}", nexus_runtime::telemetry_bus::id_of(&id), conflicts.len())).unwrap();
+        }),
+        |_| true,
+    );
+    let text = std::fs::read_to_string(&path).unwrap();
+    let (id, n) = text.split_once('\n').unwrap();
+    let all = nexus_runtime::telemetry_bus::recent(Some("cognitive_git.merge"), 4096);
+    let ev = all.iter().find(|e| e.id == id).expect("the merge's own event");
+    assert_eq!(ev.value, n.parse::<f64>().unwrap());
+    assert!(ev.value >= 1.0, "xi_repo's branches disagree on x");
+    assert_eq!(v["kind"], "epistemic");
+}
+
+/// CAP-1597: latent thought packet bus x real-time desktop UI and CLI telemetry stream: a real bus exchange publishes a `latent_bus.exchange` event (sender id, backlog) received over the SSE route, with 60 Hz limiting per (topic, id).
+#[test]
+fn grid_xi_telemetry_latent_packet_bus() {
+    let v = xi_check_telemetry(
+        "latent_bus.exchange",
+        Box::new(|| {
+            use nexus_runtime::latent_bus::{LatentBus, LatentPacket};
+            let mut bus = LatentBus::new();
+            bus.exchange(&LatentPacket::new("tel-sender", "tel-recipient", &[1.0, 2.0]).encode().unwrap()).unwrap();
+        }),
+        |id| id == "tel-sender",
+    );
+    assert_eq!(v["id"], "tel-sender");
+}
+
+/// CAP-1599: speculative self-drafting x real-time desktop UI and CLI telemetry stream: a real draft verification publishes a `self_draft.verify` epistemic event whose value is the accepted streak and total the drafted length, received over the SSE route.
+#[test]
+fn grid_xi_telemetry_speculative_self_draft() {
+    let v = xi_check_telemetry(
+        "self_draft.verify",
+        Box::new(|| {
+            let (_, streak) = nexus_runtime::fourth_mode_domains::verify_speculative_self_draft(&[5, 9, 2, 7], &[5, 9, 3, 7]);
+            assert_eq!(streak, 2);
+        }),
+        |_| true,
+    );
+    assert_eq!(v["kind"], "epistemic");
+    assert!(v["total"].as_f64().is_some());
+}

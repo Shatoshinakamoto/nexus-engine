@@ -77,6 +77,7 @@ The fourth mode contract tests run in the cloud on Linux only. On the PC (Window
 - [ ] FM-PC-XI-9: CAP-430 stagnation escape: run the desktop agent with `NEXUS_STAGNATION_ESCAPE=1` on a task that loops on one search; check the third repeat is refused and the agent changes tool (the agent loop must first read `pivot:*`).
 - [ ] FM-PC-XI-10: power-budget scaling on Windows: `power_budget::read_headroom` reads nothing there yet (`measured: false`); build the Windows reading (GlobalMemoryStatusEx, battery via GetSystemPowerStatus) and check the factor drops on battery below 20 %.
 - [ ] FM-PC-XI-11: tenant root key in hardware: seal `tenancy.key` with the TPM (Windows CNG Platform Crypto Provider) and check `ScopeKeys` derive the same keys after reboot; until then it is a 0600 file.
+- [ ] FM-PC-XI-12: desktop telemetry view: open the desktop, run a cognitive git merge and a latent exchange, and check a live telemetry strip (or `curl -N` against `/v1/nexus/telemetry/stream` with the management token) shows the events at most 60 per second without UI stutter.
 
 ## Fourth mode Domain VII: SQLite-NX (added 2026-12-07)
 
@@ -100,6 +101,32 @@ The fourth mode contract tests run in the cloud on Linux only. On the PC (Window
 - [ ] FM-PC-9: hot core and Horizon-K on a real large model manifest: run `plan_hot_core` over the 671B DeepSeek
   `.nxm` tensor list on A: (read-only) and record pinned bytes vs the 140-280 MB band; no GPU work.
 
+## Fourth mode hardware primitives (added 2026-12-08, docs/features/fourth-mode-hw-primitives.md)
+
+- [ ] FM-PC-30: on Windows 11, `cargo test -p nexus-fm-sys -- --test-threads=1` and
+  `cargo test -p nexus-runtime --test fourth_mode_domain_i_ii_finish -- --test-threads=1`. Expect:
+  - the IoRing backend runs (`backend() == IoRing`);
+  - FILE_FLAG_NO_BUFFERING opens succeed on the A: drive;
+  - FileMapping attach from a second process works;
+  - VirtualAlloc2 placeholders materialize.
+  Archive the run.
+- [ ] FM-PC-31: real sensors.
+  - Log `nexus_fm_sys::sensors::read_system()` every second during a 10-minute CPU sweep on the PC.
+  - On a laptop, also log it on battery.
+  - Record the governor's sleep and width decisions and the peak temperature against 78 C.
+- [ ] FM-PC-32: real NVMe numbers on A: for a 4 GiB weight file:
+  - O_DIRECT vectored reads and the io_uring / IoRing arena throughput;
+  - `.nxwarm` cold open time for the real hot trunk;
+  - `/proc/self/io` write bytes during eviction (Linux VM).
+- [ ] FM-PC-33 (GPU, needs the owner's yes per docs/security/gpu-safety-rules.md):
+  - CAP-021 hybrid placement;
+  - CAP-022 / grid column 6 PCIe congestion valve;
+  - grid topic 9 VRAM / DRAM / NVMe waterfall;
+  - grid topic 11 WebGPU storage-buffer paging.
+  The code is built in the cloud first; this check runs it on the PC.
+- [ ] FM-PC-34: hardware-key tenant isolation (grid B CAP-909..916) against the PC's TPM 2.0 / Windows CNG key
+  storage provider.
+
 ## Fourth mode Domain VI: private knowledge mesh (added 2026-12-07)
 
 - [ ] FM-PC-11 (knowledge mesh, added 2026-12-07): `cargo test -p nexus-mesh --test fourth_mode_cap_contracts` and
@@ -110,8 +137,13 @@ The fourth mode contract tests run in the cloud on Linux only. On the PC (Window
       release build. No GPU, no network listener.
 - [ ] FM-PC-12 (optional, needs a second machine on the LAN): two nodes with one CA; `export-bundle` on one,
       `import-bundle` on the other from a USB stick; then a CA-signed `revoke` that travels in the next bundle.
-- [ ] FM-PC-13 (CAP-236, not built): note whether the PC has a TPM 2.0 / FIDO2 key usable for sealing the mesh
-      master key (`tpm.msc` or `Get-Tpm` as the owner); this decides the CAP-236 design.
+      Added 2026-12-08: also `cargo test -p nexus-mesh --test fourth_mode_mesh_net_caps` on Windows (loopback
+      Noise_IK), and if a second machine is on the LAN, a `transport.kind = "noise_ik"` link between them
+      (allow the port in Windows Firewall for the private profile only).
+- [ ] FM-PC-13 (CAP-236, built 2026-12-08, Windows only): `cargo test -p nexus-mesh --features tpm --lib hwkey`
+      then a node with `key_protection = "tpm"`: first open creates `master.key.tpm`, second open reads the same
+      data; copying the folder to another PC must fail with `tpm_unseal`. If `Get-Tpm` shows no TPM, record
+      `hardware_key_unavailable`. Code: `crates/nexus-mesh/src/hwkey.rs` (never compiled in the cloud).
 
 ## Fourth mode Domains IX–X (added 2026-12-07)
 
@@ -149,6 +181,13 @@ CPU only, no GPU. Page: `docs/features/fourth-mode-world-state-and-software-agen
   compiled out on Windows). Checks DPI rounding (CAP-471), float canonicalisation and savepoint rename on NTFS.
 - [ ] FM-PC-XIII-1: in the same run, confirm CAP-489 (`git bisect` in temporary worktrees) and CAP-490 (atomic
   two-crate refactor with `cargo check --offline`) pass with Git for Windows; note the time each takes.
+- [ ] FM-PC-XII-2: camera / microphone interlock (CAP-465, added 2026-12-08). With a webcam attached, open it in
+  the Windows Camera app and confirm the physical LED and the Windows privacy indicator light; then run
+  `cargo test -p nexus-runtime --test fourth_mode_xii_xiii_more -- --test-threads=1` and note that every test passes
+  (the scratch-crate tests CAP-503/504/506 need `cargo` on PATH and take a few minutes). Record whether the LED
+  turned on every time the indicator did. No capture is stored.
+- [ ] FM-PC-XII-3: CAP-470 zero-copy GPU texture import is NOT built (GPU work needs the owner's yes and the GPU
+  safety rules). When it is, it gets its own check here; until then the row stays open.
 - [ ] FM-PC-XIII-2 (optional): run the static auditors over the real nexus-engine tree with a small scratch binary
   (`audit_alloc_arithmetic`, `audit_toctou`, `redos_findings`, `audit_crypto_misuse`) and record the finding counts
   and false positives seen; write nothing outside `A:\nexus-tests\fmv\`.

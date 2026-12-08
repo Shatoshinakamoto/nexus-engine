@@ -124,6 +124,13 @@ libc = "=0.2.191"
 # Opt-in feature `fuse-mount` only. Pure-Rust build (no libfuse); exact pin. OSV 2026-12-08: the only advisory
 # (RUSTSEC-2021-0154 / GHSA-cvmj-47v9-35m9) is fixed since 0.16.0. Mounting needs /dev/fuse and mount rights.
 fuser = { version = "=0.19.0", default-features = false, optional = true }
+# Fourth mode OS primitives (fourth_mode_hw.rs, 2026-12-08): O_DIRECT, io_uring/IoRing arena, userfaultfd, shm, sensors.
+nexus-fm-sys.workspace = true
+# SECURITY: AES-256-XTS for selective per-segment encryption (NIST SP 800-38E). aes 0.8.4 is already in Cargo.lock
+# (RustCrypto, runtime AES-NI detection); xts-mode 0.5.1 is the RustCrypto-trait XTS wrapper (MIT). OSV query
+# 2026-12-08: no advisories for either.
+aes = "=0.8.4"
+xts-mode = { version = "=0.5.1", default-features = false }
 
 # Windows isolation profile of the S2 sandboxed converter (sandbox_windows.rs, mock audit MA-10):
 # AppContainer + Job Object APIs. windows-sys 0.61.2 is already in the lock (tokio / mio); this only

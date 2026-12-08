@@ -19,6 +19,86 @@ This log records every security control, hardening change, vulnerability check, 
 - **Verification:** `cargo test -p nexus-runtime --test fourth_mode_deep_grid_harness`, `--lib fourth_mode_deep_grid`,
   and the FM-V evidence run that follows this change (`HistoryTest/runs/*fourth-mode-caps*`).
 
+
+## 2026-12-08 — Fourth mode XII-XIII: image-injection firewall, C2PA verification, PDF and sensor gates
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-74 (OWASP LLM01), CWE-347, CWE-295, CWE-409, CWE-400, CWE-190, CWE-125, CWE-79,
+  CWE-362, CWE-833 (no CVE)
+- **Severity:** none assigned (new opt-in library controls)
+- **Affected:** `crates/nexus-runtime/src/fourth_mode_world_vision.rs`, `fourth_mode_world_docs.rs`,
+  `fourth_mode_swe_advisors.rs`
+- **What changed:** text in images (including white-on-white text hidden next to strong-contrast content, found by
+  a second faint-ink pass) and QR codes are wrapped in escaped `DATA_UNTRUSTED` envelopes and quarantine the image;
+  C2PA manifests are trusted only when the COSE signature, every X.509 chain link and every hash verify and a chain
+  certificate is pinned (a forged chain that appends the pinned root is refused); PDF inflate output is capped at
+  64 MiB (a decompression bomb test fails closed); synthetic clicks need a confirmed, fresh preview of the same
+  screen; camera / microphone / screen capture is deny-by-default and refused while the indicator is off; the
+  cancel-safety auditor flags `.await` while a `std` lock guard is live.
+- **Why it is secure now:** NIST SI-10 / SI-3 input handling, SI-7 / AU-10 integrity and provenance, AC-3 deny by
+  default, SC-13 with vetted crypto (ring; not a FIPS-validated module). Residual risks: no certificate date / OCSP /
+  time-stamp checks in the C2PA reader; the OCR reads only the built-in bitmap font; the physical LED check is
+  PC-only (FM-PC-XII-2).
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_xii_xiii_more` (18 tests) inside the FM-V
+  evidence run listed in `docs/features/fourth-mode-world-state-and-software-agents.md` §8; dependencies unchanged
+  (no new crates).
+## 2026-12-08 — Private mesh: Noise transport, threshold cells, DP, publication gates, TPM key
+- **Type:** hardening
+- **CVE / CWE / advisory:** none open; RUSTSEC-2024-0011 and RUSTSEC-2026-0626 (snow) avoided by pinning =0.10.3;
+  GHSA-jp37-5qhw-mffw (sharks) avoided by using blahaj =0.7.0. CWE-287, CWE-294, CWE-300, CWE-345, CWE-400,
+  CWE-200, CWE-312, CWE-1007.
+- **Severity:** none assigned (new opt-in controls)
+- **Affected:** `crates/nexus-mesh/src/{transport,gossip,consult,sweep,threshold,dp,diloco,memaudit,preview,advisory,hwkey}.rs`
+- **What changed:** mutually authenticated Noise_IK channels whose Ed25519 certificates are bound to the handshake
+  hash (responder verifies before revealing itself); 16 MiB message cap and 15 s timeouts; zero-retention
+  consultation (only the query hash is audited); Shamir-gated cells released only to the non-revoked owner; DP
+  budget ledger per namespace; publication denied without a signed approval and a clean memorisation audit;
+  advisory feeds archived through the Data Airlock with invisible controls stripped; optional TPM-sealed master key.
+- **Why it is secure now:** NIST SC-8/SC-23 (authenticated, confidential sessions), IA-3 (device authentication),
+  AC-3/AC-4 (namespace and cell release checks), SC-12/SC-28 (sealed keys), AU-10 (signed results, provenance).
+- **Verification:** `cargo test -p nexus-mesh` (43 integration tests + unit tests pass, clippy clean); HistoryTest
+  evidence run listed in the CHANGELOG entry. TPM path not compiled in the cloud: PC check FM-PC-13.
+
+## 2026-12-08 — Fourth mode hardware primitives (nexus-fm-sys, fourth_mode_hw, fourth_mode_sweep_finish)
+- **Type:** hardening (new opt-in code with unsafe OS calls, cryptography and a remote fetcher)
+- **CVE / CWE / advisory:** CWE-119, CWE-787, CWE-416, CWE-400, CWE-345, CWE-347, CWE-276, CWE-732, CWE-918, CWE-321, CWE-1240 (no CVE)
+- **Severity:** none assigned
+- **Affected:**
+  - `crates/nexus-fm-sys/*`
+  - `crates/nexus-runtime/src/fourth_mode_hw.rs` and `fourth_mode_sweep_finish.rs`
+  - `fourth_mode_grid.rs` (two new topics)
+- **What changed:**
+  - **Unsafe code bounds checks:** every unsafe syscall wrapper checks offsets, lengths and counts before it
+    hands a pointer to the kernel.
+  - **Ring buffer lifetime:** ring buffers stay owned by the kernel until they are reaped, and `Drop` drains
+    them first.
+  - **Integrity checks:** weights are verified with SHA-256 and BLAKE3 Merkle trees whose roots are signed with
+    Ed25519 under a pinned key, and verification fails closed.
+  - **Shared memory:** regions are created `O_EXCL`, owner-only and read-only.
+  - **AES-256-XTS:** keys come from the OS CSPRNG and the two key halves must differ.
+  - **Remote fetches:** https only, private and metadata IPs are refused, redirects are not followed, and every
+    cell is Merkle-verified.
+- **Why it is secure now:**
+  - NIST SP 800-53 SI-7, SC-13, SC-28, AC-3 and AC-6.
+  - NIST SP 800-38E.
+  - OWASP API7.
+  - CWE ids as listed above.
+- **Dependencies:** xts-mode 0.5.1 is new (MIT); aes 0.8.4 and io-uring 0.7.17 were already in Cargo.lock. OSV
+  queries on 2026-12-08 found no advisories for any of them.
+- **Verification:**
+  - `cargo test -p nexus-fm-sys` passed 8/8.
+  - `cargo check -p nexus-fm-sys --target x86_64-pc-windows-msvc` is clean.
+  - The fourth mode evidence run is listed in `docs/track2/FOURTH-MODE-IMPLEMENTATION-CHECKLIST.md`.
+## 2026-12-08 — Live telemetry stream (shared fourth mode quality)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-200, CWE-306, CWE-346, CWE-400, CWE-117, CWE-20 (no CVE)
+- **Severity:** none assigned (new route with controls)
+- **Affected:** `crates/nexus-runtime/src/telemetry_bus.rs`, `crates/nexus-runtime/src/server.rs` (management read prefix `/v1/nexus/telemetry/`)
+- **What changed:** new SSE route is a management read: token required when configured, cross-origin and
+  non-local Host refused; events carry names and numbers only; names allow-listed `[a-z0-9_.:-]{1,64}`; 60 Hz
+  per (topic, id), bounded ring/channel, at most 32 filter topics; lagged subscribers told, never buffered.
+- **Why it is secure now:** NIST AC-3/SC-5 (access enforcement, resource limits), OWASP API4 (rate limiting), ASVS V5 input validation.
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_cap_contracts grid_xi_telemetry` (5 passed:
+  401 without token, 400 bad filter, burst limit); archived in the fourth mode evidence run.
 ## 2026-12-08 — SQLite-NX part 2: new zstd dependency and hardening of new modules
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-89, CWE-22, CWE-78, CWE-200, CWE-338, CWE-400, CWE-409, CWE-532
