@@ -1551,6 +1551,9 @@ pub struct ChatFormatter {
     /// Text between an assistant turn's suffix and the next user content.
     pub user_prefix: String,
     pub generation_prompt: String,
+    /// Text appended at the end when no generation prompt is requested (Phi-3 appends its EOS).
+    #[serde(default)]
+    pub closing: String,
     pub trims_content: bool,
     /// SHA-256 of the template it was compiled from.
     pub template_sha256: String,
@@ -1590,13 +1593,21 @@ impl ChatFormatter {
         let r = |m: &[(&str, &str)], g: bool| render_chat_template(template, &m.iter().map(|(a, b)| (a.to_string(), b.to_string())).collect::<Vec<_>>(), g, bos, eos);
         let (u1, a1, u2, s1) = ("QXUSERONEQX", "QXASSTONEQX", "QXUSERTWOQX", "QXSYSONEQX");
         let one = r(&[("user", u1)], false)?;
-        let (lead_without_system, user_suffix) = split_around(&one, u1)?;
-        let trims_content = !r(&[("user", &format!("  {u1}  "))], false)?.contains(&format!("  {u1}  "));
         let gen = r(&[("user", u1)], true)?;
-        let generation_prompt = gen.strip_prefix(one.as_str()).ok_or_else(|| bad("generation prompt is not an extension"))?.to_string();
+        // The two endings (closing text vs generation prompt) start where the renderings diverge.
+        let mut cp = one.bytes().zip(gen.bytes()).take_while(|(a, b)| a == b).count();
+        while !one.is_char_boundary(cp) || !gen.is_char_boundary(cp) {
+            cp -= 1;
+        }
+        let closing = one[cp..].to_string();
+        let generation_prompt = gen[cp..].to_string();
+        let (lead_without_system, user_suffix_closed) = split_around(&one, u1)?;
+        let user_suffix = user_suffix_closed.strip_suffix(closing.as_str()).ok_or_else(|| bad("closing text not at the end"))?;
+        let trims_content = !r(&[("user", &format!("  {u1}  "))], false)?.contains(&format!("  {u1}  "));
         let ua = r(&[("user", u1), ("assistant", a1)], false)?;
         let (_, after_u1) = split_around(&ua, u1)?;
-        let (between, assistant_suffix) = split_around(after_u1, a1)?;
+        let (between, assistant_suffix_closed) = split_around(after_u1, a1)?;
+        let assistant_suffix = assistant_suffix_closed.strip_suffix(closing.as_str()).ok_or_else(|| bad("closing text not at the end"))?;
         let assistant_prefix = between.strip_prefix(user_suffix).ok_or_else(|| bad("user suffix not stable"))?.to_string();
         let uau = r(&[("user", u1), ("assistant", a1), ("user", u2)], false)?;
         let (_, after_a1) = split_around(&uau, a1)?;
@@ -1619,6 +1630,7 @@ impl ChatFormatter {
             assistant_suffix: assistant_suffix.to_string(),
             user_prefix,
             generation_prompt,
+            closing,
             trims_content,
             template_sha256: sha_hex("NX-CHAT-TEMPLATE", &[template.as_bytes()]),
         };
@@ -1682,6 +1694,8 @@ impl ChatFormatter {
         }
         if add_generation_prompt {
             out.push_str(&self.generation_prompt);
+        } else {
+            out.push_str(&self.closing);
         }
         Ok(out)
     }
@@ -1761,8 +1775,12 @@ pub fn detect_layout_by_shapes(ts: &[AnonTensor]) -> Result<ShapeLayout> {
         return Err(bad("1-D tensors disagree on d_model"));
     }
     let mats: Vec<&AnonTensor> = ts.iter().filter(|t| t.shape.len() == 2).collect();
-    let vocab = mats.iter().filter(|t| t.shape[1] == d).map(|t| t.shape[0]).max().ok_or_else(|| bad("no [*, d] tensors"))?;
-    let d_ff = mats.iter().filter(|t| t.shape[0] == d && t.shape[1] != d && t.shape[1] != vocab).map(|t| t.shape[1]).next().ok_or_else(|| bad("no FFN down projection"))?;
+    // The embedding comes first in storage order, so it fixes the vocabulary even when
+    // vocab == d_ff (tiny models). d_ff = the x of `[d, x]` down projections whose `[x, d]`
+    // gate/up partners occur at least twice as often.
+    let vocab = ts.iter().min_by_key(|t| t.order).filter(|t| t.shape.len() == 2 && t.shape[1] == d).map(|t| t.shape[0]).ok_or_else(|| bad("first tensor is not a [vocab, d] embedding"))?;
+    let count = |s: [usize; 2]| mats.iter().filter(|t| t.shape[..] == s[..]).count();
+    let d_ff = mats.iter().filter(|t| t.shape[0] == d && t.shape[1] != d).map(|t| t.shape[1]).find(|&x| count([x, d]) >= 2 * count([d, x])).ok_or_else(|| bad("no FFN down projection"))?;
     if !mats.iter().any(|t| t.shape == vec![d_ff, d]) {
         return Err(bad("FFN in/out shapes do not pair"));
     }
@@ -2231,6 +2249,10 @@ impl HybridStudent {
             let attn = crate::fourth_mode_backbones::native_sparse_attention(&xs[t], &xs[..=t], &xs[..=t], &cfg)?.out;
             let mut f = xs[t].clone();
             f.extend_from_slice(&h);
+            // Rectified lifts of the input and of the state: piecewise-linear features that let the
+            // linear readout follow the teacher's top-1 routing (a pure linear readout cannot).
+            f.extend(u.iter().map(|v| v.max(0.0)));
+            f.extend(h.iter().map(|v| v.max(0.0)));
             f.extend_from_slice(&attn);
             feats.push(f);
         }
@@ -2317,7 +2339,8 @@ pub fn rope_score_with_freqs(q: &[f32], k: &[f32], m: usize, n: usize, freqs: &[
         let ang = freqs[i] * (m as f64 - n as f64);
         let (c, sn) = (ang.cos(), ang.sin());
         let (q1, q2, k1, k2) = (q[i] as f64, q[i + half] as f64, k[i] as f64, k[i + half] as f64);
-        s += (q1 * k1 + q2 * k2) * c - (q1 * k2 - q2 * k1) * sn;
+        // rot(q, m) . rot(k, n) = (q1 k1 + q2 k2) cos(d) + (q1 k2 - q2 k1) sin(d), d = f (m - n).
+        s += (q1 * k1 + q2 * k2) * c + (q1 * k2 - q2 * k1) * sn;
     }
     s
 }
@@ -2332,8 +2355,8 @@ pub fn rope_score(q: &[f32], k: &[f32], m: usize, n: usize, theta: f64) -> f64 {
         let ang = f[i] * (m as f64 - n as f64);
         let (c, sn) = (ang.cos(), ang.sin());
         let (q1, q2, k1, k2) = (q[i] as f64, q[i + half] as f64, k[i] as f64, k[i + half] as f64);
-        // rot(q, m) . rot(k, n) = (q1 k1 + q2 k2) cos(d) + (q1 k2 - q2 k1) sin(d)... with d = (n - m) sign handled by ang
-        s += (q1 * k1 + q2 * k2) * c - (q1 * k2 - q2 * k1) * sn;
+        // rot(q, m) . rot(k, n) = (q1 k1 + q2 k2) cos(d) + (q1 k2 - q2 k1) sin(d), d = f (m - n).
+        s += (q1 * k1 + q2 * k2) * c + (q1 * k2 - q2 * k1) * sn;
     }
     s
 }

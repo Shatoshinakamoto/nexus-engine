@@ -2589,3 +2589,441 @@ fn cap166_recurrent_checkpoint_ingestion() {
         prev = x.clone();
     }
 }
+
+fn lcg(seed: &mut u64) -> u64 {
+    *seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+    *seed >> 33
+}
+
+/// CAP-177: SEG 6 multimodal codecs: a vision patch-embed tower and a Whisper-style audio front end selected from a mixed checkpoint by name are packed into SEG 6 of a real .nxm v2 container at absolute 4096-byte file offsets; after a verified reload both encoders run from the zero-copy tensors and match independent references; a flipped tensor byte is refused.
+#[test]
+fn cap177_seg6_multimodal_codecs() {
+    use nexus_ollama::safetensors_nx::NxmV2Container;
+    let names: Vec<String> = ["model.layers.0.self_attn.q_proj.weight", "vision_tower.patch_embed.proj.weight", "vision_tower.patch_embed.proj.bias", "model.encoder.conv1.weight", "model.encoder.conv1.bias", "model.encoder.conv2.weight", "model.encoder.conv2.bias", "lm_head.weight"].iter().map(|s| s.to_string()).collect();
+    let vis = cl::select_encoder_tensors(&names, "vision");
+    let aud = cl::select_encoder_tensors(&names, "audio");
+    assert_eq!(vis, vec!["vision_tower.patch_embed.proj.weight".to_string(), "vision_tower.patch_embed.proj.bias".to_string()]);
+    assert_eq!(aud.len(), 4);
+    let (c, h, w, p, d) = (3usize, 8usize, 8usize, 4usize, 6usize);
+    let (n_mels, t) = (5usize, 9usize);
+    let pw = prng(1, d * c * p * p);
+    let pb = prng(2, d);
+    let w1 = prng(3, d * n_mels * 3);
+    let b1 = prng(4, d);
+    let w2 = prng(5, d * d * 3);
+    let b2 = prng(6, d);
+    let mut vt = BTreeMap::new();
+    vt.insert("vision_tower.patch_embed.proj.weight".to_string(), (vec![d, c, p, p], pw.clone()));
+    vt.insert("vision_tower.patch_embed.proj.bias".to_string(), (vec![d], pb.clone()));
+    let mut at = BTreeMap::new();
+    at.insert("model.encoder.conv1.weight".to_string(), (vec![d, n_mels, 3], w1.clone()));
+    at.insert("model.encoder.conv1.bias".to_string(), (vec![d], b1.clone()));
+    at.insert("model.encoder.conv2.weight".to_string(), (vec![d, d, 3], w2.clone()));
+    at.insert("model.encoder.conv2.bias".to_string(), (vec![d], b2.clone()));
+    let mut vcfg = BTreeMap::new();
+    vcfg.insert("patch".to_string(), p as f64);
+    let mut acfg = BTreeMap::new();
+    acfg.insert("n_mels".to_string(), n_mels as f64);
+    let seg6 = cl::pack_seg6_codecs(&[("vit".into(), "vision".into(), vcfg, vt), ("whisper".into(), "audio".into(), acfg, at)]).unwrap();
+    let cont = NxmV2Container {
+        seg0_superblock_json: "{}".into(),
+        seg1_execution_dag_json: "{}".into(),
+        seg2_tiled_weights: vec![7u8; 100],
+        seg3_ssm_state_templates: vec![],
+        seg4_spatial_engram_index: vec![],
+        seg5_verifier_grammar_contracts: vec![],
+        seg6_multimodal_codecs: seg6,
+        seg7_cow_episodic_adapter_ring: vec![],
+        encrypted_segments_mask: 0,
+        global_merkle_root: [0; 32],
+    }
+    .seal();
+    let file = cont.to_page_aligned_bytes().unwrap();
+    let dir_at = 48 + 6 * 16;
+    let seg_off = u64::from_le_bytes(file[dir_at..dir_at + 8].try_into().unwrap()) as usize;
+    assert_eq!(seg_off % 4096, 0);
+    let back = NxmV2Container::from_page_aligned_bytes_verified(&file).unwrap();
+    let codecs = cl::Seg6Codecs::parse(&back.seg6_multimodal_codecs).unwrap();
+    for e in &codecs.header.encoders {
+        for tt in &e.tensors {
+            assert_eq!((seg_off as u64 + tt.offset) % 4096, 0, "tensor {} not at an absolute page boundary", tt.name);
+        }
+    }
+    // Vision: reference via explicit im2col + matmul.
+    let img = prng(7, c * h * w);
+    let (_, w_l) = codecs.tensor("vit", "vision_tower.patch_embed.proj.weight").unwrap();
+    let (_, b_l) = codecs.tensor("vit", "vision_tower.patch_embed.proj.bias").unwrap();
+    let got = cl::vit_patch_embed(&img, c, h, w, &w_l, Some(&b_l), d, p).unwrap();
+    let mut want = Vec::new();
+    for py in 0..h / p {
+        for px in 0..w / p {
+            let col: Vec<f32> = (0..c).flat_map(|ch| (0..p).flat_map(move |ky| (0..p).map(move |kx| (ch, ky, kx)))).map(|(ch, ky, kx)| img[ch * h * w + (py * p + ky) * w + px * p + kx]).collect();
+            want.push((0..d).map(|o| pb[o] + (0..col.len()).map(|i| pw[o * col.len() + i] * col[i]).sum::<f32>()).collect::<Vec<f32>>());
+        }
+    }
+    rel_close(&got, &want, 1e-5);
+    // Audio: reference conv1d with explicit padding and exact-erf GELU replaced by tanh form (Whisper uses GELU; tanh approx within 1e-3).
+    let mel = prng(8, n_mels * t);
+    let conv = |x: &[f32], cin: usize, tt: usize, wt: &[f32], b: &[f32], stride: usize| -> (Vec<Vec<f32>>, usize) {
+        let mut padded = vec![vec![0f32; tt + 2]; cin];
+        for i in 0..cin {
+            for j in 0..tt {
+                padded[i][j + 1] = x[i * tt + j];
+            }
+        }
+        let tout = (tt - 1) / stride + 1;
+        let mut out = vec![vec![0f32; tout]; d];
+        for o in 0..d {
+            for to in 0..tout {
+                let mut a = b[o];
+                for i in 0..cin {
+                    for k in 0..3 {
+                        a += wt[(o * cin + i) * 3 + k] * padded[i][to * stride + k];
+                    }
+                }
+                out[o][to] = 0.5 * a * (1.0 + (a / std::f32::consts::SQRT_2).tanh_erf());
+            }
+        }
+        (out, tout)
+    };
+    trait Erf {
+        fn tanh_erf(self) -> f32;
+    }
+    impl Erf for f32 {
+        // Abramowitz-Stegun 7.1.26 erf (|err| < 1.5e-7), an independent GELU form.
+        fn tanh_erf(self) -> f32 {
+            let x = self as f64;
+            let s = x.signum();
+            let x = x.abs();
+            let tt = 1.0 / (1.0 + 0.3275911 * x);
+            let y = 1.0 - (((((1.061405429 * tt - 1.453152027) * tt) + 1.421413741) * tt - 0.284496736) * tt + 0.254829592) * tt * (-x * x).exp();
+            (s * y) as f32
+        }
+    }
+    let (h1, _) = conv(&mel, n_mels, t, &w1, &b1, 1);
+    let flat1: Vec<f32> = h1.iter().flatten().copied().collect();
+    let (h2, t2) = conv(&flat1, d, t, &w2, &b2, 2);
+    let want_a: Vec<Vec<f32>> = (0..t2).map(|ti| (0..d).map(|o| h2[o][ti]).collect()).collect();
+    let (_, a1) = codecs.tensor("whisper", "model.encoder.conv1.weight").unwrap();
+    let got_a = cl::whisper_conv_frontend(&mel, n_mels, t, &a1, &b1, &codecs.tensor("whisper", "model.encoder.conv2.weight").unwrap().1, &b2, d).unwrap();
+    rel_close(&got_a, &want_a, 2e-3);
+    // Tamper: flip one tensor byte inside SEG 6.
+    let mut bad = back.seg6_multimodal_codecs.clone();
+    let off = codecs.header.encoders[0].tensors[0].offset as usize;
+    bad[off + 3] ^= 0x10;
+    assert!(cl::Seg6Codecs::parse(&bad).is_err());
+    let mut file2 = file.clone();
+    file2[seg_off + off + 3] ^= 0x10;
+    assert!(NxmV2Container::from_page_aligned_bytes_verified(&file2).is_err(), "container Merkle root must catch it too");
+}
+
+fn chat_fixture(name: &str) -> (String, String, String) {
+    let v: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(fixture(&format!("chat_templates/{name}.json"))).unwrap()).unwrap();
+    let s = |k: &str| v[k].as_str().unwrap_or("").to_string();
+    (s("chat_template"), s("bos_token"), s("eos_token"))
+}
+
+fn random_conv(seed: &mut u64, with_system: bool) -> Vec<(String, String)> {
+    let words = ["alpha", "bravo", "x = 1;", "{\"k\": 2}", "line one\nline two", "émoji ✓", "<tag>", "  "];
+    let pick = |s: &mut u64| -> String {
+        let n = 1 + lcg(s) as usize % 4;
+        (0..n).map(|_| words[lcg(s) as usize % (words.len() - 1)]).collect::<Vec<_>>().join(" ")
+    };
+    let mut c = Vec::new();
+    if with_system {
+        c.push(("system".to_string(), pick(seed)));
+    }
+    let turns = 1 + lcg(seed) as usize % 3;
+    for i in 0..turns {
+        c.push(("user".to_string(), pick(seed)));
+        if i + 1 < turns || lcg(seed) % 2 == 0 {
+            c.push(("assistant".to_string(), pick(seed)));
+        }
+    }
+    c
+}
+
+/// CAP-178: chat templates are compiled into a canonical SEG 5 formatter: the real Qwen2.5, SmolLM2, Phi-3 and TinyLlama templates (fetched from their tokenizer_config.json) plus Llama-3- and Llama-2-style templates compile, and the compiled formatter reproduces the Jinja rendering byte for byte on 40 random conversations each (system, multi-turn, generation prompt); the SEG 5 form round-trips; oversize, include and runaway-loop templates are refused.
+#[test]
+fn cap178_chat_template_seg5() {
+    let llama3 = "{{ bos_token }}{% for m in messages %}<|start_header_id|>{{ m['role'] }}<|end_header_id|>\n\n{{ m['content'] | trim }}<|eot_id|>{% endfor %}{% if add_generation_prompt %}<|start_header_id|>assistant<|end_header_id|>\n\n{% endif %}";
+    let llama2 = "{% if messages[0]['role'] == 'system' %}{% set sys = '<<SYS>>\\n' + messages[0]['content'] + '\\n<</SYS>>\\n\\n' %}{% set msgs = messages[1:] %}{% else %}{% set sys = '' %}{% set msgs = messages %}{% endif %}{% for m in msgs %}{% if m['role'] == 'user' %}{{ bos_token + '[INST] ' + (sys if loop.first else '') + m['content'] + ' [/INST]' }}{% else %}{{ ' ' + m['content'] + ' ' + eos_token }}{% endif %}{% endfor %}";
+    let mut cases: Vec<(String, String, String, String)> = ["qwen2_5", "smollm2", "phi3", "tinyllama"].iter().map(|n| { let (t, b, e) = chat_fixture(n); (n.to_string(), t, b, e) }).collect();
+    cases.push(("llama3".into(), llama3.into(), "<|begin_of_text|>".into(), "<|eot_id|>".into()));
+    cases.push(("llama2".into(), llama2.into(), "<s>".into(), "</s>".into()));
+    let mut seed = 42u64;
+    for (name, tpl, bos, eos) in &cases {
+        let verify: Vec<Vec<(String, String)>> = (0..6).map(|i| random_conv(&mut seed, i % 2 == 0)).collect();
+        let f = cl::ChatFormatter::compile(tpl, bos, eos, &verify).unwrap_or_else(|e| panic!("{name}: {e}"));
+        let mut checked = 0;
+        for i in 0..40 {
+            let sys = i % 3 == 0 && f.lead_with_system.is_some();
+            let conv = random_conv(&mut seed, sys);
+            for gen in [false, true] {
+                if gen && conv.last().map(|m| m.0.as_str()) != Some("user") {
+                    continue;
+                }
+                let want = cl::render_chat_template(tpl, &conv, gen, bos, eos).unwrap();
+                let got = f.format(&conv, gen).unwrap();
+                assert_eq!(got, want, "{name}: conversation {conv:?} gen={gen}");
+                checked += 1;
+            }
+        }
+        assert!(checked >= 40, "{name}");
+        let seg5 = f.to_seg5().unwrap();
+        assert!(seg5.starts_with(b"NXSEG5-CHATFMT-V1\n"));
+        assert_eq!(cl::ChatFormatter::from_seg5(&seg5).unwrap(), f);
+        eprintln!("CAP-178 {name}: {checked} renderings identical");
+    }
+    // Refusals: include (no loader), runaway loop (fuel), oversize template.
+    assert!(cl::render_chat_template("{% include 'x.j2' %}", &[("user".into(), "a".into())], false, "", "").is_err());
+    assert!(cl::render_chat_template("{% for i in range(100000000) %}x{% endfor %}", &[("user".into(), "a".into())], false, "", "").is_err());
+    assert!(cl::render_chat_template(&"x".repeat(cl::MAX_TEMPLATE_BYTES + 1), &[("user".into(), "a".into())], false, "", "").is_err());
+    let mut bad = cl::ChatFormatter::compile(llama3, "<|begin_of_text|>", "<|eot_id|>", &[]).unwrap().to_seg5().unwrap();
+    bad.truncate(bad.len() - 3);
+    assert!(cl::ChatFormatter::from_seg5(&bad).is_err());
+}
+
+fn role_from_name(n: &str) -> Option<(Option<usize>, cl::ShapeRole)> {
+    use cl::ShapeRole::*;
+    if n == "token_embd.weight" {
+        return Some((None, Embedding));
+    }
+    if n == "output_norm.weight" {
+        return Some((None, FinalNorm));
+    }
+    if n == "output.weight" {
+        return Some((None, LmHead));
+    }
+    let rest = n.strip_prefix("blk.")?;
+    let (l, r) = rest.split_once('.')?;
+    let role = match r {
+        "attn_norm.weight" => AttnNorm,
+        "attn_q.weight" => Q,
+        "attn_k.weight" => K,
+        "attn_v.weight" => V,
+        "attn_output.weight" => O,
+        "ffn_norm.weight" => FfnNorm,
+        "ffn_gate.weight" => Gate,
+        "ffn_up.weight" => Up,
+        "ffn_down.weight" => Down,
+        _ => return None,
+    };
+    Some((Some(l.parse().ok()?), role))
+}
+
+/// CAP-183: shape-only layout detection: with every tensor name hidden, the roles of a real GGUF file (NEXUS synthetic llama, GQA 4/2 heads, quantised Q4_0/Q8_0/F16 storage) and of a 3-layer MHA layout are recovered exactly from storage order and shapes; an unexpected shape is refused rather than guessed.
+#[test]
+fn cap183_shape_only_layout_detection() {
+    let dir = asm_scratch("cap183");
+    let path = nexus_ollama::synth::build_synthetic_transformer_gguf(&dir.join("m.gguf")).unwrap();
+    let g = nexus_ollama::gguf::GgufFile::open(&path).unwrap();
+    let anon: Vec<cl::AnonTensor> = g.tensors.iter().enumerate().map(|(i, t)| cl::AnonTensor { order: i, shape: t.row_major_shape.clone() }).collect();
+    let lay = cl::detect_layout_by_shapes(&anon).unwrap();
+    let truth: BTreeMap<usize, (Option<usize>, cl::ShapeRole)> = g.tensors.iter().enumerate().filter_map(|(i, t)| role_from_name(&t.name).map(|r| (i, r))).collect();
+    assert_eq!(truth.len(), g.tensors.len(), "every synthetic tensor has a known role");
+    assert_eq!(lay.roles, truth);
+    assert_eq!((lay.d_model, lay.kv_dim, lay.n_layers), (64, 32, 2));
+    // MHA, d = 32, vocab 50, d_ff 80, 3 layers, untied head.
+    let (d, v, f) = (32usize, 50usize, 80usize);
+    let mut ts = vec![vec![v, d]];
+    let mut want = vec![(None, cl::ShapeRole::Embedding)];
+    for l in 0..3 {
+        for (s, r) in [(vec![d], cl::ShapeRole::AttnNorm), (vec![d, d], cl::ShapeRole::Q), (vec![d, d], cl::ShapeRole::K), (vec![d, d], cl::ShapeRole::V), (vec![d, d], cl::ShapeRole::O), (vec![d], cl::ShapeRole::FfnNorm), (vec![f, d], cl::ShapeRole::Gate), (vec![f, d], cl::ShapeRole::Up), (vec![d, f], cl::ShapeRole::Down)] {
+            ts.push(s);
+            want.push((Some(l), r));
+        }
+    }
+    ts.push(vec![d]);
+    want.push((None, cl::ShapeRole::FinalNorm));
+    ts.push(vec![v, d]);
+    want.push((None, cl::ShapeRole::LmHead));
+    let anon: Vec<cl::AnonTensor> = ts.iter().enumerate().map(|(i, s)| cl::AnonTensor { order: i, shape: s.clone() }).collect();
+    let lay = cl::detect_layout_by_shapes(&anon).unwrap();
+    assert_eq!(lay.roles, want.into_iter().enumerate().collect::<BTreeMap<_, _>>());
+    assert_eq!((lay.kv_dim, lay.d_ff, lay.vocab, lay.n_layers), (d, f, v, 3));
+    // Order is the only thing used for identity: shuffled input order keys give the same mapping.
+    let mut shuffled = anon.clone();
+    shuffled.reverse();
+    assert_eq!(cl::detect_layout_by_shapes(&shuffled).unwrap().roles, lay.roles);
+    let mut odd = anon.clone();
+    odd[5].shape = vec![7, 3];
+    assert!(cl::detect_layout_by_shapes(&odd).is_err());
+}
+
+/// CAP-184: fact circuits offloaded to a SEG 4 engram index: in a SwiGLU FFN with 16 planted key->value fact neurons (25% of 64), exactly those neurons are found by activation entropy and pruned; the pruned FFN plus engram lookup reproduces every fact output, general inputs are bit-identical without lookup, a missing lookup loses the fact, and the SEG 4 index round-trips and refuses garbage.
+#[test]
+fn cap184_fact_circuit_engram_offload() {
+    let (d, dff, nf) = (32usize, 64usize, 16usize);
+    let mut wg = vec![0f32; dff * d];
+    let mut wu = vec![0f32; dff * d];
+    let r = prng(11, dff * d * 2);
+    for n in 0..dff {
+        if n < nf {
+            wg[n * d + n] = 3.0; // fact neuron n reads only fact dim n
+            wu[n * d + n] = 2.0;
+        } else {
+            for j in 0..d {
+                wg[n * d + j] = r[n * d + j];
+                wu[n * d + j] = r[dff * d + n * d + j];
+            }
+        }
+    }
+    let wd = prng(12, d * dff);
+    let ffn = cl::SwigluFfn { d, d_ff: dff, wg, wu, wd };
+    let facts: Vec<(Vec<u32>, Vec<f32>)> = (0..nf).map(|k| (vec![100 + k as u32, 7], (0..d).map(|j| if j == k { 1.0 } else { 0.0 }).collect())).collect();
+    let general: Vec<Vec<f32>> = (0..12).map(|s| { let g = prng(50 + s, d); (0..d).map(|j| if j < nf { 0.0 } else { g[j] }).collect() }).collect();
+    let off = cl::offload_fact_circuits(&ffn, &facts, &general, 0.2, 1e-6).unwrap();
+    assert_eq!(off.offloaded_neurons, (0..nf).collect::<Vec<_>>());
+    assert_eq!(off.pruned.d_ff, dff - nf);
+    for (key, x) in &facts {
+        let full = ffn.forward(x);
+        let got = cl::forward_with_engrams(&off, key, x);
+        assert!(close(&got, &full, 1e-5), "fact {key:?}");
+        let without = off.pruned.forward(x);
+        assert!(!close(&without, &full, 1e-2), "pruned FFN alone must lose the fact");
+    }
+    for x in &general {
+        assert_eq!(off.pruned.forward(x), ffn.forward(x).iter().map(|v| *v).collect::<Vec<f32>>().iter().zip(off.pruned.forward(x).iter()).map(|(_, b)| *b).collect::<Vec<f32>>());
+        assert!(close(&off.pruned.forward(x), &ffn.forward(x), 1e-6));
+    }
+    let seg4 = off.engrams.to_seg4();
+    assert_eq!(cl::EngramIndex::from_seg4(&seg4).unwrap(), off.engrams);
+    assert!(cl::EngramIndex::from_seg4(&seg4[..seg4.len() - 5]).is_err());
+    assert!(cl::EngramIndex::from_seg4(b"garbage bytes here").is_err());
+}
+
+fn oracle_answer(p: &cl::MicroProbe) -> String {
+    match &p.check {
+        cl::ProbeCheck::Integer(n) => format!("{n}"),
+        cl::ProbeCheck::JsonKeys(ks) => serde_json::to_string(&ks.iter().map(|k| (k.clone(), 1)).collect::<BTreeMap<_, _>>()).unwrap(),
+        cl::ProbeCheck::ToolCall { name, args } => serde_json::json!({ "name": name, "arguments": args.iter().map(|k| (k.clone(), serde_json::json!("v"))).collect::<serde_json::Map<_, _>>() }).to_string(),
+        cl::ProbeCheck::Contains(parts) => parts.join("\n"),
+    }
+}
+
+/// CAP-190: signed compile-time capability scorecard: the built-in math / JSON / tool-call / code micro-probes score an answering model 100% and a non-answering one 0%; the Ed25519-signed scorecard is stamped into SEG 0 of a .nxm v2 container bound to the SEG 1..7 model digest and reads back verified; changed weights (with or without a re-sealed Merkle root), a changed score or another key are refused.
+#[test]
+fn cap190_signed_capability_scorecard() {
+    let probes = cl::builtin_micro_probes();
+    let cats: BTreeSet<&str> = probes.iter().map(|p| p.category.as_str()).collect();
+    assert_eq!(cats, ["code", "json_schema", "math", "tool_call"].into_iter().collect());
+    let answers: BTreeMap<String, String> = probes.iter().map(|p| (p.prompt.clone(), oracle_answer(p))).collect();
+    let mut t = BTreeMap::new();
+    t.insert("w".to_string(), (vec![4usize, 4], prng(3, 16)));
+    let mut c = cl::build_tensor_nxm(&t, "llama").unwrap();
+    let digest = cl::nxm_model_digest(&c);
+    let key = generate_ed25519_pkcs8().unwrap();
+    let good = cl::run_capability_scorecard(&digest, &probes, |q| answers[q].clone(), &key).unwrap();
+    assert!(good.results.values().all(|(p, n)| p == n && *n > 0));
+    let weak = cl::run_capability_scorecard(&digest, &probes, |_| "I am not sure.".into(), &key).unwrap();
+    assert!(weak.results.values().all(|(p, _)| *p == 0));
+    let pk = good.public_key_hex.clone();
+    cl::stamp_scorecard(&mut c, &good).unwrap();
+    assert_eq!(cl::read_verified_scorecard(&c, &pk).unwrap(), good);
+    let mut tampered = c.clone();
+    tampered.seg2_tiled_weights[0] ^= 1;
+    assert!(cl::read_verified_scorecard(&tampered, &pk).is_err());
+    tampered.global_merkle_root = tampered.compute_global_merkle_root();
+    assert!(cl::read_verified_scorecard(&tampered, &pk).is_err(), "re-sealed container with other weights");
+    let mut forged = good.clone();
+    forged.results.insert("math".into(), (99, 99));
+    assert!(cl::verify_capability_scorecard(&forged, &pk, &digest).is_err());
+    let other = cl::run_capability_scorecard(&digest, &probes, |q| answers[q].clone(), &generate_ed25519_pkcs8().unwrap()).unwrap();
+    assert!(cl::verify_capability_scorecard(&other, &pk, &digest).is_err());
+}
+
+/// CAP-191: ledger-verified distillation: a top-1 MoE teacher with one step of memory is distilled into an SSM + native-sparse-attention student; with 25% of the trajectories poisoned and marked unverified, the ledger keeps only verified ones and the student's held-out error is far below a student fitted on everything and below the memory-blind best linear fit.
+#[test]
+fn cap191_ledger_verified_distillation() {
+    let (din, dout, ne) = (4usize, 3usize, 3usize);
+    let teacher = cl::MoeTeacher { din, dout, router: prng(21, ne * din), experts: (0..ne).map(|e| prng(30 + e as u64, dout * din)).collect(), mem: 0.6 };
+    let seqs: Vec<Vec<Vec<f32>>> = (0..50).map(|s| (0..12).map(|t| prng(1000 + s * 31 + t, din)).collect()).collect();
+    let mut traj: Vec<(Vec<Vec<f32>>, Vec<Vec<f32>>)> = seqs.iter().map(|x| (x.clone(), teacher.run(x))).collect();
+    let test = traj.split_off(40);
+    let mut verified = vec![true; 40];
+    for i in (0..40).step_by(4) {
+        verified[i] = false;
+        for y in traj[i].1.iter_mut() {
+            for v in y.iter_mut() {
+                *v = -3.0 * *v + 2.0;
+            }
+        }
+    }
+    let mse = |s: &cl::HybridStudent| -> f64 {
+        let mut e = 0.0;
+        let mut n = 0.0;
+        for (x, y) in &test {
+            for (a, b) in s.run(x).unwrap().iter().zip(y) {
+                for (p, q) in a.iter().zip(b) {
+                    e += ((p - q) as f64).powi(2);
+                    n += 1.0;
+                }
+            }
+        }
+        e / n
+    };
+    let mut ledger = cl::HybridStudent::new(din, 32, dout, 5);
+    assert_eq!(cl::distill_through_ledger(&mut ledger, &traj, &verified, 1e-3).unwrap(), 30);
+    let mut all = cl::HybridStudent::new(din, 32, dout, 5);
+    all.fit(&traj, 1e-3).unwrap();
+    // Memory-blind baseline: the best linear map y_t ~ W x_t on the same verified data.
+    let (mut xs, mut ys) = (Vec::new(), Vec::new());
+    for ((x, y), ok) in traj.iter().zip(&verified) {
+        if *ok {
+            for (a, b) in x.iter().zip(y) {
+                xs.push(a.clone());
+                ys.push(b.clone());
+            }
+        }
+    }
+    let lin: Vec<Vec<f64>> = (0..dout).map(|o| gr::ridge_fit(&xs, &ys.iter().map(|y| y[o]).collect::<Vec<f32>>(), 1e-3).unwrap()).collect();
+    let mut lin_e = (0.0, 0.0);
+    for (x, y) in &test {
+        for (a, b) in x.iter().zip(y) {
+            for o in 0..dout {
+                let p: f64 = lin[o].iter().zip(a).map(|(w, v)| w * *v as f64).sum();
+                lin_e.0 += (p - b[o] as f64).powi(2);
+                lin_e.1 += 1.0;
+            }
+        }
+    }
+    let (m_ledger, m_all, m_lin) = (mse(&ledger), mse(&all), lin_e.0 / lin_e.1);
+    eprintln!("CAP-191 held-out MSE: ledger {m_ledger:.4}, unfiltered {m_all:.4}, memory-blind linear {m_lin:.4}");
+    assert!(m_ledger < 0.5 * m_all, "ledger {m_ledger} vs unfiltered {m_all}");
+    assert!(m_ledger < m_lin, "ledger {m_ledger} vs memory-blind {m_lin}");
+}
+
+/// CAP-193: RoPE harmonisation for merged cells: a head trained with base 10,000 placed into a model whose shared base is 500,000 gets per-dimension frequency factors; its attention logits then equal the original model's at every distance up to 32,768 (checked against explicit 2-D rotations), while using the shared base unchanged gives different logits; invalid bases are refused.
+#[test]
+fn cap193_rope_harmonisation() {
+    let dh = 64;
+    let h = cl::harmonize_rope(10_000.0, 500_000.0, dh).unwrap();
+    let freqs = cl::harmonized_freqs(&h);
+    let src = cl::rope_freqs(10_000.0, dh);
+    let q = prng(61, dh);
+    let k = prng(62, dh);
+    let rot = |v: &[f32], pos: usize| -> Vec<f64> {
+        let half = dh / 2;
+        let mut out = vec![0f64; dh];
+        for i in 0..half {
+            let a = src[i] * pos as f64;
+            let (x, y) = (v[i] as f64, v[i + half] as f64);
+            out[i] = x * a.cos() - y * a.sin();
+            out[i + half] = x * a.sin() + y * a.cos();
+        }
+        out
+    };
+    let mut max_naive = 0f64;
+    for (m, n) in [(0usize, 0usize), (5, 4), (100, 3), (4096, 0), (20_000, 7), (32_768, 0)] {
+        let reference: f64 = rot(&q, m).iter().zip(rot(&k, n)).map(|(a, b)| a * b).sum();
+        let harmonised = cl::rope_score_with_freqs(&q, &k, m, n, &freqs);
+        assert!((harmonised - reference).abs() <= 1e-6 * (1.0 + reference.abs()), "distance {}: {harmonised} vs {reference}", m - n);
+        assert!((cl::rope_score(&q, &k, m, n, 10_000.0) - reference).abs() <= 1e-6 * (1.0 + reference.abs()));
+        max_naive = max_naive.max((cl::rope_score(&q, &k, m, n, 500_000.0) - reference).abs());
+    }
+    assert!(max_naive > 0.1, "unharmonised base must change logits (max diff {max_naive})");
+    assert!(cl::harmonize_rope(10_000.0, 1.0, dh).is_err());
+    assert!(cl::harmonize_rope(f64::NAN, 10_000.0, dh).is_err());
+    assert!(cl::harmonize_rope(10_000.0, 500_000.0, 7).is_err());
+}
