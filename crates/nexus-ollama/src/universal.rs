@@ -386,9 +386,16 @@ fn open_nxm_v2_from_handle(
         let base = 48 + i * 16;
         let off = u64::from_le_bytes(page0[base..base + 8].try_into().unwrap());
         let len = u64::from_le_bytes(page0[base + 8..base + 16].try_into().unwrap());
+        // Compatibility (2026-12-08): `.nxm` v2.1 composites (composite_v21.rs) write only SEG 0 and leave the
+        // unused legacy segments 1-7 as offset 0 / length 0. That pair means "absent", not "a segment over
+        // Page 0", so it is accepted and nothing is read for it. Any other zero offset is still refused.
+        if off == 0 && len == 0 {
+            continue;
+        }
         let end = off
             .checked_add(len)
             .ok_or_else(|| Error::Format(format!(".nxm v2 segment #{i} end overflow")))?;
+        // SECURITY: present segments must start after Page 0, be page-aligned and end inside the file (CWE-125).
         if off < page || off % page != 0 || end > file_len {
             return fmt_err(format!("Invalid or unaligned .nxm v2 segment #{i} bounds"));
         }

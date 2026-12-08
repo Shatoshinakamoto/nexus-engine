@@ -1183,9 +1183,16 @@ impl NxmV2Container {
                 .map_err(|_| Error::Format(format!(".nxm v2 segment #{i} offset overflow")))?;
             let len = usize::try_from(u64::from_le_bytes(lb))
                 .map_err(|_| Error::Format(format!(".nxm v2 segment #{i} length overflow")))?;
+            // Compatibility (2026-12-08): (0, 0) marks an absent segment, as `.nxm` v2.1 composites write for
+            // legacy segments 1-7; it reads as empty. Any other zero offset is still refused below.
+            if off == 0 && len == 0 {
+                slices.push(Vec::new());
+                continue;
+            }
             let end = off
                 .checked_add(len)
                 .ok_or_else(|| Error::Format(format!(".nxm v2 segment #{i} end overflow")))?;
+            // SECURITY: present segments start after Page 0, are page-aligned and end inside the image (CWE-125).
             if off < SAFETENSORS_NX_PAGE_ALIGNMENT
                 || off % SAFETENSORS_NX_PAGE_ALIGNMENT != 0
                 || end > bytes.len()
