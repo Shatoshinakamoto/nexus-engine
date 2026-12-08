@@ -1,0 +1,36 @@
+# =============================================================================
+# File: crates/nexus-zk-audit/Cargo.toml
+# Purpose: Manifest of the opt-in zero-knowledge audit disclosure crate (fourth mode CAP-396): a Groth16 proof that a
+#          pattern-based CWE check passed or failed on a file with a given SHA-256 digest, without the file.
+# Security Controls: NIST SP 800-218 PW.4 / NIST SP 800-161: vetted, widely used zkcrypto libraries pinned to exact
+#          versions (no home-made cryptography, CLAUDE.md section 3); OSV and RustSec checked 2026-12-08 (see
+#          docs/features/zk-audit-disclosure.md). Not a dependency of any other crate: nothing loads it by default.
+# =============================================================================
+
+[package]
+name = "nexus-zk-audit"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Zero-knowledge selective disclosure of audit findings (Groth16 over BLS12-381), fourth mode CAP-396"
+
+[dependencies]
+# R1CS constraint system and the SHA-256 / boolean gadgets (zkcrypto, the circuit library behind Zcash Sapling).
+bellman = { version = "=0.15.0", default-features = false, features = ["multicore"] }
+# Groth16 prover / verifier for bellman circuits (zkcrypto; split out of bellman in 0.15).
+groth16 = { version = "=0.2.2", default-features = false }
+# BLS12-381 pairing-friendly curve (zkcrypto, audited for Zcash); ~128-bit security level.
+bls12_381 = { version = "=0.9.2" }
+# Field / group traits the curve and gadgets share.
+ff = "=0.14.0"
+group = "=0.14.0"
+pairing = "=0.24.2"
+# SECURITY: proving randomness from the OS CSPRNG (CWE-330); rand 0.10.4 is already in the workspace lock.
+rand = "=0.10.4"
+# File digest outside the circuit: FIPS 180-4 SHA-256.
+sha2.workspace = true
+hex.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true

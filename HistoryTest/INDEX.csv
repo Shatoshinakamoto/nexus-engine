@@ -1783,6 +1783,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-08_040033Z_fourth-mode-caps_2e15210,2026-12-08T04:00:33Z,fourth-mode-caps,2e15210,,cloud container,fail,0,1,0,Fourth mode CAP evidence: Domains III-V core closure (CAP-098..200) over all TEST_FILES
 2026-12-08_040301Z_fourth-mode-caps_ecc1027,2026-12-08T04:03:01Z,fourth-mode-caps,ecc1027,,cloud container,pass,822,0,0,Fourth mode CAP contracts: XII-XIII deep-expansion rows
 2026-12-08_040302Z_fourth-mode-caps_d5dbd19,2026-12-08T04:03:02Z,fourth-mode-caps,d5dbd19,,cloud container,pass,715,0,0,Fourth mode CAP evidence: all 26 TEST_FILES (Domain VI telemetry rows)
+2026-12-08_040726Z_fourth-mode-caps_34f9a78,2026-12-08T04:07:26Z,fourth-mode-caps,34f9a78,,cloud container,fail,623,1,0,"FM-V evidence: Domains IX-X base ids 340/376/382/399 and 114 profile rows, all TEST_FILES"
 2026-12-08_041156Z_fourth-mode-caps_e5d820d,2026-12-08T04:11:56Z,fourth-mode-caps,e5d820d,,cloud container,fail,0,1,0,"FM-V evidence: every TEST_FILES file + nexus-fm-sys (adds grid B 901..932, CAP-033, deep grids Domains 1-2)"
 2026-12-08_041303Z_fourth-mode-caps_08782ba,2026-12-08T04:13:03Z,fourth-mode-caps,08782ba,,cloud container,fail,219,3,0,FM-V all TEST_FILES incl. Domain VII telemetry rows CAP-1286..1293
 2026-12-08_042051Z_fourth-mode-caps_863d20f,2026-12-08T04:20:51Z,fourth-mode-caps,863d20f,,cloud container,fail,198,3,0,Fourth mode CAP evidence: all 32 TEST_FILES (Domain VI deep grid)

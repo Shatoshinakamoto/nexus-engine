@@ -40,6 +40,8 @@ members = [
     "crates/nexus-catdb",
     # Opt-in fourth mode OS primitives (O_DIRECT, io_uring/IoRing arena, userfaultfd, shm, sensors): docs/features/fourth-mode-hw-primitives.md
     "crates/nexus-fm-sys",
+    # Opt-in fourth mode CAP-396 zero-knowledge audit disclosure (Groth16 / BLS12-381): docs/features/zk-audit-disclosure.md
+    "crates/nexus-zk-audit",
 ]
 
 [workspace.package]
