@@ -3923,6 +3923,7 @@ dependencies = [
  "nexus-p2p-profile",
  "nexus-packer",
  "nexus-router9",
+ "nexus-runtime",
  "nexus-store",
  "regex",
  "reqwest",
