@@ -625,6 +625,17 @@ static ROUTE_TABLE: &[RoutePolicy] = &[
         output: RouteOutput::Json,
         media_passthrough: false,
     },
+    // Domain XIV quality layer reads (spans, metrics, stats).
+    RoutePolicy {
+        method: "GET",
+        path: "/v1/nexus/layer/",
+        placement: RoutePlacement::Runtime,
+        modality: RouteModality::Control,
+        body_limit_bytes: Some(LIMIT_CONTROL_BYTES),
+        streamed_upload: false,
+        output: RouteOutput::Json,
+        media_passthrough: false,
+    },
     // CAP-553: repro capsules carry prompts and artifacts (up to 64 x 1 MiB before scrubbing).
     RoutePolicy {
         method: "ANY",

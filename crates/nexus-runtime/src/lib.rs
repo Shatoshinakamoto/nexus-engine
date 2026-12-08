@@ -107,6 +107,7 @@ pub mod xiv_routes;
 pub mod xiv_routes2;
 pub mod xiv_growth;
 pub mod xiv_models;
+pub mod xiv_layer;
 /// Fourth mode CAP-439: end-to-end encrypted status push to the tray and companion devices (Noise N).
 pub mod notify_push;
 pub mod telemetry_bus;

@@ -332,6 +332,8 @@ pub struct RuntimeAppState {
     /// Passive training (roadmap NT-03b): request activity for the idle gate,
     /// the background loop's latch and its recent outcomes.
     pub passive: Arc<crate::passive_scheduler::PassiveRuntime>,
+    /// Domain XIV cross-cutting API qualities (idempotency, dry run, receipts, budgets, traces); opt-in per request.
+    pub xiv_layer: Arc<crate::xiv_layer::LayerState>,
     /// Runtime-level retrieval (sweep) settings (owner 2026-11-30). `Err` holds the reason a settings file was
     /// refused at start-up; sweeps then refuse until valid settings are saved (fail closed).
     pub retrieval_settings:
@@ -562,6 +564,7 @@ impl RuntimeAppState {
             growth_limits: RwLock::new(initial_growth_limits.0),
             growth_limits_path: RwLock::new(initial_growth_limits.1),
             // Unit tests never read the developer's passive policy or key.
+            xiv_layer: crate::xiv_layer::LayerState::from_env(),
             passive: Arc::new(if cfg!(test) {
                 crate::passive_scheduler::PassiveRuntime::disabled()
             } else {
@@ -1265,6 +1268,8 @@ pub fn is_management_request(method: &Method, path: &str) -> bool {
 /// The production read route families that require the management token
 /// (`UNX-API-16`).
 const MANAGEMENT_READ_PREFIXES: &[&str] = &[
+    // SECURITY: spans, metrics and receipt-key stats describe this runtime's traffic (CWE-200).
+    "/v1/nexus/layer/",
     // SECURITY: the P2P control reads describe this owner's setup choices (p2p porting plan, Phase A).
     "/v1/nexus/p2p/control",
     "/v1/nexus/jobs/",
@@ -2673,6 +2678,9 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/growth/respond", post(crate::xiv_growth::handle_respond))
         .route("/v1/nexus/growth/stacktrace/:response_id", get(crate::xiv_growth::handle_stacktrace))
         .route("/v1/nexus/engrams/build", post(crate::xiv_growth::handle_engram_build))
+        .route("/v1/nexus/layer/spans", get(crate::xiv_layer::handle_spans))
+        .route("/v1/nexus/layer/metrics", get(crate::xiv_layer::handle_metrics))
+        .route("/v1/nexus/layer/stats", get(crate::xiv_layer::handle_stats))
         // CAP-534 / CAP-535 / CAP-536.
         .route("/v1/nexus/harvest/teacher", post(crate::xiv_growth::handle_harvest))
         .route("/v1/nexus/convert/stream", post(crate::xiv_models::handle_convert_stream))
@@ -2913,6 +2921,8 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         )
         // CAP-545: per-request `sla_contract` envelope; innermost, so auth, CORS and body caps run first.
         .layer(middleware::from_fn(crate::sla_envelope::sla_contract_middleware))
+        // Domain XIV quality columns (idempotency, dry run, receipts, budgets, traces); header opt-in, else untouched.
+        .layer(middleware::from_fn_with_state(Arc::clone(&state.xiv_layer), crate::xiv_layer::layer_middleware))
         // CAP-424: chat / completion requests hold the interactive QoS lane (background sweeps yield).
         .layer(middleware::from_fn(crate::qos::interactive_lane_middleware))
         // CAP-421: every request resets the idle clock.

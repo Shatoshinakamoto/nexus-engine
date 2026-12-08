@@ -1,0 +1,538 @@
+//! Domain XIV cross-cutting API qualities (`CAP-14861`..`CAP-16860` quality columns; opt-in per request).
+//!
+//! # Purpose
+//! One middleware ([`layer_middleware`]) gives every `/v1/nexus/*` route the same opt-in service
+//! qualities, selected by request headers, so none of them is re-implemented (and re-audited) per route:
+//!
+//! | Request header / query | Quality | Behaviour |
+//! |---|---|---|
+//! | `idempotency-key: <1..128 chars>` | CAP column 5 | the first answer is cached; an identical retry gets the same bytes back with `x-nexus-idempotent-replay: true` and the handler is NOT run again; the same key with a different body is `422 idempotency_key_reuse`; two in-flight calls with one key give `409 idempotency_in_flight`. |
+//! | `?dry_run=true` or `x-nexus-dry-run: 1` (POST) | column 7 | the (already authenticated) request is validated for size and JSON syntax and answered with a preview (`executed:false`, request size and SHA-256); the handler never runs. |
+//! | `x-nexus-receipt-request: 1` | column 4 | the answer carries `x-nexus-receipt: nxr1.<hex Ed25519 signature>` and `x-nexus-receipt-key: <hex public key>`; the signature covers method, path, status, SHA-256 of request and response bytes. |
+//! | `x-nexus-budget: <name>` (+ optional `x-nexus-cost: <1..1000>`) | column 11 | token bucket per name (capacity and refill from `NEXUS_XIV_BUDGET_CAP` / `NEXUS_XIV_BUDGET_REFILL_PER_S`); `429 budget_exhausted` + `retry-after`; every answer reports `x-nexus-budget-remaining`. |
+//! | `x-nexus-tenant: <id>` (+ optional `x-nexus-workspace: <id>`) | column 9 | idempotency keys and budget names live in an HMAC-SHA-256 namespace derived from (tenant, workspace) with a per-process secret; one tenant's keys never replay another's answers or spend another's tokens; the namespace id is returned as `x-nexus-namespace`. |
+//! | `traceparent` (W3C) or `x-nexus-trace: 1` | column 18 | the answer carries a `traceparent` with the same trace id and a fresh span id; the span is recorded and exported at `GET /v1/nexus/layer/spans` (OTLP-shaped JSON) and `GET /v1/nexus/layer/metrics` (Prometheus text). |
+//!
+//! Without any of these the request passes through byte-for-byte untouched (nothing is buffered).
+//!
+//! # Trust boundaries
+//! Headers are caller input. The layer sits inside the management guard, so it never runs for an
+//! unauthenticated management call and never widens access. Cached answers are only replayed to the
+//! same method + path + key + body hash.
+//!
+//! # Security controls
+//! - Bounded buffering (16 MiB per body, 256 cached answers, 4 MiB per cached answer, 10 min TTL; CWE-400).
+//! - Header values allow-listed (`[A-Za-z0-9._:-]`, <= 128 chars) before use as map keys (CWE-20, CWE-117).
+//! - Fail closed: an unreadable body, an unbuffered (streaming) answer under a replay/receipt request, or an
+//!   exhausted budget is refused or passed through unmodified and labelled, never silently half-handled.
+//! - Receipts are real Ed25519 signatures (ring, NIST SC-13 / AU-10); the key is generated per process.
+//! - Spans hold method, path, status, timings only; no body text (CWE-532).
+//!
+//! # Dependencies
+//! `axum`, `sha2`, `hex`, `ring` (all already used by this crate). No new crate.
+
+use std::collections::{HashMap, VecDeque};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+
+use axum::body::{to_bytes, Body};
+use axum::extract::{Request, State};
+use axum::http::{header, HeaderMap, HeaderName, HeaderValue, Method, StatusCode};
+use axum::middleware::Next;
+use axum::response::{IntoResponse, Response};
+use ring::rand::SystemRandom;
+use ring::signature::{Ed25519KeyPair, KeyPair};
+use sha2::{Digest, Sha256};
+
+/// Largest request or response body the layer buffers (CWE-400).
+pub const MAX_LAYER_BUFFER_BYTES: usize = 16 * 1024 * 1024;
+/// Cached answers kept for idempotent replay.
+pub const MAX_CACHED_ANSWERS: usize = 256;
+/// Largest single cached answer.
+pub const MAX_CACHED_ANSWER_BYTES: usize = 4 * 1024 * 1024;
+/// How long a cached answer stays replayable.
+pub const IDEMPOTENCY_TTL: Duration = Duration::from_secs(600);
+/// Spans kept for export.
+pub const MAX_SPANS: usize = 1024;
+
+struct Cached {
+    method: String,
+    path: String,
+    req_sha: [u8; 32],
+    status: StatusCode,
+    content_type: Option<HeaderValue>,
+    body: Vec<u8>,
+    at: Instant,
+}
+
+enum Slot {
+    InFlight,
+    Done(Cached),
+}
+
+struct Bucket {
+    tokens: f64,
+    last: Instant,
+}
+
+/// One recorded span.
+#[derive(Clone, Debug)]
+pub struct Span {
+    /// 32 hex chars.
+    pub trace_id: String,
+    /// 16 hex chars.
+    pub span_id: String,
+    /// Parent span id from the incoming `traceparent`, if any.
+    pub parent_span_id: Option<String>,
+    /// HTTP method.
+    pub method: String,
+    /// Request path (no query).
+    pub path: String,
+    /// Response status.
+    pub status: u16,
+    /// Start in unix nanoseconds.
+    pub start_unix_nanos: u128,
+    /// Duration in nanoseconds.
+    pub duration_nanos: u128,
+}
+
+/// Shared per-router state.
+pub struct LayerState {
+    cache: Mutex<HashMap<String, Slot>>,
+    order: Mutex<VecDeque<String>>,
+    buckets: Mutex<HashMap<String, Bucket>>,
+    spans: Mutex<VecDeque<Span>>,
+    key: Ed25519KeyPair,
+    ns_key: ring::hmac::Key,
+    capacity: f64,
+    refill_per_s: f64,
+    handler_runs: std::sync::atomic::AtomicU64,
+}
+
+impl LayerState {
+    /// Builds the state; budget parameters come from the environment (defaults 600 tokens, 10 per second).
+    pub fn from_env() -> Arc<Self> {
+        let cap = std::env::var("NEXUS_XIV_BUDGET_CAP").ok().and_then(|v| v.parse::<f64>().ok()).filter(|v| (1.0..=1e6).contains(v)).unwrap_or(600.0);
+        let refill = std::env::var("NEXUS_XIV_BUDGET_REFILL_PER_S").ok().and_then(|v| v.parse::<f64>().ok()).filter(|v| (0.0..=1e6).contains(v)).unwrap_or(10.0);
+        Self::new(cap, refill)
+    }
+
+    /// Builds the state with explicit budget parameters.
+    pub fn new(capacity: f64, refill_per_s: f64) -> Arc<Self> {
+        let rng = SystemRandom::new();
+        // SECURITY: per-process Ed25519 key from the OS CSPRNG (NIST SP 800-57); never persisted or logged.
+        let pkcs8 = Ed25519KeyPair::generate_pkcs8(&rng).expect("system RNG available");
+        let key = Ed25519KeyPair::from_pkcs8(pkcs8.as_ref()).expect("freshly generated key parses");
+        Arc::new(Self {
+            cache: Mutex::new(HashMap::new()),
+            order: Mutex::new(VecDeque::new()),
+            buckets: Mutex::new(HashMap::new()),
+            spans: Mutex::new(VecDeque::new()),
+            key,
+            // SECURITY: namespace secret from the OS CSPRNG so tenants cannot compute each other's namespaces.
+            ns_key: ring::hmac::Key::generate(ring::hmac::HMAC_SHA256, &rng).expect("system RNG available"),
+            capacity,
+            refill_per_s,
+            handler_runs: std::sync::atomic::AtomicU64::new(0),
+        })
+    }
+
+    /// Hex of the receipt public key.
+    pub fn public_key_hex(&self) -> String {
+        hex::encode(self.key.public_key().as_ref())
+    }
+
+    /// How many times a handler ran through the layer (replays and dry runs do not count).
+    pub fn handler_runs(&self) -> u64 {
+        self.handler_runs.load(std::sync::atomic::Ordering::SeqCst)
+    }
+
+    fn take_tokens(&self, name: &str, cost: f64) -> Result<f64, f64> {
+        let mut b = self.buckets.lock().unwrap();
+        if !b.contains_key(name) && b.len() >= 4096 {
+            // SECURITY: bucket names are caller input, so the table is capped (CWE-400).
+            return Err(f64::MAX);
+        }
+        let now = Instant::now();
+        let e = b.entry(name.to_string()).or_insert(Bucket { tokens: self.capacity, last: now });
+        e.tokens = (e.tokens + now.duration_since(e.last).as_secs_f64() * self.refill_per_s).min(self.capacity);
+        e.last = now;
+        if e.tokens >= cost {
+            e.tokens -= cost;
+            Ok(e.tokens)
+        } else if self.refill_per_s > 0.0 {
+            Err((cost - e.tokens) / self.refill_per_s)
+        } else {
+            Err(f64::MAX)
+        }
+    }
+
+    fn record(&self, s: Span) {
+        let mut q = self.spans.lock().unwrap();
+        if q.len() >= MAX_SPANS {
+            q.pop_front();
+        }
+        q.push_back(s);
+    }
+
+    /// OTLP-shaped JSON of the recorded spans.
+    pub fn spans_json(&self) -> serde_json::Value {
+        let q = self.spans.lock().unwrap();
+        let spans: Vec<_> = q
+            .iter()
+            .map(|s| {
+                serde_json::json!({
+                    "traceId": s.trace_id, "spanId": s.span_id, "parentSpanId": s.parent_span_id,
+                    "name": format!("{} {}", s.method, s.path), "kind": 2,
+                    "startTimeUnixNano": s.start_unix_nanos.to_string(),
+                    "endTimeUnixNano": (s.start_unix_nanos + s.duration_nanos).to_string(),
+                    "attributes": [
+                        {"key": "http.request.method", "value": {"stringValue": s.method}},
+                        {"key": "url.path", "value": {"stringValue": s.path}},
+                        {"key": "http.response.status_code", "value": {"intValue": s.status.to_string()}},
+                    ],
+                })
+            })
+            .collect();
+        serde_json::json!({"resourceSpans": [{
+            "resource": {"attributes": [{"key": "service.name", "value": {"stringValue": "nexus-runtime"}}]},
+            "scopeSpans": [{"scope": {"name": "nexus.xiv_layer"}, "spans": spans}],
+        }]})
+    }
+
+    /// Prometheus text exposition of request counts and total time per path and status.
+    pub fn metrics_text(&self) -> String {
+        let q = self.spans.lock().unwrap();
+        let mut agg: std::collections::BTreeMap<(String, u16), (u64, u128)> = Default::default();
+        for s in q.iter() {
+            let e = agg.entry((s.path.clone(), s.status)).or_default();
+            e.0 += 1;
+            e.1 += s.duration_nanos;
+        }
+        let mut out = String::from("# HELP nexus_layer_requests_total Requests seen by the XIV layer with tracing on.\n# TYPE nexus_layer_requests_total counter\n");
+        for ((p, st), (n, _)) in &agg {
+            out.push_str(&format!("nexus_layer_requests_total{{path=\"{}\",status=\"{}\"}} {}\n", p.replace(['\\', '"', '\n'], "_"), st, n));
+        }
+        out.push_str("# HELP nexus_layer_duration_seconds_sum Total handler time.\n# TYPE nexus_layer_duration_seconds_sum counter\n");
+        for ((p, st), (_, ns)) in &agg {
+            out.push_str(&format!("nexus_layer_duration_seconds_sum{{path=\"{}\",status=\"{}\"}} {:.9}\n", p.replace(['\\', '"', '\n'], "_"), st, *ns as f64 / 1e9));
+        }
+        out
+    }
+
+    fn cache_put(&self, key: String, slot: Slot) {
+        let mut c = self.cache.lock().unwrap();
+        let mut o = self.order.lock().unwrap();
+        if matches!(slot, Slot::Done(_)) {
+            if !c.contains_key(&key) {
+                o.push_back(key.clone());
+            }
+            while o.len() > MAX_CACHED_ANSWERS {
+                if let Some(old) = o.pop_front() {
+                    c.remove(&old);
+                }
+            }
+        }
+        c.insert(key, slot);
+    }
+}
+
+fn token_ok(v: &str) -> bool {
+    !v.is_empty() && v.len() <= 128 && v.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b':' | b'-'))
+}
+
+fn hdr<'a>(h: &'a HeaderMap, name: &str) -> Option<&'a str> {
+    h.get(name).and_then(|v| v.to_str().ok())
+}
+
+fn refuse(status: StatusCode, code: &str, msg: &str) -> Response {
+    let body = serde_json::json!({"error": {"code": code, "message": msg}}).to_string();
+    let mut r = (status, body).into_response();
+    r.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
+    r
+}
+
+fn set(resp: &mut Response, name: &'static str, v: &str) {
+    if let Ok(v) = HeaderValue::from_str(v) {
+        resp.headers_mut().insert(HeaderName::from_static(name), v);
+    }
+}
+
+fn rand_hex(n: usize) -> String {
+    use ring::rand::SecureRandom;
+    let mut b = vec![0u8; n];
+    // SECURITY: ids from the OS CSPRNG so they cannot be predicted by other tenants.
+    SystemRandom::new().fill(&mut b).expect("system RNG available");
+    hex::encode(b)
+}
+
+/// Parses a W3C `traceparent` (`00-<32hex>-<16hex>-<2hex>`); returns (trace id, parent span id).
+fn parse_traceparent(v: &str) -> Option<(String, String)> {
+    let p: Vec<&str> = v.split('-').collect();
+    let hexn = |s: &str, n: usize| s.len() == n && s.bytes().all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase());
+    if p.len() == 4 && p[0] == "00" && hexn(p[1], 32) && hexn(p[2], 16) && hexn(p[3], 2) && p[1] != "0".repeat(32) && p[2] != "0".repeat(16) {
+        Some((p[1].to_string(), p[2].to_string()))
+    } else {
+        None
+    }
+}
+
+fn is_dry_run(req: &Request) -> bool {
+    req.method() == Method::POST
+        && (hdr(req.headers(), "x-nexus-dry-run") == Some("1")
+            || req.uri().query().map_or(false, |q| q.split('&').any(|kv| kv == "dry_run=true")))
+}
+
+fn wants_layer(req: &Request) -> bool {
+    let h = req.headers();
+    h.contains_key("idempotency-key")
+        || h.contains_key("x-nexus-budget")
+        || h.contains_key("x-nexus-tenant")
+        || h.contains_key("x-nexus-receipt-request")
+        || h.contains_key("traceparent")
+        || h.contains_key("x-nexus-trace")
+        || is_dry_run(req)
+}
+
+/// The middleware. Runs after the management guard (inner), before the handler.
+///
+/// Security: untouched pass-through when no opt-in is present; every opt-in input is validated before use.
+pub async fn layer_middleware(State(st): State<Arc<LayerState>>, request: Request, next: Next) -> Response {
+    let path = request.uri().path().to_string();
+    // The layer's own read routes are served by their handlers.
+    if !path.starts_with("/v1/nexus/") || path.starts_with("/v1/nexus/layer/") || !wants_layer(&request) {
+        return next.run(request).await;
+    }
+    let started = Instant::now();
+    let start_unix_nanos = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
+    let method = request.method().as_str().to_string();
+    let dry = is_dry_run(&request);
+
+    // --- validate every opt-in header up front (fail closed, CWE-20) ---
+    let idem = match hdr(request.headers(), "idempotency-key") {
+        None => None,
+        Some(k) if token_ok(k) => Some(k.to_string()),
+        Some(_) => return refuse(StatusCode::BAD_REQUEST, "idempotency_key_invalid", "idempotency-key must be 1..128 chars of [A-Za-z0-9._:-]"),
+    };
+    let budget = match hdr(request.headers(), "x-nexus-budget") {
+        None => None,
+        Some(k) if token_ok(k) => {
+            let cost = match hdr(request.headers(), "x-nexus-cost") {
+                None => 1.0,
+                Some(c) => match c.parse::<u32>() {
+                    Ok(n) if (1..=1000).contains(&n) => n as f64,
+                    _ => return refuse(StatusCode::BAD_REQUEST, "budget_cost_invalid", "x-nexus-cost must be an integer 1..1000"),
+                },
+            };
+            Some((k.to_string(), cost))
+        }
+        Some(_) => return refuse(StatusCode::BAD_REQUEST, "budget_name_invalid", "x-nexus-budget must be 1..128 chars of [A-Za-z0-9._:-]"),
+    };
+    let want_receipt = hdr(request.headers(), "x-nexus-receipt-request") == Some("1");
+    let trace = match hdr(request.headers(), "traceparent") {
+        Some(v) => match parse_traceparent(v) {
+            Some((t, p)) => Some((t, Some(p))),
+            None => return refuse(StatusCode::BAD_REQUEST, "traceparent_invalid", "traceparent must be 00-<32 hex>-<16 hex>-<2 hex> (lower case, non-zero ids)"),
+        },
+        None if hdr(request.headers(), "x-nexus-trace") == Some("1") => Some((rand_hex(16), None)),
+        None => None,
+    };
+    let span_id = rand_hex(8);
+    // Tenant namespace (column 9): HMAC(tenant 0x00 workspace) so keys and budgets cannot collide across tenants.
+    let namespace = match hdr(request.headers(), "x-nexus-tenant") {
+        None => String::new(),
+        Some(t) if token_ok(t) => {
+            let w = hdr(request.headers(), "x-nexus-workspace").unwrap_or("");
+            if !w.is_empty() && !token_ok(w) {
+                return refuse(StatusCode::BAD_REQUEST, "workspace_invalid", "x-nexus-workspace must be 1..128 chars of [A-Za-z0-9._:-]");
+            }
+            let tag = ring::hmac::sign(&st.ns_key, format!("{t}\0{w}").as_bytes());
+            hex::encode(&tag.as_ref()[..16])
+        }
+        Some(_) => return refuse(StatusCode::BAD_REQUEST, "tenant_invalid", "x-nexus-tenant must be 1..128 chars of [A-Za-z0-9._:-]"),
+    };
+
+    // --- budget (before any work) ---
+    let mut remaining: Option<f64> = None;
+    if let Some((name, cost)) = &budget {
+        match st.take_tokens(&format!("{namespace}:{name}"), *cost) {
+            Ok(left) => remaining = Some(left),
+            Err(wait) => {
+                let mut r = refuse(StatusCode::TOO_MANY_REQUESTS, "budget_exhausted", "the named budget has no tokens left");
+                let secs = if wait.is_finite() && wait < 86_400.0 { wait.ceil().max(1.0) as u64 } else { 86_400 };
+                set(&mut r, "retry-after", &secs.to_string());
+                set(&mut r, "x-nexus-budget-remaining", "0");
+                return r;
+            }
+        }
+    }
+
+    // --- buffer the request (bounded) ---
+    let (parts, body) = request.into_parts();
+    let Ok(bytes) = to_bytes(body, MAX_LAYER_BUFFER_BYTES).await else {
+        return refuse(StatusCode::PAYLOAD_TOO_LARGE, "layer_body_too_large", "request body exceeds 16 MiB");
+    };
+    let req_sha: [u8; 32] = Sha256::digest(&bytes).into();
+
+    let finish = |mut resp: Response, status: u16, resp_bytes: &[u8]| -> Response {
+        if !namespace.is_empty() {
+            set(&mut resp, "x-nexus-namespace", &namespace);
+        }
+        if let Some(left) = remaining {
+            set(&mut resp, "x-nexus-budget-remaining", &format!("{}", left.floor() as i64));
+        }
+        if let Some((tid, parent)) = &trace {
+            set(&mut resp, "traceparent", &format!("00-{tid}-{span_id}-01"));
+            st.record(Span {
+                trace_id: tid.clone(),
+                span_id: span_id.clone(),
+                parent_span_id: parent.clone(),
+                method: method.clone(),
+                path: path.clone(),
+                status,
+                start_unix_nanos,
+                duration_nanos: started.elapsed().as_nanos(),
+            });
+        }
+        if want_receipt {
+            let resp_sha: [u8; 32] = Sha256::digest(resp_bytes).into();
+            let msg = receipt_message(&method, &path, status, &req_sha, &resp_sha);
+            let sig = st.key.sign(msg.as_bytes());
+            set(&mut resp, "x-nexus-receipt", &format!("nxr1.{}", hex::encode(sig.as_ref())));
+            set(&mut resp, "x-nexus-receipt-key", &st.public_key_hex());
+        }
+        resp
+    };
+
+    // --- dry run: never reaches the handler ---
+    if dry {
+        if !bytes.is_empty() && serde_json::from_slice::<serde_json::Value>(&bytes).is_err() {
+            return refuse(StatusCode::BAD_REQUEST, "dry_run_body_invalid", "the request body is not valid JSON");
+        }
+        let preview = serde_json::json!({
+            "dry_run": true, "executed": false, "method": method, "path": path,
+            "request_bytes": bytes.len(), "request_sha256": hex::encode(req_sha),
+        })
+        .to_string();
+        let mut r = (StatusCode::OK, preview.clone()).into_response();
+        r.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
+        set(&mut r, "x-nexus-dry-run", "executed=false");
+        return finish(r, 200, preview.as_bytes());
+    }
+
+    // --- idempotent replay ---
+    let cache_key = idem.as_ref().map(|k| hex::encode(Sha256::digest(format!("{namespace}\n{method}\n{path}\n{k}").as_bytes())));
+    if let Some(ck) = &cache_key {
+        let mut c = st.cache.lock().unwrap();
+        match c.get(ck) {
+            Some(Slot::InFlight) => return refuse(StatusCode::CONFLICT, "idempotency_in_flight", "a request with this idempotency key is still running"),
+            Some(Slot::Done(d)) if d.at.elapsed() <= IDEMPOTENCY_TTL => {
+                if d.req_sha != req_sha || d.method != method || d.path != path {
+                    return refuse(StatusCode::UNPROCESSABLE_ENTITY, "idempotency_key_reuse", "this idempotency key was used with a different request");
+                }
+                let (status, ct, body) = (d.status, d.content_type.clone(), d.body.clone());
+                drop(c);
+                let mut r = (status, body.clone()).into_response();
+                if let Some(ct) = ct {
+                    r.headers_mut().insert(header::CONTENT_TYPE, ct);
+                }
+                set(&mut r, "x-nexus-idempotent-replay", "true");
+                return finish(r, status.as_u16(), &body);
+            }
+            _ => {}
+        }
+        c.insert(ck.clone(), Slot::InFlight);
+    }
+
+    // --- run the handler ---
+    st.handler_runs.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    let resp = next.run(Request::from_parts(parts, Body::from(bytes))).await;
+    let (rparts, rbody) = resp.into_parts();
+    let streaming = rparts.headers.get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok()).map_or(false, |v| v.starts_with("text/event-stream") || v.starts_with("application/octet-stream"));
+    if streaming {
+        // SECURITY: a stream cannot be hashed or replayed without buffering it forever (CWE-400); label and pass through.
+        if let Some(ck) = &cache_key {
+            st.cache.lock().unwrap().remove(ck);
+        }
+        let mut r = Response::from_parts(rparts, rbody);
+        set(&mut r, "x-nexus-layer", "bypass-streaming");
+        let s = r.status().as_u16();
+        return finish_no_receipt(r, s, &remaining, &trace, &span_id, &st, &method, &path, start_unix_nanos, started);
+    }
+    let rbytes = match to_bytes(rbody, MAX_LAYER_BUFFER_BYTES).await {
+        Ok(b) => b,
+        Err(_) => {
+            if let Some(ck) = &cache_key {
+                st.cache.lock().unwrap().remove(ck);
+            }
+            return refuse(StatusCode::BAD_GATEWAY, "layer_response_too_large", "the answer exceeds 16 MiB");
+        }
+    };
+    let status = rparts.status;
+    if let Some(ck) = cache_key {
+        if status.is_server_error() || rbytes.len() > MAX_CACHED_ANSWER_BYTES {
+            // 5xx answers are retryable and huge answers are not cached.
+            st.cache.lock().unwrap().remove(&ck);
+        } else {
+            st.cache_put(
+                ck,
+                Slot::Done(Cached {
+                    method: method.clone(),
+                    path: path.clone(),
+                    req_sha,
+                    status,
+                    content_type: rparts.headers.get(header::CONTENT_TYPE).cloned(),
+                    body: rbytes.to_vec(),
+                    at: Instant::now(),
+                }),
+            );
+        }
+    }
+    let r = Response::from_parts(rparts, Body::from(rbytes.clone()));
+    finish(r, status.as_u16(), &rbytes)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn finish_no_receipt(
+    mut resp: Response,
+    status: u16,
+    remaining: &Option<f64>,
+    trace: &Option<(String, Option<String>)>,
+    span_id: &str,
+    st: &LayerState,
+    method: &str,
+    path: &str,
+    start_unix_nanos: u128,
+    started: Instant,
+) -> Response {
+    if let Some(left) = remaining {
+        set(&mut resp, "x-nexus-budget-remaining", &format!("{}", left.floor() as i64));
+    }
+    if let Some((tid, parent)) = trace {
+        set(&mut resp, "traceparent", &format!("00-{tid}-{span_id}-01"));
+        st.record(Span { trace_id: tid.clone(), span_id: span_id.to_string(), parent_span_id: parent.clone(), method: method.to_string(), path: path.to_string(), status, start_unix_nanos, duration_nanos: started.elapsed().as_nanos() });
+    }
+    resp
+}
+
+/// Canonical text a receipt signature covers.
+pub fn receipt_message(method: &str, path: &str, status: u16, req_sha: &[u8; 32], resp_sha: &[u8; 32]) -> String {
+    format!("nxr1\n{method}\n{path}\n{status}\n{}\n{}", hex::encode(req_sha), hex::encode(resp_sha))
+}
+
+/// `GET /v1/nexus/layer/spans` (management): OTLP-shaped JSON of recorded spans.
+pub async fn handle_spans(State(st): State<Arc<crate::server::RuntimeAppState>>) -> Response {
+    let j = st.xiv_layer.spans_json();
+    (StatusCode::OK, [(header::CONTENT_TYPE, "application/json")], j.to_string()).into_response()
+}
+
+/// `GET /v1/nexus/layer/metrics` (management): Prometheus text.
+pub async fn handle_metrics(State(st): State<Arc<crate::server::RuntimeAppState>>) -> Response {
+    (StatusCode::OK, [(header::CONTENT_TYPE, "text/plain; version=0.0.4")], st.xiv_layer.metrics_text()).into_response()
+}
+
+/// `GET /v1/nexus/layer/stats` (management): handler-run counter and receipt key.
+pub async fn handle_stats(State(st): State<Arc<crate::server::RuntimeAppState>>) -> Response {
+    let j = serde_json::json!({"handler_runs": st.xiv_layer.handler_runs(), "receipt_public_key": st.xiv_layer.public_key_hex()});
+    (StatusCode::OK, [(header::CONTENT_TYPE, "application/json")], j.to_string()).into_response()
+}
