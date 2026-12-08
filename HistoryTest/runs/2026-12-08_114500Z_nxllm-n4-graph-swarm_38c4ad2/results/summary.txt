@@ -1,0 +1,11 @@
+id: 2026-12-08_114500Z_nxllm-n4-graph-swarm_38c4ad2
+verdict: pass
+verdict_reason: not recorded
+passed: 22
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 38c4ad285bd8f91f30dacbad4c01c8f1acecc071
+machine: cloud

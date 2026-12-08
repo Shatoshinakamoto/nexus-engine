@@ -1858,3 +1858,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-08_103500Z_unx-det03-fixtures_03f9700,2026-12-08T10:35:00Z,unx-det03-fixtures,03f9700,,cloud container,pass,200,0,0,DET-03 real-file fixtures for vocoder + audio codec; nexus-detect tests and verifiers
 2026-12-08_103549Z_unx-qa09-mechanism-studies_f3d4b45,2026-12-08T10:35:49Z,unx-qa09-mechanism-studies,f3d4b45,,cloud container,pass,7,1,0,QA-09 studies for the eight M cells of the mechanism matrix
 2026-12-08_112000Z_nxllm-n4-proxy-swarm_85867d8,2026-12-08T11:20:00Z,nxllm-n4-proxy-swarm,85867d8,,cloud container,pass,11,0,0,NXLLM N4 exit gate: 2-node swarm split served through nexus-proxy
+2026-12-08_114500Z_nxllm-n4-graph-swarm_38c4ad2,2026-12-08T11:45:00Z,nxllm-n4-graph-swarm,38c4ad2,,cloud container,pass,22,0,0,NXLLM N4: graph editor router/cluster/peer nodes drive the swarm split

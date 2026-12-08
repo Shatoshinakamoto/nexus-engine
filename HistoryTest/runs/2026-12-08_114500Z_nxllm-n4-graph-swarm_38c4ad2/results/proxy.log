@@ -1,0 +1,2 @@
+Starting nexus-proxy on 127.0.0.1:48810 -> upstream http://127.0.0.1:11434 (mock_ollama: false)
+nexus-proxy: native runtime upstream http://127.0.0.1:48801 (its models are routed there)

@@ -1,0 +1,1 @@
+{"model":"m.gguf","messages":[{"role":"user","content":"Name three primary colors."}],"stages":1,"max_tokens":24,"temperature":0,"seed":0}
