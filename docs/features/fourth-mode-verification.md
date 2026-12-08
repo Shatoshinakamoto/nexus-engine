@@ -86,6 +86,7 @@ No new crates. The runtime uses the existing `serde_json`; the script uses only 
 
 ## 8. Test evidence
 
+- [`HistoryTest/runs/2026-12-08_050524Z_fourth-mode-caps_6e7b9a4`](../../HistoryTest/runs/2026-12-08_050524Z_fourth-mode-caps_6e7b9a4) (every TEST_FILES file except the real-model file, 1,526 tests pass, 10,493 ids; adds Domain VI deep columns 2, 12, 13 (120 ids), see [`docs/features/knowledge-mesh.md`](./knowledge-mesh.md))
 - [`HistoryTest/runs/2026-12-08_044355Z_fourth-mode-caps_6995c35`](../../HistoryTest/runs/2026-12-08_044355Z_fourth-mode-caps_6995c35) (every TEST_FILES file plus nexus-fm-sys, 954 tests, 3,049 ids; adds deep grids Domains 1-2 and grid B 901..932)
 - [`HistoryTest/runs/2026-12-08_042241Z_fourth-mode-caps_0b8f2c3`](../../HistoryTest/runs/2026-12-08_042241Z_fourth-mode-caps_0b8f2c3) (every TEST_FILES file at its commit, 5,611 ids in one run, real-model file in --release with pinned models; adds Domain VII telemetry rows CAP-1286..1293 and deep grid CAP-7861..8860 (840 ids), see [`docs/features/sqlite-nx.md`](./sqlite-nx.md))
 - [`HistoryTest/runs/2026-12-08_043206Z_fourth-mode-caps_05ad163`](../../HistoryTest/runs/2026-12-08_043206Z_fourth-mode-caps_05ad163) (every TEST_FILES file, all 4,939 ids in one run; XII-XIII deep rows with io_uring prefetch column (24 columns per cell))

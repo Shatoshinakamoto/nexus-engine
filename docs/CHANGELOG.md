@@ -4,6 +4,7 @@
 - `fourth_mode_mesh_deep.rs`: columns 2 (io_uring prefetch), 12 (Airlock interception) and 13 (512-D anchor) on all
   five mesh engines x 8 copies (120 ids), reusing the shared checks in `fourth_mode_world_swe_deep.rs`; binary-output
   engines use `check_airlock_binary` (always intercepted, archive byte-exact).
+- Evidence: HistoryTest/runs/2026-12-08_050524Z_fourth-mode-caps_6e7b9a4 (1,526 tests pass; FM-V 10,496 / 16,860; Domain VI 1,011).
 
 ### Changed
 - `nexus_mesh::deep` bundle engine output now includes `added_ids` (SHA-256 prefixes of the newly added lines).
