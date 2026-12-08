@@ -128,6 +128,13 @@
 - Tests `crates/nexus-runtime/tests/fourth_mode_ix_x_deep.rs` (generated; 80 cells x 24 ids + 2), added to the FM-V
   TEST_FILES. Column 16 (GPU) stays open: PC check FM-PC-IX-6.
 
+### Evidence
+- Run `HistoryTest/runs/2026-12-08_063036Z_fourth-mode-caps_8d617c4` (fail, kept): all deep tests passed; CAP-545's
+  test got 401 from `/v1/nexus/tuner/sla` after Domain XIV made `/v1/nexus/tuner/` a management prefix. Test fixed
+  to send the management token.
+- Run `HistoryTest/runs/2026-12-08_070859Z_fourth-mode-caps_0e6e76c` (pass, 1,715 tests over all 39 TEST_FILES): ticks the 1,920 deep ids.
+  Domain IX 1,077 / 1,117, Domain X 1,077 / 1,117; FM-V total 12,973 / 16,860.
+
 ## 2026-12-08 - Fourth mode IX-X: CAP-358 confidence colours, CAP-396 zero-knowledge disclosure, CAP-340/376/382/399, 114 profile rows
 
 ### Added

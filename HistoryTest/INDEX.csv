@@ -1824,3 +1824,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-08_063036Z_fourth-mode-caps_8d617c4,2026-12-08T06:30:36Z,fourth-mode-caps,8d617c4,,cloud container,fail,1681,1,0,FM-V evidence: all 39 TEST_FILES incl. IX-X deep grids CAP-9861..11860
 2026-12-08_065103Z_dbrt-store-bench_26a9373,2026-12-08T06:51:03Z,dbrt-store-bench,26a9373,,cloud container,pass,,,,"dbrt store benchmark, 1x corpus"
 2026-12-08_065103Z_dbrt-store-bench_26a9373-2,2026-12-08T06:51:03Z,dbrt-store-bench,26a9373,,cloud container,pass,,,,"dbrt store benchmark, 8x corpus"
+2026-12-08_070859Z_fourth-mode-caps_0e6e76c,2026-12-08T07:08:59Z,fourth-mode-caps,0e6e76c,,cloud container,pass,1712,0,0,FM-V evidence: all 39 TEST_FILES incl. IX-X deep grids CAP-9861..11860 (rerun after CAP-545 test fix)
