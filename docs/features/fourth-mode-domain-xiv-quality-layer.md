@@ -53,6 +53,8 @@ curl -H "authorization: Bearer $TOKEN" -d '{}' "http://127.0.0.1:11436/v1/nexus/
 None new: axum, sha2, hex, ring (already in the workspace). CVE check: no new crates, so no new lookup needed.
 
 ## 6. Limitations
+Streamed answers (SSE: `sweeps/{id}/heatmap`, `convert/stream` success path, `stream/state-patch`) bypass the layer's buffering, so the receipt, idempotency and tenant cells of those three endpoints are not ticked. Profile rows (CAP-1785..1860) are ticked only for API groups whose routes all exist and fit the quality: provenance 1801-1806 and 1808, SLA 1809/1811/1813/1814/1816, tenant 1833-1838 and 1840 (groups 1 and 4 excluded for streaming, group 6 because the db routes do not exist yet).
+
 Grid columns that need other features stay open: 1 (schema validation), 2 (mutual-Ed25519), 6 (wire transport),
 8 (savepoint), 10, 12-17, 19-25. 21 of the 80 grid endpoints are not routes yet (mesh consult/tombstone, db/*, airlock/ingest, artifacts/*, mcp/*, contracts/grammar, slices pin/resize-inflight, harvest/multi-teacher, convert export-legacy/linearize-ssm), so their cells stay open. Receipts
 are per process (the key changes on restart). Replay cache and budgets are in memory.

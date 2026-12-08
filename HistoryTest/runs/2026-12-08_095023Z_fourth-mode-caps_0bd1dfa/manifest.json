@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "aa0532f41b1de44d7aa87003b7735ff8df0c84dbff7ca1cd25db6de2aa1f55a7",
+   "size": 1516
+  },
+  "command.txt": {
+   "sha256": "fca479197f9807d77cc5f5a43cf60529d42552fc170c6206f101b40b592e40e9",
+   "size": 128
+  },
+  "environment.md": {
+   "sha256": "b32bba315a64a837abf0ec1c7d0ad013466af8f4d18002ca086c13ca99dfffda",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "4e779cb11a1ac766a07c8e82e177aac6cf19c76609d61a6fa4e738e3001bfe03",
+   "size": 778
+  },
+  "results/summary.txt": {
+   "sha256": "d515229beaffac3291208ba03079368fcb51d7944b175e3779a87986a4b1e678",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "def788ed18e55b86d0997875fb7c4f7cd25b5ce66600b5811d4fa20559fbc191",
+  "run_id": "2026-12-08_094621Z_fourth-mode-caps_110ad5f"
+ },
+ "run": {
+  "area": "fourth-mode-caps",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "0bd1dfa79463e2197b65c97ebe1afd23e5a86ec9",
+  "count_unit": "tests",
+  "date_utc": "2026-12-08T09:50:23Z",
+  "dirty": false,
+  "duration_s": 128.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_095023Z_fourth-mode-caps_0bd1dfa",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 7,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread Finish fourth-mode Domain XIV",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Domain XIV batch 2b: layer tests with streaming exclusions and profile rows",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
