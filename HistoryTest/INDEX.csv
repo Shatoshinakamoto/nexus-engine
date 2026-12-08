@@ -1766,3 +1766,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-08_032121Z_fourth-mode-caps_ea74104,2026-12-08T03:21:21Z,fourth-mode-caps,ea74104,,cloud container,pass,497,0,0,"Fourth mode CAP contracts, all TEST_FILES; adds Domain I-II hardware primitives, remaining core rows, grid A columns/top"
 2026-12-08_032201Z_fourth-mode-caps_ae21bff,2026-12-08T03:22:01Z,fourth-mode-caps,ae21bff,,cloud container,pass,515,0,0,Fourth mode CAP evidence: all TEST_FILES (Domain VI live mesh + remaining mesh ids)
 2026-12-08_032307Z_fourth-mode-caps_fe21c23,2026-12-08T03:23:07Z,fourth-mode-caps,fe21c23,,cloud container,pass,503,0,0,"Fourth mode CAP evidence: shared telemetry stream, Domain XI telemetry rows"
+2026-12-08_034140Z_fourth-mode-caps_f97ea93,2026-12-08T03:41:40Z,fourth-mode-caps,f97ea93,,cloud container,pass,580,0,0,Fourth mode CAP evidence: all 22 TEST_FILES (Domain VI profile rows)

@@ -6,6 +6,9 @@
   shared telemetry bus (`mesh_routes::install_mesh_telemetry`).
 - `crates/nexus-runtime/tests/fourth_mode_mesh_profiles.rs` (frames, gate, provenance, SLA, savepoints, tenant +
   sealed key, canary, power, divergence, telemetry), added to the FM-V evidence TEST_FILES.
+- Evidence: [`HistoryTest/runs/2026-12-08_034140Z_fourth-mode-caps_f97ea93`](../HistoryTest/runs/2026-12-08_034140Z_fourth-mode-caps_f97ea93/RUN.md) (22 TEST_FILES, 580 tests pass):
+  59 Domain VI profile rows ticked, Domain VI 106, FM-V 1137 / 16,860. Telemetry rows CAP-1209..1216 stay open
+  until the desktop Live telemetry panel lands.
 
 ## 2026-12-08 - Fourth mode Domain VI: live private mesh and remaining mesh capabilities
 
