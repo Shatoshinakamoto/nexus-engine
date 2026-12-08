@@ -43,6 +43,8 @@ TEST_FILES = [
     ROOT / "crates/nexus-runtime/tests/fourth_mode_ix_x_contracts.rs",
     # Domain XIV endpoints (2026-12-08): state patches, debugger, tuner, atlas, NEXUS-Wire, Assistants + MCP.
     ROOT / "crates/nexus-runtime/tests/fourth_mode_xiv_api.rs",
+    # Domain XIV deep grid, quality columns over every existing endpoint (2026-12-08): xiv_layer middleware.
+    ROOT / "crates/nexus-runtime/tests/fourth_mode_xiv_layer.rs",
     # Domain IX / X base ids closed 2026-12-08 (CAP-383 in its own binary: process-wide switch).
     ROOT / "crates/nexus-runtime/tests/fourth_mode_ix_x_close.rs",
     ROOT / "crates/nexus-runtime/tests/fourth_mode_ix_x_ephemeral.rs",

@@ -1,0 +1,57 @@
+# Fourth mode Domain XIV: quality layer, convert/harvest/graft routes
+
+Status 2026-12-08. Opt-in, off by default. Code: `crates/nexus-runtime/src/xiv_layer.rs`, `xiv_models.rs`,
+`xiv_growth.rs` (harvest). Tests: `crates/nexus-runtime/tests/fourth_mode_xiv_layer.rs`,
+`fourth_mode_cap_contracts.rs` (`cap534`, `cap535`, `cap536`).
+
+## 1. Overview
+Domain XIV's deep grid (CAP-14861..16860) crosses 80 `/v1/nexus/*` endpoints with 25 service qualities. Rather than
+build each quality 80 times, one middleware gives every route the same qualities, chosen per request by headers.
+A request without those headers is passed through untouched (nothing is buffered). Three new routes close CAP-534
+(`POST /v1/nexus/convert/stream`, SSE), CAP-535 (`POST /v1/nexus/harvest/teacher`) and CAP-536
+(`POST /v1/nexus/chimera/graft`, anchor-aligned graft with a provenance sidecar).
+
+## 2. How it works
+```mermaid
+flowchart LR
+  C[client] --> G[management guard] --> L[xiv_layer] --> S[sla_contract] --> H[route handler]
+  L -->|dry run| P[preview, handler not run]
+  L -->|idempotent replay| K[cached answer]
+```
+| Header or query | Grid column | Behaviour |
+|---|---|---|
+| `x-nexus-sla...` body key `sla_contract` | 3 | existing CAP-545 envelope |
+| `x-nexus-receipt-request: 1` | 4 | `x-nexus-receipt: nxr1.<Ed25519 sig>` over method, path, status, SHA-256 of request and response; key in `x-nexus-receipt-key` |
+| `idempotency-key` | 5 | replay of the first answer, `422` on a different body, `409` while in flight |
+| `?dry_run=true` / `x-nexus-dry-run: 1` (POST) | 7 | preview only (`executed:false`) |
+| `x-nexus-tenant`, `x-nexus-workspace` | 9 | HMAC-SHA-256 namespace for keys and budgets |
+| `x-nexus-budget`, `x-nexus-cost` | 11 | token bucket (`NEXUS_XIV_BUDGET_CAP` default 600, `NEXUS_XIV_BUDGET_REFILL_PER_S` default 10) |
+| `traceparent` / `x-nexus-trace: 1` | 18 | W3C trace propagation; `GET /v1/nexus/layer/spans` (OTLP-shaped JSON), `/layer/metrics` (Prometheus text), `/layer/stats` |
+
+## 3. How it is secure
+Management token still guards every route (the layer runs inside the guard; `/layer/*` reads are management reads,
+CWE-306). Bounded buffers (16 MiB bodies, 256 cached answers, 4 MiB each, 10 min TTL, 4096 bucket names; CWE-400,
+NIST SC-5). Header values are allow-listed before use as keys (CWE-20, CWE-117). Receipts are real Ed25519
+signatures from a per-process CSPRNG key (NIST SC-13, AU-10); streaming answers are not buffered and are labelled
+`x-nexus-layer: bypass-streaming`. Spans carry no body text (CWE-532). 5xx answers are never cached.
+
+## 4. How to use it
+```
+curl -H "authorization: Bearer $TOKEN" -H "idempotency-key: job-1" -d '{}' http://127.0.0.1:11436/v1/nexus/state/fork
+curl -H "authorization: Bearer $TOKEN" -d '{}' "http://127.0.0.1:11436/v1/nexus/growth/consolidate?dry_run=true"
+```
+
+## 5. Dependencies
+None new: axum, sha2, hex, ring (already in the workspace). CVE check: no new crates, so no new lookup needed.
+
+## 6. Limitations
+Grid columns that need other features stay open: 1 (schema validation), 2 (mutual-Ed25519), 6 (wire transport),
+8 (savepoint), 10, 12-17, 19-25. 41 of the 80 grid endpoints are not routes yet, so their cells stay open. Receipts
+are per process (the key changes on restart). Replay cache and budgets are in memory.
+
+## 7. Troubleshooting
+`400 idempotency_key_invalid` / `tenant_invalid` / `traceparent_invalid`: the header failed the allow-list.
+`429 budget_exhausted`: wait `retry-after` seconds or raise the cap env var.
+
+## 8. Test evidence
+`HistoryTest/runs/2026-12-08_092506Z_fourth-mode-caps_590bc9c/`

@@ -1692,13 +1692,13 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 533. [x] **`CAP-533` — `GET /v1/nexus/growth/stacktrace/{response_id}` — Neural Stack-Trace & Circuit Attribution API**:
      - *Gap Today*: Open-source LLM APIs cannot tell a developer which internal weights or dataset rows caused a specific response.
      - *NEXUS API Contract*: Returns the ordered list of activated `Micro-Cell` IDs (`cell_l14_k089`), Concept Centroid similarity scores, `SEG 4` Engram citations, and `.nxdataset` `TracIn` influence IDs for any response span.
-534. [ ] **`CAP-534` — `POST /v1/nexus/convert/stream` — Universal Streaming Model Transcoder API (`Ollama / GGUF / HF / Mamba -> SafeTensors-NX & .nxm v2`)**:
+534. [x] **`CAP-534` — `POST /v1/nexus/convert/stream` — Universal Streaming Model Transcoder API (`Ollama / GGUF / HF / Mamba -> SafeTensors-NX & .nxm v2`)**:
      - *Gap Today*: Model conversion is an offline CLI chore that requires huge disk and RAM headroom.
      - *NEXUS API Contract*: Streams local Ollama `sha256-*` blobs, GGUF files, or HuggingFace repositories directly into 4KB `Cell-Major` `SafeTensors-NX` / `.nxm` v2 packages within `< 512 MB` RAM with live SSE progress and fidelity scorecards.
-535. [ ] **`CAP-535` — `POST /v1/nexus/harvest/teacher` — Automated Teacher-Student Capability Harvesting API**:
+535. [x] **`CAP-535` — `POST /v1/nexus/harvest/teacher` — Automated Teacher-Student Capability Harvesting API**:
      - *Gap Today*: Distilling skills from an existing model in Ollama or HF into a smaller fast model has no native framework API.
      - *NEXUS API Contract*: Connects a mounted Teacher model to a target domain probe or `.nxdataset` failure cluster, runs every teacher output through the deterministic Verifier sandbox, and compiles passing traces into new student `Micro-Cells`.
-536. [ ] **`CAP-536` — `POST /v1/nexus/chimera/graft` — Cross-Architecture Chimera Assembly API**:
+536. [x] **`CAP-536` — `POST /v1/nexus/chimera/graft` — Cross-Architecture Chimera Assembly API**:
      - *Gap Today*: No API exists to graft coding experts from Model A, math experts from Model B, and an $O(1)$ Mamba backbone from Model C into one model.
      - *NEXUS API Contract*: Aligns selected donor `.nxskill` / `Micro-Cell` partitions to the Universal Anchor Subspace (`CAP-405`) and packages a unified Chimera `.nxm` v2 container.
 537. [x] **`CAP-537` — `GET/POST /v1/nexus/mesh/{config,peers,sync,audit}` — Private Shared Database & Knowledge Mesh Control API**:
@@ -44808,31 +44808,31 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 14862. [ ] **`CAP-14862` — `POST /v1/nexus/slices/configure` × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for dynamic M x #B active slice size and quorum topology configuration with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/slices/configure` for dynamic M x #B active slice size and quorum topology configuration and prevents timing side-channels (`CWE-208`) and unauthorized local/LAN invocation.
-14863. [ ] **`CAP-14863` — `POST /v1/nexus/slices/configure` × Per-Request Programmable `sla_contract` Enforcement**:
+14863. [x] **`CAP-14863` — `POST /v1/nexus/slices/configure` × Per-Request Programmable `sla_contract` Enforcement**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for dynamic M x #B active slice size and quorum topology configuration with per-request programmable `sla_contract` enforcement.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/slices/configure` for dynamic M x #B active slice size and quorum topology configuration and bounds `max_ram_mb`, `max_latency_ms`, `target_tok_per_sec`, and `power_profile`.
-14864. [ ] **`CAP-14864` — `POST /v1/nexus/slices/configure` × Proof-Carrying Cryptographic Execution Receipt Header**:
+14864. [x] **`CAP-14864` — `POST /v1/nexus/slices/configure` × Proof-Carrying Cryptographic Execution Receipt Header**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for dynamic M x #B active slice size and quorum topology configuration with proof-carrying cryptographic execution receipt header.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/slices/configure` for dynamic M x #B active slice size and quorum topology configuration and attaches `X-Nexus-Proof-Receipt` signed digest proving deterministic verification.
-14865. [ ] **`CAP-14865` — `POST /v1/nexus/slices/configure` × Idempotency-Key Deduplication & Atomic Replay Cache**:
+14865. [x] **`CAP-14865` — `POST /v1/nexus/slices/configure` × Idempotency-Key Deduplication & Atomic Replay Cache**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for dynamic M x #B active slice size and quorum topology configuration with idempotency-key deduplication & atomic replay cache.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/slices/configure` for dynamic M x #B active slice size and quorum topology configuration and guarantees safe retry semantics without duplicate state mutations or double training.
 14866. [ ] **`CAP-14866` — `POST /v1/nexus/slices/configure` × Zero-Copy Binary `NEXUS-Wire v1` & Shared-Memory Transport**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for dynamic M x #B active slice size and quorum topology configuration with zero-copy binary `nexus-wire v1` & shared-memory transport.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/slices/configure` for dynamic M x #B active slice size and quorum topology configuration and bypasses UTF-8 JSON serialization via `memfd` / `art_<hash12>` descriptor passing.
-14867. [ ] **`CAP-14867` — `POST /v1/nexus/slices/configure` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
+14867. [x] **`CAP-14867` — `POST /v1/nexus/slices/configure` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for dynamic M x #B active slice size and quorum topology configuration with dry-run / shadow-arena preview mode (`?dry_run=true`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/slices/configure` for dynamic M x #B active slice size and quorum topology configuration and simulates the exact weight, state, or DB diff in a CoW overlay without committing.
 14868. [ ] **`CAP-14868` — `POST /v1/nexus/slices/configure` × Transactional SQLite Savepoint & `cognitive_revert` Hook**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for dynamic M x #B active slice size and quorum topology configuration with transactional sqlite savepoint & `cognitive_revert` hook.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/slices/configure` for dynamic M x #B active slice size and quorum topology configuration and rolls back both database mutations and SSM neural state on any downstream error.
-14869. [ ] **`CAP-14869` — `POST /v1/nexus/slices/configure` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
+14869. [x] **`CAP-14869` — `POST /v1/nexus/slices/configure` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for dynamic M x #B active slice size and quorum topology configuration with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/slices/configure` for dynamic M x #B active slice size and quorum topology configuration and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
 14870. [ ] **`CAP-14870` — `POST /v1/nexus/slices/configure` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for dynamic M x #B active slice size and quorum topology configuration with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/slices/configure` for dynamic M x #B active slice size and quorum topology configuration and redacts credentials and high-entropy secrets from all API payloads and logs.
-14871. [ ] **`CAP-14871` — `POST /v1/nexus/slices/configure` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
+14871. [x] **`CAP-14871` — `POST /v1/nexus/slices/configure` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for dynamic M x #B active slice size and quorum topology configuration with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/slices/configure` for dynamic M x #B active slice size and quorum topology configuration and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
 14872. [ ] **`CAP-14872` — `POST /v1/nexus/slices/configure` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
@@ -44853,7 +44853,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 14877. [ ] **`CAP-14877` — `POST /v1/nexus/slices/configure` × Deterministic Seed & Bit-Exact Integer Accumulator Lock**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for dynamic M x #B active slice size and quorum topology configuration with deterministic seed & bit-exact integer accumulator lock.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/slices/configure` for dynamic M x #B active slice size and quorum topology configuration and guarantees 100% reproducible API outputs across x86, ARM, Linux, macOS, and Windows.
-14878. [ ] **`CAP-14878` — `POST /v1/nexus/slices/configure` × Prometheus / OpenTelemetry Structured Trace Span Export**:
+14878. [x] **`CAP-14878` — `POST /v1/nexus/slices/configure` × Prometheus / OpenTelemetry Structured Trace Span Export**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for dynamic M x #B active slice size and quorum topology configuration with prometheus / opentelemetry structured trace span export.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/slices/configure` for dynamic M x #B active slice size and quorum topology configuration and emits sub-millisecond prefill, routing, DMA, trap, and verifier latency histograms.
 14879. [ ] **`CAP-14879` — `POST /v1/nexus/slices/configure` × Automated Canary Regression Pre-Commit Check**:
@@ -45108,31 +45108,31 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 14962. [ ] **`CAP-14962` — `POST /v1/nexus/models/carve` × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for standalone bootable #B miniature `.safetensors-nx` sub-model extraction with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/models/carve` for standalone bootable #B miniature `.safetensors-nx` sub-model extraction and prevents timing side-channels (`CWE-208`) and unauthorized local/LAN invocation.
-14963. [ ] **`CAP-14963` — `POST /v1/nexus/models/carve` × Per-Request Programmable `sla_contract` Enforcement**:
+14963. [x] **`CAP-14963` — `POST /v1/nexus/models/carve` × Per-Request Programmable `sla_contract` Enforcement**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for standalone bootable #B miniature `.safetensors-nx` sub-model extraction with per-request programmable `sla_contract` enforcement.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/models/carve` for standalone bootable #B miniature `.safetensors-nx` sub-model extraction and bounds `max_ram_mb`, `max_latency_ms`, `target_tok_per_sec`, and `power_profile`.
-14964. [ ] **`CAP-14964` — `POST /v1/nexus/models/carve` × Proof-Carrying Cryptographic Execution Receipt Header**:
+14964. [x] **`CAP-14964` — `POST /v1/nexus/models/carve` × Proof-Carrying Cryptographic Execution Receipt Header**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for standalone bootable #B miniature `.safetensors-nx` sub-model extraction with proof-carrying cryptographic execution receipt header.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/models/carve` for standalone bootable #B miniature `.safetensors-nx` sub-model extraction and attaches `X-Nexus-Proof-Receipt` signed digest proving deterministic verification.
-14965. [ ] **`CAP-14965` — `POST /v1/nexus/models/carve` × Idempotency-Key Deduplication & Atomic Replay Cache**:
+14965. [x] **`CAP-14965` — `POST /v1/nexus/models/carve` × Idempotency-Key Deduplication & Atomic Replay Cache**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for standalone bootable #B miniature `.safetensors-nx` sub-model extraction with idempotency-key deduplication & atomic replay cache.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/models/carve` for standalone bootable #B miniature `.safetensors-nx` sub-model extraction and guarantees safe retry semantics without duplicate state mutations or double training.
 14966. [ ] **`CAP-14966` — `POST /v1/nexus/models/carve` × Zero-Copy Binary `NEXUS-Wire v1` & Shared-Memory Transport**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for standalone bootable #B miniature `.safetensors-nx` sub-model extraction with zero-copy binary `nexus-wire v1` & shared-memory transport.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/models/carve` for standalone bootable #B miniature `.safetensors-nx` sub-model extraction and bypasses UTF-8 JSON serialization via `memfd` / `art_<hash12>` descriptor passing.
-14967. [ ] **`CAP-14967` — `POST /v1/nexus/models/carve` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
+14967. [x] **`CAP-14967` — `POST /v1/nexus/models/carve` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for standalone bootable #B miniature `.safetensors-nx` sub-model extraction with dry-run / shadow-arena preview mode (`?dry_run=true`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/models/carve` for standalone bootable #B miniature `.safetensors-nx` sub-model extraction and simulates the exact weight, state, or DB diff in a CoW overlay without committing.
 14968. [ ] **`CAP-14968` — `POST /v1/nexus/models/carve` × Transactional SQLite Savepoint & `cognitive_revert` Hook**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for standalone bootable #B miniature `.safetensors-nx` sub-model extraction with transactional sqlite savepoint & `cognitive_revert` hook.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/models/carve` for standalone bootable #B miniature `.safetensors-nx` sub-model extraction and rolls back both database mutations and SSM neural state on any downstream error.
-14969. [ ] **`CAP-14969` — `POST /v1/nexus/models/carve` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
+14969. [x] **`CAP-14969` — `POST /v1/nexus/models/carve` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for standalone bootable #B miniature `.safetensors-nx` sub-model extraction with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/models/carve` for standalone bootable #B miniature `.safetensors-nx` sub-model extraction and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
 14970. [ ] **`CAP-14970` — `POST /v1/nexus/models/carve` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for standalone bootable #B miniature `.safetensors-nx` sub-model extraction with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/models/carve` for standalone bootable #B miniature `.safetensors-nx` sub-model extraction and redacts credentials and high-entropy secrets from all API payloads and logs.
-14971. [ ] **`CAP-14971` — `POST /v1/nexus/models/carve` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
+14971. [x] **`CAP-14971` — `POST /v1/nexus/models/carve` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for standalone bootable #B miniature `.safetensors-nx` sub-model extraction with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/models/carve` for standalone bootable #B miniature `.safetensors-nx` sub-model extraction and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
 14972. [ ] **`CAP-14972` — `POST /v1/nexus/models/carve` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
@@ -45153,7 +45153,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 14977. [ ] **`CAP-14977` — `POST /v1/nexus/models/carve` × Deterministic Seed & Bit-Exact Integer Accumulator Lock**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for standalone bootable #B miniature `.safetensors-nx` sub-model extraction with deterministic seed & bit-exact integer accumulator lock.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/models/carve` for standalone bootable #B miniature `.safetensors-nx` sub-model extraction and guarantees 100% reproducible API outputs across x86, ARM, Linux, macOS, and Windows.
-14978. [ ] **`CAP-14978` — `POST /v1/nexus/models/carve` × Prometheus / OpenTelemetry Structured Trace Span Export**:
+14978. [x] **`CAP-14978` — `POST /v1/nexus/models/carve` × Prometheus / OpenTelemetry Structured Trace Span Export**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for standalone bootable #B miniature `.safetensors-nx` sub-model extraction with prometheus / opentelemetry structured trace span export.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/models/carve` for standalone bootable #B miniature `.safetensors-nx` sub-model extraction and emits sub-millisecond prefill, routing, DMA, trap, and verifier latency histograms.
 14979. [ ] **`CAP-14979` — `POST /v1/nexus/models/carve` × Automated Canary Regression Pre-Commit Check**:
@@ -45183,31 +45183,31 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 14987. [ ] **`CAP-14987` — `POST /v1/nexus/models/merge-delta` × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for re-integration of carved edge-model `.nxdelta` cells into the 600B parent with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/models/merge-delta` for re-integration of carved edge-model `.nxdelta` cells into the 600B parent and prevents timing side-channels (`CWE-208`) and unauthorized local/LAN invocation.
-14988. [ ] **`CAP-14988` — `POST /v1/nexus/models/merge-delta` × Per-Request Programmable `sla_contract` Enforcement**:
+14988. [x] **`CAP-14988` — `POST /v1/nexus/models/merge-delta` × Per-Request Programmable `sla_contract` Enforcement**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for re-integration of carved edge-model `.nxdelta` cells into the 600B parent with per-request programmable `sla_contract` enforcement.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/models/merge-delta` for re-integration of carved edge-model `.nxdelta` cells into the 600B parent and bounds `max_ram_mb`, `max_latency_ms`, `target_tok_per_sec`, and `power_profile`.
-14989. [ ] **`CAP-14989` — `POST /v1/nexus/models/merge-delta` × Proof-Carrying Cryptographic Execution Receipt Header**:
+14989. [x] **`CAP-14989` — `POST /v1/nexus/models/merge-delta` × Proof-Carrying Cryptographic Execution Receipt Header**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for re-integration of carved edge-model `.nxdelta` cells into the 600B parent with proof-carrying cryptographic execution receipt header.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/models/merge-delta` for re-integration of carved edge-model `.nxdelta` cells into the 600B parent and attaches `X-Nexus-Proof-Receipt` signed digest proving deterministic verification.
-14990. [ ] **`CAP-14990` — `POST /v1/nexus/models/merge-delta` × Idempotency-Key Deduplication & Atomic Replay Cache**:
+14990. [x] **`CAP-14990` — `POST /v1/nexus/models/merge-delta` × Idempotency-Key Deduplication & Atomic Replay Cache**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for re-integration of carved edge-model `.nxdelta` cells into the 600B parent with idempotency-key deduplication & atomic replay cache.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/models/merge-delta` for re-integration of carved edge-model `.nxdelta` cells into the 600B parent and guarantees safe retry semantics without duplicate state mutations or double training.
 14991. [ ] **`CAP-14991` — `POST /v1/nexus/models/merge-delta` × Zero-Copy Binary `NEXUS-Wire v1` & Shared-Memory Transport**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for re-integration of carved edge-model `.nxdelta` cells into the 600B parent with zero-copy binary `nexus-wire v1` & shared-memory transport.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/models/merge-delta` for re-integration of carved edge-model `.nxdelta` cells into the 600B parent and bypasses UTF-8 JSON serialization via `memfd` / `art_<hash12>` descriptor passing.
-14992. [ ] **`CAP-14992` — `POST /v1/nexus/models/merge-delta` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
+14992. [x] **`CAP-14992` — `POST /v1/nexus/models/merge-delta` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for re-integration of carved edge-model `.nxdelta` cells into the 600B parent with dry-run / shadow-arena preview mode (`?dry_run=true`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/models/merge-delta` for re-integration of carved edge-model `.nxdelta` cells into the 600B parent and simulates the exact weight, state, or DB diff in a CoW overlay without committing.
 14993. [ ] **`CAP-14993` — `POST /v1/nexus/models/merge-delta` × Transactional SQLite Savepoint & `cognitive_revert` Hook**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for re-integration of carved edge-model `.nxdelta` cells into the 600B parent with transactional sqlite savepoint & `cognitive_revert` hook.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/models/merge-delta` for re-integration of carved edge-model `.nxdelta` cells into the 600B parent and rolls back both database mutations and SSM neural state on any downstream error.
-14994. [ ] **`CAP-14994` — `POST /v1/nexus/models/merge-delta` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
+14994. [x] **`CAP-14994` — `POST /v1/nexus/models/merge-delta` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for re-integration of carved edge-model `.nxdelta` cells into the 600B parent with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/models/merge-delta` for re-integration of carved edge-model `.nxdelta` cells into the 600B parent and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
 14995. [ ] **`CAP-14995` — `POST /v1/nexus/models/merge-delta` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for re-integration of carved edge-model `.nxdelta` cells into the 600B parent with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/models/merge-delta` for re-integration of carved edge-model `.nxdelta` cells into the 600B parent and redacts credentials and high-entropy secrets from all API payloads and logs.
-14996. [ ] **`CAP-14996` — `POST /v1/nexus/models/merge-delta` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
+14996. [x] **`CAP-14996` — `POST /v1/nexus/models/merge-delta` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for re-integration of carved edge-model `.nxdelta` cells into the 600B parent with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/models/merge-delta` for re-integration of carved edge-model `.nxdelta` cells into the 600B parent and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
 14997. [ ] **`CAP-14997` — `POST /v1/nexus/models/merge-delta` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
@@ -45228,7 +45228,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15002. [ ] **`CAP-15002` — `POST /v1/nexus/models/merge-delta` × Deterministic Seed & Bit-Exact Integer Accumulator Lock**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for re-integration of carved edge-model `.nxdelta` cells into the 600B parent with deterministic seed & bit-exact integer accumulator lock.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/models/merge-delta` for re-integration of carved edge-model `.nxdelta` cells into the 600B parent and guarantees 100% reproducible API outputs across x86, ARM, Linux, macOS, and Windows.
-15003. [ ] **`CAP-15003` — `POST /v1/nexus/models/merge-delta` × Prometheus / OpenTelemetry Structured Trace Span Export**:
+15003. [x] **`CAP-15003` — `POST /v1/nexus/models/merge-delta` × Prometheus / OpenTelemetry Structured Trace Span Export**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for re-integration of carved edge-model `.nxdelta` cells into the 600B parent with prometheus / opentelemetry structured trace span export.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/models/merge-delta` for re-integration of carved edge-model `.nxdelta` cells into the 600B parent and emits sub-millisecond prefill, routing, DMA, trap, and verifier latency histograms.
 15004. [ ] **`CAP-15004` — `POST /v1/nexus/models/merge-delta` × Automated Canary Regression Pre-Commit Check**:
@@ -45408,31 +45408,31 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15062. [ ] **`CAP-15062` — `POST /v1/nexus/sweeps/start` × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for launching incremental_turns or exhaustive_sweep 600B progressive cycling with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/sweeps/start` for launching incremental_turns or exhaustive_sweep 600B progressive cycling and prevents timing side-channels (`CWE-208`) and unauthorized local/LAN invocation.
-15063. [ ] **`CAP-15063` — `POST /v1/nexus/sweeps/start` × Per-Request Programmable `sla_contract` Enforcement**:
+15063. [x] **`CAP-15063` — `POST /v1/nexus/sweeps/start` × Per-Request Programmable `sla_contract` Enforcement**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for launching incremental_turns or exhaustive_sweep 600B progressive cycling with per-request programmable `sla_contract` enforcement.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/sweeps/start` for launching incremental_turns or exhaustive_sweep 600B progressive cycling and bounds `max_ram_mb`, `max_latency_ms`, `target_tok_per_sec`, and `power_profile`.
-15064. [ ] **`CAP-15064` — `POST /v1/nexus/sweeps/start` × Proof-Carrying Cryptographic Execution Receipt Header**:
+15064. [x] **`CAP-15064` — `POST /v1/nexus/sweeps/start` × Proof-Carrying Cryptographic Execution Receipt Header**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for launching incremental_turns or exhaustive_sweep 600B progressive cycling with proof-carrying cryptographic execution receipt header.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/sweeps/start` for launching incremental_turns or exhaustive_sweep 600B progressive cycling and attaches `X-Nexus-Proof-Receipt` signed digest proving deterministic verification.
-15065. [ ] **`CAP-15065` — `POST /v1/nexus/sweeps/start` × Idempotency-Key Deduplication & Atomic Replay Cache**:
+15065. [x] **`CAP-15065` — `POST /v1/nexus/sweeps/start` × Idempotency-Key Deduplication & Atomic Replay Cache**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for launching incremental_turns or exhaustive_sweep 600B progressive cycling with idempotency-key deduplication & atomic replay cache.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/sweeps/start` for launching incremental_turns or exhaustive_sweep 600B progressive cycling and guarantees safe retry semantics without duplicate state mutations or double training.
 15066. [ ] **`CAP-15066` — `POST /v1/nexus/sweeps/start` × Zero-Copy Binary `NEXUS-Wire v1` & Shared-Memory Transport**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for launching incremental_turns or exhaustive_sweep 600B progressive cycling with zero-copy binary `nexus-wire v1` & shared-memory transport.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/sweeps/start` for launching incremental_turns or exhaustive_sweep 600B progressive cycling and bypasses UTF-8 JSON serialization via `memfd` / `art_<hash12>` descriptor passing.
-15067. [ ] **`CAP-15067` — `POST /v1/nexus/sweeps/start` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
+15067. [x] **`CAP-15067` — `POST /v1/nexus/sweeps/start` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for launching incremental_turns or exhaustive_sweep 600B progressive cycling with dry-run / shadow-arena preview mode (`?dry_run=true`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/sweeps/start` for launching incremental_turns or exhaustive_sweep 600B progressive cycling and simulates the exact weight, state, or DB diff in a CoW overlay without committing.
 15068. [ ] **`CAP-15068` — `POST /v1/nexus/sweeps/start` × Transactional SQLite Savepoint & `cognitive_revert` Hook**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for launching incremental_turns or exhaustive_sweep 600B progressive cycling with transactional sqlite savepoint & `cognitive_revert` hook.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/sweeps/start` for launching incremental_turns or exhaustive_sweep 600B progressive cycling and rolls back both database mutations and SSM neural state on any downstream error.
-15069. [ ] **`CAP-15069` — `POST /v1/nexus/sweeps/start` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
+15069. [x] **`CAP-15069` — `POST /v1/nexus/sweeps/start` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for launching incremental_turns or exhaustive_sweep 600B progressive cycling with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/sweeps/start` for launching incremental_turns or exhaustive_sweep 600B progressive cycling and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
 15070. [ ] **`CAP-15070` — `POST /v1/nexus/sweeps/start` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for launching incremental_turns or exhaustive_sweep 600B progressive cycling with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/sweeps/start` for launching incremental_turns or exhaustive_sweep 600B progressive cycling and redacts credentials and high-entropy secrets from all API payloads and logs.
-15071. [ ] **`CAP-15071` — `POST /v1/nexus/sweeps/start` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
+15071. [x] **`CAP-15071` — `POST /v1/nexus/sweeps/start` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for launching incremental_turns or exhaustive_sweep 600B progressive cycling with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/sweeps/start` for launching incremental_turns or exhaustive_sweep 600B progressive cycling and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
 15072. [ ] **`CAP-15072` — `POST /v1/nexus/sweeps/start` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
@@ -45453,7 +45453,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15077. [ ] **`CAP-15077` — `POST /v1/nexus/sweeps/start` × Deterministic Seed & Bit-Exact Integer Accumulator Lock**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for launching incremental_turns or exhaustive_sweep 600B progressive cycling with deterministic seed & bit-exact integer accumulator lock.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/sweeps/start` for launching incremental_turns or exhaustive_sweep 600B progressive cycling and guarantees 100% reproducible API outputs across x86, ARM, Linux, macOS, and Windows.
-15078. [ ] **`CAP-15078` — `POST /v1/nexus/sweeps/start` × Prometheus / OpenTelemetry Structured Trace Span Export**:
+15078. [x] **`CAP-15078` — `POST /v1/nexus/sweeps/start` × Prometheus / OpenTelemetry Structured Trace Span Export**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for launching incremental_turns or exhaustive_sweep 600B progressive cycling with prometheus / opentelemetry structured trace span export.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/sweeps/start` for launching incremental_turns or exhaustive_sweep 600B progressive cycling and emits sub-millisecond prefill, routing, DMA, trap, and verifier latency histograms.
 15079. [ ] **`CAP-15079` — `POST /v1/nexus/sweeps/start` × Automated Canary Regression Pre-Commit Check**:
@@ -45636,10 +45636,10 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15138. [ ] **`CAP-15138` — `GET /v1/nexus/sweeps/{id}/heatmap` × Per-Request Programmable `sla_contract` Enforcement**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for live 600-slice Cortical Coverage Heatmap bitmap and domain heat stream with per-request programmable `sla_contract` enforcement.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/sweeps/{id}/heatmap` for live 600-slice Cortical Coverage Heatmap bitmap and domain heat stream and bounds `max_ram_mb`, `max_latency_ms`, `target_tok_per_sec`, and `power_profile`.
-15139. [ ] **`CAP-15139` — `GET /v1/nexus/sweeps/{id}/heatmap` × Proof-Carrying Cryptographic Execution Receipt Header**:
+15139. [x] **`CAP-15139` — `GET /v1/nexus/sweeps/{id}/heatmap` × Proof-Carrying Cryptographic Execution Receipt Header**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for live 600-slice Cortical Coverage Heatmap bitmap and domain heat stream with proof-carrying cryptographic execution receipt header.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/sweeps/{id}/heatmap` for live 600-slice Cortical Coverage Heatmap bitmap and domain heat stream and attaches `X-Nexus-Proof-Receipt` signed digest proving deterministic verification.
-15140. [ ] **`CAP-15140` — `GET /v1/nexus/sweeps/{id}/heatmap` × Idempotency-Key Deduplication & Atomic Replay Cache**:
+15140. [x] **`CAP-15140` — `GET /v1/nexus/sweeps/{id}/heatmap` × Idempotency-Key Deduplication & Atomic Replay Cache**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for live 600-slice Cortical Coverage Heatmap bitmap and domain heat stream with idempotency-key deduplication & atomic replay cache.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/sweeps/{id}/heatmap` for live 600-slice Cortical Coverage Heatmap bitmap and domain heat stream and guarantees safe retry semantics without duplicate state mutations or double training.
 15141. [ ] **`CAP-15141` — `GET /v1/nexus/sweeps/{id}/heatmap` × Zero-Copy Binary `NEXUS-Wire v1` & Shared-Memory Transport**:
@@ -45651,13 +45651,13 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15143. [ ] **`CAP-15143` — `GET /v1/nexus/sweeps/{id}/heatmap` × Transactional SQLite Savepoint & `cognitive_revert` Hook**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for live 600-slice Cortical Coverage Heatmap bitmap and domain heat stream with transactional sqlite savepoint & `cognitive_revert` hook.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/sweeps/{id}/heatmap` for live 600-slice Cortical Coverage Heatmap bitmap and domain heat stream and rolls back both database mutations and SSM neural state on any downstream error.
-15144. [ ] **`CAP-15144` — `GET /v1/nexus/sweeps/{id}/heatmap` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
+15144. [x] **`CAP-15144` — `GET /v1/nexus/sweeps/{id}/heatmap` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for live 600-slice Cortical Coverage Heatmap bitmap and domain heat stream with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/sweeps/{id}/heatmap` for live 600-slice Cortical Coverage Heatmap bitmap and domain heat stream and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
 15145. [ ] **`CAP-15145` — `GET /v1/nexus/sweeps/{id}/heatmap` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for live 600-slice Cortical Coverage Heatmap bitmap and domain heat stream with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/sweeps/{id}/heatmap` for live 600-slice Cortical Coverage Heatmap bitmap and domain heat stream and redacts credentials and high-entropy secrets from all API payloads and logs.
-15146. [ ] **`CAP-15146` — `GET /v1/nexus/sweeps/{id}/heatmap` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
+15146. [x] **`CAP-15146` — `GET /v1/nexus/sweeps/{id}/heatmap` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for live 600-slice Cortical Coverage Heatmap bitmap and domain heat stream with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/sweeps/{id}/heatmap` for live 600-slice Cortical Coverage Heatmap bitmap and domain heat stream and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
 15147. [ ] **`CAP-15147` — `GET /v1/nexus/sweeps/{id}/heatmap` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
@@ -45678,7 +45678,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15152. [ ] **`CAP-15152` — `GET /v1/nexus/sweeps/{id}/heatmap` × Deterministic Seed & Bit-Exact Integer Accumulator Lock**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for live 600-slice Cortical Coverage Heatmap bitmap and domain heat stream with deterministic seed & bit-exact integer accumulator lock.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/sweeps/{id}/heatmap` for live 600-slice Cortical Coverage Heatmap bitmap and domain heat stream and guarantees 100% reproducible API outputs across x86, ARM, Linux, macOS, and Windows.
-15153. [ ] **`CAP-15153` — `GET /v1/nexus/sweeps/{id}/heatmap` × Prometheus / OpenTelemetry Structured Trace Span Export**:
+15153. [x] **`CAP-15153` — `GET /v1/nexus/sweeps/{id}/heatmap` × Prometheus / OpenTelemetry Structured Trace Span Export**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for live 600-slice Cortical Coverage Heatmap bitmap and domain heat stream with prometheus / opentelemetry structured trace span export.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/sweeps/{id}/heatmap` for live 600-slice Cortical Coverage Heatmap bitmap and domain heat stream and emits sub-millisecond prefill, routing, DMA, trap, and verifier latency histograms.
 15154. [ ] **`CAP-15154` — `GET /v1/nexus/sweeps/{id}/heatmap` × Automated Canary Regression Pre-Commit Check**:
@@ -46008,31 +46008,31 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15262. [ ] **`CAP-15262` — `POST /v1/nexus/state/fork` × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<1ms` Cognitive Git branching of O(1) SSM state and SQLite savepoints with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/fork` for `<1ms` Cognitive Git branching of O(1) SSM state and SQLite savepoints and prevents timing side-channels (`CWE-208`) and unauthorized local/LAN invocation.
-15263. [ ] **`CAP-15263` — `POST /v1/nexus/state/fork` × Per-Request Programmable `sla_contract` Enforcement**:
+15263. [x] **`CAP-15263` — `POST /v1/nexus/state/fork` × Per-Request Programmable `sla_contract` Enforcement**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<1ms` Cognitive Git branching of O(1) SSM state and SQLite savepoints with per-request programmable `sla_contract` enforcement.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/fork` for `<1ms` Cognitive Git branching of O(1) SSM state and SQLite savepoints and bounds `max_ram_mb`, `max_latency_ms`, `target_tok_per_sec`, and `power_profile`.
-15264. [ ] **`CAP-15264` — `POST /v1/nexus/state/fork` × Proof-Carrying Cryptographic Execution Receipt Header**:
+15264. [x] **`CAP-15264` — `POST /v1/nexus/state/fork` × Proof-Carrying Cryptographic Execution Receipt Header**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<1ms` Cognitive Git branching of O(1) SSM state and SQLite savepoints with proof-carrying cryptographic execution receipt header.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/fork` for `<1ms` Cognitive Git branching of O(1) SSM state and SQLite savepoints and attaches `X-Nexus-Proof-Receipt` signed digest proving deterministic verification.
-15265. [ ] **`CAP-15265` — `POST /v1/nexus/state/fork` × Idempotency-Key Deduplication & Atomic Replay Cache**:
+15265. [x] **`CAP-15265` — `POST /v1/nexus/state/fork` × Idempotency-Key Deduplication & Atomic Replay Cache**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<1ms` Cognitive Git branching of O(1) SSM state and SQLite savepoints with idempotency-key deduplication & atomic replay cache.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/fork` for `<1ms` Cognitive Git branching of O(1) SSM state and SQLite savepoints and guarantees safe retry semantics without duplicate state mutations or double training.
 15266. [ ] **`CAP-15266` — `POST /v1/nexus/state/fork` × Zero-Copy Binary `NEXUS-Wire v1` & Shared-Memory Transport**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<1ms` Cognitive Git branching of O(1) SSM state and SQLite savepoints with zero-copy binary `nexus-wire v1` & shared-memory transport.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/fork` for `<1ms` Cognitive Git branching of O(1) SSM state and SQLite savepoints and bypasses UTF-8 JSON serialization via `memfd` / `art_<hash12>` descriptor passing.
-15267. [ ] **`CAP-15267` — `POST /v1/nexus/state/fork` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
+15267. [x] **`CAP-15267` — `POST /v1/nexus/state/fork` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<1ms` Cognitive Git branching of O(1) SSM state and SQLite savepoints with dry-run / shadow-arena preview mode (`?dry_run=true`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/fork` for `<1ms` Cognitive Git branching of O(1) SSM state and SQLite savepoints and simulates the exact weight, state, or DB diff in a CoW overlay without committing.
 15268. [ ] **`CAP-15268` — `POST /v1/nexus/state/fork` × Transactional SQLite Savepoint & `cognitive_revert` Hook**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<1ms` Cognitive Git branching of O(1) SSM state and SQLite savepoints with transactional sqlite savepoint & `cognitive_revert` hook.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/fork` for `<1ms` Cognitive Git branching of O(1) SSM state and SQLite savepoints and rolls back both database mutations and SSM neural state on any downstream error.
-15269. [ ] **`CAP-15269` — `POST /v1/nexus/state/fork` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
+15269. [x] **`CAP-15269` — `POST /v1/nexus/state/fork` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<1ms` Cognitive Git branching of O(1) SSM state and SQLite savepoints with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/fork` for `<1ms` Cognitive Git branching of O(1) SSM state and SQLite savepoints and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
 15270. [ ] **`CAP-15270` — `POST /v1/nexus/state/fork` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<1ms` Cognitive Git branching of O(1) SSM state and SQLite savepoints with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/fork` for `<1ms` Cognitive Git branching of O(1) SSM state and SQLite savepoints and redacts credentials and high-entropy secrets from all API payloads and logs.
-15271. [ ] **`CAP-15271` — `POST /v1/nexus/state/fork` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
+15271. [x] **`CAP-15271` — `POST /v1/nexus/state/fork` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<1ms` Cognitive Git branching of O(1) SSM state and SQLite savepoints with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/fork` for `<1ms` Cognitive Git branching of O(1) SSM state and SQLite savepoints and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
 15272. [ ] **`CAP-15272` — `POST /v1/nexus/state/fork` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
@@ -46053,7 +46053,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15277. [ ] **`CAP-15277` — `POST /v1/nexus/state/fork` × Deterministic Seed & Bit-Exact Integer Accumulator Lock**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<1ms` Cognitive Git branching of O(1) SSM state and SQLite savepoints with deterministic seed & bit-exact integer accumulator lock.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/fork` for `<1ms` Cognitive Git branching of O(1) SSM state and SQLite savepoints and guarantees 100% reproducible API outputs across x86, ARM, Linux, macOS, and Windows.
-15278. [ ] **`CAP-15278` — `POST /v1/nexus/state/fork` × Prometheus / OpenTelemetry Structured Trace Span Export**:
+15278. [x] **`CAP-15278` — `POST /v1/nexus/state/fork` × Prometheus / OpenTelemetry Structured Trace Span Export**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<1ms` Cognitive Git branching of O(1) SSM state and SQLite savepoints with prometheus / opentelemetry structured trace span export.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/fork` for `<1ms` Cognitive Git branching of O(1) SSM state and SQLite savepoints and emits sub-millisecond prefill, routing, DMA, trap, and verifier latency histograms.
 15279. [ ] **`CAP-15279` — `POST /v1/nexus/state/fork` × Automated Canary Regression Pre-Commit Check**:
@@ -46083,31 +46083,31 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15287. [ ] **`CAP-15287` — `POST /v1/nexus/state/revert` × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for zero-pollution rollback to a clean pre-hallucination neural checkpoint with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/revert` for zero-pollution rollback to a clean pre-hallucination neural checkpoint and prevents timing side-channels (`CWE-208`) and unauthorized local/LAN invocation.
-15288. [ ] **`CAP-15288` — `POST /v1/nexus/state/revert` × Per-Request Programmable `sla_contract` Enforcement**:
+15288. [x] **`CAP-15288` — `POST /v1/nexus/state/revert` × Per-Request Programmable `sla_contract` Enforcement**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for zero-pollution rollback to a clean pre-hallucination neural checkpoint with per-request programmable `sla_contract` enforcement.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/revert` for zero-pollution rollback to a clean pre-hallucination neural checkpoint and bounds `max_ram_mb`, `max_latency_ms`, `target_tok_per_sec`, and `power_profile`.
-15289. [ ] **`CAP-15289` — `POST /v1/nexus/state/revert` × Proof-Carrying Cryptographic Execution Receipt Header**:
+15289. [x] **`CAP-15289` — `POST /v1/nexus/state/revert` × Proof-Carrying Cryptographic Execution Receipt Header**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for zero-pollution rollback to a clean pre-hallucination neural checkpoint with proof-carrying cryptographic execution receipt header.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/revert` for zero-pollution rollback to a clean pre-hallucination neural checkpoint and attaches `X-Nexus-Proof-Receipt` signed digest proving deterministic verification.
-15290. [ ] **`CAP-15290` — `POST /v1/nexus/state/revert` × Idempotency-Key Deduplication & Atomic Replay Cache**:
+15290. [x] **`CAP-15290` — `POST /v1/nexus/state/revert` × Idempotency-Key Deduplication & Atomic Replay Cache**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for zero-pollution rollback to a clean pre-hallucination neural checkpoint with idempotency-key deduplication & atomic replay cache.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/revert` for zero-pollution rollback to a clean pre-hallucination neural checkpoint and guarantees safe retry semantics without duplicate state mutations or double training.
 15291. [ ] **`CAP-15291` — `POST /v1/nexus/state/revert` × Zero-Copy Binary `NEXUS-Wire v1` & Shared-Memory Transport**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for zero-pollution rollback to a clean pre-hallucination neural checkpoint with zero-copy binary `nexus-wire v1` & shared-memory transport.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/revert` for zero-pollution rollback to a clean pre-hallucination neural checkpoint and bypasses UTF-8 JSON serialization via `memfd` / `art_<hash12>` descriptor passing.
-15292. [ ] **`CAP-15292` — `POST /v1/nexus/state/revert` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
+15292. [x] **`CAP-15292` — `POST /v1/nexus/state/revert` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for zero-pollution rollback to a clean pre-hallucination neural checkpoint with dry-run / shadow-arena preview mode (`?dry_run=true`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/revert` for zero-pollution rollback to a clean pre-hallucination neural checkpoint and simulates the exact weight, state, or DB diff in a CoW overlay without committing.
 15293. [ ] **`CAP-15293` — `POST /v1/nexus/state/revert` × Transactional SQLite Savepoint & `cognitive_revert` Hook**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for zero-pollution rollback to a clean pre-hallucination neural checkpoint with transactional sqlite savepoint & `cognitive_revert` hook.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/revert` for zero-pollution rollback to a clean pre-hallucination neural checkpoint and rolls back both database mutations and SSM neural state on any downstream error.
-15294. [ ] **`CAP-15294` — `POST /v1/nexus/state/revert` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
+15294. [x] **`CAP-15294` — `POST /v1/nexus/state/revert` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for zero-pollution rollback to a clean pre-hallucination neural checkpoint with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/revert` for zero-pollution rollback to a clean pre-hallucination neural checkpoint and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
 15295. [ ] **`CAP-15295` — `POST /v1/nexus/state/revert` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for zero-pollution rollback to a clean pre-hallucination neural checkpoint with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/revert` for zero-pollution rollback to a clean pre-hallucination neural checkpoint and redacts credentials and high-entropy secrets from all API payloads and logs.
-15296. [ ] **`CAP-15296` — `POST /v1/nexus/state/revert` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
+15296. [x] **`CAP-15296` — `POST /v1/nexus/state/revert` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for zero-pollution rollback to a clean pre-hallucination neural checkpoint with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/revert` for zero-pollution rollback to a clean pre-hallucination neural checkpoint and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
 15297. [ ] **`CAP-15297` — `POST /v1/nexus/state/revert` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
@@ -46128,7 +46128,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15302. [ ] **`CAP-15302` — `POST /v1/nexus/state/revert` × Deterministic Seed & Bit-Exact Integer Accumulator Lock**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for zero-pollution rollback to a clean pre-hallucination neural checkpoint with deterministic seed & bit-exact integer accumulator lock.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/revert` for zero-pollution rollback to a clean pre-hallucination neural checkpoint and guarantees 100% reproducible API outputs across x86, ARM, Linux, macOS, and Windows.
-15303. [ ] **`CAP-15303` — `POST /v1/nexus/state/revert` × Prometheus / OpenTelemetry Structured Trace Span Export**:
+15303. [x] **`CAP-15303` — `POST /v1/nexus/state/revert` × Prometheus / OpenTelemetry Structured Trace Span Export**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for zero-pollution rollback to a clean pre-hallucination neural checkpoint with prometheus / opentelemetry structured trace span export.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/revert` for zero-pollution rollback to a clean pre-hallucination neural checkpoint and emits sub-millisecond prefill, routing, DMA, trap, and verifier latency histograms.
 15304. [ ] **`CAP-15304` — `POST /v1/nexus/state/revert` × Automated Canary Regression Pre-Commit Check**:
@@ -46158,31 +46158,31 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15312. [ ] **`CAP-15312` — `POST /v1/nexus/state/checkout` × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for switching active inference context between named neural state branches with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/checkout` for switching active inference context between named neural state branches and prevents timing side-channels (`CWE-208`) and unauthorized local/LAN invocation.
-15313. [ ] **`CAP-15313` — `POST /v1/nexus/state/checkout` × Per-Request Programmable `sla_contract` Enforcement**:
+15313. [x] **`CAP-15313` — `POST /v1/nexus/state/checkout` × Per-Request Programmable `sla_contract` Enforcement**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for switching active inference context between named neural state branches with per-request programmable `sla_contract` enforcement.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/checkout` for switching active inference context between named neural state branches and bounds `max_ram_mb`, `max_latency_ms`, `target_tok_per_sec`, and `power_profile`.
-15314. [ ] **`CAP-15314` — `POST /v1/nexus/state/checkout` × Proof-Carrying Cryptographic Execution Receipt Header**:
+15314. [x] **`CAP-15314` — `POST /v1/nexus/state/checkout` × Proof-Carrying Cryptographic Execution Receipt Header**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for switching active inference context between named neural state branches with proof-carrying cryptographic execution receipt header.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/checkout` for switching active inference context between named neural state branches and attaches `X-Nexus-Proof-Receipt` signed digest proving deterministic verification.
-15315. [ ] **`CAP-15315` — `POST /v1/nexus/state/checkout` × Idempotency-Key Deduplication & Atomic Replay Cache**:
+15315. [x] **`CAP-15315` — `POST /v1/nexus/state/checkout` × Idempotency-Key Deduplication & Atomic Replay Cache**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for switching active inference context between named neural state branches with idempotency-key deduplication & atomic replay cache.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/checkout` for switching active inference context between named neural state branches and guarantees safe retry semantics without duplicate state mutations or double training.
 15316. [ ] **`CAP-15316` — `POST /v1/nexus/state/checkout` × Zero-Copy Binary `NEXUS-Wire v1` & Shared-Memory Transport**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for switching active inference context between named neural state branches with zero-copy binary `nexus-wire v1` & shared-memory transport.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/checkout` for switching active inference context between named neural state branches and bypasses UTF-8 JSON serialization via `memfd` / `art_<hash12>` descriptor passing.
-15317. [ ] **`CAP-15317` — `POST /v1/nexus/state/checkout` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
+15317. [x] **`CAP-15317` — `POST /v1/nexus/state/checkout` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for switching active inference context between named neural state branches with dry-run / shadow-arena preview mode (`?dry_run=true`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/checkout` for switching active inference context between named neural state branches and simulates the exact weight, state, or DB diff in a CoW overlay without committing.
 15318. [ ] **`CAP-15318` — `POST /v1/nexus/state/checkout` × Transactional SQLite Savepoint & `cognitive_revert` Hook**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for switching active inference context between named neural state branches with transactional sqlite savepoint & `cognitive_revert` hook.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/checkout` for switching active inference context between named neural state branches and rolls back both database mutations and SSM neural state on any downstream error.
-15319. [ ] **`CAP-15319` — `POST /v1/nexus/state/checkout` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
+15319. [x] **`CAP-15319` — `POST /v1/nexus/state/checkout` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for switching active inference context between named neural state branches with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/checkout` for switching active inference context between named neural state branches and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
 15320. [ ] **`CAP-15320` — `POST /v1/nexus/state/checkout` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for switching active inference context between named neural state branches with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/checkout` for switching active inference context between named neural state branches and redacts credentials and high-entropy secrets from all API payloads and logs.
-15321. [ ] **`CAP-15321` — `POST /v1/nexus/state/checkout` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
+15321. [x] **`CAP-15321` — `POST /v1/nexus/state/checkout` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for switching active inference context between named neural state branches with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/checkout` for switching active inference context between named neural state branches and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
 15322. [ ] **`CAP-15322` — `POST /v1/nexus/state/checkout` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
@@ -46203,7 +46203,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15327. [ ] **`CAP-15327` — `POST /v1/nexus/state/checkout` × Deterministic Seed & Bit-Exact Integer Accumulator Lock**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for switching active inference context between named neural state branches with deterministic seed & bit-exact integer accumulator lock.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/checkout` for switching active inference context between named neural state branches and guarantees 100% reproducible API outputs across x86, ARM, Linux, macOS, and Windows.
-15328. [ ] **`CAP-15328` — `POST /v1/nexus/state/checkout` × Prometheus / OpenTelemetry Structured Trace Span Export**:
+15328. [x] **`CAP-15328` — `POST /v1/nexus/state/checkout` × Prometheus / OpenTelemetry Structured Trace Span Export**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for switching active inference context between named neural state branches with prometheus / opentelemetry structured trace span export.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/checkout` for switching active inference context between named neural state branches and emits sub-millisecond prefill, routing, DMA, trap, and verifier latency histograms.
 15329. [ ] **`CAP-15329` — `POST /v1/nexus/state/checkout` × Automated Canary Regression Pre-Commit Check**:
@@ -46233,31 +46233,31 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15337. [ ] **`CAP-15337` — `POST /v1/nexus/state/diff` × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for structural diffing of entity bindings, task graphs, and epistemic scores with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/diff` for structural diffing of entity bindings, task graphs, and epistemic scores and prevents timing side-channels (`CWE-208`) and unauthorized local/LAN invocation.
-15338. [ ] **`CAP-15338` — `POST /v1/nexus/state/diff` × Per-Request Programmable `sla_contract` Enforcement**:
+15338. [x] **`CAP-15338` — `POST /v1/nexus/state/diff` × Per-Request Programmable `sla_contract` Enforcement**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for structural diffing of entity bindings, task graphs, and epistemic scores with per-request programmable `sla_contract` enforcement.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/diff` for structural diffing of entity bindings, task graphs, and epistemic scores and bounds `max_ram_mb`, `max_latency_ms`, `target_tok_per_sec`, and `power_profile`.
-15339. [ ] **`CAP-15339` — `POST /v1/nexus/state/diff` × Proof-Carrying Cryptographic Execution Receipt Header**:
+15339. [x] **`CAP-15339` — `POST /v1/nexus/state/diff` × Proof-Carrying Cryptographic Execution Receipt Header**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for structural diffing of entity bindings, task graphs, and epistemic scores with proof-carrying cryptographic execution receipt header.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/diff` for structural diffing of entity bindings, task graphs, and epistemic scores and attaches `X-Nexus-Proof-Receipt` signed digest proving deterministic verification.
-15340. [ ] **`CAP-15340` — `POST /v1/nexus/state/diff` × Idempotency-Key Deduplication & Atomic Replay Cache**:
+15340. [x] **`CAP-15340` — `POST /v1/nexus/state/diff` × Idempotency-Key Deduplication & Atomic Replay Cache**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for structural diffing of entity bindings, task graphs, and epistemic scores with idempotency-key deduplication & atomic replay cache.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/diff` for structural diffing of entity bindings, task graphs, and epistemic scores and guarantees safe retry semantics without duplicate state mutations or double training.
 15341. [ ] **`CAP-15341` — `POST /v1/nexus/state/diff` × Zero-Copy Binary `NEXUS-Wire v1` & Shared-Memory Transport**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for structural diffing of entity bindings, task graphs, and epistemic scores with zero-copy binary `nexus-wire v1` & shared-memory transport.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/diff` for structural diffing of entity bindings, task graphs, and epistemic scores and bypasses UTF-8 JSON serialization via `memfd` / `art_<hash12>` descriptor passing.
-15342. [ ] **`CAP-15342` — `POST /v1/nexus/state/diff` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
+15342. [x] **`CAP-15342` — `POST /v1/nexus/state/diff` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for structural diffing of entity bindings, task graphs, and epistemic scores with dry-run / shadow-arena preview mode (`?dry_run=true`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/diff` for structural diffing of entity bindings, task graphs, and epistemic scores and simulates the exact weight, state, or DB diff in a CoW overlay without committing.
 15343. [ ] **`CAP-15343` — `POST /v1/nexus/state/diff` × Transactional SQLite Savepoint & `cognitive_revert` Hook**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for structural diffing of entity bindings, task graphs, and epistemic scores with transactional sqlite savepoint & `cognitive_revert` hook.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/diff` for structural diffing of entity bindings, task graphs, and epistemic scores and rolls back both database mutations and SSM neural state on any downstream error.
-15344. [ ] **`CAP-15344` — `POST /v1/nexus/state/diff` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
+15344. [x] **`CAP-15344` — `POST /v1/nexus/state/diff` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for structural diffing of entity bindings, task graphs, and epistemic scores with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/diff` for structural diffing of entity bindings, task graphs, and epistemic scores and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
 15345. [ ] **`CAP-15345` — `POST /v1/nexus/state/diff` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for structural diffing of entity bindings, task graphs, and epistemic scores with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/diff` for structural diffing of entity bindings, task graphs, and epistemic scores and redacts credentials and high-entropy secrets from all API payloads and logs.
-15346. [ ] **`CAP-15346` — `POST /v1/nexus/state/diff` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
+15346. [x] **`CAP-15346` — `POST /v1/nexus/state/diff` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for structural diffing of entity bindings, task graphs, and epistemic scores with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/diff` for structural diffing of entity bindings, task graphs, and epistemic scores and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
 15347. [ ] **`CAP-15347` — `POST /v1/nexus/state/diff` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
@@ -46278,7 +46278,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15352. [ ] **`CAP-15352` — `POST /v1/nexus/state/diff` × Deterministic Seed & Bit-Exact Integer Accumulator Lock**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for structural diffing of entity bindings, task graphs, and epistemic scores with deterministic seed & bit-exact integer accumulator lock.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/diff` for structural diffing of entity bindings, task graphs, and epistemic scores and guarantees 100% reproducible API outputs across x86, ARM, Linux, macOS, and Windows.
-15353. [ ] **`CAP-15353` — `POST /v1/nexus/state/diff` × Prometheus / OpenTelemetry Structured Trace Span Export**:
+15353. [x] **`CAP-15353` — `POST /v1/nexus/state/diff` × Prometheus / OpenTelemetry Structured Trace Span Export**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for structural diffing of entity bindings, task graphs, and epistemic scores with prometheus / opentelemetry structured trace span export.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/diff` for structural diffing of entity bindings, task graphs, and epistemic scores and emits sub-millisecond prefill, routing, DMA, trap, and verifier latency histograms.
 15354. [ ] **`CAP-15354` — `POST /v1/nexus/state/diff` × Automated Canary Regression Pre-Commit Check**:
@@ -46308,31 +46308,31 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15362. [ ] **`CAP-15362` — `POST /v1/nexus/state/merge` × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Fisher-weighted SSM state and Merkle-CRDT evidence ledger branch union with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/merge` for Fisher-weighted SSM state and Merkle-CRDT evidence ledger branch union and prevents timing side-channels (`CWE-208`) and unauthorized local/LAN invocation.
-15363. [ ] **`CAP-15363` — `POST /v1/nexus/state/merge` × Per-Request Programmable `sla_contract` Enforcement**:
+15363. [x] **`CAP-15363` — `POST /v1/nexus/state/merge` × Per-Request Programmable `sla_contract` Enforcement**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Fisher-weighted SSM state and Merkle-CRDT evidence ledger branch union with per-request programmable `sla_contract` enforcement.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/merge` for Fisher-weighted SSM state and Merkle-CRDT evidence ledger branch union and bounds `max_ram_mb`, `max_latency_ms`, `target_tok_per_sec`, and `power_profile`.
-15364. [ ] **`CAP-15364` — `POST /v1/nexus/state/merge` × Proof-Carrying Cryptographic Execution Receipt Header**:
+15364. [x] **`CAP-15364` — `POST /v1/nexus/state/merge` × Proof-Carrying Cryptographic Execution Receipt Header**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Fisher-weighted SSM state and Merkle-CRDT evidence ledger branch union with proof-carrying cryptographic execution receipt header.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/merge` for Fisher-weighted SSM state and Merkle-CRDT evidence ledger branch union and attaches `X-Nexus-Proof-Receipt` signed digest proving deterministic verification.
-15365. [ ] **`CAP-15365` — `POST /v1/nexus/state/merge` × Idempotency-Key Deduplication & Atomic Replay Cache**:
+15365. [x] **`CAP-15365` — `POST /v1/nexus/state/merge` × Idempotency-Key Deduplication & Atomic Replay Cache**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Fisher-weighted SSM state and Merkle-CRDT evidence ledger branch union with idempotency-key deduplication & atomic replay cache.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/merge` for Fisher-weighted SSM state and Merkle-CRDT evidence ledger branch union and guarantees safe retry semantics without duplicate state mutations or double training.
 15366. [ ] **`CAP-15366` — `POST /v1/nexus/state/merge` × Zero-Copy Binary `NEXUS-Wire v1` & Shared-Memory Transport**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Fisher-weighted SSM state and Merkle-CRDT evidence ledger branch union with zero-copy binary `nexus-wire v1` & shared-memory transport.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/merge` for Fisher-weighted SSM state and Merkle-CRDT evidence ledger branch union and bypasses UTF-8 JSON serialization via `memfd` / `art_<hash12>` descriptor passing.
-15367. [ ] **`CAP-15367` — `POST /v1/nexus/state/merge` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
+15367. [x] **`CAP-15367` — `POST /v1/nexus/state/merge` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Fisher-weighted SSM state and Merkle-CRDT evidence ledger branch union with dry-run / shadow-arena preview mode (`?dry_run=true`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/merge` for Fisher-weighted SSM state and Merkle-CRDT evidence ledger branch union and simulates the exact weight, state, or DB diff in a CoW overlay without committing.
 15368. [ ] **`CAP-15368` — `POST /v1/nexus/state/merge` × Transactional SQLite Savepoint & `cognitive_revert` Hook**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Fisher-weighted SSM state and Merkle-CRDT evidence ledger branch union with transactional sqlite savepoint & `cognitive_revert` hook.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/merge` for Fisher-weighted SSM state and Merkle-CRDT evidence ledger branch union and rolls back both database mutations and SSM neural state on any downstream error.
-15369. [ ] **`CAP-15369` — `POST /v1/nexus/state/merge` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
+15369. [x] **`CAP-15369` — `POST /v1/nexus/state/merge` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Fisher-weighted SSM state and Merkle-CRDT evidence ledger branch union with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/merge` for Fisher-weighted SSM state and Merkle-CRDT evidence ledger branch union and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
 15370. [ ] **`CAP-15370` — `POST /v1/nexus/state/merge` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Fisher-weighted SSM state and Merkle-CRDT evidence ledger branch union with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/merge` for Fisher-weighted SSM state and Merkle-CRDT evidence ledger branch union and redacts credentials and high-entropy secrets from all API payloads and logs.
-15371. [ ] **`CAP-15371` — `POST /v1/nexus/state/merge` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
+15371. [x] **`CAP-15371` — `POST /v1/nexus/state/merge` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Fisher-weighted SSM state and Merkle-CRDT evidence ledger branch union with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/merge` for Fisher-weighted SSM state and Merkle-CRDT evidence ledger branch union and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
 15372. [ ] **`CAP-15372` — `POST /v1/nexus/state/merge` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
@@ -46353,7 +46353,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15377. [ ] **`CAP-15377` — `POST /v1/nexus/state/merge` × Deterministic Seed & Bit-Exact Integer Accumulator Lock**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Fisher-weighted SSM state and Merkle-CRDT evidence ledger branch union with deterministic seed & bit-exact integer accumulator lock.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/merge` for Fisher-weighted SSM state and Merkle-CRDT evidence ledger branch union and guarantees 100% reproducible API outputs across x86, ARM, Linux, macOS, and Windows.
-15378. [ ] **`CAP-15378` — `POST /v1/nexus/state/merge` × Prometheus / OpenTelemetry Structured Trace Span Export**:
+15378. [x] **`CAP-15378` — `POST /v1/nexus/state/merge` × Prometheus / OpenTelemetry Structured Trace Span Export**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Fisher-weighted SSM state and Merkle-CRDT evidence ledger branch union with prometheus / opentelemetry structured trace span export.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/merge` for Fisher-weighted SSM state and Merkle-CRDT evidence ledger branch union and emits sub-millisecond prefill, routing, DMA, trap, and verifier latency histograms.
 15379. [ ] **`CAP-15379` — `POST /v1/nexus/state/merge` × Automated Canary Regression Pre-Commit Check**:
@@ -46386,10 +46386,10 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15388. [ ] **`CAP-15388` — `GET /v1/nexus/state/commits` × Per-Request Programmable `sla_contract` Enforcement**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for bitemporal commit log of neural and database savepoint checkpoints with per-request programmable `sla_contract` enforcement.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/state/commits` for bitemporal commit log of neural and database savepoint checkpoints and bounds `max_ram_mb`, `max_latency_ms`, `target_tok_per_sec`, and `power_profile`.
-15389. [ ] **`CAP-15389` — `GET /v1/nexus/state/commits` × Proof-Carrying Cryptographic Execution Receipt Header**:
+15389. [x] **`CAP-15389` — `GET /v1/nexus/state/commits` × Proof-Carrying Cryptographic Execution Receipt Header**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for bitemporal commit log of neural and database savepoint checkpoints with proof-carrying cryptographic execution receipt header.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/state/commits` for bitemporal commit log of neural and database savepoint checkpoints and attaches `X-Nexus-Proof-Receipt` signed digest proving deterministic verification.
-15390. [ ] **`CAP-15390` — `GET /v1/nexus/state/commits` × Idempotency-Key Deduplication & Atomic Replay Cache**:
+15390. [x] **`CAP-15390` — `GET /v1/nexus/state/commits` × Idempotency-Key Deduplication & Atomic Replay Cache**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for bitemporal commit log of neural and database savepoint checkpoints with idempotency-key deduplication & atomic replay cache.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/state/commits` for bitemporal commit log of neural and database savepoint checkpoints and guarantees safe retry semantics without duplicate state mutations or double training.
 15391. [ ] **`CAP-15391` — `GET /v1/nexus/state/commits` × Zero-Copy Binary `NEXUS-Wire v1` & Shared-Memory Transport**:
@@ -46401,13 +46401,13 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15393. [ ] **`CAP-15393` — `GET /v1/nexus/state/commits` × Transactional SQLite Savepoint & `cognitive_revert` Hook**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for bitemporal commit log of neural and database savepoint checkpoints with transactional sqlite savepoint & `cognitive_revert` hook.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/state/commits` for bitemporal commit log of neural and database savepoint checkpoints and rolls back both database mutations and SSM neural state on any downstream error.
-15394. [ ] **`CAP-15394` — `GET /v1/nexus/state/commits` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
+15394. [x] **`CAP-15394` — `GET /v1/nexus/state/commits` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for bitemporal commit log of neural and database savepoint checkpoints with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/state/commits` for bitemporal commit log of neural and database savepoint checkpoints and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
 15395. [ ] **`CAP-15395` — `GET /v1/nexus/state/commits` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for bitemporal commit log of neural and database savepoint checkpoints with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/state/commits` for bitemporal commit log of neural and database savepoint checkpoints and redacts credentials and high-entropy secrets from all API payloads and logs.
-15396. [ ] **`CAP-15396` — `GET /v1/nexus/state/commits` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
+15396. [x] **`CAP-15396` — `GET /v1/nexus/state/commits` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for bitemporal commit log of neural and database savepoint checkpoints with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/state/commits` for bitemporal commit log of neural and database savepoint checkpoints and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
 15397. [ ] **`CAP-15397` — `GET /v1/nexus/state/commits` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
@@ -46428,7 +46428,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15402. [ ] **`CAP-15402` — `GET /v1/nexus/state/commits` × Deterministic Seed & Bit-Exact Integer Accumulator Lock**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for bitemporal commit log of neural and database savepoint checkpoints with deterministic seed & bit-exact integer accumulator lock.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/state/commits` for bitemporal commit log of neural and database savepoint checkpoints and guarantees 100% reproducible API outputs across x86, ARM, Linux, macOS, and Windows.
-15403. [ ] **`CAP-15403` — `GET /v1/nexus/state/commits` × Prometheus / OpenTelemetry Structured Trace Span Export**:
+15403. [x] **`CAP-15403` — `GET /v1/nexus/state/commits` × Prometheus / OpenTelemetry Structured Trace Span Export**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for bitemporal commit log of neural and database savepoint checkpoints with prometheus / opentelemetry structured trace span export.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/state/commits` for bitemporal commit log of neural and database savepoint checkpoints and emits sub-millisecond prefill, routing, DMA, trap, and verifier latency histograms.
 15404. [ ] **`CAP-15404` — `GET /v1/nexus/state/commits` × Automated Canary Regression Pre-Commit Check**:
@@ -46611,10 +46611,10 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15463. [ ] **`CAP-15463` — `GET /v1/nexus/datasets/ledger` × Per-Request Programmable `sla_contract` Enforcement**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for paginated query access to the content-addressed `.nxdataset` training ledger with per-request programmable `sla_contract` enforcement.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/datasets/ledger` for paginated query access to the content-addressed `.nxdataset` training ledger and bounds `max_ram_mb`, `max_latency_ms`, `target_tok_per_sec`, and `power_profile`.
-15464. [ ] **`CAP-15464` — `GET /v1/nexus/datasets/ledger` × Proof-Carrying Cryptographic Execution Receipt Header**:
+15464. [x] **`CAP-15464` — `GET /v1/nexus/datasets/ledger` × Proof-Carrying Cryptographic Execution Receipt Header**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for paginated query access to the content-addressed `.nxdataset` training ledger with proof-carrying cryptographic execution receipt header.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/datasets/ledger` for paginated query access to the content-addressed `.nxdataset` training ledger and attaches `X-Nexus-Proof-Receipt` signed digest proving deterministic verification.
-15465. [ ] **`CAP-15465` — `GET /v1/nexus/datasets/ledger` × Idempotency-Key Deduplication & Atomic Replay Cache**:
+15465. [x] **`CAP-15465` — `GET /v1/nexus/datasets/ledger` × Idempotency-Key Deduplication & Atomic Replay Cache**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for paginated query access to the content-addressed `.nxdataset` training ledger with idempotency-key deduplication & atomic replay cache.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/datasets/ledger` for paginated query access to the content-addressed `.nxdataset` training ledger and guarantees safe retry semantics without duplicate state mutations or double training.
 15466. [ ] **`CAP-15466` — `GET /v1/nexus/datasets/ledger` × Zero-Copy Binary `NEXUS-Wire v1` & Shared-Memory Transport**:
@@ -46626,13 +46626,13 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15468. [ ] **`CAP-15468` — `GET /v1/nexus/datasets/ledger` × Transactional SQLite Savepoint & `cognitive_revert` Hook**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for paginated query access to the content-addressed `.nxdataset` training ledger with transactional sqlite savepoint & `cognitive_revert` hook.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/datasets/ledger` for paginated query access to the content-addressed `.nxdataset` training ledger and rolls back both database mutations and SSM neural state on any downstream error.
-15469. [ ] **`CAP-15469` — `GET /v1/nexus/datasets/ledger` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
+15469. [x] **`CAP-15469` — `GET /v1/nexus/datasets/ledger` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for paginated query access to the content-addressed `.nxdataset` training ledger with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/datasets/ledger` for paginated query access to the content-addressed `.nxdataset` training ledger and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
 15470. [ ] **`CAP-15470` — `GET /v1/nexus/datasets/ledger` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for paginated query access to the content-addressed `.nxdataset` training ledger with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/datasets/ledger` for paginated query access to the content-addressed `.nxdataset` training ledger and redacts credentials and high-entropy secrets from all API payloads and logs.
-15471. [ ] **`CAP-15471` — `GET /v1/nexus/datasets/ledger` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
+15471. [x] **`CAP-15471` — `GET /v1/nexus/datasets/ledger` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for paginated query access to the content-addressed `.nxdataset` training ledger with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/datasets/ledger` for paginated query access to the content-addressed `.nxdataset` training ledger and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
 15472. [ ] **`CAP-15472` — `GET /v1/nexus/datasets/ledger` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
@@ -46653,7 +46653,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15477. [ ] **`CAP-15477` — `GET /v1/nexus/datasets/ledger` × Deterministic Seed & Bit-Exact Integer Accumulator Lock**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for paginated query access to the content-addressed `.nxdataset` training ledger with deterministic seed & bit-exact integer accumulator lock.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/datasets/ledger` for paginated query access to the content-addressed `.nxdataset` training ledger and guarantees 100% reproducible API outputs across x86, ARM, Linux, macOS, and Windows.
-15478. [ ] **`CAP-15478` — `GET /v1/nexus/datasets/ledger` × Prometheus / OpenTelemetry Structured Trace Span Export**:
+15478. [x] **`CAP-15478` — `GET /v1/nexus/datasets/ledger` × Prometheus / OpenTelemetry Structured Trace Span Export**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for paginated query access to the content-addressed `.nxdataset` training ledger with prometheus / opentelemetry structured trace span export.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/datasets/ledger` for paginated query access to the content-addressed `.nxdataset` training ledger and emits sub-millisecond prefill, routing, DMA, trap, and verifier latency histograms.
 15479. [ ] **`CAP-15479` — `GET /v1/nexus/datasets/ledger` × Automated Canary Regression Pre-Commit Check**:
@@ -46683,31 +46683,31 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15487. [ ] **`CAP-15487` — `POST /v1/nexus/datasets/append` × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Verifier-gated insertion of positive and contrastive DPO trajectory pairs with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/datasets/append` for Verifier-gated insertion of positive and contrastive DPO trajectory pairs and prevents timing side-channels (`CWE-208`) and unauthorized local/LAN invocation.
-15488. [ ] **`CAP-15488` — `POST /v1/nexus/datasets/append` × Per-Request Programmable `sla_contract` Enforcement**:
+15488. [x] **`CAP-15488` — `POST /v1/nexus/datasets/append` × Per-Request Programmable `sla_contract` Enforcement**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Verifier-gated insertion of positive and contrastive DPO trajectory pairs with per-request programmable `sla_contract` enforcement.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/datasets/append` for Verifier-gated insertion of positive and contrastive DPO trajectory pairs and bounds `max_ram_mb`, `max_latency_ms`, `target_tok_per_sec`, and `power_profile`.
-15489. [ ] **`CAP-15489` — `POST /v1/nexus/datasets/append` × Proof-Carrying Cryptographic Execution Receipt Header**:
+15489. [x] **`CAP-15489` — `POST /v1/nexus/datasets/append` × Proof-Carrying Cryptographic Execution Receipt Header**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Verifier-gated insertion of positive and contrastive DPO trajectory pairs with proof-carrying cryptographic execution receipt header.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/datasets/append` for Verifier-gated insertion of positive and contrastive DPO trajectory pairs and attaches `X-Nexus-Proof-Receipt` signed digest proving deterministic verification.
-15490. [ ] **`CAP-15490` — `POST /v1/nexus/datasets/append` × Idempotency-Key Deduplication & Atomic Replay Cache**:
+15490. [x] **`CAP-15490` — `POST /v1/nexus/datasets/append` × Idempotency-Key Deduplication & Atomic Replay Cache**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Verifier-gated insertion of positive and contrastive DPO trajectory pairs with idempotency-key deduplication & atomic replay cache.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/datasets/append` for Verifier-gated insertion of positive and contrastive DPO trajectory pairs and guarantees safe retry semantics without duplicate state mutations or double training.
 15491. [ ] **`CAP-15491` — `POST /v1/nexus/datasets/append` × Zero-Copy Binary `NEXUS-Wire v1` & Shared-Memory Transport**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Verifier-gated insertion of positive and contrastive DPO trajectory pairs with zero-copy binary `nexus-wire v1` & shared-memory transport.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/datasets/append` for Verifier-gated insertion of positive and contrastive DPO trajectory pairs and bypasses UTF-8 JSON serialization via `memfd` / `art_<hash12>` descriptor passing.
-15492. [ ] **`CAP-15492` — `POST /v1/nexus/datasets/append` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
+15492. [x] **`CAP-15492` — `POST /v1/nexus/datasets/append` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Verifier-gated insertion of positive and contrastive DPO trajectory pairs with dry-run / shadow-arena preview mode (`?dry_run=true`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/datasets/append` for Verifier-gated insertion of positive and contrastive DPO trajectory pairs and simulates the exact weight, state, or DB diff in a CoW overlay without committing.
 15493. [ ] **`CAP-15493` — `POST /v1/nexus/datasets/append` × Transactional SQLite Savepoint & `cognitive_revert` Hook**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Verifier-gated insertion of positive and contrastive DPO trajectory pairs with transactional sqlite savepoint & `cognitive_revert` hook.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/datasets/append` for Verifier-gated insertion of positive and contrastive DPO trajectory pairs and rolls back both database mutations and SSM neural state on any downstream error.
-15494. [ ] **`CAP-15494` — `POST /v1/nexus/datasets/append` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
+15494. [x] **`CAP-15494` — `POST /v1/nexus/datasets/append` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Verifier-gated insertion of positive and contrastive DPO trajectory pairs with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/datasets/append` for Verifier-gated insertion of positive and contrastive DPO trajectory pairs and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
 15495. [ ] **`CAP-15495` — `POST /v1/nexus/datasets/append` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Verifier-gated insertion of positive and contrastive DPO trajectory pairs with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/datasets/append` for Verifier-gated insertion of positive and contrastive DPO trajectory pairs and redacts credentials and high-entropy secrets from all API payloads and logs.
-15496. [ ] **`CAP-15496` — `POST /v1/nexus/datasets/append` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
+15496. [x] **`CAP-15496` — `POST /v1/nexus/datasets/append` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Verifier-gated insertion of positive and contrastive DPO trajectory pairs with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/datasets/append` for Verifier-gated insertion of positive and contrastive DPO trajectory pairs and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
 15497. [ ] **`CAP-15497` — `POST /v1/nexus/datasets/append` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
@@ -46728,7 +46728,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15502. [ ] **`CAP-15502` — `POST /v1/nexus/datasets/append` × Deterministic Seed & Bit-Exact Integer Accumulator Lock**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Verifier-gated insertion of positive and contrastive DPO trajectory pairs with deterministic seed & bit-exact integer accumulator lock.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/datasets/append` for Verifier-gated insertion of positive and contrastive DPO trajectory pairs and guarantees 100% reproducible API outputs across x86, ARM, Linux, macOS, and Windows.
-15503. [ ] **`CAP-15503` — `POST /v1/nexus/datasets/append` × Prometheus / OpenTelemetry Structured Trace Span Export**:
+15503. [x] **`CAP-15503` — `POST /v1/nexus/datasets/append` × Prometheus / OpenTelemetry Structured Trace Span Export**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Verifier-gated insertion of positive and contrastive DPO trajectory pairs with prometheus / opentelemetry structured trace span export.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/datasets/append` for Verifier-gated insertion of positive and contrastive DPO trajectory pairs and emits sub-millisecond prefill, routing, DMA, trap, and verifier latency histograms.
 15504. [ ] **`CAP-15504` — `POST /v1/nexus/datasets/append` × Automated Canary Regression Pre-Commit Check**:
@@ -46908,31 +46908,31 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15562. [ ] **`CAP-15562` — `POST /v1/nexus/growth/consolidate` × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for in-process `<64MB` RAM self-training and System-2 to System-1 compilation with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/consolidate` for in-process `<64MB` RAM self-training and System-2 to System-1 compilation and prevents timing side-channels (`CWE-208`) and unauthorized local/LAN invocation.
-15563. [ ] **`CAP-15563` — `POST /v1/nexus/growth/consolidate` × Per-Request Programmable `sla_contract` Enforcement**:
+15563. [x] **`CAP-15563` — `POST /v1/nexus/growth/consolidate` × Per-Request Programmable `sla_contract` Enforcement**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for in-process `<64MB` RAM self-training and System-2 to System-1 compilation with per-request programmable `sla_contract` enforcement.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/consolidate` for in-process `<64MB` RAM self-training and System-2 to System-1 compilation and bounds `max_ram_mb`, `max_latency_ms`, `target_tok_per_sec`, and `power_profile`.
-15564. [ ] **`CAP-15564` — `POST /v1/nexus/growth/consolidate` × Proof-Carrying Cryptographic Execution Receipt Header**:
+15564. [x] **`CAP-15564` — `POST /v1/nexus/growth/consolidate` × Proof-Carrying Cryptographic Execution Receipt Header**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for in-process `<64MB` RAM self-training and System-2 to System-1 compilation with proof-carrying cryptographic execution receipt header.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/consolidate` for in-process `<64MB` RAM self-training and System-2 to System-1 compilation and attaches `X-Nexus-Proof-Receipt` signed digest proving deterministic verification.
-15565. [ ] **`CAP-15565` — `POST /v1/nexus/growth/consolidate` × Idempotency-Key Deduplication & Atomic Replay Cache**:
+15565. [x] **`CAP-15565` — `POST /v1/nexus/growth/consolidate` × Idempotency-Key Deduplication & Atomic Replay Cache**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for in-process `<64MB` RAM self-training and System-2 to System-1 compilation with idempotency-key deduplication & atomic replay cache.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/consolidate` for in-process `<64MB` RAM self-training and System-2 to System-1 compilation and guarantees safe retry semantics without duplicate state mutations or double training.
 15566. [ ] **`CAP-15566` — `POST /v1/nexus/growth/consolidate` × Zero-Copy Binary `NEXUS-Wire v1` & Shared-Memory Transport**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for in-process `<64MB` RAM self-training and System-2 to System-1 compilation with zero-copy binary `nexus-wire v1` & shared-memory transport.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/consolidate` for in-process `<64MB` RAM self-training and System-2 to System-1 compilation and bypasses UTF-8 JSON serialization via `memfd` / `art_<hash12>` descriptor passing.
-15567. [ ] **`CAP-15567` — `POST /v1/nexus/growth/consolidate` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
+15567. [x] **`CAP-15567` — `POST /v1/nexus/growth/consolidate` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for in-process `<64MB` RAM self-training and System-2 to System-1 compilation with dry-run / shadow-arena preview mode (`?dry_run=true`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/consolidate` for in-process `<64MB` RAM self-training and System-2 to System-1 compilation and simulates the exact weight, state, or DB diff in a CoW overlay without committing.
 15568. [ ] **`CAP-15568` — `POST /v1/nexus/growth/consolidate` × Transactional SQLite Savepoint & `cognitive_revert` Hook**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for in-process `<64MB` RAM self-training and System-2 to System-1 compilation with transactional sqlite savepoint & `cognitive_revert` hook.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/consolidate` for in-process `<64MB` RAM self-training and System-2 to System-1 compilation and rolls back both database mutations and SSM neural state on any downstream error.
-15569. [ ] **`CAP-15569` — `POST /v1/nexus/growth/consolidate` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
+15569. [x] **`CAP-15569` — `POST /v1/nexus/growth/consolidate` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for in-process `<64MB` RAM self-training and System-2 to System-1 compilation with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/consolidate` for in-process `<64MB` RAM self-training and System-2 to System-1 compilation and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
 15570. [ ] **`CAP-15570` — `POST /v1/nexus/growth/consolidate` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for in-process `<64MB` RAM self-training and System-2 to System-1 compilation with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/consolidate` for in-process `<64MB` RAM self-training and System-2 to System-1 compilation and redacts credentials and high-entropy secrets from all API payloads and logs.
-15571. [ ] **`CAP-15571` — `POST /v1/nexus/growth/consolidate` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
+15571. [x] **`CAP-15571` — `POST /v1/nexus/growth/consolidate` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for in-process `<64MB` RAM self-training and System-2 to System-1 compilation with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/consolidate` for in-process `<64MB` RAM self-training and System-2 to System-1 compilation and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
 15572. [ ] **`CAP-15572` — `POST /v1/nexus/growth/consolidate` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
@@ -46953,7 +46953,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15577. [ ] **`CAP-15577` — `POST /v1/nexus/growth/consolidate` × Deterministic Seed & Bit-Exact Integer Accumulator Lock**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for in-process `<64MB` RAM self-training and System-2 to System-1 compilation with deterministic seed & bit-exact integer accumulator lock.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/consolidate` for in-process `<64MB` RAM self-training and System-2 to System-1 compilation and guarantees 100% reproducible API outputs across x86, ARM, Linux, macOS, and Windows.
-15578. [ ] **`CAP-15578` — `POST /v1/nexus/growth/consolidate` × Prometheus / OpenTelemetry Structured Trace Span Export**:
+15578. [x] **`CAP-15578` — `POST /v1/nexus/growth/consolidate` × Prometheus / OpenTelemetry Structured Trace Span Export**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for in-process `<64MB` RAM self-training and System-2 to System-1 compilation with prometheus / opentelemetry structured trace span export.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/consolidate` for in-process `<64MB` RAM self-training and System-2 to System-1 compilation and emits sub-millisecond prefill, routing, DMA, trap, and verifier latency histograms.
 15579. [ ] **`CAP-15579` — `POST /v1/nexus/growth/consolidate` × Automated Canary Regression Pre-Commit Check**:
@@ -47133,31 +47133,31 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15637. [ ] **`CAP-15637` — `POST /v1/nexus/growth/unlearn` × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<5ms` surgical unlearning and cell unmounting by Merkle lineage digest with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/unlearn` for `<5ms` surgical unlearning and cell unmounting by Merkle lineage digest and prevents timing side-channels (`CWE-208`) and unauthorized local/LAN invocation.
-15638. [ ] **`CAP-15638` — `POST /v1/nexus/growth/unlearn` × Per-Request Programmable `sla_contract` Enforcement**:
+15638. [x] **`CAP-15638` — `POST /v1/nexus/growth/unlearn` × Per-Request Programmable `sla_contract` Enforcement**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<5ms` surgical unlearning and cell unmounting by Merkle lineage digest with per-request programmable `sla_contract` enforcement.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/unlearn` for `<5ms` surgical unlearning and cell unmounting by Merkle lineage digest and bounds `max_ram_mb`, `max_latency_ms`, `target_tok_per_sec`, and `power_profile`.
-15639. [ ] **`CAP-15639` — `POST /v1/nexus/growth/unlearn` × Proof-Carrying Cryptographic Execution Receipt Header**:
+15639. [x] **`CAP-15639` — `POST /v1/nexus/growth/unlearn` × Proof-Carrying Cryptographic Execution Receipt Header**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<5ms` surgical unlearning and cell unmounting by Merkle lineage digest with proof-carrying cryptographic execution receipt header.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/unlearn` for `<5ms` surgical unlearning and cell unmounting by Merkle lineage digest and attaches `X-Nexus-Proof-Receipt` signed digest proving deterministic verification.
-15640. [ ] **`CAP-15640` — `POST /v1/nexus/growth/unlearn` × Idempotency-Key Deduplication & Atomic Replay Cache**:
+15640. [x] **`CAP-15640` — `POST /v1/nexus/growth/unlearn` × Idempotency-Key Deduplication & Atomic Replay Cache**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<5ms` surgical unlearning and cell unmounting by Merkle lineage digest with idempotency-key deduplication & atomic replay cache.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/unlearn` for `<5ms` surgical unlearning and cell unmounting by Merkle lineage digest and guarantees safe retry semantics without duplicate state mutations or double training.
 15641. [ ] **`CAP-15641` — `POST /v1/nexus/growth/unlearn` × Zero-Copy Binary `NEXUS-Wire v1` & Shared-Memory Transport**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<5ms` surgical unlearning and cell unmounting by Merkle lineage digest with zero-copy binary `nexus-wire v1` & shared-memory transport.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/unlearn` for `<5ms` surgical unlearning and cell unmounting by Merkle lineage digest and bypasses UTF-8 JSON serialization via `memfd` / `art_<hash12>` descriptor passing.
-15642. [ ] **`CAP-15642` — `POST /v1/nexus/growth/unlearn` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
+15642. [x] **`CAP-15642` — `POST /v1/nexus/growth/unlearn` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<5ms` surgical unlearning and cell unmounting by Merkle lineage digest with dry-run / shadow-arena preview mode (`?dry_run=true`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/unlearn` for `<5ms` surgical unlearning and cell unmounting by Merkle lineage digest and simulates the exact weight, state, or DB diff in a CoW overlay without committing.
 15643. [ ] **`CAP-15643` — `POST /v1/nexus/growth/unlearn` × Transactional SQLite Savepoint & `cognitive_revert` Hook**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<5ms` surgical unlearning and cell unmounting by Merkle lineage digest with transactional sqlite savepoint & `cognitive_revert` hook.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/unlearn` for `<5ms` surgical unlearning and cell unmounting by Merkle lineage digest and rolls back both database mutations and SSM neural state on any downstream error.
-15644. [ ] **`CAP-15644` — `POST /v1/nexus/growth/unlearn` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
+15644. [x] **`CAP-15644` — `POST /v1/nexus/growth/unlearn` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<5ms` surgical unlearning and cell unmounting by Merkle lineage digest with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/unlearn` for `<5ms` surgical unlearning and cell unmounting by Merkle lineage digest and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
 15645. [ ] **`CAP-15645` — `POST /v1/nexus/growth/unlearn` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<5ms` surgical unlearning and cell unmounting by Merkle lineage digest with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/unlearn` for `<5ms` surgical unlearning and cell unmounting by Merkle lineage digest and redacts credentials and high-entropy secrets from all API payloads and logs.
-15646. [ ] **`CAP-15646` — `POST /v1/nexus/growth/unlearn` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
+15646. [x] **`CAP-15646` — `POST /v1/nexus/growth/unlearn` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<5ms` surgical unlearning and cell unmounting by Merkle lineage digest with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/unlearn` for `<5ms` surgical unlearning and cell unmounting by Merkle lineage digest and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
 15647. [ ] **`CAP-15647` — `POST /v1/nexus/growth/unlearn` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
@@ -47178,7 +47178,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15652. [ ] **`CAP-15652` — `POST /v1/nexus/growth/unlearn` × Deterministic Seed & Bit-Exact Integer Accumulator Lock**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<5ms` surgical unlearning and cell unmounting by Merkle lineage digest with deterministic seed & bit-exact integer accumulator lock.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/unlearn` for `<5ms` surgical unlearning and cell unmounting by Merkle lineage digest and guarantees 100% reproducible API outputs across x86, ARM, Linux, macOS, and Windows.
-15653. [ ] **`CAP-15653` — `POST /v1/nexus/growth/unlearn` × Prometheus / OpenTelemetry Structured Trace Span Export**:
+15653. [x] **`CAP-15653` — `POST /v1/nexus/growth/unlearn` × Prometheus / OpenTelemetry Structured Trace Span Export**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<5ms` surgical unlearning and cell unmounting by Merkle lineage digest with prometheus / opentelemetry structured trace span export.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/unlearn` for `<5ms` surgical unlearning and cell unmounting by Merkle lineage digest and emits sub-millisecond prefill, routing, DMA, trap, and verifier latency histograms.
 15654. [ ] **`CAP-15654` — `POST /v1/nexus/growth/unlearn` × Automated Canary Regression Pre-Commit Check**:
@@ -47211,10 +47211,10 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15663. [ ] **`CAP-15663` — `GET /v1/nexus/growth/stacktrace/{id}` × Per-Request Programmable `sla_contract` Enforcement**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Neural Stack-Trace attribution of Micro-Cells, Engrams, and TracIn rows with per-request programmable `sla_contract` enforcement.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/growth/stacktrace/{id}` for Neural Stack-Trace attribution of Micro-Cells, Engrams, and TracIn rows and bounds `max_ram_mb`, `max_latency_ms`, `target_tok_per_sec`, and `power_profile`.
-15664. [ ] **`CAP-15664` — `GET /v1/nexus/growth/stacktrace/{id}` × Proof-Carrying Cryptographic Execution Receipt Header**:
+15664. [x] **`CAP-15664` — `GET /v1/nexus/growth/stacktrace/{id}` × Proof-Carrying Cryptographic Execution Receipt Header**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Neural Stack-Trace attribution of Micro-Cells, Engrams, and TracIn rows with proof-carrying cryptographic execution receipt header.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/growth/stacktrace/{id}` for Neural Stack-Trace attribution of Micro-Cells, Engrams, and TracIn rows and attaches `X-Nexus-Proof-Receipt` signed digest proving deterministic verification.
-15665. [ ] **`CAP-15665` — `GET /v1/nexus/growth/stacktrace/{id}` × Idempotency-Key Deduplication & Atomic Replay Cache**:
+15665. [x] **`CAP-15665` — `GET /v1/nexus/growth/stacktrace/{id}` × Idempotency-Key Deduplication & Atomic Replay Cache**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Neural Stack-Trace attribution of Micro-Cells, Engrams, and TracIn rows with idempotency-key deduplication & atomic replay cache.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/growth/stacktrace/{id}` for Neural Stack-Trace attribution of Micro-Cells, Engrams, and TracIn rows and guarantees safe retry semantics without duplicate state mutations or double training.
 15666. [ ] **`CAP-15666` — `GET /v1/nexus/growth/stacktrace/{id}` × Zero-Copy Binary `NEXUS-Wire v1` & Shared-Memory Transport**:
@@ -47226,13 +47226,13 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15668. [ ] **`CAP-15668` — `GET /v1/nexus/growth/stacktrace/{id}` × Transactional SQLite Savepoint & `cognitive_revert` Hook**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Neural Stack-Trace attribution of Micro-Cells, Engrams, and TracIn rows with transactional sqlite savepoint & `cognitive_revert` hook.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/growth/stacktrace/{id}` for Neural Stack-Trace attribution of Micro-Cells, Engrams, and TracIn rows and rolls back both database mutations and SSM neural state on any downstream error.
-15669. [ ] **`CAP-15669` — `GET /v1/nexus/growth/stacktrace/{id}` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
+15669. [x] **`CAP-15669` — `GET /v1/nexus/growth/stacktrace/{id}` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Neural Stack-Trace attribution of Micro-Cells, Engrams, and TracIn rows with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/growth/stacktrace/{id}` for Neural Stack-Trace attribution of Micro-Cells, Engrams, and TracIn rows and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
 15670. [ ] **`CAP-15670` — `GET /v1/nexus/growth/stacktrace/{id}` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Neural Stack-Trace attribution of Micro-Cells, Engrams, and TracIn rows with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/growth/stacktrace/{id}` for Neural Stack-Trace attribution of Micro-Cells, Engrams, and TracIn rows and redacts credentials and high-entropy secrets from all API payloads and logs.
-15671. [ ] **`CAP-15671` — `GET /v1/nexus/growth/stacktrace/{id}` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
+15671. [x] **`CAP-15671` — `GET /v1/nexus/growth/stacktrace/{id}` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Neural Stack-Trace attribution of Micro-Cells, Engrams, and TracIn rows with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/growth/stacktrace/{id}` for Neural Stack-Trace attribution of Micro-Cells, Engrams, and TracIn rows and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
 15672. [ ] **`CAP-15672` — `GET /v1/nexus/growth/stacktrace/{id}` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
@@ -47253,7 +47253,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15677. [ ] **`CAP-15677` — `GET /v1/nexus/growth/stacktrace/{id}` × Deterministic Seed & Bit-Exact Integer Accumulator Lock**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Neural Stack-Trace attribution of Micro-Cells, Engrams, and TracIn rows with deterministic seed & bit-exact integer accumulator lock.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/growth/stacktrace/{id}` for Neural Stack-Trace attribution of Micro-Cells, Engrams, and TracIn rows and guarantees 100% reproducible API outputs across x86, ARM, Linux, macOS, and Windows.
-15678. [ ] **`CAP-15678` — `GET /v1/nexus/growth/stacktrace/{id}` × Prometheus / OpenTelemetry Structured Trace Span Export**:
+15678. [x] **`CAP-15678` — `GET /v1/nexus/growth/stacktrace/{id}` × Prometheus / OpenTelemetry Structured Trace Span Export**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Neural Stack-Trace attribution of Micro-Cells, Engrams, and TracIn rows with prometheus / opentelemetry structured trace span export.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/growth/stacktrace/{id}` for Neural Stack-Trace attribution of Micro-Cells, Engrams, and TracIn rows and emits sub-millisecond prefill, routing, DMA, trap, and verifier latency histograms.
 15679. [ ] **`CAP-15679` — `GET /v1/nexus/growth/stacktrace/{id}` × Automated Canary Regression Pre-Commit Check**:
@@ -47508,31 +47508,31 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15762. [ ] **`CAP-15762` — `POST /v1/nexus/convert/stream` × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<512MB` RAM streaming transcode of Ollama/GGUF/HF/Mamba to SafeTensors-NX with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/convert/stream` for `<512MB` RAM streaming transcode of Ollama/GGUF/HF/Mamba to SafeTensors-NX and prevents timing side-channels (`CWE-208`) and unauthorized local/LAN invocation.
-15763. [ ] **`CAP-15763` — `POST /v1/nexus/convert/stream` × Per-Request Programmable `sla_contract` Enforcement**:
+15763. [x] **`CAP-15763` — `POST /v1/nexus/convert/stream` × Per-Request Programmable `sla_contract` Enforcement**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<512MB` RAM streaming transcode of Ollama/GGUF/HF/Mamba to SafeTensors-NX with per-request programmable `sla_contract` enforcement.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/convert/stream` for `<512MB` RAM streaming transcode of Ollama/GGUF/HF/Mamba to SafeTensors-NX and bounds `max_ram_mb`, `max_latency_ms`, `target_tok_per_sec`, and `power_profile`.
-15764. [ ] **`CAP-15764` — `POST /v1/nexus/convert/stream` × Proof-Carrying Cryptographic Execution Receipt Header**:
+15764. [x] **`CAP-15764` — `POST /v1/nexus/convert/stream` × Proof-Carrying Cryptographic Execution Receipt Header**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<512MB` RAM streaming transcode of Ollama/GGUF/HF/Mamba to SafeTensors-NX with proof-carrying cryptographic execution receipt header.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/convert/stream` for `<512MB` RAM streaming transcode of Ollama/GGUF/HF/Mamba to SafeTensors-NX and attaches `X-Nexus-Proof-Receipt` signed digest proving deterministic verification.
-15765. [ ] **`CAP-15765` — `POST /v1/nexus/convert/stream` × Idempotency-Key Deduplication & Atomic Replay Cache**:
+15765. [x] **`CAP-15765` — `POST /v1/nexus/convert/stream` × Idempotency-Key Deduplication & Atomic Replay Cache**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<512MB` RAM streaming transcode of Ollama/GGUF/HF/Mamba to SafeTensors-NX with idempotency-key deduplication & atomic replay cache.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/convert/stream` for `<512MB` RAM streaming transcode of Ollama/GGUF/HF/Mamba to SafeTensors-NX and guarantees safe retry semantics without duplicate state mutations or double training.
 15766. [ ] **`CAP-15766` — `POST /v1/nexus/convert/stream` × Zero-Copy Binary `NEXUS-Wire v1` & Shared-Memory Transport**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<512MB` RAM streaming transcode of Ollama/GGUF/HF/Mamba to SafeTensors-NX with zero-copy binary `nexus-wire v1` & shared-memory transport.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/convert/stream` for `<512MB` RAM streaming transcode of Ollama/GGUF/HF/Mamba to SafeTensors-NX and bypasses UTF-8 JSON serialization via `memfd` / `art_<hash12>` descriptor passing.
-15767. [ ] **`CAP-15767` — `POST /v1/nexus/convert/stream` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
+15767. [x] **`CAP-15767` — `POST /v1/nexus/convert/stream` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<512MB` RAM streaming transcode of Ollama/GGUF/HF/Mamba to SafeTensors-NX with dry-run / shadow-arena preview mode (`?dry_run=true`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/convert/stream` for `<512MB` RAM streaming transcode of Ollama/GGUF/HF/Mamba to SafeTensors-NX and simulates the exact weight, state, or DB diff in a CoW overlay without committing.
 15768. [ ] **`CAP-15768` — `POST /v1/nexus/convert/stream` × Transactional SQLite Savepoint & `cognitive_revert` Hook**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<512MB` RAM streaming transcode of Ollama/GGUF/HF/Mamba to SafeTensors-NX with transactional sqlite savepoint & `cognitive_revert` hook.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/convert/stream` for `<512MB` RAM streaming transcode of Ollama/GGUF/HF/Mamba to SafeTensors-NX and rolls back both database mutations and SSM neural state on any downstream error.
-15769. [ ] **`CAP-15769` — `POST /v1/nexus/convert/stream` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
+15769. [x] **`CAP-15769` — `POST /v1/nexus/convert/stream` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<512MB` RAM streaming transcode of Ollama/GGUF/HF/Mamba to SafeTensors-NX with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/convert/stream` for `<512MB` RAM streaming transcode of Ollama/GGUF/HF/Mamba to SafeTensors-NX and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
 15770. [ ] **`CAP-15770` — `POST /v1/nexus/convert/stream` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<512MB` RAM streaming transcode of Ollama/GGUF/HF/Mamba to SafeTensors-NX with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/convert/stream` for `<512MB` RAM streaming transcode of Ollama/GGUF/HF/Mamba to SafeTensors-NX and redacts credentials and high-entropy secrets from all API payloads and logs.
-15771. [ ] **`CAP-15771` — `POST /v1/nexus/convert/stream` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
+15771. [x] **`CAP-15771` — `POST /v1/nexus/convert/stream` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<512MB` RAM streaming transcode of Ollama/GGUF/HF/Mamba to SafeTensors-NX with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/convert/stream` for `<512MB` RAM streaming transcode of Ollama/GGUF/HF/Mamba to SafeTensors-NX and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
 15772. [ ] **`CAP-15772` — `POST /v1/nexus/convert/stream` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
@@ -47553,7 +47553,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15777. [ ] **`CAP-15777` — `POST /v1/nexus/convert/stream` × Deterministic Seed & Bit-Exact Integer Accumulator Lock**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<512MB` RAM streaming transcode of Ollama/GGUF/HF/Mamba to SafeTensors-NX with deterministic seed & bit-exact integer accumulator lock.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/convert/stream` for `<512MB` RAM streaming transcode of Ollama/GGUF/HF/Mamba to SafeTensors-NX and guarantees 100% reproducible API outputs across x86, ARM, Linux, macOS, and Windows.
-15778. [ ] **`CAP-15778` — `POST /v1/nexus/convert/stream` × Prometheus / OpenTelemetry Structured Trace Span Export**:
+15778. [x] **`CAP-15778` — `POST /v1/nexus/convert/stream` × Prometheus / OpenTelemetry Structured Trace Span Export**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<512MB` RAM streaming transcode of Ollama/GGUF/HF/Mamba to SafeTensors-NX with prometheus / opentelemetry structured trace span export.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/convert/stream` for `<512MB` RAM streaming transcode of Ollama/GGUF/HF/Mamba to SafeTensors-NX and emits sub-millisecond prefill, routing, DMA, trap, and verifier latency histograms.
 15779. [ ] **`CAP-15779` — `POST /v1/nexus/convert/stream` × Automated Canary Regression Pre-Commit Check**:
@@ -47808,31 +47808,31 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15862. [ ] **`CAP-15862` — `POST /v1/nexus/harvest/teacher` × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for failure-driven on-demand capability harvesting from mounted teacher models with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/harvest/teacher` for failure-driven on-demand capability harvesting from mounted teacher models and prevents timing side-channels (`CWE-208`) and unauthorized local/LAN invocation.
-15863. [ ] **`CAP-15863` — `POST /v1/nexus/harvest/teacher` × Per-Request Programmable `sla_contract` Enforcement**:
+15863. [x] **`CAP-15863` — `POST /v1/nexus/harvest/teacher` × Per-Request Programmable `sla_contract` Enforcement**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for failure-driven on-demand capability harvesting from mounted teacher models with per-request programmable `sla_contract` enforcement.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/harvest/teacher` for failure-driven on-demand capability harvesting from mounted teacher models and bounds `max_ram_mb`, `max_latency_ms`, `target_tok_per_sec`, and `power_profile`.
-15864. [ ] **`CAP-15864` — `POST /v1/nexus/harvest/teacher` × Proof-Carrying Cryptographic Execution Receipt Header**:
+15864. [x] **`CAP-15864` — `POST /v1/nexus/harvest/teacher` × Proof-Carrying Cryptographic Execution Receipt Header**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for failure-driven on-demand capability harvesting from mounted teacher models with proof-carrying cryptographic execution receipt header.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/harvest/teacher` for failure-driven on-demand capability harvesting from mounted teacher models and attaches `X-Nexus-Proof-Receipt` signed digest proving deterministic verification.
-15865. [ ] **`CAP-15865` — `POST /v1/nexus/harvest/teacher` × Idempotency-Key Deduplication & Atomic Replay Cache**:
+15865. [x] **`CAP-15865` — `POST /v1/nexus/harvest/teacher` × Idempotency-Key Deduplication & Atomic Replay Cache**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for failure-driven on-demand capability harvesting from mounted teacher models with idempotency-key deduplication & atomic replay cache.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/harvest/teacher` for failure-driven on-demand capability harvesting from mounted teacher models and guarantees safe retry semantics without duplicate state mutations or double training.
 15866. [ ] **`CAP-15866` — `POST /v1/nexus/harvest/teacher` × Zero-Copy Binary `NEXUS-Wire v1` & Shared-Memory Transport**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for failure-driven on-demand capability harvesting from mounted teacher models with zero-copy binary `nexus-wire v1` & shared-memory transport.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/harvest/teacher` for failure-driven on-demand capability harvesting from mounted teacher models and bypasses UTF-8 JSON serialization via `memfd` / `art_<hash12>` descriptor passing.
-15867. [ ] **`CAP-15867` — `POST /v1/nexus/harvest/teacher` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
+15867. [x] **`CAP-15867` — `POST /v1/nexus/harvest/teacher` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for failure-driven on-demand capability harvesting from mounted teacher models with dry-run / shadow-arena preview mode (`?dry_run=true`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/harvest/teacher` for failure-driven on-demand capability harvesting from mounted teacher models and simulates the exact weight, state, or DB diff in a CoW overlay without committing.
 15868. [ ] **`CAP-15868` — `POST /v1/nexus/harvest/teacher` × Transactional SQLite Savepoint & `cognitive_revert` Hook**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for failure-driven on-demand capability harvesting from mounted teacher models with transactional sqlite savepoint & `cognitive_revert` hook.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/harvest/teacher` for failure-driven on-demand capability harvesting from mounted teacher models and rolls back both database mutations and SSM neural state on any downstream error.
-15869. [ ] **`CAP-15869` — `POST /v1/nexus/harvest/teacher` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
+15869. [x] **`CAP-15869` — `POST /v1/nexus/harvest/teacher` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for failure-driven on-demand capability harvesting from mounted teacher models with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/harvest/teacher` for failure-driven on-demand capability harvesting from mounted teacher models and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
 15870. [ ] **`CAP-15870` — `POST /v1/nexus/harvest/teacher` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for failure-driven on-demand capability harvesting from mounted teacher models with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/harvest/teacher` for failure-driven on-demand capability harvesting from mounted teacher models and redacts credentials and high-entropy secrets from all API payloads and logs.
-15871. [ ] **`CAP-15871` — `POST /v1/nexus/harvest/teacher` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
+15871. [x] **`CAP-15871` — `POST /v1/nexus/harvest/teacher` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for failure-driven on-demand capability harvesting from mounted teacher models with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/harvest/teacher` for failure-driven on-demand capability harvesting from mounted teacher models and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
 15872. [ ] **`CAP-15872` — `POST /v1/nexus/harvest/teacher` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
@@ -47853,7 +47853,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15877. [ ] **`CAP-15877` — `POST /v1/nexus/harvest/teacher` × Deterministic Seed & Bit-Exact Integer Accumulator Lock**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for failure-driven on-demand capability harvesting from mounted teacher models with deterministic seed & bit-exact integer accumulator lock.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/harvest/teacher` for failure-driven on-demand capability harvesting from mounted teacher models and guarantees 100% reproducible API outputs across x86, ARM, Linux, macOS, and Windows.
-15878. [ ] **`CAP-15878` — `POST /v1/nexus/harvest/teacher` × Prometheus / OpenTelemetry Structured Trace Span Export**:
+15878. [x] **`CAP-15878` — `POST /v1/nexus/harvest/teacher` × Prometheus / OpenTelemetry Structured Trace Span Export**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for failure-driven on-demand capability harvesting from mounted teacher models with prometheus / opentelemetry structured trace span export.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/harvest/teacher` for failure-driven on-demand capability harvesting from mounted teacher models and emits sub-millisecond prefill, routing, DMA, trap, and verifier latency histograms.
 15879. [ ] **`CAP-15879` — `POST /v1/nexus/harvest/teacher` × Automated Canary Regression Pre-Commit Check**:
@@ -47958,31 +47958,31 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15912. [ ] **`CAP-15912` — `POST /v1/nexus/chimera/graft` × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for cross-architecture grafting of specialist cells via Universal Anchor Subspace with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/chimera/graft` for cross-architecture grafting of specialist cells via Universal Anchor Subspace and prevents timing side-channels (`CWE-208`) and unauthorized local/LAN invocation.
-15913. [ ] **`CAP-15913` — `POST /v1/nexus/chimera/graft` × Per-Request Programmable `sla_contract` Enforcement**:
+15913. [x] **`CAP-15913` — `POST /v1/nexus/chimera/graft` × Per-Request Programmable `sla_contract` Enforcement**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for cross-architecture grafting of specialist cells via Universal Anchor Subspace with per-request programmable `sla_contract` enforcement.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/chimera/graft` for cross-architecture grafting of specialist cells via Universal Anchor Subspace and bounds `max_ram_mb`, `max_latency_ms`, `target_tok_per_sec`, and `power_profile`.
-15914. [ ] **`CAP-15914` — `POST /v1/nexus/chimera/graft` × Proof-Carrying Cryptographic Execution Receipt Header**:
+15914. [x] **`CAP-15914` — `POST /v1/nexus/chimera/graft` × Proof-Carrying Cryptographic Execution Receipt Header**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for cross-architecture grafting of specialist cells via Universal Anchor Subspace with proof-carrying cryptographic execution receipt header.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/chimera/graft` for cross-architecture grafting of specialist cells via Universal Anchor Subspace and attaches `X-Nexus-Proof-Receipt` signed digest proving deterministic verification.
-15915. [ ] **`CAP-15915` — `POST /v1/nexus/chimera/graft` × Idempotency-Key Deduplication & Atomic Replay Cache**:
+15915. [x] **`CAP-15915` — `POST /v1/nexus/chimera/graft` × Idempotency-Key Deduplication & Atomic Replay Cache**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for cross-architecture grafting of specialist cells via Universal Anchor Subspace with idempotency-key deduplication & atomic replay cache.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/chimera/graft` for cross-architecture grafting of specialist cells via Universal Anchor Subspace and guarantees safe retry semantics without duplicate state mutations or double training.
 15916. [ ] **`CAP-15916` — `POST /v1/nexus/chimera/graft` × Zero-Copy Binary `NEXUS-Wire v1` & Shared-Memory Transport**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for cross-architecture grafting of specialist cells via Universal Anchor Subspace with zero-copy binary `nexus-wire v1` & shared-memory transport.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/chimera/graft` for cross-architecture grafting of specialist cells via Universal Anchor Subspace and bypasses UTF-8 JSON serialization via `memfd` / `art_<hash12>` descriptor passing.
-15917. [ ] **`CAP-15917` — `POST /v1/nexus/chimera/graft` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
+15917. [x] **`CAP-15917` — `POST /v1/nexus/chimera/graft` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for cross-architecture grafting of specialist cells via Universal Anchor Subspace with dry-run / shadow-arena preview mode (`?dry_run=true`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/chimera/graft` for cross-architecture grafting of specialist cells via Universal Anchor Subspace and simulates the exact weight, state, or DB diff in a CoW overlay without committing.
 15918. [ ] **`CAP-15918` — `POST /v1/nexus/chimera/graft` × Transactional SQLite Savepoint & `cognitive_revert` Hook**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for cross-architecture grafting of specialist cells via Universal Anchor Subspace with transactional sqlite savepoint & `cognitive_revert` hook.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/chimera/graft` for cross-architecture grafting of specialist cells via Universal Anchor Subspace and rolls back both database mutations and SSM neural state on any downstream error.
-15919. [ ] **`CAP-15919` — `POST /v1/nexus/chimera/graft` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
+15919. [x] **`CAP-15919` — `POST /v1/nexus/chimera/graft` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for cross-architecture grafting of specialist cells via Universal Anchor Subspace with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/chimera/graft` for cross-architecture grafting of specialist cells via Universal Anchor Subspace and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
 15920. [ ] **`CAP-15920` — `POST /v1/nexus/chimera/graft` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for cross-architecture grafting of specialist cells via Universal Anchor Subspace with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/chimera/graft` for cross-architecture grafting of specialist cells via Universal Anchor Subspace and redacts credentials and high-entropy secrets from all API payloads and logs.
-15921. [ ] **`CAP-15921` — `POST /v1/nexus/chimera/graft` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
+15921. [x] **`CAP-15921` — `POST /v1/nexus/chimera/graft` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for cross-architecture grafting of specialist cells via Universal Anchor Subspace with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/chimera/graft` for cross-architecture grafting of specialist cells via Universal Anchor Subspace and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
 15922. [ ] **`CAP-15922` — `POST /v1/nexus/chimera/graft` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
@@ -48003,7 +48003,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15927. [ ] **`CAP-15927` — `POST /v1/nexus/chimera/graft` × Deterministic Seed & Bit-Exact Integer Accumulator Lock**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for cross-architecture grafting of specialist cells via Universal Anchor Subspace with deterministic seed & bit-exact integer accumulator lock.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/chimera/graft` for cross-architecture grafting of specialist cells via Universal Anchor Subspace and guarantees 100% reproducible API outputs across x86, ARM, Linux, macOS, and Windows.
-15928. [ ] **`CAP-15928` — `POST /v1/nexus/chimera/graft` × Prometheus / OpenTelemetry Structured Trace Span Export**:
+15928. [x] **`CAP-15928` — `POST /v1/nexus/chimera/graft` × Prometheus / OpenTelemetry Structured Trace Span Export**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for cross-architecture grafting of specialist cells via Universal Anchor Subspace with prometheus / opentelemetry structured trace span export.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/chimera/graft` for cross-architecture grafting of specialist cells via Universal Anchor Subspace and emits sub-millisecond prefill, routing, DMA, trap, and verifier latency histograms.
 15929. [ ] **`CAP-15929` — `POST /v1/nexus/chimera/graft` × Automated Canary Regression Pre-Commit Check**:
@@ -48111,10 +48111,10 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15963. [ ] **`CAP-15963` — `GET /v1/nexus/mesh/config` × Per-Request Programmable `sla_contract` Enforcement**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for inspecting active `nexus-mesh.toml` zero-trust private network topology with per-request programmable `sla_contract` enforcement.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/mesh/config` for inspecting active `nexus-mesh.toml` zero-trust private network topology and bounds `max_ram_mb`, `max_latency_ms`, `target_tok_per_sec`, and `power_profile`.
-15964. [ ] **`CAP-15964` — `GET /v1/nexus/mesh/config` × Proof-Carrying Cryptographic Execution Receipt Header**:
+15964. [x] **`CAP-15964` — `GET /v1/nexus/mesh/config` × Proof-Carrying Cryptographic Execution Receipt Header**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for inspecting active `nexus-mesh.toml` zero-trust private network topology with proof-carrying cryptographic execution receipt header.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/mesh/config` for inspecting active `nexus-mesh.toml` zero-trust private network topology and attaches `X-Nexus-Proof-Receipt` signed digest proving deterministic verification.
-15965. [ ] **`CAP-15965` — `GET /v1/nexus/mesh/config` × Idempotency-Key Deduplication & Atomic Replay Cache**:
+15965. [x] **`CAP-15965` — `GET /v1/nexus/mesh/config` × Idempotency-Key Deduplication & Atomic Replay Cache**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for inspecting active `nexus-mesh.toml` zero-trust private network topology with idempotency-key deduplication & atomic replay cache.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/mesh/config` for inspecting active `nexus-mesh.toml` zero-trust private network topology and guarantees safe retry semantics without duplicate state mutations or double training.
 15966. [ ] **`CAP-15966` — `GET /v1/nexus/mesh/config` × Zero-Copy Binary `NEXUS-Wire v1` & Shared-Memory Transport**:
@@ -48126,13 +48126,13 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15968. [ ] **`CAP-15968` — `GET /v1/nexus/mesh/config` × Transactional SQLite Savepoint & `cognitive_revert` Hook**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for inspecting active `nexus-mesh.toml` zero-trust private network topology with transactional sqlite savepoint & `cognitive_revert` hook.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/mesh/config` for inspecting active `nexus-mesh.toml` zero-trust private network topology and rolls back both database mutations and SSM neural state on any downstream error.
-15969. [ ] **`CAP-15969` — `GET /v1/nexus/mesh/config` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
+15969. [x] **`CAP-15969` — `GET /v1/nexus/mesh/config` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for inspecting active `nexus-mesh.toml` zero-trust private network topology with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/mesh/config` for inspecting active `nexus-mesh.toml` zero-trust private network topology and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
 15970. [ ] **`CAP-15970` — `GET /v1/nexus/mesh/config` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for inspecting active `nexus-mesh.toml` zero-trust private network topology with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/mesh/config` for inspecting active `nexus-mesh.toml` zero-trust private network topology and redacts credentials and high-entropy secrets from all API payloads and logs.
-15971. [ ] **`CAP-15971` — `GET /v1/nexus/mesh/config` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
+15971. [x] **`CAP-15971` — `GET /v1/nexus/mesh/config` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for inspecting active `nexus-mesh.toml` zero-trust private network topology with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/mesh/config` for inspecting active `nexus-mesh.toml` zero-trust private network topology and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
 15972. [ ] **`CAP-15972` — `GET /v1/nexus/mesh/config` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
@@ -48153,7 +48153,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15977. [ ] **`CAP-15977` — `GET /v1/nexus/mesh/config` × Deterministic Seed & Bit-Exact Integer Accumulator Lock**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for inspecting active `nexus-mesh.toml` zero-trust private network topology with deterministic seed & bit-exact integer accumulator lock.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/mesh/config` for inspecting active `nexus-mesh.toml` zero-trust private network topology and guarantees 100% reproducible API outputs across x86, ARM, Linux, macOS, and Windows.
-15978. [ ] **`CAP-15978` — `GET /v1/nexus/mesh/config` × Prometheus / OpenTelemetry Structured Trace Span Export**:
+15978. [x] **`CAP-15978` — `GET /v1/nexus/mesh/config` × Prometheus / OpenTelemetry Structured Trace Span Export**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for inspecting active `nexus-mesh.toml` zero-trust private network topology with prometheus / opentelemetry structured trace span export.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/mesh/config` for inspecting active `nexus-mesh.toml` zero-trust private network topology and emits sub-millisecond prefill, routing, DMA, trap, and verifier latency histograms.
 15979. [ ] **`CAP-15979` — `GET /v1/nexus/mesh/config` × Automated Canary Regression Pre-Commit Check**:
@@ -48183,31 +48183,31 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15987. [ ] **`CAP-15987` — `POST /v1/nexus/mesh/peers` × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for mutually attested Ed25519 peer registration and namespace ACL assignment with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/peers` for mutually attested Ed25519 peer registration and namespace ACL assignment and prevents timing side-channels (`CWE-208`) and unauthorized local/LAN invocation.
-15988. [ ] **`CAP-15988` — `POST /v1/nexus/mesh/peers` × Per-Request Programmable `sla_contract` Enforcement**:
+15988. [x] **`CAP-15988` — `POST /v1/nexus/mesh/peers` × Per-Request Programmable `sla_contract` Enforcement**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for mutually attested Ed25519 peer registration and namespace ACL assignment with per-request programmable `sla_contract` enforcement.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/peers` for mutually attested Ed25519 peer registration and namespace ACL assignment and bounds `max_ram_mb`, `max_latency_ms`, `target_tok_per_sec`, and `power_profile`.
-15989. [ ] **`CAP-15989` — `POST /v1/nexus/mesh/peers` × Proof-Carrying Cryptographic Execution Receipt Header**:
+15989. [x] **`CAP-15989` — `POST /v1/nexus/mesh/peers` × Proof-Carrying Cryptographic Execution Receipt Header**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for mutually attested Ed25519 peer registration and namespace ACL assignment with proof-carrying cryptographic execution receipt header.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/peers` for mutually attested Ed25519 peer registration and namespace ACL assignment and attaches `X-Nexus-Proof-Receipt` signed digest proving deterministic verification.
-15990. [ ] **`CAP-15990` — `POST /v1/nexus/mesh/peers` × Idempotency-Key Deduplication & Atomic Replay Cache**:
+15990. [x] **`CAP-15990` — `POST /v1/nexus/mesh/peers` × Idempotency-Key Deduplication & Atomic Replay Cache**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for mutually attested Ed25519 peer registration and namespace ACL assignment with idempotency-key deduplication & atomic replay cache.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/peers` for mutually attested Ed25519 peer registration and namespace ACL assignment and guarantees safe retry semantics without duplicate state mutations or double training.
 15991. [ ] **`CAP-15991` — `POST /v1/nexus/mesh/peers` × Zero-Copy Binary `NEXUS-Wire v1` & Shared-Memory Transport**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for mutually attested Ed25519 peer registration and namespace ACL assignment with zero-copy binary `nexus-wire v1` & shared-memory transport.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/peers` for mutually attested Ed25519 peer registration and namespace ACL assignment and bypasses UTF-8 JSON serialization via `memfd` / `art_<hash12>` descriptor passing.
-15992. [ ] **`CAP-15992` — `POST /v1/nexus/mesh/peers` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
+15992. [x] **`CAP-15992` — `POST /v1/nexus/mesh/peers` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for mutually attested Ed25519 peer registration and namespace ACL assignment with dry-run / shadow-arena preview mode (`?dry_run=true`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/peers` for mutually attested Ed25519 peer registration and namespace ACL assignment and simulates the exact weight, state, or DB diff in a CoW overlay without committing.
 15993. [ ] **`CAP-15993` — `POST /v1/nexus/mesh/peers` × Transactional SQLite Savepoint & `cognitive_revert` Hook**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for mutually attested Ed25519 peer registration and namespace ACL assignment with transactional sqlite savepoint & `cognitive_revert` hook.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/peers` for mutually attested Ed25519 peer registration and namespace ACL assignment and rolls back both database mutations and SSM neural state on any downstream error.
-15994. [ ] **`CAP-15994` — `POST /v1/nexus/mesh/peers` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
+15994. [x] **`CAP-15994` — `POST /v1/nexus/mesh/peers` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for mutually attested Ed25519 peer registration and namespace ACL assignment with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/peers` for mutually attested Ed25519 peer registration and namespace ACL assignment and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
 15995. [ ] **`CAP-15995` — `POST /v1/nexus/mesh/peers` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for mutually attested Ed25519 peer registration and namespace ACL assignment with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/peers` for mutually attested Ed25519 peer registration and namespace ACL assignment and redacts credentials and high-entropy secrets from all API payloads and logs.
-15996. [ ] **`CAP-15996` — `POST /v1/nexus/mesh/peers` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
+15996. [x] **`CAP-15996` — `POST /v1/nexus/mesh/peers` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for mutually attested Ed25519 peer registration and namespace ACL assignment with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/peers` for mutually attested Ed25519 peer registration and namespace ACL assignment and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
 15997. [ ] **`CAP-15997` — `POST /v1/nexus/mesh/peers` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
@@ -48228,7 +48228,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16002. [ ] **`CAP-16002` — `POST /v1/nexus/mesh/peers` × Deterministic Seed & Bit-Exact Integer Accumulator Lock**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for mutually attested Ed25519 peer registration and namespace ACL assignment with deterministic seed & bit-exact integer accumulator lock.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/peers` for mutually attested Ed25519 peer registration and namespace ACL assignment and guarantees 100% reproducible API outputs across x86, ARM, Linux, macOS, and Windows.
-16003. [ ] **`CAP-16003` — `POST /v1/nexus/mesh/peers` × Prometheus / OpenTelemetry Structured Trace Span Export**:
+16003. [x] **`CAP-16003` — `POST /v1/nexus/mesh/peers` × Prometheus / OpenTelemetry Structured Trace Span Export**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for mutually attested Ed25519 peer registration and namespace ACL assignment with prometheus / opentelemetry structured trace span export.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/peers` for mutually attested Ed25519 peer registration and namespace ACL assignment and emits sub-millisecond prefill, routing, DMA, trap, and verifier latency histograms.
 16004. [ ] **`CAP-16004` — `POST /v1/nexus/mesh/peers` × Automated Canary Regression Pre-Commit Check**:
@@ -48258,31 +48258,31 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16012. [ ] **`CAP-16012` — `POST /v1/nexus/mesh/sync` × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Merkle-CRDT delta synchronization of `.nxdataset` and SEG 4 Engram graphs with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/sync` for Merkle-CRDT delta synchronization of `.nxdataset` and SEG 4 Engram graphs and prevents timing side-channels (`CWE-208`) and unauthorized local/LAN invocation.
-16013. [ ] **`CAP-16013` — `POST /v1/nexus/mesh/sync` × Per-Request Programmable `sla_contract` Enforcement**:
+16013. [x] **`CAP-16013` — `POST /v1/nexus/mesh/sync` × Per-Request Programmable `sla_contract` Enforcement**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Merkle-CRDT delta synchronization of `.nxdataset` and SEG 4 Engram graphs with per-request programmable `sla_contract` enforcement.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/sync` for Merkle-CRDT delta synchronization of `.nxdataset` and SEG 4 Engram graphs and bounds `max_ram_mb`, `max_latency_ms`, `target_tok_per_sec`, and `power_profile`.
-16014. [ ] **`CAP-16014` — `POST /v1/nexus/mesh/sync` × Proof-Carrying Cryptographic Execution Receipt Header**:
+16014. [x] **`CAP-16014` — `POST /v1/nexus/mesh/sync` × Proof-Carrying Cryptographic Execution Receipt Header**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Merkle-CRDT delta synchronization of `.nxdataset` and SEG 4 Engram graphs with proof-carrying cryptographic execution receipt header.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/sync` for Merkle-CRDT delta synchronization of `.nxdataset` and SEG 4 Engram graphs and attaches `X-Nexus-Proof-Receipt` signed digest proving deterministic verification.
-16015. [ ] **`CAP-16015` — `POST /v1/nexus/mesh/sync` × Idempotency-Key Deduplication & Atomic Replay Cache**:
+16015. [x] **`CAP-16015` — `POST /v1/nexus/mesh/sync` × Idempotency-Key Deduplication & Atomic Replay Cache**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Merkle-CRDT delta synchronization of `.nxdataset` and SEG 4 Engram graphs with idempotency-key deduplication & atomic replay cache.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/sync` for Merkle-CRDT delta synchronization of `.nxdataset` and SEG 4 Engram graphs and guarantees safe retry semantics without duplicate state mutations or double training.
 16016. [ ] **`CAP-16016` — `POST /v1/nexus/mesh/sync` × Zero-Copy Binary `NEXUS-Wire v1` & Shared-Memory Transport**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Merkle-CRDT delta synchronization of `.nxdataset` and SEG 4 Engram graphs with zero-copy binary `nexus-wire v1` & shared-memory transport.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/sync` for Merkle-CRDT delta synchronization of `.nxdataset` and SEG 4 Engram graphs and bypasses UTF-8 JSON serialization via `memfd` / `art_<hash12>` descriptor passing.
-16017. [ ] **`CAP-16017` — `POST /v1/nexus/mesh/sync` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
+16017. [x] **`CAP-16017` — `POST /v1/nexus/mesh/sync` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Merkle-CRDT delta synchronization of `.nxdataset` and SEG 4 Engram graphs with dry-run / shadow-arena preview mode (`?dry_run=true`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/sync` for Merkle-CRDT delta synchronization of `.nxdataset` and SEG 4 Engram graphs and simulates the exact weight, state, or DB diff in a CoW overlay without committing.
 16018. [ ] **`CAP-16018` — `POST /v1/nexus/mesh/sync` × Transactional SQLite Savepoint & `cognitive_revert` Hook**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Merkle-CRDT delta synchronization of `.nxdataset` and SEG 4 Engram graphs with transactional sqlite savepoint & `cognitive_revert` hook.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/sync` for Merkle-CRDT delta synchronization of `.nxdataset` and SEG 4 Engram graphs and rolls back both database mutations and SSM neural state on any downstream error.
-16019. [ ] **`CAP-16019` — `POST /v1/nexus/mesh/sync` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
+16019. [x] **`CAP-16019` — `POST /v1/nexus/mesh/sync` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Merkle-CRDT delta synchronization of `.nxdataset` and SEG 4 Engram graphs with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/sync` for Merkle-CRDT delta synchronization of `.nxdataset` and SEG 4 Engram graphs and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
 16020. [ ] **`CAP-16020` — `POST /v1/nexus/mesh/sync` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Merkle-CRDT delta synchronization of `.nxdataset` and SEG 4 Engram graphs with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/sync` for Merkle-CRDT delta synchronization of `.nxdataset` and SEG 4 Engram graphs and redacts credentials and high-entropy secrets from all API payloads and logs.
-16021. [ ] **`CAP-16021` — `POST /v1/nexus/mesh/sync` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
+16021. [x] **`CAP-16021` — `POST /v1/nexus/mesh/sync` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Merkle-CRDT delta synchronization of `.nxdataset` and SEG 4 Engram graphs with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/sync` for Merkle-CRDT delta synchronization of `.nxdataset` and SEG 4 Engram graphs and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
 16022. [ ] **`CAP-16022` — `POST /v1/nexus/mesh/sync` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
@@ -48303,7 +48303,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16027. [ ] **`CAP-16027` — `POST /v1/nexus/mesh/sync` × Deterministic Seed & Bit-Exact Integer Accumulator Lock**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Merkle-CRDT delta synchronization of `.nxdataset` and SEG 4 Engram graphs with deterministic seed & bit-exact integer accumulator lock.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/sync` for Merkle-CRDT delta synchronization of `.nxdataset` and SEG 4 Engram graphs and guarantees 100% reproducible API outputs across x86, ARM, Linux, macOS, and Windows.
-16028. [ ] **`CAP-16028` — `POST /v1/nexus/mesh/sync` × Prometheus / OpenTelemetry Structured Trace Span Export**:
+16028. [x] **`CAP-16028` — `POST /v1/nexus/mesh/sync` × Prometheus / OpenTelemetry Structured Trace Span Export**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Merkle-CRDT delta synchronization of `.nxdataset` and SEG 4 Engram graphs with prometheus / opentelemetry structured trace span export.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/sync` for Merkle-CRDT delta synchronization of `.nxdataset` and SEG 4 Engram graphs and emits sub-millisecond prefill, routing, DMA, trap, and verifier latency histograms.
 16029. [ ] **`CAP-16029` — `POST /v1/nexus/mesh/sync` × Automated Canary Regression Pre-Commit Check**:
@@ -48486,10 +48486,10 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16088. [ ] **`CAP-16088` — `GET /v1/nexus/mesh/audit` × Per-Request Programmable `sla_contract` Enforcement**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for immutable cryptographic log of all mesh ingress, egress, and Quarantine verdicts with per-request programmable `sla_contract` enforcement.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/mesh/audit` for immutable cryptographic log of all mesh ingress, egress, and Quarantine verdicts and bounds `max_ram_mb`, `max_latency_ms`, `target_tok_per_sec`, and `power_profile`.
-16089. [ ] **`CAP-16089` — `GET /v1/nexus/mesh/audit` × Proof-Carrying Cryptographic Execution Receipt Header**:
+16089. [x] **`CAP-16089` — `GET /v1/nexus/mesh/audit` × Proof-Carrying Cryptographic Execution Receipt Header**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for immutable cryptographic log of all mesh ingress, egress, and Quarantine verdicts with proof-carrying cryptographic execution receipt header.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/mesh/audit` for immutable cryptographic log of all mesh ingress, egress, and Quarantine verdicts and attaches `X-Nexus-Proof-Receipt` signed digest proving deterministic verification.
-16090. [ ] **`CAP-16090` — `GET /v1/nexus/mesh/audit` × Idempotency-Key Deduplication & Atomic Replay Cache**:
+16090. [x] **`CAP-16090` — `GET /v1/nexus/mesh/audit` × Idempotency-Key Deduplication & Atomic Replay Cache**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for immutable cryptographic log of all mesh ingress, egress, and Quarantine verdicts with idempotency-key deduplication & atomic replay cache.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/mesh/audit` for immutable cryptographic log of all mesh ingress, egress, and Quarantine verdicts and guarantees safe retry semantics without duplicate state mutations or double training.
 16091. [ ] **`CAP-16091` — `GET /v1/nexus/mesh/audit` × Zero-Copy Binary `NEXUS-Wire v1` & Shared-Memory Transport**:
@@ -48501,13 +48501,13 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16093. [ ] **`CAP-16093` — `GET /v1/nexus/mesh/audit` × Transactional SQLite Savepoint & `cognitive_revert` Hook**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for immutable cryptographic log of all mesh ingress, egress, and Quarantine verdicts with transactional sqlite savepoint & `cognitive_revert` hook.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/mesh/audit` for immutable cryptographic log of all mesh ingress, egress, and Quarantine verdicts and rolls back both database mutations and SSM neural state on any downstream error.
-16094. [ ] **`CAP-16094` — `GET /v1/nexus/mesh/audit` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
+16094. [x] **`CAP-16094` — `GET /v1/nexus/mesh/audit` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for immutable cryptographic log of all mesh ingress, egress, and Quarantine verdicts with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/mesh/audit` for immutable cryptographic log of all mesh ingress, egress, and Quarantine verdicts and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
 16095. [ ] **`CAP-16095` — `GET /v1/nexus/mesh/audit` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for immutable cryptographic log of all mesh ingress, egress, and Quarantine verdicts with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/mesh/audit` for immutable cryptographic log of all mesh ingress, egress, and Quarantine verdicts and redacts credentials and high-entropy secrets from all API payloads and logs.
-16096. [ ] **`CAP-16096` — `GET /v1/nexus/mesh/audit` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
+16096. [x] **`CAP-16096` — `GET /v1/nexus/mesh/audit` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for immutable cryptographic log of all mesh ingress, egress, and Quarantine verdicts with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/mesh/audit` for immutable cryptographic log of all mesh ingress, egress, and Quarantine verdicts and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
 16097. [ ] **`CAP-16097` — `GET /v1/nexus/mesh/audit` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
@@ -48528,7 +48528,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16102. [ ] **`CAP-16102` — `GET /v1/nexus/mesh/audit` × Deterministic Seed & Bit-Exact Integer Accumulator Lock**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for immutable cryptographic log of all mesh ingress, egress, and Quarantine verdicts with deterministic seed & bit-exact integer accumulator lock.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/mesh/audit` for immutable cryptographic log of all mesh ingress, egress, and Quarantine verdicts and guarantees 100% reproducible API outputs across x86, ARM, Linux, macOS, and Windows.
-16103. [ ] **`CAP-16103` — `GET /v1/nexus/mesh/audit` × Prometheus / OpenTelemetry Structured Trace Span Export**:
+16103. [x] **`CAP-16103` — `GET /v1/nexus/mesh/audit` × Prometheus / OpenTelemetry Structured Trace Span Export**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for immutable cryptographic log of all mesh ingress, egress, and Quarantine verdicts with prometheus / opentelemetry structured trace span export.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/mesh/audit` for immutable cryptographic log of all mesh ingress, egress, and Quarantine verdicts and emits sub-millisecond prefill, routing, DMA, trap, and verifier latency histograms.
 16104. [ ] **`CAP-16104` — `GET /v1/nexus/mesh/audit` × Automated Canary Regression Pre-Commit Check**:
@@ -48558,31 +48558,31 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16112. [ ] **`CAP-16112` — `POST /v1/nexus/skills/export` × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for packaging and Airlock-scrubbing 5–50MB signed `.nxskill` domain capsules with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/skills/export` for packaging and Airlock-scrubbing 5–50MB signed `.nxskill` domain capsules and prevents timing side-channels (`CWE-208`) and unauthorized local/LAN invocation.
-16113. [ ] **`CAP-16113` — `POST /v1/nexus/skills/export` × Per-Request Programmable `sla_contract` Enforcement**:
+16113. [x] **`CAP-16113` — `POST /v1/nexus/skills/export` × Per-Request Programmable `sla_contract` Enforcement**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for packaging and Airlock-scrubbing 5–50MB signed `.nxskill` domain capsules with per-request programmable `sla_contract` enforcement.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/skills/export` for packaging and Airlock-scrubbing 5–50MB signed `.nxskill` domain capsules and bounds `max_ram_mb`, `max_latency_ms`, `target_tok_per_sec`, and `power_profile`.
-16114. [ ] **`CAP-16114` — `POST /v1/nexus/skills/export` × Proof-Carrying Cryptographic Execution Receipt Header**:
+16114. [x] **`CAP-16114` — `POST /v1/nexus/skills/export` × Proof-Carrying Cryptographic Execution Receipt Header**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for packaging and Airlock-scrubbing 5–50MB signed `.nxskill` domain capsules with proof-carrying cryptographic execution receipt header.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/skills/export` for packaging and Airlock-scrubbing 5–50MB signed `.nxskill` domain capsules and attaches `X-Nexus-Proof-Receipt` signed digest proving deterministic verification.
-16115. [ ] **`CAP-16115` — `POST /v1/nexus/skills/export` × Idempotency-Key Deduplication & Atomic Replay Cache**:
+16115. [x] **`CAP-16115` — `POST /v1/nexus/skills/export` × Idempotency-Key Deduplication & Atomic Replay Cache**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for packaging and Airlock-scrubbing 5–50MB signed `.nxskill` domain capsules with idempotency-key deduplication & atomic replay cache.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/skills/export` for packaging and Airlock-scrubbing 5–50MB signed `.nxskill` domain capsules and guarantees safe retry semantics without duplicate state mutations or double training.
 16116. [ ] **`CAP-16116` — `POST /v1/nexus/skills/export` × Zero-Copy Binary `NEXUS-Wire v1` & Shared-Memory Transport**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for packaging and Airlock-scrubbing 5–50MB signed `.nxskill` domain capsules with zero-copy binary `nexus-wire v1` & shared-memory transport.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/skills/export` for packaging and Airlock-scrubbing 5–50MB signed `.nxskill` domain capsules and bypasses UTF-8 JSON serialization via `memfd` / `art_<hash12>` descriptor passing.
-16117. [ ] **`CAP-16117` — `POST /v1/nexus/skills/export` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
+16117. [x] **`CAP-16117` — `POST /v1/nexus/skills/export` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for packaging and Airlock-scrubbing 5–50MB signed `.nxskill` domain capsules with dry-run / shadow-arena preview mode (`?dry_run=true`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/skills/export` for packaging and Airlock-scrubbing 5–50MB signed `.nxskill` domain capsules and simulates the exact weight, state, or DB diff in a CoW overlay without committing.
 16118. [ ] **`CAP-16118` — `POST /v1/nexus/skills/export` × Transactional SQLite Savepoint & `cognitive_revert` Hook**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for packaging and Airlock-scrubbing 5–50MB signed `.nxskill` domain capsules with transactional sqlite savepoint & `cognitive_revert` hook.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/skills/export` for packaging and Airlock-scrubbing 5–50MB signed `.nxskill` domain capsules and rolls back both database mutations and SSM neural state on any downstream error.
-16119. [ ] **`CAP-16119` — `POST /v1/nexus/skills/export` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
+16119. [x] **`CAP-16119` — `POST /v1/nexus/skills/export` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for packaging and Airlock-scrubbing 5–50MB signed `.nxskill` domain capsules with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/skills/export` for packaging and Airlock-scrubbing 5–50MB signed `.nxskill` domain capsules and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
 16120. [ ] **`CAP-16120` — `POST /v1/nexus/skills/export` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for packaging and Airlock-scrubbing 5–50MB signed `.nxskill` domain capsules with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/skills/export` for packaging and Airlock-scrubbing 5–50MB signed `.nxskill` domain capsules and redacts credentials and high-entropy secrets from all API payloads and logs.
-16121. [ ] **`CAP-16121` — `POST /v1/nexus/skills/export` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
+16121. [x] **`CAP-16121` — `POST /v1/nexus/skills/export` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for packaging and Airlock-scrubbing 5–50MB signed `.nxskill` domain capsules with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/skills/export` for packaging and Airlock-scrubbing 5–50MB signed `.nxskill` domain capsules and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
 16122. [ ] **`CAP-16122` — `POST /v1/nexus/skills/export` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
@@ -48603,7 +48603,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16127. [ ] **`CAP-16127` — `POST /v1/nexus/skills/export` × Deterministic Seed & Bit-Exact Integer Accumulator Lock**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for packaging and Airlock-scrubbing 5–50MB signed `.nxskill` domain capsules with deterministic seed & bit-exact integer accumulator lock.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/skills/export` for packaging and Airlock-scrubbing 5–50MB signed `.nxskill` domain capsules and guarantees 100% reproducible API outputs across x86, ARM, Linux, macOS, and Windows.
-16128. [ ] **`CAP-16128` — `POST /v1/nexus/skills/export` × Prometheus / OpenTelemetry Structured Trace Span Export**:
+16128. [x] **`CAP-16128` — `POST /v1/nexus/skills/export` × Prometheus / OpenTelemetry Structured Trace Span Export**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for packaging and Airlock-scrubbing 5–50MB signed `.nxskill` domain capsules with prometheus / opentelemetry structured trace span export.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/skills/export` for packaging and Airlock-scrubbing 5–50MB signed `.nxskill` domain capsules and emits sub-millisecond prefill, routing, DMA, trap, and verifier latency histograms.
 16129. [ ] **`CAP-16129` — `POST /v1/nexus/skills/export` × Automated Canary Regression Pre-Commit Check**:
@@ -48633,31 +48633,31 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16137. [ ] **`CAP-16137` — `POST /v1/nexus/skills/import` × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Quarantine-gated ingestion and Canary testing of `.nxskill` capsules with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/skills/import` for Quarantine-gated ingestion and Canary testing of `.nxskill` capsules and prevents timing side-channels (`CWE-208`) and unauthorized local/LAN invocation.
-16138. [ ] **`CAP-16138` — `POST /v1/nexus/skills/import` × Per-Request Programmable `sla_contract` Enforcement**:
+16138. [x] **`CAP-16138` — `POST /v1/nexus/skills/import` × Per-Request Programmable `sla_contract` Enforcement**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Quarantine-gated ingestion and Canary testing of `.nxskill` capsules with per-request programmable `sla_contract` enforcement.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/skills/import` for Quarantine-gated ingestion and Canary testing of `.nxskill` capsules and bounds `max_ram_mb`, `max_latency_ms`, `target_tok_per_sec`, and `power_profile`.
-16139. [ ] **`CAP-16139` — `POST /v1/nexus/skills/import` × Proof-Carrying Cryptographic Execution Receipt Header**:
+16139. [x] **`CAP-16139` — `POST /v1/nexus/skills/import` × Proof-Carrying Cryptographic Execution Receipt Header**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Quarantine-gated ingestion and Canary testing of `.nxskill` capsules with proof-carrying cryptographic execution receipt header.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/skills/import` for Quarantine-gated ingestion and Canary testing of `.nxskill` capsules and attaches `X-Nexus-Proof-Receipt` signed digest proving deterministic verification.
-16140. [ ] **`CAP-16140` — `POST /v1/nexus/skills/import` × Idempotency-Key Deduplication & Atomic Replay Cache**:
+16140. [x] **`CAP-16140` — `POST /v1/nexus/skills/import` × Idempotency-Key Deduplication & Atomic Replay Cache**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Quarantine-gated ingestion and Canary testing of `.nxskill` capsules with idempotency-key deduplication & atomic replay cache.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/skills/import` for Quarantine-gated ingestion and Canary testing of `.nxskill` capsules and guarantees safe retry semantics without duplicate state mutations or double training.
 16141. [ ] **`CAP-16141` — `POST /v1/nexus/skills/import` × Zero-Copy Binary `NEXUS-Wire v1` & Shared-Memory Transport**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Quarantine-gated ingestion and Canary testing of `.nxskill` capsules with zero-copy binary `nexus-wire v1` & shared-memory transport.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/skills/import` for Quarantine-gated ingestion and Canary testing of `.nxskill` capsules and bypasses UTF-8 JSON serialization via `memfd` / `art_<hash12>` descriptor passing.
-16142. [ ] **`CAP-16142` — `POST /v1/nexus/skills/import` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
+16142. [x] **`CAP-16142` — `POST /v1/nexus/skills/import` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Quarantine-gated ingestion and Canary testing of `.nxskill` capsules with dry-run / shadow-arena preview mode (`?dry_run=true`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/skills/import` for Quarantine-gated ingestion and Canary testing of `.nxskill` capsules and simulates the exact weight, state, or DB diff in a CoW overlay without committing.
 16143. [ ] **`CAP-16143` — `POST /v1/nexus/skills/import` × Transactional SQLite Savepoint & `cognitive_revert` Hook**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Quarantine-gated ingestion and Canary testing of `.nxskill` capsules with transactional sqlite savepoint & `cognitive_revert` hook.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/skills/import` for Quarantine-gated ingestion and Canary testing of `.nxskill` capsules and rolls back both database mutations and SSM neural state on any downstream error.
-16144. [ ] **`CAP-16144` — `POST /v1/nexus/skills/import` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
+16144. [x] **`CAP-16144` — `POST /v1/nexus/skills/import` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Quarantine-gated ingestion and Canary testing of `.nxskill` capsules with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/skills/import` for Quarantine-gated ingestion and Canary testing of `.nxskill` capsules and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
 16145. [ ] **`CAP-16145` — `POST /v1/nexus/skills/import` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Quarantine-gated ingestion and Canary testing of `.nxskill` capsules with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/skills/import` for Quarantine-gated ingestion and Canary testing of `.nxskill` capsules and redacts credentials and high-entropy secrets from all API payloads and logs.
-16146. [ ] **`CAP-16146` — `POST /v1/nexus/skills/import` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
+16146. [x] **`CAP-16146` — `POST /v1/nexus/skills/import` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Quarantine-gated ingestion and Canary testing of `.nxskill` capsules with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/skills/import` for Quarantine-gated ingestion and Canary testing of `.nxskill` capsules and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
 16147. [ ] **`CAP-16147` — `POST /v1/nexus/skills/import` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
@@ -48678,7 +48678,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16152. [ ] **`CAP-16152` — `POST /v1/nexus/skills/import` × Deterministic Seed & Bit-Exact Integer Accumulator Lock**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Quarantine-gated ingestion and Canary testing of `.nxskill` capsules with deterministic seed & bit-exact integer accumulator lock.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/skills/import` for Quarantine-gated ingestion and Canary testing of `.nxskill` capsules and guarantees 100% reproducible API outputs across x86, ARM, Linux, macOS, and Windows.
-16153. [ ] **`CAP-16153` — `POST /v1/nexus/skills/import` × Prometheus / OpenTelemetry Structured Trace Span Export**:
+16153. [x] **`CAP-16153` — `POST /v1/nexus/skills/import` × Prometheus / OpenTelemetry Structured Trace Span Export**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Quarantine-gated ingestion and Canary testing of `.nxskill` capsules with prometheus / opentelemetry structured trace span export.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/skills/import` for Quarantine-gated ingestion and Canary testing of `.nxskill` capsules and emits sub-millisecond prefill, routing, DMA, trap, and verifier latency histograms.
 16154. [ ] **`CAP-16154` — `POST /v1/nexus/skills/import` × Automated Canary Regression Pre-Commit Check**:
@@ -49683,31 +49683,31 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16487. [ ] **`CAP-16487` — `POST /v1/nexus/contracts/trap` × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for registering custom deterministic `<COMPUTE_TRAP>` mid-pass solvers with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/contracts/trap` for registering custom deterministic `<COMPUTE_TRAP>` mid-pass solvers and prevents timing side-channels (`CWE-208`) and unauthorized local/LAN invocation.
-16488. [ ] **`CAP-16488` — `POST /v1/nexus/contracts/trap` × Per-Request Programmable `sla_contract` Enforcement**:
+16488. [x] **`CAP-16488` — `POST /v1/nexus/contracts/trap` × Per-Request Programmable `sla_contract` Enforcement**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for registering custom deterministic `<COMPUTE_TRAP>` mid-pass solvers with per-request programmable `sla_contract` enforcement.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/contracts/trap` for registering custom deterministic `<COMPUTE_TRAP>` mid-pass solvers and bounds `max_ram_mb`, `max_latency_ms`, `target_tok_per_sec`, and `power_profile`.
-16489. [ ] **`CAP-16489` — `POST /v1/nexus/contracts/trap` × Proof-Carrying Cryptographic Execution Receipt Header**:
+16489. [x] **`CAP-16489` — `POST /v1/nexus/contracts/trap` × Proof-Carrying Cryptographic Execution Receipt Header**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for registering custom deterministic `<COMPUTE_TRAP>` mid-pass solvers with proof-carrying cryptographic execution receipt header.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/contracts/trap` for registering custom deterministic `<COMPUTE_TRAP>` mid-pass solvers and attaches `X-Nexus-Proof-Receipt` signed digest proving deterministic verification.
-16490. [ ] **`CAP-16490` — `POST /v1/nexus/contracts/trap` × Idempotency-Key Deduplication & Atomic Replay Cache**:
+16490. [x] **`CAP-16490` — `POST /v1/nexus/contracts/trap` × Idempotency-Key Deduplication & Atomic Replay Cache**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for registering custom deterministic `<COMPUTE_TRAP>` mid-pass solvers with idempotency-key deduplication & atomic replay cache.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/contracts/trap` for registering custom deterministic `<COMPUTE_TRAP>` mid-pass solvers and guarantees safe retry semantics without duplicate state mutations or double training.
 16491. [ ] **`CAP-16491` — `POST /v1/nexus/contracts/trap` × Zero-Copy Binary `NEXUS-Wire v1` & Shared-Memory Transport**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for registering custom deterministic `<COMPUTE_TRAP>` mid-pass solvers with zero-copy binary `nexus-wire v1` & shared-memory transport.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/contracts/trap` for registering custom deterministic `<COMPUTE_TRAP>` mid-pass solvers and bypasses UTF-8 JSON serialization via `memfd` / `art_<hash12>` descriptor passing.
-16492. [ ] **`CAP-16492` — `POST /v1/nexus/contracts/trap` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
+16492. [x] **`CAP-16492` — `POST /v1/nexus/contracts/trap` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for registering custom deterministic `<COMPUTE_TRAP>` mid-pass solvers with dry-run / shadow-arena preview mode (`?dry_run=true`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/contracts/trap` for registering custom deterministic `<COMPUTE_TRAP>` mid-pass solvers and simulates the exact weight, state, or DB diff in a CoW overlay without committing.
 16493. [ ] **`CAP-16493` — `POST /v1/nexus/contracts/trap` × Transactional SQLite Savepoint & `cognitive_revert` Hook**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for registering custom deterministic `<COMPUTE_TRAP>` mid-pass solvers with transactional sqlite savepoint & `cognitive_revert` hook.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/contracts/trap` for registering custom deterministic `<COMPUTE_TRAP>` mid-pass solvers and rolls back both database mutations and SSM neural state on any downstream error.
-16494. [ ] **`CAP-16494` — `POST /v1/nexus/contracts/trap` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
+16494. [x] **`CAP-16494` — `POST /v1/nexus/contracts/trap` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for registering custom deterministic `<COMPUTE_TRAP>` mid-pass solvers with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/contracts/trap` for registering custom deterministic `<COMPUTE_TRAP>` mid-pass solvers and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
 16495. [ ] **`CAP-16495` — `POST /v1/nexus/contracts/trap` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for registering custom deterministic `<COMPUTE_TRAP>` mid-pass solvers with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/contracts/trap` for registering custom deterministic `<COMPUTE_TRAP>` mid-pass solvers and redacts credentials and high-entropy secrets from all API payloads and logs.
-16496. [ ] **`CAP-16496` — `POST /v1/nexus/contracts/trap` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
+16496. [x] **`CAP-16496` — `POST /v1/nexus/contracts/trap` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for registering custom deterministic `<COMPUTE_TRAP>` mid-pass solvers with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/contracts/trap` for registering custom deterministic `<COMPUTE_TRAP>` mid-pass solvers and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
 16497. [ ] **`CAP-16497` — `POST /v1/nexus/contracts/trap` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
@@ -49728,7 +49728,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16502. [ ] **`CAP-16502` — `POST /v1/nexus/contracts/trap` × Deterministic Seed & Bit-Exact Integer Accumulator Lock**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for registering custom deterministic `<COMPUTE_TRAP>` mid-pass solvers with deterministic seed & bit-exact integer accumulator lock.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/contracts/trap` for registering custom deterministic `<COMPUTE_TRAP>` mid-pass solvers and guarantees 100% reproducible API outputs across x86, ARM, Linux, macOS, and Windows.
-16503. [ ] **`CAP-16503` — `POST /v1/nexus/contracts/trap` × Prometheus / OpenTelemetry Structured Trace Span Export**:
+16503. [x] **`CAP-16503` — `POST /v1/nexus/contracts/trap` × Prometheus / OpenTelemetry Structured Trace Span Export**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for registering custom deterministic `<COMPUTE_TRAP>` mid-pass solvers with prometheus / opentelemetry structured trace span export.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/contracts/trap` for registering custom deterministic `<COMPUTE_TRAP>` mid-pass solvers and emits sub-millisecond prefill, routing, DMA, trap, and verifier latency histograms.
 16504. [ ] **`CAP-16504` — `POST /v1/nexus/contracts/trap` × Automated Canary Regression Pre-Commit Check**:
@@ -49833,31 +49833,31 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16537. [ ] **`CAP-16537` — `POST /v1/nexus/verify/proof` × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for standalone deterministic math, AST, taint, and sandbox test oracle service with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/verify/proof` for standalone deterministic math, AST, taint, and sandbox test oracle service and prevents timing side-channels (`CWE-208`) and unauthorized local/LAN invocation.
-16538. [ ] **`CAP-16538` — `POST /v1/nexus/verify/proof` × Per-Request Programmable `sla_contract` Enforcement**:
+16538. [x] **`CAP-16538` — `POST /v1/nexus/verify/proof` × Per-Request Programmable `sla_contract` Enforcement**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for standalone deterministic math, AST, taint, and sandbox test oracle service with per-request programmable `sla_contract` enforcement.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/verify/proof` for standalone deterministic math, AST, taint, and sandbox test oracle service and bounds `max_ram_mb`, `max_latency_ms`, `target_tok_per_sec`, and `power_profile`.
-16539. [ ] **`CAP-16539` — `POST /v1/nexus/verify/proof` × Proof-Carrying Cryptographic Execution Receipt Header**:
+16539. [x] **`CAP-16539` — `POST /v1/nexus/verify/proof` × Proof-Carrying Cryptographic Execution Receipt Header**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for standalone deterministic math, AST, taint, and sandbox test oracle service with proof-carrying cryptographic execution receipt header.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/verify/proof` for standalone deterministic math, AST, taint, and sandbox test oracle service and attaches `X-Nexus-Proof-Receipt` signed digest proving deterministic verification.
-16540. [ ] **`CAP-16540` — `POST /v1/nexus/verify/proof` × Idempotency-Key Deduplication & Atomic Replay Cache**:
+16540. [x] **`CAP-16540` — `POST /v1/nexus/verify/proof` × Idempotency-Key Deduplication & Atomic Replay Cache**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for standalone deterministic math, AST, taint, and sandbox test oracle service with idempotency-key deduplication & atomic replay cache.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/verify/proof` for standalone deterministic math, AST, taint, and sandbox test oracle service and guarantees safe retry semantics without duplicate state mutations or double training.
 16541. [ ] **`CAP-16541` — `POST /v1/nexus/verify/proof` × Zero-Copy Binary `NEXUS-Wire v1` & Shared-Memory Transport**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for standalone deterministic math, AST, taint, and sandbox test oracle service with zero-copy binary `nexus-wire v1` & shared-memory transport.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/verify/proof` for standalone deterministic math, AST, taint, and sandbox test oracle service and bypasses UTF-8 JSON serialization via `memfd` / `art_<hash12>` descriptor passing.
-16542. [ ] **`CAP-16542` — `POST /v1/nexus/verify/proof` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
+16542. [x] **`CAP-16542` — `POST /v1/nexus/verify/proof` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for standalone deterministic math, AST, taint, and sandbox test oracle service with dry-run / shadow-arena preview mode (`?dry_run=true`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/verify/proof` for standalone deterministic math, AST, taint, and sandbox test oracle service and simulates the exact weight, state, or DB diff in a CoW overlay without committing.
 16543. [ ] **`CAP-16543` — `POST /v1/nexus/verify/proof` × Transactional SQLite Savepoint & `cognitive_revert` Hook**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for standalone deterministic math, AST, taint, and sandbox test oracle service with transactional sqlite savepoint & `cognitive_revert` hook.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/verify/proof` for standalone deterministic math, AST, taint, and sandbox test oracle service and rolls back both database mutations and SSM neural state on any downstream error.
-16544. [ ] **`CAP-16544` — `POST /v1/nexus/verify/proof` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
+16544. [x] **`CAP-16544` — `POST /v1/nexus/verify/proof` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for standalone deterministic math, AST, taint, and sandbox test oracle service with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/verify/proof` for standalone deterministic math, AST, taint, and sandbox test oracle service and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
 16545. [ ] **`CAP-16545` — `POST /v1/nexus/verify/proof` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for standalone deterministic math, AST, taint, and sandbox test oracle service with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/verify/proof` for standalone deterministic math, AST, taint, and sandbox test oracle service and redacts credentials and high-entropy secrets from all API payloads and logs.
-16546. [ ] **`CAP-16546` — `POST /v1/nexus/verify/proof` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
+16546. [x] **`CAP-16546` — `POST /v1/nexus/verify/proof` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for standalone deterministic math, AST, taint, and sandbox test oracle service with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/verify/proof` for standalone deterministic math, AST, taint, and sandbox test oracle service and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
 16547. [ ] **`CAP-16547` — `POST /v1/nexus/verify/proof` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
@@ -49878,7 +49878,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16552. [ ] **`CAP-16552` — `POST /v1/nexus/verify/proof` × Deterministic Seed & Bit-Exact Integer Accumulator Lock**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for standalone deterministic math, AST, taint, and sandbox test oracle service with deterministic seed & bit-exact integer accumulator lock.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/verify/proof` for standalone deterministic math, AST, taint, and sandbox test oracle service and guarantees 100% reproducible API outputs across x86, ARM, Linux, macOS, and Windows.
-16553. [ ] **`CAP-16553` — `POST /v1/nexus/verify/proof` × Prometheus / OpenTelemetry Structured Trace Span Export**:
+16553. [x] **`CAP-16553` — `POST /v1/nexus/verify/proof` × Prometheus / OpenTelemetry Structured Trace Span Export**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for standalone deterministic math, AST, taint, and sandbox test oracle service with prometheus / opentelemetry structured trace span export.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/verify/proof` for standalone deterministic math, AST, taint, and sandbox test oracle service and emits sub-millisecond prefill, routing, DMA, trap, and verifier latency histograms.
 16554. [ ] **`CAP-16554` — `POST /v1/nexus/verify/proof` × Automated Canary Regression Pre-Commit Check**:
@@ -49908,31 +49908,31 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16562. [ ] **`CAP-16562` — `POST /v1/nexus/latent/exchange` × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for binary `application/x-nexus-latent-v1` Latent Thought Packet exchange (100x text speed) with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/latent/exchange` for binary `application/x-nexus-latent-v1` Latent Thought Packet exchange (100x text speed) and prevents timing side-channels (`CWE-208`) and unauthorized local/LAN invocation.
-16563. [ ] **`CAP-16563` — `POST /v1/nexus/latent/exchange` × Per-Request Programmable `sla_contract` Enforcement**:
+16563. [x] **`CAP-16563` — `POST /v1/nexus/latent/exchange` × Per-Request Programmable `sla_contract` Enforcement**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for binary `application/x-nexus-latent-v1` Latent Thought Packet exchange (100x text speed) with per-request programmable `sla_contract` enforcement.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/latent/exchange` for binary `application/x-nexus-latent-v1` Latent Thought Packet exchange (100x text speed) and bounds `max_ram_mb`, `max_latency_ms`, `target_tok_per_sec`, and `power_profile`.
-16564. [ ] **`CAP-16564` — `POST /v1/nexus/latent/exchange` × Proof-Carrying Cryptographic Execution Receipt Header**:
+16564. [x] **`CAP-16564` — `POST /v1/nexus/latent/exchange` × Proof-Carrying Cryptographic Execution Receipt Header**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for binary `application/x-nexus-latent-v1` Latent Thought Packet exchange (100x text speed) with proof-carrying cryptographic execution receipt header.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/latent/exchange` for binary `application/x-nexus-latent-v1` Latent Thought Packet exchange (100x text speed) and attaches `X-Nexus-Proof-Receipt` signed digest proving deterministic verification.
-16565. [ ] **`CAP-16565` — `POST /v1/nexus/latent/exchange` × Idempotency-Key Deduplication & Atomic Replay Cache**:
+16565. [x] **`CAP-16565` — `POST /v1/nexus/latent/exchange` × Idempotency-Key Deduplication & Atomic Replay Cache**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for binary `application/x-nexus-latent-v1` Latent Thought Packet exchange (100x text speed) with idempotency-key deduplication & atomic replay cache.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/latent/exchange` for binary `application/x-nexus-latent-v1` Latent Thought Packet exchange (100x text speed) and guarantees safe retry semantics without duplicate state mutations or double training.
 16566. [ ] **`CAP-16566` — `POST /v1/nexus/latent/exchange` × Zero-Copy Binary `NEXUS-Wire v1` & Shared-Memory Transport**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for binary `application/x-nexus-latent-v1` Latent Thought Packet exchange (100x text speed) with zero-copy binary `nexus-wire v1` & shared-memory transport.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/latent/exchange` for binary `application/x-nexus-latent-v1` Latent Thought Packet exchange (100x text speed) and bypasses UTF-8 JSON serialization via `memfd` / `art_<hash12>` descriptor passing.
-16567. [ ] **`CAP-16567` — `POST /v1/nexus/latent/exchange` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
+16567. [x] **`CAP-16567` — `POST /v1/nexus/latent/exchange` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for binary `application/x-nexus-latent-v1` Latent Thought Packet exchange (100x text speed) with dry-run / shadow-arena preview mode (`?dry_run=true`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/latent/exchange` for binary `application/x-nexus-latent-v1` Latent Thought Packet exchange (100x text speed) and simulates the exact weight, state, or DB diff in a CoW overlay without committing.
 16568. [ ] **`CAP-16568` — `POST /v1/nexus/latent/exchange` × Transactional SQLite Savepoint & `cognitive_revert` Hook**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for binary `application/x-nexus-latent-v1` Latent Thought Packet exchange (100x text speed) with transactional sqlite savepoint & `cognitive_revert` hook.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/latent/exchange` for binary `application/x-nexus-latent-v1` Latent Thought Packet exchange (100x text speed) and rolls back both database mutations and SSM neural state on any downstream error.
-16569. [ ] **`CAP-16569` — `POST /v1/nexus/latent/exchange` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
+16569. [x] **`CAP-16569` — `POST /v1/nexus/latent/exchange` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for binary `application/x-nexus-latent-v1` Latent Thought Packet exchange (100x text speed) with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/latent/exchange` for binary `application/x-nexus-latent-v1` Latent Thought Packet exchange (100x text speed) and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
 16570. [ ] **`CAP-16570` — `POST /v1/nexus/latent/exchange` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for binary `application/x-nexus-latent-v1` Latent Thought Packet exchange (100x text speed) with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/latent/exchange` for binary `application/x-nexus-latent-v1` Latent Thought Packet exchange (100x text speed) and redacts credentials and high-entropy secrets from all API payloads and logs.
-16571. [ ] **`CAP-16571` — `POST /v1/nexus/latent/exchange` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
+16571. [x] **`CAP-16571` — `POST /v1/nexus/latent/exchange` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for binary `application/x-nexus-latent-v1` Latent Thought Packet exchange (100x text speed) with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/latent/exchange` for binary `application/x-nexus-latent-v1` Latent Thought Packet exchange (100x text speed) and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
 16572. [ ] **`CAP-16572` — `POST /v1/nexus/latent/exchange` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
@@ -49953,7 +49953,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16577. [ ] **`CAP-16577` — `POST /v1/nexus/latent/exchange` × Deterministic Seed & Bit-Exact Integer Accumulator Lock**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for binary `application/x-nexus-latent-v1` Latent Thought Packet exchange (100x text speed) with deterministic seed & bit-exact integer accumulator lock.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/latent/exchange` for binary `application/x-nexus-latent-v1` Latent Thought Packet exchange (100x text speed) and guarantees 100% reproducible API outputs across x86, ARM, Linux, macOS, and Windows.
-16578. [ ] **`CAP-16578` — `POST /v1/nexus/latent/exchange` × Prometheus / OpenTelemetry Structured Trace Span Export**:
+16578. [x] **`CAP-16578` — `POST /v1/nexus/latent/exchange` × Prometheus / OpenTelemetry Structured Trace Span Export**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for binary `application/x-nexus-latent-v1` Latent Thought Packet exchange (100x text speed) with prometheus / opentelemetry structured trace span export.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/latent/exchange` for binary `application/x-nexus-latent-v1` Latent Thought Packet exchange (100x text speed) and emits sub-millisecond prefill, routing, DMA, trap, and verifier latency histograms.
 16579. [ ] **`CAP-16579` — `POST /v1/nexus/latent/exchange` × Automated Canary Regression Pre-Commit Check**:
@@ -49983,31 +49983,31 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16587. [ ] **`CAP-16587` — `POST /v1/nexus/pipe/execute` × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for multi-slice Unix-pipe choreography (`1b:parse | 1b:audit | 1b:patch`) over Latent Bus with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/pipe/execute` for multi-slice Unix-pipe choreography (`1b:parse | 1b:audit | 1b:patch`) over Latent Bus and prevents timing side-channels (`CWE-208`) and unauthorized local/LAN invocation.
-16588. [ ] **`CAP-16588` — `POST /v1/nexus/pipe/execute` × Per-Request Programmable `sla_contract` Enforcement**:
+16588. [x] **`CAP-16588` — `POST /v1/nexus/pipe/execute` × Per-Request Programmable `sla_contract` Enforcement**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for multi-slice Unix-pipe choreography (`1b:parse | 1b:audit | 1b:patch`) over Latent Bus with per-request programmable `sla_contract` enforcement.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/pipe/execute` for multi-slice Unix-pipe choreography (`1b:parse | 1b:audit | 1b:patch`) over Latent Bus and bounds `max_ram_mb`, `max_latency_ms`, `target_tok_per_sec`, and `power_profile`.
-16589. [ ] **`CAP-16589` — `POST /v1/nexus/pipe/execute` × Proof-Carrying Cryptographic Execution Receipt Header**:
+16589. [x] **`CAP-16589` — `POST /v1/nexus/pipe/execute` × Proof-Carrying Cryptographic Execution Receipt Header**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for multi-slice Unix-pipe choreography (`1b:parse | 1b:audit | 1b:patch`) over Latent Bus with proof-carrying cryptographic execution receipt header.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/pipe/execute` for multi-slice Unix-pipe choreography (`1b:parse | 1b:audit | 1b:patch`) over Latent Bus and attaches `X-Nexus-Proof-Receipt` signed digest proving deterministic verification.
-16590. [ ] **`CAP-16590` — `POST /v1/nexus/pipe/execute` × Idempotency-Key Deduplication & Atomic Replay Cache**:
+16590. [x] **`CAP-16590` — `POST /v1/nexus/pipe/execute` × Idempotency-Key Deduplication & Atomic Replay Cache**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for multi-slice Unix-pipe choreography (`1b:parse | 1b:audit | 1b:patch`) over Latent Bus with idempotency-key deduplication & atomic replay cache.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/pipe/execute` for multi-slice Unix-pipe choreography (`1b:parse | 1b:audit | 1b:patch`) over Latent Bus and guarantees safe retry semantics without duplicate state mutations or double training.
 16591. [ ] **`CAP-16591` — `POST /v1/nexus/pipe/execute` × Zero-Copy Binary `NEXUS-Wire v1` & Shared-Memory Transport**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for multi-slice Unix-pipe choreography (`1b:parse | 1b:audit | 1b:patch`) over Latent Bus with zero-copy binary `nexus-wire v1` & shared-memory transport.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/pipe/execute` for multi-slice Unix-pipe choreography (`1b:parse | 1b:audit | 1b:patch`) over Latent Bus and bypasses UTF-8 JSON serialization via `memfd` / `art_<hash12>` descriptor passing.
-16592. [ ] **`CAP-16592` — `POST /v1/nexus/pipe/execute` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
+16592. [x] **`CAP-16592` — `POST /v1/nexus/pipe/execute` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for multi-slice Unix-pipe choreography (`1b:parse | 1b:audit | 1b:patch`) over Latent Bus with dry-run / shadow-arena preview mode (`?dry_run=true`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/pipe/execute` for multi-slice Unix-pipe choreography (`1b:parse | 1b:audit | 1b:patch`) over Latent Bus and simulates the exact weight, state, or DB diff in a CoW overlay without committing.
 16593. [ ] **`CAP-16593` — `POST /v1/nexus/pipe/execute` × Transactional SQLite Savepoint & `cognitive_revert` Hook**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for multi-slice Unix-pipe choreography (`1b:parse | 1b:audit | 1b:patch`) over Latent Bus with transactional sqlite savepoint & `cognitive_revert` hook.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/pipe/execute` for multi-slice Unix-pipe choreography (`1b:parse | 1b:audit | 1b:patch`) over Latent Bus and rolls back both database mutations and SSM neural state on any downstream error.
-16594. [ ] **`CAP-16594` — `POST /v1/nexus/pipe/execute` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
+16594. [x] **`CAP-16594` — `POST /v1/nexus/pipe/execute` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for multi-slice Unix-pipe choreography (`1b:parse | 1b:audit | 1b:patch`) over Latent Bus with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/pipe/execute` for multi-slice Unix-pipe choreography (`1b:parse | 1b:audit | 1b:patch`) over Latent Bus and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
 16595. [ ] **`CAP-16595` — `POST /v1/nexus/pipe/execute` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for multi-slice Unix-pipe choreography (`1b:parse | 1b:audit | 1b:patch`) over Latent Bus with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/pipe/execute` for multi-slice Unix-pipe choreography (`1b:parse | 1b:audit | 1b:patch`) over Latent Bus and redacts credentials and high-entropy secrets from all API payloads and logs.
-16596. [ ] **`CAP-16596` — `POST /v1/nexus/pipe/execute` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
+16596. [x] **`CAP-16596` — `POST /v1/nexus/pipe/execute` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for multi-slice Unix-pipe choreography (`1b:parse | 1b:audit | 1b:patch`) over Latent Bus with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/pipe/execute` for multi-slice Unix-pipe choreography (`1b:parse | 1b:audit | 1b:patch`) over Latent Bus and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
 16597. [ ] **`CAP-16597` — `POST /v1/nexus/pipe/execute` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
@@ -50028,7 +50028,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16602. [ ] **`CAP-16602` — `POST /v1/nexus/pipe/execute` × Deterministic Seed & Bit-Exact Integer Accumulator Lock**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for multi-slice Unix-pipe choreography (`1b:parse | 1b:audit | 1b:patch`) over Latent Bus with deterministic seed & bit-exact integer accumulator lock.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/pipe/execute` for multi-slice Unix-pipe choreography (`1b:parse | 1b:audit | 1b:patch`) over Latent Bus and guarantees 100% reproducible API outputs across x86, ARM, Linux, macOS, and Windows.
-16603. [ ] **`CAP-16603` — `POST /v1/nexus/pipe/execute` × Prometheus / OpenTelemetry Structured Trace Span Export**:
+16603. [x] **`CAP-16603` — `POST /v1/nexus/pipe/execute` × Prometheus / OpenTelemetry Structured Trace Span Export**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for multi-slice Unix-pipe choreography (`1b:parse | 1b:audit | 1b:patch`) over Latent Bus with prometheus / opentelemetry structured trace span export.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/pipe/execute` for multi-slice Unix-pipe choreography (`1b:parse | 1b:audit | 1b:patch`) over Latent Bus and emits sub-millisecond prefill, routing, DMA, trap, and verifier latency histograms.
 16604. [ ] **`CAP-16604` — `POST /v1/nexus/pipe/execute` × Automated Canary Regression Pre-Commit Check**:
@@ -50058,31 +50058,31 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16612. [ ] **`CAP-16612` — `POST /v1/nexus/stream/state-patch` × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for bi-directional RFC 6902 JSON-Patch and SQLite WAL live UI state streaming with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/stream/state-patch` for bi-directional RFC 6902 JSON-Patch and SQLite WAL live UI state streaming and prevents timing side-channels (`CWE-208`) and unauthorized local/LAN invocation.
-16613. [ ] **`CAP-16613` — `POST /v1/nexus/stream/state-patch` × Per-Request Programmable `sla_contract` Enforcement**:
+16613. [x] **`CAP-16613` — `POST /v1/nexus/stream/state-patch` × Per-Request Programmable `sla_contract` Enforcement**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for bi-directional RFC 6902 JSON-Patch and SQLite WAL live UI state streaming with per-request programmable `sla_contract` enforcement.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/stream/state-patch` for bi-directional RFC 6902 JSON-Patch and SQLite WAL live UI state streaming and bounds `max_ram_mb`, `max_latency_ms`, `target_tok_per_sec`, and `power_profile`.
-16614. [ ] **`CAP-16614` — `POST /v1/nexus/stream/state-patch` × Proof-Carrying Cryptographic Execution Receipt Header**:
+16614. [x] **`CAP-16614` — `POST /v1/nexus/stream/state-patch` × Proof-Carrying Cryptographic Execution Receipt Header**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for bi-directional RFC 6902 JSON-Patch and SQLite WAL live UI state streaming with proof-carrying cryptographic execution receipt header.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/stream/state-patch` for bi-directional RFC 6902 JSON-Patch and SQLite WAL live UI state streaming and attaches `X-Nexus-Proof-Receipt` signed digest proving deterministic verification.
-16615. [ ] **`CAP-16615` — `POST /v1/nexus/stream/state-patch` × Idempotency-Key Deduplication & Atomic Replay Cache**:
+16615. [x] **`CAP-16615` — `POST /v1/nexus/stream/state-patch` × Idempotency-Key Deduplication & Atomic Replay Cache**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for bi-directional RFC 6902 JSON-Patch and SQLite WAL live UI state streaming with idempotency-key deduplication & atomic replay cache.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/stream/state-patch` for bi-directional RFC 6902 JSON-Patch and SQLite WAL live UI state streaming and guarantees safe retry semantics without duplicate state mutations or double training.
 16616. [ ] **`CAP-16616` — `POST /v1/nexus/stream/state-patch` × Zero-Copy Binary `NEXUS-Wire v1` & Shared-Memory Transport**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for bi-directional RFC 6902 JSON-Patch and SQLite WAL live UI state streaming with zero-copy binary `nexus-wire v1` & shared-memory transport.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/stream/state-patch` for bi-directional RFC 6902 JSON-Patch and SQLite WAL live UI state streaming and bypasses UTF-8 JSON serialization via `memfd` / `art_<hash12>` descriptor passing.
-16617. [ ] **`CAP-16617` — `POST /v1/nexus/stream/state-patch` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
+16617. [x] **`CAP-16617` — `POST /v1/nexus/stream/state-patch` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for bi-directional RFC 6902 JSON-Patch and SQLite WAL live UI state streaming with dry-run / shadow-arena preview mode (`?dry_run=true`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/stream/state-patch` for bi-directional RFC 6902 JSON-Patch and SQLite WAL live UI state streaming and simulates the exact weight, state, or DB diff in a CoW overlay without committing.
 16618. [ ] **`CAP-16618` — `POST /v1/nexus/stream/state-patch` × Transactional SQLite Savepoint & `cognitive_revert` Hook**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for bi-directional RFC 6902 JSON-Patch and SQLite WAL live UI state streaming with transactional sqlite savepoint & `cognitive_revert` hook.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/stream/state-patch` for bi-directional RFC 6902 JSON-Patch and SQLite WAL live UI state streaming and rolls back both database mutations and SSM neural state on any downstream error.
-16619. [ ] **`CAP-16619` — `POST /v1/nexus/stream/state-patch` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
+16619. [x] **`CAP-16619` — `POST /v1/nexus/stream/state-patch` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for bi-directional RFC 6902 JSON-Patch and SQLite WAL live UI state streaming with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/stream/state-patch` for bi-directional RFC 6902 JSON-Patch and SQLite WAL live UI state streaming and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
 16620. [ ] **`CAP-16620` — `POST /v1/nexus/stream/state-patch` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for bi-directional RFC 6902 JSON-Patch and SQLite WAL live UI state streaming with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/stream/state-patch` for bi-directional RFC 6902 JSON-Patch and SQLite WAL live UI state streaming and redacts credentials and high-entropy secrets from all API payloads and logs.
-16621. [ ] **`CAP-16621` — `POST /v1/nexus/stream/state-patch` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
+16621. [x] **`CAP-16621` — `POST /v1/nexus/stream/state-patch` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for bi-directional RFC 6902 JSON-Patch and SQLite WAL live UI state streaming with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/stream/state-patch` for bi-directional RFC 6902 JSON-Patch and SQLite WAL live UI state streaming and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
 16622. [ ] **`CAP-16622` — `POST /v1/nexus/stream/state-patch` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
@@ -50103,7 +50103,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16627. [ ] **`CAP-16627` — `POST /v1/nexus/stream/state-patch` × Deterministic Seed & Bit-Exact Integer Accumulator Lock**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for bi-directional RFC 6902 JSON-Patch and SQLite WAL live UI state streaming with deterministic seed & bit-exact integer accumulator lock.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/stream/state-patch` for bi-directional RFC 6902 JSON-Patch and SQLite WAL live UI state streaming and guarantees 100% reproducible API outputs across x86, ARM, Linux, macOS, and Windows.
-16628. [ ] **`CAP-16628` — `POST /v1/nexus/stream/state-patch` × Prometheus / OpenTelemetry Structured Trace Span Export**:
+16628. [x] **`CAP-16628` — `POST /v1/nexus/stream/state-patch` × Prometheus / OpenTelemetry Structured Trace Span Export**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for bi-directional RFC 6902 JSON-Patch and SQLite WAL live UI state streaming with prometheus / opentelemetry structured trace span export.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/stream/state-patch` for bi-directional RFC 6902 JSON-Patch and SQLite WAL live UI state streaming and emits sub-millisecond prefill, routing, DMA, trap, and verifier latency histograms.
 16629. [ ] **`CAP-16629` — `POST /v1/nexus/stream/state-patch` × Automated Canary Regression Pre-Commit Check**:
@@ -50133,31 +50133,31 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16637. [ ] **`CAP-16637` — `POST /v1/nexus/workspaces/create` × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for cryptographically isolated multi-tenant neural workspace provisioning with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/workspaces/create` for cryptographically isolated multi-tenant neural workspace provisioning and prevents timing side-channels (`CWE-208`) and unauthorized local/LAN invocation.
-16638. [ ] **`CAP-16638` — `POST /v1/nexus/workspaces/create` × Per-Request Programmable `sla_contract` Enforcement**:
+16638. [x] **`CAP-16638` — `POST /v1/nexus/workspaces/create` × Per-Request Programmable `sla_contract` Enforcement**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for cryptographically isolated multi-tenant neural workspace provisioning with per-request programmable `sla_contract` enforcement.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/workspaces/create` for cryptographically isolated multi-tenant neural workspace provisioning and bounds `max_ram_mb`, `max_latency_ms`, `target_tok_per_sec`, and `power_profile`.
-16639. [ ] **`CAP-16639` — `POST /v1/nexus/workspaces/create` × Proof-Carrying Cryptographic Execution Receipt Header**:
+16639. [x] **`CAP-16639` — `POST /v1/nexus/workspaces/create` × Proof-Carrying Cryptographic Execution Receipt Header**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for cryptographically isolated multi-tenant neural workspace provisioning with proof-carrying cryptographic execution receipt header.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/workspaces/create` for cryptographically isolated multi-tenant neural workspace provisioning and attaches `X-Nexus-Proof-Receipt` signed digest proving deterministic verification.
-16640. [ ] **`CAP-16640` — `POST /v1/nexus/workspaces/create` × Idempotency-Key Deduplication & Atomic Replay Cache**:
+16640. [x] **`CAP-16640` — `POST /v1/nexus/workspaces/create` × Idempotency-Key Deduplication & Atomic Replay Cache**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for cryptographically isolated multi-tenant neural workspace provisioning with idempotency-key deduplication & atomic replay cache.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/workspaces/create` for cryptographically isolated multi-tenant neural workspace provisioning and guarantees safe retry semantics without duplicate state mutations or double training.
 16641. [ ] **`CAP-16641` — `POST /v1/nexus/workspaces/create` × Zero-Copy Binary `NEXUS-Wire v1` & Shared-Memory Transport**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for cryptographically isolated multi-tenant neural workspace provisioning with zero-copy binary `nexus-wire v1` & shared-memory transport.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/workspaces/create` for cryptographically isolated multi-tenant neural workspace provisioning and bypasses UTF-8 JSON serialization via `memfd` / `art_<hash12>` descriptor passing.
-16642. [ ] **`CAP-16642` — `POST /v1/nexus/workspaces/create` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
+16642. [x] **`CAP-16642` — `POST /v1/nexus/workspaces/create` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for cryptographically isolated multi-tenant neural workspace provisioning with dry-run / shadow-arena preview mode (`?dry_run=true`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/workspaces/create` for cryptographically isolated multi-tenant neural workspace provisioning and simulates the exact weight, state, or DB diff in a CoW overlay without committing.
 16643. [ ] **`CAP-16643` — `POST /v1/nexus/workspaces/create` × Transactional SQLite Savepoint & `cognitive_revert` Hook**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for cryptographically isolated multi-tenant neural workspace provisioning with transactional sqlite savepoint & `cognitive_revert` hook.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/workspaces/create` for cryptographically isolated multi-tenant neural workspace provisioning and rolls back both database mutations and SSM neural state on any downstream error.
-16644. [ ] **`CAP-16644` — `POST /v1/nexus/workspaces/create` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
+16644. [x] **`CAP-16644` — `POST /v1/nexus/workspaces/create` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for cryptographically isolated multi-tenant neural workspace provisioning with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/workspaces/create` for cryptographically isolated multi-tenant neural workspace provisioning and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
 16645. [ ] **`CAP-16645` — `POST /v1/nexus/workspaces/create` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for cryptographically isolated multi-tenant neural workspace provisioning with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/workspaces/create` for cryptographically isolated multi-tenant neural workspace provisioning and redacts credentials and high-entropy secrets from all API payloads and logs.
-16646. [ ] **`CAP-16646` — `POST /v1/nexus/workspaces/create` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
+16646. [x] **`CAP-16646` — `POST /v1/nexus/workspaces/create` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for cryptographically isolated multi-tenant neural workspace provisioning with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/workspaces/create` for cryptographically isolated multi-tenant neural workspace provisioning and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
 16647. [ ] **`CAP-16647` — `POST /v1/nexus/workspaces/create` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
@@ -50178,7 +50178,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16652. [ ] **`CAP-16652` — `POST /v1/nexus/workspaces/create` × Deterministic Seed & Bit-Exact Integer Accumulator Lock**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for cryptographically isolated multi-tenant neural workspace provisioning with deterministic seed & bit-exact integer accumulator lock.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/workspaces/create` for cryptographically isolated multi-tenant neural workspace provisioning and guarantees 100% reproducible API outputs across x86, ARM, Linux, macOS, and Windows.
-16653. [ ] **`CAP-16653` — `POST /v1/nexus/workspaces/create` × Prometheus / OpenTelemetry Structured Trace Span Export**:
+16653. [x] **`CAP-16653` — `POST /v1/nexus/workspaces/create` × Prometheus / OpenTelemetry Structured Trace Span Export**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for cryptographically isolated multi-tenant neural workspace provisioning with prometheus / opentelemetry structured trace span export.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/workspaces/create` for cryptographically isolated multi-tenant neural workspace provisioning and emits sub-millisecond prefill, routing, DMA, trap, and verifier latency histograms.
 16654. [ ] **`CAP-16654` — `POST /v1/nexus/workspaces/create` × Automated Canary Regression Pre-Commit Check**:
@@ -50208,31 +50208,31 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16662. [ ] **`CAP-16662` — `POST /v1/nexus/daemon/subscribe` × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for event-driven `1x0.5B` Sentinel subscription to inotify, git, and SQLite triggers with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/daemon/subscribe` for event-driven `1x0.5B` Sentinel subscription to inotify, git, and SQLite triggers and prevents timing side-channels (`CWE-208`) and unauthorized local/LAN invocation.
-16663. [ ] **`CAP-16663` — `POST /v1/nexus/daemon/subscribe` × Per-Request Programmable `sla_contract` Enforcement**:
+16663. [x] **`CAP-16663` — `POST /v1/nexus/daemon/subscribe` × Per-Request Programmable `sla_contract` Enforcement**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for event-driven `1x0.5B` Sentinel subscription to inotify, git, and SQLite triggers with per-request programmable `sla_contract` enforcement.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/daemon/subscribe` for event-driven `1x0.5B` Sentinel subscription to inotify, git, and SQLite triggers and bounds `max_ram_mb`, `max_latency_ms`, `target_tok_per_sec`, and `power_profile`.
-16664. [ ] **`CAP-16664` — `POST /v1/nexus/daemon/subscribe` × Proof-Carrying Cryptographic Execution Receipt Header**:
+16664. [x] **`CAP-16664` — `POST /v1/nexus/daemon/subscribe` × Proof-Carrying Cryptographic Execution Receipt Header**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for event-driven `1x0.5B` Sentinel subscription to inotify, git, and SQLite triggers with proof-carrying cryptographic execution receipt header.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/daemon/subscribe` for event-driven `1x0.5B` Sentinel subscription to inotify, git, and SQLite triggers and attaches `X-Nexus-Proof-Receipt` signed digest proving deterministic verification.
-16665. [ ] **`CAP-16665` — `POST /v1/nexus/daemon/subscribe` × Idempotency-Key Deduplication & Atomic Replay Cache**:
+16665. [x] **`CAP-16665` — `POST /v1/nexus/daemon/subscribe` × Idempotency-Key Deduplication & Atomic Replay Cache**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for event-driven `1x0.5B` Sentinel subscription to inotify, git, and SQLite triggers with idempotency-key deduplication & atomic replay cache.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/daemon/subscribe` for event-driven `1x0.5B` Sentinel subscription to inotify, git, and SQLite triggers and guarantees safe retry semantics without duplicate state mutations or double training.
 16666. [ ] **`CAP-16666` — `POST /v1/nexus/daemon/subscribe` × Zero-Copy Binary `NEXUS-Wire v1` & Shared-Memory Transport**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for event-driven `1x0.5B` Sentinel subscription to inotify, git, and SQLite triggers with zero-copy binary `nexus-wire v1` & shared-memory transport.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/daemon/subscribe` for event-driven `1x0.5B` Sentinel subscription to inotify, git, and SQLite triggers and bypasses UTF-8 JSON serialization via `memfd` / `art_<hash12>` descriptor passing.
-16667. [ ] **`CAP-16667` — `POST /v1/nexus/daemon/subscribe` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
+16667. [x] **`CAP-16667` — `POST /v1/nexus/daemon/subscribe` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for event-driven `1x0.5B` Sentinel subscription to inotify, git, and SQLite triggers with dry-run / shadow-arena preview mode (`?dry_run=true`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/daemon/subscribe` for event-driven `1x0.5B` Sentinel subscription to inotify, git, and SQLite triggers and simulates the exact weight, state, or DB diff in a CoW overlay without committing.
 16668. [ ] **`CAP-16668` — `POST /v1/nexus/daemon/subscribe` × Transactional SQLite Savepoint & `cognitive_revert` Hook**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for event-driven `1x0.5B` Sentinel subscription to inotify, git, and SQLite triggers with transactional sqlite savepoint & `cognitive_revert` hook.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/daemon/subscribe` for event-driven `1x0.5B` Sentinel subscription to inotify, git, and SQLite triggers and rolls back both database mutations and SSM neural state on any downstream error.
-16669. [ ] **`CAP-16669` — `POST /v1/nexus/daemon/subscribe` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
+16669. [x] **`CAP-16669` — `POST /v1/nexus/daemon/subscribe` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for event-driven `1x0.5B` Sentinel subscription to inotify, git, and SQLite triggers with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/daemon/subscribe` for event-driven `1x0.5B` Sentinel subscription to inotify, git, and SQLite triggers and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
 16670. [ ] **`CAP-16670` — `POST /v1/nexus/daemon/subscribe` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for event-driven `1x0.5B` Sentinel subscription to inotify, git, and SQLite triggers with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/daemon/subscribe` for event-driven `1x0.5B` Sentinel subscription to inotify, git, and SQLite triggers and redacts credentials and high-entropy secrets from all API payloads and logs.
-16671. [ ] **`CAP-16671` — `POST /v1/nexus/daemon/subscribe` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
+16671. [x] **`CAP-16671` — `POST /v1/nexus/daemon/subscribe` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for event-driven `1x0.5B` Sentinel subscription to inotify, git, and SQLite triggers with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/daemon/subscribe` for event-driven `1x0.5B` Sentinel subscription to inotify, git, and SQLite triggers and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
 16672. [ ] **`CAP-16672` — `POST /v1/nexus/daemon/subscribe` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
@@ -50253,7 +50253,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16677. [ ] **`CAP-16677` — `POST /v1/nexus/daemon/subscribe` × Deterministic Seed & Bit-Exact Integer Accumulator Lock**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for event-driven `1x0.5B` Sentinel subscription to inotify, git, and SQLite triggers with deterministic seed & bit-exact integer accumulator lock.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/daemon/subscribe` for event-driven `1x0.5B` Sentinel subscription to inotify, git, and SQLite triggers and guarantees 100% reproducible API outputs across x86, ARM, Linux, macOS, and Windows.
-16678. [ ] **`CAP-16678` — `POST /v1/nexus/daemon/subscribe` × Prometheus / OpenTelemetry Structured Trace Span Export**:
+16678. [x] **`CAP-16678` — `POST /v1/nexus/daemon/subscribe` × Prometheus / OpenTelemetry Structured Trace Span Export**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for event-driven `1x0.5B` Sentinel subscription to inotify, git, and SQLite triggers with prometheus / opentelemetry structured trace span export.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/daemon/subscribe` for event-driven `1x0.5B` Sentinel subscription to inotify, git, and SQLite triggers and emits sub-millisecond prefill, routing, DMA, trap, and verifier latency histograms.
 16679. [ ] **`CAP-16679` — `POST /v1/nexus/daemon/subscribe` × Automated Canary Regression Pre-Commit Check**:
@@ -50286,10 +50286,10 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16688. [ ] **`CAP-16688` — `GET /v1/nexus/epistemic/calibration` × Per-Request Programmable `sla_contract` Enforcement**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for empirical ECE, Brier reliability curves, and abstention telemetry with per-request programmable `sla_contract` enforcement.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/epistemic/calibration` for empirical ECE, Brier reliability curves, and abstention telemetry and bounds `max_ram_mb`, `max_latency_ms`, `target_tok_per_sec`, and `power_profile`.
-16689. [ ] **`CAP-16689` — `GET /v1/nexus/epistemic/calibration` × Proof-Carrying Cryptographic Execution Receipt Header**:
+16689. [x] **`CAP-16689` — `GET /v1/nexus/epistemic/calibration` × Proof-Carrying Cryptographic Execution Receipt Header**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for empirical ECE, Brier reliability curves, and abstention telemetry with proof-carrying cryptographic execution receipt header.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/epistemic/calibration` for empirical ECE, Brier reliability curves, and abstention telemetry and attaches `X-Nexus-Proof-Receipt` signed digest proving deterministic verification.
-16690. [ ] **`CAP-16690` — `GET /v1/nexus/epistemic/calibration` × Idempotency-Key Deduplication & Atomic Replay Cache**:
+16690. [x] **`CAP-16690` — `GET /v1/nexus/epistemic/calibration` × Idempotency-Key Deduplication & Atomic Replay Cache**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for empirical ECE, Brier reliability curves, and abstention telemetry with idempotency-key deduplication & atomic replay cache.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/epistemic/calibration` for empirical ECE, Brier reliability curves, and abstention telemetry and guarantees safe retry semantics without duplicate state mutations or double training.
 16691. [ ] **`CAP-16691` — `GET /v1/nexus/epistemic/calibration` × Zero-Copy Binary `NEXUS-Wire v1` & Shared-Memory Transport**:
@@ -50301,13 +50301,13 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16693. [ ] **`CAP-16693` — `GET /v1/nexus/epistemic/calibration` × Transactional SQLite Savepoint & `cognitive_revert` Hook**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for empirical ECE, Brier reliability curves, and abstention telemetry with transactional sqlite savepoint & `cognitive_revert` hook.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/epistemic/calibration` for empirical ECE, Brier reliability curves, and abstention telemetry and rolls back both database mutations and SSM neural state on any downstream error.
-16694. [ ] **`CAP-16694` — `GET /v1/nexus/epistemic/calibration` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
+16694. [x] **`CAP-16694` — `GET /v1/nexus/epistemic/calibration` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for empirical ECE, Brier reliability curves, and abstention telemetry with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/epistemic/calibration` for empirical ECE, Brier reliability curves, and abstention telemetry and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
 16695. [ ] **`CAP-16695` — `GET /v1/nexus/epistemic/calibration` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for empirical ECE, Brier reliability curves, and abstention telemetry with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/epistemic/calibration` for empirical ECE, Brier reliability curves, and abstention telemetry and redacts credentials and high-entropy secrets from all API payloads and logs.
-16696. [ ] **`CAP-16696` — `GET /v1/nexus/epistemic/calibration` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
+16696. [x] **`CAP-16696` — `GET /v1/nexus/epistemic/calibration` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for empirical ECE, Brier reliability curves, and abstention telemetry with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/epistemic/calibration` for empirical ECE, Brier reliability curves, and abstention telemetry and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
 16697. [ ] **`CAP-16697` — `GET /v1/nexus/epistemic/calibration` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
@@ -50328,7 +50328,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16702. [ ] **`CAP-16702` — `GET /v1/nexus/epistemic/calibration` × Deterministic Seed & Bit-Exact Integer Accumulator Lock**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for empirical ECE, Brier reliability curves, and abstention telemetry with deterministic seed & bit-exact integer accumulator lock.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/epistemic/calibration` for empirical ECE, Brier reliability curves, and abstention telemetry and guarantees 100% reproducible API outputs across x86, ARM, Linux, macOS, and Windows.
-16703. [ ] **`CAP-16703` — `GET /v1/nexus/epistemic/calibration` × Prometheus / OpenTelemetry Structured Trace Span Export**:
+16703. [x] **`CAP-16703` — `GET /v1/nexus/epistemic/calibration` × Prometheus / OpenTelemetry Structured Trace Span Export**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for empirical ECE, Brier reliability curves, and abstention telemetry with prometheus / opentelemetry structured trace span export.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/epistemic/calibration` for empirical ECE, Brier reliability curves, and abstention telemetry and emits sub-millisecond prefill, routing, DMA, trap, and verifier latency histograms.
 16704. [ ] **`CAP-16704` — `GET /v1/nexus/epistemic/calibration` × Automated Canary Regression Pre-Commit Check**:
@@ -50358,31 +50358,31 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16712. [ ] **`CAP-16712` — `POST /v1/nexus/debug/breakpoint` × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for interactive WebSocket step-through debugger on neural traps and cell firings with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/debug/breakpoint` for interactive WebSocket step-through debugger on neural traps and cell firings and prevents timing side-channels (`CWE-208`) and unauthorized local/LAN invocation.
-16713. [ ] **`CAP-16713` — `POST /v1/nexus/debug/breakpoint` × Per-Request Programmable `sla_contract` Enforcement**:
+16713. [x] **`CAP-16713` — `POST /v1/nexus/debug/breakpoint` × Per-Request Programmable `sla_contract` Enforcement**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for interactive WebSocket step-through debugger on neural traps and cell firings with per-request programmable `sla_contract` enforcement.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/debug/breakpoint` for interactive WebSocket step-through debugger on neural traps and cell firings and bounds `max_ram_mb`, `max_latency_ms`, `target_tok_per_sec`, and `power_profile`.
-16714. [ ] **`CAP-16714` — `POST /v1/nexus/debug/breakpoint` × Proof-Carrying Cryptographic Execution Receipt Header**:
+16714. [x] **`CAP-16714` — `POST /v1/nexus/debug/breakpoint` × Proof-Carrying Cryptographic Execution Receipt Header**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for interactive WebSocket step-through debugger on neural traps and cell firings with proof-carrying cryptographic execution receipt header.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/debug/breakpoint` for interactive WebSocket step-through debugger on neural traps and cell firings and attaches `X-Nexus-Proof-Receipt` signed digest proving deterministic verification.
-16715. [ ] **`CAP-16715` — `POST /v1/nexus/debug/breakpoint` × Idempotency-Key Deduplication & Atomic Replay Cache**:
+16715. [x] **`CAP-16715` — `POST /v1/nexus/debug/breakpoint` × Idempotency-Key Deduplication & Atomic Replay Cache**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for interactive WebSocket step-through debugger on neural traps and cell firings with idempotency-key deduplication & atomic replay cache.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/debug/breakpoint` for interactive WebSocket step-through debugger on neural traps and cell firings and guarantees safe retry semantics without duplicate state mutations or double training.
 16716. [ ] **`CAP-16716` — `POST /v1/nexus/debug/breakpoint` × Zero-Copy Binary `NEXUS-Wire v1` & Shared-Memory Transport**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for interactive WebSocket step-through debugger on neural traps and cell firings with zero-copy binary `nexus-wire v1` & shared-memory transport.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/debug/breakpoint` for interactive WebSocket step-through debugger on neural traps and cell firings and bypasses UTF-8 JSON serialization via `memfd` / `art_<hash12>` descriptor passing.
-16717. [ ] **`CAP-16717` — `POST /v1/nexus/debug/breakpoint` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
+16717. [x] **`CAP-16717` — `POST /v1/nexus/debug/breakpoint` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for interactive WebSocket step-through debugger on neural traps and cell firings with dry-run / shadow-arena preview mode (`?dry_run=true`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/debug/breakpoint` for interactive WebSocket step-through debugger on neural traps and cell firings and simulates the exact weight, state, or DB diff in a CoW overlay without committing.
 16718. [ ] **`CAP-16718` — `POST /v1/nexus/debug/breakpoint` × Transactional SQLite Savepoint & `cognitive_revert` Hook**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for interactive WebSocket step-through debugger on neural traps and cell firings with transactional sqlite savepoint & `cognitive_revert` hook.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/debug/breakpoint` for interactive WebSocket step-through debugger on neural traps and cell firings and rolls back both database mutations and SSM neural state on any downstream error.
-16719. [ ] **`CAP-16719` — `POST /v1/nexus/debug/breakpoint` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
+16719. [x] **`CAP-16719` — `POST /v1/nexus/debug/breakpoint` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for interactive WebSocket step-through debugger on neural traps and cell firings with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/debug/breakpoint` for interactive WebSocket step-through debugger on neural traps and cell firings and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
 16720. [ ] **`CAP-16720` — `POST /v1/nexus/debug/breakpoint` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for interactive WebSocket step-through debugger on neural traps and cell firings with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/debug/breakpoint` for interactive WebSocket step-through debugger on neural traps and cell firings and redacts credentials and high-entropy secrets from all API payloads and logs.
-16721. [ ] **`CAP-16721` — `POST /v1/nexus/debug/breakpoint` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
+16721. [x] **`CAP-16721` — `POST /v1/nexus/debug/breakpoint` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for interactive WebSocket step-through debugger on neural traps and cell firings with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/debug/breakpoint` for interactive WebSocket step-through debugger on neural traps and cell firings and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
 16722. [ ] **`CAP-16722` — `POST /v1/nexus/debug/breakpoint` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
@@ -50403,7 +50403,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16727. [ ] **`CAP-16727` — `POST /v1/nexus/debug/breakpoint` × Deterministic Seed & Bit-Exact Integer Accumulator Lock**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for interactive WebSocket step-through debugger on neural traps and cell firings with deterministic seed & bit-exact integer accumulator lock.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/debug/breakpoint` for interactive WebSocket step-through debugger on neural traps and cell firings and guarantees 100% reproducible API outputs across x86, ARM, Linux, macOS, and Windows.
-16728. [ ] **`CAP-16728` — `POST /v1/nexus/debug/breakpoint` × Prometheus / OpenTelemetry Structured Trace Span Export**:
+16728. [x] **`CAP-16728` — `POST /v1/nexus/debug/breakpoint` × Prometheus / OpenTelemetry Structured Trace Span Export**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for interactive WebSocket step-through debugger on neural traps and cell firings with prometheus / opentelemetry structured trace span export.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/debug/breakpoint` for interactive WebSocket step-through debugger on neural traps and cell firings and emits sub-millisecond prefill, routing, DMA, trap, and verifier latency histograms.
 16729. [ ] **`CAP-16729` — `POST /v1/nexus/debug/breakpoint` × Automated Canary Regression Pre-Commit Check**:
@@ -50433,31 +50433,31 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16737. [ ] **`CAP-16737` — `POST /v1/nexus/eval/canary` × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for in-process execution of the 128-prompt SEG 5 Canary Regression Suite with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/eval/canary` for in-process execution of the 128-prompt SEG 5 Canary Regression Suite and prevents timing side-channels (`CWE-208`) and unauthorized local/LAN invocation.
-16738. [ ] **`CAP-16738` — `POST /v1/nexus/eval/canary` × Per-Request Programmable `sla_contract` Enforcement**:
+16738. [x] **`CAP-16738` — `POST /v1/nexus/eval/canary` × Per-Request Programmable `sla_contract` Enforcement**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for in-process execution of the 128-prompt SEG 5 Canary Regression Suite with per-request programmable `sla_contract` enforcement.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/eval/canary` for in-process execution of the 128-prompt SEG 5 Canary Regression Suite and bounds `max_ram_mb`, `max_latency_ms`, `target_tok_per_sec`, and `power_profile`.
-16739. [ ] **`CAP-16739` — `POST /v1/nexus/eval/canary` × Proof-Carrying Cryptographic Execution Receipt Header**:
+16739. [x] **`CAP-16739` — `POST /v1/nexus/eval/canary` × Proof-Carrying Cryptographic Execution Receipt Header**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for in-process execution of the 128-prompt SEG 5 Canary Regression Suite with proof-carrying cryptographic execution receipt header.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/eval/canary` for in-process execution of the 128-prompt SEG 5 Canary Regression Suite and attaches `X-Nexus-Proof-Receipt` signed digest proving deterministic verification.
-16740. [ ] **`CAP-16740` — `POST /v1/nexus/eval/canary` × Idempotency-Key Deduplication & Atomic Replay Cache**:
+16740. [x] **`CAP-16740` — `POST /v1/nexus/eval/canary` × Idempotency-Key Deduplication & Atomic Replay Cache**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for in-process execution of the 128-prompt SEG 5 Canary Regression Suite with idempotency-key deduplication & atomic replay cache.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/eval/canary` for in-process execution of the 128-prompt SEG 5 Canary Regression Suite and guarantees safe retry semantics without duplicate state mutations or double training.
 16741. [ ] **`CAP-16741` — `POST /v1/nexus/eval/canary` × Zero-Copy Binary `NEXUS-Wire v1` & Shared-Memory Transport**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for in-process execution of the 128-prompt SEG 5 Canary Regression Suite with zero-copy binary `nexus-wire v1` & shared-memory transport.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/eval/canary` for in-process execution of the 128-prompt SEG 5 Canary Regression Suite and bypasses UTF-8 JSON serialization via `memfd` / `art_<hash12>` descriptor passing.
-16742. [ ] **`CAP-16742` — `POST /v1/nexus/eval/canary` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
+16742. [x] **`CAP-16742` — `POST /v1/nexus/eval/canary` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for in-process execution of the 128-prompt SEG 5 Canary Regression Suite with dry-run / shadow-arena preview mode (`?dry_run=true`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/eval/canary` for in-process execution of the 128-prompt SEG 5 Canary Regression Suite and simulates the exact weight, state, or DB diff in a CoW overlay without committing.
 16743. [ ] **`CAP-16743` — `POST /v1/nexus/eval/canary` × Transactional SQLite Savepoint & `cognitive_revert` Hook**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for in-process execution of the 128-prompt SEG 5 Canary Regression Suite with transactional sqlite savepoint & `cognitive_revert` hook.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/eval/canary` for in-process execution of the 128-prompt SEG 5 Canary Regression Suite and rolls back both database mutations and SSM neural state on any downstream error.
-16744. [ ] **`CAP-16744` — `POST /v1/nexus/eval/canary` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
+16744. [x] **`CAP-16744` — `POST /v1/nexus/eval/canary` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for in-process execution of the 128-prompt SEG 5 Canary Regression Suite with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/eval/canary` for in-process execution of the 128-prompt SEG 5 Canary Regression Suite and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
 16745. [ ] **`CAP-16745` — `POST /v1/nexus/eval/canary` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for in-process execution of the 128-prompt SEG 5 Canary Regression Suite with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/eval/canary` for in-process execution of the 128-prompt SEG 5 Canary Regression Suite and redacts credentials and high-entropy secrets from all API payloads and logs.
-16746. [ ] **`CAP-16746` — `POST /v1/nexus/eval/canary` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
+16746. [x] **`CAP-16746` — `POST /v1/nexus/eval/canary` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for in-process execution of the 128-prompt SEG 5 Canary Regression Suite with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/eval/canary` for in-process execution of the 128-prompt SEG 5 Canary Regression Suite and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
 16747. [ ] **`CAP-16747` — `POST /v1/nexus/eval/canary` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
@@ -50478,7 +50478,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16752. [ ] **`CAP-16752` — `POST /v1/nexus/eval/canary` × Deterministic Seed & Bit-Exact Integer Accumulator Lock**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for in-process execution of the 128-prompt SEG 5 Canary Regression Suite with deterministic seed & bit-exact integer accumulator lock.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/eval/canary` for in-process execution of the 128-prompt SEG 5 Canary Regression Suite and guarantees 100% reproducible API outputs across x86, ARM, Linux, macOS, and Windows.
-16753. [ ] **`CAP-16753` — `POST /v1/nexus/eval/canary` × Prometheus / OpenTelemetry Structured Trace Span Export**:
+16753. [x] **`CAP-16753` — `POST /v1/nexus/eval/canary` × Prometheus / OpenTelemetry Structured Trace Span Export**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for in-process execution of the 128-prompt SEG 5 Canary Regression Suite with prometheus / opentelemetry structured trace span export.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/eval/canary` for in-process execution of the 128-prompt SEG 5 Canary Regression Suite and emits sub-millisecond prefill, routing, DMA, trap, and verifier latency histograms.
 16754. [ ] **`CAP-16754` — `POST /v1/nexus/eval/canary` × Automated Canary Regression Pre-Commit Check**:
@@ -50508,31 +50508,31 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16762. [ ] **`CAP-16762` — `POST /v1/nexus/tuner/profile` × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for adaptive device-performance & target-`tok/s` hardware trial auto-tuner with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/tuner/profile` for adaptive device-performance & target-`tok/s` hardware trial auto-tuner and prevents timing side-channels (`CWE-208`) and unauthorized local/LAN invocation.
-16763. [ ] **`CAP-16763` — `POST /v1/nexus/tuner/profile` × Per-Request Programmable `sla_contract` Enforcement**:
+16763. [x] **`CAP-16763` — `POST /v1/nexus/tuner/profile` × Per-Request Programmable `sla_contract` Enforcement**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for adaptive device-performance & target-`tok/s` hardware trial auto-tuner with per-request programmable `sla_contract` enforcement.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/tuner/profile` for adaptive device-performance & target-`tok/s` hardware trial auto-tuner and bounds `max_ram_mb`, `max_latency_ms`, `target_tok_per_sec`, and `power_profile`.
-16764. [ ] **`CAP-16764` — `POST /v1/nexus/tuner/profile` × Proof-Carrying Cryptographic Execution Receipt Header**:
+16764. [x] **`CAP-16764` — `POST /v1/nexus/tuner/profile` × Proof-Carrying Cryptographic Execution Receipt Header**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for adaptive device-performance & target-`tok/s` hardware trial auto-tuner with proof-carrying cryptographic execution receipt header.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/tuner/profile` for adaptive device-performance & target-`tok/s` hardware trial auto-tuner and attaches `X-Nexus-Proof-Receipt` signed digest proving deterministic verification.
-16765. [ ] **`CAP-16765` — `POST /v1/nexus/tuner/profile` × Idempotency-Key Deduplication & Atomic Replay Cache**:
+16765. [x] **`CAP-16765` — `POST /v1/nexus/tuner/profile` × Idempotency-Key Deduplication & Atomic Replay Cache**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for adaptive device-performance & target-`tok/s` hardware trial auto-tuner with idempotency-key deduplication & atomic replay cache.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/tuner/profile` for adaptive device-performance & target-`tok/s` hardware trial auto-tuner and guarantees safe retry semantics without duplicate state mutations or double training.
 16766. [ ] **`CAP-16766` — `POST /v1/nexus/tuner/profile` × Zero-Copy Binary `NEXUS-Wire v1` & Shared-Memory Transport**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for adaptive device-performance & target-`tok/s` hardware trial auto-tuner with zero-copy binary `nexus-wire v1` & shared-memory transport.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/tuner/profile` for adaptive device-performance & target-`tok/s` hardware trial auto-tuner and bypasses UTF-8 JSON serialization via `memfd` / `art_<hash12>` descriptor passing.
-16767. [ ] **`CAP-16767` — `POST /v1/nexus/tuner/profile` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
+16767. [x] **`CAP-16767` — `POST /v1/nexus/tuner/profile` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for adaptive device-performance & target-`tok/s` hardware trial auto-tuner with dry-run / shadow-arena preview mode (`?dry_run=true`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/tuner/profile` for adaptive device-performance & target-`tok/s` hardware trial auto-tuner and simulates the exact weight, state, or DB diff in a CoW overlay without committing.
 16768. [ ] **`CAP-16768` — `POST /v1/nexus/tuner/profile` × Transactional SQLite Savepoint & `cognitive_revert` Hook**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for adaptive device-performance & target-`tok/s` hardware trial auto-tuner with transactional sqlite savepoint & `cognitive_revert` hook.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/tuner/profile` for adaptive device-performance & target-`tok/s` hardware trial auto-tuner and rolls back both database mutations and SSM neural state on any downstream error.
-16769. [ ] **`CAP-16769` — `POST /v1/nexus/tuner/profile` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
+16769. [x] **`CAP-16769` — `POST /v1/nexus/tuner/profile` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for adaptive device-performance & target-`tok/s` hardware trial auto-tuner with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/tuner/profile` for adaptive device-performance & target-`tok/s` hardware trial auto-tuner and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
 16770. [ ] **`CAP-16770` — `POST /v1/nexus/tuner/profile` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for adaptive device-performance & target-`tok/s` hardware trial auto-tuner with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/tuner/profile` for adaptive device-performance & target-`tok/s` hardware trial auto-tuner and redacts credentials and high-entropy secrets from all API payloads and logs.
-16771. [ ] **`CAP-16771` — `POST /v1/nexus/tuner/profile` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
+16771. [x] **`CAP-16771` — `POST /v1/nexus/tuner/profile` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for adaptive device-performance & target-`tok/s` hardware trial auto-tuner with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/tuner/profile` for adaptive device-performance & target-`tok/s` hardware trial auto-tuner and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
 16772. [ ] **`CAP-16772` — `POST /v1/nexus/tuner/profile` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
@@ -50553,7 +50553,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16777. [ ] **`CAP-16777` — `POST /v1/nexus/tuner/profile` × Deterministic Seed & Bit-Exact Integer Accumulator Lock**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for adaptive device-performance & target-`tok/s` hardware trial auto-tuner with deterministic seed & bit-exact integer accumulator lock.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/tuner/profile` for adaptive device-performance & target-`tok/s` hardware trial auto-tuner and guarantees 100% reproducible API outputs across x86, ARM, Linux, macOS, and Windows.
-16778. [ ] **`CAP-16778` — `POST /v1/nexus/tuner/profile` × Prometheus / OpenTelemetry Structured Trace Span Export**:
+16778. [x] **`CAP-16778` — `POST /v1/nexus/tuner/profile` × Prometheus / OpenTelemetry Structured Trace Span Export**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for adaptive device-performance & target-`tok/s` hardware trial auto-tuner with prometheus / opentelemetry structured trace span export.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/tuner/profile` for adaptive device-performance & target-`tok/s` hardware trial auto-tuner and emits sub-millisecond prefill, routing, DMA, trap, and verifier latency histograms.
 16779. [ ] **`CAP-16779` — `POST /v1/nexus/tuner/profile` × Automated Canary Regression Pre-Commit Check**:
@@ -50583,31 +50583,31 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16787. [ ] **`CAP-16787` — `POST /v1/nexus/repro/pack` × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for one-click secret-scrubbed `.nxrepro` deterministic bug-reproduction bundler with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/repro/pack` for one-click secret-scrubbed `.nxrepro` deterministic bug-reproduction bundler and prevents timing side-channels (`CWE-208`) and unauthorized local/LAN invocation.
-16788. [ ] **`CAP-16788` — `POST /v1/nexus/repro/pack` × Per-Request Programmable `sla_contract` Enforcement**:
+16788. [x] **`CAP-16788` — `POST /v1/nexus/repro/pack` × Per-Request Programmable `sla_contract` Enforcement**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for one-click secret-scrubbed `.nxrepro` deterministic bug-reproduction bundler with per-request programmable `sla_contract` enforcement.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/repro/pack` for one-click secret-scrubbed `.nxrepro` deterministic bug-reproduction bundler and bounds `max_ram_mb`, `max_latency_ms`, `target_tok_per_sec`, and `power_profile`.
-16789. [ ] **`CAP-16789` — `POST /v1/nexus/repro/pack` × Proof-Carrying Cryptographic Execution Receipt Header**:
+16789. [x] **`CAP-16789` — `POST /v1/nexus/repro/pack` × Proof-Carrying Cryptographic Execution Receipt Header**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for one-click secret-scrubbed `.nxrepro` deterministic bug-reproduction bundler with proof-carrying cryptographic execution receipt header.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/repro/pack` for one-click secret-scrubbed `.nxrepro` deterministic bug-reproduction bundler and attaches `X-Nexus-Proof-Receipt` signed digest proving deterministic verification.
-16790. [ ] **`CAP-16790` — `POST /v1/nexus/repro/pack` × Idempotency-Key Deduplication & Atomic Replay Cache**:
+16790. [x] **`CAP-16790` — `POST /v1/nexus/repro/pack` × Idempotency-Key Deduplication & Atomic Replay Cache**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for one-click secret-scrubbed `.nxrepro` deterministic bug-reproduction bundler with idempotency-key deduplication & atomic replay cache.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/repro/pack` for one-click secret-scrubbed `.nxrepro` deterministic bug-reproduction bundler and guarantees safe retry semantics without duplicate state mutations or double training.
 16791. [ ] **`CAP-16791` — `POST /v1/nexus/repro/pack` × Zero-Copy Binary `NEXUS-Wire v1` & Shared-Memory Transport**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for one-click secret-scrubbed `.nxrepro` deterministic bug-reproduction bundler with zero-copy binary `nexus-wire v1` & shared-memory transport.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/repro/pack` for one-click secret-scrubbed `.nxrepro` deterministic bug-reproduction bundler and bypasses UTF-8 JSON serialization via `memfd` / `art_<hash12>` descriptor passing.
-16792. [ ] **`CAP-16792` — `POST /v1/nexus/repro/pack` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
+16792. [x] **`CAP-16792` — `POST /v1/nexus/repro/pack` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for one-click secret-scrubbed `.nxrepro` deterministic bug-reproduction bundler with dry-run / shadow-arena preview mode (`?dry_run=true`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/repro/pack` for one-click secret-scrubbed `.nxrepro` deterministic bug-reproduction bundler and simulates the exact weight, state, or DB diff in a CoW overlay without committing.
 16793. [ ] **`CAP-16793` — `POST /v1/nexus/repro/pack` × Transactional SQLite Savepoint & `cognitive_revert` Hook**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for one-click secret-scrubbed `.nxrepro` deterministic bug-reproduction bundler with transactional sqlite savepoint & `cognitive_revert` hook.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/repro/pack` for one-click secret-scrubbed `.nxrepro` deterministic bug-reproduction bundler and rolls back both database mutations and SSM neural state on any downstream error.
-16794. [ ] **`CAP-16794` — `POST /v1/nexus/repro/pack` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
+16794. [x] **`CAP-16794` — `POST /v1/nexus/repro/pack` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for one-click secret-scrubbed `.nxrepro` deterministic bug-reproduction bundler with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/repro/pack` for one-click secret-scrubbed `.nxrepro` deterministic bug-reproduction bundler and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
 16795. [ ] **`CAP-16795` — `POST /v1/nexus/repro/pack` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for one-click secret-scrubbed `.nxrepro` deterministic bug-reproduction bundler with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/repro/pack` for one-click secret-scrubbed `.nxrepro` deterministic bug-reproduction bundler and redacts credentials and high-entropy secrets from all API payloads and logs.
-16796. [ ] **`CAP-16796` — `POST /v1/nexus/repro/pack` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
+16796. [x] **`CAP-16796` — `POST /v1/nexus/repro/pack` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for one-click secret-scrubbed `.nxrepro` deterministic bug-reproduction bundler with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/repro/pack` for one-click secret-scrubbed `.nxrepro` deterministic bug-reproduction bundler and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
 16797. [ ] **`CAP-16797` — `POST /v1/nexus/repro/pack` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
@@ -50628,7 +50628,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16802. [ ] **`CAP-16802` — `POST /v1/nexus/repro/pack` × Deterministic Seed & Bit-Exact Integer Accumulator Lock**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for one-click secret-scrubbed `.nxrepro` deterministic bug-reproduction bundler with deterministic seed & bit-exact integer accumulator lock.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/repro/pack` for one-click secret-scrubbed `.nxrepro` deterministic bug-reproduction bundler and guarantees 100% reproducible API outputs across x86, ARM, Linux, macOS, and Windows.
-16803. [ ] **`CAP-16803` — `POST /v1/nexus/repro/pack` × Prometheus / OpenTelemetry Structured Trace Span Export**:
+16803. [x] **`CAP-16803` — `POST /v1/nexus/repro/pack` × Prometheus / OpenTelemetry Structured Trace Span Export**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for one-click secret-scrubbed `.nxrepro` deterministic bug-reproduction bundler with prometheus / opentelemetry structured trace span export.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/repro/pack` for one-click secret-scrubbed `.nxrepro` deterministic bug-reproduction bundler and emits sub-millisecond prefill, routing, DMA, trap, and verifier latency histograms.
 16804. [ ] **`CAP-16804` — `POST /v1/nexus/repro/pack` × Automated Canary Regression Pre-Commit Check**:
@@ -50661,10 +50661,10 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16813. [ ] **`CAP-16813` — `GET /v1/nexus/atlas/map` × Per-Request Programmable `sla_contract` Enforcement**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for interactive 3D Cortical Atlas and 64-D Concept Centroid topology export with per-request programmable `sla_contract` enforcement.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/atlas/map` for interactive 3D Cortical Atlas and 64-D Concept Centroid topology export and bounds `max_ram_mb`, `max_latency_ms`, `target_tok_per_sec`, and `power_profile`.
-16814. [ ] **`CAP-16814` — `GET /v1/nexus/atlas/map` × Proof-Carrying Cryptographic Execution Receipt Header**:
+16814. [x] **`CAP-16814` — `GET /v1/nexus/atlas/map` × Proof-Carrying Cryptographic Execution Receipt Header**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for interactive 3D Cortical Atlas and 64-D Concept Centroid topology export with proof-carrying cryptographic execution receipt header.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/atlas/map` for interactive 3D Cortical Atlas and 64-D Concept Centroid topology export and attaches `X-Nexus-Proof-Receipt` signed digest proving deterministic verification.
-16815. [ ] **`CAP-16815` — `GET /v1/nexus/atlas/map` × Idempotency-Key Deduplication & Atomic Replay Cache**:
+16815. [x] **`CAP-16815` — `GET /v1/nexus/atlas/map` × Idempotency-Key Deduplication & Atomic Replay Cache**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for interactive 3D Cortical Atlas and 64-D Concept Centroid topology export with idempotency-key deduplication & atomic replay cache.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/atlas/map` for interactive 3D Cortical Atlas and 64-D Concept Centroid topology export and guarantees safe retry semantics without duplicate state mutations or double training.
 16816. [ ] **`CAP-16816` — `GET /v1/nexus/atlas/map` × Zero-Copy Binary `NEXUS-Wire v1` & Shared-Memory Transport**:
@@ -50676,13 +50676,13 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16818. [ ] **`CAP-16818` — `GET /v1/nexus/atlas/map` × Transactional SQLite Savepoint & `cognitive_revert` Hook**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for interactive 3D Cortical Atlas and 64-D Concept Centroid topology export with transactional sqlite savepoint & `cognitive_revert` hook.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/atlas/map` for interactive 3D Cortical Atlas and 64-D Concept Centroid topology export and rolls back both database mutations and SSM neural state on any downstream error.
-16819. [ ] **`CAP-16819` — `GET /v1/nexus/atlas/map` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
+16819. [x] **`CAP-16819` — `GET /v1/nexus/atlas/map` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for interactive 3D Cortical Atlas and 64-D Concept Centroid topology export with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/atlas/map` for interactive 3D Cortical Atlas and 64-D Concept Centroid topology export and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
 16820. [ ] **`CAP-16820` — `GET /v1/nexus/atlas/map` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for interactive 3D Cortical Atlas and 64-D Concept Centroid topology export with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/atlas/map` for interactive 3D Cortical Atlas and 64-D Concept Centroid topology export and redacts credentials and high-entropy secrets from all API payloads and logs.
-16821. [ ] **`CAP-16821` — `GET /v1/nexus/atlas/map` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
+16821. [x] **`CAP-16821` — `GET /v1/nexus/atlas/map` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for interactive 3D Cortical Atlas and 64-D Concept Centroid topology export with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/atlas/map` for interactive 3D Cortical Atlas and 64-D Concept Centroid topology export and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
 16822. [ ] **`CAP-16822` — `GET /v1/nexus/atlas/map` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
@@ -50703,7 +50703,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16827. [ ] **`CAP-16827` — `GET /v1/nexus/atlas/map` × Deterministic Seed & Bit-Exact Integer Accumulator Lock**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for interactive 3D Cortical Atlas and 64-D Concept Centroid topology export with deterministic seed & bit-exact integer accumulator lock.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/atlas/map` for interactive 3D Cortical Atlas and 64-D Concept Centroid topology export and guarantees 100% reproducible API outputs across x86, ARM, Linux, macOS, and Windows.
-16828. [ ] **`CAP-16828` — `GET /v1/nexus/atlas/map` × Prometheus / OpenTelemetry Structured Trace Span Export**:
+16828. [x] **`CAP-16828` — `GET /v1/nexus/atlas/map` × Prometheus / OpenTelemetry Structured Trace Span Export**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for interactive 3D Cortical Atlas and 64-D Concept Centroid topology export with prometheus / opentelemetry structured trace span export.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/atlas/map` for interactive 3D Cortical Atlas and 64-D Concept Centroid topology export and emits sub-millisecond prefill, routing, DMA, trap, and verifier latency histograms.
 16829. [ ] **`CAP-16829` — `GET /v1/nexus/atlas/map` × Automated Canary Regression Pre-Commit Check**:
@@ -50733,31 +50733,31 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16837. [ ] **`CAP-16837` — `POST /v1/nexus/engrams/mount` × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<10ms` hot-swapping of memory-mapped SEG 4 non-parametric Domain Engram Packs with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/engrams/mount` for `<10ms` hot-swapping of memory-mapped SEG 4 non-parametric Domain Engram Packs and prevents timing side-channels (`CWE-208`) and unauthorized local/LAN invocation.
-16838. [ ] **`CAP-16838` — `POST /v1/nexus/engrams/mount` × Per-Request Programmable `sla_contract` Enforcement**:
+16838. [x] **`CAP-16838` — `POST /v1/nexus/engrams/mount` × Per-Request Programmable `sla_contract` Enforcement**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<10ms` hot-swapping of memory-mapped SEG 4 non-parametric Domain Engram Packs with per-request programmable `sla_contract` enforcement.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/engrams/mount` for `<10ms` hot-swapping of memory-mapped SEG 4 non-parametric Domain Engram Packs and bounds `max_ram_mb`, `max_latency_ms`, `target_tok_per_sec`, and `power_profile`.
-16839. [ ] **`CAP-16839` — `POST /v1/nexus/engrams/mount` × Proof-Carrying Cryptographic Execution Receipt Header**:
+16839. [x] **`CAP-16839` — `POST /v1/nexus/engrams/mount` × Proof-Carrying Cryptographic Execution Receipt Header**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<10ms` hot-swapping of memory-mapped SEG 4 non-parametric Domain Engram Packs with proof-carrying cryptographic execution receipt header.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/engrams/mount` for `<10ms` hot-swapping of memory-mapped SEG 4 non-parametric Domain Engram Packs and attaches `X-Nexus-Proof-Receipt` signed digest proving deterministic verification.
-16840. [ ] **`CAP-16840` — `POST /v1/nexus/engrams/mount` × Idempotency-Key Deduplication & Atomic Replay Cache**:
+16840. [x] **`CAP-16840` — `POST /v1/nexus/engrams/mount` × Idempotency-Key Deduplication & Atomic Replay Cache**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<10ms` hot-swapping of memory-mapped SEG 4 non-parametric Domain Engram Packs with idempotency-key deduplication & atomic replay cache.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/engrams/mount` for `<10ms` hot-swapping of memory-mapped SEG 4 non-parametric Domain Engram Packs and guarantees safe retry semantics without duplicate state mutations or double training.
 16841. [ ] **`CAP-16841` — `POST /v1/nexus/engrams/mount` × Zero-Copy Binary `NEXUS-Wire v1` & Shared-Memory Transport**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<10ms` hot-swapping of memory-mapped SEG 4 non-parametric Domain Engram Packs with zero-copy binary `nexus-wire v1` & shared-memory transport.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/engrams/mount` for `<10ms` hot-swapping of memory-mapped SEG 4 non-parametric Domain Engram Packs and bypasses UTF-8 JSON serialization via `memfd` / `art_<hash12>` descriptor passing.
-16842. [ ] **`CAP-16842` — `POST /v1/nexus/engrams/mount` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
+16842. [x] **`CAP-16842` — `POST /v1/nexus/engrams/mount` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<10ms` hot-swapping of memory-mapped SEG 4 non-parametric Domain Engram Packs with dry-run / shadow-arena preview mode (`?dry_run=true`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/engrams/mount` for `<10ms` hot-swapping of memory-mapped SEG 4 non-parametric Domain Engram Packs and simulates the exact weight, state, or DB diff in a CoW overlay without committing.
 16843. [ ] **`CAP-16843` — `POST /v1/nexus/engrams/mount` × Transactional SQLite Savepoint & `cognitive_revert` Hook**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<10ms` hot-swapping of memory-mapped SEG 4 non-parametric Domain Engram Packs with transactional sqlite savepoint & `cognitive_revert` hook.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/engrams/mount` for `<10ms` hot-swapping of memory-mapped SEG 4 non-parametric Domain Engram Packs and rolls back both database mutations and SSM neural state on any downstream error.
-16844. [ ] **`CAP-16844` — `POST /v1/nexus/engrams/mount` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
+16844. [x] **`CAP-16844` — `POST /v1/nexus/engrams/mount` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<10ms` hot-swapping of memory-mapped SEG 4 non-parametric Domain Engram Packs with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/engrams/mount` for `<10ms` hot-swapping of memory-mapped SEG 4 non-parametric Domain Engram Packs and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
 16845. [ ] **`CAP-16845` — `POST /v1/nexus/engrams/mount` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<10ms` hot-swapping of memory-mapped SEG 4 non-parametric Domain Engram Packs with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/engrams/mount` for `<10ms` hot-swapping of memory-mapped SEG 4 non-parametric Domain Engram Packs and redacts credentials and high-entropy secrets from all API payloads and logs.
-16846. [ ] **`CAP-16846` — `POST /v1/nexus/engrams/mount` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
+16846. [x] **`CAP-16846` — `POST /v1/nexus/engrams/mount` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<10ms` hot-swapping of memory-mapped SEG 4 non-parametric Domain Engram Packs with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/engrams/mount` for `<10ms` hot-swapping of memory-mapped SEG 4 non-parametric Domain Engram Packs and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
 16847. [ ] **`CAP-16847` — `POST /v1/nexus/engrams/mount` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
@@ -50778,7 +50778,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16852. [ ] **`CAP-16852` — `POST /v1/nexus/engrams/mount` × Deterministic Seed & Bit-Exact Integer Accumulator Lock**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<10ms` hot-swapping of memory-mapped SEG 4 non-parametric Domain Engram Packs with deterministic seed & bit-exact integer accumulator lock.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/engrams/mount` for `<10ms` hot-swapping of memory-mapped SEG 4 non-parametric Domain Engram Packs and guarantees 100% reproducible API outputs across x86, ARM, Linux, macOS, and Windows.
-16853. [ ] **`CAP-16853` — `POST /v1/nexus/engrams/mount` × Prometheus / OpenTelemetry Structured Trace Span Export**:
+16853. [x] **`CAP-16853` — `POST /v1/nexus/engrams/mount` × Prometheus / OpenTelemetry Structured Trace Span Export**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<10ms` hot-swapping of memory-mapped SEG 4 non-parametric Domain Engram Packs with prometheus / opentelemetry structured trace span export.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/engrams/mount` for `<10ms` hot-swapping of memory-mapped SEG 4 non-parametric Domain Engram Packs and emits sub-millisecond prefill, routing, DMA, trap, and verifier latency histograms.
 16854. [ ] **`CAP-16854` — `POST /v1/nexus/engrams/mount` × Automated Canary Regression Pre-Commit Check**:

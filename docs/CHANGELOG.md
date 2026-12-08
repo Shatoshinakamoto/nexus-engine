@@ -1,3 +1,10 @@
+## 2026-12-08 - Fourth mode Domain XIV: convert/harvest/graft routes and the quality layer
+
+### Added
+- `POST /v1/nexus/convert/stream` (SSE, CAP-534), `POST /v1/nexus/harvest/teacher` (CAP-535), `POST /v1/nexus/chimera/graft` (CAP-536); `xiv_growth.rs` refactored to `train_items`; new `xiv_models.rs`.
+- `xiv_layer.rs`: opt-in header-driven idempotency, dry run, signed receipts, tenant namespaces, token-bucket budgets and W3C traces for every `/v1/nexus/*` route; `GET /v1/nexus/layer/{spans,metrics,stats}`.
+- 260 Domain XIV ids verified (FM-V 13,233 / 16,860); see `docs/features/fourth-mode-domain-xiv-quality-layer.md`.
+
 ## 2026-12-08 - Opt-in guardrail gate on the tool-execute path (ARX-6)
 
 ### Added

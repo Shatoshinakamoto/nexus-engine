@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-08 — Domain XIV opt-in quality layer (signed receipts, idempotency, budgets, tenant namespaces)
+- **Type:** hardening (new opt-in controls; off by default)
+- **CVE / CWE / advisory:** none. CWE-400 (bounded buffers/caches), CWE-20 / CWE-117 (header allow-list), CWE-306 (management guard unchanged; layer reads are management reads), CWE-532 (spans hold no body text).
+- **Severity:** n/a (preventive).
+- **Affected:** `crates/nexus-runtime/src/xiv_layer.rs` (new), `xiv_models.rs` (new), `xiv_growth.rs`, `server.rs`, `api_surface.rs`.
+- **What changed:** per-request opt-in headers; Ed25519 execution receipts (NIST SC-13, AU-10); HMAC-SHA-256 tenant namespaces; token-bucket budgets (SC-5); new routes `convert/stream`, `harvest/teacher`, `chimera/graft` registered as management routes.
+- **Why it is secure now:** untouched pass-through without the headers; every input validated before use; 5xx never cached; per-process CSPRNG keys.
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_xiv_layer` 7/7 and `fourth_mode_cap_contracts cap53` pass; run `HistoryTest/runs/2026-12-08_092506Z_fourth-mode-caps_590bc9c`. No new dependencies, so no new CVE lookup.
+
 ## 2026-12-08 — Opt-in guardrail gate on the tool-execute path (ARX-6)
 - **Type:** hardening (new opt-in control on an existing path)
 - **CVE / CWE / advisory:** none. Controls for NIST CM-7 (off by default), AC-3 (deny on budget/ malformed id), SC-5 / CWE-400 / CWE-770 (per-session budgets; session map hard-capped, fails closed when full or on a poisoned lock), NIST AU-9/AU-10 (hash-chained per-call audit), and a defence against a model under-declaring its own risk (the TRUSTED registry level is used, not the request field; OWASP LLM08).
