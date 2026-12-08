@@ -117,6 +117,7 @@ pub mod fourth_mode_world_swe_profiles;
 pub mod fourth_mode_swe_advisors;
 pub mod fourth_mode_world_vision;
 pub mod fourth_mode_world_docs;
+pub mod fourth_mode_world_dwarf;
 pub mod fuse_native;
 pub mod generation_record;
 pub mod generation_schema;
