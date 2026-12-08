@@ -9,6 +9,11 @@ Long fourth mode operations (cognitive git fork/revert/merge, latent packet exch
 verification, and more as domain threads wire them) publish small progress and metric events. The desktop and
 CLI subscribe to one Server-Sent Events stream instead of polling each subsystem.
 
+The SQLite-NX database engine (nexus-proxy, Domain VII) has its own bus with the same event schema, 60 Hz rule
+and page shape, because nexus-store (Track 1) cannot depend on the runtime: `GET /v1/nexus/db/telemetry/stream`
+and `GET /v1/nexus/db/telemetry/recent?after=N`. The desktop tab reads it as the "Database" source
+(`dbTelemetryRecent`), the CLI with `--source db`. Topics and details: [`sqlite-nx.md`](./sqlite-nx.md).
+
 ## 2. How it works
 ```mermaid
 flowchart LR
@@ -40,7 +45,14 @@ flowchart LR
   [docs/commands/telemetry-tail.md](../commands/telemetry-tail.md).
 
 Topics wired today: `cognitive_git.fork`, `cognitive_git.revert`, `cognitive_git.merge`,
-`latent_bus.exchange`, `self_draft.verify`, and the private knowledge mesh topics (2026-12-08) `mesh.noise`,
+`latent_bus.exchange`, `self_draft.verify`, and (2026-12-08, fourth-mode sweeps, CAP-901..908)
+`sweep.cursor` (`step_turn`, visited / slices), `sweep.audit` (`run_exhaustive_full_sweep`, coverage),
+`sweep.heatmap` (`fourth_mode_api::heatmap_frame`, also used by the per-sweep heatmap SSE), `sweep.fast_skip`
+(`fourth_mode_sweep_finish::route_cells_with_telemetry`, skipped / cells), `sweep.quorum` (`AdversarialQuorum::run`),
+`sweep.coalesce` (`coalesce_batch_prompts_across_slices`), `sweep.migrate` (export, then `done` only after a
+verified import) and `sweep.resweep` (`cells_to_resweep`). They publish counts and sanitised sweep ids only, never
+findings text, file names, bitmaps or activations. Also
+the private knowledge mesh topics (2026-12-08) `mesh.noise`,
 `mesh.acl`, `mesh.sync`, `mesh.skill`, `mesh.scrub`, `mesh.quarantine`, `mesh.diloco`, `mesh.tombstone`. The mesh
 publishes through `nexus_mesh::telemetry` (a sink hook, so nexus-mesh does not depend on the runtime);
 `build_router` installs the forwarding sink once (`mesh_routes::install_mesh_telemetry`). Mesh ids are at most

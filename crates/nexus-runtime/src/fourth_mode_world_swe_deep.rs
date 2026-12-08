@@ -2,8 +2,9 @@
 //!
 //! Purpose: the encyclopedia's deep rows are "engine #n x quality column" cells. This module
 //! gives each tickable XII-XIII deep topic a real streaming engine that plugs into the shared
-//! harness (`fourth_mode_deep_grid`), plus three generic column checks the harness does not
-//! have yet (Airlock >250-token interception, 512-D anchor alignment, 60-FPS telemetry).
+//! harness (`fourth_mode_deep_grid`), plus four generic column checks the harness does not
+//! have yet (io_uring / IoRing prefetch through the `nexus-fm-sys` ring arena, Airlock >250-token
+//! interception, 512-D anchor alignment, 60-FPS telemetry).
 //!
 //! Engines (domain, topic -> what `run` really does per framed record):
 //! * XII 0 Airlock magic-byte & dimension inspector: binary sample through `nexus_airlock`.
@@ -678,4 +679,49 @@ pub fn check_telemetry_stream(e: &mut dyn DeepEngine, inputs: &[Vec<u8>], topic:
         return Err(bad(format!("telemetry: {} events, accounted {accounted}/{n}, ordered {ordered}, paced {paced}, last {last_ok}", got.len())));
     }
     ev(e, DeepColumn::Telemetry, format!("{} of {n} updates delivered on `{topic}` (rest coalesced at 60 FPS); ordered, done-terminated, outputs unchanged", got.len()))
+}
+
+/// Column 2: the engine's saved state is written as 4 KiB cells and read back through the
+/// double-buffered ring arena of `nexus-fm-sys` (CAP-010: io_uring on Linux, IoRing, the kernel
+/// half of DirectStorage, on Windows). Both slots are queued before the engine computes and reaped
+/// after it, so the read overlaps compute; the bytes equal the saved state and the engine loaded
+/// from the prefetched slot gives the same output. A kernel that refuses io_uring / IoRing fails the
+/// check (the arena's reader-thread fallback does not count).
+pub fn check_prefetch(e: &mut dyn DeepEngine, input: &[u8], dir: &std::path::Path) -> Result<DeepEvidence> {
+    use nexus_fm_sys::arena::{Backend, RingArena};
+    const CELL: usize = 4096;
+    let sys = |x: nexus_fm_sys::SysError| bad(format!("prefetch: {x}"));
+    let s0 = e.save_state();
+    let cells = s0.len().div_ceil(CELL).max(1);
+    if cells > 4096 {
+        return Err(sec("prefetch: state over 16 MiB of cells"));
+    }
+    let path = dir.join(format!("deep_state_{}.cells", &e.config().sha256()[..16]));
+    let mut padded = s0.clone();
+    padded.resize(cells * CELL, 0);
+    std::fs::write(&path, &padded)?;
+    let want_backend = if cfg!(windows) { Backend::IoRing } else { Backend::IoUring };
+    let mut arena = RingArena::new(&path, CELL, cells, want_backend).map_err(sys)?;
+    if arena.backend() != want_backend {
+        let _ = std::fs::remove_file(&path);
+        return Err(bad(format!("prefetch: kernel refused {want_backend:?}; reader-thread fallback does not count")));
+    }
+    let offsets: Vec<u64> = (0..cells as u64).map(|i| i * CELL as u64).collect();
+    arena.begin_load(0, &offsets).map_err(sys)?;
+    arena.begin_load(1, &offsets).map_err(sys)?;
+    // Compute while both slots are in flight.
+    let want = run_from(e, &s0, input)?;
+    let got0 = arena.finish_load(0).map_err(sys)?[..s0.len()].to_vec();
+    let got1 = arena.finish_load(1).map_err(sys)?[..s0.len()].to_vec();
+    drop(arena);
+    let _ = std::fs::remove_file(&path);
+    if got0 != s0 || got1 != s0 {
+        return Err(sec("prefetch: prefetched cells differ from the saved state"));
+    }
+    let again = run_from(e, &got0, input)?;
+    e.load_state(&s0)?;
+    if again != want {
+        return Err(bad("prefetch: engine loaded from the prefetched slot behaves differently"));
+    }
+    ev(e, DeepColumn::Prefetch, format!("{cells} state cells x 2 slots queued on {want_backend:?} before compute, reaped after; bytes and output equal"))
 }

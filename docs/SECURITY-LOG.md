@@ -13,6 +13,48 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** every untrusted value is validated before it sizes memory; errors are fixed codes.
 - **Verification:** run `HistoryTest/runs/2026-12-08_045600Z_vision-clip_dbe3544` (10/10).
 
+## 2026-12-08 — Deep-grid engines Domains 1-2 (fourth_mode_deep_i_ii.rs)
+- **Type:** hardening (new opt-in code that parses caller bytes and saved state)
+- **CVE / CWE / advisory:** CWE-20, CWE-22, CWE-89, CWE-129, CWE-400, CWE-502 (no CVE)
+- **Severity:** none assigned (no known vulnerability)
+- **Affected:** `crates/nexus-runtime/src/fourth_mode_deep_i_ii.rs`, `fourth_mode_sweep_finish::line_rule_flags`
+- **What changed:** ten engines with a fixed binary state layout validated in full (magic, ids, lengths, finite values) before use; inputs capped at 1 MiB; all indices reduced modulo sizes; SQLite cursor persistence with bound parameters; prefetch temp files in private dirs with numeric names, removed after use.
+- **Why it is secure now:** input validation and bounded resources (ASVS V5, NIST SI-10); no unsafe deserialisation; parameterised queries (CWE-89).
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_deep_i_ii_caps` (214 passed; includes a quote-injection probe on `resume`); evidence run listed in the checklist banner.
+
+## 2026-12-08 — Sweep topics on the telemetry stream (CAP-901..908)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-200, CWE-532, CWE-400 (no CVE)
+- **Severity:** none assigned (new data flow, no known vulnerability)
+- **Affected:** `crates/nexus-runtime/src/{fourth_mode.rs, fourth_mode_domains.rs, fourth_mode_sweep_engine.rs, fourth_mode_sweep_finish.rs, fourth_mode_api.rs}`
+- **What changed:** eight sweep code paths publish to `telemetry_bus`. Events carry counts and ids passed through `id_of` (lower-case allow-list, 64 chars) only; no findings text, file names, coverage bitmaps or query activations. Migration publishes `done` only after signature and findings-root checks pass.
+- **Why it is secure now:** the stream stays behind the management token (`/v1/nexus/telemetry/stream`, NIST AC-3); the bus's 60 Hz limit and bounded ring cap the cost of hot loops (CWE-400); minimal data leaves the process (NIST SC-8 data minimisation intent, CWE-200).
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_swarm_sweep_caps gridb_90` (9 passed: 401 without token, 400 on bad topic, own event over SSE, 60 Hz burst); evidence run listed in the checklist banner.
+## 2026-12-08 — Generic deep record engine and III-V deep topics (input bounds, allow-listed ops)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-94, CWE-190, CWE-400, CWE-502, CWE-770
+- **Severity:** n/a (opt-in modules, no default code path calls them)
+- **Affected:** `crates/nexus-runtime/src/fourth_mode_deep_record.rs`, `crates/nexus-runtime/src/fourth_mode_iii_v_deep.rs`
+- **What changed:** records are framed with an 8-hex length capped at 256 KiB; only a topic's allow-listed ops run; every record field is bounded (vectors 64 Ki floats, 512 rows, 64 KiB text) and must be finite; saved state is checked for magic, version, exact length and finite floats before use; GGUF tensor names use a fixed alphabet; Ollama scratch stores live under a sanitised temp prefix and are removed; the Lion trainer refuses any cell over its budget or the 64 MiB ceiling before allocating; the ledger verifier uses checked integer addition; tampered Ollama blobs are refused before transcoding.
+- **Why it is secure now:** untrusted records cannot exhaust memory or run unexpected code (NIST SI-10, SC-5); state and blob integrity are verified before use (NIST SI-7).
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_iii_v_deep` (122 pass, incl. `iii_v_deep_refusals`); evidence run listed in `docs/features/fourth-mode-verification.md`.
+
+## 2026-12-08 — SQLite-NX live database telemetry routes
+- **Type:** hardening (new read-only management surface)
+- **CVE / CWE / advisory:** none; CWE-200, CWE-306, CWE-352, CWE-20, CWE-400 addressed
+- **Severity:** n/a (no vulnerability fixed)
+- **Affected:** crates/nexus-store/src/telemetry.rs, crates/nexus-proxy/src/routes/db.rs, crates/nexus-runtime/src/telemetry_tail.rs, claude-ui and claude-rust endpoint tables
+- **What changed:** database operations publish counts to a bounded in-process bus; nexus-proxy streams them at
+  `/v1/nexus/db/telemetry/stream` and pages them at `/recent`.
+- **Why it is secure now:** both routes sit behind `db_guard` (management token compared in constant time, foreign
+  Origin refused; NIST AC-3, IA-2); topic filters are allow-listed (`[a-z0-9_.:-]{1,64}`, at most 32); events carry
+  operation names and numbers only, never SQL, claim text, paths or row values; at most 64 viewers (503 after),
+  bounded channels drop for a slow viewer instead of blocking the database, and a disconnected viewer frees its slot
+  within one 20 ms poll; the CLI's `--source` picks a fixed path, never operator text.
+- **Verification:** `cargo test -p nexus-proxy --test fourth_mode_vii_telemetry` (8 passed: 401/403/400/503,
+  slot release, no-leak checks per topic), `cargo test -p nexus-store --features sqlite-nx --lib telemetry`,
+  claude-ui `npm test` (399 passed), `cargo test -p claude-rust-core` (parity 13 passed). Archived in the FM-V
+  evidence run named in docs/track2/fourth-mode-cap-evidence.json.
 ## 2026-12-08 — Embedding-space guard on the document index (UNX-RUN-26)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-400, CWE-209

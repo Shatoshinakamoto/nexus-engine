@@ -118,7 +118,7 @@ pub fn is_bridge_method(name: &str) -> bool {
 }
 
 /// nexus-proxy routes the window may ask the shell to call.
-pub const PROXY_ACTIONS: [&str; 46] = [
+pub const PROXY_ACTIONS: [&str; 47] = [
     "health",
     "stateSummary",
     "stateDetails",
@@ -167,6 +167,8 @@ pub const PROXY_ACTIONS: [&str; 46] = [
     "r9BenchGet",
     "r9BenchStart",
     "r9BenchStop",
+    // SQLite-NX database telemetry (fourth mode CAP-1286..1293): Live telemetry tab, "Database" source.
+    "dbTelemetryRecent",
 ];
 
 /// nexus-runtime routes the window may ask the shell to call.

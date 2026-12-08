@@ -273,10 +273,17 @@ pub struct AdversarialQuorum<'a> {
 impl AdversarialQuorum<'_> {
     pub fn run(&self, files: &SourceMap) -> Result<Vec<QuorumRecord>> {
         let mut out = Vec::new();
-        for p in self.red.propose(files)?.into_iter().take(10_000) {
+        let props: Vec<Proposal> = self.red.propose(files)?.into_iter().take(10_000).collect();
+        let n = props.len();
+        for p in props {
             let r = self.blue.rebut(files, &p);
             let v = self.verifier.verify(files, &p, r.as_ref());
             out.push(QuorumRecord { verdict: self.judge.rule(v), proposal: p, rebuttal: r, verification: v });
+            // CAP-905: adjudication progress on the shared telemetry stream (counts only, CWE-200).
+            crate::telemetry_bus::publish("sweep.quorum", "run", crate::telemetry_bus::TelemetryKind::Epistemic, out.len() as f64, Some(n as f64), out.len() == n);
+        }
+        if n == 0 {
+            crate::telemetry_bus::publish("sweep.quorum", "run", crate::telemetry_bus::TelemetryKind::Epistemic, 0.0, Some(0.0), true);
         }
         Ok(out)
     }
@@ -795,4 +802,49 @@ impl RangePager {
         }
         Ok(out)
     }
+}
+
+// =============================================================================
+// CAP-904: Cauchy-Schwarz fast-skip gate on the telemetry stream
+// =============================================================================
+
+/// Runs the Cauchy-Schwarz cell router ([`nexus_ollama::safetensors_nx::route_cell_major_cells`]) and
+/// publishes how many cells it skipped as provably orthogonal (`sweep.fast_skip`, value = skipped,
+/// total = cells) on the shared telemetry stream. The runtime calls this wrapper so the desktop and CLI
+/// see the gate live; the router itself lives in `nexus-ollama`, which has no telemetry bus.
+///
+/// Security: only counts leave the process; query activations and cell contents are never published
+/// (CWE-200). `stream_id` is sanitised by [`crate::telemetry_bus::id_of`].
+pub fn route_cells_with_telemetry(
+    stream_id: &str,
+    query: &[f32],
+    cells: &[nexus_ollama::safetensors_nx::CellMajorMicroCell],
+    top_k: usize,
+    epsilon: f32,
+) -> nexus_ollama::safetensors_nx::CellRoutingPlan {
+    let plan = nexus_ollama::safetensors_nx::route_cell_major_cells(query, cells, top_k, epsilon);
+    crate::telemetry_bus::publish(
+        "sweep.fast_skip",
+        &crate::telemetry_bus::id_of(stream_id),
+        crate::telemetry_bus::TelemetryKind::Progress,
+        plan.orthogonal_fast_skipped.len() as f64,
+        Some(cells.len() as f64),
+        true,
+    );
+    plan
+}
+
+/// Per-rule `(sink, sanitised)` flags for one source line, in rule order sql, shell, path, alloc, hash.
+/// Used by the deep-grid repo auditor and quorum engines (`fourth_mode_deep_i_ii.rs`), which stream
+/// source text line by line. Pure string matching on caller text; nothing is executed (CWE-94).
+pub fn line_rule_flags(line: &str) -> [(bool, bool); 5] {
+    let mut out = [(false, false); 5];
+    let t = line.trim();
+    if t.starts_with("//") || t.starts_with('#') && !t.starts_with("#[") {
+        return out;
+    }
+    for (o, r) in out.iter_mut().zip(SINK_RULES.iter()) {
+        *o = ((r.sink)(line), (r.safe)(line));
+    }
+    out
 }

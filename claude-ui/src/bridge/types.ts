@@ -107,6 +107,8 @@ export const PROXY_ACTIONS = [
   "r9BenchGet",
   "r9BenchStart",
   "r9BenchStop",
+  // SQLite-NX database telemetry (fourth mode CAP-1286..1293, 2026-12-08): the Live telemetry tab's "Database" source.
+  "dbTelemetryRecent",
 ] as const;
 export type ProxyAction = (typeof PROXY_ACTIONS)[number];
 
