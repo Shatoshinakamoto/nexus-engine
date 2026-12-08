@@ -64,6 +64,16 @@ Profile rows: tenant isolation (1371-1378, runtime `tenancy.rs`), canary + fallb
 `CanaryGuard`), power-budget scaling (1387-1394, runtime `power_budget.rs`) and divergence scoring (1395-1399, runtime
 `uncertainty.rs`) apply the shared runtime modules to real MCP-NX operations in `fourth_mode_mcp_nx_profiles.rs`.
 
+### Deep grid (CAP-8861..9860)
+
+`crates/nexus-proxy/tests/fourth_mode_mcp_nx_deep_grid.rs` implements the runtime's `DeepEngine` trait for five MCP-NX
+engines (one per deep topic), each in eight distinct configurations (copies #1..#8). Every input byte drives the
+topic's real operation: frame encode/decode (transport), score + lazy expand (router), pin check + Verifier
+(pins/validator), stage + `$ref` jsonpath resolve (pipe), and a fixture-verified synthesized wasmi micro-tool
+(WASI). The result also drives an 8-float recurrent state through an 8 x 8 weight matrix, which the ternary, SSM,
+canary and quarantine columns act on. Ids: `8861 + topic*200 + (copy-1)*25 + column`. One test per (topic, column)
+checks all eight copies and asserts each id. 20 harness columns x 5 topics x 8 copies = 800 ids.
+
 ### NEXUS Desktop
 
 - **Tool cards (CAP-292).** Tools › Run shows results as a side-by-side diff, a sortable table, a flamegraph or a
@@ -174,7 +184,10 @@ already in `Cargo.lock`; see `docs/SECURITY-LOG.md` (2026-12-07 MCP-NX entry) fo
 - Desktop macro pins use the card's published purpose as the description, so a proxy that shortens descriptions
   makes Rust-recorded macros show "changed since recorded" in the desktop; re-record there.
 - Shared-memory / Arrow transport is not built; frames carry bytes in-process.
-- The grid rows CAP-8861..9860 are not built.
+- Deep grid: 800 of the 1,000 rows CAP-8861..9860 are verified through the shared deep-grid harness. The columns
+  io_uring/DirectStorage prefetch, Airlock interception, 512-D anchor alignment, WebGPU and telemetry (200 ids) have
+  no harness check yet. A deep-grid tick proves the harness mechanism on the engine's real MCP-NX operation at unit
+  scale; it does not prove the engine's quality at scale.
 - Ed25519 is not post-quantum; receipts are audit evidence, not long-term secrets.
 
 ## 7. Troubleshooting
