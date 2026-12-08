@@ -95,6 +95,53 @@ Synopsis: `python -I scripts/real/clip_score.py --clip-dir DIR --pairs PAIRS.jso
 every other prompt (decoys) with transformers CLIP, offline: mean CLIP score, mean margin over the best decoy, and
 retrieval (share whose own prompt scores highest). Exit 0 on success.
 
+## `nxllm_n5_studies.py`
+
+Synopsis: `python3 -I scripts/real/nxllm_n5_studies.py --model HF_DIR --data WIKITEXT_DIR --out DIR [options]`
+(reference venv: torch 2.9.1 CPU, transformers 4.57.3, pyarrow 26.0.1). NXLLM N5 research studies with a fixed
+fidelity budget of at most +5% held-out perplexity: (A) dense FFN -> MoE by balanced k-means clustering of neurons,
+least-squares routers, then router / router+FFN KL distillation; (B) attention -> gated linear recurrence (an SSM in
+recurrent form) on chosen layers, stage-1 output matching then stage-2 KL distillation. Offline only
+(`HF_HUB_OFFLINE=1`); weights load with `use_safetensors=True` (no pickle, CWE-502).
+
+| Option | Type | Default | Allowed | What it does |
+|---|---|---|---|---|
+| `--model` | dir | required | HF safetensors checkpoint (Llama layout) | Teacher and student. |
+| `--data` | dir | required | `test.parquet`, `train.parquet` (WikiText-2 raw) | Eval and training text; only SHA-256 is recorded. |
+| `--out` | dir | required | any | Writes `results.json` and `study.log`. |
+| `--study` | choice | `both` | `moe`, `ssm`, `both` | Which study to run. |
+| `--windows`, `--seq` | integer | 40, 256 | 1..400, 16..1024 | Perplexity windows x tokens. |
+| `--bs`, `--steps` | integer | 4, 150 | 1..16, 0..5000 | Training batch and steps per stage. |
+| `--experts`, `--topk` | integer(s) | 8, `4 2` | 2..64, 1..experts | MoE split and active experts. |
+| `--kmeans-iters`, `--calib-batches` | integer | 8, 8 | - | Clustering rounds; router-fit batches. |
+| `--ssm-layers` | integer(s) | `1 3` | 1..64 | Numbers of attention layers replaced (spread evenly, never layer 0). |
+| `--seed` | integer | 0 | - | Torch seed. |
+
+## `nxllm_n9_measured_tune.py`
+
+Synopsis: `python3 -I scripts/real/nxllm_n9_measured_tune.py --gguf F --runtime PATH --ollama PATH --text FILE --out NEWDIR --target-tps N [options]`.
+NXLLM N9 exit-gate harness: saves the analytic `/v1/nexus/tune-for-device` plans (target and 600B @ 100 tok/s) from
+a loopback server with a random token (never written out), then measures every runnable candidate (source GGUF and
+`compile --policy P`, each at each `NEXUS_MATVEC_THREADS`): perplexity (`nxn perplexity`), decode tok/s and peak
+RSS. Each trial picks the lowest-perplexity candidate inside all budgets, confirms it with a fresh run, and must
+reject `--infeasible-tps`.
+
+| Option | Type | Default | Allowed | What it does |
+|---|---|---|---|---|
+| `--gguf`, `--runtime`, `--ollama`, `--text` | path | required | - | Model, binaries, eval text (at most 64 KiB). |
+| `--out` | dir | required | must not exist | `n9-measured-tune.json` and `.md`. |
+| `--target-tps` | number | required | 0..10000 | Throughput target. |
+| `--max-ppl-delta-pct` | number | 5 | 0..1000 | Quality budget vs the source GGUF. |
+| `--max-rss-mib` | number | 4096 | 64.. | Memory budget (peak RSS of a decode run). |
+| `--policies` | list | `q8_0 q4_0 ternary-hybrid` | compiler policies | Converted candidates. |
+| `--threads` | integers | `2 4` | 1..64 | `NEXUS_MATVEC_THREADS` values. |
+| `--trials`, `--reps` | integer | 3, 3 | 1..10 | Independent trials; decode runs per measurement. |
+| `--decode-tokens`, `--ppl-tokens` | integer | 48, 512 | 8..512, 64..8192 | Measurement sizes. |
+| `--infeasible-tps` | number | 1000 | - | Deliberately unreachable target that must be rejected. |
+| `--port` | integer | 48910 | 1024..65535 | Loopback port of the preflight server. |
+
+Exit code 0 with `gate.pass` in the JSON telling whether every check held.
+
 ## `unx-parity-status.py`
 
 Synopsis: `python3 -I scripts/unx-parity-status.py [--check]`. Without options it writes the generated page;
