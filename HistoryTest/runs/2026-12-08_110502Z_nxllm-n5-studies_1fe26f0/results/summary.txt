@@ -1,0 +1,11 @@
+id: 2026-12-08_110502Z_nxllm-n5-studies_1fe26f0
+verdict: pass
+verdict_reason: not recorded
+passed: 5
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 4725.0
+commit: 1fe26f0a42eea4fc13c9c476ae170842eff735cb
+machine: cloud

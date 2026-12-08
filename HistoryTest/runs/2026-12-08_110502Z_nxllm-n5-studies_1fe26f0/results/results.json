@@ -1,0 +1,115 @@
+{
+  "model": "smollm2-135m-instruct",
+  "model_sha256": "5af571cbf074e6d21a03528d2330792e532ca608f24ac70a143f6b369968ab8c",
+  "data": {
+    "test.parquet": "5f1bea067869d04849c0f975a2b29c4ff47d867f484f5010ea5e861eab246d91",
+    "train.parquet": "e83889baabc497075506f91975be5fac0d45c5290b6b20582c8cd1e853d0c9f7"
+  },
+  "settings": {
+    "study": "both",
+    "windows": 40,
+    "seq": 256,
+    "bs": 4,
+    "steps": 200,
+    "experts": 8,
+    "topk": [
+      4,
+      2
+    ],
+    "kmeans_iters": 8,
+    "calib_batches": 8,
+    "ssm_layers": [
+      1,
+      3,
+      10
+    ],
+    "seed": 0
+  },
+  "torch": "2.9.1+cpu",
+  "threads": 4,
+  "dense_ppl": 33.96636928038454,
+  "budget_ppl_ratio": 1.05,
+  "moe": [
+    {
+      "study": "moe",
+      "experts": 8,
+      "top_k": 4,
+      "active_ffn_fraction": 0.5,
+      "ppl_oracle_no_training": 220.78241357545622,
+      "ppl_router_no_training": 343.29837713161754,
+      "ppl_router_distilled_routers": 262.35039652088807,
+      "ppl_router_distilled_routers_ffn": 107.53980894178306,
+      "best_ppl": 107.53980894178306,
+      "ppl_ratio": 3.166067237097576,
+      "meets_budget": false
+    },
+    {
+      "study": "moe",
+      "experts": 8,
+      "top_k": 2,
+      "active_ffn_fraction": 0.25,
+      "ppl_oracle_no_training": 6575.308052416263,
+      "ppl_router_no_training": 41326.08871687479,
+      "ppl_router_distilled_routers": 10617.083087952893,
+      "ppl_router_distilled_routers_ffn": 718.7864574974913,
+      "best_ppl": 718.7864574974913,
+      "ppl_ratio": 21.161710030414934,
+      "meets_budget": false
+    }
+  ],
+  "ssm": [
+    {
+      "study": "ssm",
+      "replaced_layers": [
+        15
+      ],
+      "n_replaced": 1,
+      "kv_cache_fraction_left": 0.9666666666666667,
+      "ppl_init": 35.38692968711597,
+      "ppl_stage1": 34.346328294818484,
+      "ppl_stage2": 34.261120787550446,
+      "best_ppl": 34.261120787550446,
+      "ppl_ratio": 1.008677745470315,
+      "meets_budget": true
+    },
+    {
+      "study": "ssm",
+      "replaced_layers": [
+        1,
+        15,
+        29
+      ],
+      "n_replaced": 3,
+      "kv_cache_fraction_left": 0.9,
+      "ppl_init": 48.935757916193005,
+      "ppl_stage1": 35.17847166436084,
+      "ppl_stage2": 34.78695221694684,
+      "best_ppl": 34.78695221694684,
+      "ppl_ratio": 1.0241586885483278,
+      "meets_budget": true
+    },
+    {
+      "study": "ssm",
+      "replaced_layers": [
+        1,
+        4,
+        7,
+        10,
+        13,
+        17,
+        20,
+        23,
+        26,
+        29
+      ],
+      "n_replaced": 10,
+      "kv_cache_fraction_left": 0.6666666666666666,
+      "ppl_init": 150.88014068024376,
+      "ppl_stage1": 41.45183089742637,
+      "ppl_stage2": 37.833587293635695,
+      "best_ppl": 37.833587293635695,
+      "ppl_ratio": 1.113854324002903,
+      "meets_budget": false
+    }
+  ]
+}

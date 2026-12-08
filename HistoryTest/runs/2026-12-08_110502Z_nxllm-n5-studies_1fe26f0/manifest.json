@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ab77ce8c58fad1a1532f0004bc5ae6620c7fd91e762c8489a849b5f60d604384",
+   "size": 2671
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "899666d0a827ead547924acd4cba6f45b6346993880c6303e768daff198bbf70",
+   "size": 135
+  },
+  "logs/study.log": {
+   "sha256": "05a5e30873ced3b06de19e0645fa38942cf569a734d6c1894a4d6c231b3db8e9",
+   "size": 8144
+  },
+  "results/results.json": {
+   "sha256": "bfc475f76fa2df815a97ad69c44d8b1bf31b8c28183466db4f0c6644cebcc2f8",
+   "size": 2841
+  },
+  "results/summary.txt": {
+   "sha256": "861324587b7099afab41e9675550c45f290b9c4116517d660b7b644a5cd6b671",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7436e07bafc06db6ccf862dfaacfee4a172e26c3038f5c4aa8be914b85651cb4",
+  "run_id": "2026-12-08_114500Z_nxllm-n4-graph-swarm_38c4ad2"
+ },
+ "run": {
+  "area": "nxllm-n5-studies",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-08T12:25:20Z",
+  "commit": "1fe26f0a42eea4fc13c9c476ae170842eff735cb",
+  "count_unit": "",
+  "date_utc": "2026-12-08T11:05:02Z",
+  "dirty": false,
+  "duration_s": 4725.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_110502Z_nxllm-n5-studies_1fe26f0",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 5,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "universal .nxm + NXLLM roadmap thread",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NXLLM N5: dense->MoE clustering and attention->SSM distillation on SmolLM2-135M (+5% ppl budget)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

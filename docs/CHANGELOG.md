@@ -1,3 +1,10 @@
+## 2026-12-08 - NXLLM N5 structural studies (dense->MoE, attention->SSM)
+### Added
+- `scripts/real/nxllm_n5_studies.py` and the report [`nxllm-n5-structural-studies.md`](research/nxllm-n5-structural-studies.md):
+  measured on SmolLM2-135M with a +5% perplexity budget fixed in advance. Dense->MoE by clustering does not meet
+  the budget (3.17x at 4 of 8 experts); attention->gated linear recurrence meets it for 1-3 of 30 layers only.
+  No converter ships. Run `2026-12-08_110502Z_nxllm-n5-studies_1fe26f0`.
+
 ## 2026-12-08 - .nxm v2.1 composites open in `inspect` again
 ### Fixed
 - `UniversalContainer::open` and `NxmV2Container::from_page_aligned_bytes` refused every `.nxm` v2.1 composite

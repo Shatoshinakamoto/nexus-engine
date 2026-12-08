@@ -283,14 +283,22 @@ benefits must not be confused with model-generation speedups.
 
 ### N5 — Learning-based structural changes (research)
 
-- [ ] MoE conversion by expert clustering of dense FFN rows (distillation required).
-- [ ] Mamba/SSM distillation from attention layers (training, not file rewriting).
+- [x] MoE conversion by expert clustering of dense FFN rows (distillation required).
+  *(Studied 2026-12-08, method + measurements in [`nxllm-n5-structural-studies.md`](../research/nxllm-n5-structural-studies.md): balanced k-means experts, least-squares
+  routers, KL distillation on SmolLM2-135M. Best 4-of-8 result 3.17x dense perplexity: does not meet the
+  +5% budget; no converter ships. Run `2026-12-08_110502Z_nxllm-n5-studies_1fe26f0`.)*
+- [x] Mamba/SSM distillation from attention layers (training, not file rewriting).
+  *(Studied 2026-12-08 in the same report: attention layers distilled into a gated linear recurrence.
+  1 and 3 of 30 layers stay within +5% (+0.87%, +2.42%); 10 layers +11.4% does not. Research result only;
+  the runtime has no recurrent decode path for it. Run `2026-12-08_110502Z_nxllm-n5-studies_1fe26f0`.)*
 - [x] Explicitly gated behind fidelity budgets; nothing ships without a report.
   *(The rule holds: no dense-to-MoE or attention-to-SSM converter ships; the status board row
   above says so.)*
-- [ ] **Exit gate:** a published method + report, or an honest "does not meet budget".
-  *(Open as of 2026-12-07: both items need training runs on hardware larger than the cloud box;
-  research, not on the single PC pass.)*
+- [x] **Exit gate:** a published method + report, or an honest "does not meet budget".
+  *(Met 2026-12-08: [`nxllm-n5-structural-studies.md`](../research/nxllm-n5-structural-studies.md) publishes both methods with a budget fixed before the run. Dense-to-MoE does
+  not meet budget; attention-to-SSM meets it for up to 3 of 30 layers only. Run `2026-12-08_110502Z_nxllm-n5-studies_1fe26f0`. Earlier history:
+  open on 2026-12-07 because both items were thought to need larger hardware; a small-scale study on the
+  cloud box was enough for an honest verdict.)*
 
 ### N6 — Product completeness
 

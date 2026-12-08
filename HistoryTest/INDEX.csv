@@ -1859,5 +1859,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-08_103549Z_unx-qa09-mechanism-studies_f3d4b45,2026-12-08T10:35:49Z,unx-qa09-mechanism-studies,f3d4b45,,cloud container,pass,7,1,0,QA-09 studies for the eight M cells of the mechanism matrix
 2026-12-08_105703Z_fourth-mode-caps_89b36ce,2026-12-08T10:57:03Z,fourth-mode-caps,89b36ce,,cloud container,pass,7,0,0,Domain XIV batch 3 layer grid
 2026-12-08_110000Z_nxm-v21-reader_fa2ceb9,2026-12-08T11:00:00Z,nxm-v21-reader,fa2ceb9,,cloud container,pass,190,1,0,.nxm v2 reader: v2.1 composites with absent legacy segments open again (PC-pass report)
+2026-12-08_110502Z_nxllm-n5-studies_1fe26f0,2026-12-08T11:05:02Z,nxllm-n5-studies,1fe26f0,,cloud container,pass,5,0,0,NXLLM N5: dense->MoE clustering and attention->SSM distillation on SmolLM2-135M (+5% ppl budget)
 2026-12-08_112000Z_nxllm-n4-proxy-swarm_85867d8,2026-12-08T11:20:00Z,nxllm-n4-proxy-swarm,85867d8,,cloud container,pass,11,0,0,NXLLM N4 exit gate: 2-node swarm split served through nexus-proxy
 2026-12-08_114500Z_nxllm-n4-graph-swarm_38c4ad2,2026-12-08T11:45:00Z,nxllm-n4-graph-swarm,38c4ad2,,cloud container,pass,22,0,0,NXLLM N4: graph editor router/cluster/peer nodes drive the swarm split

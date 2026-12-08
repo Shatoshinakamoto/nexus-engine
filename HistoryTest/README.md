@@ -167,6 +167,7 @@ runs.
 |---|---|---|---|---|
 | 2026-12-08 11:45:00 | nxllm-n4-graph-swarm | `38c4ad2` | pass | [NXLLM N4: graph editor router/cluster/peer nodes drive the swarm split](runs/2026-12-08_114500Z_nxllm-n4-graph-swarm_38c4ad2/RUN.md) |
 | 2026-12-08 11:20:00 | nxllm-n4-proxy-swarm | `85867d8` | pass | [NXLLM N4 exit gate: 2-node swarm split served through nexus-proxy](runs/2026-12-08_112000Z_nxllm-n4-proxy-swarm_85867d8/RUN.md) |
+| 2026-12-08 11:05:02 | nxllm-n5-studies | `1fe26f0` | pass | [NXLLM N5: dense->MoE clustering and attention->SSM distillation on SmolLM2-135M (+5% ppl budget)](runs/2026-12-08_110502Z_nxllm-n5-studies_1fe26f0/RUN.md) |
 | 2026-12-08 11:00:00 | nxm-v21-reader | `fa2ceb9` | pass | [.nxm v2 reader: v2.1 composites with absent legacy segments open again (PC-pass report)](runs/2026-12-08_110000Z_nxm-v21-reader_fa2ceb9/RUN.md) |
 | 2026-12-08 10:57:03 | fourth-mode-caps | `89b36ce` | pass | [Domain XIV batch 3 layer grid](runs/2026-12-08_105703Z_fourth-mode-caps_89b36ce/RUN.md) |
 | 2026-12-08 10:35:49 | unx-qa09-mechanism-studies | `f3d4b45` | pass | [QA-09 studies for the eight M cells of the mechanism matrix](runs/2026-12-08_103549Z_unx-qa09-mechanism-studies_f3d4b45/RUN.md) |
