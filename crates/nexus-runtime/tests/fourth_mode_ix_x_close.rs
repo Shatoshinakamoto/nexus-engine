@@ -580,7 +580,9 @@ fn cap388_doc_sync_gate_with_sealed_logs() {
     let cl = std::fs::read_to_string(root.join("docs/CHANGELOG.md")).unwrap();
     let sl = std::fs::read_to_string(root.join("docs/SECURITY-LOG.md")).unwrap();
     let cl2 = format!("## 2026-12-08 - FM-V gate check\n- test entry\n\n{cl}");
-    let first = sl.find("\n## ").unwrap() + 1;
+    // SECURITY: new entries go on TOP; the log has no title line, so the first heading is at
+    // offset 0 (a search for "\n## " would skip it and insert below a sealed entry).
+    let first = if sl.starts_with("## ") { 0 } else { sl.find("\n## ").unwrap() + 1 };
     let sl2 = format!("{}## 2026-12-08 — FM-V gate check\n- test\n\n{}", &sl[..first], &sl[first..]);
     let v = doc_sync_gate(&["crates/nexus-runtime/src/fourth_mode_assurance.rs", "scripts/security_scan.py"], &cl, &cl2, &sl, &sl2);
     assert!(v.complete_allowed, "{:?}", v.reasons);
