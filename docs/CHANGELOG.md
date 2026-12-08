@@ -10,6 +10,21 @@
 ### Changed
 - Once the runtime's embedder owns the index, `documents/attach` and raw-vector `vector-search` need the index's
   `space_id`; vectors from another space are refused (`embedding-space-mismatch`).
+## 2026-12-08 - Fourth mode III-V profile rows and core closures counted (FM-V 4,090)
+
+### Added
+- Domain III-V profile rows CAP-938..1168 complete: telemetry (shared bus -> `GET /v1/nexus/telemetry/recent`),
+  tenant isolation, power-budget scaling and divergence tests for all 24 topics; V topic 2 balanced k-means FFN
+  decomposer and V topic 7 background Cell-Major tile compile (`fourth_mode_iii_v_closure.rs`).
+- Evidence run `2026-12-08_042229Z_fourth-mode-caps_b5ce6e6`: +221 ids, FM-V 4,090 / 16,860.
+
+### Changed
+- Shared deep-grid harness re-exports the Airlock interception and 512-D anchor checks (one implementation for
+  every domain); the Domain VI telemetry column is the harness's `check_telemetry`.
+
+### Fixed
+- CAP-114 removed from the evidence map: its title promises the desktop 3D firing view, which is not built.
+- CAP-200 FUSE test: `#[cfg]` moved above the doc line so the evidence script can read the claim.
 
 ## 2026-12-08 - Visible behaviour changes landed (page 09, section 6; `UNX-DOC-07`)
 
@@ -50,6 +65,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
   pick a `.nxskill`, see every line it would share, tick "I read every line", type the digest prefix, approve
   (sensitive action, native confirmation), save the approval. Bridge actions `meshSkillPreview` / `meshSkillApprove`
   in claude-ui and claude-rust (parity fixtures regenerated).
+- Evidence: [`HistoryTest/runs/2026-12-08_042939Z_fourth-mode-caps_be269b4`](../HistoryTest/runs/2026-12-08_042939Z_fourth-mode-caps_be269b4/RUN.md) (CAP-215 ticked).
 
 ## 2026-12-08 - SD 2.1 matches the diffusers reference (UNX-QA-05)
 
@@ -72,6 +88,7 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
   (`crates/nexus-runtime/src/fourth_mode_deep_grid.rs`), with a self-test.
 - `crates/nexus-runtime/tests/fourth_mode_mesh_deep.rs` (98 tests, 776 Domain VI deep ids), added to the FM-V
   evidence TEST_FILES.
+- Evidence: [`HistoryTest/runs/2026-12-08_042939Z_fourth-mode-caps_be269b4`](../HistoryTest/runs/2026-12-08_042939Z_fourth-mode-caps_be269b4/RUN.md) (1003 tests pass): 776 deep ids, Domain VI 891.
 
 ## 2026-12-08 - Fourth mode XII-XIII deep-expansion rows
 

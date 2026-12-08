@@ -12,6 +12,14 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** retrieval can no longer silently mix incompatible vectors (UNX-SR-11), and the new route
   has the same input validation and bounds as the other model routes (ASVS V5).
 - **Verification:** run `HistoryTest/runs/2026-12-08_044540Z_documents-embed_0c596b1` (14/14).
+## 2026-12-08 — Fourth mode III-V profile qualities (tenant, telemetry auth, power, divergence)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-200, CWE-284, CWE-345, CWE-400
+- **Severity:** n/a (opt-in modules, no default code path calls them)
+- **Affected:** `crates/nexus-runtime/src/fourth_mode_iii_v_closure.rs` (k-means decomposer, background tile compile), `crates/nexus-runtime/tests/fourth_mode_iii_v_caps.rs`
+- **What changed:** every III-V topic state is now tested under per-tenant sealing (other tenant refused, flipped byte refused), the telemetry read route's management token (401 without it), power-budget scaling and replica divergence detection. The background compiler verifies every tile digest against a fresh compile before it reports done; forged digests are refused.
+- **Why it is secure now:** tenant data stays sealed per tenant (NIST SC-28, AC-4); telemetry stays behind the management token (NIST AC-3); integrity of compiled tiles is checked (NIST SI-7).
+- **Verification:** `cargo test -p nexus-runtime --features fuse-mount --test fourth_mode_iii_v_caps` inside run `HistoryTest/runs/2026-12-08_042229Z_fourth-mode-caps_b5ce6e6` (970 tests pass, 0 fail).
 
 ## 2026-12-08 — Honest model listing and unknown-architecture refusal (page 09 section 6, changes 2 and 7)
 - **Type:** hardening

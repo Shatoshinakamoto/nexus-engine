@@ -167,10 +167,13 @@ runs.
 |---|---|---|---|---|
 | 2026-12-08 04:45:40 | documents-embed | `0c596b1` | pass | [Documents embedded by the native embedder; re-index job on embedder change](runs/2026-12-08_044540Z_documents-embed_0c596b1/RUN.md) |
 | 2026-12-08 04:45:00 | doc07-visible-changes | `f5d52e9` | pass | [Section-6 changes 2 and 7 landed with tests](runs/2026-12-08_044500Z_doc07-visible-changes_f5d52e9/RUN.md) |
+| 2026-12-08 04:29:39 | fourth-mode-caps | `be269b4` | pass | [Fourth mode CAP evidence: 31 TEST_FILES (Domain VI deep grid + CAP-215)](runs/2026-12-08_042939Z_fourth-mode-caps_be269b4/RUN.md) |
 | 2026-12-08 04:28:39 | licence | `c42d48c` | pass | [Licence registry: MNPL + ADR-056 flags](runs/2026-12-08_042839Z_licence_c42d48c/RUN.md) |
+| 2026-12-08 04:22:29 | fourth-mode-caps | `b5ce6e6` | pass | [Fourth mode CAP evidence: all TEST_FILES (III-V profile rows)](runs/2026-12-08_042229Z_fourth-mode-caps_b5ce6e6/RUN.md) |
 | 2026-12-08 04:20:51 | fourth-mode-caps | `863d20f` | fail | [Fourth mode CAP evidence: all 32 TEST_FILES (Domain VI deep grid)](runs/2026-12-08_042051Z_fourth-mode-caps_863d20f/RUN.md) |
 | 2026-12-08 04:03:02 | fourth-mode-caps | `d5dbd19` | pass | [Fourth mode CAP evidence: all 26 TEST_FILES (Domain VI telemetry rows)](runs/2026-12-08_040302Z_fourth-mode-caps_d5dbd19/RUN.md) |
 | 2026-12-08 04:03:01 | fourth-mode-caps | `ecc1027` | pass | [Fourth mode CAP contracts: XII-XIII deep-expansion rows](runs/2026-12-08_040301Z_fourth-mode-caps_ecc1027/RUN.md) |
+| 2026-12-08 04:00:33 | fourth-mode-caps | `2e15210` | fail | [Fourth mode CAP evidence: Domains III-V core closure (CAP-098..200) over all TEST_FILES](runs/2026-12-08_040033Z_fourth-mode-caps_2e15210/RUN.md) |
 | 2026-12-08 03:57:35 | runtime-telemetry-panel | `6002c5e` | pass | [Live telemetry: /recent route, telemetry tail CLI, desktop tab + bridge](runs/2026-12-08_035735Z_runtime-telemetry-panel_6002c5e/RUN.md) |
 | 2026-12-08 03:54:39 | fourth-mode-caps | `ad28cf8` | pass | [FM-V evidence: all TEST_FILES incl. Domain VIII deep grid](runs/2026-12-08_035439Z_fourth-mode-caps_ad28cf8/RUN.md) |
 | 2026-12-08 03:50:00 | qa05-sd-drift | `db478fd` | pass | [SD 2.1 vs diffusers: drift source found (tanh GELU) and fixed](runs/2026-12-08_035000Z_qa05-sd-drift_db478fd/RUN.md) |

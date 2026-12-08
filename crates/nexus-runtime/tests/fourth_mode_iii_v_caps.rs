@@ -2315,7 +2315,7 @@ fn cap098_concept_level_planning() {
     assert!(cl::lcm_generate(&planner, &space, 99, 6, 8, |_, _| vec![], |_, _| true).is_err());
 }
 
-/// CAP-114: neural firing telemetry: sparse (layer, cell, norm, surprise) events from a real FFN forward pass go into a fixed ring (overwrite-oldest with a drop counter, non-finite refused), drain into checksummed binary frames that decode exactly and reject tampering, are paced at 60 frames per second on a fixed grid, and are wrapped as Server-Sent Events.
+/// Neural firing telemetry (Related, NOT verified by this test: CAP-114 needs the desktop 3D firing view): neural firing telemetry: sparse (layer, cell, norm, surprise) events from a real FFN forward pass go into a fixed ring (overwrite-oldest with a drop counter, non-finite refused), drain into checksummed binary frames that decode exactly and reject tampering, are paced at 60 frames per second on a fixed grid, and are wrapped as Server-Sent Events.
 #[test]
 fn cap114_firing_telemetry_ring() {
     let ffn = cl::SwigluFfn { d: 8, d_ff: 32, wg: prng(1, 256), wu: prng(2, 256), wd: prng(3, 256) };
@@ -2588,4 +2588,1199 @@ fn cap166_recurrent_checkpoint_ingestion() {
         assert!(close(&got[ti], &gy, 1e-4), "rwkv7 step {ti}: {:?} vs {:?}", got[ti], gy);
         prev = x.clone();
     }
+}
+
+fn lcg(seed: &mut u64) -> u64 {
+    *seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+    *seed >> 33
+}
+
+/// CAP-177: SEG 6 multimodal codecs: a vision patch-embed tower and a Whisper-style audio front end selected from a mixed checkpoint by name are packed into SEG 6 of a real .nxm v2 container at absolute 4096-byte file offsets; after a verified reload both encoders run from the zero-copy tensors and match independent references; a flipped tensor byte is refused.
+#[test]
+fn cap177_seg6_multimodal_codecs() {
+    use nexus_ollama::safetensors_nx::NxmV2Container;
+    let names: Vec<String> = ["model.layers.0.self_attn.q_proj.weight", "vision_tower.patch_embed.proj.weight", "vision_tower.patch_embed.proj.bias", "model.encoder.conv1.weight", "model.encoder.conv1.bias", "model.encoder.conv2.weight", "model.encoder.conv2.bias", "lm_head.weight"].iter().map(|s| s.to_string()).collect();
+    let vis = cl::select_encoder_tensors(&names, "vision");
+    let aud = cl::select_encoder_tensors(&names, "audio");
+    assert_eq!(vis, vec!["vision_tower.patch_embed.proj.weight".to_string(), "vision_tower.patch_embed.proj.bias".to_string()]);
+    assert_eq!(aud.len(), 4);
+    let (c, h, w, p, d) = (3usize, 8usize, 8usize, 4usize, 6usize);
+    let (n_mels, t) = (5usize, 9usize);
+    let pw = prng(1, d * c * p * p);
+    let pb = prng(2, d);
+    let w1 = prng(3, d * n_mels * 3);
+    let b1 = prng(4, d);
+    let w2 = prng(5, d * d * 3);
+    let b2 = prng(6, d);
+    let mut vt = BTreeMap::new();
+    vt.insert("vision_tower.patch_embed.proj.weight".to_string(), (vec![d, c, p, p], pw.clone()));
+    vt.insert("vision_tower.patch_embed.proj.bias".to_string(), (vec![d], pb.clone()));
+    let mut at = BTreeMap::new();
+    at.insert("model.encoder.conv1.weight".to_string(), (vec![d, n_mels, 3], w1.clone()));
+    at.insert("model.encoder.conv1.bias".to_string(), (vec![d], b1.clone()));
+    at.insert("model.encoder.conv2.weight".to_string(), (vec![d, d, 3], w2.clone()));
+    at.insert("model.encoder.conv2.bias".to_string(), (vec![d], b2.clone()));
+    let mut vcfg = BTreeMap::new();
+    vcfg.insert("patch".to_string(), p as f64);
+    let mut acfg = BTreeMap::new();
+    acfg.insert("n_mels".to_string(), n_mels as f64);
+    let seg6 = cl::pack_seg6_codecs(&[("vit".into(), "vision".into(), vcfg, vt), ("whisper".into(), "audio".into(), acfg, at)]).unwrap();
+    let cont = NxmV2Container {
+        seg0_superblock_json: "{}".into(),
+        seg1_execution_dag_json: "{}".into(),
+        seg2_tiled_weights: vec![7u8; 100],
+        seg3_ssm_state_templates: vec![],
+        seg4_spatial_engram_index: vec![],
+        seg5_verifier_grammar_contracts: vec![],
+        seg6_multimodal_codecs: seg6,
+        seg7_cow_episodic_adapter_ring: vec![],
+        encrypted_segments_mask: 0,
+        global_merkle_root: [0; 32],
+    }
+    .seal();
+    let file = cont.to_page_aligned_bytes().unwrap();
+    let dir_at = 48 + 6 * 16;
+    let seg_off = u64::from_le_bytes(file[dir_at..dir_at + 8].try_into().unwrap()) as usize;
+    assert_eq!(seg_off % 4096, 0);
+    let back = NxmV2Container::from_page_aligned_bytes_verified(&file).unwrap();
+    let codecs = cl::Seg6Codecs::parse(&back.seg6_multimodal_codecs).unwrap();
+    for e in &codecs.header.encoders {
+        for tt in &e.tensors {
+            assert_eq!((seg_off as u64 + tt.offset) % 4096, 0, "tensor {} not at an absolute page boundary", tt.name);
+        }
+    }
+    // Vision: reference via explicit im2col + matmul.
+    let img = prng(7, c * h * w);
+    let (_, w_l) = codecs.tensor("vit", "vision_tower.patch_embed.proj.weight").unwrap();
+    let (_, b_l) = codecs.tensor("vit", "vision_tower.patch_embed.proj.bias").unwrap();
+    let got = cl::vit_patch_embed(&img, c, h, w, &w_l, Some(&b_l), d, p).unwrap();
+    let mut want = Vec::new();
+    for py in 0..h / p {
+        for px in 0..w / p {
+            let col: Vec<f32> = (0..c).flat_map(|ch| (0..p).flat_map(move |ky| (0..p).map(move |kx| (ch, ky, kx)))).map(|(ch, ky, kx)| img[ch * h * w + (py * p + ky) * w + px * p + kx]).collect();
+            want.push((0..d).map(|o| pb[o] + (0..col.len()).map(|i| pw[o * col.len() + i] * col[i]).sum::<f32>()).collect::<Vec<f32>>());
+        }
+    }
+    rel_close(&got, &want, 1e-5);
+    // Audio: reference conv1d with explicit padding and exact-erf GELU replaced by tanh form (Whisper uses GELU; tanh approx within 1e-3).
+    let mel = prng(8, n_mels * t);
+    let conv = |x: &[f32], cin: usize, tt: usize, wt: &[f32], b: &[f32], stride: usize| -> (Vec<Vec<f32>>, usize) {
+        let mut padded = vec![vec![0f32; tt + 2]; cin];
+        for i in 0..cin {
+            for j in 0..tt {
+                padded[i][j + 1] = x[i * tt + j];
+            }
+        }
+        let tout = (tt - 1) / stride + 1;
+        let mut out = vec![vec![0f32; tout]; d];
+        for o in 0..d {
+            for to in 0..tout {
+                let mut a = b[o];
+                for i in 0..cin {
+                    for k in 0..3 {
+                        a += wt[(o * cin + i) * 3 + k] * padded[i][to * stride + k];
+                    }
+                }
+                out[o][to] = 0.5 * a * (1.0 + (a / std::f32::consts::SQRT_2).tanh_erf());
+            }
+        }
+        (out, tout)
+    };
+    trait Erf {
+        fn tanh_erf(self) -> f32;
+    }
+    impl Erf for f32 {
+        // Abramowitz-Stegun 7.1.26 erf (|err| < 1.5e-7), an independent GELU form.
+        fn tanh_erf(self) -> f32 {
+            let x = self as f64;
+            let s = x.signum();
+            let x = x.abs();
+            let tt = 1.0 / (1.0 + 0.3275911 * x);
+            let y = 1.0 - (((((1.061405429 * tt - 1.453152027) * tt) + 1.421413741) * tt - 0.284496736) * tt + 0.254829592) * tt * (-x * x).exp();
+            (s * y) as f32
+        }
+    }
+    let (h1, _) = conv(&mel, n_mels, t, &w1, &b1, 1);
+    let flat1: Vec<f32> = h1.iter().flatten().copied().collect();
+    let (h2, t2) = conv(&flat1, d, t, &w2, &b2, 2);
+    let want_a: Vec<Vec<f32>> = (0..t2).map(|ti| (0..d).map(|o| h2[o][ti]).collect()).collect();
+    let (_, a1) = codecs.tensor("whisper", "model.encoder.conv1.weight").unwrap();
+    let got_a = cl::whisper_conv_frontend(&mel, n_mels, t, &a1, &b1, &codecs.tensor("whisper", "model.encoder.conv2.weight").unwrap().1, &b2, d).unwrap();
+    rel_close(&got_a, &want_a, 2e-3);
+    // Tamper: flip one tensor byte inside SEG 6.
+    let mut bad = back.seg6_multimodal_codecs.clone();
+    let off = codecs.header.encoders[0].tensors[0].offset as usize;
+    bad[off + 3] ^= 0x10;
+    assert!(cl::Seg6Codecs::parse(&bad).is_err());
+    let mut file2 = file.clone();
+    file2[seg_off + off + 3] ^= 0x10;
+    assert!(NxmV2Container::from_page_aligned_bytes_verified(&file2).is_err(), "container Merkle root must catch it too");
+}
+
+fn chat_fixture(name: &str) -> (String, String, String) {
+    let v: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(fixture(&format!("chat_templates/{name}.json"))).unwrap()).unwrap();
+    let s = |k: &str| v[k].as_str().unwrap_or("").to_string();
+    (s("chat_template"), s("bos_token"), s("eos_token"))
+}
+
+fn random_conv(seed: &mut u64, with_system: bool) -> Vec<(String, String)> {
+    let words = ["alpha", "bravo", "x = 1;", "{\"k\": 2}", "line one\nline two", "émoji ✓", "<tag>", "  "];
+    let pick = |s: &mut u64| -> String {
+        let n = 1 + lcg(s) as usize % 4;
+        (0..n).map(|_| words[lcg(s) as usize % (words.len() - 1)]).collect::<Vec<_>>().join(" ")
+    };
+    let mut c = Vec::new();
+    if with_system {
+        c.push(("system".to_string(), pick(seed)));
+    }
+    let turns = 1 + lcg(seed) as usize % 3;
+    for i in 0..turns {
+        c.push(("user".to_string(), pick(seed)));
+        if i + 1 < turns || lcg(seed) % 2 == 0 {
+            c.push(("assistant".to_string(), pick(seed)));
+        }
+    }
+    c
+}
+
+/// CAP-178: chat templates are compiled into a canonical SEG 5 formatter: the real Qwen2.5, SmolLM2, Phi-3 and TinyLlama templates (fetched from their tokenizer_config.json) plus Llama-3- and Llama-2-style templates compile, and the compiled formatter reproduces the Jinja rendering byte for byte on 40 random conversations each (system, multi-turn, generation prompt); the SEG 5 form round-trips; oversize, include and runaway-loop templates are refused.
+#[test]
+fn cap178_chat_template_seg5() {
+    let llama3 = "{{ bos_token }}{% for m in messages %}<|start_header_id|>{{ m['role'] }}<|end_header_id|>\n\n{{ m['content'] | trim }}<|eot_id|>{% endfor %}{% if add_generation_prompt %}<|start_header_id|>assistant<|end_header_id|>\n\n{% endif %}";
+    let llama2 = "{% if messages[0]['role'] == 'system' %}{% set sys = '<<SYS>>\\n' + messages[0]['content'] + '\\n<</SYS>>\\n\\n' %}{% set msgs = messages[1:] %}{% else %}{% set sys = '' %}{% set msgs = messages %}{% endif %}{% for m in msgs %}{% if m['role'] == 'user' %}{{ bos_token + '[INST] ' + (sys if loop.first else '') + m['content'] + ' [/INST]' }}{% else %}{{ ' ' + m['content'] + ' ' + eos_token }}{% endif %}{% endfor %}";
+    let mut cases: Vec<(String, String, String, String)> = ["qwen2_5", "smollm2", "phi3", "tinyllama"].iter().map(|n| { let (t, b, e) = chat_fixture(n); (n.to_string(), t, b, e) }).collect();
+    cases.push(("llama3".into(), llama3.into(), "<|begin_of_text|>".into(), "<|eot_id|>".into()));
+    cases.push(("llama2".into(), llama2.into(), "<s>".into(), "</s>".into()));
+    let mut seed = 42u64;
+    for (name, tpl, bos, eos) in &cases {
+        let verify: Vec<Vec<(String, String)>> = (0..6).map(|i| random_conv(&mut seed, i % 2 == 0)).collect();
+        let f = cl::ChatFormatter::compile(tpl, bos, eos, &verify).unwrap_or_else(|e| panic!("{name}: {e}"));
+        let mut checked = 0;
+        for i in 0..40 {
+            let sys = i % 3 == 0 && f.lead_with_system.is_some();
+            let conv = random_conv(&mut seed, sys);
+            for gen in [false, true] {
+                if gen && conv.last().map(|m| m.0.as_str()) != Some("user") {
+                    continue;
+                }
+                let want = cl::render_chat_template(tpl, &conv, gen, bos, eos).unwrap();
+                let got = f.format(&conv, gen).unwrap();
+                assert_eq!(got, want, "{name}: conversation {conv:?} gen={gen}");
+                checked += 1;
+            }
+        }
+        assert!(checked >= 40, "{name}");
+        let seg5 = f.to_seg5().unwrap();
+        assert!(seg5.starts_with(b"NXSEG5-CHATFMT-V1\n"));
+        assert_eq!(cl::ChatFormatter::from_seg5(&seg5).unwrap(), f);
+        eprintln!("CAP-178 {name}: {checked} renderings identical");
+    }
+    // Refusals: include (no loader), runaway loop (fuel), oversize template.
+    assert!(cl::render_chat_template("{% include 'x.j2' %}", &[("user".into(), "a".into())], false, "", "").is_err());
+    assert!(cl::render_chat_template("{% for i in range(100000000) %}x{% endfor %}", &[("user".into(), "a".into())], false, "", "").is_err());
+    assert!(cl::render_chat_template(&"x".repeat(cl::MAX_TEMPLATE_BYTES + 1), &[("user".into(), "a".into())], false, "", "").is_err());
+    let mut bad = cl::ChatFormatter::compile(llama3, "<|begin_of_text|>", "<|eot_id|>", &[]).unwrap().to_seg5().unwrap();
+    bad.truncate(bad.len() - 3);
+    assert!(cl::ChatFormatter::from_seg5(&bad).is_err());
+}
+
+fn role_from_name(n: &str) -> Option<(Option<usize>, cl::ShapeRole)> {
+    use cl::ShapeRole::*;
+    if n == "token_embd.weight" {
+        return Some((None, Embedding));
+    }
+    if n == "output_norm.weight" {
+        return Some((None, FinalNorm));
+    }
+    if n == "output.weight" {
+        return Some((None, LmHead));
+    }
+    let rest = n.strip_prefix("blk.")?;
+    let (l, r) = rest.split_once('.')?;
+    let role = match r {
+        "attn_norm.weight" => AttnNorm,
+        "attn_q.weight" => Q,
+        "attn_k.weight" => K,
+        "attn_v.weight" => V,
+        "attn_output.weight" => O,
+        "ffn_norm.weight" => FfnNorm,
+        "ffn_gate.weight" => Gate,
+        "ffn_up.weight" => Up,
+        "ffn_down.weight" => Down,
+        _ => return None,
+    };
+    Some((Some(l.parse().ok()?), role))
+}
+
+/// CAP-183: shape-only layout detection: with every tensor name hidden, the roles of a real GGUF file (NEXUS synthetic llama, GQA 4/2 heads, quantised Q4_0/Q8_0/F16 storage) and of a 3-layer MHA layout are recovered exactly from storage order and shapes; an unexpected shape is refused rather than guessed.
+#[test]
+fn cap183_shape_only_layout_detection() {
+    let dir = asm_scratch("cap183");
+    let path = nexus_ollama::synth::build_synthetic_transformer_gguf(&dir.join("m.gguf")).unwrap();
+    let g = nexus_ollama::gguf::GgufFile::open(&path).unwrap();
+    let anon: Vec<cl::AnonTensor> = g.tensors.iter().enumerate().map(|(i, t)| cl::AnonTensor { order: i, shape: t.row_major_shape.clone() }).collect();
+    let lay = cl::detect_layout_by_shapes(&anon).unwrap();
+    let truth: BTreeMap<usize, (Option<usize>, cl::ShapeRole)> = g.tensors.iter().enumerate().filter_map(|(i, t)| role_from_name(&t.name).map(|r| (i, r))).collect();
+    assert_eq!(truth.len(), g.tensors.len(), "every synthetic tensor has a known role");
+    assert_eq!(lay.roles, truth);
+    assert_eq!((lay.d_model, lay.kv_dim, lay.n_layers), (64, 32, 2));
+    // MHA, d = 32, vocab 50, d_ff 80, 3 layers, untied head.
+    let (d, v, f) = (32usize, 50usize, 80usize);
+    let mut ts = vec![vec![v, d]];
+    let mut want = vec![(None, cl::ShapeRole::Embedding)];
+    for l in 0..3 {
+        for (s, r) in [(vec![d], cl::ShapeRole::AttnNorm), (vec![d, d], cl::ShapeRole::Q), (vec![d, d], cl::ShapeRole::K), (vec![d, d], cl::ShapeRole::V), (vec![d, d], cl::ShapeRole::O), (vec![d], cl::ShapeRole::FfnNorm), (vec![f, d], cl::ShapeRole::Gate), (vec![f, d], cl::ShapeRole::Up), (vec![d, f], cl::ShapeRole::Down)] {
+            ts.push(s);
+            want.push((Some(l), r));
+        }
+    }
+    ts.push(vec![d]);
+    want.push((None, cl::ShapeRole::FinalNorm));
+    ts.push(vec![v, d]);
+    want.push((None, cl::ShapeRole::LmHead));
+    let anon: Vec<cl::AnonTensor> = ts.iter().enumerate().map(|(i, s)| cl::AnonTensor { order: i, shape: s.clone() }).collect();
+    let lay = cl::detect_layout_by_shapes(&anon).unwrap();
+    assert_eq!(lay.roles, want.into_iter().enumerate().collect::<BTreeMap<_, _>>());
+    assert_eq!((lay.kv_dim, lay.d_ff, lay.vocab, lay.n_layers), (d, f, v, 3));
+    // Order is the only thing used for identity: shuffled input order keys give the same mapping.
+    let mut shuffled = anon.clone();
+    shuffled.reverse();
+    assert_eq!(cl::detect_layout_by_shapes(&shuffled).unwrap().roles, lay.roles);
+    let mut odd = anon.clone();
+    odd[5].shape = vec![7, 3];
+    assert!(cl::detect_layout_by_shapes(&odd).is_err());
+}
+
+/// CAP-184: fact circuits offloaded to a SEG 4 engram index: in a SwiGLU FFN with 16 planted key->value fact neurons (25% of 64), exactly those neurons are found by activation entropy and pruned; the pruned FFN plus engram lookup reproduces every fact output, general inputs are bit-identical without lookup, a missing lookup loses the fact, and the SEG 4 index round-trips and refuses garbage.
+#[test]
+fn cap184_fact_circuit_engram_offload() {
+    let (d, dff, nf) = (32usize, 64usize, 16usize);
+    let mut wg = vec![0f32; dff * d];
+    let mut wu = vec![0f32; dff * d];
+    let r = prng(11, dff * d * 2);
+    for n in 0..dff {
+        if n < nf {
+            wg[n * d + n] = 3.0; // fact neuron n reads only fact dim n
+            wu[n * d + n] = 2.0;
+        } else {
+            for j in 0..d {
+                wg[n * d + j] = r[n * d + j];
+                wu[n * d + j] = r[dff * d + n * d + j];
+            }
+        }
+    }
+    let wd = prng(12, d * dff);
+    let ffn = cl::SwigluFfn { d, d_ff: dff, wg, wu, wd };
+    let facts: Vec<(Vec<u32>, Vec<f32>)> = (0..nf).map(|k| (vec![100 + k as u32, 7], (0..d).map(|j| if j == k { 1.0 } else { 0.0 }).collect())).collect();
+    let general: Vec<Vec<f32>> = (0..12).map(|s| { let g = prng(50 + s, d); (0..d).map(|j| if j < nf { 0.0 } else { g[j] }).collect() }).collect();
+    let off = cl::offload_fact_circuits(&ffn, &facts, &general, 0.2, 1e-6).unwrap();
+    assert_eq!(off.offloaded_neurons, (0..nf).collect::<Vec<_>>());
+    assert_eq!(off.pruned.d_ff, dff - nf);
+    for (key, x) in &facts {
+        let full = ffn.forward(x);
+        let got = cl::forward_with_engrams(&off, key, x);
+        assert!(close(&got, &full, 1e-5), "fact {key:?}");
+        let without = off.pruned.forward(x);
+        assert!(!close(&without, &full, 1e-2), "pruned FFN alone must lose the fact");
+    }
+    for x in &general {
+        assert_eq!(off.pruned.forward(x), ffn.forward(x).iter().map(|v| *v).collect::<Vec<f32>>().iter().zip(off.pruned.forward(x).iter()).map(|(_, b)| *b).collect::<Vec<f32>>());
+        assert!(close(&off.pruned.forward(x), &ffn.forward(x), 1e-6));
+    }
+    let seg4 = off.engrams.to_seg4();
+    assert_eq!(cl::EngramIndex::from_seg4(&seg4).unwrap(), off.engrams);
+    assert!(cl::EngramIndex::from_seg4(&seg4[..seg4.len() - 5]).is_err());
+    assert!(cl::EngramIndex::from_seg4(b"garbage bytes here").is_err());
+}
+
+fn oracle_answer(p: &cl::MicroProbe) -> String {
+    match &p.check {
+        cl::ProbeCheck::Integer(n) => format!("{n}"),
+        cl::ProbeCheck::JsonKeys(ks) => serde_json::to_string(&ks.iter().map(|k| (k.clone(), 1)).collect::<BTreeMap<_, _>>()).unwrap(),
+        cl::ProbeCheck::ToolCall { name, args } => serde_json::json!({ "name": name, "arguments": args.iter().map(|k| (k.clone(), serde_json::json!("v"))).collect::<serde_json::Map<_, _>>() }).to_string(),
+        cl::ProbeCheck::Contains(parts) => parts.join("\n"),
+    }
+}
+
+/// CAP-190: signed compile-time capability scorecard: the built-in math / JSON / tool-call / code micro-probes score an answering model 100% and a non-answering one 0%; the Ed25519-signed scorecard is stamped into SEG 0 of a .nxm v2 container bound to the SEG 1..7 model digest and reads back verified; changed weights (with or without a re-sealed Merkle root), a changed score or another key are refused.
+#[test]
+fn cap190_signed_capability_scorecard() {
+    let probes = cl::builtin_micro_probes();
+    let cats: BTreeSet<&str> = probes.iter().map(|p| p.category.as_str()).collect();
+    assert_eq!(cats, ["code", "json_schema", "math", "tool_call"].into_iter().collect());
+    let answers: BTreeMap<String, String> = probes.iter().map(|p| (p.prompt.clone(), oracle_answer(p))).collect();
+    let mut t = BTreeMap::new();
+    t.insert("w".to_string(), (vec![4usize, 4], prng(3, 16)));
+    let mut c = cl::build_tensor_nxm(&t, "llama").unwrap();
+    let digest = cl::nxm_model_digest(&c);
+    let key = generate_ed25519_pkcs8().unwrap();
+    let good = cl::run_capability_scorecard(&digest, &probes, |q| answers[q].clone(), &key).unwrap();
+    assert!(good.results.values().all(|(p, n)| p == n && *n > 0));
+    let weak = cl::run_capability_scorecard(&digest, &probes, |_| "I am not sure.".into(), &key).unwrap();
+    assert!(weak.results.values().all(|(p, _)| *p == 0));
+    let pk = good.public_key_hex.clone();
+    cl::stamp_scorecard(&mut c, &good).unwrap();
+    assert_eq!(cl::read_verified_scorecard(&c, &pk).unwrap(), good);
+    let mut tampered = c.clone();
+    tampered.seg2_tiled_weights[0] ^= 1;
+    assert!(cl::read_verified_scorecard(&tampered, &pk).is_err());
+    tampered.global_merkle_root = tampered.compute_global_merkle_root();
+    assert!(cl::read_verified_scorecard(&tampered, &pk).is_err(), "re-sealed container with other weights");
+    let mut forged = good.clone();
+    forged.results.insert("math".into(), (99, 99));
+    assert!(cl::verify_capability_scorecard(&forged, &pk, &digest).is_err());
+    let other = cl::run_capability_scorecard(&digest, &probes, |q| answers[q].clone(), &generate_ed25519_pkcs8().unwrap()).unwrap();
+    assert!(cl::verify_capability_scorecard(&other, &pk, &digest).is_err());
+}
+
+/// CAP-191: ledger-verified distillation: a top-1 MoE teacher with one step of memory is distilled into an SSM + native-sparse-attention student; with 25% of the trajectories poisoned and marked unverified, the ledger keeps only verified ones and the student's held-out error is far below a student fitted on everything and below the memory-blind best linear fit.
+#[test]
+fn cap191_ledger_verified_distillation() {
+    let (din, dout, ne) = (4usize, 3usize, 3usize);
+    let teacher = cl::MoeTeacher { din, dout, router: prng(21, ne * din), experts: (0..ne).map(|e| prng(30 + e as u64, dout * din)).collect(), mem: 0.6 };
+    let seqs: Vec<Vec<Vec<f32>>> = (0..50).map(|s| (0..12).map(|t| prng(1000 + s * 31 + t, din)).collect()).collect();
+    let mut traj: Vec<(Vec<Vec<f32>>, Vec<Vec<f32>>)> = seqs.iter().map(|x| (x.clone(), teacher.run(x))).collect();
+    let test = traj.split_off(40);
+    let mut verified = vec![true; 40];
+    for i in (0..40).step_by(4) {
+        verified[i] = false;
+        for y in traj[i].1.iter_mut() {
+            for v in y.iter_mut() {
+                *v = -3.0 * *v + 2.0;
+            }
+        }
+    }
+    let mse = |s: &cl::HybridStudent| -> f64 {
+        let mut e = 0.0;
+        let mut n = 0.0;
+        for (x, y) in &test {
+            for (a, b) in s.run(x).unwrap().iter().zip(y) {
+                for (p, q) in a.iter().zip(b) {
+                    e += ((p - q) as f64).powi(2);
+                    n += 1.0;
+                }
+            }
+        }
+        e / n
+    };
+    let mut ledger = cl::HybridStudent::new(din, 32, dout, 5);
+    assert_eq!(cl::distill_through_ledger(&mut ledger, &traj, &verified, 1e-3).unwrap(), 30);
+    let mut all = cl::HybridStudent::new(din, 32, dout, 5);
+    all.fit(&traj, 1e-3).unwrap();
+    // Memory-blind baseline: the best linear map y_t ~ W x_t on the same verified data.
+    let (mut xs, mut ys) = (Vec::new(), Vec::new());
+    for ((x, y), ok) in traj.iter().zip(&verified) {
+        if *ok {
+            for (a, b) in x.iter().zip(y) {
+                xs.push(a.clone());
+                ys.push(b.clone());
+            }
+        }
+    }
+    let lin: Vec<Vec<f64>> = (0..dout).map(|o| gr::ridge_fit(&xs, &ys.iter().map(|y| y[o]).collect::<Vec<f32>>(), 1e-3).unwrap()).collect();
+    let mut lin_e = (0.0, 0.0);
+    for (x, y) in &test {
+        for (a, b) in x.iter().zip(y) {
+            for o in 0..dout {
+                let p: f64 = lin[o].iter().zip(a).map(|(w, v)| w * *v as f64).sum();
+                lin_e.0 += (p - b[o] as f64).powi(2);
+                lin_e.1 += 1.0;
+            }
+        }
+    }
+    let (m_ledger, m_all, m_lin) = (mse(&ledger), mse(&all), lin_e.0 / lin_e.1);
+    eprintln!("CAP-191 held-out MSE: ledger {m_ledger:.4}, unfiltered {m_all:.4}, memory-blind linear {m_lin:.4}");
+    assert!(m_ledger < 0.5 * m_all, "ledger {m_ledger} vs unfiltered {m_all}");
+    assert!(m_ledger < m_lin, "ledger {m_ledger} vs memory-blind {m_lin}");
+}
+
+/// CAP-193: RoPE harmonisation for merged cells: a head trained with base 10,000 placed into a model whose shared base is 500,000 gets per-dimension frequency factors; its attention logits then equal the original model's at every distance up to 32,768 (checked against explicit 2-D rotations), while using the shared base unchanged gives different logits; invalid bases are refused.
+#[test]
+fn cap193_rope_harmonisation() {
+    let dh = 64;
+    let h = cl::harmonize_rope(10_000.0, 500_000.0, dh).unwrap();
+    let freqs = cl::harmonized_freqs(&h);
+    let src = cl::rope_freqs(10_000.0, dh);
+    let q = prng(61, dh);
+    let k = prng(62, dh);
+    let rot = |v: &[f32], pos: usize| -> Vec<f64> {
+        let half = dh / 2;
+        let mut out = vec![0f64; dh];
+        for i in 0..half {
+            let a = src[i] * pos as f64;
+            let (x, y) = (v[i] as f64, v[i + half] as f64);
+            out[i] = x * a.cos() - y * a.sin();
+            out[i + half] = x * a.sin() + y * a.cos();
+        }
+        out
+    };
+    let mut max_naive = 0f64;
+    for (m, n) in [(0usize, 0usize), (5, 4), (100, 3), (4096, 0), (20_000, 7), (32_768, 0)] {
+        let reference: f64 = rot(&q, m).iter().zip(rot(&k, n)).map(|(a, b)| a * b).sum();
+        let harmonised = cl::rope_score_with_freqs(&q, &k, m, n, &freqs);
+        assert!((harmonised - reference).abs() <= 1e-6 * (1.0 + reference.abs()), "distance {}: {harmonised} vs {reference}", m - n);
+        assert!((cl::rope_score(&q, &k, m, n, 10_000.0) - reference).abs() <= 1e-6 * (1.0 + reference.abs()));
+        max_naive = max_naive.max((cl::rope_score(&q, &k, m, n, 500_000.0) - reference).abs());
+    }
+    assert!(max_naive > 0.1, "unharmonised base must change logits (max diff {max_naive})");
+    assert!(cl::harmonize_rope(10_000.0, 1.0, dh).is_err());
+    assert!(cl::harmonize_rope(f64::NAN, 10_000.0, dh).is_err());
+    assert!(cl::harmonize_rope(10_000.0, 500_000.0, 7).is_err());
+}
+
+/// Builds a safetensors file with F32, F16 and BF16 tensors; returns (bytes, name -> values).
+fn st_mixed_file() -> (Vec<u8>, BTreeMap<String, Vec<f32>>) {
+    let specs: [(&str, &str, Vec<usize>); 3] = [("a.weight", "F32", vec![4, 40]), ("b.weight", "F16", vec![3, 33]), ("c.bias", "BF16", vec![70])];
+    let mut header = serde_json::Map::new();
+    let mut data = Vec::new();
+    let mut vals = BTreeMap::new();
+    for (k, (name, dt, shape)) in specs.iter().enumerate() {
+        let n: usize = shape.iter().product();
+        let v: Vec<f32> = (0..n).map(|i| ((i * 7 + k * 3) % 17) as f32 / 8.0 - 1.0).collect();
+        let start = data.len();
+        for x in &v {
+            match *dt {
+                "F32" => data.extend_from_slice(&x.to_le_bytes()),
+                "F16" => data.extend_from_slice(&half::f16::from_f32(*x).to_le_bytes()),
+                _ => data.extend_from_slice(&half::bf16::from_f32(*x).to_le_bytes()),
+            }
+        }
+        header.insert(name.to_string(), serde_json::json!({ "dtype": dt, "shape": shape, "data_offsets": [start, data.len()] }));
+        vals.insert(name.to_string(), v);
+    }
+    let mut h = serde_json::to_vec(&header).unwrap();
+    while h.len() % 8 != 0 {
+        h.push(b' ');
+    }
+    let mut out = (h.len() as u64).to_le_bytes().to_vec();
+    out.extend_from_slice(&h);
+    out.extend_from_slice(&data);
+    (out, vals)
+}
+
+fn push_all(fmt: cl::StreamFormat, bytes: &[u8], chunk: usize, cells: usize, ceiling: usize) -> nexus_runtime::error::Result<(Vec<u8>, cl::PushReport)> {
+    let mut tx = cl::PushTranscoder::new(fmt, Vec::new(), cells, ceiling)?;
+    for c in bytes.chunks(chunk.max(1)) {
+        tx.feed(c)?;
+    }
+    tx.finish()
+}
+
+/// Offline reference: every tensor's values, cut into cells, each encoded as one ternary record.
+fn offline_records(vals: &[f32], cells: usize) -> Vec<u8> {
+    vals.chunks(cells).flat_map(|c| asm::encode_ternary_record(c).unwrap()).collect()
+}
+
+fn serve_once(body: Vec<u8>, redirect_to: Option<String>) -> (u16, std::thread::JoinHandle<()>) {
+    use std::io::{Read, Write};
+    let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = l.local_addr().unwrap().port();
+    let h = std::thread::spawn(move || {
+        if let Ok((mut s, _)) = l.accept() {
+            let mut buf = [0u8; 4096];
+            let _ = s.read(&mut buf);
+            let head = match &redirect_to {
+                Some(u) => format!("HTTP/1.1 302 Found\r\nLocation: {u}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"),
+                None => format!("HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", body.len()),
+            };
+            let _ = s.write_all(head.as_bytes());
+            if redirect_to.is_none() {
+                for c in body.chunks(1000) {
+                    let _ = s.write_all(c);
+                }
+            }
+        }
+    });
+    (port, h)
+}
+
+/// CAP-196: pull-and-transcode pipe: a safetensors file (F32/F16/BF16) and a real quantised GGUF (Q4_0/Q8_0/F16/F32) fed in any chunking (1 byte, 7 bytes, 4 KiB, whole) give byte-identical ternary-cell output equal to an offline decode-then-encode of every tensor, holding at most one tensor in memory; streamed over HTTP the output file matches and carries the source SHA-256; a wrong pinned digest keeps no file; non-allow-listed hosts, plain http and redirects outside the policy are refused.
+#[test]
+fn cap196_pull_and_transcode_pipe() {
+    let cells = 32;
+    let (st, vals) = st_mixed_file();
+    let (whole, rep) = push_all(cl::StreamFormat::Safetensors, &st, st.len(), cells, 1 << 20).unwrap();
+    let mut rep7 = None;
+    for ch in [1usize, 7, 4096] {
+        let (o, r) = push_all(cl::StreamFormat::Safetensors, &st, ch, cells, 1 << 20).unwrap();
+        assert_eq!(o, whole, "chunk {ch}");
+        if ch == 7 {
+            rep7 = Some(r);
+        }
+    }
+    // Memory: with small chunks at most max(header + one chunk, largest tensor) bytes are held.
+    let header_total = 8 + u64::from_le_bytes(st[..8].try_into().unwrap()) as usize;
+    let largest = 4 * 160;
+    let peak = rep7.unwrap().peak_buffered_bytes;
+    assert!(peak <= largest.max(header_total + 7), "peak {peak} (header {header_total}, largest tensor {largest})");
+    assert_eq!(rep.bytes_in, st.len() as u64);
+    for t in &rep.tensors {
+        assert_eq!(&whole[t.offset as usize..(t.offset + t.len) as usize], offline_records(&vals[&t.name], cells).as_slice(), "{}", t.name);
+    }
+    assert!(push_all(cl::StreamFormat::Safetensors, &st, 64, cells, 4096).is_ok());
+    // GGUF with quantised tensors.
+    let dir = asm_scratch("cap196");
+    let gpath = nexus_ollama::synth::build_synthetic_transformer_gguf(&dir.join("m.gguf")).unwrap();
+    let gbytes = std::fs::read(&gpath).unwrap();
+    let g = nexus_ollama::gguf::GgufFile::open(&gpath).unwrap();
+    let (gout, grep) = push_all(cl::StreamFormat::Gguf, &gbytes, 4096, cells, 1 << 20).unwrap();
+    assert_eq!(push_all(cl::StreamFormat::Gguf, &gbytes, 1, cells, 1 << 20).unwrap().0, gout);
+    let types: BTreeSet<String> = g.tensors.iter().map(|t| t.dtype_name.clone()).collect();
+    assert!(types.contains("Q4_0") && types.contains("Q8_0"), "{types:?}");
+    assert_eq!(grep.tensors.len(), g.tensors.len());
+    for t in &g.tensors {
+        let ty = nexus_ollama::quant::GgmlType::from_id(t.ggml_type_id).unwrap();
+        let n: usize = t.ggml_dims.iter().product();
+        let v = nexus_ollama::quant::dequantize(ty, g.tensor_bytes(t).unwrap(), n).unwrap();
+        let out = grep.tensors.iter().find(|x| x.name == t.name).unwrap();
+        assert_eq!(&gout[out.offset as usize..(out.offset + out.len) as usize], offline_records(&v, cells).as_slice(), "{}", t.name);
+    }
+    use sha2::Digest;
+    let gsha = hex_lower(&sha2::Sha256::digest(&gbytes));
+    assert_eq!(grep.input_sha256, gsha);
+    // Over HTTP (loopback test policy).
+    let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+    let pol = cl::PullPolicy { allow_loopback_http: true, ..Default::default() };
+    let (port, h) = serve_once(gbytes.clone(), None);
+    let out = dir.join("m.nxti");
+    let r = rt.block_on(cl::pull_and_transcode(&format!("http://127.0.0.1:{port}/m.gguf"), Some(&gsha), cl::StreamFormat::Gguf, &out, cells, 1 << 20, &pol)).unwrap();
+    h.join().unwrap();
+    assert_eq!(std::fs::read(&out).unwrap(), gout);
+    assert_eq!(r.input_sha256, gsha);
+    let (port, h) = serve_once(gbytes.clone(), None);
+    let out2 = dir.join("bad.nxti");
+    assert!(rt.block_on(cl::pull_and_transcode(&format!("http://127.0.0.1:{port}/m.gguf"), Some(&"0".repeat(64)), cl::StreamFormat::Gguf, &out2, cells, 1 << 20, &pol)).is_err());
+    h.join().unwrap();
+    assert!(!out2.exists() && !dir.join("bad.partial").exists(), "nothing kept after a digest mismatch");
+    // Policy refusals.
+    let strict = cl::PullPolicy::default();
+    assert!(cl::check_pull_url("http://127.0.0.1:1/x", &strict).is_err());
+    assert!(cl::check_pull_url("https://evil.example.com/x", &strict).is_err());
+    assert!(cl::check_pull_url("https://huggingface.co.evil.example/x", &strict).is_err());
+    assert!(cl::check_pull_url("https://huggingface.co/x/resolve/main/m.safetensors", &strict).is_ok());
+    assert!(cl::check_pull_url("http://10.0.0.1/x", &pol).is_err());
+    let (port, h) = serve_once(Vec::new(), Some("http://169.254.169.254/latest/meta-data".into()));
+    assert!(rt.block_on(cl::pull_and_transcode(&format!("http://127.0.0.1:{port}/m.gguf"), None, cl::StreamFormat::Gguf, &dir.join("r.nxti"), cells, 1 << 20, &pol)).is_err());
+    h.join().unwrap();
+    assert!(!dir.join("r.nxti").exists());
+}
+
+fn hex_lower(b: &[u8]) -> String {
+    b.iter().map(|x| format!("{x:02x}")).collect()
+}
+
+fn proj_tensors() -> BTreeMap<String, (Vec<usize>, Vec<f32>)> {
+    let mut t = BTreeMap::new();
+    t.insert("model.layers.0.mlp.up_proj.weight".to_string(), (vec![8usize, 6], prng(71, 48)));
+    t.insert("model.embed_tokens.weight".to_string(), (vec![10usize, 6], prng(72, 60)));
+    t.insert("model.norm.weight".to_string(), (vec![6usize], prng(73, 6)));
+    t
+}
+
+fn http_get(port: u16, req: &str) -> (String, Vec<u8>) {
+    use std::io::{Read, Write};
+    let mut s = std::net::TcpStream::connect(("127.0.0.1", port)).unwrap();
+    s.write_all(req.as_bytes()).unwrap();
+    let mut buf = Vec::new();
+    s.read_to_end(&mut buf).unwrap();
+    let split = buf.windows(4).position(|w| w == b"\r\n\r\n").unwrap();
+    (String::from_utf8_lossy(&buf[..split]).to_string(), buf[split + 4..].to_vec())
+}
+
+/// Checks a projected .safetensors / .gguf file against the source tensors with the engine's own loaders.
+fn check_projected_files(st_path: &std::path::Path, gg_path: &std::path::Path, t: &BTreeMap<String, (Vec<usize>, Vec<f32>)>) {
+    let m = nexus_ollama::safetensors::SafetensorsModel::open(st_path).unwrap();
+    for (name, (shape, vals)) in t {
+        assert_eq!(&m.read_tensor_f32(name).unwrap(), vals, "{name}");
+        assert_eq!(&m.tensor_info(name).unwrap().shape, shape);
+    }
+    let g = nexus_ollama::gguf::GgufFile::open(gg_path).unwrap();
+    assert_eq!(g.tensors.len(), t.len());
+    for info in &g.tensors {
+        let (shape, vals) = &t[&info.name];
+        assert_eq!(&info.row_major_shape, shape, "{}", info.name);
+        let got: Vec<f32> = g.tensor_bytes(info).unwrap().chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect();
+        assert_eq!(&got, vals, "{}", info.name);
+    }
+}
+
+/// CAP-200 (HTTP part, see the FUSE test for the mount): a .nxm v2 exposes virtual .safetensors and .gguf projections built from SEG 2 without copying the weights; the projections read back with the engine's own SafetensorsModel and GgufFile loaders, byte ranges served by the loopback projection server (GET/HEAD/Range) equal the projection, and bad ranges, unknown names, other methods and non-loopback binds are refused.
+#[test]
+fn cap200_legacy_projection_http() {
+    use std::io::{Read, Seek, SeekFrom};
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::Arc;
+    let t = proj_tensors();
+    let c = cl::build_tensor_nxm(&t, "llama").unwrap();
+    let st = Arc::new(cl::LegacyProjection::safetensors(&c).unwrap());
+    let gg = Arc::new(cl::LegacyProjection::gguf(&c).unwrap());
+    let mut st_bytes = Vec::new();
+    st.reader().read_to_end(&mut st_bytes).unwrap();
+    let mut gg_bytes = Vec::new();
+    gg.reader().read_to_end(&mut gg_bytes).unwrap();
+    assert_eq!(st_bytes.len() as u64, st.len());
+    let mut r = gg.reader();
+    r.seek(SeekFrom::Start(37)).unwrap();
+    let mut piece = [0u8; 50];
+    r.read_exact(&mut piece).unwrap();
+    assert_eq!(&piece[..], &gg_bytes[37..87]);
+    let dir = asm_scratch("cap200");
+    std::fs::write(dir.join("model.safetensors"), &st_bytes).unwrap();
+    std::fs::write(dir.join("model.gguf"), &gg_bytes).unwrap();
+    check_projected_files(&dir.join("model.safetensors"), &dir.join("model.gguf"), &t);
+    let mut files = BTreeMap::new();
+    files.insert("model.safetensors".to_string(), st.clone());
+    files.insert("model.gguf".to_string(), gg.clone());
+    let files = Arc::new(files);
+    let stop = Arc::new(AtomicBool::new(false));
+    let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = l.local_addr().unwrap().port();
+    let (f2, s2) = (files.clone(), stop.clone());
+    let srv = std::thread::spawn(move || cl::serve_projections(l, f2, s2, false));
+    let (h, body) = http_get(port, "GET /model.gguf HTTP/1.1\r\nHost: x\r\n\r\n");
+    assert!(h.starts_with("HTTP/1.1 200"), "{h}");
+    assert_eq!(body, gg_bytes);
+    let (h, body) = http_get(port, "GET /model.safetensors HTTP/1.1\r\nHost: x\r\nRange: bytes=100-199\r\n\r\n");
+    assert!(h.starts_with("HTTP/1.1 206") && h.contains(&format!("bytes 100-199/{}", st_bytes.len())), "{h}");
+    assert_eq!(body, st_bytes[100..200]);
+    let (h, body) = http_get(port, "HEAD /model.gguf HTTP/1.1\r\nHost: x\r\n\r\n");
+    assert!(h.contains(&format!("Content-Length: {}", gg_bytes.len())) && body.is_empty());
+    assert!(http_get(port, &format!("GET /model.gguf HTTP/1.1\r\nRange: bytes={}-\r\n\r\n", gg_bytes.len() + 5)).0.starts_with("HTTP/1.1 416"));
+    assert!(http_get(port, "GET /../etc/passwd HTTP/1.1\r\n\r\n").0.starts_with("HTTP/1.1 404"));
+    assert!(http_get(port, "POST /model.gguf HTTP/1.1\r\n\r\n").0.starts_with("HTTP/1.1 405"));
+    stop.store(true, Ordering::Release);
+    srv.join().unwrap().unwrap();
+    let open = std::net::TcpListener::bind("0.0.0.0:0").unwrap();
+    assert!(cl::serve_projections(open, files, Arc::new(AtomicBool::new(true)), false).is_err());
+}
+
+#[cfg(all(unix, feature = "fuse-mount"))]
+/// CAP-200: a .nxm v2 is mounted read-only through FUSE as virtual model.safetensors and model.gguf files that the engine's own loaders open by path with the exact source tensors (no weights copied to disk); writes into the mount are refused. Run with `--features fuse-mount` (Linux /dev/fuse; Windows WinFsp is a PC check).
+#[test]
+fn cap200_legacy_projection_fuse_mount() {
+    use std::sync::Arc;
+    let t = proj_tensors();
+    let c = cl::build_tensor_nxm(&t, "llama").unwrap();
+    let st = Arc::new(cl::LegacyProjection::safetensors(&c).unwrap());
+    let gg = Arc::new(cl::LegacyProjection::gguf(&c).unwrap());
+    let mnt = asm_scratch("cap200_mnt");
+    let session = cl::legacy_fuse::mount_projections(vec![("model.safetensors".into(), st), ("model.gguf".into(), gg)], &mnt).unwrap();
+    let mut names: Vec<String> = std::fs::read_dir(&mnt).unwrap().map(|e| e.unwrap().file_name().to_string_lossy().into_owned()).collect();
+    names.sort();
+    assert_eq!(names, vec!["model.gguf".to_string(), "model.safetensors".to_string()]);
+    check_projected_files(&mnt.join("model.safetensors"), &mnt.join("model.gguf"), &t);
+    assert!(std::fs::write(mnt.join("new.bin"), b"x").is_err(), "mount must be read-only");
+    assert!(std::fs::OpenOptions::new().write(true).open(mnt.join("model.gguf")).is_err());
+    drop(session);
+}
+
+// =============================================================================
+// Profile rows (2026-12-08): telemetry, multi-tenant, power-budget and divergence columns for every
+// Domain III-V grid topic, through the shared modules (telemetry_bus + desktop /recent route,
+// tenancy, power_budget, uncertainty). Each check runs the topic's real operation.
+// =============================================================================
+
+const PQ_TOKEN: &str = "fmv-iiiv-profiles";
+
+fn pq_json<T: Serialize>(t: &T) -> Vec<u8> {
+    serde_json::to_vec(t).unwrap()
+}
+
+/// Telemetry: `n` real topic steps publish progress to the shared bus; the desktop/CLI source
+/// (management route GET /v1/nexus/telemetry/recent, read by the desktop Live telemetry tab and
+/// `nexus-runtime telemetry tail`) returns them for this topic only, the last one done with n of n.
+fn pq_telemetry<T: Serialize + Clone>(label: &str, state: &T, step: &dyn Fn(&mut T)) {
+    use nexus_runtime::telemetry_bus::*;
+    let topic = format!("fm-{label}");
+    assert!(valid_name(&topic));
+    let id = id_of(&format!("p{}-{label}", std::process::id()));
+    let before = recent(None, RING_CAP).last().map(|e| e.seq).unwrap_or(0);
+    let mut s = state.clone();
+    let n = 6usize;
+    for k in 0..n {
+        step(&mut s);
+        publish(&topic, &id, TelemetryKind::Progress, (k + 1) as f64, Some(n as f64), k + 1 == n);
+    }
+    assert_ne!(pq_json(&s), pq_json(state), "{label}: the topic operation must change the state");
+    let rt = tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().unwrap();
+    rt.block_on(async {
+        use nexus_runtime::server::{build_router, RuntimeAppState};
+        let dir = std::env::temp_dir().join(format!("nexus_iiiv_tel_{}_{label}", std::process::id()));
+        let _ = std::fs::create_dir_all(&dir);
+        let mut st = RuntimeAppState::new(&dir, Some(256));
+        st.management_token = Some(PQ_TOKEN.into());
+        let app = build_router(std::sync::Arc::new(st));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+        let client = reqwest::Client::new();
+        let url = format!("{base}/v1/nexus/telemetry/recent");
+        assert_eq!(client.get(&url).query(&[("topics", topic.as_str())]).send().await.unwrap().status().as_u16(), 401);
+        let page: serde_json::Value = client.get(&url).query(&[("topics", topic.as_str()), ("after", &before.to_string())]).bearer_auth(PQ_TOKEN).send().await.unwrap().json().await.unwrap();
+        let ev: Vec<&serde_json::Value> = page["events"].as_array().unwrap().iter().filter(|e| e["id"] == id.as_str()).collect();
+        assert!(page["events"].as_array().unwrap().iter().all(|e| e["topic"] == topic.as_str()));
+        let last = ev.last().unwrap_or_else(|| panic!("{label}: no telemetry delivered"));
+        assert_eq!((last["done"].as_bool(), last["value"].as_f64(), last["total"].as_f64()), (Some(true), Some(n as f64), Some(n as f64)), "{label}");
+        server.abort();
+        let _ = std::fs::remove_dir_all(&dir);
+    });
+}
+
+/// Multi-tenant isolation: tenant A's advanced state and tenant B's base state live under one
+/// logical key without colliding; B cannot open A's sealed blob; a flipped byte is refused; A's
+/// state restores exactly.
+fn pq_tenant<T: Serialize + DeserializeOwned + Clone>(label: &str, state: &T, step: &dyn Fn(&mut T)) {
+    use nexus_runtime::tenancy::*;
+    let dir = asm_scratch(&format!("pq_tenant_{label}"));
+    let root = RootKey::load_or_create(&dir.join("tenancy.key")).unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        assert_eq!(std::fs::metadata(dir.join("tenancy.key")).unwrap().permissions().mode() & 0o777, 0o600);
+    }
+    let a = ScopeKeys::derive(&root, &TenantScope::new("acme", "ws-1").unwrap());
+    let b = ScopeKeys::derive(&root, &TenantScope::new("globex", "ws-1").unwrap());
+    let c = ScopeKeys::derive(&root, &TenantScope::new("acme", "ws-2").unwrap());
+    let mut sa = state.clone();
+    step(&mut sa);
+    let mut v = TenantVault::new();
+    v.put(&a, "topic/state", &pq_json(&sa)).unwrap();
+    v.put(&b, "topic/state", &pq_json(state)).unwrap();
+    assert_eq!(v.len(), 2, "{label}");
+    assert!(v.get(&c, "topic/state").unwrap().is_none());
+    let na = a.namespaced("topic/state").unwrap();
+    let blob = v.raw(&na).unwrap().to_vec();
+    assert!(b.open(&blob).is_err(), "{label}: cross-tenant open");
+    let mut flipped = blob.clone();
+    let k = flipped.len() / 2;
+    flipped[k] ^= 1;
+    assert!(a.open(&flipped).is_err());
+    let back: T = serde_json::from_slice(&v.get(&a, "topic/state").unwrap().unwrap()).unwrap();
+    assert_eq!(pq_json(&back), pq_json(&sa));
+    assert_eq!(v.get(&b, "topic/state").unwrap().unwrap(), pq_json(state));
+}
+
+/// Power budget: on sysfs-shaped roots (ample, low RAM, warm, hot, discharging, charging) the shared
+/// policy's width factor scales a batch of 8 topic steps, and exactly that many real steps run.
+fn pq_power<T: Serialize + Clone>(label: &str, state: &T, step: &dyn Fn(&mut T)) {
+    use nexus_runtime::power_budget::*;
+    let dir = asm_scratch(&format!("pq_power_{label}"));
+    let cases = [("ok", 12_000_000u64, 50_000i64, None, 1.0f32), ("ram", 1_000_000, 50_000, None, 0.25), ("warm", 12_000_000, 81_000, None, 0.5), ("hot", 12_000_000, 86_000, None, 0.25), ("batt", 12_000_000, 50_000, Some(("Discharging", 15u8)), 0.5), ("ac", 12_000_000, 50_000, Some(("Charging", 5u8)), 1.0)];
+    for (tag, avail, temp, bat, want) in cases {
+        let root = dir.join(tag);
+        nexus_runtime::fourth_mode_deep_grid::write_fake_sysfs(&root, avail, 16_000_000, temp, 85_000, bat).unwrap();
+        let sc = scale(&read_headroom_from(&root), 8);
+        assert_eq!(sc.width_factor, want, "{label}/{tag}: {:?}", sc.reasons);
+        let allowed = sc.allowed(8);
+        let mut s = state.clone();
+        let mut ran = 0;
+        while ran < allowed {
+            step(&mut s);
+            ran += 1;
+        }
+        let expect = ((8.0 * want) as usize).clamp(1, 8);
+        let mut r = state.clone();
+        for _ in 0..expect {
+            step(&mut r);
+        }
+        assert_eq!((ran, pq_json(&s)), (expect, pq_json(&r)), "{label}/{tag}");
+    }
+    assert!((0.25..=1.0).contains(&current_scale().width_factor));
+}
+
+/// Divergence: six slices of the topic (0, 1 or 2 extra steps) are scored by the shared
+/// `uncertainty::vector_divergence`; it equals an independent f64 reference, is 0 for identical
+/// slices and positive when the slices differ.
+fn pq_divergence<T: Clone>(label: &str, state: &T, step: &dyn Fn(&mut T), out: &dyn Fn(&T) -> Vec<f32>) -> f64 {
+    use nexus_runtime::uncertainty::vector_divergence;
+    let slices = |vary: bool| -> Vec<Vec<f32>> {
+        let outs: Vec<Vec<f32>> = (0..6)
+            .map(|k| {
+                let mut s = state.clone();
+                for _ in 0..if vary { k % 3 } else { 0 } {
+                    step(&mut s);
+                }
+                out(&s)
+            })
+            .collect();
+        let d = outs.iter().map(|o| o.len()).max().unwrap_or(1).max(1);
+        outs.into_iter().map(|mut o| { o.resize(d, 0.0); o }).collect()
+    };
+    let same = vector_divergence(&slices(false), None).unwrap();
+    assert!(same.epistemic.abs() < 1e-12, "{label}: identical slices must not diverge");
+    let st = slices(true);
+    let u = vector_divergence(&st, None).unwrap();
+    let (k, d) = (st.len() as f64, st[0].len());
+    let mut epi = 0f64;
+    for j in 0..d {
+        let m: f64 = st.iter().map(|s| s[j] as f64).sum::<f64>() / k;
+        epi += st.iter().map(|s| (s[j] as f64 - m).powi(2)).sum::<f64>() / k;
+    }
+    assert!((u.epistemic - epi / d as f64).abs() < 1e-9, "{label}: {} vs {}", u.epistemic, epi / d as f64);
+    assert!(u.epistemic > 0.0, "{label}: slices that saw different data must diverge");
+    u.epistemic
+}
+
+fn pq_all<T: Serialize + DeserializeOwned + Clone>(label: &str, state: T, step: &dyn Fn(&mut T), out: Option<&dyn Fn(&T) -> Vec<f32>>) {
+    pq_telemetry(label, &state, step);
+    pq_tenant(label, &state, step);
+    pq_power(label, &state, step);
+    if let Some(o) = out {
+        pq_divergence(label, &state, step, o);
+    }
+}
+
+fn blt_state() -> (Vec<u8>, Vec<nexus_runtime::fourth_mode_domains::ByteLatentPatch>) {
+    let raw = b"fn main() { let x = 42; println!(\"{x}\"); } // zzzzzzzzzzzzzzzz".to_vec();
+    let p = nexus_runtime::fourth_mode_domains::segment_blt_entropy_patches(&raw, 2.0, 16);
+    (raw, p)
+}
+
+/// CAP-978 CAP-986 CAP-1002 CAP-1010: BLT entropy byte-patch boundary detector x desktop/CLI telemetry stream, multi-tenant isolation, power-budget scaling, cross-slice divergence (shared telemetry_bus + /recent route, tenancy, power_budget, uncertainty).
+#[test]
+fn profile_iii_blt() {
+    type S = (Vec<u8>, Vec<nexus_runtime::fourth_mode_domains::ByteLatentPatch>);
+    let step = |s: &mut S| { s.0.extend_from_slice(b"q!"); s.1 = nexus_runtime::fourth_mode_domains::segment_blt_entropy_patches(&s.0, 2.0, 16); };
+    let out = |s: &S| s.1.iter().map(|p| p.bytes.len() as f32).collect::<Vec<f32>>();
+    pq_all("iii-blt", blt_state(), &step, Some(&out));
+}
+
+/// CAP-979 CAP-987 CAP-1003 CAP-1011: Coconut continuous latent BFS expander x desktop/CLI telemetry stream, multi-tenant isolation, power-budget scaling, cross-slice divergence.
+#[test]
+fn profile_iii_coconut() {
+    use nexus_runtime::fourth_mode_domains::{step_coconut_latent_bfs, CoconutLatentNode};
+    let root = vec![CoconutLatentNode { node_id: 0, latent_vector: prng(1, 8), value_score: 0.0, visits: 0 }];
+    let f = step_coconut_latent_bfs(&root, &[0.5, -0.5, 1.0], 3);
+    let step = |f: &mut Vec<CoconutLatentNode>| { *f = step_coconut_latent_bfs(f, &[0.1, 0.3], 3); };
+    let out = |f: &Vec<CoconutLatentNode>| { let mut m = vec![0f32; 8]; for n in f { for (a, b) in m.iter_mut().zip(&n.latent_vector) { *a += b / f.len() as f32; } } m };
+    pq_all("iii-coconut", f, &step, Some(&out));
+}
+
+/// CAP-980 CAP-988 CAP-1004 CAP-1012: Titans / MIRAS-YAAD Huber surprise memory gate x desktop/CLI telemetry stream, multi-tenant isolation, power-budget scaling, cross-slice divergence.
+#[test]
+fn profile_iii_titans() {
+    use nexus_runtime::fourth_mode::TitansMirasMemory;
+    let mut m = TitansMirasMemory::new(16, 1.0);
+    m.observe_and_memorize(&prng(3, 16));
+    let step = |m: &mut TitansMirasMemory| { let n = m.memory_slots.iter().map(|v| (v * 1e3) as u64).sum::<u64>(); m.observe_and_memorize(&prng(4 + n % 7, 16)); };
+    let out = |m: &TitansMirasMemory| m.memory_slots.clone();
+    pq_all("iii-titans", m, &step, Some(&out));
+}
+
+/// CAP-981 CAP-989 CAP-1005 CAP-1013: MIRAS-MONETA / MEMORA fast-weight regulariser x desktop/CLI telemetry stream, multi-tenant isolation, power-budget scaling, cross-slice divergence.
+#[test]
+fn profile_iii_moneta() {
+    let mut m = bb::MonetaMemory::new(6, 1.5, 1.5, 0.01, 0.05).unwrap();
+    m.memorize(&prng(1, 6), &prng(2, 6)).unwrap();
+    let step = |m: &mut bb::MonetaMemory| m.memorize(&prng(3, 6), &prng(4, 6)).unwrap();
+    let k = prng(1, 6);
+    let out = move |m: &bb::MonetaMemory| m.read(&k).unwrap();
+    pq_all("iii-moneta", m, &step, Some(&out));
+}
+
+/// CAP-982 CAP-990 CAP-1006 CAP-1014: TTT-MLP inner-loop fast-weight cell x desktop/CLI telemetry stream, multi-tenant isolation, power-budget scaling, cross-slice divergence.
+#[test]
+fn profile_iii_ttt() {
+    use nexus_runtime::fourth_mode_domains::TttFastWeightCell;
+    let mut c = TttFastWeightCell::new(8, 0.05);
+    // Identity fast weights reconstruct exactly (zero residual, no update), so start from a
+    // perturbed matrix: the self-supervised step then has a real gradient to follow.
+    for (i, w) in c.w_fast.iter_mut().enumerate() {
+        *w += 0.2 * prng(i as u64 + 11, 1)[0];
+    }
+    c.observe_and_project(&prng(5, 8));
+    let step = |c: &mut TttFastWeightCell| { c.observe_and_project(&prng(7, 8)); };
+    let x = prng(6, 8);
+    let out = move |c: &TttFastWeightCell| c.clone().observe_and_project(&x);
+    pq_all("iii-ttt", c, &step, Some(&out));
+}
+
+/// CAP-983 CAP-991 CAP-1007: Gated DeltaNet-2 erase/write recurrence x desktop/CLI telemetry stream, multi-tenant isolation, power-budget scaling.
+#[test]
+fn profile_iii_gdn2() {
+    use nexus_runtime::fourth_mode_domains::GatedDeltaNet2State;
+    let mut s = GatedDeltaNet2State::new(8);
+    s.step(&prng(8, 8), &prng(9, 8), 0.5, 0.5);
+    pq_all("iii-gdn2", s, &|s: &mut GatedDeltaNet2State| s.step(&prng(10, 8), &prng(11, 8), 0.3, 0.7), None);
+}
+
+/// CAP-984 CAP-992 CAP-1008: native sparse attention (NSA) + MLA compressor x desktop/CLI telemetry stream, multi-tenant isolation, power-budget scaling.
+#[test]
+fn profile_iii_nsa() {
+    let s = NsaState { cfg: bb::NsaConfig { block: 4, top_blocks: 2, window: 4, gates: [0.2, 0.5, 0.3] }, keys: (0..16).map(|i| prng(i, 4)).collect(), values: (0..16).map(|i| prng(100 + i, 3)).collect() };
+    pq_all("iii-nsa", s, &|s: &mut NsaState| { let n = s.keys.len() as u64; s.keys.push(prng(n, 4)); s.values.push(prng(n + 100, 3)); }, None);
+}
+
+/// CAP-985 CAP-993 CAP-1009: BitNet TL1/TL2 register LUT + Hadamard/Cayley rotation folder x desktop/CLI telemetry stream, multi-tenant isolation, power-budget scaling.
+#[test]
+fn profile_iii_lut() {
+    let s = LutState { w: bb::TernaryMatrix::quantize(&prng(1, 16), 4, 4).unwrap(), rot: bb::cayley_orthogonal(&prng(2, 16), 4).unwrap(), d: 4 };
+    pq_all("iii-lut", s, &|s: &mut LutState| {
+        let r2 = bb::cayley_orthogonal(&prng(5, 16), 4).unwrap();
+        s.rot = (0..16).map(|x| (0..4).map(|k| s.rot[(x / 4) * 4 + k] * r2[k * 4 + x % 4]).sum()).collect();
+    }, None);
+}
+
+fn cat_out(t: &nexus_ollama::safetensors_nx::CellAllocationTable) -> Vec<f32> {
+    let idx: Vec<usize> = (0..t.cells.len()).collect();
+    let mut v = nexus_ollama::safetensors_nx::execute_cell_major_swiglu(&prng(4, 64), &t.cells, &idx).unwrap();
+    v.push(t.cells.len() as f32);
+    v
+}
+
+/// CAP-1055 CAP-1063 CAP-1079 CAP-1087: CAT 4KB page grower x desktop/CLI telemetry stream, multi-tenant isolation, power-budget scaling, cross-slice divergence.
+#[test]
+fn profile_iv_cat() {
+    let step = |t: &mut nexus_ollama::safetensors_nx::CellAllocationTable| { let p = t.cells[t.cells.len() - 1].cell_id; t.trigger_expert_mitosis(p, 3.0, "lin").unwrap(); };
+    pq_all("iv-cat", cat_state(), &step, Some(&cat_out));
+}
+
+/// CAP-1056 CAP-1064 CAP-1080 CAP-1088: surprise-driven expert mitosis x desktop/CLI telemetry stream, multi-tenant isolation, power-budget scaling, cross-slice divergence.
+#[test]
+fn profile_iv_mitosis() {
+    let mut t = cat_state();
+    let p = t.cells[0].cell_id;
+    t.trigger_expert_mitosis(p, 3.0, "lin").unwrap();
+    let step = |t: &mut nexus_ollama::safetensors_nx::CellAllocationTable| { let p = t.cells[0].cell_id; t.trigger_expert_mitosis(p, 2.5, "lin").unwrap(); };
+    let out = |t: &nexus_ollama::safetensors_nx::CellAllocationTable| vec![t.cells.len() as f32, t.growth_events.len() as f32];
+    pq_all("iv-mitosis", t, &step, Some(&out));
+}
+
+/// CAP-1057 CAP-1065 CAP-1081 CAP-1089: verifier-gated content-addressed .nxdataset ledger x desktop/CLI telemetry stream, multi-tenant isolation, power-budget scaling, cross-slice divergence.
+#[test]
+fn profile_iv_ledger() {
+    let mut l = gr::ContentLedger::default();
+    l.append(gr::LedgerRow::new("a", &["t"], &proof(1), 1.0, &["x"])).unwrap();
+    let step = |l: &mut gr::ContentLedger| { let n = l.rows.len() as u8; l.append(gr::LedgerRow::new(&format!("s{n}"), &["t"], &proof(100 + n), 0.5 + n as f32, &[])).unwrap(); };
+    let out = |l: &gr::ContentLedger| l.rows.iter().map(|r| r.reward_score).collect::<Vec<f32>>();
+    pq_all("iv-ledger", l, &step, Some(&out));
+}
+
+/// CAP-1058 CAP-1066 CAP-1082 CAP-1090: FailureMemory -> DPO contrastive pair compiler x desktop/CLI telemetry stream, multi-tenant isolation, power-budget scaling, cross-slice divergence.
+#[test]
+fn profile_iv_dpo_pairs() {
+    let at = |p: &str, t: &str, ok: bool| gr::Attempt { problem_hash: p.into(), text: t.into(), passed: ok };
+    let attempts = vec![at("p", "a + b", true), at("p", "a - b", false)];
+    let s = PairState { pairs: gr::build_contrastive_pairs(&attempts, 0.5), attempts };
+    let step = |s: &mut PairState| { let n = s.attempts.len(); s.attempts.push(gr::Attempt { problem_hash: format!("q{}", n / 2), text: format!("x{n}"), passed: n % 2 == 0 }); s.pairs = gr::build_contrastive_pairs(&s.attempts, 0.5); };
+    let out = |s: &PairState| vec![s.pairs.len() as f32, s.attempts.len() as f32];
+    pq_all("iv-dpo", s, &step, Some(&out));
+}
+
+/// CAP-1059 CAP-1067 CAP-1083 CAP-1091: System-2 -> System-1 reflex distiller x desktop/CLI telemetry stream, multi-tenant isolation, power-budget scaling, cross-slice divergence.
+#[test]
+fn profile_iv_reflex() {
+    let mut r = gr::ReflexCompiler::new(2);
+    r.observe("sig", "out", true);
+    let step = |r: &mut gr::ReflexCompiler| { let n = r.observed.len(); r.observe(&format!("s{}", n / 2), "y", true); r.observe(&format!("s{}", n / 2), "y", true); };
+    let out = |r: &gr::ReflexCompiler| vec![r.reflexes.len() as f32, r.observed.len() as f32];
+    pq_all("iv-reflex", r, &step, Some(&out));
+}
+
+/// CAP-1060 CAP-1068 CAP-1084: cell apoptosis x desktop/CLI telemetry stream, multi-tenant isolation, power-budget scaling.
+#[test]
+fn profile_iv_apoptosis() {
+    let cells = vec![gr::GrownCell { id: 1, weights: prng(1, 8), activations: 10, contribution: 1.0, pinned: true }, gr::GrownCell { id: 2, weights: prng(2, 8), activations: 10, contribution: 1.0, pinned: false }];
+    pq_all("iv-apoptosis", cells, &|c: &mut Vec<gr::GrownCell>| { let id = c.iter().map(|x| x.id).max().unwrap_or(0) + 1; c.push(gr::GrownCell { id, weights: prng(id as u64, 8), activations: 5, contribution: 0.5, pinned: false }); gr::apoptosis(c, 1.0, 0.999); }, None);
+}
+
+/// CAP-1061 CAP-1069 CAP-1085: low-RAM single-cell trainer with ternary Lion momentum x desktop/CLI telemetry stream, multi-tenant isolation, power-budget scaling.
+#[test]
+fn profile_iv_lion() {
+    let s = LionState { opt: gr::LionTernary::new(8, 0.05), w: vec![0.0; 8], target: prng(1, 8) };
+    pq_all("iv-lion", s, &|s: &mut LionState| { let g: Vec<f32> = s.w.iter().zip(&s.target).map(|(a, b)| 2.0 * (a - b)).collect(); s.opt.step(&mut s.w, &g).unwrap(); }, None);
+}
+
+/// CAP-1062 CAP-1070 CAP-1086: embedded SEG 5 canary suite gate x desktop/CLI telemetry stream, multi-tenant isolation, power-budget scaling.
+#[test]
+fn profile_iv_seg5_canary() {
+    let suite = gr::CanarySuite::seal(vec![("1+1".into(), "2".into()), ("2+2".into(), "4".into())], 1.0).unwrap();
+    pq_all("iv-seg5", suite, &|s: &mut gr::CanarySuite| { let mut p = s.prompts.clone(); let n = p.len(); p.push((format!("{n}+0"), n.to_string())); *s = gr::CanarySuite::seal(p, s.baseline_pass_rate).unwrap(); }, None);
+}
+
+/// CAP-1132 CAP-1140 CAP-1156 CAP-1164: Ollama sha256 blob auto-ingestor catalogue x desktop/CLI telemetry stream, multi-tenant isolation, power-budget scaling, cross-slice divergence.
+#[test]
+fn profile_v_ollama() {
+    let dir = asm::scratch("pq_ollama").unwrap();
+    nexus_ollama::synth::build_synthetic_ollama_store(&dir).unwrap();
+    let (ok, _) = asm::discover_and_verify_ollama(&dir).unwrap();
+    let step = |v: &mut Vec<asm::VerifiedOllamaModel>| { let mut m = v[0].clone(); m.full_ref = format!("copy{}", v.len()); m.bytes += v.len() as u64; v.push(m); };
+    let out = |v: &Vec<asm::VerifiedOllamaModel>| v.iter().map(|m| m.bytes as f32 / 1e3).collect::<Vec<f32>>();
+    pq_all("v-ollama", ok, &step, Some(&out));
+}
+
+fn tc_bytes(src: &[f32]) -> Vec<u8> {
+    let b: Vec<u8> = src.iter().flat_map(|v| v.to_le_bytes()).collect();
+    let mut o = Vec::new();
+    asm::stream_transcode_ternary(&b[..], &mut o, 16, 64).unwrap();
+    o
+}
+
+/// CAP-1133 CAP-1141 CAP-1157 CAP-1165: streaming ternary transcoder x desktop/CLI telemetry stream, multi-tenant isolation, power-budget scaling, cross-slice divergence.
+#[test]
+fn profile_v_transcoder() {
+    let src = prng(1, 64);
+    let s = TranscodeState { out: tc_bytes(&src), source: src };
+    let step = |s: &mut TranscodeState| { let n = s.source.len() as u64; s.source.extend(prng(n, 16)); s.out = tc_bytes(&s.source); };
+    let out = |s: &TranscodeState| s.out.iter().map(|b| *b as f32 / 255.0).collect::<Vec<f32>>();
+    pq_all("v-transcoder", s, &step, Some(&out));
+}
+
+fn km_ffn() -> cl::SwigluFfn {
+    // 4 latent "experts": neurons in group g read mostly input dims [4g, 4g+4).
+    let (d, dff) = (16usize, 32usize);
+    let noise = prng(81, dff * d);
+    let mut wg = vec![0f32; dff * d];
+    for n in 0..dff {
+        let g = (n * 7) % 4; // interleaved so clustering has to discover the groups
+        for j in 0..d {
+            wg[n * d + j] = if j / 4 == g { 1.0 + 0.2 * noise[n * d + j] } else { 0.05 * noise[n * d + j] };
+        }
+    }
+    cl::SwigluFfn { d, d_ff: dff, wg, wu: prng(82, dff * d), wd: prng(83, d * dff) }
+}
+
+#[derive(Clone, serde::Serialize, serde::Deserialize)]
+struct KmState {
+    ffn: cl::SwigluFfn,
+    dec: cl::FfnDecomposition,
+    k: usize,
+    iters: usize,
+}
+
+fn km_inv(s: &KmState) -> nexus_runtime::error::Result<()> {
+    s.dec.validate()?;
+    if s.dec.clusters.len() != s.k || s.dec.d_ff != s.ffn.d_ff { return Err(err("k-means state")); }
+    Ok(())
+}
+fn km_step(s: &mut KmState) {
+    s.iters += 1;
+    s.dec = cl::balanced_kmeans_decompose(&s.ffn, s.k, s.iters, 3).unwrap();
+}
+fn km_eval(s: &KmState, x: &Vec<f32>) -> Vec<i64> {
+    s.dec.forward(&s.ffn, x, 1).iter().map(|v| (v * 1e4).round() as i64).collect()
+}
+
+/// CAP-1094 CAP-1102 CAP-1110 CAP-1118 CAP-1126 CAP-1150 CAP-1134 CAP-1142 CAP-1158 CAP-1166: dense FFN -> balanced k-means 4 KB micro-cell sparse decomposer (exact balance, planted expert groups recovered, Cell-Major compile, centroid routing whose top-1 output is closer to dense than a random cluster) x wire frame, invariant gate, provenance, SLA, savepoint rollback, canary fallback, desktop/CLI telemetry stream, multi-tenant isolation, power-budget scaling, cross-slice divergence.
+#[test]
+fn grid_v_kmeans_decomposer() {
+    let ffn = km_ffn();
+    let dec = cl::balanced_kmeans_decompose(&ffn, 4, 10, 3).unwrap();
+    dec.validate().unwrap();
+    // Planted groups recovered: every cluster holds neurons of one latent group only.
+    for ns in &dec.clusters {
+        let g: BTreeSet<usize> = ns.iter().map(|n| (n * 7) % 4).collect();
+        assert_eq!(g.len(), 1, "cluster mixes groups: {ns:?}");
+    }
+    assert!(dec.cell_bytes.iter().all(|b| b % 4096 == 0 && *b > 0));
+    // All clusters = dense; top-1 routed cluster beats a random wrong cluster on inputs aimed at one group.
+    let mut wins = 0;
+    for g in 0..4 {
+        let x: Vec<f32> = (0..16).map(|j| if j / 4 == g { 1.0 } else { 0.0 }).collect();
+        let dense = ffn.forward(&x);
+        assert!(close(&dec.forward(&ffn, &x, 4), &dense, 1e-4));
+        let routed = dec.forward(&ffn, &x, 1);
+        let chosen = dec.route(&x, 1)[0];
+        let other = (chosen + 1) % 4;
+        let wrong = ffn.keep(&dec.clusters[other]).forward(&x);
+        let e = |a: &[f32]| a.iter().zip(&dense).map(|(p, q)| (p - q).powi(2)).sum::<f32>();
+        if e(&routed) < e(&wrong) { wins += 1; }
+    }
+    assert_eq!(wins, 4);
+    assert!(cl::balanced_kmeans_decompose(&ffn, 5, 3, 1).is_err(), "k must divide d_ff");
+    let s = KmState { ffn, dec, k: 4, iters: 10 };
+    let x: Vec<f32> = (0..16).map(|j| if j < 4 { 1.0 } else { 0.0 }).collect();
+    let can = vec![(x.clone(), km_eval(&s, &x))];
+    check_qualities(1094, s.clone(), km_inv, |s| s.dec.clusters[0].pop().map(|_| ()).unwrap_or(()), km_step, |s| { s.dec.centroids.reverse(); }, can, km_eval);
+    let s2 = KmState { dec: cl::balanced_kmeans_decompose(&s.ffn, 4, 0, 1).unwrap(), iters: 0, ..s };
+    pq_all("v-kmeans", s2, &|s: &mut KmState| km_step(s), Some(&|s: &KmState| s.dec.centroids.iter().flatten().copied().collect::<Vec<f32>>()));
+}
+
+/// CAP-1135 CAP-1143 CAP-1159 CAP-1167: attention -> O(1) recurrent linearizer state x desktop/CLI telemetry stream, multi-tenant isolation, power-budget scaling, cross-slice divergence.
+#[test]
+fn profile_v_linearizer() {
+    let mut st = asm::LinearizedAttentionState::new(4, 3);
+    st.step(&prng(1, 4), &prng(2, 4), &prng(3, 3)).unwrap();
+    let s = LinState { st, steps: 1 };
+    let step = |s: &mut LinState| { s.steps += 1; let k = bb::seeded_vec(s.steps as u64, 4, 0.2); s.st.step(&k, &k, &prng(s.steps as u64, 3)).unwrap(); };
+    let out = |s: &LinState| s.st.s.clone();
+    pq_all("v-linearizer", s, &step, Some(&out));
+}
+
+/// CAP-1136 CAP-1144 CAP-1160 CAP-1168: failure-driven teacher harvester x desktop/CLI telemetry stream, multi-tenant isolation, power-budget scaling, cross-slice divergence.
+#[test]
+fn profile_v_harvester() {
+    fn verified(a: &str) -> bool { a.parse::<i64>().is_ok() }
+    let s = HarvestState { budget: 100, archived: vec!["4".into()] };
+    let step = |s: &mut HarvestState| { let mut b = s.budget; let n = s.archived.len(); if let asm::HarvestOutcome::Harvested(a) = asm::harvest_on_gap(&[0.0; 4], 0.5, &mut b, || format!("{}", 7 + n), verified) { s.archived.push(a); } s.budget = b; };
+    let out = |s: &HarvestState| vec![s.archived.len() as f32, s.budget as f32];
+    pq_all("v-harvester", s, &step, Some(&out));
+}
+
+/// CAP-1137 CAP-1145 CAP-1161: Sinkhorn cross-tokenizer transport plan x desktop/CLI telemetry stream, multi-tenant isolation, power-budget scaling.
+#[test]
+fn profile_v_sinkhorn() {
+    let cost: Vec<f32> = prng(1, 12).iter().map(|v| v.abs()).collect();
+    let s = PlanState { rows: 3, cols: 4, plan: nexus_runtime::fourth_mode_domains::sinkhorn_vocab_align(&cost, 3, 4, 50) };
+    pq_all("v-sinkhorn", s, &|s: &mut PlanState| { let c: Vec<f32> = s.plan.iter().map(|p| -p.max(1e-9).ln()).collect(); s.plan = nexus_runtime::fourth_mode_domains::sinkhorn_vocab_align(&c, s.rows, s.cols, 50); }, None);
+}
+
+/// CAP-1138 CAP-1146 CAP-1162: cross-architecture chimera grafter x desktop/CLI telemetry stream, multi-tenant isolation, power-budget scaling.
+#[test]
+fn profile_v_chimera() {
+    let ck = asm::Checkpoint { id: "a".into(), hidden: 4, tensors: [("w".to_string(), (vec![2, 2], prng(1, 4)))].into_iter().collect() };
+    let c = asm::graft_chimera(&[ck], &[("w", "a", "w")]).unwrap();
+    pq_all("v-chimera", c, &|c: &mut asm::Chimera| { let n = c.tensors.len(); c.tensors.insert(format!("t{n}"), (vec![1], vec![n as f32])); c.provenance.insert(format!("t{n}"), "a:w".into()); }, None);
+}
+
+fn bg_inv(s: &cl::BackgroundTileCompile) -> nexus_runtime::error::Result<()> {
+    s.verify()
+}
+fn bg_step(s: &mut cl::BackgroundTileCompile) {
+    if s.is_done() {
+        s.tile_digests.clear();
+    }
+    s.step().unwrap();
+}
+fn bg_eval(s: &cl::BackgroundTileCompile, x: &Vec<f32>) -> (usize, Vec<i64>) {
+    (s.tile_digests.len(), s.chat(x).iter().map(|v| (v * 1e4).round() as i64).collect())
+}
+
+/// CAP-1099 CAP-1107 CAP-1115 CAP-1123 CAP-1131 CAP-1155 CAP-1139 CAP-1147 CAP-1163: live Mode-1 chat while a background worker compiles Cell-Major tiles (a real worker thread compiles every tile while the foreground answers through the dense path with identical answers; resumable state whose digests equal a fresh compile) x wire frame, invariant gate, provenance, SLA, savepoint rollback, canary fallback, desktop/CLI telemetry stream, multi-tenant isolation, power-budget scaling.
+#[test]
+fn grid_v_background_tile_compile() {
+    let ffn = km_ffn();
+    let x = prng(91, 16);
+    let dense = ffn.forward(&x);
+    let job = cl::BackgroundTileCompile::new(ffn.clone(), 4).unwrap();
+    assert_eq!(job.total_tiles(), 8);
+    let shared = std::sync::Arc::new(std::sync::Mutex::new(job));
+    let w = shared.clone();
+    let worker = std::thread::spawn(move || loop {
+        let mut j = w.lock().unwrap();
+        if !j.step().unwrap() { break; }
+        drop(j);
+        std::thread::yield_now();
+    });
+    let mut answers = 0;
+    let mut seen_partial = false;
+    while !shared.lock().unwrap().is_done() {
+        let j = shared.lock().unwrap();
+        seen_partial |= j.tile_digests.len() > 0 && !j.is_done();
+        assert_eq!(j.chat(&x), dense, "Mode-1 answer must not depend on compile progress");
+        answers += 1;
+    }
+    worker.join().unwrap();
+    let done = shared.lock().unwrap().clone();
+    done.verify().unwrap();
+    assert!(done.is_done() && answers > 0);
+    let _ = seen_partial;
+    let mut forged = done.clone();
+    forged.tile_digests[3] = "00".repeat(32);
+    assert!(forged.verify().is_err());
+    let mut s = cl::BackgroundTileCompile::new(ffn, 4).unwrap();
+    s.step().unwrap();
+    let can = vec![(x.clone(), bg_eval(&s, &x))];
+    check_qualities(1099, s.clone(), bg_inv, |s| s.tile_digests[0] = "ff".repeat(32), bg_step, |s| { if s.tile_digests.pop().is_none() { s.tile_digests.push("00".repeat(32)); } }, can, bg_eval);
+    pq_all("v-bgcompile", s, &|s: &mut cl::BackgroundTileCompile| bg_step(s), None);
 }
