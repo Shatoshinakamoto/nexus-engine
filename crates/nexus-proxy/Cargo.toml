@@ -18,6 +18,12 @@ license.workspace = true
 name = "nexus-proxy"
 path = "src/main.rs"
 
+# Opt-in CLI client for the arm's-length ARTEX adapter (src/artex.rs). Drives a developer-run ARTEX; off unless the
+# developer sets NEXUS_ARTEX=1 and the endpoint/token/authorization env. No ARTEX code, no new third-party dependency.
+[[bin]]
+name = "nexus-artex"
+path = "src/bin/nexus-artex.rs"
+
 [dependencies]
 nexus-p2p-profile.workspace = true
 # `sqlite-nx`: the fourth-mode database engine behind the opt-in /v1/nexus/db routes (NEXUS_SQLITE_NX=1).

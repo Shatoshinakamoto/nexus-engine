@@ -2,7 +2,7 @@ NEXUS MASTER ROADMAP - COMBINED RECURSIVE CHECKLIST
 Source snapshot: current checkout; run python3 -I scripts/master-roadmap-inventory.py
 
 SCOPE AND COUNTING
-487 reachable local Markdown documents traced recursively from
+488 reachable local Markdown documents traced recursively from
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md; HistoryTest, external URLs and generated/dependency
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
@@ -13,7 +13,7 @@ registered non-checkbox action/milestone sections. See PLAN_SECTIONS in the
 generator for exact section boundaries. Source lines are
 navigation hints; the full source supplies context and acceptance criteria.
 
-TOTAL INVENTORY ENTRIES = 18231. This is a source-entry count, NOT a
+TOTAL INVENTORY ENTRIES = 18232. This is a source-entry count, NOT a
 count of unique engineering tasks or a workload estimate. It deliberately
 includes overlapping plans, hierarchical milestones/subtasks, research
 proposals, recurring release work, historical items and templates. CAP mirror
@@ -120,6 +120,7 @@ docs/commands/latency-lab.md | checkbox-only | total=0 | source-claimed complete
 docs/commands/licence-detect.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/licence-pool.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/network-training.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/commands/nexus-artex.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/nexus-catdb.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/nexus-cli.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/nexus-develop.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -413,7 +414,7 @@ docs/qa/real-run/w6-desktop.md | checkbox-only | total=0 | source-claimed comple
 docs/qa/real-run/w7-windows.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/qa/real-run/w8-600b.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/qa/real-run-test-plan.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/qa/single-pc-pass-2026-12.md | checkbox-only | total=71 | source-claimed complete=0 | needs review=71 | independently verified=0 | not independently verified=71
+docs/qa/single-pc-pass-2026-12.md | checkbox-only | total=72 | source-claimed complete=0 | needs review=72 | independently verified=0 | not independently verified=72
 docs/qa/unx-det03-table-confirmations.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/qa/unx-sec03-escape-review.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/qa/unx-tagger-accuracy.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -950,12 +951,12 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/ARTEX-INTEGRATION-PLAN.md:124 | source-unmarked | independently-verified=no | status=✅ built on `main`
 [ ] ARX-4 | Docs: this plan, feature pages, CREDITS, CHANGELOG, SECURITY-LOG
     source=docs/roadmap/ARTEX-INTEGRATION-PLAN.md:125 | source-unmarked | independently-verified=no | status=✅ this change
-[ ] ARX-5 | Opt-in NEXUS route/CLI wiring for the adapter + orchestrator (`/v1/nexus/artex/*` behind `NEXUS_ARTEX=1`)
-    source=docs/roadmap/ARTEX-INTEGRATION-PLAN.md:126 | source-unmarked | independently-verified=no | status=⬜ follow-up
-[ ] ARX-6 | Wire `GuardedRun` into the agent/tool execution path as an opt-in gate
+[ ] ARX-5 | Opt-in `/v1/nexus/artex/*` route + `nexus-artex` CLI for the adapter (behind `NEXUS_ARTEX=1`)
+    source=docs/roadmap/ARTEX-INTEGRATION-PLAN.md:126 | source-unmarked | independently-verified=no | status=✅ built on `main`
+[ ] ARX-6 | Wire `GuardedRun`/`engagement` into the agent/tool execution path as an opt-in gate
     source=docs/roadmap/ARTEX-INTEGRATION-PLAN.md:127 | source-unmarked | independently-verified=no | status=⬜ follow-up
-[ ] ARX-7 | Live test against a developer-run ARTEX instance (not in cloud; needs the external tool)
-    source=docs/roadmap/ARTEX-INTEGRATION-PLAN.md:128 | source-unmarked | independently-verified=no | status=⬜ follow-up
+[ ] ARX-7 | Live test against a developer-run ARTEX instance (not in cloud; needs the external tool — on the PC pass)
+    source=docs/roadmap/ARTEX-INTEGRATION-PLAN.md:128 | source-unmarked | independently-verified=no | status=⬜ on PC pass
 [ ] ARX-8 | `mcp_nx::engagement` clean-room gated orchestrator (dry-run executor; human approval for active steps)
     source=docs/roadmap/ARTEX-INTEGRATION-PLAN.md:129 | source-unmarked | independently-verified=no | status=✅ built on `main`
 [ ] ARX-9 | `artex::download_pinned` opt-in installer (pinned + SHA-256 verified; no auto-run)
@@ -2341,7 +2342,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] DR-52 | A contract test per requirement group above: approvals (one test per gated action, covering dialog shape, timeout decline and the audit entry), storage (delete warnings), link handler (off until enabled, read-only proposal) and first-run (read-only, no benchmark); the desktop core runs them headlessly on every change
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:310 | source-partial | independently-verified=no
 
-===== Other linked document checkboxes | total=343 | source-claimed complete=242 | needs review=101 | independently verified=0 | not independently verified=343 =====
+===== Other linked document checkboxes | total=344 | source-claimed complete=242 | needs review=102 | independently verified=0 | not independently verified=344 =====
 [x] docs/architecture/claude-desktop-redesign-plan.md:748 | Unit tests (shared UI logic, Electron main, Rust core) pass; Rust `clippy -D warnings` and TypeScript strict
     source=docs/architecture/claude-desktop-redesign-plan.md:748 | source-checked | independently-verified=no | section=9.1 Definition of "ready for production release"
 [x] docs/architecture/claude-desktop-redesign-plan.md:750 | UI smoke on every view with the mock bridge, zero console errors, `axe-core` with no serious or critical issues,
@@ -2598,6 +2599,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/qa/single-pc-pass-2026-12.md:311 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
 [ ] docs/qa/single-pc-pass-2026-12.md:315 | FM-PC-VIII-7 (added 2026-12-08): deep-grid column 16 (WebGPU), the 40 rows CAP-8861..9860 with column 16
     source=docs/qa/single-pc-pass-2026-12.md:315 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:320 | ARX-PC-1 (added 2026-12-08): live test of the arm's-length ARTEX adapter against a REAL,
+    source=docs/qa/single-pc-pass-2026-12.md:320 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
 [x] docs/reports/20261120-comprehensive-remediation-plan.md:92 | 1. **Contain now:** trusted single-user/separate stores, external authenticated access control, no untrusted code execution or host Docker socket; avoid deploying mock/synthetic endpoints as real services. Use external side-effect controls and backups. *(2026-12-07: met for the single-user design: loopback binds and the management token/Origin/Host guard (AUD-NEX-01, AUD-NEX-05), the container needs a bearer token (p2p-ai profile), no Docker socket in `docker-compose.yml`, mock answers labelled `nexus_execution_mode: mock`.)*
     source=docs/reports/20261120-comprehensive-remediation-plan.md:92 | source-checked | independently-verified=no | section=Resolution sequence and acceptance evidence
 [x] docs/reports/20261120-comprehensive-remediation-plan.md:93 | 2. **Release reproducibility (A1, A12, A15, A16):** clean revision, binary hashes, full commands, dependencies/driver/backend, model digests, opt-in/redacted evidence and cross-platform subprocess tests. Keep expected failures, skipped tests and blocked cases separate. *(2026-12-07: met by `scripts/history_test.py` (commit, command, environment, SHA-256 manifest chain, verdicts incl. invalid), `package-manifest.json` + SBOM + SHA256SUMS for installers, and Windows PC + cloud runs of the same suites.)*

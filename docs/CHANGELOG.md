@@ -9,6 +9,23 @@
 - Output records gain `c2pa`; sidecars gain `c2pa_manifest` (`media_provenance::sidecar_json`).
 - Tests: `tests/real/production/live_c2pa_outputs.py`; independent offline verifier `scripts/real/c2pa_verify`
   (encypher-c2pa, test tooling only).
+
+## 2026-12-08 - Opt-in ARTEX route + `nexus-artex` CLI (ARX-5)
+
+### Added
+- `crates/nexus-proxy/src/routes/artex.rs`: opt-in `/v1/nexus/artex/*` routes (status, health,
+  engagements, findings) mounted only when `NEXUS_ARTEX=1`, behind the same loopback management gate
+  as `/v1/nexus/db` (Origin + optional `NEXUS_MANAGEMENT_TOKEN`); otherwise `404 artex_off`. Forwards
+  to the developer's own ARTEX via the arm's-length adapter; creating an engagement requires
+  `NEXUS_ARTEX_AUTHORIZED`. 2 unit tests.
+- `crates/nexus-proxy/src/bin/nexus-artex.rs` (`[[bin]] nexus-artex`): terminal client for the adapter
+  (`status`/`health`/`engagement`/`findings`/`install`); fails closed unless enabled + configured;
+  token never printed; `install` SHA-256-verifies and writes 0600, never runs the artifact.
+- `docs/commands/nexus-artex.md`; PC-pass item `ARX-PC-1` (live test vs a real ARTEX, owner's PC only).
+
+### Changed
+- `crates/nexus-proxy/src/server.rs`: mount the opt-in ARTEX service under `/v1/nexus/artex`.
+- Feature page and ARTEX plan (ARX-5 done; ARX-7 moved to the PC pass).
 ## 2026-12-08 - Clean-room gated pentest orchestrator + ARTEX installer (ARX-8/9)
 
 ### Added

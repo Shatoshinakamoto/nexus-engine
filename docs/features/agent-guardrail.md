@@ -92,6 +92,32 @@ export NEXUS_ARTEX_AUTHORIZED="engagement-1234"       # the authorization you ho
 The adapter refuses to forward anything unless all four are set. You install and run ARTEX
 yourself; NEXUS only talks to it.
 
+### Opt-in route and CLI (ARX-5)
+
+With `NEXUS_ARTEX=1`, the proxy mounts the adapter under `/v1/nexus/artex/*` (loopback, behind the
+same management gate as `/v1/nexus/db` — foreign `Origin` → 403, `NEXUS_MANAGEMENT_TOKEN` → 401 if
+set); otherwise every path there returns `404 artex_off`:
+
+| Method + path | Does |
+|---|---|
+| `GET /v1/nexus/artex/status` | enabled + configured (no secrets) |
+| `POST /v1/nexus/artex/health` | ping the developer's ARTEX |
+| `POST /v1/nexus/artex/engagements` | create an engagement (`{name, goal, scope_targets[]}`); needs `NEXUS_ARTEX_AUTHORIZED` |
+| `GET /v1/nexus/artex/findings` | read findings (read-only) |
+
+The same thing from the terminal, via the `nexus-artex` binary (see
+[`docs/commands/nexus-artex.md`](../commands/nexus-artex.md)):
+```bash
+nexus-artex status
+nexus-artex health
+nexus-artex engagement --name "web assess" --goal "assess staging" --target staging.example.com
+nexus-artex findings
+nexus-artex install --repo baarai/artex --tag v1.2.3 \
+  --asset artex-linux-amd64.tar.gz --sha256 <hex> --out ./artex.tar.gz   # needs NEXUS_ARTEX_INSTALL=1
+```
+Both paths only forward to your own ARTEX; ARTEX owns scope and the human-approval gate on every
+active step. Neither is exposed in the P2P-AI network.
+
 ## 5. Dependencies
 
 | Name | Version | Purpose | CVE check |

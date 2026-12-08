@@ -123,9 +123,9 @@ developer's own step and responsibility.
 | ARX-2 | `mcp_nx::guardrail` native run-level safety profile + audit trail | ✅ built on `main` |
 | ARX-3 | `artex.rs` arm's-length adapter (env-gated, authorized-use-only, no AGPL code) | ✅ built on `main` |
 | ARX-4 | Docs: this plan, feature pages, CREDITS, CHANGELOG, SECURITY-LOG | ✅ this change |
-| ARX-5 | Opt-in NEXUS route/CLI wiring for the adapter + orchestrator (`/v1/nexus/artex/*` behind `NEXUS_ARTEX=1`) | ⬜ follow-up |
-| ARX-6 | Wire `GuardedRun` into the agent/tool execution path as an opt-in gate | ⬜ follow-up |
-| ARX-7 | Live test against a developer-run ARTEX instance (not in cloud; needs the external tool) | ⬜ follow-up |
+| ARX-5 | Opt-in `/v1/nexus/artex/*` route + `nexus-artex` CLI for the adapter (behind `NEXUS_ARTEX=1`) | ✅ built on `main` |
+| ARX-6 | Wire `GuardedRun`/`engagement` into the agent/tool execution path as an opt-in gate | ⬜ follow-up |
+| ARX-7 | Live test against a developer-run ARTEX instance (not in cloud; needs the external tool — on the PC pass) | ⬜ on PC pass |
 | ARX-8 | `mcp_nx::engagement` clean-room gated orchestrator (dry-run executor; human approval for active steps) | ✅ built on `main` |
 | ARX-9 | `artex::download_pinned` opt-in installer (pinned + SHA-256 verified; no auto-run) | ✅ built on `main` |
 

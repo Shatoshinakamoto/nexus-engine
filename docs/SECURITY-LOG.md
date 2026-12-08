@@ -19,6 +19,15 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** nothing upgradable: c2pa 0.92.5 requires rsa ^0.9 (fix only in 0.10) and encypher-c2pa 1.10.0 requires ed25519-dalek 2 (curve25519-dalek 4).
 - **Why it is secure now:** the Marvin attack needs RSA private-key operations; NEXUS signs with ECDSA P-256 and holds no RSA private key, so rsa only verifies public signatures of other files. proc-macro-error runs at build time only. The verifier checks ES256 manifests and is never shipped. Feature is off by default. Review on each c2pa upgrade.
 - **Verification:** OSV.dev batch query of all 97 new lock entries and the verifier's 172 entries, 2026-12-08.
+
+## 2026-12-08 — Opt-in ARTEX route + nexus-artex CLI (ARX-5)
+- **Type:** hardening (new gated surface with controls)
+- **CVE / CWE / advisory:** none. Controls for NIST CM-7 (off by default), AC-3 (deny by default), CWE-306/CWE-352 (management gate: Origin + optional constant-time token), CWE-918/CWE-522/CWE-532 (endpoint/token from operator env only, never request/model; token never printed), CWE-400 (body cap), CWE-494 / NIST SI-7 (install verifies SHA-256), CWE-276 (install output written 0600 on Unix).
+- **Severity:** n/a (preventive; opt-in developer convenience, off by default).
+- **Affected:** `crates/nexus-proxy/src/routes/artex.rs` (new), `crates/nexus-proxy/src/bin/nexus-artex.rs` (new), `server.rs` (mount), `Cargo.toml` ([[bin]]).
+- **What changed:** exposed the existing arm's-length adapter through an opt-in loopback route and a CLI so developers can use it without writing Rust. Both only forward to the developer's own ARTEX; both fail closed unless `NEXUS_ARTEX=1` and the endpoint/token/authorization env are set; ARTEX keeps its own scope and human-approval gate. No ARTEX code added; no new third-party dependency. Not exposed in the P2P-AI network.
+- **Why it is secure now:** off by default (CM-7); loopback + management gate (AC-3, CWE-306/352); secrets only from env and never echoed (CWE-522/532); download integrity-verified and host/path-locked, never executed (SI-7, CWE-494). Following these standards is not a compliance certification; authorized engagements only.
+- **Verification:** `cargo test -p nexus-proxy --lib routes::artex` 2/2 pass; `nexus-artex` smoke test shows fail-closed on each missing env (2026-12-08); `cargo clippy` clean for the new files. Live run vs a real ARTEX is PC-pass item ARX-PC-1 (needs the external tool).
 ## 2026-12-08 — Clean-room gated pentest orchestrator + verified ARTEX installer
 - **Type:** hardening (gated capability with controls) + supply-chain integrity + clean-room/licence boundary
 - **CVE / CWE / advisory:** none. Controls for OWASP LLM08 (excessive agency), NIST AC-3/AC-6 (authorized, deny-by-default), NIST AU-9/AU-10 (audit integrity), NIST SC-5 / CWE-400 / CWE-770 (budgets/caps), CWE-494 / NIST SI-7 (download integrity), CWE-918 / CWE-22 (fixed-host, path-validated download URL), CWE-532 (no secret in errors).
