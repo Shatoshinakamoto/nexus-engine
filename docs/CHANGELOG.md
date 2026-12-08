@@ -1,3 +1,9 @@
+## 2026-12-08 - Video input for vision models (UNX-RUN-17)
+
+### Added
+- `input_video` chat part: animated GIF and Motion-JPEG AVI decoded natively (`crate::video_frames`), frames sampled with the `av.rs` policy and given to the model's native vision encoder with a note of the sample times; report in `nexus_vision.video_parts`. Docs `docs/features/video-input.md`.
+- Dependency `gif =0.14.2` (default features off).
+
 ## 2026-12-08 - Draft-model speculative decoding (UNX-RUN-15)
 
 ### Added

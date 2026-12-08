@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-08 — Video decoding for chat input (UNX-RUN-17)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-400, CWE-409, CWE-125, CWE-787, CWE-20, CWE-209 (none assigned); new dependency `gif =0.14.2`: OSV.dev query 2026-12-08 returned no advisories
+- **Severity:** none (new untrusted-input parser built with controls)
+- **Affected:** `crates/nexus-runtime/src/video_frames.rs` (new), `vision_input.rs`, `embed_rerank.rs`, `server.rs`, workspace `Cargo.toml`
+- **What changed:** client videos are parsed: GIF through the pinned `gif` crate with a per-frame memory limit, AVI through an in-tree RIFF walk with checked offsets; every size, count and duration capped before allocation; formats sniffed by magic bytes; MP4/WebM refused by name; decode on a blocking worker.
+- **Why it is secure now:** bounded parsing of untrusted media (CWE-400/409, NIST SI-10), no out-of-bounds access (CWE-125/787, checked arithmetic and clipping), fixed refusal strings (CWE-209).
+- **Verification:** `cargo test -p nexus-runtime --lib` 1112 passed (incl. 3 `video_frames` tests with a truncated-AVI case); live `tests/real/production/live_video_frames.py` 11/11 incl. a malformed GIF refusal.
+
 ## 2026-12-08 — Draft-model attach route and draft decoding (UNX-RUN-15)
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-306, CWE-22, CWE-125, CWE-664, CWE-400, CWE-209 (none assigned)

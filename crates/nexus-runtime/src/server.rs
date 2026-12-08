@@ -3224,7 +3224,7 @@ pub(crate) async fn handle_v1_chat_completions(
     // `UNX-API-05`: `content` may be a plain string (every existing client,
     // flattened unchanged) or typed parts (text parts joined; image parts
     // counted and reported as received-not-grounded - never decoded).
-    let (mut messages, vision, data_urls, audio_parts) =
+    let (mut messages, vision, data_urls, audio_parts, video_parts) =
         crate::embed_rerank::flatten_chat_messages_with_media(req.messages)?;
     let mut vision_json = vision.response_json();
     let clean_model = validate_model_name(&req.model)?;
@@ -3277,6 +3277,40 @@ pub(crate) async fn handle_v1_chat_completions(
     } else {
         Vec::new()
     };
+    // UNX-RUN-17: a short video becomes sampled frames for the native vision encoder (av.rs sampling policy).
+    let mut pictures = pictures;
+    if !video_parts.is_empty() {
+        if !engine.supports_vision() {
+            return Err(ApiError(RuntimeError::InvalidInput(
+                "this model has no vision encoder; it cannot watch video".into(),
+            )));
+        }
+        if req.nexus_inject {
+            return Err(ApiError(RuntimeError::InvalidInput(
+                "nexus_inject is not available with video input".into(),
+            )));
+        }
+        let budget = crate::engine::MAX_CHAT_IMAGES.saturating_sub(pictures.len());
+        let (frames, notes, report) = tokio::task::spawn_blocking({
+            let messages = messages.clone();
+            move || crate::vision_input::frames_from_video_parts(&messages, &video_parts, budget)
+        })
+        .await
+        .map_err(|_| ApiError(RuntimeError::InvalidInput("video decode task failed".into())))??;
+        // Tell the model which moment each frame shows (frames are placed with the message's pictures).
+        for (idx, note) in notes {
+            let m = &mut messages[idx];
+            m.content = if m.content.is_empty() { note } else { format!("{note}\n{}", m.content) };
+        }
+        pictures.extend(frames);
+        pictures.sort_by_key(|(ord, _)| *ord);
+        vision_json = Some(serde_json::json!({
+            "image_parts": vision.image_parts,
+            "video_parts": report,
+            "status": "grounded",
+            "frames_total": pictures.len(),
+        }));
+    }
     // NRT-8: a model with a native audio encoder LISTENS to `input_audio` WAV parts. A model without one refuses
     // them instead of answering from the text alone (CWE-754).
     let clips = if audio_parts.is_empty() {
