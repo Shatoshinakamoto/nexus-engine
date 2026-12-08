@@ -114,6 +114,13 @@ rcgen = { version = "=0.14.12", default-features = false, features = ["crypto", 
 # lock (tokio, mio) and pinned the same way in claude-rust; no new crate is downloaded.
 [target.'cfg(unix)'.dependencies]
 libc = "=0.2.191"
+# Fourth mode OS primitives (fourth_mode_hw.rs, 2026-12-08): O_DIRECT, io_uring/IoRing arena, userfaultfd, shm, sensors.
+nexus-fm-sys.workspace = true
+# SECURITY: AES-256-XTS for selective per-segment encryption (NIST SP 800-38E). aes 0.8.4 is already in Cargo.lock
+# (RustCrypto, runtime AES-NI detection); xts-mode 0.5.1 is the RustCrypto-trait XTS wrapper (MIT). OSV query
+# 2026-12-08: no advisories for either.
+aes = "=0.8.4"
+xts-mode = { version = "=0.5.1", default-features = false }
 
 # Windows isolation profile of the S2 sandboxed converter (sandbox_windows.rs, mock audit MA-10):
 # AppContainer + Job Object APIs. windows-sys 0.61.2 is already in the lock (tokio / mio); this only

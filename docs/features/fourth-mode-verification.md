@@ -1,6 +1,6 @@
 # Fourth mode capability verification (FM-V)
 
-Status 2026-12-08: **979 of 16,860** fourth mode capabilities (CAP ids) are verified at contract level. All other
+Status 2026-12-08: **1,094 of 16,860** fourth mode capabilities (CAP ids) are verified at contract level. All other
 CAP ids stay catalogued but unverified. This page explains how a CAP id gets its tick and why the count is small.
 
 ## 1. Overview
@@ -86,7 +86,9 @@ No new crates. The runtime uses the existing `serde_json`; the script uses only 
 
 ## 8. Test evidence
 
-- [`HistoryTest/runs/2026-12-08_032219Z_fourth-mode-caps_0dc315f`](../../HistoryTest/runs/2026-12-08_032219Z_fourth-mode-caps_0dc315f) (every TEST_FILES file, all 979 ids in one run; adds 17 Domain XII-XIII base rows: XII 446, 448, 451, 461, 463, 465, 467, 469, 473, 477, 478, 480 and XIII 503, 504, 506, 514, 520, see [`docs/features/fourth-mode-world-state-and-software-agents.md`](../features/fourth-mode-world-state-and-software-agents.md); merged after run 2026-12-08_032307Z_fourth-mode-caps_fe21c23 (telemetry rows), whose ids stay in the evidence file)
+- [`HistoryTest/runs/2026-12-08_032219Z_fourth-mode-caps_0dc315f`](../../HistoryTest/runs/2026-12-08_032219Z_fourth-mode-caps_0dc315f) (every TEST_FILES file, all 1,094 ids in one run; adds 17 Domain XII-XIII base rows: XII 446, 448, 451, 461, 463, 465, 467, 469, 473, 477, 478, 480 and XIII 503, 504, 506, 514, 520, see [`docs/features/fourth-mode-world-state-and-software-agents.md`](../features/fourth-mode-world-state-and-software-agents.md))
+- [`HistoryTest/runs/2026-12-08_032201Z_fourth-mode-caps_ae21bff`](../../HistoryTest/runs/2026-12-08_032201Z_fourth-mode-caps_ae21bff) (18 TEST_FILES incl. the two new nexus-mesh files, 950 ids in one run, 515 tests pass; adds 15 Domain VI knowledge mesh ids; 1077 after merging main)
+- [`HistoryTest/runs/2026-12-08_032121Z_fourth-mode-caps_ea74104`](../../HistoryTest/runs/2026-12-08_032121Z_fourth-mode-caps_ea74104) (every TEST_FILES file plus nexus-fm-sys, 497 tests, 1035 ids; adds Domain I/II hardware primitives and sweep finish rows)
 - [`HistoryTest/runs/2026-12-08_032307Z_fourth-mode-caps_fe21c23`](../../HistoryTest/runs/2026-12-08_032307Z_fourth-mode-caps_fe21c23) (every TEST_FILES file, all 962 ids in one run; + shared telemetry stream, Domain XI telemetry rows CAP-1594..1597, 1599)
 - [`HistoryTest/runs/2026-12-08_031912Z_fourth-mode-caps_86c869f`](../../HistoryTest/runs/2026-12-08_031912Z_fourth-mode-caps_86c869f) (every TEST_FILES file, all 957 ids in one run; adds 22 Domain VII SQLite-NX part 2 ids CAP-241, 244, 248, 250..252, 254, 259, 260, 264, 266, 269..279)
 - [`HistoryTest/runs/2026-12-08_031059Z_fourth-mode-caps_3e0e69a`](../../HistoryTest/runs/2026-12-08_031059Z_fourth-mode-caps_3e0e69a) (every TEST_FILES file, all 935 ids in one run; adds shared tenant isolation and Domain XI tenant rows CAP-1602..1605, 1607; also first evidence for 10 Domain IX-X ids from fourth_mode_ix_x_close/ephemeral (CAP-330, 335, 336, 343, 352, 355, 370, 383, 388, 395), counted in the IX-X row by that thread)

@@ -59,6 +59,8 @@ pub enum FrameKind {
     TaskClaim = 7,
     /// `.nxbrain` backup (outer container).
     Brain = 8,
+    /// Request/response message on a Noise channel (transport.rs).
+    Rpc = 9,
 }
 
 impl FrameKind {
@@ -72,6 +74,7 @@ impl FrameKind {
             6 => Self::OuterDelta,
             7 => Self::TaskClaim,
             8 => Self::Brain,
+            9 => Self::Rpc,
             // SECURITY: allow-list of kinds; anything else is refused (CWE-20).
             _ => return Err(MeshError("frame_kind")),
         })

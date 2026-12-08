@@ -218,6 +218,7 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [CPU topology and measured memory bandwidth in the hardware profile](../features/cpu-topology-and-bandwidth.md)
 - [Fourth mode capability verification (FM-V)](../features/fourth-mode-verification.md)
 - [Fourth mode slice swarms, sweeps and grid rows (Domains I-II, 2026-12-07)](../features/fourth-mode-swarm-sweeps.md)
+- [Fourth mode hardware primitives and remaining Domain I-II rows (2026-12-08)](../features/fourth-mode-hw-primitives.md)
 - [Fourth mode Domains IX–X: typed output, compute traps, proof receipts and provenance](../features/fourth-mode-typed-output-provenance.md)
 - [One memory budget across loaded models (RTM-9)](../features/model-residency-budget.md)
 - [SQLite-NX fourth-mode embedded database engine (Domain VII)](../features/sqlite-nx.md)
