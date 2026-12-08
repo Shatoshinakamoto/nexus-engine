@@ -1,0 +1,21 @@
+PASS build p2p-gateway
+PASS build p2p-node
+PASS build gencert
+PASS test certificate (2026/12/08 19:43:52 gencert: wrote /tmp/p2pe2e-5/setup/tls/ca/ca.pem (trust this) and /tmp/p2pe2e-5/setup/tls/server/
+)
+PASS gateway started
+PASS runtime started
+PASS gateway configured ({'ca_certificate': {'days_left': 824, 'not_after_unix': 1868039032}, 'configured': True, 'setup_env': 'NEXUS_P2P_GATEWAY_SETUP_DIR', 'tls_certificate': {'days_left': 0, 'not_after_unix': 1796845432}})
+PASS key created, secret only in a 0600 file (status 200)
+PASS key listed without its secret (status 200)
+PASS join file issued (path only) (status 200)
+PASS node prepared ({'models': ['qwen2.5:0.5b'], 'node_name': 'nexus-desktop-e2e', 'prepared': True})
+PASS node started under the supervisor ({'health': {'consecutive_failures': 0, 'killed_unhealthy': 0, 'last_ok': None, 'probe': False, 'probes': 0}, 'isolation': None, 'last_exit_code': None, 'max_restarts': 5, 'name': 'p2p-node', 'pid': 22786, 'reason': None, 'restarts': 0, 'state': 'running', 'total_crashes': 0, 'uptime_ms': 0})
+PASS node attached and waits for approval ({'peer_id': '2b8b2d0db3d9d5b2d7eafb57444788ee5595b314', 'node_name': 'nexus-desktop-e2e-2b8b2d', 'routed': False, 'approved': False, 'claimed': {'vram_gb': 0.0, 'ram_gb': 15.71, 'cpu_cores': 4.0}, 'mo)
+PASS node live readings (hardware + bounds) reach the desktop ({'hardware': {'cpu_cores': 4, 'gpus': [], 'ram_gb': 15.710247039794922}, 'jobs': None, 'limits': {'max_cpu_util_pct': 95, 'max_gpu_util_pct': 95, 'max_ram_util_pct': 95}, 'loaded': [], 'mode': 'PUBLIC)
+PASS node approved (status 200)
+PASS node approval revoked (status 200)
+PASS malformed peer id refused (status 400)
+PASS key deleted (status 200)
+PASS node stopped (status 200)
+{"passed": 19, "failed": 0, "work": "/tmp/p2pe2e-5"}

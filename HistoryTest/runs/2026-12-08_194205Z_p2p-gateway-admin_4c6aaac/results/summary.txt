@@ -1,0 +1,11 @@
+id: 2026-12-08_194205Z_p2p-gateway-admin_4c6aaac
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 2
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 6.3
+commit: 4c6aaac313b6115ca1c2bb4f696c1362fd93853b
+machine: cloud

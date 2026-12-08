@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a11d4feba8b3097a4c37de9f9876ee7f1af9279ff0d04ec6548d5110cd4f31ab",
+   "size": 1719
+  },
+  "command.txt": {
+   "sha256": "8dd32a62da0f1eecc37a90413734bdfcd7783421d800725075d7c736f664d408",
+   "size": 123
+  },
+  "environment.md": {
+   "sha256": "4772c9b54087a12d0831917653f770954df0c608689153bbc78ad3afee048827",
+   "size": 207
+  },
+  "logs/output.log": {
+   "sha256": "6f6207bc378b38ab231e226df17298e1228560b816604d3c6d7ce39b57bb5f5b",
+   "size": 1705
+  },
+  "results/summary.txt": {
+   "sha256": "52da43e5ac7b71c1e223488e77050f12af3c536f57d00430ba248f92fc0ac0bb",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0f65f24dbdb9301238b3d4b2af13878246637d43b133985f438273a9cf76513c",
+  "run_id": "2026-12-08_123341Z_nxllm-n9-measured-tune_76c9f24"
+ },
+ "run": {
+  "area": "p2p-gateway-admin",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "4c6aaac313b6115ca1c2bb4f696c1362fd93853b",
+  "count_unit": "tests",
+  "date_utc": "2026-12-08T19:39:28Z",
+  "dirty": false,
+  "duration_s": 152.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_193928Z_p2p-gateway-admin_4c6aaac",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 16,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "p2p-porting-desktop-redesign",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "runtime p2p gateway admin + node setup lib tests incl. real Go node config check",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

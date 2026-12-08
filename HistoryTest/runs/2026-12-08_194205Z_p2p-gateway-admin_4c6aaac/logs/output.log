@@ -1,0 +1,16 @@
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 4.03s
+     Running tests/p2p_node_live.rs (target/debug/deps/p2p_node_live-5b730446bb142742)
+
+running 1 test
+test the_real_go_node_starts_and_stops_under_the_supervisor ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.07s
+
+     Running tests/p2p_node_routes.rs (target/debug/deps/p2p_node_routes-96fc7f50412196f3)
+
+running 1 test
+test node_routes_are_off_by_default_then_prepare_without_echoing_the_token ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+

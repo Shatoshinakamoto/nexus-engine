@@ -1,3 +1,18 @@
+## 2026-12-08 - P2P porting: run your own gateway from NEXUS Desktop, NEXUS as the node's engine, NAT joins
+### Added
+- Runtime `/v1/nexus/p2p/control/gateway/*` (`p2p_gateway_admin.rs`, behind `--enable-p2p-control` and
+  `NEXUS_P2P_GATEWAY_SETUP_DIR`): attached nodes with approve (trust `private`/`trusted`/`public`) and revoke, user
+  API keys (create/update/delete; the secret goes only to a 0600 handout file), 24-hour join files, and TLS/CA
+  certificate expiry. Desktop **Your gateway** card under Share compute › Host, with a banner under 30 days.
+- Node setup: Advanced engine choice `nexus-proxy` (`--profile p2p-ai` token) and an optional native NEXUS lane
+  (parity pass list from P2P-AI); relay and rendezvous + STUN join files now work (P2P-AI `reach` settings); the
+  card shows the node's live hardware and CPU/RAM/GPU bounds.
+- `scripts/p2p-desktop-gateway-e2e.py`: the whole flow against a real P2P-AI gateway and node built from source.
+### Changed
+- `scripts/sync-p2p-core.py` also copies `deploy/nexus/parity-pass-list.json` and rewrites PEM private-key headers
+  in copied tests (T2-F20-03). Synced from P2P-AI 7fe9c038.
+- Runs: `HistoryTest/runs/2026-12-08_193928Z_p2p-gateway-admin_4c6aaac`, `..._194205Z_...`, `..._194225Z_...`, `..._194233Z_...`, `..._194345Z_...`, `..._194350Z_...` (e2e 19/19).
+
 ## 2026-12-08 - NXLLM N9 measured tune (exit gate)
 ### Added
 - `scripts/real/nxllm_n9_measured_tune.py`: analytic `/v1/nexus/tune-for-device` preflight plus measured

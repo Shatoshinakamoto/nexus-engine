@@ -1,3 +1,22 @@
+## 2026-12-08 - Desktop gateway admin and node engine tokens
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-522, CWE-532, CWE-20, CWE-915, CWE-59, CWE-918
+- **Severity:** n/a (new opt-in feature, off by default)
+- **Affected:** crates/nexus-runtime/src/p2p_gateway_admin.rs, p2p_node_setup.rs, claude-ui GatewayAdmin/ShareCompute,
+  crates/nexus-runtime/Cargo.toml (new direct dependency `x509-parser =0.18.1`, already in the lock through other
+  crates; OSV.dev queried 2026-12-08: no advisories)
+- **What changed:** new routes to approve/revoke nodes, issue user keys and join files, and read certificate expiry;
+  NEXUS proxy / native runtime tokens for the P2P node.
+- **Why it is secure now:** routes exist only with `--enable-p2p-control`, are refused on the volunteer profile and
+  sit behind the management guard (NIST AC-3); every changing action is a desktop sensitive action (native confirm +
+  audit, AU-2). Key secrets and join files are written to 0600 files in a 0700 folder and only their path is
+  returned, so no secret enters the webview or logs (CWE-522, CWE-532). Bodies refuse unknown keys (CWE-915), peer
+  ids and names are allow-listed (CWE-20), certificate files are read with a 64 KiB cap and symlinks refused
+  (CWE-59). Engine tokens go to 0600 files, never into node.json, and are removed when the choice is turned off.
+  The live-readings probe only calls 127.0.0.1 with no proxy, a 2 s timeout and a 1 MiB cap (CWE-918, CWE-400).
+- **Verification:** runs `HistoryTest/runs/2026-12-08_193928Z_p2p-gateway-admin_4c6aaac` through
+  `..._194350Z_p2p-gateway-admin_4c6aaac` (all pass; e2e 19/19 with a real gateway and node; gitleaks clean).
+
 ## 2026-12-08 - .nxm v2 readers: absent (0, 0) segments accepted, bounds checks kept
 - **Type:** patch
 - **CVE / CWE / advisory:** none; CWE-125, CWE-20 (controls kept)
