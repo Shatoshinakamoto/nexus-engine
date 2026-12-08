@@ -1761,3 +1761,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-08_030351Z_qa03-conformance_f316bce,2026-12-08T03:03:51Z,qa03-conformance,f316bce,,cloud container,pass,,,,UNX-QA-03 conformance with real structured output
 2026-12-08_030413Z_fourth-mode-caps_8a78918,2026-12-08T03:04:13Z,fourth-mode-caps,8a78918,,cloud container,pass,484,0,0,"Fourth mode CAP contracts, all TEST_FILES; adds shared power-budget scaling and Domain XI power rows"
 2026-12-08_031123Z_qa03-conformance_321979b,2026-12-08T03:11:23Z,qa03-conformance,321979b,,cloud container,pass,,,,UNX-QA-03 conformance: structured output on OpenAI and Ollama dialects
+2026-12-08_032043Z_runtime-audio-formats_8e2dc83,2026-12-08T03:20:43Z,runtime-audio-formats,8e2dc83,,cloud container,pass,,,,UNX-RUN-06/API-07 non-WAV speech uploads
+2026-12-08_032656Z_runtime-audio-decode-unit_8e2dc83,2026-12-08T03:26:56Z,runtime-audio-decode-unit,8e2dc83,,cloud container,pass,9,0,0,UNX-RUN-06/API-07 audio decode unit + route integration tests

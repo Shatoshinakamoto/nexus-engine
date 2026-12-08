@@ -1980,6 +1980,18 @@ async fn run_audio_transcription(
             return resp;
         }
     }
+    // WebM (normally Opus) is recognised but not decoded natively: say so by name rather than blaming a missing
+    // backend (2026-12-08; Opus needs a decoder this build does not carry).
+    if !(format == "wav" || crate::audio_decode::decodes(&format)) {
+        return (
+            StatusCode::UNSUPPORTED_MEDIA_TYPE,
+            Json(crate::speech::openai_error(
+                &format!("audio-format-unsupported:{format} is not decoded; send wav, flac, mp3, ogg (vorbis) or m4a"),
+                "audio-format-unsupported",
+            )),
+        )
+            .into_response();
+    }
     // The decode refuses honestly when no backend serves it (`UNX-D6`); the
     // refusal is in the client's envelope with the audio facts so a conformant
     // client can render it.
