@@ -195,6 +195,8 @@ pub async fn handle_convert_stream(State(state): State<Arc<RuntimeAppState>>, Js
     tokio::spawn(async move {
         let Ok(_permit) = convert_gate().acquire().await else { return };
         let tx2 = tx.clone();
+        let job_id = format!("job_{}", &hex::encode(Sha256::digest(format!("{label}|{:?}|{}", std::time::SystemTime::now(), std::process::id()).as_bytes()))[..16]);
+        let jid = job_id.clone();
         let res = tokio::task::spawn_blocking(move || -> Result<serde_json::Value, String> {
             let send = |v: serde_json::Value| {
                 let _ = tx2.blocking_send(v);
@@ -202,7 +204,7 @@ pub async fn handle_convert_stream(State(state): State<Arc<RuntimeAppState>>, Js
             let t0 = Instant::now();
             let rss0 = vm_rss_bytes().unwrap_or(0);
             let hwm0 = vm_hwm_bytes().unwrap_or(0);
-            send(json!({"phase": "resolve", "source": label, "kind": match &src { Src::Gguf(_) => "gguf", Src::Hf(_) => "safetensors" }}));
+            send(json!({"phase": "resolve", "job_id": jid, "source": label, "kind": match &src { Src::Gguf(_) => "gguf", Src::Hf(_) => "safetensors" }}));
             // Streamed SHA-256 pass with byte progress (4 MiB buffer, never the whole file).
             let files: Vec<PathBuf> = match &src {
                 Src::Gguf(p) => vec![p.clone()],
@@ -260,7 +262,9 @@ pub async fn handle_convert_stream(State(state): State<Arc<RuntimeAppState>>, Js
             // the growth is an upper bound only when nothing else ran; reported, not enforced).
             let hwm1 = vm_hwm_bytes().unwrap_or(0);
             let growth = hwm1.saturating_sub(hwm0.max(rss0));
-            Ok(json!({"phase": "done", "out": out.file_name().map(|f| f.to_string_lossy().to_string()), "scorecard": scorecard(&report), "peak_rss_growth_bytes": growth, "ram_ceiling_bytes": CONVERT_RAM_CEILING_BYTES, "within_ram_ceiling": growth <= CONVERT_RAM_CEILING_BYTES, "elapsed_ms": t0.elapsed().as_secs_f64() * 1e3}))
+            let card = scorecard(&report);
+            register_scorecard(&jid, card.clone());
+            Ok(json!({"phase": "done", "job_id": jid, "out": out.file_name().map(|f| f.to_string_lossy().to_string()), "scorecard": card, "peak_rss_growth_bytes": growth, "ram_ceiling_bytes": CONVERT_RAM_CEILING_BYTES, "within_ram_ceiling": growth <= CONVERT_RAM_CEILING_BYTES, "elapsed_ms": t0.elapsed().as_secs_f64() * 1e3}))
         })
         .await;
         let last = match res {
@@ -462,5 +466,34 @@ pub async fn handle_graft(State(state): State<Arc<RuntimeAppState>>, Json(req): 
         Ok(Ok(v)) => Json(v).into_response(),
         Ok(Err((s, m))) => refuse(s, &m),
         Err(_) => refuse(StatusCode::INTERNAL_SERVER_ERROR, "graft task failed"),
+    }
+}
+
+// ----------------------------------------------------------------------------- Domain XIV grid: scorecard lookup
+
+fn scorecards() -> &'static std::sync::Mutex<std::collections::VecDeque<(String, serde_json::Value)>> {
+    static S: std::sync::OnceLock<std::sync::Mutex<std::collections::VecDeque<(String, serde_json::Value)>>> = std::sync::OnceLock::new();
+    S.get_or_init(|| std::sync::Mutex::new(std::collections::VecDeque::new()))
+}
+
+/// Remembers the scorecard of a finished conversion (newest 64; CWE-400).
+fn register_scorecard(job_id: &str, card: serde_json::Value) {
+    let mut q = scorecards().lock().unwrap_or_else(|p| p.into_inner());
+    if q.len() >= 64 {
+        q.pop_front();
+    }
+    q.push_back((job_id.to_string(), card));
+}
+
+/// `GET /v1/nexus/convert/:job_id/scorecard`: the fidelity scorecard of a finished `convert/stream` job.
+pub async fn handle_convert_scorecard(axum::extract::Path(job_id): axum::extract::Path<String>) -> Response {
+    // SECURITY: ids are caller input: fixed shape only (CWE-20).
+    if !(job_id.starts_with("job_") && job_id.len() == 20 && job_id.bytes().skip(4).all(|b| b.is_ascii_hexdigit())) {
+        return (StatusCode::BAD_REQUEST, Json(json!({"error": {"code": "invalid_request", "message": "bad job id"}}))).into_response();
+    }
+    let q = scorecards().lock().unwrap_or_else(|p| p.into_inner());
+    match q.iter().find(|(id, _)| *id == job_id) {
+        Some((id, card)) => Json(json!({"job_id": id, "scorecard": card})).into_response(),
+        None => (StatusCode::NOT_FOUND, Json(json!({"error": {"code": "not_found", "message": "unknown job"}}))).into_response(),
     }
 }

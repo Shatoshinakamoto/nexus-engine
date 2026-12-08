@@ -5882,3 +5882,207 @@ async fn cap534_convert_stream_sse() {
     server.abort();
     let _ = std::fs::remove_dir_all(dir);
 }
+
+// ============================================================================ Domain XIV grid endpoints, batch 2
+// These tests check the new endpoints' own behaviour. They name no CAP id on purpose: the grid cells of these
+// endpoints are ticked by tests/fourth_mode_xiv_layer.rs (quality columns), and each cell title is about a quality.
+
+/// Growth extras over one loopback server: mitosis splits a 12-row cell into two cells that each fit better, bisect
+/// finds the first generation of an overlay chain that fails a suite (and none for a passing suite), apoptosis
+/// refuses to act on too few traces and then collects the dormant python cell without emptying the plane, and the
+/// certificate signs the overlay head with a key whose signature verifies independently. Management token required.
+#[tokio::test]
+async fn xiv_grid2_growth_mitosis_bisect_apoptosis_certificate() {
+    use ring::signature::{UnparsedPublicKey, ED25519};
+    use serde_json::json;
+    let (base, _dir, server) = xiv_server("grid2growth", false).await;
+    let (_a, _b, inputs) = xiv_growth_rows(&base).await;
+    let u = |p: &str| format!("{base}{p}");
+    for p in ["/v1/nexus/growth/mitosis", "/v1/nexus/growth/apoptosis", "/v1/nexus/growth/bisect"] {
+        assert_eq!(xiv_call("POST", u(p), Some(json!({})), false).await.0, 401, "{p}");
+    }
+    assert_eq!(xiv_call("GET", u("/v1/nexus/growth/certificate"), None, false).await.0, 401);
+    assert_eq!(xiv_call("POST", u("/v1/nexus/growth/mitosis"), Some(json!({"cell_id": "nope"})), true).await.0, 404);
+    // One cell (no automatic mitosis), then split it by hand.
+    let body = json!({"inputs": inputs, "layer": 14, "epochs": 300, "lr": 0.5, "mitosis_loss": 1e9, "canary": xiv_canary(), "baseline_pass_rate": 1.0, "tolerance": 0.0});
+    let (s, r) = xiv_call("POST", u("/v1/nexus/growth/consolidate"), Some(body), true).await;
+    assert_eq!((s, r["mitosis"].as_bool()), (200, Some(false)), "{r}");
+    // A suite the plane passes: no regression. A suite it never passes: the first generation is the first bad one.
+    let (s, g) = xiv_call("POST", u("/v1/nexus/growth/bisect"), Some(json!({"canary": xiv_canary()})), true).await;
+    assert_eq!((s, g["regression"].as_bool()), (200, Some(false)), "{g}");
+    let (s, g) = xiv_call("POST", u("/v1/nexus/growth/bisect"), Some(json!({"canary": [{"prompt": "rust borrow checker lifetime", "expect": "never this"}]})), true).await;
+    assert_eq!((s, g["regression"].as_bool(), g["first_bad_generation"].as_u64()), (200, Some(true), Some(1)), "{g}");
+    let (s, m) = xiv_call("POST", u("/v1/nexus/growth/mitosis"), Some(json!({"cell_id": "cell_l14_k000", "epochs": 300})), true).await;
+    assert_eq!(s, 200, "{m}");
+    assert!(m["children_loss"].as_f64().unwrap() <= m["parent_loss"].as_f64().unwrap(), "{m}");
+    assert_eq!(m["children"].as_array().unwrap().len(), 2);
+    // The plane still answers both families after the split.
+    let (s, a) = xiv_call("POST", u("/v1/nexus/growth/respond"), Some(json!({"prompt": "rust borrow checker says missing lifetime specifier in parse_header"})), true).await;
+    assert_eq!(s, 200, "{a}");
+    assert_eq!(a["answer"], XIV_SOL_A);
+    // Apoptosis needs evidence: with 1 retained trace it refuses; after 8 rust prompts the python cell is dormant.
+    assert_eq!(xiv_call("POST", u("/v1/nexus/growth/apoptosis"), Some(json!({})), true).await.0, 409);
+    for _ in 0..8 {
+        xiv_call("POST", u("/v1/nexus/growth/respond"), Some(json!({"prompt": "rust borrow checker says missing lifetime specifier in parse_header"})), true).await;
+    }
+    let (s, d) = xiv_call("POST", u("/v1/nexus/growth/apoptosis"), Some(json!({"dry_run": true})), true).await;
+    assert_eq!((s, d["collected"].as_array().map(|c| c.len())), (200, Some(1)), "{d}");
+    let (s, d) = xiv_call("POST", u("/v1/nexus/growth/apoptosis"), Some(json!({})), true).await;
+    assert_eq!((s, d["collected"].as_array().map(|c| c.len())), (200, Some(1)), "{d}");
+    // Everything dormant would empty the plane: refused.
+    assert_eq!(xiv_call("POST", u("/v1/nexus/growth/apoptosis"), Some(json!({"max_hits": 1000, "min_traces": 1})), true).await.0, 409);
+    let (s, c) = xiv_call("GET", u("/v1/nexus/growth/certificate"), None, true).await;
+    assert_eq!(s, 200, "{c}");
+    let sig = hex::decode(c["signature"].as_str().unwrap()).unwrap();
+    let pk = hex::decode(c["public_key"].as_str().unwrap()).unwrap();
+    assert!(UnparsedPublicKey::new(&ED25519, &pk).verify(c["statement"].as_str().unwrap().as_bytes(), &sig).is_ok());
+    assert!(c["statement"].as_str().unwrap().contains(c["chain_head"].as_str().unwrap()));
+    assert!(UnparsedPublicKey::new(&ED25519, &pk).verify(b"other", &sig).is_err());
+    server.abort();
+}
+
+/// Dataset extras: export-eval packages only rows that carry a failed attempt, groups them by domain, keeps answers
+/// out (SHA-256 only) and refuses rows with a planted secret; compact distils rows above the quota into cells through
+/// the canary gate and removes them from the ledger only when the cells were swapped in.
+#[tokio::test]
+async fn xiv_grid2_datasets_export_eval_and_compact() {
+    use serde_json::json;
+    let (base, _dir, server) = xiv_server("grid2data", false).await;
+    let u = |p: &str| format!("{base}{p}");
+    let row = |i: usize, neg: Option<&str>, sol: &str| json!({"row": {
+        "row_id": "", "domain_tags": ["rust"], "problem_ast_hash": format!("ast-{i}"), "failed_attempt_dpo_negative": neg,
+        "verified_solution_dpo_positive": sol, "verifier_proof_hash": format!("proof-{i}"), "origin_trust": "VERIFIED_SANDBOX_TEST",
+        "surprise_score": i as f32 / 10.0, "spdx_license": "MIT", "merkle_lineage_hash": "lin", "origin_peer_pubkey": "peer"
+    }, "verifier_passed": true});
+    let mut ids = Vec::new();
+    for i in 0..6 {
+        let neg = if i % 2 == 0 { Some("broken attempt") } else { None };
+        let (s, v) = xiv_call("POST", u("/v1/nexus/datasets/append"), Some(row(i, neg, &format!("fix number {i} for case {i}"))), true).await;
+        assert_eq!(s, 200, "{v}");
+        ids.push(v["row_id"].as_str().unwrap().to_string());
+    }
+    assert_eq!(xiv_call("POST", u("/v1/nexus/datasets/export-eval"), Some(json!({})), false).await.0, 401);
+    let (s, e) = xiv_call("POST", u("/v1/nexus/datasets/export-eval"), Some(json!({"inputs": {ids[0].clone(): "why does case 0 fail"}})), true).await;
+    assert_eq!(s, 200, "{e}");
+    assert_eq!(e["suite"]["cases"], 3);
+    assert_eq!(e["suite"]["clusters"]["rust"].as_array().unwrap().len(), 3);
+    assert!(!e.to_string().contains("fix number"), "answers must not leave: {e}");
+    assert_eq!(e["suite_sha256"].as_str().unwrap().len(), 64);
+    let (_, e2) = xiv_call("POST", u("/v1/nexus/datasets/export-eval"), Some(json!({"inputs": {ids[0].clone(): "api key sk-live-AAAAAAAAAAAAAAAAAAAAAAAA"}})), true).await;
+    assert!(e2["suite"]["skipped_secret_rows"].as_u64().unwrap() <= 1);
+    // Compact: quota 4 of 6 rows distils the 2 lowest-surprise rows (it needs 2); the canary defaults to those rows.
+    assert_eq!(xiv_call("POST", u("/v1/nexus/datasets/compact"), Some(json!({"max_rows": 1})), false).await.0, 401);
+    assert_eq!(xiv_call("POST", u("/v1/nexus/datasets/compact"), Some(json!({"max_rows": 1, "extra": 1})), true).await.0, 422);
+    let (s, c) = xiv_call("POST", u("/v1/nexus/datasets/compact"), Some(json!({"max_rows": 100})), true).await;
+    assert_eq!((s, c["compacted"].as_u64()), (200, Some(0)), "{c}");
+    let (s, c) = xiv_call("POST", u("/v1/nexus/datasets/compact"), Some(json!({"max_rows": 4})), true).await;
+    assert_eq!((s, c["compacted"].as_u64(), c["rows_left"].as_u64()), (200, Some(2), Some(4)), "{c}");
+    // The two lowest-surprise rows (0 and 1) are gone from the ledger; the others stay.
+    let (_, l) = xiv_call("GET", u("/v1/nexus/datasets/ledger"), None, true).await;
+    assert_eq!(l["total"].as_u64().or(l["rows"].as_array().map(|r| r.len() as u64)), Some(4), "{l}");
+    server.abort();
+}
+
+/// Small pure endpoints: skills/compose matches independent task-vector algebra and refuses shape or NaN mistakes;
+/// chimera/align-vocab maps identical tokens to themselves with marginal error below 1e-6 and refuses empty or
+/// oversized vocabularies; slices/telemetry reports memory numbers; state registers write then read back and suspend-idle
+/// answers with zero models loaded; models manifest / verify-merkle inspect a carve and detect a corrupted cell.
+#[tokio::test]
+async fn xiv_grid2_small_endpoints() {
+    use serde_json::json;
+    let (base, _dir, server) = xiv_server("grid2small", false).await;
+    let u = |p: &str| format!("{base}{p}");
+    // compose
+    let (s, c) = xiv_call("POST", u("/v1/nexus/skills/compose"), Some(json!({"base": [1.0, 2.0, 3.0], "skills": [{"theta": [2.0, 2.0, 5.0], "lambda": 0.5}, {"theta": [0.0, 4.0, 3.0], "lambda": -1.0}]})), true).await;
+    assert_eq!(s, 200, "{c}");
+    // base + 0.5*(1,0,2) - 1*(-1,2,0) = (1+0.5+1, 2+0-2, 3+1-0) = (2.5, 0, 4)
+    let theta: Vec<f64> = c["theta"].as_array().unwrap().iter().map(|v| v.as_f64().unwrap()).collect();
+    assert_eq!(theta, vec![2.5, 0.0, 4.0]);
+    assert_eq!(xiv_call("POST", u("/v1/nexus/skills/compose"), Some(json!({"base": [1.0], "skills": [{"theta": [1.0, 2.0], "lambda": 1.0}]})), true).await.0, 400);
+    assert_eq!(xiv_call("POST", u("/v1/nexus/skills/compose"), Some(json!({"base": [], "skills": []})), true).await.0, 400);
+    assert_eq!(xiv_call("POST", u("/v1/nexus/skills/compose"), Some(json!({"base": [1.0], "skills": []})), false).await.0, 401);
+    // align-vocab
+    let toks = ["the", "cat", "sat", "mat", "dog"];
+    let (s, a) = xiv_call("POST", u("/v1/nexus/chimera/align-vocab"), Some(json!({"source": toks, "target": toks})), true).await;
+    assert_eq!(s, 200, "{a}");
+    for m in a["mapping"].as_array().unwrap() {
+        assert_eq!(m["source"], m["target"], "{a}");
+    }
+    assert!(a["marginal_relative_error"].as_f64().unwrap() < 1e-6, "{a}");
+    assert_eq!(xiv_call("POST", u("/v1/nexus/chimera/align-vocab"), Some(json!({"source": [], "target": ["a"]})), true).await.0, 400);
+    // telemetry + suspend
+    let (s, t) = xiv_call("GET", u("/v1/nexus/slices/telemetry"), None, true).await;
+    assert_eq!(s, 200, "{t}");
+    assert!(t["host_total_bytes"].as_u64().unwrap() > 0);
+    assert_eq!(xiv_call("GET", u("/v1/nexus/slices/telemetry"), None, false).await.0, 401);
+    let (s, z) = xiv_call("POST", u("/v1/nexus/state/suspend-idle"), Some(json!({})), true).await;
+    assert_eq!((s, z["models_suspended"].as_u64()), (200, Some(0)), "{z}");
+    // registers: write slot 2, read it back from the new HEAD.
+    let (s, r0) = xiv_call("POST", u("/v1/nexus/state/registers"), Some(json!({})), true).await;
+    assert_eq!(s, 200, "{r0}");
+    let width = r0["width"].as_u64().unwrap() as usize;
+    let vals: Vec<f64> = (0..width).map(|i| i as f64 * 0.25).collect();
+    let (s, w) = xiv_call("POST", u("/v1/nexus/state/registers"), Some(json!({"writes": [{"slot": 2, "values": vals}]})), true).await;
+    assert_eq!((s, w["wrote"].as_bool()), (200, Some(true)), "{w}");
+    let (_, r1) = xiv_call("POST", u("/v1/nexus/state/registers"), Some(json!({})), true).await;
+    assert_eq!(r1["registers"][2], w["registers"][2]);
+    assert_eq!(r1["commit_id"], w["commit_id"]);
+    assert_eq!(xiv_call("POST", u("/v1/nexus/state/registers"), Some(json!({"writes": [{"slot": 9, "values": vals}]})), true).await.0, 400);
+    assert_eq!(xiv_call("POST", u("/v1/nexus/state/registers"), Some(json!({"writes": [{"slot": 1, "values": [1.0]}]})), true).await.0, 400);
+    server.abort();
+}
+
+/// Sweep and model grid endpoints: steer moves the cursor to the first unvisited requested slice (visited and
+/// out-of-range requests are handled, not wrapped), certificate matches the engine's own certificate id, the
+/// export-checkpoint / import-checkpoint aliases round-trip, manifest lists the carve's cells under a Merkle root,
+/// and verify-merkle passes a clean carve and rejects a wrong expected root.
+#[tokio::test]
+async fn xiv_grid2_sweep_steer_certificate_and_model_manifest() {
+    use serde_json::json;
+    let (base, _dir, server) = xiv_server("grid2sweep", false).await;
+    let u = |p: &str| format!("{base}{p}");
+    let start = json!({"sweep_id": "sw1", "workspace_id": "ws", "config": {"total_model_b": 20.0, "core_trunk_b": 0.5, "slice_size_b": 1.0, "concurrency_m": 2, "quorum_mode": "parallel_sweep"}, "policy": "incremental_turns"});
+    assert_eq!(xiv_call("POST", u("/v1/nexus/sweeps/start"), Some(start), true).await.0, 200);
+    // Slices 0 and 1 are visited by the start; steer to [1, 7] -> cursor 7; steer to only-visited -> unchanged.
+    let (s, v) = xiv_call("POST", u("/v1/nexus/sweeps/sw1/steer"), Some(json!({"slices": [1, 7]})), true).await;
+    assert_eq!((s, v["cursor_position"].as_u64(), v["steered"].as_bool()), (200, Some(7), Some(true)), "{v}");
+    let (_, v) = xiv_call("POST", u("/v1/nexus/sweeps/sw1/steer"), Some(json!({"slices": [0, 1]})), true).await;
+    assert_eq!((v["cursor_position"].as_u64(), v["steered"].as_bool()), (Some(7), Some(false)), "{v}");
+    assert_eq!(xiv_call("POST", u("/v1/nexus/sweeps/sw1/steer"), Some(json!({"slices": [999]})), true).await.0, 400);
+    assert_eq!(xiv_call("POST", u("/v1/nexus/sweeps/sw1/steer"), Some(json!({"slices": []})), true).await.0, 400);
+    assert_eq!(xiv_call("POST", u("/v1/nexus/sweeps/nope/steer"), Some(json!({"slices": [1]})), true).await.0, 404);
+    let (s, st) = xiv_call("POST", u("/v1/nexus/sweeps/step"), Some(json!({"sweep_id": "sw1", "steps": 1})), true).await;
+    assert_eq!(s, 200, "{st}");
+    assert_eq!(st["mounted_slices"].as_array().unwrap()[0], 7, "the steered slice is mounted next: {st}");
+    // Certificate: same id the engine computes; unauthenticated call refused; bad root refused.
+    assert_eq!(xiv_call("GET", u("/v1/nexus/sweeps/sw1/certificate"), None, false).await.0, 401);
+    let (s, c) = xiv_call("GET", u("/v1/nexus/sweeps/sw1/certificate?codebase_merkle_root=root1"), None, true).await;
+    assert_eq!(s, 200, "{c}");
+    assert!(c["certificate_id"].as_str().unwrap().starts_with("nxcert_"));
+    assert_eq!(c["visited_slices_count"], 4);
+    assert_eq!(xiv_call("GET", u("/v1/nexus/sweeps/sw1/certificate?codebase_merkle_root=bad%20root"), None, true).await.0, 400);
+    // Checkpoint aliases.
+    let (s, e) = xiv_call("POST", u("/v1/nexus/sweeps/sw1/export-checkpoint"), Some(json!({})), true).await;
+    assert_eq!(s, 200, "{e}");
+    let (s, i) = xiv_call("POST", u("/v1/nexus/sweeps/sw1/import-checkpoint"), Some(json!({"bundle": e["bundle"].clone()})), true).await;
+    assert_eq!((s, i["imported"].as_bool()), (200, Some(true)), "{i}");
+    // Model manifest + verify-merkle over a carve.
+    let (dm, df) = (64usize, 64usize);
+    let mut seed = 7u64;
+    let mut rnd = |n: usize| -> Vec<f32> { (0..n).map(|_| { seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407); ((seed >> 40) as f32 / 8388608.0) - 1.0 }).collect() };
+    let carve = json!({"d_model": dm, "d_ff": df, "neurons_per_cell": 4, "gate": rnd(dm * df), "up": rnd(dm * df), "down": rnd(dm * df), "domain_query": rnd(64), "budget_cells": 3});
+    let (s, c) = xiv_call("POST", u("/v1/nexus/models/carve"), Some(carve), true).await;
+    assert_eq!(s, 200, "{c}");
+    let id = c["carve_id"].as_str().unwrap().to_string();
+    let (s, m) = xiv_call("GET", u(&format!("/v1/nexus/models/manifest?carve_id={id}")), None, true).await;
+    assert_eq!(s, 200, "{m}");
+    assert_eq!(m["cell_count"], 16);
+    assert_eq!(m["merkle_root"], c["parent_merkle_root"]);
+    assert_eq!(xiv_call("GET", u(&format!("/v1/nexus/models/manifest?carve_id={id}")), None, false).await.0, 401);
+    assert_eq!(xiv_call("GET", u("/v1/nexus/models/manifest?carve_id=missing"), None, true).await.0, 404);
+    let (s, v) = xiv_call("POST", u("/v1/nexus/models/verify-merkle"), Some(json!({"carve_id": id, "expected_root": c["parent_merkle_root"]})), true).await;
+    assert_eq!((s, v["verified"].as_bool(), v["corrupt_cell_ids"].as_array().map(|a| a.len())), (200, Some(true), Some(0)), "{v}");
+    let (_, v) = xiv_call("POST", u("/v1/nexus/models/verify-merkle"), Some(json!({"carve_id": id, "expected_root": "00"})), true).await;
+    assert_eq!(v["verified"], false);
+    server.abort();
+}

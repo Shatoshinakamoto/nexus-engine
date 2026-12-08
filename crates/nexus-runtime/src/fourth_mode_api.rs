@@ -193,13 +193,13 @@ pub(crate) async fn handle_sweep_lifecycle(
             }
             Ok(Json(serde_json::json!({ "sweep_id": id, "paused": action == "pause" })))
         }
-        "export" => {
+        "export" | "export-checkpoint" => {
             let sweeps = state.active_sweeps.read().await;
             let c = sweeps.get(&id).ok_or_else(|| ApiError(RuntimeError::ModelNotFound(format!("sweep '{id}' not found"))))?;
             let bundle = export_migration_bundle(c, runtime_key())?;
             Ok(Json(serde_json::json!({ "sweep_id": id, "bundle": bundle, "paused": is_paused(&id) })))
         }
-        "import" => {
+        "import" | "import-checkpoint" => {
             let Json(v) = body.ok_or_else(|| bad("import needs a migration bundle body"))?;
             let bundle: SweepMigrationBundle = serde_json::from_value(v.get("bundle").cloned().unwrap_or(v)).map_err(|_| bad("body is not a migration bundle"))?;
             if bundle.checkpoint.sweep_id != id {
@@ -216,8 +216,93 @@ pub(crate) async fn handle_sweep_lifecycle(
             let _ = state.persist_fourth_mode_state().await;
             Ok(Json(serde_json::json!({ "sweep_id": id, "imported": true, "coverage_ratio": coverage })))
         }
-        _ => Err(bad("action must be pause, resume, export or import")),
+        // Domain XIV grid: interactive re-ranking. `{"slices":[i,...]}` (at most 4096 indices) makes the first
+        // listed slice that is still unvisited the next one mounted; visited slices are not re-queued.
+        "steer" => {
+            let Json(v) = body.ok_or_else(|| bad("steer needs {\"slices\": [...]}"))?;
+            let want: Vec<usize> = serde_json::from_value(v.get("slices").cloned().unwrap_or_default()).map_err(|_| bad("slices must be an array of slice indices"))?;
+            if want.is_empty() || want.len() > 4096 {
+                return Err(bad("slices must hold 1..=4096 indices"));
+            }
+            let mut sweeps = state.active_sweeps.write().await;
+            let c = sweeps.get_mut(&id).ok_or_else(|| ApiError(RuntimeError::ModelNotFound(format!("sweep '{id}' not found"))))?;
+            let n = c.visited_bitmap.len();
+            // SECURITY: indices are caller input; out-of-range values are refused, not wrapped (CWE-129).
+            if want.iter().any(|i| *i >= n) {
+                return Err(bad("a slice index is outside this sweep"));
+            }
+            let next = want.iter().copied().find(|i| !c.visited_bitmap[*i]);
+            if let Some(i) = next {
+                c.cursor_position = i;
+            }
+            Ok(Json(serde_json::json!({ "sweep_id": id, "cursor_position": c.cursor_position, "steered": next.is_some(), "already_visited": want.iter().filter(|i| c.visited_bitmap[**i]).count() })))
+        }
+        _ => Err(bad("action must be pause, resume, export, import, export-checkpoint, import-checkpoint or steer")),
     }
+}
+
+/// `GET /v1/nexus/sweeps/{id}/certificate?codebase_merkle_root=<hex>`: the structured proof-of-coverage certificate
+/// (`CAP-071`) for the sweep as it stands now. The root defaults to the sweep id's checkpoint findings root.
+pub(crate) async fn handle_sweep_certificate(
+    State(state): State<Arc<RuntimeAppState>>,
+    AxPath(id): AxPath<String>,
+    Query(q): Query<std::collections::HashMap<String, String>>,
+) -> ApiResult<Json<serde_json::Value>> {
+    validate_sweep_id(&id)?;
+    let root = q.get("codebase_merkle_root").cloned().unwrap_or_else(|| "merkle_root_default".into());
+    // SECURITY: the root is echoed into a hash and a JSON field, so it is length- and charset-bounded (CWE-20).
+    if root.len() > 128 || !root.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-') {
+        return Err(bad("codebase_merkle_root must be 1..=128 chars of [A-Za-z0-9_-]"));
+    }
+    let sweeps = state.active_sweeps.read().await;
+    let c = sweeps.get(&id).ok_or_else(|| ApiError(RuntimeError::ModelNotFound(format!("sweep '{id}' not found"))))?;
+    Ok(Json(serde_json::to_value(c.build_proof_of_coverage_certificate(&root)).map_err(|_| bad("certificate not serialisable"))?))
+}
+
+
+// ----------------------------------------------------------------------------- Domain XIV grid: manifest + verify
+
+fn carve_id_ok(id: &str) -> ApiResult<()> {
+    // SECURITY: ids are caller input used as map keys (CWE-20).
+    if id.is_empty() || id.len() > 128 || !id.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.')) {
+        return Err(bad("carve_id must be 1..=128 chars of [A-Za-z0-9._-]"));
+    }
+    Ok(())
+}
+
+/// `GET /v1/nexus/models/manifest?carve_id=...`: the cell manifest of a carved model's parent: per-cell leaf digest
+/// and shape plus the Merkle root over them (inspection only; no weights leave the process).
+pub(crate) async fn handle_models_manifest(Query(q): Query<std::collections::HashMap<String, String>>) -> ApiResult<Json<serde_json::Value>> {
+    let id = q.get("carve_id").cloned().unwrap_or_default();
+    carve_id_ok(&id)?;
+    let m = carves().lock().map_err(|_| bad("carve registry unavailable"))?;
+    let rec = m.get(&id).ok_or_else(|| ApiError(RuntimeError::ModelNotFound("unknown carve_id".into())))?;
+    let cells: Vec<_> = rec
+        .parent
+        .iter()
+        .map(|c| serde_json::json!({"layer_idx": c.layer_idx, "cell_id": c.cell_id, "neuron_start": c.neuron_start, "neuron_count": c.neuron_count, "d_model": c.d_model, "leaf_sha256": hex::encode(c.merkle_leaf_sha256), "spdx_license": c.spdx_license, "generation": c.generation}))
+        .collect();
+    Ok(Json(serde_json::json!({"carve_id": id, "cells": cells, "cell_count": rec.parent.len(), "merkle_root": hex::encode(compute_cells_merkle_root(&rec.parent))})))
+}
+
+#[derive(Debug, Deserialize)]
+pub(crate) struct VerifyMerkleRequest {
+    carve_id: String,
+    /// Optional root the caller expects.
+    #[serde(default)]
+    expected_root: Option<String>,
+}
+
+/// `POST /v1/nexus/models/verify-merkle`: recomputes every cell's leaf digest from its payload and the Merkle root,
+/// and reports the cells whose payload no longer matches their stored digest (tamper / bit-rot detection).
+pub(crate) async fn handle_models_verify_merkle(Json(req): Json<VerifyMerkleRequest>) -> ApiResult<Json<serde_json::Value>> {
+    carve_id_ok(&req.carve_id)?;
+    let m = carves().lock().map_err(|_| bad("carve registry unavailable"))?;
+    let rec = m.get(&req.carve_id).ok_or_else(|| ApiError(RuntimeError::ModelNotFound("unknown carve_id".into())))?;
+    let corrupt: Vec<u32> = rec.parent.iter().filter(|c| !c.verify_integrity()).map(|c| c.cell_id).collect();
+    let root = hex::encode(compute_cells_merkle_root(&rec.parent));
+    let matches = req.expected_root.as_ref().map(|e| e.eq_ignore_ascii_case(&root));
+    Ok(Json(serde_json::json!({"carve_id": req.carve_id, "verified": corrupt.is_empty() && matches != Some(false), "cells_checked": rec.parent.len(), "corrupt_cell_ids": corrupt, "merkle_root": root, "root_matches_expected": matches})))
 }
 
 // ----------------------------------------------------------------------------- CAP-526 heatmap SSE

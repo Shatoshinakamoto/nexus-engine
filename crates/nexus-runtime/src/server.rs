@@ -1268,6 +1268,13 @@ pub fn is_management_request(method: &Method, path: &str) -> bool {
 /// The production read route families that require the management token
 /// (`UNX-API-16`).
 const MANAGEMENT_READ_PREFIXES: &[&str] = &[
+    // SECURITY: slice telemetry reports process and host memory (CWE-200).
+    "/v1/nexus/slices/telemetry",
+    "/v1/nexus/convert/",
+    // SECURITY: the growth certificate lists mounted cell ids (CWE-200).
+    "/v1/nexus/growth/certificate",
+    // SECURITY: the cell manifest of a carved model lists its cell digests and licences (CWE-200).
+    "/v1/nexus/models/manifest",
     // SECURITY: spans, metrics and receipt-key stats describe this runtime's traffic (CWE-200).
     "/v1/nexus/layer/",
     // SECURITY: the P2P control reads describe this owner's setup choices (p2p porting plan, Phase A).
@@ -1380,6 +1387,12 @@ const MANAGEMENT_PREFIXES: &[&str] = &[
     // SECURITY: consolidation trains and hot-swaps micro-cells, responses are recorded with their traces,
     // engram packs are written and mounted (CAP-531 / CAP-533 / CAP-557, CWE-306, CWE-400).
     "/v1/nexus/growth/consolidate",
+    "/v1/nexus/skills/compose",
+    "/v1/nexus/datasets/export-eval",
+    "/v1/nexus/datasets/compact",
+    "/v1/nexus/growth/mitosis",
+    "/v1/nexus/growth/apoptosis",
+    "/v1/nexus/growth/bisect",
     "/v1/nexus/growth/respond",
     "/v1/nexus/growth/schedules",
     "/v1/nexus/engrams/",
@@ -1439,6 +1452,7 @@ const MANAGEMENT_PREFIXES: &[&str] = &[
     "/v1/nexus/sweeps/",
     "/v1/nexus/models/carve",
     "/v1/nexus/models/merge-delta",
+    "/v1/nexus/models/verify-merkle",
     "/v1/nexus/tune-for-device",
     "/v1/nexus/format/verify",
     "/nexus/models/label",
@@ -2612,6 +2626,7 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/models/carve", post(crate::fourth_mode_api::handle_models_carve))
         .route("/v1/nexus/models/merge-delta", post(crate::fourth_mode_api::handle_models_merge_delta))
         .route("/v1/nexus/sweeps/:id/heatmap", get(crate::fourth_mode_api::handle_sweep_heatmap))
+        .route("/v1/nexus/sweeps/:id/certificate", get(crate::fourth_mode_api::handle_sweep_certificate))
         .route("/v1/nexus/sweeps/:id/:action", post(crate::fourth_mode_api::handle_sweep_lifecycle))
         .route("/v1/nexus/state/fork", post(handle_v1_nexus_state_fork))
         .route("/v1/nexus/state/revert", post(handle_v1_nexus_state_revert))
@@ -2681,9 +2696,24 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/layer/spans", get(crate::xiv_layer::handle_spans))
         .route("/v1/nexus/layer/metrics", get(crate::xiv_layer::handle_metrics))
         .route("/v1/nexus/layer/stats", get(crate::xiv_layer::handle_stats))
+        // Domain XIV grid endpoints (batch 3).
+        .route("/v1/nexus/skills/compose", post(crate::xiv_routes3::handle_skills_compose))
+        .route("/v1/nexus/slices/telemetry", get(crate::xiv_routes3::handle_slices_telemetry))
+        .route("/v1/nexus/datasets/export-eval", post(crate::xiv_routes3::handle_export_eval))
+        .route("/v1/nexus/datasets/compact", post(crate::xiv_routes3::handle_compact))
+        .route("/v1/nexus/chimera/align-vocab", post(crate::xiv_routes3::handle_align_vocab))
+        .route("/v1/nexus/state/registers", post(crate::xiv_routes3::handle_registers))
+        .route("/v1/nexus/state/suspend-idle", post(crate::xiv_routes3::handle_suspend_idle))
+        .route("/v1/nexus/models/manifest", get(crate::fourth_mode_api::handle_models_manifest))
+        .route("/v1/nexus/models/verify-merkle", post(crate::fourth_mode_api::handle_models_verify_merkle))
+        .route("/v1/nexus/growth/mitosis", post(crate::xiv_growth::handle_mitosis))
+        .route("/v1/nexus/growth/apoptosis", post(crate::xiv_growth::handle_apoptosis))
+        .route("/v1/nexus/growth/bisect", post(crate::xiv_growth::handle_bisect))
+        .route("/v1/nexus/growth/certificate", get(crate::xiv_growth::handle_certificate))
         // CAP-534 / CAP-535 / CAP-536.
         .route("/v1/nexus/harvest/teacher", post(crate::xiv_growth::handle_harvest))
         .route("/v1/nexus/convert/stream", post(crate::xiv_models::handle_convert_stream))
+        .route("/v1/nexus/convert/:job_id/scorecard", get(crate::xiv_models::handle_convert_scorecard))
         .route("/v1/nexus/chimera/graft", post(crate::xiv_models::handle_graft))
         .route("/v1/nexus/engrams/mount", post(crate::xiv_growth::handle_engram_mount))
         .route("/v1/nexus/engrams/unmount", post(crate::xiv_growth::handle_engram_unmount))

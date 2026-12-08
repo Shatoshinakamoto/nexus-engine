@@ -1177,3 +1177,253 @@ pub async fn handle_harvest(State(state): State<Arc<RuntimeAppState>>, Json(req)
     }))
     .into_response()
 }
+
+// ----------------------------------------------------------------------------- Domain XIV grid: growth extras
+//
+// `POST /v1/nexus/growth/mitosis`, `/apoptosis`, `/bisect` and `GET /v1/nexus/growth/certificate` (2026-12-08).
+// All four run on the same in-memory plane + hash-chained overlay as consolidate/unlearn and are management
+// routes (CWE-306). Every request is bounded (<= 256 cells, <= 4096 canary items; CWE-400).
+
+fn cell_id_ok(s: &str) -> bool {
+    !s.is_empty() && s.len() <= 64 && s.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.'))
+}
+
+/// Body of `POST /v1/nexus/growth/mitosis`.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MitosisRequest {
+    /// Cell to split (needs at least 4 training rows).
+    pub cell_id: String,
+    /// Training epochs for parent and children (1..=2000, default 400).
+    pub epochs: Option<usize>,
+    /// Learning rate in (0, 10] (default 0.5).
+    pub lr: Option<f32>,
+}
+
+/// `POST /v1/nexus/growth/mitosis`: splits one cell into two children that start from the parent's weights and
+/// specialise on the two k-means clusters of the parent's rows. The split is kept only when the children fit the
+/// rows better than the parent re-trained on all of them (fail closed otherwise); the parent's overlay slot is zeroed.
+pub async fn handle_mitosis(State(state): State<Arc<RuntimeAppState>>, Json(req): Json<MitosisRequest>) -> Response {
+    if !cell_id_ok(&req.cell_id) {
+        return refuse(StatusCode::BAD_REQUEST, "cell_id must be 1..=64 chars of [A-Za-z0-9._-]");
+    }
+    let (epochs, lr) = (req.epochs.unwrap_or(400), req.lr.unwrap_or(0.5));
+    if !(1..=2000).contains(&epochs) || !(lr.is_finite() && lr > 0.0 && lr <= 10.0) {
+        return refuse(StatusCode::BAD_REQUEST, "epochs 1..=2000, lr in (0, 10]");
+    }
+    let dir = state.models_dir.clone();
+    let out = tokio::task::spawn_blocking(move || -> Result<serde_json::Value, (StatusCode, String)> {
+        let cell = with_plane(&dir, |p| p.cells.get(&req.cell_id).cloned()).ok_or((StatusCode::NOT_FOUND, "unknown cell".to_string()))?;
+        if cell.rows.len() < 4 {
+            return Err((StatusCode::CONFLICT, "a cell needs at least 4 rows to split".into()));
+        }
+        let xs: Vec<Vec<f32>> = cell.rows.iter().map(|r| r.1.clone()).collect();
+        let asg = kmeans2(&xs);
+        let pairs: Vec<(Vec<f32>, Vec<f32>)> = cell.rows.iter().map(|r| (r.1.clone(), r.2.clone())).collect();
+        let mut trainer = BoundedCellTrainer { budget_bytes: TRAIN_BUDGET_BYTES, peak_bytes: 0 };
+        let fail = |e: crate::RuntimeError| (StatusCode::BAD_REQUEST, e.to_string());
+        let mut whole = cell.weights.clone();
+        let parent_loss = trainer.train_cell(&mut whole, D, D, &pairs, epochs, lr).map_err(fail)?;
+        let mut kids = Vec::new();
+        let mut weighted = 0f32;
+        for c in 0..2 {
+            let idx: Vec<usize> = (0..pairs.len()).filter(|i| asg[*i] == c).collect();
+            if idx.is_empty() {
+                return Err((StatusCode::CONFLICT, "rows do not separate into two clusters".into()));
+            }
+            let sub: Vec<_> = idx.iter().map(|&i| pairs[i].clone()).collect();
+            let mut w = cell.weights.clone();
+            let l = trainer.train_cell(&mut w, D, D, &sub, epochs, lr).map_err(fail)?;
+            weighted += l * idx.len() as f32 / pairs.len() as f32;
+            kids.push((w, idx));
+        }
+        // SECURITY: refuse a split that does not help (no silent quality loss, CWE-345).
+        if weighted > parent_loss {
+            return Err((StatusCode::CONFLICT, format!("split refused: children loss {weighted} is above parent loss {parent_loss}")));
+        }
+        let ids = with_plane(&dir, |p| -> crate::Result<Vec<String>> {
+            if p.cells.len() + 1 > MAX_CELLS {
+                return Err(crate::RuntimeError::InvalidInput("plane is full (256 cells)".into()));
+            }
+            p.cells.remove(&cell.id);
+            let mut ids = Vec::new();
+            let ov = p.overlay.get_or_insert_with(|| NxDeltaOverlay::new(sha_hex(&[b"nexus-growth-plane-v1"])));
+            ov.append(&cell.id, 0, &vec![0u8; D * D * 4])?;
+            for (n, (w, idx)) in kids.iter().enumerate() {
+                let id = format!("cell_l00_k{:03}", p.next_cell + n);
+                let members: Vec<&Vec<f32>> = idx.iter().map(|&i| &cell.rows[i].1).collect();
+                let child = PlaneCell {
+                    id: id.clone(),
+                    weights: w.clone(),
+                    centroid: centroid(&members),
+                    rows: idx.iter().map(|&i| cell.rows[i].clone()).collect(),
+                    lineage: cell.lineage.clone(),
+                    source_docs: cell.source_docs.clone(),
+                    peers: cell.peers.clone(),
+                };
+                let bytes: Vec<u8> = child.weights.iter().flat_map(|x| x.to_le_bytes()).collect();
+                ov.append(&id, 0, &bytes)?;
+                p.cells.insert(id.clone(), child);
+                ids.push(id);
+            }
+            p.next_cell += kids.len();
+            let snap = ov.clone();
+            save_overlay(&dir, &snap)?;
+            Ok(ids)
+        })
+        .map_err(|e| (StatusCode::BAD_REQUEST, e.to_string()))?;
+        Ok(json!({"parent": cell.id, "children": ids, "parent_loss": parent_loss, "children_loss": weighted, "rows": cell.rows.len()}))
+    })
+    .await;
+    match out {
+        Ok(Ok(v)) => Json(v).into_response(),
+        Ok(Err((s, m))) => refuse(s, &m),
+        Err(_) => refuse(StatusCode::INTERNAL_SERVER_ERROR, "mitosis task failed"),
+    }
+}
+
+/// Body of `POST /v1/nexus/growth/apoptosis`.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ApoptosisRequest {
+    /// Cells chosen as the top activation in at most this many retained traces are dormant (default 0).
+    pub max_hits: Option<usize>,
+    /// Fewest traces that must be retained before anything is collected (default 8): no evidence, no deletion.
+    pub min_traces: Option<usize>,
+    /// Report only; change nothing.
+    #[serde(default)]
+    pub dry_run: bool,
+}
+
+/// `POST /v1/nexus/growth/apoptosis`: garbage-collects dormant micro-cells (utility = how often a cell was the top
+/// activation in the retained traces). Collected cells are zeroed in the hash-chained overlay. Refuses to act on
+/// too little evidence and never empties the plane.
+pub async fn handle_apoptosis(State(state): State<Arc<RuntimeAppState>>, Json(req): Json<ApoptosisRequest>) -> Response {
+    let (max_hits, min_traces) = (req.max_hits.unwrap_or(0), req.min_traces.unwrap_or(8));
+    if max_hits > 1_000_000 || min_traces > MAX_TRACES {
+        return refuse(StatusCode::BAD_REQUEST, "max_hits or min_traces out of range");
+    }
+    let dir = state.models_dir.clone();
+    let res = with_plane(&dir, |p| -> Result<serde_json::Value, (StatusCode, String)> {
+        if p.traces.len() < min_traces {
+            return Err((StatusCode::CONFLICT, format!("only {} traces retained, need {min_traces}", p.traces.len())));
+        }
+        let mut hits: BTreeMap<String, usize> = p.cells.keys().map(|k| (k.clone(), 0)).collect();
+        for t in &p.traces {
+            if let Some(id) = t.activated_cells.first().and_then(|a| a["cell_id"].as_str()) {
+                if let Some(h) = hits.get_mut(id) {
+                    *h += 1;
+                }
+            }
+        }
+        let dormant: Vec<String> = hits.iter().filter(|(_, h)| **h <= max_hits).map(|(k, _)| k.clone()).collect();
+        if dormant.len() >= p.cells.len() {
+            return Err((StatusCode::CONFLICT, "every cell is dormant: refusing to empty the plane".into()));
+        }
+        if !req.dry_run {
+            for id in &dormant {
+                p.cells.remove(id);
+                if let Some(ov) = p.overlay.as_mut() {
+                    ov.append(id, 0, &vec![0u8; D * D * 4]).map_err(|e| (StatusCode::BAD_REQUEST, e.to_string()))?;
+                }
+            }
+            if let Some(o) = p.overlay.clone() {
+                save_overlay(&dir, &o).map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+            }
+        }
+        Ok(json!({"collected": dormant, "dry_run": req.dry_run, "cells_left": p.cells.len() + if req.dry_run { 0 } else { 0 }, "hits": hits}))
+    });
+    match res {
+        Ok(v) => Json(v).into_response(),
+        Err((s, m)) => refuse(s, &m),
+    }
+}
+
+/// Body of `POST /v1/nexus/growth/bisect`.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BisectRequest {
+    /// Sealed regression suite the good generation passes and the current one fails.
+    pub canary: Vec<CanaryItem>,
+    /// Pass rate a generation needs to count as good (default 1.0).
+    pub min_pass_rate: Option<f32>,
+}
+
+/// `POST /v1/nexus/growth/bisect`: binary search over the overlay's generations (each record is one) for the first
+/// generation at which the canary suite stops passing. Generation g = the plane as the first g overlay records left it.
+pub async fn handle_bisect(State(state): State<Arc<RuntimeAppState>>, Json(req): Json<BisectRequest>) -> Response {
+    if req.canary.is_empty() || req.canary.len() > 4096 || req.canary.iter().any(|c| c.prompt.len() > MAX_TEXT || c.expect.len() > MAX_TEXT) {
+        return refuse(StatusCode::BAD_REQUEST, "canary needs 1..=4096 items of <= 16 KiB");
+    }
+    let need = req.min_pass_rate.unwrap_or(1.0);
+    if !(0.0..=1.0).contains(&need) {
+        return refuse(StatusCode::BAD_REQUEST, "min_pass_rate 0..=1");
+    }
+    let out = with_plane(&state.models_dir, |p| -> Result<serde_json::Value, (StatusCode, String)> {
+        let Some(ov) = p.overlay.as_ref() else {
+            return Err((StatusCode::CONFLICT, "no overlay generations yet".into()));
+        };
+        let n = ov.records.len();
+        let rate_at = |g: usize| -> f32 {
+            // Rebuild the plane at generation g: latest non-zero record per cell id within the first g records.
+            let mut cells: BTreeMap<String, PlaneCell> = BTreeMap::new();
+            for r in &ov.records[..g] {
+                if r.bytes.iter().all(|b| *b == 0) {
+                    cells.remove(&r.tensor);
+                } else if let Some(base) = p.cells.get(&r.tensor) {
+                    let mut c = base.clone();
+                    c.weights = r.bytes.chunks_exact(4).map(|b| f32::from_le_bytes([b[0], b[1], b[2], b[3]])).collect();
+                    cells.insert(r.tensor.clone(), c);
+                }
+            }
+            if cells.is_empty() {
+                return 0.0;
+            }
+            let ok = req.canary.iter().filter(|c| plane_answer(&cells, &p.answers, &c.prompt).0 == c.expect).count();
+            ok as f32 / req.canary.len() as f32
+        };
+        let good = |g: usize| rate_at(g) >= need;
+        if n == 0 {
+            return Err((StatusCode::CONFLICT, "no overlay generations yet".into()));
+        }
+        if good(n) {
+            return Ok(json!({"regression": false, "generations": n, "pass_rate": rate_at(n)}));
+        }
+        // Invariant: generation `hi` is bad. Generation 0 (empty plane) counts as the good baseline.
+        let (mut lo, mut hi, mut probes) = (0usize, n, 0usize);
+        while hi - lo > 1 {
+            let mid = (lo + hi) / 2;
+            probes += 1;
+            if good(mid) {
+                lo = mid;
+            } else {
+                hi = mid;
+            }
+        }
+        let r = &ov.records[hi - 1];
+        Ok(json!({"regression": true, "first_bad_generation": hi, "record_hash": r.hash, "tensor": r.tensor, "generations": n, "probes": probes}))
+    });
+    match out {
+        Ok(v) => Json(v).into_response(),
+        Err((s, m)) => refuse(s, &m),
+    }
+}
+
+/// `GET /v1/nexus/growth/certificate`: Ed25519-signed statement of the overlay's hash-chain head (the audit trail of
+/// every growth write: consolidate, mitosis, apoptosis, unlearn), with its length and the cells it leaves mounted.
+pub async fn handle_certificate(State(state): State<Arc<RuntimeAppState>>) -> Response {
+    use ring::signature::{Ed25519KeyPair, KeyPair};
+    static KEY: std::sync::OnceLock<Ed25519KeyPair> = std::sync::OnceLock::new();
+    let key = KEY.get_or_init(|| {
+        let rng = ring::rand::SystemRandom::new();
+        // SECURITY: per-process key from the OS CSPRNG (NIST SP 800-57); never written to disk.
+        Ed25519KeyPair::from_pkcs8(Ed25519KeyPair::generate_pkcs8(&rng).expect("system RNG").as_ref()).expect("fresh key parses")
+    });
+    let (head, len, cells) = with_plane(&state.models_dir, |p| {
+        let head = p.overlay.as_ref().and_then(|o| o.records.last().map(|r| r.hash.clone())).unwrap_or_else(|| "genesis".into());
+        (head, p.overlay.as_ref().map_or(0, |o| o.records.len()), p.cells.keys().cloned().collect::<Vec<_>>())
+    });
+    let statement = format!("nexus-growth-certificate-v1\nhead={head}\nrecords={len}\ncells={}", cells.join(","));
+    let sig = key.sign(statement.as_bytes());
+    Json(json!({"statement": statement, "chain_head": head, "records": len, "cells": cells, "signature": hex::encode(sig.as_ref()), "public_key": hex::encode(key.public_key().as_ref())})).into_response()
+}

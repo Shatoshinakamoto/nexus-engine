@@ -17,30 +17,50 @@ const TOKEN: &str = "fmv-xiv-layer-token";
 /// (grid endpoint index, method, path with `{id}` placeholders) for every grid endpoint that exists as a route.
 const ENDPOINTS: &[(usize, &str, &str)] = &[
     (0, "POST", "/v1/nexus/slices/configure"),
+    (1, "GET", "/v1/nexus/slices/telemetry"),
     (4, "POST", "/v1/nexus/models/carve"),
     (5, "POST", "/v1/nexus/models/merge-delta"),
+    (6, "GET", "/v1/nexus/models/manifest"),
+    (7, "POST", "/v1/nexus/models/verify-merkle"),
     (8, "POST", "/v1/nexus/sweeps/start"),
+    (9, "POST", "/v1/nexus/sweeps/{id}/pause"),
+    (10, "POST", "/v1/nexus/sweeps/{id}/resume"),
     (11, "GET", "/v1/nexus/sweeps/{id}/heatmap"),
+    (12, "POST", "/v1/nexus/sweeps/{id}/export-checkpoint"),
+    (13, "POST", "/v1/nexus/sweeps/{id}/import-checkpoint"),
+    (14, "POST", "/v1/nexus/sweeps/{id}/steer"),
+    (15, "GET", "/v1/nexus/sweeps/{id}/certificate"),
     (16, "POST", "/v1/nexus/state/fork"),
     (17, "POST", "/v1/nexus/state/revert"),
     (18, "POST", "/v1/nexus/state/checkout"),
     (19, "POST", "/v1/nexus/state/diff"),
     (20, "POST", "/v1/nexus/state/merge"),
     (21, "GET", "/v1/nexus/state/commits"),
+    (22, "POST", "/v1/nexus/state/registers"),
+    (23, "POST", "/v1/nexus/state/suspend-idle"),
     (24, "GET", "/v1/nexus/datasets/ledger"),
     (25, "POST", "/v1/nexus/datasets/append"),
+    (26, "POST", "/v1/nexus/datasets/export-eval"),
+    (27, "POST", "/v1/nexus/datasets/compact"),
     (28, "POST", "/v1/nexus/growth/consolidate"),
+    (29, "POST", "/v1/nexus/growth/mitosis"),
+    (30, "POST", "/v1/nexus/growth/apoptosis"),
     (31, "POST", "/v1/nexus/growth/unlearn"),
     (32, "GET", "/v1/nexus/growth/stacktrace/{id}"),
+    (33, "POST", "/v1/nexus/growth/bisect"),
+    (35, "GET", "/v1/nexus/growth/certificate"),
     (36, "POST", "/v1/nexus/convert/stream"),
+    (37, "GET", "/v1/nexus/convert/{job_id}/scorecard"),
     (40, "POST", "/v1/nexus/harvest/teacher"),
     (42, "POST", "/v1/nexus/chimera/graft"),
+    (43, "POST", "/v1/nexus/chimera/align-vocab"),
     (44, "GET", "/v1/nexus/mesh/config"),
     (45, "POST", "/v1/nexus/mesh/peers"),
     (46, "POST", "/v1/nexus/mesh/sync"),
     (49, "GET", "/v1/nexus/mesh/audit"),
     (50, "POST", "/v1/nexus/skills/export"),
     (51, "POST", "/v1/nexus/skills/import"),
+    (52, "POST", "/v1/nexus/skills/compose"),
     (65, "POST", "/v1/nexus/contracts/trap"),
     (67, "POST", "/v1/nexus/verify/proof"),
     (68, "POST", "/v1/nexus/latent/exchange"),
@@ -120,7 +140,7 @@ async fn runs(base: &str) -> u64 {
     serde_json::from_slice::<serde_json::Value>(&r.body).unwrap()["handler_runs"].as_u64().unwrap()
 }
 
-/// CAP-14865 CAP-14965 CAP-14990 CAP-15065 CAP-15140 CAP-15265 CAP-15290 CAP-15315 CAP-15340 CAP-15365 CAP-15390 CAP-15465 CAP-15490 CAP-15565 CAP-15640 CAP-15665 CAP-15765 CAP-15865 CAP-15915 CAP-15965 CAP-15990 CAP-16015 CAP-16090 CAP-16115 CAP-16140 CAP-16490 CAP-16540 CAP-16565 CAP-16590 CAP-16615 CAP-16640 CAP-16665 CAP-16690 CAP-16715 CAP-16740 CAP-16765 CAP-16790 CAP-16815 CAP-16840: Idempotency-Key deduplication and atomic replay cache on every existing grid endpoint: a retry with the same key and body returns the same status and bytes with `x-nexus-idempotent-replay: true` and the handler does not run a second time; POST endpoints refuse the same key with a different body (422); a malformed key is refused (400); without the key nothing is cached.
+/// CAP-14869 CAP-14894 CAP-14969 CAP-14994 CAP-15019 CAP-15044 CAP-15069 CAP-15094 CAP-15119 CAP-15144 CAP-15169 CAP-15194 CAP-15219 CAP-15244 CAP-15269 CAP-15294 CAP-15319 CAP-15344 CAP-15369 CAP-15394 CAP-15419 CAP-15444 CAP-15469 CAP-15494 CAP-15519 CAP-15544 CAP-15569 CAP-15594 CAP-15619 CAP-15644 CAP-15669 CAP-15694 CAP-15744 CAP-15769 CAP-15794 CAP-15869 CAP-15919 CAP-15944 CAP-15969 CAP-15994 CAP-16019 CAP-16094 CAP-16119 CAP-16144 CAP-16169 CAP-16494 CAP-16544 CAP-16569 CAP-16594 CAP-16619 CAP-16644 CAP-16669 CAP-16694 CAP-16719 CAP-16744 CAP-16769 CAP-16794 CAP-16819 CAP-16844: Idempotency-Key deduplication and atomic replay cache on every existing grid endpoint: a retry with the same key and body returns the same status and bytes with `x-nexus-idempotent-replay: true` and the handler does not run a second time; POST endpoints refuse the same key with a different body (422); a malformed key is refused (400); without the key nothing is cached.
 #[tokio::test]
 async fn xiv_layer_idempotency_every_endpoint() {
     let (base, _dir) = server("idem").await;
@@ -168,7 +188,7 @@ async fn xiv_layer_dry_run_every_post_endpoint() {
         let real_unauth = call(&base, m, p, b"{}", &[], "", false).await;
         let after = runs(&base).await;
         let want_unauth = if real_unauth.status == 401 { 401 } else { 200 };
-        let ok = a.status == 200 && v["dry_run"] == true && v["executed"] == false && v["request_sha256"] == sha.as_str() && v["path"] == *p
+        let ok = a.status == 200 && v["dry_run"] == true && v["executed"] == false && v["request_sha256"] == sha.as_str() && v["path"] == p.replace("{id}", "probe1").replace("{job_id}", "probe1").as_str()
             && b.status == 200 && after == before && bad_json.status == 400 && noauth.status == want_unauth;
         if !ok {
             bad.push(format!("{idx} {p}: {} {} {}", a.status, bad_json.status, noauth.status));
