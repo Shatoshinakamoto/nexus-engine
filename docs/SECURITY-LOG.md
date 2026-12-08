@@ -18,6 +18,16 @@ This log records every security control, hardening change, vulnerability check, 
   slot release, no-leak checks per topic), `cargo test -p nexus-store --features sqlite-nx --lib telemetry`,
   claude-ui `npm test` (399 passed), `cargo test -p claude-rust-core` (parity 13 passed). Archived in the FM-V
   evidence run named in docs/track2/fourth-mode-cap-evidence.json.
+## 2026-12-08 — Embedding-space guard on the document index (UNX-RUN-26)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-400, CWE-209
+- **Severity:** none
+- **Affected:** `crates/nexus-runtime/src/documents.rs`, `jobs.rs` (`run_embed_job`), `server.rs` (`start_embed_job`), `unx_routes.rs`
+- **What changed:** the index records the space of its vectors; vectors or queries from another space are refused;
+  a new embedder drops all old vectors before re-embedding; model names validated, scope allow-listed, batches bounded.
+- **Why it is secure now:** retrieval can no longer silently mix incompatible vectors (UNX-SR-11), and the new route
+  has the same input validation and bounds as the other model routes (ASVS V5).
+- **Verification:** run `HistoryTest/runs/2026-12-08_044540Z_documents-embed_0c596b1` (14/14).
 ## 2026-12-08 — Fourth mode III-V profile qualities (tenant, telemetry auth, power, divergence)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-200, CWE-284, CWE-345, CWE-400

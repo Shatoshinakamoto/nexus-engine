@@ -1,6 +1,6 @@
 # Fourth mode capability verification (FM-V)
 
-Status 2026-12-08: **5,717 of 16,860** fourth mode capabilities (CAP ids) are verified at contract level. All other
+Status 2026-12-08: **5,790 of 16,860** fourth mode capabilities (CAP ids) are verified at contract level. All other
 CAP ids stay catalogued but unverified. This page explains how a CAP id gets its tick and why the count is small.
 
 ## 1. Overview
@@ -87,6 +87,9 @@ No new crates. The runtime uses the existing `serde_json`; the script uses only 
 ## 8. Test evidence
 
 - [`HistoryTest/runs/2026-12-08_042241Z_fourth-mode-caps_0b8f2c3`](../../HistoryTest/runs/2026-12-08_042241Z_fourth-mode-caps_0b8f2c3) (every TEST_FILES file at its commit, 5,611 ids in one run, real-model file in --release with pinned models; adds Domain VII telemetry rows CAP-1286..1293 and deep grid CAP-7861..8860 (840 ids), see [`docs/features/sqlite-nx.md`](./sqlite-nx.md))
+- [`HistoryTest/runs/2026-12-08_043206Z_fourth-mode-caps_05ad163`](../../HistoryTest/runs/2026-12-08_043206Z_fourth-mode-caps_05ad163) (every TEST_FILES file, all 4,939 ids in one run; XII-XIII deep rows with io_uring prefetch column (24 columns per cell))
+- [`HistoryTest/runs/2026-12-08_043206Z_fourth-mode-caps_05ad163`](../../HistoryTest/runs/2026-12-08_043206Z_fourth-mode-caps_05ad163) (every TEST_FILES file, all 4,939 ids in one run; XII-XIII deep rows with io_uring prefetch column (24 columns per cell))
+- [`HistoryTest/runs/2026-12-08_042939Z_fourth-mode-caps_be269b4`](../../HistoryTest/runs/2026-12-08_042939Z_fourth-mode-caps_be269b4) (31 TEST_FILES, real-model file excluded; 4761 ids in one run, 1003 tests pass; adds the Domain VI deep grid CAP-6861..7860 and CAP-215; 4867 after merging main)
 - [`HistoryTest/runs/2026-12-08_042229Z_fourth-mode-caps_b5ce6e6`](../../HistoryTest/runs/2026-12-08_042229Z_fourth-mode-caps_b5ce6e6) (every TEST_FILES file except fourth_mode_ix_x_real (needs real model weights), 970 tests pass, 4,090 ids in one run; adds 221 Domain III-V ids: core CAP-098..196 closures and every III-V profile row CAP-938..1168; CAP-114 removed from the map by hand because its title promises the desktop 3D firing view, which is not built)
 - [`HistoryTest/runs/2026-12-08_040301Z_fourth-mode-caps_ecc1027`](../../HistoryTest/runs/2026-12-08_040301Z_fourth-mode-caps_ecc1027) (every TEST_FILES file, all 3,870 ids in one run; XII-XIII deep-expansion rows: 9 engines x 8 copies x 23 columns on the shared deep-grid harness)
 - [`HistoryTest/runs/2026-12-08_040302Z_fourth-mode-caps_d5dbd19`](../../HistoryTest/runs/2026-12-08_040302Z_fourth-mode-caps_d5dbd19) (26 TEST_FILES, 1414 ids in one run, 715 tests pass; closes the Domain VI telemetry rows CAP-1209..1216; 2214 after merging main)

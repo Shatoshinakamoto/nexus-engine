@@ -695,7 +695,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 214. [x] **`CAP-214` — Membership-Inference & Memorization Canary Audit Before Public `.nxskill` Publication**:
      - *Gap Today*: Publishers cannot easily test whether a trained adapter memorized verbatim lines from private files.
      - *NEXUS Mechanism*: Runs an automated extraction attack probe (feeding prefix fragments from private workspace files and measuring perplexity/copy probability on the candidate `.nxskill` capsule), blocking publication if any private file span shows anomalous memorization.
-215. [ ] **`CAP-215` — Interactive Publish-Preview Diff Inspector in CLI & Desktop UI**:
+215. [x] **`CAP-215` — Interactive Publish-Preview Diff Inspector in CLI & Desktop UI**:
      - *Gap Today*: Background telemetry uploads happen silently without human inspection.
      - *NEXUS Mechanism*: For public or cross-team sharing, renders an exact byte-level diff preview showing every Engram claim, dataset row, license tag, and `Micro-Cell` ID slated for export, requiring an explicit interactive `Ed25519` user signature (`default: deny`).
 216. [x] **`CAP-216` — Decentralized Content-Addressed Skill Registry (`Git / OCI / IPFS Compatible .nxskill Distribution`)**:
@@ -38798,7 +38798,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 12862. [x] **`CAP-12862` — Airlock Binary Magic-Byte & Dimension Header Inspector #1 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in airlock binary magic-byte & dimension header inspector #1 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Airlock Binary Magic-Byte & Dimension Header Inspector #1` under Mode 4 governance.
-12863. [ ] **`CAP-12863` — Airlock Binary Magic-Byte & Dimension Header Inspector #1 × Asynchronous io_uring / DirectStorage Prefetching**:
+12863. [x] **`CAP-12863` — Airlock Binary Magic-Byte & Dimension Header Inspector #1 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in airlock binary magic-byte & dimension header inspector #1 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Airlock Binary Magic-Byte & Dimension Header Inspector #1` under Mode 4 governance.
 12864. [x] **`CAP-12864` — Airlock Binary Magic-Byte & Dimension Header Inspector #1 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
@@ -38873,7 +38873,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 12887. [x] **`CAP-12887` — Airlock Binary Magic-Byte & Dimension Header Inspector #2 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in airlock binary magic-byte & dimension header inspector #2 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Airlock Binary Magic-Byte & Dimension Header Inspector #2` under Mode 4 governance.
-12888. [ ] **`CAP-12888` — Airlock Binary Magic-Byte & Dimension Header Inspector #2 × Asynchronous io_uring / DirectStorage Prefetching**:
+12888. [x] **`CAP-12888` — Airlock Binary Magic-Byte & Dimension Header Inspector #2 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in airlock binary magic-byte & dimension header inspector #2 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Airlock Binary Magic-Byte & Dimension Header Inspector #2` under Mode 4 governance.
 12889. [x] **`CAP-12889` — Airlock Binary Magic-Byte & Dimension Header Inspector #2 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
@@ -38948,7 +38948,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 12912. [x] **`CAP-12912` — Airlock Binary Magic-Byte & Dimension Header Inspector #3 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in airlock binary magic-byte & dimension header inspector #3 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Airlock Binary Magic-Byte & Dimension Header Inspector #3` under Mode 4 governance.
-12913. [ ] **`CAP-12913` — Airlock Binary Magic-Byte & Dimension Header Inspector #3 × Asynchronous io_uring / DirectStorage Prefetching**:
+12913. [x] **`CAP-12913` — Airlock Binary Magic-Byte & Dimension Header Inspector #3 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in airlock binary magic-byte & dimension header inspector #3 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Airlock Binary Magic-Byte & Dimension Header Inspector #3` under Mode 4 governance.
 12914. [x] **`CAP-12914` — Airlock Binary Magic-Byte & Dimension Header Inspector #3 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
@@ -39023,7 +39023,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 12937. [x] **`CAP-12937` — Airlock Binary Magic-Byte & Dimension Header Inspector #4 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in airlock binary magic-byte & dimension header inspector #4 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Airlock Binary Magic-Byte & Dimension Header Inspector #4` under Mode 4 governance.
-12938. [ ] **`CAP-12938` — Airlock Binary Magic-Byte & Dimension Header Inspector #4 × Asynchronous io_uring / DirectStorage Prefetching**:
+12938. [x] **`CAP-12938` — Airlock Binary Magic-Byte & Dimension Header Inspector #4 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in airlock binary magic-byte & dimension header inspector #4 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Airlock Binary Magic-Byte & Dimension Header Inspector #4` under Mode 4 governance.
 12939. [x] **`CAP-12939` — Airlock Binary Magic-Byte & Dimension Header Inspector #4 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
@@ -39098,7 +39098,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 12962. [x] **`CAP-12962` — Airlock Binary Magic-Byte & Dimension Header Inspector #5 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in airlock binary magic-byte & dimension header inspector #5 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Airlock Binary Magic-Byte & Dimension Header Inspector #5` under Mode 4 governance.
-12963. [ ] **`CAP-12963` — Airlock Binary Magic-Byte & Dimension Header Inspector #5 × Asynchronous io_uring / DirectStorage Prefetching**:
+12963. [x] **`CAP-12963` — Airlock Binary Magic-Byte & Dimension Header Inspector #5 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in airlock binary magic-byte & dimension header inspector #5 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Airlock Binary Magic-Byte & Dimension Header Inspector #5` under Mode 4 governance.
 12964. [x] **`CAP-12964` — Airlock Binary Magic-Byte & Dimension Header Inspector #5 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
@@ -39173,7 +39173,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 12987. [x] **`CAP-12987` — Airlock Binary Magic-Byte & Dimension Header Inspector #6 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in airlock binary magic-byte & dimension header inspector #6 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Airlock Binary Magic-Byte & Dimension Header Inspector #6` under Mode 4 governance.
-12988. [ ] **`CAP-12988` — Airlock Binary Magic-Byte & Dimension Header Inspector #6 × Asynchronous io_uring / DirectStorage Prefetching**:
+12988. [x] **`CAP-12988` — Airlock Binary Magic-Byte & Dimension Header Inspector #6 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in airlock binary magic-byte & dimension header inspector #6 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Airlock Binary Magic-Byte & Dimension Header Inspector #6` under Mode 4 governance.
 12989. [x] **`CAP-12989` — Airlock Binary Magic-Byte & Dimension Header Inspector #6 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
@@ -39248,7 +39248,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 13012. [x] **`CAP-13012` — Airlock Binary Magic-Byte & Dimension Header Inspector #7 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in airlock binary magic-byte & dimension header inspector #7 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Airlock Binary Magic-Byte & Dimension Header Inspector #7` under Mode 4 governance.
-13013. [ ] **`CAP-13013` — Airlock Binary Magic-Byte & Dimension Header Inspector #7 × Asynchronous io_uring / DirectStorage Prefetching**:
+13013. [x] **`CAP-13013` — Airlock Binary Magic-Byte & Dimension Header Inspector #7 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in airlock binary magic-byte & dimension header inspector #7 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Airlock Binary Magic-Byte & Dimension Header Inspector #7` under Mode 4 governance.
 13014. [x] **`CAP-13014` — Airlock Binary Magic-Byte & Dimension Header Inspector #7 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
@@ -39323,7 +39323,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 13037. [x] **`CAP-13037` — Airlock Binary Magic-Byte & Dimension Header Inspector #8 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in airlock binary magic-byte & dimension header inspector #8 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Airlock Binary Magic-Byte & Dimension Header Inspector #8` under Mode 4 governance.
-13038. [ ] **`CAP-13038` — Airlock Binary Magic-Byte & Dimension Header Inspector #8 × Asynchronous io_uring / DirectStorage Prefetching**:
+13038. [x] **`CAP-13038` — Airlock Binary Magic-Byte & Dimension Header Inspector #8 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in airlock binary magic-byte & dimension header inspector #8 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Airlock Binary Magic-Byte & Dimension Header Inspector #8` under Mode 4 governance.
 13039. [x] **`CAP-13039` — Airlock Binary Magic-Byte & Dimension Header Inspector #8 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
@@ -39398,7 +39398,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 13062. [x] **`CAP-13062` — Foveated <VISION_ROI bbox=...> High-Res Patch Slicer #1 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in foveated <vision_roi bbox=...> high-res patch slicer #1 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Foveated <VISION_ROI bbox=...> High-Res Patch Slicer #1` under Mode 4 governance.
-13063. [ ] **`CAP-13063` — Foveated <VISION_ROI bbox=...> High-Res Patch Slicer #1 × Asynchronous io_uring / DirectStorage Prefetching**:
+13063. [x] **`CAP-13063` — Foveated <VISION_ROI bbox=...> High-Res Patch Slicer #1 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in foveated <vision_roi bbox=...> high-res patch slicer #1 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Foveated <VISION_ROI bbox=...> High-Res Patch Slicer #1` under Mode 4 governance.
 13064. [x] **`CAP-13064` — Foveated <VISION_ROI bbox=...> High-Res Patch Slicer #1 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
@@ -39473,7 +39473,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 13087. [x] **`CAP-13087` — Foveated <VISION_ROI bbox=...> High-Res Patch Slicer #2 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in foveated <vision_roi bbox=...> high-res patch slicer #2 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Foveated <VISION_ROI bbox=...> High-Res Patch Slicer #2` under Mode 4 governance.
-13088. [ ] **`CAP-13088` — Foveated <VISION_ROI bbox=...> High-Res Patch Slicer #2 × Asynchronous io_uring / DirectStorage Prefetching**:
+13088. [x] **`CAP-13088` — Foveated <VISION_ROI bbox=...> High-Res Patch Slicer #2 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in foveated <vision_roi bbox=...> high-res patch slicer #2 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Foveated <VISION_ROI bbox=...> High-Res Patch Slicer #2` under Mode 4 governance.
 13089. [x] **`CAP-13089` — Foveated <VISION_ROI bbox=...> High-Res Patch Slicer #2 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
@@ -39548,7 +39548,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 13112. [x] **`CAP-13112` — Foveated <VISION_ROI bbox=...> High-Res Patch Slicer #3 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in foveated <vision_roi bbox=...> high-res patch slicer #3 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Foveated <VISION_ROI bbox=...> High-Res Patch Slicer #3` under Mode 4 governance.
-13113. [ ] **`CAP-13113` — Foveated <VISION_ROI bbox=...> High-Res Patch Slicer #3 × Asynchronous io_uring / DirectStorage Prefetching**:
+13113. [x] **`CAP-13113` — Foveated <VISION_ROI bbox=...> High-Res Patch Slicer #3 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in foveated <vision_roi bbox=...> high-res patch slicer #3 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Foveated <VISION_ROI bbox=...> High-Res Patch Slicer #3` under Mode 4 governance.
 13114. [x] **`CAP-13114` — Foveated <VISION_ROI bbox=...> High-Res Patch Slicer #3 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
@@ -39623,7 +39623,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 13137. [x] **`CAP-13137` — Foveated <VISION_ROI bbox=...> High-Res Patch Slicer #4 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in foveated <vision_roi bbox=...> high-res patch slicer #4 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Foveated <VISION_ROI bbox=...> High-Res Patch Slicer #4` under Mode 4 governance.
-13138. [ ] **`CAP-13138` — Foveated <VISION_ROI bbox=...> High-Res Patch Slicer #4 × Asynchronous io_uring / DirectStorage Prefetching**:
+13138. [x] **`CAP-13138` — Foveated <VISION_ROI bbox=...> High-Res Patch Slicer #4 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in foveated <vision_roi bbox=...> high-res patch slicer #4 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Foveated <VISION_ROI bbox=...> High-Res Patch Slicer #4` under Mode 4 governance.
 13139. [x] **`CAP-13139` — Foveated <VISION_ROI bbox=...> High-Res Patch Slicer #4 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
@@ -39698,7 +39698,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 13162. [x] **`CAP-13162` — Foveated <VISION_ROI bbox=...> High-Res Patch Slicer #5 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in foveated <vision_roi bbox=...> high-res patch slicer #5 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Foveated <VISION_ROI bbox=...> High-Res Patch Slicer #5` under Mode 4 governance.
-13163. [ ] **`CAP-13163` — Foveated <VISION_ROI bbox=...> High-Res Patch Slicer #5 × Asynchronous io_uring / DirectStorage Prefetching**:
+13163. [x] **`CAP-13163` — Foveated <VISION_ROI bbox=...> High-Res Patch Slicer #5 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in foveated <vision_roi bbox=...> high-res patch slicer #5 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Foveated <VISION_ROI bbox=...> High-Res Patch Slicer #5` under Mode 4 governance.
 13164. [x] **`CAP-13164` — Foveated <VISION_ROI bbox=...> High-Res Patch Slicer #5 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
@@ -39773,7 +39773,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 13187. [x] **`CAP-13187` — Foveated <VISION_ROI bbox=...> High-Res Patch Slicer #6 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in foveated <vision_roi bbox=...> high-res patch slicer #6 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Foveated <VISION_ROI bbox=...> High-Res Patch Slicer #6` under Mode 4 governance.
-13188. [ ] **`CAP-13188` — Foveated <VISION_ROI bbox=...> High-Res Patch Slicer #6 × Asynchronous io_uring / DirectStorage Prefetching**:
+13188. [x] **`CAP-13188` — Foveated <VISION_ROI bbox=...> High-Res Patch Slicer #6 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in foveated <vision_roi bbox=...> high-res patch slicer #6 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Foveated <VISION_ROI bbox=...> High-Res Patch Slicer #6` under Mode 4 governance.
 13189. [x] **`CAP-13189` — Foveated <VISION_ROI bbox=...> High-Res Patch Slicer #6 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
@@ -39848,7 +39848,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 13212. [x] **`CAP-13212` — Foveated <VISION_ROI bbox=...> High-Res Patch Slicer #7 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in foveated <vision_roi bbox=...> high-res patch slicer #7 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Foveated <VISION_ROI bbox=...> High-Res Patch Slicer #7` under Mode 4 governance.
-13213. [ ] **`CAP-13213` — Foveated <VISION_ROI bbox=...> High-Res Patch Slicer #7 × Asynchronous io_uring / DirectStorage Prefetching**:
+13213. [x] **`CAP-13213` — Foveated <VISION_ROI bbox=...> High-Res Patch Slicer #7 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in foveated <vision_roi bbox=...> high-res patch slicer #7 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Foveated <VISION_ROI bbox=...> High-Res Patch Slicer #7` under Mode 4 governance.
 13214. [x] **`CAP-13214` — Foveated <VISION_ROI bbox=...> High-Res Patch Slicer #7 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
@@ -39923,7 +39923,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 13237. [x] **`CAP-13237` — Foveated <VISION_ROI bbox=...> High-Res Patch Slicer #8 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in foveated <vision_roi bbox=...> high-res patch slicer #8 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Foveated <VISION_ROI bbox=...> High-Res Patch Slicer #8` under Mode 4 governance.
-13238. [ ] **`CAP-13238` — Foveated <VISION_ROI bbox=...> High-Res Patch Slicer #8 × Asynchronous io_uring / DirectStorage Prefetching**:
+13238. [x] **`CAP-13238` — Foveated <VISION_ROI bbox=...> High-Res Patch Slicer #8 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in foveated <vision_roi bbox=...> high-res patch slicer #8 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Foveated <VISION_ROI bbox=...> High-Res Patch Slicer #8` under Mode 4 governance.
 13239. [x] **`CAP-13239` — Foveated <VISION_ROI bbox=...> High-Res Patch Slicer #8 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
@@ -39998,7 +39998,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 13262. [x] **`CAP-13262` — Causal <OBSERVATION_GAP> & 16x16 Macroblock Delta Video #1 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in causal <observation_gap> & 16x16 macroblock delta video #1 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Causal <OBSERVATION_GAP> & 16x16 Macroblock Delta Video #1` under Mode 4 governance.
-13263. [ ] **`CAP-13263` — Causal <OBSERVATION_GAP> & 16x16 Macroblock Delta Video #1 × Asynchronous io_uring / DirectStorage Prefetching**:
+13263. [x] **`CAP-13263` — Causal <OBSERVATION_GAP> & 16x16 Macroblock Delta Video #1 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in causal <observation_gap> & 16x16 macroblock delta video #1 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Causal <OBSERVATION_GAP> & 16x16 Macroblock Delta Video #1` under Mode 4 governance.
 13264. [x] **`CAP-13264` — Causal <OBSERVATION_GAP> & 16x16 Macroblock Delta Video #1 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
@@ -40073,7 +40073,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 13287. [x] **`CAP-13287` — Causal <OBSERVATION_GAP> & 16x16 Macroblock Delta Video #2 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in causal <observation_gap> & 16x16 macroblock delta video #2 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Causal <OBSERVATION_GAP> & 16x16 Macroblock Delta Video #2` under Mode 4 governance.
-13288. [ ] **`CAP-13288` — Causal <OBSERVATION_GAP> & 16x16 Macroblock Delta Video #2 × Asynchronous io_uring / DirectStorage Prefetching**:
+13288. [x] **`CAP-13288` — Causal <OBSERVATION_GAP> & 16x16 Macroblock Delta Video #2 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in causal <observation_gap> & 16x16 macroblock delta video #2 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Causal <OBSERVATION_GAP> & 16x16 Macroblock Delta Video #2` under Mode 4 governance.
 13289. [x] **`CAP-13289` — Causal <OBSERVATION_GAP> & 16x16 Macroblock Delta Video #2 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
@@ -40148,7 +40148,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 13312. [x] **`CAP-13312` — Causal <OBSERVATION_GAP> & 16x16 Macroblock Delta Video #3 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in causal <observation_gap> & 16x16 macroblock delta video #3 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Causal <OBSERVATION_GAP> & 16x16 Macroblock Delta Video #3` under Mode 4 governance.
-13313. [ ] **`CAP-13313` — Causal <OBSERVATION_GAP> & 16x16 Macroblock Delta Video #3 × Asynchronous io_uring / DirectStorage Prefetching**:
+13313. [x] **`CAP-13313` — Causal <OBSERVATION_GAP> & 16x16 Macroblock Delta Video #3 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in causal <observation_gap> & 16x16 macroblock delta video #3 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Causal <OBSERVATION_GAP> & 16x16 Macroblock Delta Video #3` under Mode 4 governance.
 13314. [x] **`CAP-13314` — Causal <OBSERVATION_GAP> & 16x16 Macroblock Delta Video #3 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
@@ -40223,7 +40223,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 13337. [x] **`CAP-13337` — Causal <OBSERVATION_GAP> & 16x16 Macroblock Delta Video #4 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in causal <observation_gap> & 16x16 macroblock delta video #4 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Causal <OBSERVATION_GAP> & 16x16 Macroblock Delta Video #4` under Mode 4 governance.
-13338. [ ] **`CAP-13338` — Causal <OBSERVATION_GAP> & 16x16 Macroblock Delta Video #4 × Asynchronous io_uring / DirectStorage Prefetching**:
+13338. [x] **`CAP-13338` — Causal <OBSERVATION_GAP> & 16x16 Macroblock Delta Video #4 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in causal <observation_gap> & 16x16 macroblock delta video #4 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Causal <OBSERVATION_GAP> & 16x16 Macroblock Delta Video #4` under Mode 4 governance.
 13339. [x] **`CAP-13339` — Causal <OBSERVATION_GAP> & 16x16 Macroblock Delta Video #4 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
@@ -40298,7 +40298,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 13362. [x] **`CAP-13362` — Causal <OBSERVATION_GAP> & 16x16 Macroblock Delta Video #5 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in causal <observation_gap> & 16x16 macroblock delta video #5 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Causal <OBSERVATION_GAP> & 16x16 Macroblock Delta Video #5` under Mode 4 governance.
-13363. [ ] **`CAP-13363` — Causal <OBSERVATION_GAP> & 16x16 Macroblock Delta Video #5 × Asynchronous io_uring / DirectStorage Prefetching**:
+13363. [x] **`CAP-13363` — Causal <OBSERVATION_GAP> & 16x16 Macroblock Delta Video #5 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in causal <observation_gap> & 16x16 macroblock delta video #5 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Causal <OBSERVATION_GAP> & 16x16 Macroblock Delta Video #5` under Mode 4 governance.
 13364. [x] **`CAP-13364` — Causal <OBSERVATION_GAP> & 16x16 Macroblock Delta Video #5 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
@@ -40373,7 +40373,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 13387. [x] **`CAP-13387` — Causal <OBSERVATION_GAP> & 16x16 Macroblock Delta Video #6 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in causal <observation_gap> & 16x16 macroblock delta video #6 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Causal <OBSERVATION_GAP> & 16x16 Macroblock Delta Video #6` under Mode 4 governance.
-13388. [ ] **`CAP-13388` — Causal <OBSERVATION_GAP> & 16x16 Macroblock Delta Video #6 × Asynchronous io_uring / DirectStorage Prefetching**:
+13388. [x] **`CAP-13388` — Causal <OBSERVATION_GAP> & 16x16 Macroblock Delta Video #6 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in causal <observation_gap> & 16x16 macroblock delta video #6 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Causal <OBSERVATION_GAP> & 16x16 Macroblock Delta Video #6` under Mode 4 governance.
 13389. [x] **`CAP-13389` — Causal <OBSERVATION_GAP> & 16x16 Macroblock Delta Video #6 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
@@ -40448,7 +40448,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 13412. [x] **`CAP-13412` — Causal <OBSERVATION_GAP> & 16x16 Macroblock Delta Video #7 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in causal <observation_gap> & 16x16 macroblock delta video #7 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Causal <OBSERVATION_GAP> & 16x16 Macroblock Delta Video #7` under Mode 4 governance.
-13413. [ ] **`CAP-13413` — Causal <OBSERVATION_GAP> & 16x16 Macroblock Delta Video #7 × Asynchronous io_uring / DirectStorage Prefetching**:
+13413. [x] **`CAP-13413` — Causal <OBSERVATION_GAP> & 16x16 Macroblock Delta Video #7 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in causal <observation_gap> & 16x16 macroblock delta video #7 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Causal <OBSERVATION_GAP> & 16x16 Macroblock Delta Video #7` under Mode 4 governance.
 13414. [x] **`CAP-13414` — Causal <OBSERVATION_GAP> & 16x16 Macroblock Delta Video #7 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
@@ -40523,7 +40523,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 13437. [x] **`CAP-13437` — Causal <OBSERVATION_GAP> & 16x16 Macroblock Delta Video #8 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in causal <observation_gap> & 16x16 macroblock delta video #8 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Causal <OBSERVATION_GAP> & 16x16 Macroblock Delta Video #8` under Mode 4 governance.
-13438. [ ] **`CAP-13438` — Causal <OBSERVATION_GAP> & 16x16 Macroblock Delta Video #8 × Asynchronous io_uring / DirectStorage Prefetching**:
+13438. [x] **`CAP-13438` — Causal <OBSERVATION_GAP> & 16x16 Macroblock Delta Video #8 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in causal <observation_gap> & 16x16 macroblock delta video #8 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Causal <OBSERVATION_GAP> & 16x16 Macroblock Delta Video #8` under Mode 4 governance.
 13439. [x] **`CAP-13439` — Causal <OBSERVATION_GAP> & 16x16 Macroblock Delta Video #8 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
@@ -40598,7 +40598,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 13462. [x] **`CAP-13462` — Accessibility-Tree/DOM + Pixel Co-Coordinate Grounder #1 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in accessibility-tree/dom + pixel co-coordinate grounder #1 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Accessibility-Tree/DOM + Pixel Co-Coordinate Grounder #1` under Mode 4 governance.
-13463. [ ] **`CAP-13463` — Accessibility-Tree/DOM + Pixel Co-Coordinate Grounder #1 × Asynchronous io_uring / DirectStorage Prefetching**:
+13463. [x] **`CAP-13463` — Accessibility-Tree/DOM + Pixel Co-Coordinate Grounder #1 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in accessibility-tree/dom + pixel co-coordinate grounder #1 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Accessibility-Tree/DOM + Pixel Co-Coordinate Grounder #1` under Mode 4 governance.
 13464. [x] **`CAP-13464` — Accessibility-Tree/DOM + Pixel Co-Coordinate Grounder #1 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
@@ -40673,7 +40673,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 13487. [x] **`CAP-13487` — Accessibility-Tree/DOM + Pixel Co-Coordinate Grounder #2 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in accessibility-tree/dom + pixel co-coordinate grounder #2 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Accessibility-Tree/DOM + Pixel Co-Coordinate Grounder #2` under Mode 4 governance.
-13488. [ ] **`CAP-13488` — Accessibility-Tree/DOM + Pixel Co-Coordinate Grounder #2 × Asynchronous io_uring / DirectStorage Prefetching**:
+13488. [x] **`CAP-13488` — Accessibility-Tree/DOM + Pixel Co-Coordinate Grounder #2 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in accessibility-tree/dom + pixel co-coordinate grounder #2 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Accessibility-Tree/DOM + Pixel Co-Coordinate Grounder #2` under Mode 4 governance.
 13489. [x] **`CAP-13489` — Accessibility-Tree/DOM + Pixel Co-Coordinate Grounder #2 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
@@ -40748,7 +40748,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 13512. [x] **`CAP-13512` — Accessibility-Tree/DOM + Pixel Co-Coordinate Grounder #3 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in accessibility-tree/dom + pixel co-coordinate grounder #3 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Accessibility-Tree/DOM + Pixel Co-Coordinate Grounder #3` under Mode 4 governance.
-13513. [ ] **`CAP-13513` — Accessibility-Tree/DOM + Pixel Co-Coordinate Grounder #3 × Asynchronous io_uring / DirectStorage Prefetching**:
+13513. [x] **`CAP-13513` — Accessibility-Tree/DOM + Pixel Co-Coordinate Grounder #3 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in accessibility-tree/dom + pixel co-coordinate grounder #3 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Accessibility-Tree/DOM + Pixel Co-Coordinate Grounder #3` under Mode 4 governance.
 13514. [x] **`CAP-13514` — Accessibility-Tree/DOM + Pixel Co-Coordinate Grounder #3 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
@@ -40823,7 +40823,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 13537. [x] **`CAP-13537` — Accessibility-Tree/DOM + Pixel Co-Coordinate Grounder #4 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in accessibility-tree/dom + pixel co-coordinate grounder #4 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Accessibility-Tree/DOM + Pixel Co-Coordinate Grounder #4` under Mode 4 governance.
-13538. [ ] **`CAP-13538` — Accessibility-Tree/DOM + Pixel Co-Coordinate Grounder #4 × Asynchronous io_uring / DirectStorage Prefetching**:
+13538. [x] **`CAP-13538` — Accessibility-Tree/DOM + Pixel Co-Coordinate Grounder #4 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in accessibility-tree/dom + pixel co-coordinate grounder #4 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Accessibility-Tree/DOM + Pixel Co-Coordinate Grounder #4` under Mode 4 governance.
 13539. [x] **`CAP-13539` — Accessibility-Tree/DOM + Pixel Co-Coordinate Grounder #4 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
@@ -40898,7 +40898,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 13562. [x] **`CAP-13562` — Accessibility-Tree/DOM + Pixel Co-Coordinate Grounder #5 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in accessibility-tree/dom + pixel co-coordinate grounder #5 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Accessibility-Tree/DOM + Pixel Co-Coordinate Grounder #5` under Mode 4 governance.
-13563. [ ] **`CAP-13563` — Accessibility-Tree/DOM + Pixel Co-Coordinate Grounder #5 × Asynchronous io_uring / DirectStorage Prefetching**:
+13563. [x] **`CAP-13563` — Accessibility-Tree/DOM + Pixel Co-Coordinate Grounder #5 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in accessibility-tree/dom + pixel co-coordinate grounder #5 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Accessibility-Tree/DOM + Pixel Co-Coordinate Grounder #5` under Mode 4 governance.
 13564. [x] **`CAP-13564` — Accessibility-Tree/DOM + Pixel Co-Coordinate Grounder #5 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
@@ -40973,7 +40973,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 13587. [x] **`CAP-13587` — Accessibility-Tree/DOM + Pixel Co-Coordinate Grounder #6 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in accessibility-tree/dom + pixel co-coordinate grounder #6 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Accessibility-Tree/DOM + Pixel Co-Coordinate Grounder #6` under Mode 4 governance.
-13588. [ ] **`CAP-13588` — Accessibility-Tree/DOM + Pixel Co-Coordinate Grounder #6 × Asynchronous io_uring / DirectStorage Prefetching**:
+13588. [x] **`CAP-13588` — Accessibility-Tree/DOM + Pixel Co-Coordinate Grounder #6 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in accessibility-tree/dom + pixel co-coordinate grounder #6 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Accessibility-Tree/DOM + Pixel Co-Coordinate Grounder #6` under Mode 4 governance.
 13589. [x] **`CAP-13589` — Accessibility-Tree/DOM + Pixel Co-Coordinate Grounder #6 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
@@ -41048,7 +41048,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 13612. [x] **`CAP-13612` — Accessibility-Tree/DOM + Pixel Co-Coordinate Grounder #7 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in accessibility-tree/dom + pixel co-coordinate grounder #7 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Accessibility-Tree/DOM + Pixel Co-Coordinate Grounder #7` under Mode 4 governance.
-13613. [ ] **`CAP-13613` — Accessibility-Tree/DOM + Pixel Co-Coordinate Grounder #7 × Asynchronous io_uring / DirectStorage Prefetching**:
+13613. [x] **`CAP-13613` — Accessibility-Tree/DOM + Pixel Co-Coordinate Grounder #7 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in accessibility-tree/dom + pixel co-coordinate grounder #7 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Accessibility-Tree/DOM + Pixel Co-Coordinate Grounder #7` under Mode 4 governance.
 13614. [x] **`CAP-13614` — Accessibility-Tree/DOM + Pixel Co-Coordinate Grounder #7 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
@@ -41123,7 +41123,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 13637. [x] **`CAP-13637` — Accessibility-Tree/DOM + Pixel Co-Coordinate Grounder #8 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in accessibility-tree/dom + pixel co-coordinate grounder #8 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Accessibility-Tree/DOM + Pixel Co-Coordinate Grounder #8` under Mode 4 governance.
-13638. [ ] **`CAP-13638` — Accessibility-Tree/DOM + Pixel Co-Coordinate Grounder #8 × Asynchronous io_uring / DirectStorage Prefetching**:
+13638. [x] **`CAP-13638` — Accessibility-Tree/DOM + Pixel Co-Coordinate Grounder #8 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in accessibility-tree/dom + pixel co-coordinate grounder #8 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Accessibility-Tree/DOM + Pixel Co-Coordinate Grounder #8` under Mode 4 governance.
 13639. [x] **`CAP-13639` — Accessibility-Tree/DOM + Pixel Co-Coordinate Grounder #8 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
@@ -41803,7 +41803,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 13862. [x] **`CAP-13862` — Autonomous Property-Based Fuzz-Harness Synthesizer #1 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in autonomous property-based fuzz-harness synthesizer #1 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Autonomous Property-Based Fuzz-Harness Synthesizer #1` under Mode 4 governance.
-13863. [ ] **`CAP-13863` — Autonomous Property-Based Fuzz-Harness Synthesizer #1 × Asynchronous io_uring / DirectStorage Prefetching**:
+13863. [x] **`CAP-13863` — Autonomous Property-Based Fuzz-Harness Synthesizer #1 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in autonomous property-based fuzz-harness synthesizer #1 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Autonomous Property-Based Fuzz-Harness Synthesizer #1` under Mode 4 governance.
 13864. [x] **`CAP-13864` — Autonomous Property-Based Fuzz-Harness Synthesizer #1 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
@@ -41878,7 +41878,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 13887. [x] **`CAP-13887` — Autonomous Property-Based Fuzz-Harness Synthesizer #2 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in autonomous property-based fuzz-harness synthesizer #2 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Autonomous Property-Based Fuzz-Harness Synthesizer #2` under Mode 4 governance.
-13888. [ ] **`CAP-13888` — Autonomous Property-Based Fuzz-Harness Synthesizer #2 × Asynchronous io_uring / DirectStorage Prefetching**:
+13888. [x] **`CAP-13888` — Autonomous Property-Based Fuzz-Harness Synthesizer #2 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in autonomous property-based fuzz-harness synthesizer #2 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Autonomous Property-Based Fuzz-Harness Synthesizer #2` under Mode 4 governance.
 13889. [x] **`CAP-13889` — Autonomous Property-Based Fuzz-Harness Synthesizer #2 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
@@ -41953,7 +41953,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 13912. [x] **`CAP-13912` — Autonomous Property-Based Fuzz-Harness Synthesizer #3 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in autonomous property-based fuzz-harness synthesizer #3 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Autonomous Property-Based Fuzz-Harness Synthesizer #3` under Mode 4 governance.
-13913. [ ] **`CAP-13913` — Autonomous Property-Based Fuzz-Harness Synthesizer #3 × Asynchronous io_uring / DirectStorage Prefetching**:
+13913. [x] **`CAP-13913` — Autonomous Property-Based Fuzz-Harness Synthesizer #3 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in autonomous property-based fuzz-harness synthesizer #3 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Autonomous Property-Based Fuzz-Harness Synthesizer #3` under Mode 4 governance.
 13914. [x] **`CAP-13914` — Autonomous Property-Based Fuzz-Harness Synthesizer #3 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
@@ -42028,7 +42028,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 13937. [x] **`CAP-13937` — Autonomous Property-Based Fuzz-Harness Synthesizer #4 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in autonomous property-based fuzz-harness synthesizer #4 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Autonomous Property-Based Fuzz-Harness Synthesizer #4` under Mode 4 governance.
-13938. [ ] **`CAP-13938` — Autonomous Property-Based Fuzz-Harness Synthesizer #4 × Asynchronous io_uring / DirectStorage Prefetching**:
+13938. [x] **`CAP-13938` — Autonomous Property-Based Fuzz-Harness Synthesizer #4 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in autonomous property-based fuzz-harness synthesizer #4 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Autonomous Property-Based Fuzz-Harness Synthesizer #4` under Mode 4 governance.
 13939. [x] **`CAP-13939` — Autonomous Property-Based Fuzz-Harness Synthesizer #4 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
@@ -42103,7 +42103,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 13962. [x] **`CAP-13962` — Autonomous Property-Based Fuzz-Harness Synthesizer #5 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in autonomous property-based fuzz-harness synthesizer #5 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Autonomous Property-Based Fuzz-Harness Synthesizer #5` under Mode 4 governance.
-13963. [ ] **`CAP-13963` — Autonomous Property-Based Fuzz-Harness Synthesizer #5 × Asynchronous io_uring / DirectStorage Prefetching**:
+13963. [x] **`CAP-13963` — Autonomous Property-Based Fuzz-Harness Synthesizer #5 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in autonomous property-based fuzz-harness synthesizer #5 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Autonomous Property-Based Fuzz-Harness Synthesizer #5` under Mode 4 governance.
 13964. [x] **`CAP-13964` — Autonomous Property-Based Fuzz-Harness Synthesizer #5 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
@@ -42178,7 +42178,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 13987. [x] **`CAP-13987` — Autonomous Property-Based Fuzz-Harness Synthesizer #6 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in autonomous property-based fuzz-harness synthesizer #6 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Autonomous Property-Based Fuzz-Harness Synthesizer #6` under Mode 4 governance.
-13988. [ ] **`CAP-13988` — Autonomous Property-Based Fuzz-Harness Synthesizer #6 × Asynchronous io_uring / DirectStorage Prefetching**:
+13988. [x] **`CAP-13988` — Autonomous Property-Based Fuzz-Harness Synthesizer #6 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in autonomous property-based fuzz-harness synthesizer #6 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Autonomous Property-Based Fuzz-Harness Synthesizer #6` under Mode 4 governance.
 13989. [x] **`CAP-13989` — Autonomous Property-Based Fuzz-Harness Synthesizer #6 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
@@ -42253,7 +42253,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 14012. [x] **`CAP-14012` — Autonomous Property-Based Fuzz-Harness Synthesizer #7 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in autonomous property-based fuzz-harness synthesizer #7 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Autonomous Property-Based Fuzz-Harness Synthesizer #7` under Mode 4 governance.
-14013. [ ] **`CAP-14013` — Autonomous Property-Based Fuzz-Harness Synthesizer #7 × Asynchronous io_uring / DirectStorage Prefetching**:
+14013. [x] **`CAP-14013` — Autonomous Property-Based Fuzz-Harness Synthesizer #7 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in autonomous property-based fuzz-harness synthesizer #7 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Autonomous Property-Based Fuzz-Harness Synthesizer #7` under Mode 4 governance.
 14014. [x] **`CAP-14014` — Autonomous Property-Based Fuzz-Harness Synthesizer #7 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
@@ -42328,7 +42328,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 14037. [x] **`CAP-14037` — Autonomous Property-Based Fuzz-Harness Synthesizer #8 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in autonomous property-based fuzz-harness synthesizer #8 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Autonomous Property-Based Fuzz-Harness Synthesizer #8` under Mode 4 governance.
-14038. [ ] **`CAP-14038` — Autonomous Property-Based Fuzz-Harness Synthesizer #8 × Asynchronous io_uring / DirectStorage Prefetching**:
+14038. [x] **`CAP-14038` — Autonomous Property-Based Fuzz-Harness Synthesizer #8 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in autonomous property-based fuzz-harness synthesizer #8 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Autonomous Property-Based Fuzz-Harness Synthesizer #8` under Mode 4 governance.
 14039. [x] **`CAP-14039` — Autonomous Property-Based Fuzz-Harness Synthesizer #8 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
@@ -42403,7 +42403,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 14062. [x] **`CAP-14062` — Differential Scalar-Oracle vs SIMD/WGPU Parity Tester #1 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in differential scalar-oracle vs simd/wgpu parity tester #1 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Differential Scalar-Oracle vs SIMD/WGPU Parity Tester #1` under Mode 4 governance.
-14063. [ ] **`CAP-14063` — Differential Scalar-Oracle vs SIMD/WGPU Parity Tester #1 × Asynchronous io_uring / DirectStorage Prefetching**:
+14063. [x] **`CAP-14063` — Differential Scalar-Oracle vs SIMD/WGPU Parity Tester #1 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in differential scalar-oracle vs simd/wgpu parity tester #1 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Differential Scalar-Oracle vs SIMD/WGPU Parity Tester #1` under Mode 4 governance.
 14064. [x] **`CAP-14064` — Differential Scalar-Oracle vs SIMD/WGPU Parity Tester #1 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
@@ -42478,7 +42478,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 14087. [x] **`CAP-14087` — Differential Scalar-Oracle vs SIMD/WGPU Parity Tester #2 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in differential scalar-oracle vs simd/wgpu parity tester #2 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Differential Scalar-Oracle vs SIMD/WGPU Parity Tester #2` under Mode 4 governance.
-14088. [ ] **`CAP-14088` — Differential Scalar-Oracle vs SIMD/WGPU Parity Tester #2 × Asynchronous io_uring / DirectStorage Prefetching**:
+14088. [x] **`CAP-14088` — Differential Scalar-Oracle vs SIMD/WGPU Parity Tester #2 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in differential scalar-oracle vs simd/wgpu parity tester #2 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Differential Scalar-Oracle vs SIMD/WGPU Parity Tester #2` under Mode 4 governance.
 14089. [x] **`CAP-14089` — Differential Scalar-Oracle vs SIMD/WGPU Parity Tester #2 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
@@ -42553,7 +42553,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 14112. [x] **`CAP-14112` — Differential Scalar-Oracle vs SIMD/WGPU Parity Tester #3 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in differential scalar-oracle vs simd/wgpu parity tester #3 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Differential Scalar-Oracle vs SIMD/WGPU Parity Tester #3` under Mode 4 governance.
-14113. [ ] **`CAP-14113` — Differential Scalar-Oracle vs SIMD/WGPU Parity Tester #3 × Asynchronous io_uring / DirectStorage Prefetching**:
+14113. [x] **`CAP-14113` — Differential Scalar-Oracle vs SIMD/WGPU Parity Tester #3 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in differential scalar-oracle vs simd/wgpu parity tester #3 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Differential Scalar-Oracle vs SIMD/WGPU Parity Tester #3` under Mode 4 governance.
 14114. [x] **`CAP-14114` — Differential Scalar-Oracle vs SIMD/WGPU Parity Tester #3 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
@@ -42628,7 +42628,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 14137. [x] **`CAP-14137` — Differential Scalar-Oracle vs SIMD/WGPU Parity Tester #4 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in differential scalar-oracle vs simd/wgpu parity tester #4 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Differential Scalar-Oracle vs SIMD/WGPU Parity Tester #4` under Mode 4 governance.
-14138. [ ] **`CAP-14138` — Differential Scalar-Oracle vs SIMD/WGPU Parity Tester #4 × Asynchronous io_uring / DirectStorage Prefetching**:
+14138. [x] **`CAP-14138` — Differential Scalar-Oracle vs SIMD/WGPU Parity Tester #4 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in differential scalar-oracle vs simd/wgpu parity tester #4 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Differential Scalar-Oracle vs SIMD/WGPU Parity Tester #4` under Mode 4 governance.
 14139. [x] **`CAP-14139` — Differential Scalar-Oracle vs SIMD/WGPU Parity Tester #4 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
@@ -42703,7 +42703,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 14162. [x] **`CAP-14162` — Differential Scalar-Oracle vs SIMD/WGPU Parity Tester #5 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in differential scalar-oracle vs simd/wgpu parity tester #5 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Differential Scalar-Oracle vs SIMD/WGPU Parity Tester #5` under Mode 4 governance.
-14163. [ ] **`CAP-14163` — Differential Scalar-Oracle vs SIMD/WGPU Parity Tester #5 × Asynchronous io_uring / DirectStorage Prefetching**:
+14163. [x] **`CAP-14163` — Differential Scalar-Oracle vs SIMD/WGPU Parity Tester #5 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in differential scalar-oracle vs simd/wgpu parity tester #5 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Differential Scalar-Oracle vs SIMD/WGPU Parity Tester #5` under Mode 4 governance.
 14164. [x] **`CAP-14164` — Differential Scalar-Oracle vs SIMD/WGPU Parity Tester #5 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
@@ -42778,7 +42778,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 14187. [x] **`CAP-14187` — Differential Scalar-Oracle vs SIMD/WGPU Parity Tester #6 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in differential scalar-oracle vs simd/wgpu parity tester #6 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Differential Scalar-Oracle vs SIMD/WGPU Parity Tester #6` under Mode 4 governance.
-14188. [ ] **`CAP-14188` — Differential Scalar-Oracle vs SIMD/WGPU Parity Tester #6 × Asynchronous io_uring / DirectStorage Prefetching**:
+14188. [x] **`CAP-14188` — Differential Scalar-Oracle vs SIMD/WGPU Parity Tester #6 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in differential scalar-oracle vs simd/wgpu parity tester #6 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Differential Scalar-Oracle vs SIMD/WGPU Parity Tester #6` under Mode 4 governance.
 14189. [x] **`CAP-14189` — Differential Scalar-Oracle vs SIMD/WGPU Parity Tester #6 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
@@ -42853,7 +42853,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 14212. [x] **`CAP-14212` — Differential Scalar-Oracle vs SIMD/WGPU Parity Tester #7 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in differential scalar-oracle vs simd/wgpu parity tester #7 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Differential Scalar-Oracle vs SIMD/WGPU Parity Tester #7` under Mode 4 governance.
-14213. [ ] **`CAP-14213` — Differential Scalar-Oracle vs SIMD/WGPU Parity Tester #7 × Asynchronous io_uring / DirectStorage Prefetching**:
+14213. [x] **`CAP-14213` — Differential Scalar-Oracle vs SIMD/WGPU Parity Tester #7 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in differential scalar-oracle vs simd/wgpu parity tester #7 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Differential Scalar-Oracle vs SIMD/WGPU Parity Tester #7` under Mode 4 governance.
 14214. [x] **`CAP-14214` — Differential Scalar-Oracle vs SIMD/WGPU Parity Tester #7 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
@@ -42928,7 +42928,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 14237. [x] **`CAP-14237` — Differential Scalar-Oracle vs SIMD/WGPU Parity Tester #8 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in differential scalar-oracle vs simd/wgpu parity tester #8 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `Differential Scalar-Oracle vs SIMD/WGPU Parity Tester #8` under Mode 4 governance.
-14238. [ ] **`CAP-14238` — Differential Scalar-Oracle vs SIMD/WGPU Parity Tester #8 × Asynchronous io_uring / DirectStorage Prefetching**:
+14238. [x] **`CAP-14238` — Differential Scalar-Oracle vs SIMD/WGPU Parity Tester #8 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in differential scalar-oracle vs simd/wgpu parity tester #8 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `Differential Scalar-Oracle vs SIMD/WGPU Parity Tester #8` under Mode 4 governance.
 14239. [x] **`CAP-14239` — Differential Scalar-Oracle vs SIMD/WGPU Parity Tester #8 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
@@ -43003,7 +43003,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 14262. [x] **`CAP-14262` — CSR Taint-Flow CWE Top-25 & Lock-Order Deadlock Auditor #1 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in csr taint-flow cwe top-25 & lock-order deadlock auditor #1 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `CSR Taint-Flow CWE Top-25 & Lock-Order Deadlock Auditor #1` under Mode 4 governance.
-14263. [ ] **`CAP-14263` — CSR Taint-Flow CWE Top-25 & Lock-Order Deadlock Auditor #1 × Asynchronous io_uring / DirectStorage Prefetching**:
+14263. [x] **`CAP-14263` — CSR Taint-Flow CWE Top-25 & Lock-Order Deadlock Auditor #1 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in csr taint-flow cwe top-25 & lock-order deadlock auditor #1 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `CSR Taint-Flow CWE Top-25 & Lock-Order Deadlock Auditor #1` under Mode 4 governance.
 14264. [x] **`CAP-14264` — CSR Taint-Flow CWE Top-25 & Lock-Order Deadlock Auditor #1 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
@@ -43078,7 +43078,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 14287. [x] **`CAP-14287` — CSR Taint-Flow CWE Top-25 & Lock-Order Deadlock Auditor #2 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in csr taint-flow cwe top-25 & lock-order deadlock auditor #2 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `CSR Taint-Flow CWE Top-25 & Lock-Order Deadlock Auditor #2` under Mode 4 governance.
-14288. [ ] **`CAP-14288` — CSR Taint-Flow CWE Top-25 & Lock-Order Deadlock Auditor #2 × Asynchronous io_uring / DirectStorage Prefetching**:
+14288. [x] **`CAP-14288` — CSR Taint-Flow CWE Top-25 & Lock-Order Deadlock Auditor #2 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in csr taint-flow cwe top-25 & lock-order deadlock auditor #2 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `CSR Taint-Flow CWE Top-25 & Lock-Order Deadlock Auditor #2` under Mode 4 governance.
 14289. [x] **`CAP-14289` — CSR Taint-Flow CWE Top-25 & Lock-Order Deadlock Auditor #2 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
@@ -43153,7 +43153,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 14312. [x] **`CAP-14312` — CSR Taint-Flow CWE Top-25 & Lock-Order Deadlock Auditor #3 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in csr taint-flow cwe top-25 & lock-order deadlock auditor #3 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `CSR Taint-Flow CWE Top-25 & Lock-Order Deadlock Auditor #3` under Mode 4 governance.
-14313. [ ] **`CAP-14313` — CSR Taint-Flow CWE Top-25 & Lock-Order Deadlock Auditor #3 × Asynchronous io_uring / DirectStorage Prefetching**:
+14313. [x] **`CAP-14313` — CSR Taint-Flow CWE Top-25 & Lock-Order Deadlock Auditor #3 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in csr taint-flow cwe top-25 & lock-order deadlock auditor #3 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `CSR Taint-Flow CWE Top-25 & Lock-Order Deadlock Auditor #3` under Mode 4 governance.
 14314. [x] **`CAP-14314` — CSR Taint-Flow CWE Top-25 & Lock-Order Deadlock Auditor #3 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
@@ -43228,7 +43228,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 14337. [x] **`CAP-14337` — CSR Taint-Flow CWE Top-25 & Lock-Order Deadlock Auditor #4 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in csr taint-flow cwe top-25 & lock-order deadlock auditor #4 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `CSR Taint-Flow CWE Top-25 & Lock-Order Deadlock Auditor #4` under Mode 4 governance.
-14338. [ ] **`CAP-14338` — CSR Taint-Flow CWE Top-25 & Lock-Order Deadlock Auditor #4 × Asynchronous io_uring / DirectStorage Prefetching**:
+14338. [x] **`CAP-14338` — CSR Taint-Flow CWE Top-25 & Lock-Order Deadlock Auditor #4 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in csr taint-flow cwe top-25 & lock-order deadlock auditor #4 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `CSR Taint-Flow CWE Top-25 & Lock-Order Deadlock Auditor #4` under Mode 4 governance.
 14339. [x] **`CAP-14339` — CSR Taint-Flow CWE Top-25 & Lock-Order Deadlock Auditor #4 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
@@ -43303,7 +43303,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 14362. [x] **`CAP-14362` — CSR Taint-Flow CWE Top-25 & Lock-Order Deadlock Auditor #5 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in csr taint-flow cwe top-25 & lock-order deadlock auditor #5 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `CSR Taint-Flow CWE Top-25 & Lock-Order Deadlock Auditor #5` under Mode 4 governance.
-14363. [ ] **`CAP-14363` — CSR Taint-Flow CWE Top-25 & Lock-Order Deadlock Auditor #5 × Asynchronous io_uring / DirectStorage Prefetching**:
+14363. [x] **`CAP-14363` — CSR Taint-Flow CWE Top-25 & Lock-Order Deadlock Auditor #5 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in csr taint-flow cwe top-25 & lock-order deadlock auditor #5 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `CSR Taint-Flow CWE Top-25 & Lock-Order Deadlock Auditor #5` under Mode 4 governance.
 14364. [x] **`CAP-14364` — CSR Taint-Flow CWE Top-25 & Lock-Order Deadlock Auditor #5 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
@@ -43378,7 +43378,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 14387. [x] **`CAP-14387` — CSR Taint-Flow CWE Top-25 & Lock-Order Deadlock Auditor #6 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in csr taint-flow cwe top-25 & lock-order deadlock auditor #6 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `CSR Taint-Flow CWE Top-25 & Lock-Order Deadlock Auditor #6` under Mode 4 governance.
-14388. [ ] **`CAP-14388` — CSR Taint-Flow CWE Top-25 & Lock-Order Deadlock Auditor #6 × Asynchronous io_uring / DirectStorage Prefetching**:
+14388. [x] **`CAP-14388` — CSR Taint-Flow CWE Top-25 & Lock-Order Deadlock Auditor #6 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in csr taint-flow cwe top-25 & lock-order deadlock auditor #6 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `CSR Taint-Flow CWE Top-25 & Lock-Order Deadlock Auditor #6` under Mode 4 governance.
 14389. [x] **`CAP-14389` — CSR Taint-Flow CWE Top-25 & Lock-Order Deadlock Auditor #6 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
@@ -43453,7 +43453,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 14412. [x] **`CAP-14412` — CSR Taint-Flow CWE Top-25 & Lock-Order Deadlock Auditor #7 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in csr taint-flow cwe top-25 & lock-order deadlock auditor #7 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `CSR Taint-Flow CWE Top-25 & Lock-Order Deadlock Auditor #7` under Mode 4 governance.
-14413. [ ] **`CAP-14413` — CSR Taint-Flow CWE Top-25 & Lock-Order Deadlock Auditor #7 × Asynchronous io_uring / DirectStorage Prefetching**:
+14413. [x] **`CAP-14413` — CSR Taint-Flow CWE Top-25 & Lock-Order Deadlock Auditor #7 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in csr taint-flow cwe top-25 & lock-order deadlock auditor #7 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `CSR Taint-Flow CWE Top-25 & Lock-Order Deadlock Auditor #7` under Mode 4 governance.
 14414. [x] **`CAP-14414` — CSR Taint-Flow CWE Top-25 & Lock-Order Deadlock Auditor #7 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
@@ -43528,7 +43528,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 14437. [x] **`CAP-14437` — CSR Taint-Flow CWE Top-25 & Lock-Order Deadlock Auditor #8 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in csr taint-flow cwe top-25 & lock-order deadlock auditor #8 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `CSR Taint-Flow CWE Top-25 & Lock-Order Deadlock Auditor #8` under Mode 4 governance.
-14438. [ ] **`CAP-14438` — CSR Taint-Flow CWE Top-25 & Lock-Order Deadlock Auditor #8 × Asynchronous io_uring / DirectStorage Prefetching**:
+14438. [x] **`CAP-14438` — CSR Taint-Flow CWE Top-25 & Lock-Order Deadlock Auditor #8 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in csr taint-flow cwe top-25 & lock-order deadlock auditor #8 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `CSR Taint-Flow CWE Top-25 & Lock-Order Deadlock Auditor #8` under Mode 4 governance.
 14439. [x] **`CAP-14439` — CSR Taint-Flow CWE Top-25 & Lock-Order Deadlock Auditor #8 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
@@ -43603,7 +43603,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 14462. [x] **`CAP-14462` — CWE-190 Checked-Alloc & CWE-362 Atomic-File Verifier #1 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in cwe-190 checked-alloc & cwe-362 atomic-file verifier #1 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `CWE-190 Checked-Alloc & CWE-362 Atomic-File Verifier #1` under Mode 4 governance.
-14463. [ ] **`CAP-14463` — CWE-190 Checked-Alloc & CWE-362 Atomic-File Verifier #1 × Asynchronous io_uring / DirectStorage Prefetching**:
+14463. [x] **`CAP-14463` — CWE-190 Checked-Alloc & CWE-362 Atomic-File Verifier #1 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in cwe-190 checked-alloc & cwe-362 atomic-file verifier #1 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `CWE-190 Checked-Alloc & CWE-362 Atomic-File Verifier #1` under Mode 4 governance.
 14464. [x] **`CAP-14464` — CWE-190 Checked-Alloc & CWE-362 Atomic-File Verifier #1 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
@@ -43678,7 +43678,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 14487. [x] **`CAP-14487` — CWE-190 Checked-Alloc & CWE-362 Atomic-File Verifier #2 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in cwe-190 checked-alloc & cwe-362 atomic-file verifier #2 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `CWE-190 Checked-Alloc & CWE-362 Atomic-File Verifier #2` under Mode 4 governance.
-14488. [ ] **`CAP-14488` — CWE-190 Checked-Alloc & CWE-362 Atomic-File Verifier #2 × Asynchronous io_uring / DirectStorage Prefetching**:
+14488. [x] **`CAP-14488` — CWE-190 Checked-Alloc & CWE-362 Atomic-File Verifier #2 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in cwe-190 checked-alloc & cwe-362 atomic-file verifier #2 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `CWE-190 Checked-Alloc & CWE-362 Atomic-File Verifier #2` under Mode 4 governance.
 14489. [x] **`CAP-14489` — CWE-190 Checked-Alloc & CWE-362 Atomic-File Verifier #2 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
@@ -43753,7 +43753,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 14512. [x] **`CAP-14512` — CWE-190 Checked-Alloc & CWE-362 Atomic-File Verifier #3 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in cwe-190 checked-alloc & cwe-362 atomic-file verifier #3 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `CWE-190 Checked-Alloc & CWE-362 Atomic-File Verifier #3` under Mode 4 governance.
-14513. [ ] **`CAP-14513` — CWE-190 Checked-Alloc & CWE-362 Atomic-File Verifier #3 × Asynchronous io_uring / DirectStorage Prefetching**:
+14513. [x] **`CAP-14513` — CWE-190 Checked-Alloc & CWE-362 Atomic-File Verifier #3 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in cwe-190 checked-alloc & cwe-362 atomic-file verifier #3 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `CWE-190 Checked-Alloc & CWE-362 Atomic-File Verifier #3` under Mode 4 governance.
 14514. [x] **`CAP-14514` — CWE-190 Checked-Alloc & CWE-362 Atomic-File Verifier #3 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
@@ -43828,7 +43828,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 14537. [x] **`CAP-14537` — CWE-190 Checked-Alloc & CWE-362 Atomic-File Verifier #4 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in cwe-190 checked-alloc & cwe-362 atomic-file verifier #4 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `CWE-190 Checked-Alloc & CWE-362 Atomic-File Verifier #4` under Mode 4 governance.
-14538. [ ] **`CAP-14538` — CWE-190 Checked-Alloc & CWE-362 Atomic-File Verifier #4 × Asynchronous io_uring / DirectStorage Prefetching**:
+14538. [x] **`CAP-14538` — CWE-190 Checked-Alloc & CWE-362 Atomic-File Verifier #4 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in cwe-190 checked-alloc & cwe-362 atomic-file verifier #4 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `CWE-190 Checked-Alloc & CWE-362 Atomic-File Verifier #4` under Mode 4 governance.
 14539. [x] **`CAP-14539` — CWE-190 Checked-Alloc & CWE-362 Atomic-File Verifier #4 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
@@ -43903,7 +43903,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 14562. [x] **`CAP-14562` — CWE-190 Checked-Alloc & CWE-362 Atomic-File Verifier #5 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in cwe-190 checked-alloc & cwe-362 atomic-file verifier #5 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `CWE-190 Checked-Alloc & CWE-362 Atomic-File Verifier #5` under Mode 4 governance.
-14563. [ ] **`CAP-14563` — CWE-190 Checked-Alloc & CWE-362 Atomic-File Verifier #5 × Asynchronous io_uring / DirectStorage Prefetching**:
+14563. [x] **`CAP-14563` — CWE-190 Checked-Alloc & CWE-362 Atomic-File Verifier #5 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in cwe-190 checked-alloc & cwe-362 atomic-file verifier #5 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `CWE-190 Checked-Alloc & CWE-362 Atomic-File Verifier #5` under Mode 4 governance.
 14564. [x] **`CAP-14564` — CWE-190 Checked-Alloc & CWE-362 Atomic-File Verifier #5 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
@@ -43978,7 +43978,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 14587. [x] **`CAP-14587` — CWE-190 Checked-Alloc & CWE-362 Atomic-File Verifier #6 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in cwe-190 checked-alloc & cwe-362 atomic-file verifier #6 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `CWE-190 Checked-Alloc & CWE-362 Atomic-File Verifier #6` under Mode 4 governance.
-14588. [ ] **`CAP-14588` — CWE-190 Checked-Alloc & CWE-362 Atomic-File Verifier #6 × Asynchronous io_uring / DirectStorage Prefetching**:
+14588. [x] **`CAP-14588` — CWE-190 Checked-Alloc & CWE-362 Atomic-File Verifier #6 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in cwe-190 checked-alloc & cwe-362 atomic-file verifier #6 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `CWE-190 Checked-Alloc & CWE-362 Atomic-File Verifier #6` under Mode 4 governance.
 14589. [x] **`CAP-14589` — CWE-190 Checked-Alloc & CWE-362 Atomic-File Verifier #6 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
@@ -44053,7 +44053,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 14612. [x] **`CAP-14612` — CWE-190 Checked-Alloc & CWE-362 Atomic-File Verifier #7 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in cwe-190 checked-alloc & cwe-362 atomic-file verifier #7 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `CWE-190 Checked-Alloc & CWE-362 Atomic-File Verifier #7` under Mode 4 governance.
-14613. [ ] **`CAP-14613` — CWE-190 Checked-Alloc & CWE-362 Atomic-File Verifier #7 × Asynchronous io_uring / DirectStorage Prefetching**:
+14613. [x] **`CAP-14613` — CWE-190 Checked-Alloc & CWE-362 Atomic-File Verifier #7 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in cwe-190 checked-alloc & cwe-362 atomic-file verifier #7 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `CWE-190 Checked-Alloc & CWE-362 Atomic-File Verifier #7` under Mode 4 governance.
 14614. [x] **`CAP-14614` — CWE-190 Checked-Alloc & CWE-362 Atomic-File Verifier #7 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
@@ -44128,7 +44128,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 14637. [x] **`CAP-14637` — CWE-190 Checked-Alloc & CWE-362 Atomic-File Verifier #8 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in cwe-190 checked-alloc & cwe-362 atomic-file verifier #8 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `CWE-190 Checked-Alloc & CWE-362 Atomic-File Verifier #8` under Mode 4 governance.
-14638. [ ] **`CAP-14638` — CWE-190 Checked-Alloc & CWE-362 Atomic-File Verifier #8 × Asynchronous io_uring / DirectStorage Prefetching**:
+14638. [x] **`CAP-14638` — CWE-190 Checked-Alloc & CWE-362 Atomic-File Verifier #8 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in cwe-190 checked-alloc & cwe-362 atomic-file verifier #8 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `CWE-190 Checked-Alloc & CWE-362 Atomic-File Verifier #8` under Mode 4 governance.
 14639. [x] **`CAP-14639` — CWE-190 Checked-Alloc & CWE-362 Atomic-File Verifier #8 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
@@ -44203,7 +44203,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 14662. [x] **`CAP-14662` — AST Comment Preservation & Differential git-diff Re-Sweeper #1 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in ast comment preservation & differential git-diff re-sweeper #1 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `AST Comment Preservation & Differential git-diff Re-Sweeper #1` under Mode 4 governance.
-14663. [ ] **`CAP-14663` — AST Comment Preservation & Differential git-diff Re-Sweeper #1 × Asynchronous io_uring / DirectStorage Prefetching**:
+14663. [x] **`CAP-14663` — AST Comment Preservation & Differential git-diff Re-Sweeper #1 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in ast comment preservation & differential git-diff re-sweeper #1 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `AST Comment Preservation & Differential git-diff Re-Sweeper #1` under Mode 4 governance.
 14664. [x] **`CAP-14664` — AST Comment Preservation & Differential git-diff Re-Sweeper #1 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
@@ -44278,7 +44278,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 14687. [x] **`CAP-14687` — AST Comment Preservation & Differential git-diff Re-Sweeper #2 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in ast comment preservation & differential git-diff re-sweeper #2 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `AST Comment Preservation & Differential git-diff Re-Sweeper #2` under Mode 4 governance.
-14688. [ ] **`CAP-14688` — AST Comment Preservation & Differential git-diff Re-Sweeper #2 × Asynchronous io_uring / DirectStorage Prefetching**:
+14688. [x] **`CAP-14688` — AST Comment Preservation & Differential git-diff Re-Sweeper #2 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in ast comment preservation & differential git-diff re-sweeper #2 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `AST Comment Preservation & Differential git-diff Re-Sweeper #2` under Mode 4 governance.
 14689. [x] **`CAP-14689` — AST Comment Preservation & Differential git-diff Re-Sweeper #2 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
@@ -44353,7 +44353,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 14712. [x] **`CAP-14712` — AST Comment Preservation & Differential git-diff Re-Sweeper #3 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in ast comment preservation & differential git-diff re-sweeper #3 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `AST Comment Preservation & Differential git-diff Re-Sweeper #3` under Mode 4 governance.
-14713. [ ] **`CAP-14713` — AST Comment Preservation & Differential git-diff Re-Sweeper #3 × Asynchronous io_uring / DirectStorage Prefetching**:
+14713. [x] **`CAP-14713` — AST Comment Preservation & Differential git-diff Re-Sweeper #3 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in ast comment preservation & differential git-diff re-sweeper #3 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `AST Comment Preservation & Differential git-diff Re-Sweeper #3` under Mode 4 governance.
 14714. [x] **`CAP-14714` — AST Comment Preservation & Differential git-diff Re-Sweeper #3 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
@@ -44428,7 +44428,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 14737. [x] **`CAP-14737` — AST Comment Preservation & Differential git-diff Re-Sweeper #4 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in ast comment preservation & differential git-diff re-sweeper #4 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `AST Comment Preservation & Differential git-diff Re-Sweeper #4` under Mode 4 governance.
-14738. [ ] **`CAP-14738` — AST Comment Preservation & Differential git-diff Re-Sweeper #4 × Asynchronous io_uring / DirectStorage Prefetching**:
+14738. [x] **`CAP-14738` — AST Comment Preservation & Differential git-diff Re-Sweeper #4 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in ast comment preservation & differential git-diff re-sweeper #4 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `AST Comment Preservation & Differential git-diff Re-Sweeper #4` under Mode 4 governance.
 14739. [x] **`CAP-14739` — AST Comment Preservation & Differential git-diff Re-Sweeper #4 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
@@ -44503,7 +44503,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 14762. [x] **`CAP-14762` — AST Comment Preservation & Differential git-diff Re-Sweeper #5 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in ast comment preservation & differential git-diff re-sweeper #5 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `AST Comment Preservation & Differential git-diff Re-Sweeper #5` under Mode 4 governance.
-14763. [ ] **`CAP-14763` — AST Comment Preservation & Differential git-diff Re-Sweeper #5 × Asynchronous io_uring / DirectStorage Prefetching**:
+14763. [x] **`CAP-14763` — AST Comment Preservation & Differential git-diff Re-Sweeper #5 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in ast comment preservation & differential git-diff re-sweeper #5 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `AST Comment Preservation & Differential git-diff Re-Sweeper #5` under Mode 4 governance.
 14764. [x] **`CAP-14764` — AST Comment Preservation & Differential git-diff Re-Sweeper #5 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
@@ -44578,7 +44578,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 14787. [x] **`CAP-14787` — AST Comment Preservation & Differential git-diff Re-Sweeper #6 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in ast comment preservation & differential git-diff re-sweeper #6 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `AST Comment Preservation & Differential git-diff Re-Sweeper #6` under Mode 4 governance.
-14788. [ ] **`CAP-14788` — AST Comment Preservation & Differential git-diff Re-Sweeper #6 × Asynchronous io_uring / DirectStorage Prefetching**:
+14788. [x] **`CAP-14788` — AST Comment Preservation & Differential git-diff Re-Sweeper #6 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in ast comment preservation & differential git-diff re-sweeper #6 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `AST Comment Preservation & Differential git-diff Re-Sweeper #6` under Mode 4 governance.
 14789. [x] **`CAP-14789` — AST Comment Preservation & Differential git-diff Re-Sweeper #6 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
@@ -44653,7 +44653,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 14812. [x] **`CAP-14812` — AST Comment Preservation & Differential git-diff Re-Sweeper #7 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in ast comment preservation & differential git-diff re-sweeper #7 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `AST Comment Preservation & Differential git-diff Re-Sweeper #7` under Mode 4 governance.
-14813. [ ] **`CAP-14813` — AST Comment Preservation & Differential git-diff Re-Sweeper #7 × Asynchronous io_uring / DirectStorage Prefetching**:
+14813. [x] **`CAP-14813` — AST Comment Preservation & Differential git-diff Re-Sweeper #7 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in ast comment preservation & differential git-diff re-sweeper #7 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `AST Comment Preservation & Differential git-diff Re-Sweeper #7` under Mode 4 governance.
 14814. [x] **`CAP-14814` — AST Comment Preservation & Differential git-diff Re-Sweeper #7 × O(1) Mamba-2 / SSM Recurrent State Coupling**:
@@ -44728,7 +44728,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 14837. [x] **`CAP-14837` — AST Comment Preservation & Differential git-diff Re-Sweeper #8 × 1.58-Bit Ternary Register LUT Execution**:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in ast comment preservation & differential git-diff re-sweeper #8 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON `pshufb`/`vpermb`/`tbl` 2-bit ternary lookup tables within `AST Comment Preservation & Differential git-diff Re-Sweeper #8` under Mode 4 governance.
-14838. [ ] **`CAP-14838` — AST Comment Preservation & Differential git-diff Re-Sweeper #8 × Asynchronous io_uring / DirectStorage Prefetching**:
+14838. [x] **`CAP-14838` — AST Comment Preservation & Differential git-diff Re-Sweeper #8 × Asynchronous io_uring / DirectStorage Prefetching**:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in ast comment preservation & differential git-diff re-sweeper #8 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within `AST Comment Preservation & Differential git-diff Re-Sweeper #8` under Mode 4 governance.
 14839. [x] **`CAP-14839` — AST Comment Preservation & Differential git-diff Re-Sweeper #8 × O(1) Mamba-2 / SSM Recurrent State Coupling**:

@@ -247,6 +247,21 @@ pub struct DocumentIndex {
     /// The vector dimension fixed by the first attached vector.
     dims: Option<usize>,
     vector_count: usize,
+    /// UNX-RUN-26: the embedding space of the stored vectors when the runtime's own embedder made them (`None` while
+    /// vectors are caller-supplied or absent). A different embedder clears the vectors for a visible re-index.
+    space: Option<crate::backend_protocol::EmbeddingSpaceDescriptor>,
+}
+
+/// One stored text that still needs an embedding (`UNX-RUN-14` automatic attach).
+#[derive(Debug, Clone, PartialEq)]
+pub struct PendingText {
+    /// `true` for a memory item, `false` for a document chunk.
+    pub memory: bool,
+    /// Document id (empty for a memory).
+    pub doc_id: String,
+    /// Chunk index, or the memory index for a memory.
+    pub chunk: usize,
+    pub text: String,
 }
 
 fn tokenize(text: &str) -> Vec<String> {
@@ -604,6 +619,75 @@ impl DocumentIndex {
         Ok(())
     }
 
+    /// The embedding space of the stored vectors, when the runtime's embedder made them (`UNX-RUN-26`).
+    pub fn space(&self) -> Option<&crate::backend_protocol::EmbeddingSpaceDescriptor> {
+        self.space.as_ref()
+    }
+
+    /// Starts embedding in `space` (`UNX-RUN-26`). When the index holds vectors from another space - or vectors of
+    /// unknown provenance supplied by a caller - they are all dropped so the job re-embeds everything: two spaces are
+    /// never mixed in one index. Returns the number of vectors dropped (0 when nothing changed).
+    pub fn begin_space(&mut self, space: crate::backend_protocol::EmbeddingSpaceDescriptor) -> usize {
+        let same = self.space.as_ref().is_some_and(|old| !space.needs_reindex(old));
+        let dropped = if same { 0 } else { self.vector_count };
+        if !same {
+            for c in self.chunks.iter_mut().chain(self.memories.iter_mut()) {
+                c.vector = None;
+            }
+            self.vector_count = 0;
+            self.dims = None;
+            self.space = Some(space);
+        }
+        dropped
+    }
+
+    /// Texts without a vector in `scope` (`documents`, `memories` or `all`), at most `limit`.
+    pub fn pending(&self, scope: &str, limit: usize) -> Vec<PendingText> {
+        let docs = scope != "memories";
+        let mems = scope == "memories" || scope == "all";
+        let mut out = Vec::new();
+        if docs {
+            for c in self.chunks.iter().filter(|c| c.vector.is_none()) {
+                out.push(PendingText { memory: false, doc_id: c.doc_id.clone(), chunk: c.chunk, text: c.text.clone() });
+            }
+        }
+        if mems {
+            for (i, c) in self.memories.iter().enumerate().filter(|(_, c)| c.vector.is_none()) {
+                out.push(PendingText { memory: true, doc_id: String::new(), chunk: i, text: c.text.clone() });
+            }
+        }
+        out.truncate(limit);
+        out
+    }
+
+    /// Attaches a vector the runtime's embedder made in `space` (`UNX-RUN-26`): refused with
+    /// `embedding-space-mismatch` when the index moved to another space meanwhile (a concurrent re-index).
+    pub fn attach_in_space(
+        &mut self,
+        space: &crate::backend_protocol::EmbeddingSpaceDescriptor,
+        item: &PendingText,
+        vector: Vec<f32>,
+    ) -> Result<(), String> {
+        if self.space.as_ref().map(|s| s.space_id.as_str()) != Some(space.space_id.as_str()) {
+            return Err("embedding-space-mismatch".to_string());
+        }
+        if item.memory {
+            self.attach_memory_vector(item.chunk, vector)
+        } else {
+            self.attach_vector(&item.doc_id, item.chunk, vector)
+        }
+    }
+
+    /// Caller-supplied vectors have no recorded space; once the runtime's embedder owns the index they are refused
+    /// unless the caller names the same space id (`UNX-RUN-26`: mixed spaces are refused).
+    pub fn check_caller_space(&self, space_id: Option<&str>) -> Result<(), String> {
+        match (&self.space, space_id) {
+            (None, _) => Ok(()),
+            (Some(s), Some(id)) if s.space_id == id => Ok(()),
+            (Some(s), _) => Err(format!("embedding-space-mismatch:index-space={}", s.space_id)),
+        }
+    }
+
     /// Index statistics for `GET /v1/nexus/documents/stats`.
     pub fn stats(&self) -> serde_json::Value {
         serde_json::json!({
@@ -612,6 +696,8 @@ impl DocumentIndex {
             "memories": self.memories.len(),
             "vectors": self.vector_count,
             "vector_dims": self.dims,
+            "embedding_space": self.space,
+            "pending_embeddings": self.chunks.iter().chain(self.memories.iter()).filter(|c| c.vector.is_none()).count(),
             "caps": {
                 "max_documents": MAX_DOCUMENTS,
                 "max_chunk_chars": MAX_CHUNK_CHARS,
@@ -648,6 +734,46 @@ fn dot(a: &[f32], b: &[f32]) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// UNX-RUN-26 / UNX-RUN-14: the runtime's embedder owns a space; a changed embedder drops every vector for a
+    /// re-index, attaches from a stale space and unnamed caller vectors are refused.
+    #[test]
+    fn embedding_space_owns_the_index_and_a_new_space_reindexes() {
+        use crate::backend_protocol::EmbeddingSpaceDescriptor as S;
+        let mut ix = DocumentIndex::default();
+        ix.ingest("a.txt", b"alpha beta gamma. delta epsilon.", false).unwrap();
+        ix.remember("the user likes tea").unwrap();
+        // Before any space: a caller vector of unknown provenance is accepted (caller-managed index).
+        let doc = ix.list()[0].doc_id.clone();
+        ix.attach_vector(&doc, 0, vec![1.0, 0.0]).unwrap();
+        assert!(ix.check_caller_space(None).is_ok());
+        let a = S::compute("aa", 2, true, "mean", "passage");
+        // The first runtime space drops the caller vector (provenance unknown) and owns the index.
+        assert_eq!(ix.begin_space(a.clone()), 1);
+        let pending = ix.pending("all", 100);
+        let n = ix.chunks.len() + ix.memories.len();
+        assert!(n >= 2);
+        assert_eq!(pending.len(), n);
+        assert!(pending.iter().any(|p| p.memory));
+        for p in &pending {
+            ix.attach_in_space(&a, p, vec![0.6, 0.8]).unwrap();
+        }
+        assert!(ix.pending("all", 100).is_empty());
+        // Same space again: nothing dropped.
+        assert_eq!(ix.begin_space(a.clone()), 0);
+        // Caller vectors now need the same space id.
+        assert!(ix.check_caller_space(None).unwrap_err().starts_with("embedding-space-mismatch"));
+        assert!(ix.check_caller_space(Some(&a.space_id)).is_ok());
+        // A changed embedder (other model) is a different space: everything is re-embedded.
+        let b = S::compute("bb", 3, true, "mean", "passage");
+        assert_eq!(ix.begin_space(b.clone()), n);
+        assert_eq!(ix.pending("all", 100).len(), n);
+        // A vector made in the old space is refused after the switch.
+        let p = ix.pending("documents", 1).remove(0);
+        assert_eq!(ix.attach_in_space(&a, &p, vec![1.0, 0.0]).unwrap_err(), "embedding-space-mismatch");
+        ix.attach_in_space(&b, &p, vec![1.0, 0.0, 0.0]).unwrap();
+        assert_eq!(ix.stats()["embedding_space"]["space_id"], b.space_id.as_str());
+    }
 
     #[test]
     fn chunks_are_bounded_with_valid_overlapping_ranges() {

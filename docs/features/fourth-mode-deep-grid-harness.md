@@ -98,9 +98,9 @@ workspace already pins.
   corrupted. An engine whose quality ignores its state fails these checks, which is the intended
   result.
 - The scrubber is pattern-based and catches known key shapes only.
-- Columns 12 (Airlock interception), 13 (512-D anchor) and 24 (telemetry) have generic checks in
+- Columns 2 (io_uring / IoRing prefetch), 12 (Airlock interception), 13 (512-D anchor) and 24 (telemetry) have generic checks in
   [`fourth_mode_world_swe_deep.rs`](../../crates/nexus-runtime/src/fourth_mode_world_swe_deep.rs)
-  (`check_airlock_interception`, `check_anchor_alignment`, `check_telemetry_stream`, added 2026-12-08 by the
+  (`check_prefetch`, `check_airlock_interception`, `check_anchor_alignment`, `check_telemetry_stream`, added 2026-12-08 by the
   XII-XIII thread); any `DeepEngine` can use them.
 
 ## 7. Troubleshooting
