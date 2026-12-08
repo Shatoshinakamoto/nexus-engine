@@ -15,12 +15,13 @@
 //                                           references to earlier ones through PipeBroker
 //            topic 4  WASI sandbox + synth  a synthesized, fixture-verified wasmi micro-tool
 //                                           processes every byte in the sandbox
+//          Each byte's result is emitted as one 4-letter text token (what the model sees).
 //          Every byte's MCP-NX result also drives an 8-float recurrent state through a small
 //          8 x 8 weight matrix, so the harness's ternary, SSM, canary and quarantine columns have
 //          real weights and state to act on. Each test covers one (topic, column) for all eight
 //          copies; its first doc line lists the eight ids and the test asserts each evidence id.
-//          Columns 2 (io_uring), 12 (Airlock interception), 13 (512-D anchors), 16 (WebGPU) and
-//          24 (telemetry) have no harness check yet, so their 200 ids stay open.
+//          Columns 2 (io_uring), 12 (Airlock), 13 (512-D anchors) and 24 (telemetry) use the
+//          harness checks added 2026-12-08; column 16 (WebGPU) is owner's-PC only and stays open.
 // Security: test-only. Exercises tamper, cross-tenant, drift, taint and quarantine refusals.
 // Dependencies: nexus-proxy (mcp_nx, verifier), nexus-runtime (dev-dependency), serde_json.
 // =============================================================================
@@ -307,6 +308,15 @@ impl McpNxEngine {
     }
 }
 
+/// Renders one result byte as a 4-letter token (256 distinct tokens; no digits, no trailing `s`)
+/// followed by a space, so engine output is model-facing text and streams token by token.
+fn push_token(out: &mut Vec<u8>, b: u8) {
+    const C: &[u8; 16] = b"bcdfghjklmnpqrtv";
+    const V: &[u8; 4] = b"aeiu";
+    const W: &[u8; 4] = b"xyzw";
+    out.extend_from_slice(&[C[(b >> 4) as usize], V[(b & 3) as usize], W[((b >> 2) & 3) as usize], b'o', b' ']);
+}
+
 fn synth(key: u8) -> MicroTool {
     let fx = |i: &[u8]| Fixture { input: i.to_vec(), expected_stdout: i.iter().map(|x| x ^ key).collect() };
     let p = Proposal {
@@ -334,7 +344,7 @@ impl DeepEngine for McpNxEngine {
         &self.cfg
     }
     fn run(&mut self, input: &[u8]) -> Result<Vec<u8>> {
-        let mut out = Vec::with_capacity(input.len());
+        let mut out = Vec::with_capacity(input.len() * 5);
         for &b in input {
             let r = self.op(b)?;
             let mut n = vec![0f32; D];
@@ -346,7 +356,8 @@ impl DeepEngine for McpNxEngine {
                 *ni = a.tanh();
             }
             self.h = n;
-            out.push(r ^ ((self.h[0] + 1.0) * 127.5) as u8);
+            // The result reaches the model as text: one lower-case token per input byte.
+            push_token(&mut out, r ^ ((self.h[0] + 1.0) * 127.5) as u8);
         }
         Ok(out)
     }
@@ -403,6 +414,11 @@ fn scratch(tag: &str) -> std::path::PathBuf {
 
 const X: &[u8] = b"read src/main.rs then count words";
 
+/// A request long enough to pass the Airlock's 250-token interception threshold.
+fn big() -> Vec<u8> {
+    (0..4000u32).map(|i| b"abcdefghij klmnopqrstuvwxyz "[(i as usize * 7) % 28]).collect()
+}
+
 fn inputs() -> Vec<Vec<u8>> {
     vec![b"alpha".to_vec(), b"bravo charlie".to_vec(), b"delta".to_vec(), b"echo foxtrot golf".to_vec()]
 }
@@ -454,7 +470,7 @@ fn deep_viii_engines_do_real_mcp_nx_work() {
     let mut probe = McpNxEngine::new(4, 1);
     probe.h = before;
     assert_eq!(probe.op(b'A').unwrap(), b'A' ^ key);
-    assert_eq!(o.len(), 1);
+    assert_eq!(o.len(), 5);
     // Tampered pipe state (artifact bytes changed) is refused on load.
     let mut s = q.save_state();
     // The first artifact's hex bytes start with 7b ("{"); change it to 7c.
@@ -1061,4 +1077,124 @@ fn deep_viii_wasi_attribution() {
 #[test]
 fn deep_viii_wasi_tombstone() {
     grid(4, DeepColumn::Tombstone, &[9684, 9709, 9734, 9759, 9784, 9809, 9834, 9859], &|e| check_tombstone(e, &inputs(), 1));
+}
+
+/// CAP-8863 CAP-8888 CAP-8913 CAP-8938 CAP-8963 CAP-8988 CAP-9013 CAP-9038: MCP-NX zero-copy binary transport (nexus-binary-v1 frames) copies #1..#8 x asynchronous io_uring prefetching: engine state and input are staged through the real io_uring ring arena and the run on prefetched bytes equals the heap run.
+#[test]
+fn deep_viii_transport_prefetch() {
+    grid(0, DeepColumn::Prefetch, &[8863, 8888, 8913, 8938, 8963, 8988, 9013, 9038], &|e| check_prefetch(e, X, &scratch("prefetch")));
+}
+
+/// CAP-8873 CAP-8898 CAP-8923 CAP-8948 CAP-8973 CAP-8998 CAP-9023 CAP-9048: MCP-NX zero-copy binary transport (nexus-binary-v1 frames) copies #1..#8 x Airlock >250-token interception: a large engine output is archived losslessly under its SHA-256 handle and replaced by a short concept map, small outputs pass through.
+#[test]
+fn deep_viii_transport_airlock() {
+    grid(0, DeepColumn::AirlockInterception, &[8873, 8898, 8923, 8948, 8973, 8998, 9023, 9048], &|e| check_airlock_interception(e, &X[..5], &big()));
+}
+
+/// CAP-8874 CAP-8899 CAP-8924 CAP-8949 CAP-8974 CAP-8999 CAP-9024 CAP-9049: MCP-NX zero-copy binary transport (nexus-binary-v1 frames) copies #1..#8 x 512-D anchor subspace alignment: engine outputs projected into the shared 512-D anchor coordinates align by orthogonal Procrustes as the reference says.
+#[test]
+fn deep_viii_transport_anchor() {
+    grid(0, DeepColumn::AnchorAlignment, &[8874, 8899, 8924, 8949, 8974, 8999, 9024, 9049], &|e| check_anchor_alignment(e, &inputs()[0], &inputs()[1]));
+}
+
+/// CAP-8885 CAP-8910 CAP-8935 CAP-8960 CAP-8985 CAP-9010 CAP-9035 CAP-9060: MCP-NX zero-copy binary transport (nexus-binary-v1 frames) copies #1..#8 x real-time 60-FPS desktop and CLI telemetry: each real run publishes progress to the runtime telemetry bus behind the SSE stream and the /recent route the desktop Live telemetry tab and CLI tail read.
+#[test]
+fn deep_viii_transport_telemetry() {
+    grid(0, DeepColumn::Telemetry, &[8885, 8910, 8935, 8960, 8985, 9010, 9035, 9060], &|e| check_telemetry(e, &inputs()));
+}
+
+/// CAP-9063 CAP-9088 CAP-9113 CAP-9138 CAP-9163 CAP-9188 CAP-9213 CAP-9238: Top-k ToolCard router + two-phase lazy schema expander copies #1..#8 x asynchronous io_uring prefetching: engine state and input are staged through the real io_uring ring arena and the run on prefetched bytes equals the heap run.
+#[test]
+fn deep_viii_router_prefetch() {
+    grid(1, DeepColumn::Prefetch, &[9063, 9088, 9113, 9138, 9163, 9188, 9213, 9238], &|e| check_prefetch(e, X, &scratch("prefetch")));
+}
+
+/// CAP-9073 CAP-9098 CAP-9123 CAP-9148 CAP-9173 CAP-9198 CAP-9223 CAP-9248: Top-k ToolCard router + two-phase lazy schema expander copies #1..#8 x Airlock >250-token interception: a large engine output is archived losslessly under its SHA-256 handle and replaced by a short concept map, small outputs pass through.
+#[test]
+fn deep_viii_router_airlock() {
+    grid(1, DeepColumn::AirlockInterception, &[9073, 9098, 9123, 9148, 9173, 9198, 9223, 9248], &|e| check_airlock_interception(e, &X[..5], &big()));
+}
+
+/// CAP-9074 CAP-9099 CAP-9124 CAP-9149 CAP-9174 CAP-9199 CAP-9224 CAP-9249: Top-k ToolCard router + two-phase lazy schema expander copies #1..#8 x 512-D anchor subspace alignment: engine outputs projected into the shared 512-D anchor coordinates align by orthogonal Procrustes as the reference says.
+#[test]
+fn deep_viii_router_anchor() {
+    grid(1, DeepColumn::AnchorAlignment, &[9074, 9099, 9124, 9149, 9174, 9199, 9224, 9249], &|e| check_anchor_alignment(e, &inputs()[0], &inputs()[1]));
+}
+
+/// CAP-9085 CAP-9110 CAP-9135 CAP-9160 CAP-9185 CAP-9210 CAP-9235 CAP-9260: Top-k ToolCard router + two-phase lazy schema expander copies #1..#8 x real-time 60-FPS desktop and CLI telemetry: each real run publishes progress to the runtime telemetry bus behind the SSE stream and the /recent route the desktop Live telemetry tab and CLI tail read.
+#[test]
+fn deep_viii_router_telemetry() {
+    grid(1, DeepColumn::Telemetry, &[9085, 9110, 9135, 9160, 9185, 9210, 9235, 9260], &|e| check_telemetry(e, &inputs()));
+}
+
+/// CAP-9263 CAP-9288 CAP-9313 CAP-9338 CAP-9363 CAP-9388 CAP-9413 CAP-9438: canonical SHA-256 schema pinning + argument validator copies #1..#8 x asynchronous io_uring prefetching: engine state and input are staged through the real io_uring ring arena and the run on prefetched bytes equals the heap run.
+#[test]
+fn deep_viii_pins_prefetch() {
+    grid(2, DeepColumn::Prefetch, &[9263, 9288, 9313, 9338, 9363, 9388, 9413, 9438], &|e| check_prefetch(e, X, &scratch("prefetch")));
+}
+
+/// CAP-9273 CAP-9298 CAP-9323 CAP-9348 CAP-9373 CAP-9398 CAP-9423 CAP-9448: canonical SHA-256 schema pinning + argument validator copies #1..#8 x Airlock >250-token interception: a large engine output is archived losslessly under its SHA-256 handle and replaced by a short concept map, small outputs pass through.
+#[test]
+fn deep_viii_pins_airlock() {
+    grid(2, DeepColumn::AirlockInterception, &[9273, 9298, 9323, 9348, 9373, 9398, 9423, 9448], &|e| check_airlock_interception(e, &X[..5], &big()));
+}
+
+/// CAP-9274 CAP-9299 CAP-9324 CAP-9349 CAP-9374 CAP-9399 CAP-9424 CAP-9449: canonical SHA-256 schema pinning + argument validator copies #1..#8 x 512-D anchor subspace alignment: engine outputs projected into the shared 512-D anchor coordinates align by orthogonal Procrustes as the reference says.
+#[test]
+fn deep_viii_pins_anchor() {
+    grid(2, DeepColumn::AnchorAlignment, &[9274, 9299, 9324, 9349, 9374, 9399, 9424, 9449], &|e| check_anchor_alignment(e, &inputs()[0], &inputs()[1]));
+}
+
+/// CAP-9285 CAP-9310 CAP-9335 CAP-9360 CAP-9385 CAP-9410 CAP-9435 CAP-9460: canonical SHA-256 schema pinning + argument validator copies #1..#8 x real-time 60-FPS desktop and CLI telemetry: each real run publishes progress to the runtime telemetry bus behind the SSE stream and the /recent route the desktop Live telemetry tab and CLI tail read.
+#[test]
+fn deep_viii_pins_telemetry() {
+    grid(2, DeepColumn::Telemetry, &[9285, 9310, 9335, 9360, 9385, 9410, 9435, 9460], &|e| check_telemetry(e, &inputs()));
+}
+
+/// CAP-9463 CAP-9488 CAP-9513 CAP-9538 CAP-9563 CAP-9588 CAP-9613 CAP-9638: direct tool-to-tool $ref artifact pipe copies #1..#8 x asynchronous io_uring prefetching: engine state and input are staged through the real io_uring ring arena and the run on prefetched bytes equals the heap run.
+#[test]
+fn deep_viii_pipe_prefetch() {
+    grid(3, DeepColumn::Prefetch, &[9463, 9488, 9513, 9538, 9563, 9588, 9613, 9638], &|e| check_prefetch(e, X, &scratch("prefetch")));
+}
+
+/// CAP-9473 CAP-9498 CAP-9523 CAP-9548 CAP-9573 CAP-9598 CAP-9623 CAP-9648: direct tool-to-tool $ref artifact pipe copies #1..#8 x Airlock >250-token interception: a large engine output is archived losslessly under its SHA-256 handle and replaced by a short concept map, small outputs pass through.
+#[test]
+fn deep_viii_pipe_airlock() {
+    grid(3, DeepColumn::AirlockInterception, &[9473, 9498, 9523, 9548, 9573, 9598, 9623, 9648], &|e| check_airlock_interception(e, &X[..5], &big()));
+}
+
+/// CAP-9474 CAP-9499 CAP-9524 CAP-9549 CAP-9574 CAP-9599 CAP-9624 CAP-9649: direct tool-to-tool $ref artifact pipe copies #1..#8 x 512-D anchor subspace alignment: engine outputs projected into the shared 512-D anchor coordinates align by orthogonal Procrustes as the reference says.
+#[test]
+fn deep_viii_pipe_anchor() {
+    grid(3, DeepColumn::AnchorAlignment, &[9474, 9499, 9524, 9549, 9574, 9599, 9624, 9649], &|e| check_anchor_alignment(e, &inputs()[0], &inputs()[1]));
+}
+
+/// CAP-9485 CAP-9510 CAP-9535 CAP-9560 CAP-9585 CAP-9610 CAP-9635 CAP-9660: direct tool-to-tool $ref artifact pipe copies #1..#8 x real-time 60-FPS desktop and CLI telemetry: each real run publishes progress to the runtime telemetry bus behind the SSE stream and the /recent route the desktop Live telemetry tab and CLI tail read.
+#[test]
+fn deep_viii_pipe_telemetry() {
+    grid(3, DeepColumn::Telemetry, &[9485, 9510, 9535, 9560, 9585, 9610, 9635, 9660], &|e| check_telemetry(e, &inputs()));
+}
+
+/// CAP-9663 CAP-9688 CAP-9713 CAP-9738 CAP-9763 CAP-9788 CAP-9813 CAP-9838: in-process WASI micro-tool sandbox + tool synthesizer copies #1..#8 x asynchronous io_uring prefetching: engine state and input are staged through the real io_uring ring arena and the run on prefetched bytes equals the heap run.
+#[test]
+fn deep_viii_wasi_prefetch() {
+    grid(4, DeepColumn::Prefetch, &[9663, 9688, 9713, 9738, 9763, 9788, 9813, 9838], &|e| check_prefetch(e, X, &scratch("prefetch")));
+}
+
+/// CAP-9673 CAP-9698 CAP-9723 CAP-9748 CAP-9773 CAP-9798 CAP-9823 CAP-9848: in-process WASI micro-tool sandbox + tool synthesizer copies #1..#8 x Airlock >250-token interception: a large engine output is archived losslessly under its SHA-256 handle and replaced by a short concept map, small outputs pass through.
+#[test]
+fn deep_viii_wasi_airlock() {
+    grid(4, DeepColumn::AirlockInterception, &[9673, 9698, 9723, 9748, 9773, 9798, 9823, 9848], &|e| check_airlock_interception(e, &X[..5], &big()));
+}
+
+/// CAP-9674 CAP-9699 CAP-9724 CAP-9749 CAP-9774 CAP-9799 CAP-9824 CAP-9849: in-process WASI micro-tool sandbox + tool synthesizer copies #1..#8 x 512-D anchor subspace alignment: engine outputs projected into the shared 512-D anchor coordinates align by orthogonal Procrustes as the reference says.
+#[test]
+fn deep_viii_wasi_anchor() {
+    grid(4, DeepColumn::AnchorAlignment, &[9674, 9699, 9724, 9749, 9774, 9799, 9824, 9849], &|e| check_anchor_alignment(e, &inputs()[0], &inputs()[1]));
+}
+
+/// CAP-9685 CAP-9710 CAP-9735 CAP-9760 CAP-9785 CAP-9810 CAP-9835 CAP-9860: in-process WASI micro-tool sandbox + tool synthesizer copies #1..#8 x real-time 60-FPS desktop and CLI telemetry: each real run publishes progress to the runtime telemetry bus behind the SSE stream and the /recent route the desktop Live telemetry tab and CLI tail read.
+#[test]
+fn deep_viii_wasi_telemetry() {
+    grid(4, DeepColumn::Telemetry, &[9685, 9710, 9735, 9760, 9785, 9810, 9835, 9860], &|e| check_telemetry(e, &inputs()));
 }
