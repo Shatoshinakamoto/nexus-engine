@@ -5525,6 +5525,7 @@ dependencies = [
  "nexus-p2p-core",
  "nexus-p2p-profile",
  "nexus-p2pg",
+ "nexus-packer",
  "nexus-store",
  "nexus-swarm",
  "nexus-ternary-kernels",

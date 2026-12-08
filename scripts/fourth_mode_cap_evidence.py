@@ -94,6 +94,8 @@ TEST_FILES = [
     ROOT / "crates/nexus-runtime/tests/fourth_mode_iii_v_deep.rs",
     # Domains IX-X deep-expansion rows CAP-9861..11860 (2026-12-08): 10 engines x 8 copies x 24 harness columns.
     ROOT / "crates/nexus-runtime/tests/fourth_mode_ix_x_deep.rs",
+    # Domain XI deep-expansion rows CAP-11861..12860 (2026-12-08): 5 engines x 8 copies x 24 harness columns.
+    ROOT / "crates/nexus-runtime/tests/fourth_mode_xi_deep.rs",
     # Domains XII-XIII world state + software agents, base rows and extended profile rows
     # (2026-12-07): docs/features/fourth-mode-world-state-and-software-agents.md
     ROOT / "crates/nexus-runtime/tests/fourth_mode_xii_xiii_contracts.rs",
