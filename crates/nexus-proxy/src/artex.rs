@@ -249,6 +249,10 @@ impl<'a> ArtexClient<'a> {
             .send()
             .await
             .map_err(|e| ArtexError::Transport(redact_url(e.to_string())))?;
+        // SECURITY: fail closed on any non-2xx upstream status BEFORE parsing a body
+        // (CWE-703). We surface only the numeric status, never the response body, so an
+        // error page from ARTEX cannot leak upstream data into our error (CWE-209/CWE-200).
+        Self::check_status(&resp)?;
         let bytes = Self::read_capped(resp).await?;
         serde_json::from_slice(&bytes).map_err(|e| ArtexError::Transport(e.to_string()))
     }
@@ -265,8 +269,32 @@ impl<'a> ArtexClient<'a> {
             .send()
             .await
             .map_err(|e| ArtexError::Transport(redact_url(e.to_string())))?;
+        // SECURITY: same fail-closed status check as get_json (CWE-703, CWE-209).
+        Self::check_status(&resp)?;
         let bytes = Self::read_capped(resp).await?;
         serde_json::from_slice(&bytes).map_err(|e| ArtexError::Transport(e.to_string()))
+    }
+
+    /// Rejects any non-2xx HTTP response from ARTEX.
+    ///
+    /// # Returns
+    /// `Ok(())` for a 2xx status; otherwise `Err(ArtexError::Transport)` whose message
+    /// carries only the numeric status code.
+    ///
+    /// # Security
+    /// Fails closed so a 4xx/5xx is never parsed as a successful result (CWE-703). The
+    /// message excludes the response body and headers, preventing an upstream error page
+    /// from leaking sensitive data into ours (CWE-209, CWE-200; NIST SI-11).
+    fn check_status(resp: &reqwest::Response) -> Result<()> {
+        let status = resp.status();
+        if status.is_success() {
+            Ok(())
+        } else {
+            Err(ArtexError::Transport(format!(
+                "artex returned HTTP {}",
+                status.as_u16()
+            )))
+        }
     }
 
     /// ARTEX health check (`GET /api/health`). Confirms the developer's instance is up.
