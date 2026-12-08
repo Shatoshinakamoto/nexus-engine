@@ -110,3 +110,17 @@ socket2 = "=0.6.5"
 memmap2 = "0.9"
 bytemuck = { version = "1.18", features = ["derive"] }
 clap = { version = "4.5", features = ["derive", "env"] }
+
+# MCP-NX micro-tools (CAP-296/1352): the wasmi interpreter is built optimised even in dev/test
+# builds so the in-process latency budget (< 0.2 ms per call) is measured on realistic code.
+# This changes only how these third-party crates are compiled, not what they do.
+[profile.dev.package.wasmi]
+opt-level = 3
+[profile.dev.package.wasmi_core]
+opt-level = 3
+[profile.dev.package.wasmi_ir]
+opt-level = 3
+[profile.dev.package.wasmi_collections]
+opt-level = 3
+[profile.dev.package.wasmparser]
+opt-level = 3

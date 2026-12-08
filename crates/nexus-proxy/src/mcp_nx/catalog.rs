@@ -81,7 +81,7 @@ impl ToolSpec {
         format!("{}:{}", self.server, self.name)
     }
 
-    fn checked(self) -> Result<Self> {
+    pub(crate) fn checked(self) -> Result<Self> {
         if !valid_ident(&self.server) || !valid_ident(&self.name) {
             return Err(McpNxError::Invalid(
                 "tool or server name outside [A-Za-z0-9_.-]{1,64}".into(),

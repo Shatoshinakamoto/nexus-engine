@@ -25,6 +25,12 @@
 //            gate        deterministic pre-execution gate over all of the above
 //            receipts    Ed25519-signed provenance receipts (ring)
 //            savepoint   checksummed state savepoints for crash recovery
+//            failure_gate repeat-failure blocker with corrective hints   (CAP-291)
+//            prefetch    speculative readonly prefetch from intent signals (CAP-295)
+//            competence  tool-competence map + .nxskill adapter mounting  (CAP-310)
+//            resource_sync MCP resource/prompt change sync + task wakes   (CAP-313)
+//            job_windows Windows Job Object process-tree kill            (CAP-314)
+//            wasi_tool   in-process WASI micro-tools + tool synthesis   (CAP-296/297)
 //          Nothing here is wired into the default request path: the existing
 //          executor, cache, verifier and routes behave exactly as before. Callers
 //          (tests, opt-in routes, future gateway wiring) use these types directly.
@@ -45,19 +51,26 @@ pub mod admission;
 pub mod approval;
 pub mod audit;
 pub mod catalog;
+pub mod competence;
 pub mod elicit;
 pub mod frame;
+pub mod failure_gate;
 pub mod gate;
 pub mod governor;
 pub mod pinning;
 pub mod pipe;
+pub mod prefetch;
 pub mod proc;
 pub mod receipts;
+pub mod resource_sync;
 pub mod saga;
 pub mod savepoint;
 pub mod schema_infer;
 pub mod sse;
 pub mod units;
+pub mod wasi_tool;
+#[cfg(windows)]
+pub mod job_windows;
 
 use sha2::{Digest, Sha256};
 
