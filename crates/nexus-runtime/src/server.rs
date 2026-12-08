@@ -4030,6 +4030,10 @@ struct OllamaOptions {
 #[derive(Debug, Deserialize)]
 struct OllamaChatRequest {
     model: String,
+    /// UNX-RUN-05 (2026-12-08): Ollama `format`: `"json"` = one JSON object, an object = a JSON schema the answer
+    /// must match (decoded under the constraint, `json_constraint.rs`). It used to be ignored silently.
+    #[serde(default)]
+    format: Option<serde_json::Value>,
     messages: Vec<OllamaChatMessage>,
     #[serde(default)]
     stream: Option<bool>,
@@ -4267,6 +4271,33 @@ fn inject_first_line(model: &str, sid: &str, chat: bool) -> String {
     line
 }
 
+/// UNX-RUN-05: the compiled constraint for an Ollama `format` field (`"json"` or a schema object), refused by name
+/// when unsupported or combined with `nexus_inject` (CWE-20).
+fn ollama_format_schema(
+    format: Option<&serde_json::Value>,
+    inject: bool,
+) -> std::result::Result<Option<Arc<crate::json_constraint::Schema>>, ApiError> {
+    let f = match format {
+        None | Some(serde_json::Value::Null) => return Ok(None),
+        Some(serde_json::Value::String(s)) if s.is_empty() => return Ok(None),
+        Some(serde_json::Value::String(s)) if s == "json" => crate::json_constraint::ResponseFormat::JsonObject,
+        Some(v @ serde_json::Value::Object(_)) => crate::json_constraint::ResponseFormat::JsonSchema(v.clone()),
+        Some(_) => {
+            return Err(ApiError(RuntimeError::InvalidInput(
+                "response-format-unsupported:format must be \"json\" or a JSON schema object".into(),
+            )))
+        }
+    };
+    if inject {
+        return Err(ApiError(RuntimeError::InvalidInput(
+            "response-format-unsupported:format cannot be combined with nexus_inject".into(),
+        )));
+    }
+    crate::json_constraint::Schema::from_format(&f)
+        .map(|o| o.map(Arc::new))
+        .map_err(|e| ApiError(RuntimeError::InvalidInput(e)))
+}
+
 async fn handle_api_chat(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<OllamaChatRequest>,
@@ -4286,6 +4317,7 @@ async fn handle_api_chat(
     let engine = state.get_or_load_engine(&clean_model).await?;
     // RCR-5 part 3: the same per-request adapter as `/v1/chat/completions` (unknown ids refused, CWE-20).
     let request_adapter = resolve_request_adapter(&engine, req.nexus_adapter.as_deref())?;
+    let json_schema = ollama_format_schema(req.format.as_ref(), req.nexus_inject)?;
     // NRT-1: pictures go to the model's native vision encoder; a text-only model refuses them instead of silently
     // answering without seeing them (CWE-754). Caps and decoding live in `vision_input` (CWE-400, CWE-409).
     let image_total: usize = req.messages.iter().map(|m| m.images.len()).sum();
@@ -4358,6 +4390,8 @@ async fn handle_api_chat(
         tokio::task::spawn_blocking(move || {
             // RCR-5: scoped to this blocking task and restored when it ends, so no other request sees it.
             let _adapter = crate::adapter_library::RequestAdapterGuard::set(request_adapter);
+            // UNX-RUN-05: the Ollama `format` constraint for sessions started on this thread.
+            let _json = crate::json_constraint::ConstraintGuard::set(json_schema.clone());
             let line_of = |text: &str, stamp: Option<serde_json::Value>| {
                 let mut j = serde_json::json!({
                     "model": model_clone,
@@ -4488,6 +4522,8 @@ async fn handle_api_chat(
     let res =
         tokio::task::spawn_blocking(move || {
             let _adapter = crate::adapter_library::RequestAdapterGuard::set(request_adapter);
+            // UNX-RUN-05: the Ollama `format` constraint for sessions started on this thread.
+            let _json = crate::json_constraint::ConstraintGuard::set(json_schema.clone());
             match &think {
                 Some(i) => engine.generate_chat_images_injectable(&messages, &pictures, &params, i, |_, _| true),
                 None => engine.generate_chat_images(&messages, &pictures, &params, |_, _| true),
@@ -4520,6 +4556,10 @@ async fn handle_api_chat(
 #[derive(Debug, Deserialize)]
 struct OllamaGenerateRequest {
     model: String,
+    /// UNX-RUN-05 (2026-12-08): Ollama `format`: `"json"` = one JSON object, an object = a JSON schema the answer
+    /// must match (decoded under the constraint, `json_constraint.rs`). It used to be ignored silently.
+    #[serde(default)]
+    format: Option<serde_json::Value>,
     /// Ollama semantics: a missing or empty prompt only loads the model (or unloads it with `keep_alive: 0`).
     #[serde(default)]
     prompt: String,
@@ -4615,6 +4655,7 @@ async fn handle_api_generate(
     licence_pool_check(&state, &clean_model, req.nexus_licence_pool.as_ref()).await?;
     let engine = state.get_or_load_engine(&clean_model).await?;
     let request_adapter = resolve_request_adapter(&engine, req.nexus_adapter.as_deref())?;
+    let json_schema = ollama_format_schema(req.format.as_ref(), req.nexus_inject)?;
     let opts = req.options.unwrap_or_default();
     let rt_cfg = state.runtime_config.read().await.clone();
     let params = build_gen_params(
@@ -4652,6 +4693,8 @@ async fn handle_api_generate(
 
         tokio::task::spawn_blocking(move || {
             let _adapter = crate::adapter_library::RequestAdapterGuard::set(request_adapter);
+            // UNX-RUN-05: the Ollama `format` constraint for sessions started on this thread.
+            let _json = crate::json_constraint::ConstraintGuard::set(json_schema.clone());
             let line_of = |text: &str, stamp: Option<serde_json::Value>| {
                 let mut j = serde_json::json!({
                     "model": model_clone,
@@ -4782,6 +4825,8 @@ async fn handle_api_generate(
     let think_after = think.clone();
     let res = tokio::task::spawn_blocking(move || {
         let _adapter = crate::adapter_library::RequestAdapterGuard::set(request_adapter);
+        // UNX-RUN-05: the Ollama `format` constraint for sessions started on this thread.
+        let _json = crate::json_constraint::ConstraintGuard::set(json_schema.clone());
         match &think {
             Some(i) => engine.generate_injectable(&prompt, &params, i, |_, _| true),
             None => engine.generate(&prompt, &params, |_, _| true),

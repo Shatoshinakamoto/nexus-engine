@@ -72,6 +72,7 @@ SUITES = {
         "route": "POST /v1/chat/completions",
         "checks": [
             "a json_schema response_format answer parses and matches the schema (constrained decoding, RUN-05)",
+            "the Ollama format field takes the same schema on /api/chat",
             "an unsupported schema keyword is refused with its named reason, never ignored (API-13)",
         ],
     },
@@ -361,6 +362,18 @@ def suite_live_model(task, t, model):
             ok = (status == 200 and isinstance(obj, dict) and set(obj) == {"city", "country"}
                   and all(isinstance(v, str) for v in obj.values()))
             checks.append(("live: a json_schema answer parses and matches the schema", ok,
+                           f"status={status} text={text[:80]!r}"))
+            # Ollama dialect: `format` takes the same schema object on /api/chat.
+            status, resp = t.post("/api/chat", {"model": model, "stream": False, "messages": body["messages"],
+                                                "format": body["response_format"]["json_schema"]["schema"],
+                                                "options": {"num_predict": 64, "temperature": 0}})
+            text = (resp.get("message") or {}).get("content", "") if isinstance(resp, dict) else ""
+            try:
+                obj = json.loads(text)
+            except ValueError:
+                obj = None
+            checks.append(("live: Ollama format schema answer parses and matches the schema",
+                           status == 200 and isinstance(obj, dict) and set(obj) == {"city", "country"},
                            f"status={status} text={text[:80]!r}"))
             # API-13: a keyword the runtime cannot enforce is refused by name, never silently ignored.
             bad = dict(body, response_format={"type": "json_schema", "json_schema": {"name": "x", "schema": {
