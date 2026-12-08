@@ -1,3 +1,12 @@
+## 2026-12-08 - Licence registry: MNPL and four ADR-056 flags
+
+### Added
+- `registry/unx-license-flags.json`: licence `mnpl-0.1` (`LicenseRef-MNPL-0.1`; `non-commercial`, `no-host`) and
+  flags `no-host`, `host-is-distribution`, `distill-derivative`, `output-naming`; `gemma`, `llama3.1`, `llama3.2`,
+  `qwen`, `qwen-research` carry the new flags (P2P-AI ADR-056, kept in step with its Go registry)
+  ([docs/files/unx-license-flag-table.md](files/unx-license-flag-table.md)).
+- `nexus-detect` licence text fingerprint and SPDX row for MNPL, with a detection test case. Evidence:
+  [`HistoryTest/runs/2026-12-08_042839Z_licence_c42d48c`](../HistoryTest/runs/2026-12-08_042839Z_licence_c42d48c/RUN.md) (pass).
 ## 2026-12-08 - Publish-preview diff inspector in CLI and desktop (CAP-215)
 
 ### Added
