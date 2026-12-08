@@ -1,3 +1,21 @@
+## 2026-12-08 - Fourth mode XII-XIII: remaining base rows (advisors, perception, PDF, C2PA, sensors)
+
+### Added
+- `nexus_runtime::fourth_mode_swe_advisors` (XIII, opt-in): borrow refactor (CAP-503), SIMD advisor (504),
+  instrumentation pass (506), impact simulator (514), resumable 600-slice posture seal (520), async
+  cancel-safety + lock-pair extraction (CAP-484 extension). Each code rewrite is compiled and tested in a
+  scratch crate by its test.
+- `nexus_runtime::fourth_mode_world_vision` (XII, opt-in): bitmap-font OCR, image-text / QR injection firewall
+  (451), diagram to Mermaid (446), ternary patch projector (461), byte-patch reading (463), action preview gate
+  (467), sketch to LaTeX with exact checks (469), ARIA / speech / sonification (473), cursor prediction (477),
+  cross-modal 512-D anchors (480).
+- `nexus_runtime::fourth_mode_world_docs` (XII, opt-in): C2PA verification + minimal signer (478), PDF spatial
+  layout index (448), sensor permission interlock (465).
+- `crates/nexus-runtime/tests/fourth_mode_xii_xiii_more.rs` (18 tests, in the FM-V evidence TEST_FILES); C2PA
+  sample fixtures (c2pa-rs, MIT) and a ReportLab-made PDF fixture.
+- PC checks FM-PC-XII-2 (camera LED / indicator) and FM-PC-XII-3 (CAP-470 not built) in
+  `docs/qa/single-pc-pass-2026-12.md`.
+
 ## 2026-12-08 - Shared tenant isolation for fourth mode profile rows
 
 ### Added

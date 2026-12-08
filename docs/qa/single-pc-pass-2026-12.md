@@ -149,6 +149,13 @@ CPU only, no GPU. Page: `docs/features/fourth-mode-world-state-and-software-agen
   compiled out on Windows). Checks DPI rounding (CAP-471), float canonicalisation and savepoint rename on NTFS.
 - [ ] FM-PC-XIII-1: in the same run, confirm CAP-489 (`git bisect` in temporary worktrees) and CAP-490 (atomic
   two-crate refactor with `cargo check --offline`) pass with Git for Windows; note the time each takes.
+- [ ] FM-PC-XII-2: camera / microphone interlock (CAP-465, added 2026-12-08). With a webcam attached, open it in
+  the Windows Camera app and confirm the physical LED and the Windows privacy indicator light; then run
+  `cargo test -p nexus-runtime --test fourth_mode_xii_xiii_more -- --test-threads=1` and note that every test passes
+  (the scratch-crate tests CAP-503/504/506 need `cargo` on PATH and take a few minutes). Record whether the LED
+  turned on every time the indicator did. No capture is stored.
+- [ ] FM-PC-XII-3: CAP-470 zero-copy GPU texture import is NOT built (GPU work needs the owner's yes and the GPU
+  safety rules). When it is, it gets its own check here; until then the row stays open.
 - [ ] FM-PC-XIII-2 (optional): run the static auditors over the real nexus-engine tree with a small scratch binary
   (`audit_alloc_arithmetic`, `audit_toctou`, `redos_findings`, `audit_crypto_misuse`) and record the finding counts
   and false positives seen; write nothing outside `A:\nexus-tests\fmv\`.

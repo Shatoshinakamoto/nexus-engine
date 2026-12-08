@@ -2,6 +2,28 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-08 — Fourth mode XII-XIII: image-injection firewall, C2PA verification, PDF and sensor gates
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-74 (OWASP LLM01), CWE-347, CWE-295, CWE-409, CWE-400, CWE-190, CWE-125, CWE-79,
+  CWE-362, CWE-833 (no CVE)
+- **Severity:** none assigned (new opt-in library controls)
+- **Affected:** `crates/nexus-runtime/src/fourth_mode_world_vision.rs`, `fourth_mode_world_docs.rs`,
+  `fourth_mode_swe_advisors.rs`
+- **What changed:** text in images (including white-on-white text hidden next to strong-contrast content, found by
+  a second faint-ink pass) and QR codes are wrapped in escaped `DATA_UNTRUSTED` envelopes and quarantine the image;
+  C2PA manifests are trusted only when the COSE signature, every X.509 chain link and every hash verify and a chain
+  certificate is pinned (a forged chain that appends the pinned root is refused); PDF inflate output is capped at
+  64 MiB (a decompression bomb test fails closed); synthetic clicks need a confirmed, fresh preview of the same
+  screen; camera / microphone / screen capture is deny-by-default and refused while the indicator is off; the
+  cancel-safety auditor flags `.await` while a `std` lock guard is live.
+- **Why it is secure now:** NIST SI-10 / SI-3 input handling, SI-7 / AU-10 integrity and provenance, AC-3 deny by
+  default, SC-13 with vetted crypto (ring; not a FIPS-validated module). Residual risks: no certificate date / OCSP /
+  time-stamp checks in the C2PA reader; the OCR reads only the built-in bitmap font; the physical LED check is
+  PC-only (FM-PC-XII-2).
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_xii_xiii_more` (18 tests) inside the FM-V
+  evidence run listed in `docs/features/fourth-mode-world-state-and-software-agents.md` §8; dependencies unchanged
+  (no new crates).
+
 ## 2026-12-08 — Tenant isolation module (shared fourth mode quality)
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-639, CWE-330, CWE-732, CWE-20, CWE-400, CWE-532 (no CVE)
