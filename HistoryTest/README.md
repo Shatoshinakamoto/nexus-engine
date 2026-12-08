@@ -166,8 +166,10 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-08 03:11:23 | qa03-conformance | `321979b` | pass | [UNX-QA-03 conformance: structured output on OpenAI and Ollama dialects](runs/2026-12-08_031123Z_qa03-conformance_321979b/RUN.md) |
+| 2026-12-08 03:04:13 | fourth-mode-caps | `8a78918` | pass | [Fourth mode CAP contracts, all TEST_FILES; adds shared power-budget scaling and Domain XI power rows](runs/2026-12-08_030413Z_fourth-mode-caps_8a78918/RUN.md) |
 | 2026-12-08 03:03:51 | qa03-conformance | `f316bce` | pass | [UNX-QA-03 conformance with real structured output](runs/2026-12-08_030351Z_qa03-conformance_f316bce/RUN.md) |
 | 2026-12-08 03:00:18 | runtime-json-constraint-unit | `a076a90` | pass | [UNX-RUN-05 response_format: json_constraint + backend_first unit tests](runs/2026-12-08_030018Z_runtime-json-constraint-unit_a076a90/RUN.md) |
+| 2026-12-08 02:56:49 | fourth-mode-caps | `3f62ac4` | pass | [Fourth mode CAP contracts, all TEST_FILES; adds shared divergence scoring and Domain XI rows CAP-1626..1629](runs/2026-12-08_025649Z_fourth-mode-caps_3f62ac4/RUN.md) |
 | 2026-12-08 01:11:43 | qa03-conformance | `39bae0e` | pass | [UNX-QA-03 conformance: every suite live (chat, FIM, embeddings, TTS, image)](runs/2026-12-08_011143Z_qa03-conformance_39bae0e/RUN.md) |
 | 2026-12-07 23:54:53 | fourth-mode-caps | `8c768df` | pass | [Fourth mode CAP contracts, all TEST_FILES; adds CAP-553 repro pack route](runs/2026-12-07_235453Z_fourth-mode-caps_8c768df/RUN.md) |
 | 2026-12-07 23:48:38 | fourth-mode-caps | `8bb71d8` | pass | [Fourth mode CAP contracts, all TEST_FILES; adds CAP-555 context pack and CAP-556 raw Airlock ingest routes](runs/2026-12-07_234838Z_fourth-mode-caps_8bb71d8/RUN.md) |

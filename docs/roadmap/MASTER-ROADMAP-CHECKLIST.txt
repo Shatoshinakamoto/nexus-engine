@@ -2,7 +2,7 @@ NEXUS MASTER ROADMAP - COMBINED RECURSIVE CHECKLIST
 Source snapshot: current checkout; run python3 -I scripts/master-roadmap-inventory.py
 
 SCOPE AND COUNTING
-457 reachable local Markdown documents traced recursively from
+459 reachable local Markdown documents traced recursively from
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md; HistoryTest, external URLs and generated/dependency
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
@@ -13,7 +13,7 @@ registered non-checkbox action/milestone sections. See PLAN_SECTIONS in the
 generator for exact section boundaries. Source lines are
 navigation hints; the full source supplies context and acceptance criteria.
 
-TOTAL INVENTORY ENTRIES = 18173. This is a source-entry count, NOT a
+TOTAL INVENTORY ENTRIES = 18174. This is a source-entry count, NOT a
 count of unique engineering tasks or a workload estimate. It deliberately
 includes overlapping plans, hierarchical milestones/subtasks, research
 proposals, recurring release work, historical items and templates. CAP mirror
@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 1756.
+      field: only 3 item(s) are marked independently verified, not 1765.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -201,6 +201,7 @@ docs/features/desktop-native-runtime.md | checkbox-only | total=0 | source-claim
 docs/features/develop-tab.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/differential-privacy.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/direct-model-loading.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/divergence-scoring.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/documenter.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/drive-safeguards.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/fit-predictor.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -270,6 +271,7 @@ docs/features/p2p-flows-and-tool-calling.md | checkbox-only | total=0 | source-c
 docs/features/p2pg-stage-worker.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/passive-training.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/peer-swarm.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/power-budget.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/project-memory-snapshot.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/public-diagnostics.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/public-website.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -387,7 +389,7 @@ docs/qa/real-run/w6-desktop.md | checkbox-only | total=0 | source-claimed comple
 docs/qa/real-run/w7-windows.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/qa/real-run/w8-600b.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/qa/real-run-test-plan.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/qa/single-pc-pass-2026-12.md | checkbox-only | total=36 | source-claimed complete=0 | needs review=36 | independently verified=0 | not independently verified=36
+docs/qa/single-pc-pass-2026-12.md | checkbox-only | total=37 | source-claimed complete=0 | needs review=37 | independently verified=0 | not independently verified=37
 docs/qa/unx-det03-table-confirmations.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/qa/unx-sec03-escape-review.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/qa/unx-tagger-accuracy.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -477,7 +479,7 @@ docs/track2/FOURTH-MODE-IMPLEMENTATION-CHECKLIST.md | checkbox-only | total=27 |
 docs/track2/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/track2/agent-capability-roadmap.md | checkboxes + registered plan section | total=8 | source-claimed complete=0 | needs review=8 | independently verified=0 | not independently verified=8
 docs/track2/desktop-studio-nextgen-capabilities-brainstorm.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md | CAP checkbox catalog | total=16860 | source-claimed complete=911 | needs review=15949 | independently verified=0 | not independently verified=16860
+docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md | CAP checkbox catalog | total=16860 | source-claimed complete=920 | needs review=15940 | independently verified=0 | not independently verified=16860
 docs/track2/fourth-mode-and-nextgen-format-brainstorm.md | checkboxes + registered plan section | total=8 | source-claimed complete=0 | needs review=8 | independently verified=0 | not independently verified=8
 docs/track2/fourth-mode-safeguards-architecture.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/track2/nexus-anti-degradation-and-repair.md | checkboxes + registered plan section | total=6 | source-claimed complete=0 | needs review=6 | independently verified=0 | not independently verified=6
@@ -2265,7 +2267,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] DR-52 | A contract test per requirement group above: approvals (one test per gated action, covering dialog shape, timeout decline and the audit entry), storage (delete warnings), link handler (off until enabled, read-only proposal) and first-run (read-only, no benchmark); the desktop core runs them headlessly on every change
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:310 | source-partial | independently-verified=no
 
-===== Other linked document checkboxes | total=308 | source-claimed complete=242 | needs review=66 | independently verified=0 | not independently verified=308 =====
+===== Other linked document checkboxes | total=309 | source-claimed complete=242 | needs review=67 | independently verified=0 | not independently verified=309 =====
 [x] docs/architecture/claude-desktop-redesign-plan.md:748 | Unit tests (shared UI logic, Electron main, Rust core) pass; Rust `clippy -D warnings` and TypeScript strict
     source=docs/architecture/claude-desktop-redesign-plan.md:748 | source-checked | independently-verified=no | section=9.1 Definition of "ready for production release"
 [x] docs/architecture/claude-desktop-redesign-plan.md:750 | UI smoke on every view with the mock bridge, zero console errors, `axe-core` with no serious or critical issues,
@@ -2404,54 +2406,56 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/qa/single-pc-pass-2026-12.md:75 | source-unchecked | independently-verified=no | section=Fourth mode checks (FM-V, added 2026-12-07)
 [ ] docs/qa/single-pc-pass-2026-12.md:77 | FM-PC-XI-9: CAP-430 stagnation escape: run the desktop agent with `NEXUS_STAGNATION_ESCAPE=1` on a task that loops on one search; check the third repeat is refused and the agent changes tool (the agent loop must first read `pivot:*`).
     source=docs/qa/single-pc-pass-2026-12.md:77 | source-unchecked | independently-verified=no | section=Fourth mode checks (FM-V, added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:81 | FM-PC-4: on Windows, `cargo test -p nexus-store --features sqlite-nx --test fourth_mode_cap_contracts` and
-    source=docs/qa/single-pc-pass-2026-12.md:81 | source-unchecked | independently-verified=no | section=Fourth mode Domain VII: SQLite-NX (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:84 | FM-PC-5: CAP-247 timing in a release build on the PC: run the store test with `--release -- --nocapture` and
-    source=docs/qa/single-pc-pass-2026-12.md:84 | source-unchecked | independently-verified=no | section=Fourth mode Domain VII: SQLite-NX (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:87 | FM-PC-6: CAP-280 hardware key: seal the SQLite-NX page-codec key with Windows DPAPI / TPM (not built yet);
-    source=docs/qa/single-pc-pass-2026-12.md:87 | source-unchecked | independently-verified=no | section=Fourth mode Domain VII: SQLite-NX (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:92 | FM-PC-7: on Windows, `cargo test -p nexus-runtime --test fourth_mode_swarm_sweep_caps -- --test-threads=1`;
-    source=docs/qa/single-pc-pass-2026-12.md:92 | source-unchecked | independently-verified=no | section=Fourth mode Domains I-II: slice swarms and sweeps (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:95 | FM-PC-8: 600-slice sweep migration between two machines or two runtime processes: start a 600 x 1B sweep
-    source=docs/qa/single-pc-pass-2026-12.md:95 | source-unchecked | independently-verified=no | section=Fourth mode Domains I-II: slice swarms and sweeps (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:98 | FM-PC-9: hot core and Horizon-K on a real large model manifest: run `plan_hot_core` over the 671B DeepSeek
-    source=docs/qa/single-pc-pass-2026-12.md:98 | source-unchecked | independently-verified=no | section=Fourth mode Domains I-II: slice swarms and sweeps (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:103 | FM-PC-11 (knowledge mesh, added 2026-12-07): `cargo test -p nexus-mesh --test fourth_mode_cap_contracts` and
-    source=docs/qa/single-pc-pass-2026-12.md:103 | source-unchecked | independently-verified=no | section=Fourth mode Domain VI: private knowledge mesh (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:109 | FM-PC-12 (optional, needs a second machine on the LAN): two nodes with one CA; `export-bundle` on one,
-    source=docs/qa/single-pc-pass-2026-12.md:109 | source-unchecked | independently-verified=no | section=Fourth mode Domain VI: private knowledge mesh (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:111 | FM-PC-13 (CAP-236, not built): note whether the PC has a TPM 2.0 / FIDO2 key usable for sealing the mesh
-    source=docs/qa/single-pc-pass-2026-12.md:111 | source-unchecked | independently-verified=no | section=Fourth mode Domain VI: private knowledge mesh (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:118 | FM-PC-20: on Windows, `cargo test -p nexus-runtime --test fourth_mode_ix_x_contracts`,
-    source=docs/qa/single-pc-pass-2026-12.md:118 | source-unchecked | independently-verified=no | section=Fourth mode Domains IX–X (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:122 | FM-PC-21: start `nexus-runtime` on the PC with a management token and call `POST /v1/nexus/contracts/trap`,
-    source=docs/qa/single-pc-pass-2026-12.md:122 | source-unchecked | independently-verified=no | section=Fourth mode Domains IX–X (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:130 | FM-PC-III-1: on Windows, `cargo test -p nexus-runtime --test fourth_mode_iii_v_caps -- --test-threads=1`;
-    source=docs/qa/single-pc-pass-2026-12.md:130 | source-unchecked | independently-verified=no | section=Fourth mode Domains III–V: backbones, self-growth, assimilation (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:133 | FM-PC-IV-1: in the same run, confirm the SQLite ledger round-trip (CAP-124) and the double-buffer
-    source=docs/qa/single-pc-pass-2026-12.md:133 | source-unchecked | independently-verified=no | section=Fourth mode Domains III–V: backbones, self-growth, assimilation (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:136 | FM-PC-V-1: point `discover_and_verify_ollama` at the real Ollama store on the PC (read-only, e.g. via a
-    source=docs/qa/single-pc-pass-2026-12.md:136 | source-unchecked | independently-verified=no | section=Fourth mode Domains III–V: backbones, self-growth, assimilation (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:144 | FM-PC-XII-1: on Windows, `cargo test -p nexus-runtime --test fourth_mode_xii_xiii_contracts --test
-    source=docs/qa/single-pc-pass-2026-12.md:144 | source-unchecked | independently-verified=no | section=Fourth mode Domains XII–XIII: world state and software agents (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:148 | FM-PC-XIII-1: in the same run, confirm CAP-489 (`git bisect` in temporary worktrees) and CAP-490 (atomic
-    source=docs/qa/single-pc-pass-2026-12.md:148 | source-unchecked | independently-verified=no | section=Fourth mode Domains XII–XIII: world state and software agents (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:150 | FM-PC-XIII-2 (optional): run the static auditors over the real nexus-engine tree with a small scratch binary
-    source=docs/qa/single-pc-pass-2026-12.md:150 | source-unchecked | independently-verified=no | section=Fourth mode Domains XII–XIII: world state and software agents (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:159 | DBC-PC-1: on Windows, `cargo test -p nexus-catdb` and `cargo test -p nexus-runtime --test
-    source=docs/qa/single-pc-pass-2026-12.md:159 | source-unchecked | independently-verified=no | section=Desktop `.dbrt` conversion and category database (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:162 | DBC-PC-2: build the Tauri shell (`claude-rust/src-tauri`, not buildable in the cloud: no GTK) and click through
-    source=docs/qa/single-pc-pass-2026-12.md:162 | source-unchecked | independently-verified=no | section=Desktop `.dbrt` conversion and category database (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:165 | DBC-PC-3: Model Workshop › Category database: turn on (native confirmation appears and is audited), create a
-    source=docs/qa/single-pc-pass-2026-12.md:165 | source-unchecked | independently-verified=no | section=Desktop `.dbrt` conversion and category database (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:168 | DBC-PC-4: research cache from the desktop: look up a link (missing), store a page for it, look up the same link
-    source=docs/qa/single-pc-pass-2026-12.md:168 | source-unchecked | independently-verified=no | section=Desktop `.dbrt` conversion and category database (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:186 | FM-PC-VIII-1: on Windows, `cargo test -p nexus-proxy --test fourth_mode_mcp_nx_caps -- --test-threads=1`;
-    source=docs/qa/single-pc-pass-2026-12.md:186 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:190 | FM-PC-VIII-2: CAP-314 on Windows: start `cmd /c "start /b ping -n 60 127.0.0.1 & ping -n 60 127.0.0.1"` through
-    source=docs/qa/single-pc-pass-2026-12.md:190 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:194 | FM-PC-VIII-3: CAP-300/304 on Windows: same as the Unix tests with `cmd /c` scripts (stream lines, sentinel
-    source=docs/qa/single-pc-pass-2026-12.md:194 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:78 | FM-PC-XI-10: power-budget scaling on Windows: `power_budget::read_headroom` reads nothing there yet (`measured: false`); build the Windows reading (GlobalMemoryStatusEx, battery via GetSystemPowerStatus) and check the factor drops on battery below 20 %.
+    source=docs/qa/single-pc-pass-2026-12.md:78 | source-unchecked | independently-verified=no | section=Fourth mode checks (FM-V, added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:82 | FM-PC-4: on Windows, `cargo test -p nexus-store --features sqlite-nx --test fourth_mode_cap_contracts` and
+    source=docs/qa/single-pc-pass-2026-12.md:82 | source-unchecked | independently-verified=no | section=Fourth mode Domain VII: SQLite-NX (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:85 | FM-PC-5: CAP-247 timing in a release build on the PC: run the store test with `--release -- --nocapture` and
+    source=docs/qa/single-pc-pass-2026-12.md:85 | source-unchecked | independently-verified=no | section=Fourth mode Domain VII: SQLite-NX (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:88 | FM-PC-6: CAP-280 hardware key: seal the SQLite-NX page-codec key with Windows DPAPI / TPM (not built yet);
+    source=docs/qa/single-pc-pass-2026-12.md:88 | source-unchecked | independently-verified=no | section=Fourth mode Domain VII: SQLite-NX (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:93 | FM-PC-7: on Windows, `cargo test -p nexus-runtime --test fourth_mode_swarm_sweep_caps -- --test-threads=1`;
+    source=docs/qa/single-pc-pass-2026-12.md:93 | source-unchecked | independently-verified=no | section=Fourth mode Domains I-II: slice swarms and sweeps (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:96 | FM-PC-8: 600-slice sweep migration between two machines or two runtime processes: start a 600 x 1B sweep
+    source=docs/qa/single-pc-pass-2026-12.md:96 | source-unchecked | independently-verified=no | section=Fourth mode Domains I-II: slice swarms and sweeps (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:99 | FM-PC-9: hot core and Horizon-K on a real large model manifest: run `plan_hot_core` over the 671B DeepSeek
+    source=docs/qa/single-pc-pass-2026-12.md:99 | source-unchecked | independently-verified=no | section=Fourth mode Domains I-II: slice swarms and sweeps (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:104 | FM-PC-11 (knowledge mesh, added 2026-12-07): `cargo test -p nexus-mesh --test fourth_mode_cap_contracts` and
+    source=docs/qa/single-pc-pass-2026-12.md:104 | source-unchecked | independently-verified=no | section=Fourth mode Domain VI: private knowledge mesh (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:110 | FM-PC-12 (optional, needs a second machine on the LAN): two nodes with one CA; `export-bundle` on one,
+    source=docs/qa/single-pc-pass-2026-12.md:110 | source-unchecked | independently-verified=no | section=Fourth mode Domain VI: private knowledge mesh (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:112 | FM-PC-13 (CAP-236, not built): note whether the PC has a TPM 2.0 / FIDO2 key usable for sealing the mesh
+    source=docs/qa/single-pc-pass-2026-12.md:112 | source-unchecked | independently-verified=no | section=Fourth mode Domain VI: private knowledge mesh (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:119 | FM-PC-20: on Windows, `cargo test -p nexus-runtime --test fourth_mode_ix_x_contracts`,
+    source=docs/qa/single-pc-pass-2026-12.md:119 | source-unchecked | independently-verified=no | section=Fourth mode Domains IX–X (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:123 | FM-PC-21: start `nexus-runtime` on the PC with a management token and call `POST /v1/nexus/contracts/trap`,
+    source=docs/qa/single-pc-pass-2026-12.md:123 | source-unchecked | independently-verified=no | section=Fourth mode Domains IX–X (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:131 | FM-PC-III-1: on Windows, `cargo test -p nexus-runtime --test fourth_mode_iii_v_caps -- --test-threads=1`;
+    source=docs/qa/single-pc-pass-2026-12.md:131 | source-unchecked | independently-verified=no | section=Fourth mode Domains III–V: backbones, self-growth, assimilation (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:134 | FM-PC-IV-1: in the same run, confirm the SQLite ledger round-trip (CAP-124) and the double-buffer
+    source=docs/qa/single-pc-pass-2026-12.md:134 | source-unchecked | independently-verified=no | section=Fourth mode Domains III–V: backbones, self-growth, assimilation (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:137 | FM-PC-V-1: point `discover_and_verify_ollama` at the real Ollama store on the PC (read-only, e.g. via a
+    source=docs/qa/single-pc-pass-2026-12.md:137 | source-unchecked | independently-verified=no | section=Fourth mode Domains III–V: backbones, self-growth, assimilation (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:145 | FM-PC-XII-1: on Windows, `cargo test -p nexus-runtime --test fourth_mode_xii_xiii_contracts --test
+    source=docs/qa/single-pc-pass-2026-12.md:145 | source-unchecked | independently-verified=no | section=Fourth mode Domains XII–XIII: world state and software agents (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:149 | FM-PC-XIII-1: in the same run, confirm CAP-489 (`git bisect` in temporary worktrees) and CAP-490 (atomic
+    source=docs/qa/single-pc-pass-2026-12.md:149 | source-unchecked | independently-verified=no | section=Fourth mode Domains XII–XIII: world state and software agents (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:151 | FM-PC-XIII-2 (optional): run the static auditors over the real nexus-engine tree with a small scratch binary
+    source=docs/qa/single-pc-pass-2026-12.md:151 | source-unchecked | independently-verified=no | section=Fourth mode Domains XII–XIII: world state and software agents (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:160 | DBC-PC-1: on Windows, `cargo test -p nexus-catdb` and `cargo test -p nexus-runtime --test
+    source=docs/qa/single-pc-pass-2026-12.md:160 | source-unchecked | independently-verified=no | section=Desktop `.dbrt` conversion and category database (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:163 | DBC-PC-2: build the Tauri shell (`claude-rust/src-tauri`, not buildable in the cloud: no GTK) and click through
+    source=docs/qa/single-pc-pass-2026-12.md:163 | source-unchecked | independently-verified=no | section=Desktop `.dbrt` conversion and category database (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:166 | DBC-PC-3: Model Workshop › Category database: turn on (native confirmation appears and is audited), create a
+    source=docs/qa/single-pc-pass-2026-12.md:166 | source-unchecked | independently-verified=no | section=Desktop `.dbrt` conversion and category database (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:169 | DBC-PC-4: research cache from the desktop: look up a link (missing), store a page for it, look up the same link
+    source=docs/qa/single-pc-pass-2026-12.md:169 | source-unchecked | independently-verified=no | section=Desktop `.dbrt` conversion and category database (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:187 | FM-PC-VIII-1: on Windows, `cargo test -p nexus-proxy --test fourth_mode_mcp_nx_caps -- --test-threads=1`;
+    source=docs/qa/single-pc-pass-2026-12.md:187 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:191 | FM-PC-VIII-2: CAP-314 on Windows: start `cmd /c "start /b ping -n 60 127.0.0.1 & ping -n 60 127.0.0.1"` through
+    source=docs/qa/single-pc-pass-2026-12.md:191 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
+[ ] docs/qa/single-pc-pass-2026-12.md:195 | FM-PC-VIII-3: CAP-300/304 on Windows: same as the Unix tests with `cmd /c` scripts (stream lines, sentinel
+    source=docs/qa/single-pc-pass-2026-12.md:195 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
 [x] docs/reports/20261120-comprehensive-remediation-plan.md:92 | 1. **Contain now:** trusted single-user/separate stores, external authenticated access control, no untrusted code execution or host Docker socket; avoid deploying mock/synthetic endpoints as real services. Use external side-effect controls and backups. *(2026-12-07: met for the single-user design: loopback binds and the management token/Origin/Host guard (AUD-NEX-01, AUD-NEX-05), the container needs a bearer token (p2p-ai profile), no Docker socket in `docker-compose.yml`, mock answers labelled `nexus_execution_mode: mock`.)*
     source=docs/reports/20261120-comprehensive-remediation-plan.md:92 | source-checked | independently-verified=no | section=Resolution sequence and acceptance evidence
 [x] docs/reports/20261120-comprehensive-remediation-plan.md:93 | 2. **Release reproducibility (A1, A12, A15, A16):** clean revision, binary hashes, full commands, dependencies/driver/backend, model digests, opt-in/redacted evidence and cross-platform subprocess tests. Keep expected failures, skipped tests and blocked cases separate. *(2026-12-07: met by `scripts/history_test.py` (commit, command, environment, SHA-256 manifest chain, verdicts incl. invalid), `package-manifest.json` + SBOM + SHA256SUMS for installers, and Windows PC + cloud runs of the same suites.)*
@@ -3143,7 +3147,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] CONTRIBUTING.md:107 | CI is green
     source=CONTRIBUTING.md:107 | source-unchecked | independently-verified=no | section=7. Pull requests
 
-===== Fourth Mode CAP catalog | total=16860 | source-claimed complete=911 | needs review=15949 | independently verified=0 | not independently verified=16860 =====
+===== Fourth Mode CAP catalog | total=16860 | source-claimed complete=920 | needs review=15940 | independently verified=0 | not independently verified=16860 =====
 [x] CAP-001 | **`CAP-001` — 4096-Byte OS Page & 64-Byte AVX-512 Cache-Line Header Padding (`SafeTensors-NX`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:31 | source-checked | independently-verified=no | section=Domain I (`CAP-001`–`CAP-040`): `SafeTensors-NX` Fork, `.nxm` v2 Container, `Cell-Major` Storage & Dynamic `600B <-> M × #B` Slicing
 [x] CAP-002 | **`CAP-002` — Native `T2_GROUPED` 1.58-Bit Ternary Dtype with Companion `U8`/`F32` Fallback**:
@@ -6378,30 +6382,30 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5002 | source-unchecked | independently-verified=no | section=Domain XI Extended (`CAP-1554`–`CAP-1630`): 77 Additional Cognitive OS Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Bus & Proprioception) Capabilities
 [ ] CAP-1617 | **`CAP-1617` — `0 MB` Idle Clean-Mmap Suspension & `< 25 ms` Keystroke Pre-Fetch Wakeup: Automated Canary Regression & Self-Healing Fallback Loop [Profile 64]**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5005 | source-unchecked | independently-verified=no | section=Domain XI Extended (`CAP-1554`–`CAP-1630`): 77 Additional Cognitive OS Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Bus & Proprioception) Capabilities
-[ ] CAP-1618 | **`CAP-1618` — `< 1 ms` `cognitive_fork()` Neural SSM State + SQLite Savepoint Brancher: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 65]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5008 | source-unchecked | independently-verified=no | section=Domain XI Extended (`CAP-1554`–`CAP-1630`): 77 Additional Cognitive OS Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Bus & Proprioception) Capabilities
-[ ] CAP-1619 | **`CAP-1619` — `< 1 ms` `cognitive_revert()` Zero-Pollution Rollback on Failed Branches: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 66]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5011 | source-unchecked | independently-verified=no | section=Domain XI Extended (`CAP-1554`–`CAP-1630`): 77 Additional Cognitive OS Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Bus & Proprioception) Capabilities
-[ ] CAP-1620 | **`CAP-1620` — `cognitive_merge()` & `cognitive_diff()` Multi-Branch State Synthesizer: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 67]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5014 | source-unchecked | independently-verified=no | section=Domain XI Extended (`CAP-1554`–`CAP-1630`): 77 Additional Cognitive OS Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Bus & Proprioception) Capabilities
-[ ] CAP-1621 | **`CAP-1621` — 512-D Universal Anchor Subspace & Binary `Latent Thought Packet` Bus: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 68]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5017 | source-unchecked | independently-verified=no | section=Domain XI Extended (`CAP-1554`–`CAP-1630`): 77 Additional Cognitive OS Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Bus & Proprioception) Capabilities
+[x] CAP-1618 | **`CAP-1618` — `< 1 ms` `cognitive_fork()` Neural SSM State + SQLite Savepoint Brancher: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 65]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5008 | source-checked | independently-verified=no | section=Domain XI Extended (`CAP-1554`–`CAP-1630`): 77 Additional Cognitive OS Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Bus & Proprioception) Capabilities
+[x] CAP-1619 | **`CAP-1619` — `< 1 ms` `cognitive_revert()` Zero-Pollution Rollback on Failed Branches: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 66]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5011 | source-checked | independently-verified=no | section=Domain XI Extended (`CAP-1554`–`CAP-1630`): 77 Additional Cognitive OS Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Bus & Proprioception) Capabilities
+[x] CAP-1620 | **`CAP-1620` — `cognitive_merge()` & `cognitive_diff()` Multi-Branch State Synthesizer: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 67]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5014 | source-checked | independently-verified=no | section=Domain XI Extended (`CAP-1554`–`CAP-1630`): 77 Additional Cognitive OS Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Bus & Proprioception) Capabilities
+[x] CAP-1621 | **`CAP-1621` — 512-D Universal Anchor Subspace & Binary `Latent Thought Packet` Bus: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 68]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5017 | source-checked | independently-verified=no | section=Domain XI Extended (`CAP-1554`–`CAP-1630`): 77 Additional Cognitive OS Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Bus & Proprioception) Capabilities
 [ ] CAP-1622 | **`CAP-1622` — Live Hardware-Telemetry Proprioception Vector ($
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5020 | source-unchecked | independently-verified=no | section=Domain XI Extended (`CAP-1554`–`CAP-1630`): 77 Additional Cognitive OS Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Bus & Proprioception) Capabilities
-[ ] CAP-1623 | **`CAP-1623` — 1B-Core-Drafts / 600B-Slices-Verify Batch Speculative Self-Drafting: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 70]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5025 | source-unchecked | independently-verified=no | section=Domain XI Extended (`CAP-1554`–`CAP-1630`): 77 Additional Cognitive OS Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Bus & Proprioception) Capabilities
+[x] CAP-1623 | **`CAP-1623` — 1B-Core-Drafts / 600B-Slices-Verify Batch Speculative Self-Drafting: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 70]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5025 | source-checked | independently-verified=no | section=Domain XI Extended (`CAP-1554`–`CAP-1630`): 77 Additional Cognitive OS Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Bus & Proprioception) Capabilities
 [ ] CAP-1624 | **`CAP-1624` — Sleep-Cycle Counterfactual Dreaming & Sandbox Perturbation Replay: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 71]**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5028 | source-unchecked | independently-verified=no | section=Domain XI Extended (`CAP-1554`–`CAP-1630`): 77 Additional Cognitive OS Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Bus & Proprioception) Capabilities
 [ ] CAP-1625 | **`CAP-1625` — `0 MB` Idle Clean-Mmap Suspension & `< 25 ms` Keystroke Pre-Fetch Wakeup: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 72]**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5031 | source-unchecked | independently-verified=no | section=Domain XI Extended (`CAP-1554`–`CAP-1630`): 77 Additional Cognitive OS Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Bus & Proprioception) Capabilities
-[ ] CAP-1626 | **`CAP-1626` — `< 1 ms` `cognitive_fork()` Neural SSM State + SQLite Savepoint Brancher: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 73]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5034 | source-unchecked | independently-verified=no | section=Domain XI Extended (`CAP-1554`–`CAP-1630`): 77 Additional Cognitive OS Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Bus & Proprioception) Capabilities
-[ ] CAP-1627 | **`CAP-1627` — `< 1 ms` `cognitive_revert()` Zero-Pollution Rollback on Failed Branches: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 74]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5037 | source-unchecked | independently-verified=no | section=Domain XI Extended (`CAP-1554`–`CAP-1630`): 77 Additional Cognitive OS Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Bus & Proprioception) Capabilities
-[ ] CAP-1628 | **`CAP-1628` — `cognitive_merge()` & `cognitive_diff()` Multi-Branch State Synthesizer: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 75]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5040 | source-unchecked | independently-verified=no | section=Domain XI Extended (`CAP-1554`–`CAP-1630`): 77 Additional Cognitive OS Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Bus & Proprioception) Capabilities
-[ ] CAP-1629 | **`CAP-1629` — 512-D Universal Anchor Subspace & Binary `Latent Thought Packet` Bus: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 76]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5043 | source-unchecked | independently-verified=no | section=Domain XI Extended (`CAP-1554`–`CAP-1630`): 77 Additional Cognitive OS Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Bus & Proprioception) Capabilities
+[x] CAP-1626 | **`CAP-1626` — `< 1 ms` `cognitive_fork()` Neural SSM State + SQLite Savepoint Brancher: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 73]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5034 | source-checked | independently-verified=no | section=Domain XI Extended (`CAP-1554`–`CAP-1630`): 77 Additional Cognitive OS Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Bus & Proprioception) Capabilities
+[x] CAP-1627 | **`CAP-1627` — `< 1 ms` `cognitive_revert()` Zero-Pollution Rollback on Failed Branches: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 74]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5037 | source-checked | independently-verified=no | section=Domain XI Extended (`CAP-1554`–`CAP-1630`): 77 Additional Cognitive OS Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Bus & Proprioception) Capabilities
+[x] CAP-1628 | **`CAP-1628` — `cognitive_merge()` & `cognitive_diff()` Multi-Branch State Synthesizer: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 75]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5040 | source-checked | independently-verified=no | section=Domain XI Extended (`CAP-1554`–`CAP-1630`): 77 Additional Cognitive OS Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Bus & Proprioception) Capabilities
+[x] CAP-1629 | **`CAP-1629` — 512-D Universal Anchor Subspace & Binary `Latent Thought Packet` Bus: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 76]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5043 | source-checked | independently-verified=no | section=Domain XI Extended (`CAP-1554`–`CAP-1630`): 77 Additional Cognitive OS Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Bus & Proprioception) Capabilities
 [ ] CAP-1630 | **`CAP-1630` — Live Hardware-Telemetry Proprioception Vector ($
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5046 | source-unchecked | independently-verified=no | section=Domain XI Extended (`CAP-1554`–`CAP-1630`): 77 Additional Cognitive OS Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Bus & Proprioception) Capabilities
 [ ] CAP-1631 | **`CAP-1631` — Lossless Airlock Binary Interception & Magic-Byte Dimension Extractor: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 1]**:
