@@ -86,6 +86,7 @@ No new crates. The runtime uses the existing `serde_json`; the script uses only 
 
 ## 8. Test evidence
 
+- [`HistoryTest/runs/2026-12-08_042939Z_fourth-mode-caps_be269b4`](../../HistoryTest/runs/2026-12-08_042939Z_fourth-mode-caps_be269b4) (31 TEST_FILES, real-model file excluded; 4761 ids in one run, 1003 tests pass; adds the Domain VI deep grid CAP-6861..7860 and CAP-215)
 - [`HistoryTest/runs/2026-12-08_040301Z_fourth-mode-caps_ecc1027`](../../HistoryTest/runs/2026-12-08_040301Z_fourth-mode-caps_ecc1027) (every TEST_FILES file, all 3,870 ids in one run; XII-XIII deep-expansion rows: 9 engines x 8 copies x 23 columns on the shared deep-grid harness)
 - [`HistoryTest/runs/2026-12-08_040302Z_fourth-mode-caps_d5dbd19`](../../HistoryTest/runs/2026-12-08_040302Z_fourth-mode-caps_d5dbd19) (26 TEST_FILES, 1414 ids in one run, 715 tests pass; closes the Domain VI telemetry rows CAP-1209..1216; 2214 after merging main)
 - [`HistoryTest/runs/2026-12-08_035439Z_fourth-mode-caps_ad28cf8`](../../HistoryTest/runs/2026-12-08_035439Z_fourth-mode-caps_ad28cf8) (every TEST_FILES file, 817 tests, 2,137 ids in one run; the Domain VII profile file ran without --features sqlite-nx, so its 69 ids rest on their own run; adds 800 Domain VIII deep-grid ids CAP-8861..9860, [mcp-nx.md](./mcp-nx.md))

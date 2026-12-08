@@ -8,6 +8,7 @@
   pick a `.nxskill`, see every line it would share, tick "I read every line", type the digest prefix, approve
   (sensitive action, native confirmation), save the approval. Bridge actions `meshSkillPreview` / `meshSkillApprove`
   in claude-ui and claude-rust (parity fixtures regenerated).
+- Evidence: [`HistoryTest/runs/2026-12-08_042939Z_fourth-mode-caps_be269b4`](../HistoryTest/runs/2026-12-08_042939Z_fourth-mode-caps_be269b4/RUN.md) (CAP-215 ticked).
 
 ## 2026-12-08 - SD 2.1 matches the diffusers reference (UNX-QA-05)
 
@@ -30,6 +31,7 @@
   (`crates/nexus-runtime/src/fourth_mode_deep_grid.rs`), with a self-test.
 - `crates/nexus-runtime/tests/fourth_mode_mesh_deep.rs` (98 tests, 776 Domain VI deep ids), added to the FM-V
   evidence TEST_FILES.
+- Evidence: [`HistoryTest/runs/2026-12-08_042939Z_fourth-mode-caps_be269b4`](../HistoryTest/runs/2026-12-08_042939Z_fourth-mode-caps_be269b4/RUN.md) (1003 tests pass): 776 deep ids, Domain VI 891.
 
 ## 2026-12-08 - Fourth mode XII-XIII deep-expansion rows
 
