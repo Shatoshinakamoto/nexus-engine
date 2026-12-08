@@ -40,11 +40,14 @@ fn bad(msg: impl Into<String>) -> crate::server::ApiError {
     crate::server::ApiError(RuntimeError::InvalidInput(msg.into()))
 }
 
-fn signer() -> std::result::Result<&'static NxSigner, crate::server::ApiError> {
+/// The per-process ECDSA P-256 key that signs oracle receipts and identity headers (CAP-395).
+pub(crate) fn process_signer() -> Option<&'static NxSigner> {
     static S: OnceLock<Option<NxSigner>> = OnceLock::new();
-    S.get_or_init(|| NxSigner::generate().ok())
-        .as_ref()
-        .ok_or_else(|| bad("signing key unavailable"))
+    S.get_or_init(|| NxSigner::generate().ok()).as_ref()
+}
+
+fn signer() -> std::result::Result<&'static NxSigner, crate::server::ApiError> {
+    process_signer().ok_or_else(|| bad("signing key unavailable"))
 }
 
 fn now_unix() -> u64 {

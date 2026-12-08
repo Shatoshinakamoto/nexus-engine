@@ -1481,6 +1481,56 @@ async fn runtime_telemetry_headers_middleware(
     resp
 }
 
+/// Fourth mode CAP-395: model identity headers on EVERY response (outermost layer, so refusals by
+/// the management guard, the P2P profile or ephemeral mode carry them too). `NEXUS_IDENTITY_HEADERS=0`
+/// turns them off.
+///
+/// # Security
+/// The headers expose only the mode, the active slice set and a content Merkle root of the loaded
+/// models, signed with the per-process ECDSA P-256 key (NIST AU-10); no paths or secrets.
+async fn identity_headers_middleware(
+    State(state): State<Arc<RuntimeAppState>>,
+    req: Request,
+    next: Next,
+) -> Response {
+    let mut resp = next.run(req).await;
+    if !crate::fourth_mode_assurance::identity_headers_enabled() {
+        return resp;
+    }
+    let mode = state.runtime_config.read().await.active_mode.as_str().to_string();
+    {
+        let names: Vec<String> = state.engines.read().await.keys().cloned().collect();
+        let mut models = Vec::with_capacity(names.len());
+        for n in names.iter().take(64) {
+            // SECURITY: names come from loaded engines and are re-validated by resolve_model_path (CWE-22).
+            if let Ok(p) = resolve_model_path(&state.models_dir, n) {
+                models.push((n.clone(), crate::fourth_mode_assurance::model_root_cached(&p)));
+            }
+        }
+        // Whole models are loaded today, so the active slice set is "all" when a model is loaded.
+        let slices = if models.is_empty() { "none" } else { "all" };
+        let root = crate::fourth_mode_assurance::combined_root(&models);
+        let minute = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs() / 60)
+            .unwrap_or(0);
+        let headers = resp.headers_mut();
+        for (k, v) in [("x-nexus-mode", mode.as_str()), ("x-nexus-active-slices", slices), ("x-nexus-model-merkle-root", root.as_str())] {
+            if let Ok(v) = HeaderValue::from_str(v) {
+                headers.insert(axum::http::header::HeaderName::from_static(k), v);
+            }
+        }
+        if let Some(signer) = crate::fourth_mode_routes::process_signer() {
+            if let Ok(p) = crate::fourth_mode_assurance::identity_proof(signer, &mode, slices, &root, minute) {
+                if let Ok(v) = HeaderValue::from_str(&p) {
+                    headers.insert(axum::http::header::HeaderName::from_static("x-nexus-verified-proof"), v);
+                }
+            }
+        }
+    }
+    resp
+}
+
 /// Maps [`RuntimeError`] into safe structured HTTP JSON responses (`CWE-209`).
 pub(crate) struct ApiError(pub(crate) RuntimeError);
 
@@ -2589,6 +2639,10 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         ))
         // SECURITY: the P2P-AI profile's gate (token, allow-listed routes, limits); a no-op when it is off.
         .layer(middleware::from_fn(nexus_p2p_profile::profile_middleware))
+        // SECURITY: fourth mode CAP-383 zero-retention mode refuses every non-inference route first (outermost).
+        .layer(middleware::from_fn(crate::fourth_mode_assurance::ephemeral_guard_middleware))
+        // Fourth mode CAP-395: identity headers on every response, including refusals (outermost).
+        .layer(middleware::from_fn_with_state(Arc::clone(&state), identity_headers_middleware))
         .with_state(state)
 }
 
