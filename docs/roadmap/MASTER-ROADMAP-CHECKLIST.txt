@@ -2,7 +2,7 @@ NEXUS MASTER ROADMAP - COMBINED RECURSIVE CHECKLIST
 Source snapshot: current checkout; run python3 -I scripts/master-roadmap-inventory.py
 
 SCOPE AND COUNTING
-456 reachable local Markdown documents traced recursively from
+457 reachable local Markdown documents traced recursively from
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md; HistoryTest, external URLs and generated/dependency
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 1752.
+      field: only 3 item(s) are marked independently verified, not 1756.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -201,6 +201,7 @@ docs/features/desktop-native-runtime.md | checkbox-only | total=0 | source-claim
 docs/features/develop-tab.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/differential-privacy.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/direct-model-loading.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/divergence-scoring.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/documenter.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/drive-safeguards.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/fit-predictor.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -476,7 +477,7 @@ docs/track2/FOURTH-MODE-IMPLEMENTATION-CHECKLIST.md | checkbox-only | total=27 |
 docs/track2/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/track2/agent-capability-roadmap.md | checkboxes + registered plan section | total=8 | source-claimed complete=0 | needs review=8 | independently verified=0 | not independently verified=8
 docs/track2/desktop-studio-nextgen-capabilities-brainstorm.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md | CAP checkbox catalog | total=16860 | source-claimed complete=911 | needs review=15949 | independently verified=0 | not independently verified=16860
+docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md | CAP checkbox catalog | total=16860 | source-claimed complete=915 | needs review=15945 | independently verified=0 | not independently verified=16860
 docs/track2/fourth-mode-and-nextgen-format-brainstorm.md | checkboxes + registered plan section | total=8 | source-claimed complete=0 | needs review=8 | independently verified=0 | not independently verified=8
 docs/track2/fourth-mode-safeguards-architecture.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/track2/nexus-anti-degradation-and-repair.md | checkboxes + registered plan section | total=6 | source-claimed complete=0 | needs review=6 | independently verified=0 | not independently verified=6
@@ -3142,7 +3143,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] CONTRIBUTING.md:107 | CI is green
     source=CONTRIBUTING.md:107 | source-unchecked | independently-verified=no | section=7. Pull requests
 
-===== Fourth Mode CAP catalog | total=16860 | source-claimed complete=911 | needs review=15949 | independently verified=0 | not independently verified=16860 =====
+===== Fourth Mode CAP catalog | total=16860 | source-claimed complete=915 | needs review=15945 | independently verified=0 | not independently verified=16860 =====
 [x] CAP-001 | **`CAP-001` — 4096-Byte OS Page & 64-Byte AVX-512 Cache-Line Header Padding (`SafeTensors-NX`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:31 | source-checked | independently-verified=no | section=Domain I (`CAP-001`–`CAP-040`): `SafeTensors-NX` Fork, `.nxm` v2 Container, `Cell-Major` Storage & Dynamic `600B <-> M × #B` Slicing
 [x] CAP-002 | **`CAP-002` — Native `T2_GROUPED` 1.58-Bit Ternary Dtype with Companion `U8`/`F32` Fallback**:
@@ -6393,14 +6394,14 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5028 | source-unchecked | independently-verified=no | section=Domain XI Extended (`CAP-1554`–`CAP-1630`): 77 Additional Cognitive OS Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Bus & Proprioception) Capabilities
 [ ] CAP-1625 | **`CAP-1625` — `0 MB` Idle Clean-Mmap Suspension & `< 25 ms` Keystroke Pre-Fetch Wakeup: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 72]**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5031 | source-unchecked | independently-verified=no | section=Domain XI Extended (`CAP-1554`–`CAP-1630`): 77 Additional Cognitive OS Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Bus & Proprioception) Capabilities
-[ ] CAP-1626 | **`CAP-1626` — `< 1 ms` `cognitive_fork()` Neural SSM State + SQLite Savepoint Brancher: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 73]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5034 | source-unchecked | independently-verified=no | section=Domain XI Extended (`CAP-1554`–`CAP-1630`): 77 Additional Cognitive OS Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Bus & Proprioception) Capabilities
-[ ] CAP-1627 | **`CAP-1627` — `< 1 ms` `cognitive_revert()` Zero-Pollution Rollback on Failed Branches: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 74]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5037 | source-unchecked | independently-verified=no | section=Domain XI Extended (`CAP-1554`–`CAP-1630`): 77 Additional Cognitive OS Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Bus & Proprioception) Capabilities
-[ ] CAP-1628 | **`CAP-1628` — `cognitive_merge()` & `cognitive_diff()` Multi-Branch State Synthesizer: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 75]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5040 | source-unchecked | independently-verified=no | section=Domain XI Extended (`CAP-1554`–`CAP-1630`): 77 Additional Cognitive OS Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Bus & Proprioception) Capabilities
-[ ] CAP-1629 | **`CAP-1629` — 512-D Universal Anchor Subspace & Binary `Latent Thought Packet` Bus: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 76]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5043 | source-unchecked | independently-verified=no | section=Domain XI Extended (`CAP-1554`–`CAP-1630`): 77 Additional Cognitive OS Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Bus & Proprioception) Capabilities
+[x] CAP-1626 | **`CAP-1626` — `< 1 ms` `cognitive_fork()` Neural SSM State + SQLite Savepoint Brancher: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 73]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5034 | source-checked | independently-verified=no | section=Domain XI Extended (`CAP-1554`–`CAP-1630`): 77 Additional Cognitive OS Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Bus & Proprioception) Capabilities
+[x] CAP-1627 | **`CAP-1627` — `< 1 ms` `cognitive_revert()` Zero-Pollution Rollback on Failed Branches: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 74]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5037 | source-checked | independently-verified=no | section=Domain XI Extended (`CAP-1554`–`CAP-1630`): 77 Additional Cognitive OS Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Bus & Proprioception) Capabilities
+[x] CAP-1628 | **`CAP-1628` — `cognitive_merge()` & `cognitive_diff()` Multi-Branch State Synthesizer: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 75]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5040 | source-checked | independently-verified=no | section=Domain XI Extended (`CAP-1554`–`CAP-1630`): 77 Additional Cognitive OS Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Bus & Proprioception) Capabilities
+[x] CAP-1629 | **`CAP-1629` — 512-D Universal Anchor Subspace & Binary `Latent Thought Packet` Bus: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 76]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5043 | source-checked | independently-verified=no | section=Domain XI Extended (`CAP-1554`–`CAP-1630`): 77 Additional Cognitive OS Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Bus & Proprioception) Capabilities
 [ ] CAP-1630 | **`CAP-1630` — Live Hardware-Telemetry Proprioception Vector ($
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5046 | source-unchecked | independently-verified=no | section=Domain XI Extended (`CAP-1554`–`CAP-1630`): 77 Additional Cognitive OS Primitives (`Cognitive Git` Fork/Revert/Merge, Latent Bus & Proprioception) Capabilities
 [ ] CAP-1631 | **`CAP-1631` — Lossless Airlock Binary Interception & Magic-Byte Dimension Extractor: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 1]**:

@@ -2999,3 +2999,125 @@ async fn cap553_repro_pack_route_returns_scrubbed_replayable_capsule() {
     server.abort();
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// Shared divergence-quality checks on real topic states (shared `uncertainty.rs` module):
+/// the epistemic split equals an independent per-dimension variance, the split survives a two-hop
+/// pipeline exactly as a Monte Carlo simulation of that pipeline says, and stated bounds are
+/// calibrated (95 % intervals cover 95 % +/- 1.5 % of simulated outcomes).
+fn xi_check_divergence(states: &[Vec<f32>]) -> nexus_runtime::uncertainty::Uncertainty {
+    use nexus_runtime::uncertainty::*;
+    let u = vector_divergence(states, None).unwrap();
+    // Independent reference: plain loops, f64.
+    let (k, d) = (states.len() as f64, states[0].len());
+    let mut epi = 0f64;
+    for j in 0..d {
+        let m: f64 = states.iter().map(|s| s[j] as f64).sum::<f64>() / k;
+        epi += states.iter().map(|s| (s[j] as f64 - m).powi(2)).sum::<f64>() / k;
+    }
+    assert!((u.epistemic - epi / d as f64).abs() < 1e-9, "{} vs {}", u.epistemic, epi / d as f64);
+    // Two-hop pipeline y = 2x + e1 (ale 0.25), z = -0.5y + e2 (epi 0.1): closed form vs Monte Carlo.
+    let input = Uncertainty { mean: u.mean, aleatoric: 0.3, epistemic: u.epistemic };
+    let h1 = Uncertainty { mean: 1.0, aleatoric: 0.25, epistemic: 0.0 };
+    let h2 = Uncertainty { mean: 0.0, aleatoric: 0.0, epistemic: 0.1 };
+    let out = propagate_pipeline(input, &[(2.0, h1), (-0.5, h2)]).unwrap();
+    let mut rng = 0x9E3779B97F4A7C15u64;
+    let mut gauss = || {
+        // Box-Muller from a xorshift stream (deterministic, test-only).
+        let mut u01 = || {
+            rng ^= rng << 13;
+            rng ^= rng >> 7;
+            rng ^= rng << 17;
+            ((rng >> 11) as f64 + 0.5) / (1u64 << 53) as f64
+        };
+        let (a, b) = (u01(), u01());
+        (-2.0 * a.ln()).sqrt() * (2.0 * std::f64::consts::PI * b).cos()
+    };
+    let n = 200_000;
+    let (mut sum, mut sq) = (0f64, 0f64);
+    for _ in 0..n {
+        let x = input.mean + (input.aleatoric).sqrt() * gauss() + (input.epistemic).sqrt() * gauss();
+        let y = 2.0 * x + 1.0 + 0.5 * gauss();
+        let z = -0.5 * y + (0.1f64).sqrt() * gauss();
+        sum += z;
+        sq += z * z;
+    }
+    let mc_mean = sum / n as f64;
+    let mc_var = sq / n as f64 - mc_mean * mc_mean;
+    assert!((mc_mean - out.mean).abs() < 0.02 + 0.01 * out.total().sqrt(), "{mc_mean} vs {}", out.mean);
+    assert!((mc_var / out.total() - 1.0).abs() < 0.03, "{mc_var} vs {}", out.total());
+    // Calibration: outcomes drawn from the stated distribution fall inside +/-1.96 sigma ~95 %.
+    let bounds: Vec<Uncertainty> = (0..20_000).map(|_| out).collect();
+    let outcomes: Vec<f64> = (0..20_000).map(|_| out.mean + out.total().sqrt() * gauss()).collect();
+    let cov = coverage(&bounds, &outcomes, 1.96).unwrap();
+    assert!((cov - 0.95).abs() < 0.015, "coverage {cov}");
+    u
+}
+
+/// CAP-1626: cognitive_fork() x cross-slice epistemic uncertainty and divergence scoring: forked branch SSM states give an epistemic score equal to an independent per-dimension variance, identical forks score 0, and the (aleatoric, epistemic) split propagates through a two-hop pipeline as Monte Carlo predicts with calibrated 95 % coverage.
+#[test]
+fn grid_xi_divergence_cognitive_fork() {
+    let (mut g, root, a, b) = xi_repo();
+    g.revert(&root, None).unwrap();
+    let c = g.fork("c", &[2.0, 1.0], Default::default()).unwrap();
+    let states: Vec<Vec<f32>> = [&a, &b, &c].iter().map(|id| g.commits[*id].ssm_state_h.clone()).collect();
+    let u = xi_check_divergence(&states);
+    assert!(u.epistemic > 0.0);
+    g.revert(&root, None).unwrap();
+    let d = g.fork("d", &[1.0, 2.0], Default::default()).unwrap();
+    let same = vec![g.commits[&a].ssm_state_h.clone(), g.commits[&d].ssm_state_h.clone()];
+    assert_eq!(nexus_runtime::uncertainty::vector_divergence(&same, None).unwrap().epistemic, 0.0);
+}
+
+/// CAP-1627: cognitive_revert() x cross-slice epistemic uncertainty and divergence scoring: the failed branch diverges from its parent by an independently computed amount, after revert HEAD's state scores 0 divergence against the parent (zero pollution), and the split propagates and stays calibrated through a two-hop pipeline.
+#[test]
+fn grid_xi_divergence_cognitive_revert() {
+    // HEAD is the failed branch `b`; `a` is a sibling with a different hypothesis.
+    let (mut g, root, a, b) = xi_repo();
+    let sa = g.commits[&a].ssm_state_h.clone();
+    let sb = g.commits[&b].ssm_state_h.clone();
+    assert!(xi_check_divergence(&[sa.clone(), sb.clone()]).epistemic > 0.0);
+    // Revert the failed branch back to a's state: HEAD scores 0 divergence against the target.
+    let back = g.revert(&a, Some("failed".into())).unwrap();
+    let head = g.commits[&back.commit_id].ssm_state_h.clone();
+    let u = nexus_runtime::uncertainty::vector_divergence(&[head.clone(), sa.clone()], None).unwrap();
+    assert_eq!(u.epistemic, 0.0, "revert must restore the target state exactly (zero pollution)");
+    // And the failed branch's divergence from HEAD is unchanged by the revert (history kept).
+    let after = xi_check_divergence(&[head, sb]).epistemic;
+    let before = nexus_runtime::uncertainty::vector_divergence(&[sa, g.commits[&b].ssm_state_h.clone()], None).unwrap().epistemic;
+    assert!((after - before).abs() < 1e-12);
+    let _ = root;
+}
+
+/// CAP-1628: cognitive merge/diff x cross-slice epistemic uncertainty and divergence scoring: a Fisher-weighted merge m = w*a + (1-w)*b sits at divergence (1-w)^2 * D(a,b) from branch a (checked for several w against the real merge), and the split propagates with calibrated coverage.
+#[test]
+fn grid_xi_divergence_cognitive_merge_diff() {
+    use nexus_runtime::uncertainty::vector_divergence;
+    let (g, _, a, b) = xi_repo();
+    let sa = g.commits[&a].ssm_state_h.clone();
+    let sb = g.commits[&b].ssm_state_h.clone();
+    let dab = xi_check_divergence(&[sa.clone(), sb.clone()]).epistemic;
+    for w in [0.0f32, 0.25, 0.5, 0.9] {
+        let mut r = g.clone();
+        let (m, _) = r.merge_reporting_conflicts(&a, &b, w).unwrap();
+        let sm = r.commits[&m].ssm_state_h.clone();
+        let dam = vector_divergence(&[sa.clone(), sm], None).unwrap().epistemic;
+        let want = ((1.0 - w) as f64).powi(2) * dab;
+        assert!((dam - want).abs() < 1e-5, "w={w}: {dam} vs {want}");
+    }
+}
+
+/// CAP-1629: latent thought packet bus x cross-slice epistemic uncertainty and divergence scoring: anchor vectors decoded from packets sent by different slices score divergence equal to an independent variance, packets with mismatched anchor widths are refused, and the split propagates with calibrated coverage.
+#[test]
+fn grid_xi_divergence_latent_packet_bus() {
+    use nexus_runtime::latent_bus::LatentPacket;
+    let frames: Vec<Vec<u8>> = [("slice-a", [0.5f32, -1.0, 2.0]), ("slice-b", [1.5, 0.25, 2.0]), ("slice-c", [0.0, -0.5, 1.0])]
+        .iter()
+        .map(|(s, v)| LatentPacket::new(s, "router", v).encode().unwrap())
+        .collect();
+    let states: Vec<Vec<f32>> = frames.iter().map(|f| LatentPacket::decode(f).unwrap().anchors_f32()).collect();
+    assert!(xi_check_divergence(&states).epistemic > 0.0);
+    let odd = LatentPacket::decode(&LatentPacket::new("slice-d", "router", &[1.0, 2.0]).encode().unwrap()).unwrap().anchors_f32();
+    let mut mixed = states.clone();
+    mixed.push(odd);
+    assert!(nexus_runtime::uncertainty::vector_divergence(&mixed, None).is_err());
+}

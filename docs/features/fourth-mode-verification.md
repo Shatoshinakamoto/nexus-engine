@@ -1,6 +1,6 @@
 # Fourth mode capability verification (FM-V)
 
-Status 2026-12-07: **911 of 16,860** fourth mode capabilities (CAP ids) are verified at contract level. All other
+Status 2026-12-08: **915 of 16,860** fourth mode capabilities (CAP ids) are verified at contract level. All other
 CAP ids stay catalogued but unverified. This page explains how a CAP id gets its tick and why the count is small.
 
 ## 1. Overview
@@ -86,6 +86,7 @@ No new crates. The runtime uses the existing `serde_json`; the script uses only 
 
 ## 8. Test evidence
 
+- [`HistoryTest/runs/2026-12-08_025649Z_fourth-mode-caps_3f62ac4`](../../HistoryTest/runs/2026-12-08_025649Z_fourth-mode-caps_3f62ac4) (every TEST_FILES file, all 915 ids in one run; adds shared divergence scoring, Domain XI CAP-1626..1629)
 - [`HistoryTest/runs/2026-12-07_235453Z_fourth-mode-caps_8c768df`](../../HistoryTest/runs/2026-12-07_235453Z_fourth-mode-caps_8c768df) (every TEST_FILES file, all 911 ids in one run; adds CAP-553 `POST /v1/nexus/repro/pack`)
 - [`HistoryTest/runs/2026-12-07_234838Z_fourth-mode-caps_8bb71d8`](../../HistoryTest/runs/2026-12-07_234838Z_fourth-mode-caps_8bb71d8) (every TEST_FILES file, all 910 ids in one run; adds CAP-555 `POST /v1/nexus/context/pack` and CAP-556 `POST /v1/nexus/airlock/ingest`). Run `2026-12-07_234605Z_fourth-mode-caps_e22ab53` is marked invalid (recorded mid-rebase).
 - [`HistoryTest/runs/2026-12-07_233939Z_fourth-mode-caps_6a3cbb4`](../../HistoryTest/runs/2026-12-07_233939Z_fourth-mode-caps_6a3cbb4) (every TEST_FILES file incl. Domains XII-XIII, all 908 ids in one run; adds CAP-430 stagnation escape)
