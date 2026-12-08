@@ -700,3 +700,35 @@ fn cap235_mesh_benchmark_leaderboard() {
     let e = leaderboard::measure(&id(&outsider), &suite, &"33".repeat(32), 0, &model(20), now_ms());
     assert_eq!(sb.leaderboard_add("team", &pin, &e).unwrap_err().0, "peer_not_allowed");
 }
+
+// ----------------------------------------------------------------------------- CAP-225 (partial)
+
+/// Verifier re-execution receipts for public-mesh rows (re-execution branch of CAP-225).
+/// (Related, NOT verified by this test: CAP-225 - the title's zero-knowledge proof and enclave attestation are not built.)
+/// A submitter signs the outcome of a content-addressed deterministic artifact; a receiving peer
+/// re-runs it within 100 ms and accepts only a matching outcome; a lying receipt, a swapped
+/// artifact, a failing row and an attestation-only receipt are refused.
+#[test]
+fn reexec_receipts_for_public_rows() {
+    use nexus_mesh::reexec;
+    let me = MeshIdentity::generate().unwrap();
+    let mut r = row("validate a hostname", r"^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$");
+    let art = serde_json::to_vec(&reexec::Artifact::RegexCases { cases: vec![("example".into(), true), ("-bad".into(), false), ("a b".into(), false)] }).unwrap();
+    let rc = reexec::attest(&me, &art, &r).unwrap();
+    assert!(rc.passed && rc.artifact.starts_with("artifact://"));
+    reexec::check(&rc, &art, &r).unwrap();
+    let mut lie = rc.clone();
+    lie.outcome = "00".repeat(32);
+    assert_eq!(reexec::check(&lie, &art, &r).unwrap_err().0, "receipt_sig");
+    let art2 = serde_json::to_vec(&reexec::Artifact::TextChecks { must_contain: vec!["a-z".into()], must_not_contain: vec![] }).unwrap();
+    assert_eq!(reexec::check(&rc, &art2, &r).unwrap_err().0, "artifact_mismatch");
+    // The row is changed after signing: re-execution disagrees.
+    r.solution_pattern = ".*".into();
+    assert_eq!(reexec::check(&rc, &art, &r).unwrap_err().0, "outcome_mismatch");
+    let failing = reexec::attest(&me, &art, &r).unwrap();
+    assert!(!failing.passed);
+    assert_eq!(reexec::check(&failing, &art, &r).unwrap_err().0, "row_failed");
+    let mut att = rc.clone();
+    att.attestation = "quote".into();
+    assert_eq!(reexec::check(&att, &art, &r).unwrap_err().0, "attestation_not_supported");
+}

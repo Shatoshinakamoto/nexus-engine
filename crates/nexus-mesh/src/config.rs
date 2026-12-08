@@ -92,6 +92,14 @@ pub struct NodeSection {
     /// Maximum guest grant lifetime in hours (1..=168, default 8).
     #[serde(default = "default_guest_hours")]
     pub max_guest_hours: u32,
+    /// How the namespace master key is kept: `file` (0600 key file, default) or `tpm` (sealed in
+    /// the TPM 2.0, CAP-236; needs the `tpm` build feature on Windows, otherwise fails closed).
+    #[serde(default = "default_key_protection")]
+    pub key_protection: String,
+}
+
+fn default_key_protection() -> String {
+    "file".into()
 }
 
 fn default_label() -> String {
@@ -379,6 +387,9 @@ impl MeshConfig {
             .map_err(|_| MeshError("bad_ca_pubkey"))?;
         if self.node.label.chars().count() > 64 {
             return Err(MeshError("bad_label"));
+        }
+        if !matches!(self.node.key_protection.as_str(), "file" | "tpm") {
+            return Err(MeshError("bad_key_protection"));
         }
         if !(1..=168).contains(&self.node.max_guest_hours) {
             return Err(MeshError("bad_guest_hours"));

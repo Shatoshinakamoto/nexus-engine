@@ -49,3 +49,13 @@ snow = "=0.10.3"
 # Shamir t-of-n secret sharing over GF(256) for CAP-219 threshold-gated cells. blahaj is the
 # maintained fork of `sharks` that fixes GHSA-jp37-5qhw-mffw (coefficient bias); OSV 2026-12-08: none.
 blahaj = "=0.7.0"
+
+[features]
+# CAP-236: seal the mesh master key in the TPM 2.0 (Windows Platform Crypto Provider). Opt-in
+# and Windows only; verified on the owner's PC (FM-PC-13). Without it `key_protection = "tpm"`
+# fails closed with `hardware_key_unavailable`.
+tpm = ["dep:windows-sys"]
+
+[target.'cfg(windows)'.dependencies]
+# Only compiled with feature `tpm`. 0.61.2 is already in Cargo.lock (tokio / mio / nexus-runtime).
+windows-sys = { version = "=0.61.2", optional = true, features = ["Win32_Foundation", "Win32_Security_Cryptography"] }
