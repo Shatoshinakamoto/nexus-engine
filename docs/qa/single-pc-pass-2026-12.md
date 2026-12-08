@@ -85,6 +85,8 @@ The fourth mode contract tests run in the cloud on Linux only. On the PC (Window
 
 ## Fourth mode Domain VII: SQLite-NX (added 2026-12-07)
 
+- [ ] FM-PC-XI-17: CAP-435 ring IPC off the cloud box: on the Linux server (owner's P2P-AI master host) set `NEXUS_IPC_RING_DIR` for the runtime and `NEXUS_RUNTIME_RING_DIR` for the proxy and run `cargo test -p nexus-proxy --test fourth_mode_ring_ipc -- --nocapture`; note the Node p50/p99 line. On Windows the ring is NOT built (the listener is `cfg(unix)`): decide named pipes vs WSL2 (the PC check is only "the HTTP path still works with the env vars unset").
+- [ ] FM-PC-XI-18: Domain XI deep grid column 16 (WebGPU / Vulkan co-execution, CAP-11877 + 25 per copy, 40 ids) and the DMA-BUF profile rows CAP-1638/1646/1654/1662/1670: GPU work needs the owner's yes and the GPU safety rules (`docs/security/gpu-safety-rules.md`); run after the PC GPU harness exists.
 - [ ] FM-PC-4: on Windows, `cargo test -p nexus-store --features sqlite-nx --test fourth_mode_cap_contracts` and
   `cargo test -p nexus-proxy --test fourth_mode_cap_contracts -- --test-threads=1`; archive the run. Checks WAL
   snapshot isolation, temp-file cleanup and the page codec on NTFS / x86-64 Windows.
@@ -316,6 +318,15 @@ Ids carry the domain number (FM-PC-VIII-n) so parallel fourth mode threads do no
   (5 MCP-NX topics x 8 copies). The shared harness has no WebGPU check yet; once the III-V thread adds it, run
   `cargo test -p nexus-proxy --test fourth_mode_mcp_nx_deep_grid -- --test-threads=1` on the owner's PC with the
   owner's yes (GPU rule: bounded submissions under the 2 s TDR, `gpu_safety` only, never the display GPU without opt-in).
+
+- [ ] ARX-PC-1 (added 2026-12-08): live test of the arm's-length ARTEX adapter against a REAL,
+  developer-run ARTEX (needs the external AGPL tool, so it only runs on the owner's PC, not the
+  cloud). Install ARTEX per its own docs, start it on loopback, then with `NEXUS_ARTEX=1` +
+  `NEXUS_ARTEX_ENDPOINT`/`NEXUS_ARTEX_TOKEN`/`NEXUS_ARTEX_AUTHORIZED` set, run `nexus-artex status`,
+  `nexus-artex health`, create a tiny engagement scoped ONLY to a target you own/are authorized for,
+  and `nexus-artex findings`. Confirm the proxy route `/v1/nexus/artex/status` answers and that it
+  is `404 artex_off` without `NEXUS_ARTEX=1`. Authorized targets only; ARTEX owns the approval gate.
+  No GPU. Keep the token out of any screenshot/log.
 
 ## Not part of this pass
 

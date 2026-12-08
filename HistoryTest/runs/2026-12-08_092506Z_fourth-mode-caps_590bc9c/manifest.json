@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b67fd9599c1440e9479464c3a21880b2bc84595ef2c345451330b318356a3821",
+   "size": 1552
+  },
+  "command.txt": {
+   "sha256": "ea4a5c35f0ef68bcf39baeb71afe3ca085b3ddeceb11a455a208df383bb84287",
+   "size": 198
+  },
+  "environment.md": {
+   "sha256": "8086be1c9442e76dacc827e296c0c7a8009f55758ce33a632757bf6c6c3e5fd7",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "420999bf3d18d903f171aedf5d9929a87a1fccf3fa8fc5c895d6214ec7f02971",
+   "size": 1375
+  },
+  "results/summary.txt": {
+   "sha256": "2a82c0e98fcd6ab0d25a3ed01282daae0b7c047939733fb00a061c5ca80efe58",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "40ca7cf635f8a0e59c4faff6b7f9955e0853a0d418f8fd69ac83799822d62ad1",
+  "run_id": "2026-12-08_084744Z_runtime-fitroute_9af8d86"
+ },
+ "run": {
+  "area": "fourth-mode-caps",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "590bc9ca6265c8438cd79165472f70bf4330ce18",
+  "count_unit": "tests",
+  "date_utc": "2026-12-08T09:25:06Z",
+  "dirty": false,
+  "duration_s": 14.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_092506Z_fourth-mode-caps_590bc9c",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 15,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread Finish fourth-mode Domain XIV",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Domain XIV: CAP-534/535/536 + quality layer over 39 endpoints (targeted)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

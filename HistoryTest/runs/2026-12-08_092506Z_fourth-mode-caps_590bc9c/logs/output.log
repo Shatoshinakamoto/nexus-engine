@@ -1,0 +1,30 @@
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 8.15s
+     Running tests/fourth_mode_cap_contracts.rs (target/debug/deps/fourth_mode_cap_contracts-1ddbd2423ab1e115)
+
+running 8 tests
+test cap530_dataset_ledger_management_api ... ok
+test cap533_growth_neural_stacktrace ... ok
+test cap532_growth_unlearn_lineage_revocation ... ok
+test cap534_convert_stream_sse ... ok
+test cap537_538_mesh_and_skills_api_over_http ... ok
+test cap535_teacher_student_harvest ... ok
+test cap536_chimera_graft_anchor_aligned ... ok
+test cap531_growth_consolidate_mitosis_canary_hot_swap ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 108 filtered out; finished in 2.34s
+
+    Finished `test` profile [unoptimized] target(s) in 0.49s
+     Running tests/fourth_mode_xiv_layer.rs (target/debug/deps/fourth_mode_xiv_layer-252ddc1c7131fab9)
+
+running 7 tests
+test xiv_layer_receipt_every_endpoint ... ok
+test xiv_layer_sla_contract_every_post_endpoint ... ok
+test xiv_layer_dry_run_every_post_endpoint ... ok
+test xiv_layer_idempotency_every_endpoint ... ok
+test xiv_layer_budget_every_endpoint ... ok
+test xiv_layer_trace_every_endpoint ... ok
+test xiv_layer_tenant_isolation_every_endpoint ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.38s
+

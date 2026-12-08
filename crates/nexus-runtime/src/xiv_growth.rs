@@ -13,6 +13,10 @@
 //     every plane response records its neural stack trace: activated micro-cell ids in order,
 //     concept-centroid similarity, SEG 4 engram citations and TracIn influence scores of the
 //     `.nxdataset` rows the cell was trained on.
+//   - CAP-535 `POST /v1/nexus/harvest/teacher`: a teacher model from the models folder answers domain probes
+//     twice (bit-exact determinism check); outputs pass text checks and an optional import-free
+//     WebAssembly verifier (wasmi, fuel-capped); accepted traces become verified `.nxdataset` rows and
+//     are compiled into student micro-cells through the same gated hot swap.
 //   - CAP-557 `POST /v1/nexus/engrams/{build,mount,unmount,query}`: hot-swappable memory-mapped SEG 4
 //     engram packs (`<models>/.engrams/<name>.nxengram` + `.meta.json`), queried through a
 //     cross-attention gate that mixes the hit values into a caller-supplied hidden state.
@@ -37,7 +41,7 @@
 //     folder and are re-verified on every mount; unmount before replacing a pack.
 // Dependencies: crate::fourth_mode_growth (BoundedCellTrainer, CanarySuite, trigram_features),
 //   crate::fourth_mode_core (NxDeltaOverlay), crate::fourth_mode_iii_v_closure (engram_key, SEG 4),
-//   memmap2 (workspace pin, already used for model files). No new crate.
+//   memmap2 (workspace pin, already used for model files), wasmi (already pinned for CAP-428). No new crate.
 // =============================================================================
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
@@ -324,80 +328,92 @@ fn centroid(xs: &[&Vec<f32>]) -> Vec<f32> {
     (0..D).map(|d| xs.iter().map(|x| x[d]).sum::<f32>() / xs.len().max(1) as f32).collect()
 }
 
-/// Runs one consolidation pass. Synchronous and CPU-bound: call it from a blocking thread.
-pub fn consolidate(models_dir: &Path, rows: Vec<crate::fourth_mode::NxDatasetRow>, req: &ConsolidateRequest) -> crate::Result<serde_json::Value> {
-    let bad = |m: &str| crate::RuntimeError::InvalidInput(format!("consolidate: {m}"));
+/// One training example for the plane: problem text -> verified answer, with its provenance.
+#[derive(Debug, Clone)]
+pub struct TrainItem {
+    pub row_id: String,
+    pub input: String,
+    pub answer: String,
+    pub lineage: String,
+    pub source_doc: String,
+    pub peer: String,
+}
+
+/// Training knobs shared by consolidation (CAP-531) and teacher harvesting (CAP-535).
+#[derive(Debug, Clone)]
+pub struct TrainKnobs {
+    pub layer: u32,
+    pub epochs: usize,
+    pub lr: f32,
+    pub mitosis_loss: f32,
+    pub canary: Vec<(String, String)>,
+    pub baseline_pass_rate: f32,
+    pub tolerance: f32,
+}
+
+/// Trains cells on `items` (expert mitosis when the parent underfits), gates the candidate plane with the
+/// sealed canary suite (defaults to the items themselves) and hot-swaps the cells in when it passes.
+pub fn train_items(models_dir: &Path, items: &[TrainItem], k: &TrainKnobs) -> crate::Result<serde_json::Value> {
+    let bad = |m: &str| crate::RuntimeError::InvalidInput(format!("growth plane: {m}"));
     let t0 = Instant::now();
-    let epochs = req.epochs.unwrap_or(400);
-    let lr = req.lr.unwrap_or(0.5);
-    let mitosis_loss = req.mitosis_loss.unwrap_or(0.02);
-    if !(1..=2000).contains(&epochs) || !(lr.is_finite() && lr > 0.0 && lr <= 10.0) || !mitosis_loss.is_finite() || req.layer > 255 {
+    if !(1..=2000).contains(&k.epochs) || !(k.lr.is_finite() && k.lr > 0.0 && k.lr <= 10.0) || !k.mitosis_loss.is_finite() || k.layer > 255 {
         return Err(bad("epochs 1..=2000, lr in (0, 10], layer <= 255"));
     }
-    let rows: Vec<_> = rows
-        .into_iter()
-        .filter(|r| req.domain.as_ref().map_or(true, |d| r.domain_tags.iter().any(|t| t == d)))
-        .take(MAX_ROWS)
-        .collect();
-    if rows.len() < 2 {
-        return Err(bad("needs at least 2 verified rows"));
+    if items.len() < 2 || items.len() > MAX_ROWS {
+        return Err(bad("needs 2..=4096 verified items"));
     }
-    if req.inputs.values().any(|t| t.len() > MAX_TEXT) || req.canary.len() > 4096 || req.canary.iter().any(|c| c.prompt.len() > MAX_TEXT || c.expect.len() > MAX_TEXT) {
+    if items.iter().any(|i| i.input.len() > MAX_TEXT || i.answer.len() > MAX_TEXT) || k.canary.len() > 4096 || k.canary.iter().any(|(p, e)| p.len() > MAX_TEXT || e.len() > MAX_TEXT) {
         return Err(bad("text too long or too many canaries"));
     }
-    let input_text = |r: &crate::fourth_mode::NxDatasetRow| req.inputs.get(&r.row_id).cloned().unwrap_or_else(|| format!("{} {}", r.domain_tags.join(" "), r.problem_ast_hash));
-    let data: Vec<(String, Vec<f32>, Vec<f32>)> = rows
-        .iter()
-        .map(|r| (r.row_id.clone(), trigram_features(&input_text(r), D), trigram_features(&r.verified_solution_dpo_positive, D)))
-        .collect();
+    let data: Vec<(String, Vec<f32>, Vec<f32>)> = items.iter().map(|i| (i.row_id.clone(), trigram_features(&i.input, D), trigram_features(&i.answer, D))).collect();
 
     // SECURITY: fixed RAM budget; the trainer fails closed when a cell would exceed it (CWE-400).
     let mut trainer = BoundedCellTrainer { budget_bytes: TRAIN_BUDGET_BYTES, peak_bytes: 0 };
     let pairs: Vec<(Vec<f32>, Vec<f32>)> = data.iter().map(|(_, x, y)| (x.clone(), y.clone())).collect();
     let mut parent = vec![0f32; D * D];
-    let parent_loss = trainer.train_cell(&mut parent, D, D, &pairs, epochs, lr)?;
+    let parent_loss = trainer.train_cell(&mut parent, D, D, &pairs, k.epochs, k.lr)?;
 
     // Expert mitosis (CAP-122): a parent that cannot fit its rows splits into two children that start
     // from the parent's weights and specialise on the two clusters of their inputs.
     let mut groups: Vec<(Vec<f32>, Vec<usize>, f32)> = Vec::new();
-    let mitosis = parent_loss > mitosis_loss && data.len() >= 4;
+    let mitosis = parent_loss > k.mitosis_loss && data.len() >= 4;
     if mitosis {
         let xs: Vec<Vec<f32>> = data.iter().map(|d| d.1.clone()).collect();
         let asg = kmeans2(&xs);
-        for k in 0..2 {
-            let idx: Vec<usize> = (0..data.len()).filter(|i| asg[*i] == k).collect();
+        for c in 0..2 {
+            let idx: Vec<usize> = (0..data.len()).filter(|i| asg[*i] == c).collect();
             if idx.is_empty() {
                 continue;
             }
             let sub: Vec<(Vec<f32>, Vec<f32>)> = idx.iter().map(|&i| pairs[i].clone()).collect();
             let mut w = parent.clone();
-            let l = trainer.train_cell(&mut w, D, D, &sub, epochs, lr)?;
+            let l = trainer.train_cell(&mut w, D, D, &sub, k.epochs, k.lr)?;
             groups.push((w, idx, l));
         }
     } else {
         groups.push((parent.clone(), (0..data.len()).collect(), parent_loss));
     }
 
-    // Candidate plane = mounted cells + the new ones; answers = known answers + these rows.
-    let (mut cand_cells, mut answers, layer_next) = with_plane(models_dir, |p| (p.cells.clone(), p.answers.clone(), p.next_cell));
-    for r in &rows {
-        if !answers.iter().any(|a| a.text == r.verified_solution_dpo_positive) {
-            answers.push(Answer { text: r.verified_solution_dpo_positive.clone(), feat: trigram_features(&r.verified_solution_dpo_positive, D), lineage: r.merkle_lineage_hash.clone() });
+    // Candidate plane = mounted cells + the new ones; answers = known answers + these items.
+    let (mut cand_cells, mut answers, next) = with_plane(models_dir, |p| (p.cells.clone(), p.answers.clone(), p.next_cell));
+    for it in items {
+        if !answers.iter().any(|a| a.text == it.answer) {
+            answers.push(Answer { text: it.answer.clone(), feat: trigram_features(&it.answer, D), lineage: it.lineage.clone() });
         }
     }
     let mut new_ids = Vec::new();
     let mut child_losses = Vec::new();
     for (n, (w, idx, l)) in groups.iter().enumerate() {
-        let id = format!("cell_l{:02}_k{:03}", req.layer, layer_next + n);
+        let id = format!("cell_l{:02}_k{:03}", k.layer, next + n);
         let members: Vec<&Vec<f32>> = idx.iter().map(|&i| &data[i].1).collect();
         let cell = PlaneCell {
             id: id.clone(),
             weights: w.clone(),
             centroid: centroid(&members),
             rows: idx.iter().map(|&i| data[i].clone()).collect(),
-            lineage: idx.iter().map(|&i| rows[i].merkle_lineage_hash.clone()).collect(),
-            source_docs: idx.iter().flat_map(|&i| [rows[i].row_id.clone(), rows[i].problem_ast_hash.clone()]).collect(),
-            peers: idx.iter().map(|&i| rows[i].origin_peer_pubkey.clone()).filter(|p| !p.is_empty()).collect(),
+            lineage: idx.iter().map(|&i| items[i].lineage.clone()).collect(),
+            source_docs: idx.iter().flat_map(|&i| [items[i].row_id.clone(), items[i].source_doc.clone()]).filter(|d| !d.is_empty()).collect(),
+            peers: idx.iter().map(|&i| items[i].peer.clone()).filter(|p| !p.is_empty()).collect(),
         };
         cand_cells.insert(id.clone(), cell);
         new_ids.push(id);
@@ -408,13 +424,9 @@ pub fn consolidate(models_dir: &Path, rows: Vec<crate::fourth_mode::NxDatasetRow
     }
 
     // CAP-133 canary gate on the CANDIDATE plane (sealed hash checked inside `gate`).
-    let canary: Vec<(String, String)> = if req.canary.is_empty() {
-        rows.iter().map(|r| (input_text(r), r.verified_solution_dpo_positive.clone())).collect()
-    } else {
-        req.canary.iter().map(|c| (c.prompt.clone(), c.expect.clone())).collect()
-    };
-    let suite = CanarySuite::seal(canary, req.baseline_pass_rate.unwrap_or(0.9))?;
-    let (passed, pass_rate) = suite.gate(req.tolerance.unwrap_or(0.0), |p| plane_answer(&cand_cells, &answers, p).0)?;
+    let canary: Vec<(String, String)> = if k.canary.is_empty() { items.iter().map(|i| (i.input.clone(), i.answer.clone())).collect() } else { k.canary.clone() };
+    let suite = CanarySuite::seal(canary, k.baseline_pass_rate)?;
+    let (passed, pass_rate) = suite.gate(k.tolerance, |p| plane_answer(&cand_cells, &answers, p).0)?;
 
     let mut overlay_records = 0usize;
     if passed {
@@ -435,7 +447,7 @@ pub fn consolidate(models_dir: &Path, rows: Vec<crate::fourth_mode::NxDatasetRow
         save_overlay(models_dir, &ov)?;
     }
     Ok(json!({
-        "rows_used": rows.len(),
+        "rows_used": items.len(),
         "mitosis": mitosis,
         "parent_loss": parent_loss,
         "child_losses": child_losses,
@@ -449,6 +461,37 @@ pub fn consolidate(models_dir: &Path, rows: Vec<crate::fourth_mode::NxDatasetRow
         "overlay_records": overlay_records,
         "elapsed_ms": t0.elapsed().as_secs_f64() * 1e3,
     }))
+}
+
+/// Runs one consolidation pass over verified ledger rows. Synchronous and CPU-bound: call it from a
+/// blocking thread.
+pub fn consolidate(models_dir: &Path, rows: Vec<crate::fourth_mode::NxDatasetRow>, req: &ConsolidateRequest) -> crate::Result<serde_json::Value> {
+    if req.inputs.values().any(|t| t.len() > MAX_TEXT) {
+        return Err(crate::RuntimeError::InvalidInput("consolidate: input text above 16 KiB".into()));
+    }
+    let items: Vec<TrainItem> = rows
+        .into_iter()
+        .filter(|r| req.domain.as_ref().map_or(true, |d| r.domain_tags.iter().any(|t| t == d)))
+        .take(MAX_ROWS)
+        .map(|r| TrainItem {
+            input: req.inputs.get(&r.row_id).cloned().unwrap_or_else(|| format!("{} {}", r.domain_tags.join(" "), r.problem_ast_hash)),
+            answer: r.verified_solution_dpo_positive.clone(),
+            lineage: r.merkle_lineage_hash.clone(),
+            source_doc: r.problem_ast_hash.clone(),
+            peer: r.origin_peer_pubkey.clone(),
+            row_id: r.row_id,
+        })
+        .collect();
+    let knobs = TrainKnobs {
+        layer: req.layer,
+        epochs: req.epochs.unwrap_or(400),
+        lr: req.lr.unwrap_or(0.5),
+        mitosis_loss: req.mitosis_loss.unwrap_or(0.02),
+        canary: req.canary.iter().map(|c| (c.prompt.clone(), c.expect.clone())).collect(),
+        baseline_pass_rate: req.baseline_pass_rate.unwrap_or(0.9),
+        tolerance: req.tolerance.unwrap_or(0.0),
+    };
+    train_items(models_dir, &items, &knobs)
 }
 
 /// `POST /v1/nexus/growth/consolidate`.
@@ -926,4 +969,461 @@ pub async fn handle_engram_query(State(state): State<Arc<RuntimeAppState>>, Json
         "fused_hidden": fused,
     }))
     .into_response()
+}
+
+// ----------------------------------------------------------------------------- CAP-535
+
+/// One probe of the target domain.
+#[derive(Debug, Clone, Deserialize)]
+pub struct Probe {
+    pub prompt: String,
+    /// The teacher output must contain each of these (after trimming).
+    #[serde(default)]
+    pub must_contain: Vec<String>,
+    /// ... and none of these.
+    #[serde(default)]
+    pub must_not_contain: Vec<String>,
+}
+
+/// Body of `POST /v1/nexus/harvest/teacher`.
+#[derive(Debug, Clone, Deserialize)]
+pub struct HarvestRequest {
+    /// Teacher model file in the models folder.
+    pub teacher_model: String,
+    pub probes: Vec<Probe>,
+    /// Optional WebAssembly verifier (hex): no imports, exports `memory` and `verify(len: i32) -> i32`;
+    /// the teacher output bytes are written at offset 0 and a non-zero result accepts it.
+    pub verifier_wasm_hex: Option<String>,
+    pub max_tokens: Option<usize>,
+    pub seed: Option<u64>,
+    #[serde(default)]
+    pub layer: u32,
+    /// Domain tag of the `.nxdataset` rows written for accepted traces.
+    pub domain: Option<String>,
+    pub epochs: Option<usize>,
+}
+
+/// Fuel per verifier call (CWE-835: a looping verifier ends with OutOfFuel, which rejects).
+pub const VERIFIER_FUEL: u64 = 5_000_000;
+
+/// The deterministic verifier sandbox: wasmi interpreter, no imports, fresh store per call, fuel and
+/// memory limits. The same module and input always give the same verdict.
+pub struct WasmVerifier {
+    engine: wasmi::Engine,
+    module: wasmi::Module,
+}
+
+struct VLimits(wasmi::StoreLimits);
+
+impl WasmVerifier {
+    pub fn compile(wasm: &[u8]) -> crate::Result<Self> {
+        let bad = |m: &str| crate::RuntimeError::InvalidInput(format!("verifier: {m}"));
+        if wasm.len() > 256 * 1024 {
+            return Err(bad("module above 256 KiB"));
+        }
+        let mut cfg = wasmi::Config::default();
+        cfg.consume_fuel(true);
+        let engine = wasmi::Engine::new(&cfg);
+        // SECURITY: wasmi validates the module (CWE-20); no imports = no host access (NIST CM-7).
+        let module = wasmi::Module::new(&engine, wasm).map_err(|_| bad("module failed validation"))?;
+        if module.imports().next().is_some() {
+            return Err(bad("verifiers may not import anything"));
+        }
+        Ok(Self { engine, module })
+    }
+
+    /// Runs `verify(len)` on `output`; Err when the module traps, runs out of fuel or lacks exports.
+    pub fn verify(&self, output: &[u8]) -> crate::Result<bool> {
+        let bad = |m: &str| crate::RuntimeError::InvalidInput(format!("verifier: {m}"));
+        if output.len() > 1 << 20 {
+            return Err(bad("output above 1 MiB"));
+        }
+        let limits = wasmi::StoreLimitsBuilder::new().memory_size(4 << 20).instances(1).tables(1).table_elements(1024).build();
+        let mut store = wasmi::Store::new(&self.engine, VLimits(limits));
+        store.limiter(|h| &mut h.0);
+        store.set_fuel(VERIFIER_FUEL).map_err(|_| bad("fuel"))?;
+        let linker: wasmi::Linker<VLimits> = wasmi::Linker::new(&self.engine);
+        let inst = linker.instantiate_and_start(&mut store, &self.module).map_err(|_| bad("instantiation failed"))?;
+        let mem = inst.get_memory(&store, "memory").ok_or_else(|| bad("missing export memory"))?;
+        // SECURITY: bounds-checked write; a memory smaller than the output is a rejection (CWE-787).
+        mem.write(&mut store, 0, output).map_err(|_| bad("output does not fit the verifier memory"))?;
+        let f = inst.get_typed_func::<i32, i32>(&store, "verify").map_err(|_| bad("missing export verify(i32)->i32"))?;
+        let r = f.call(&mut store, output.len() as i32).map_err(|e| {
+            if matches!(e.as_trap_code(), Some(wasmi::TrapCode::OutOfFuel)) {
+                bad("verifier ran out of fuel")
+            } else {
+                bad("verifier trapped")
+            }
+        })?;
+        Ok(r != 0)
+    }
+}
+
+/// `POST /v1/nexus/harvest/teacher`.
+pub async fn handle_harvest(State(state): State<Arc<RuntimeAppState>>, Json(req): Json<HarvestRequest>) -> Response {
+    let max_tokens = req.max_tokens.unwrap_or(16);
+    if req.probes.is_empty() || req.probes.len() > 64 || !(1..=128).contains(&max_tokens) || req.layer > 255 {
+        return refuse(StatusCode::BAD_REQUEST, "1..=64 probes, max_tokens 1..=128, layer <= 255");
+    }
+    if req.probes.iter().any(|p| p.prompt.is_empty() || p.prompt.len() > 4096 || p.must_contain.len() + p.must_not_contain.len() > 32 || p.must_contain.iter().chain(&p.must_not_contain).any(|s| s.len() > 256)) {
+        return refuse(StatusCode::BAD_REQUEST, "prompts 1..=4096 bytes, <= 32 checks of <= 256 bytes");
+    }
+    if req.domain.as_ref().is_some_and(|d| !valid_name(d)) {
+        return refuse(StatusCode::BAD_REQUEST, "bad domain");
+    }
+    let verifier = match &req.verifier_wasm_hex {
+        Some(h) => match hex::decode(h).map_err(|_| ()).and_then(|b| WasmVerifier::compile(&b).map_err(|_| ())) {
+            Ok(v) => Some(v),
+            Err(()) => return refuse(StatusCode::BAD_REQUEST, "verifier module is not valid import-free WebAssembly"),
+        },
+        None => None,
+    };
+    // SECURITY: model resolved strictly inside the models folder (CWE-22).
+    if let Err(e) = crate::server::resolve_model_path(&state.models_dir, &req.teacher_model) {
+        return crate::server::api_error_response(e);
+    }
+    let engine = match state.get_or_load_engine(&req.teacher_model).await {
+        Ok(e) => e,
+        Err(e) => return crate::server::api_error_response(e),
+    };
+    let params = crate::GenParams { max_tokens, temperature: 0.0, top_k: 0, top_p: 1.0, seed: req.seed.unwrap_or(0), ..crate::GenParams::default() };
+    let probes = req.probes.clone();
+    // Teacher runs on a blocking thread: every probe twice (determinism check), then the verifiers.
+    let ran = tokio::task::spawn_blocking(move || -> crate::Result<Vec<serde_json::Value>> {
+        let mut out = Vec::new();
+        for p in &probes {
+            let a = engine.generate(&p.prompt, &params, |_, _| true)?;
+            let b = engine.generate(&p.prompt, &params, |_, _| true)?;
+            let deterministic = a.token_ids == b.token_ids;
+            let text = a.text.trim().to_string();
+            let mut reason = String::new();
+            if !deterministic {
+                reason = "teacher output is not reproducible".into();
+            } else if text.is_empty() {
+                reason = "empty teacher output".into();
+            } else if let Some(m) = p.must_contain.iter().find(|m| !text.contains(m.as_str())) {
+                reason = format!("missing required text ({} bytes)", m.len());
+            } else if p.must_not_contain.iter().any(|m| text.contains(m.as_str())) {
+                reason = "contains forbidden text".into();
+            } else if let Some(v) = &verifier {
+                match v.verify(text.as_bytes()) {
+                    Ok(true) => {}
+                    Ok(false) => reason = "rejected by the verifier".into(),
+                    Err(e) => reason = e.to_string(),
+                }
+            }
+            out.push(json!({"prompt": p.prompt, "teacher_output": text, "deterministic": deterministic, "verified": reason.is_empty(), "reason": reason}));
+        }
+        Ok(out)
+    })
+    .await;
+    let results = match ran {
+        Ok(Ok(v)) => v,
+        Ok(Err(e)) => return crate::server::api_error_response(e),
+        Err(_) => return refuse(StatusCode::INTERNAL_SERVER_ERROR, "teacher task failed"),
+    };
+    // Accepted traces -> verified `.nxdataset` rows (CAP-125: only verifier-passed rows) -> student cells.
+    let domain = req.domain.clone().unwrap_or_else(|| "harvest".into());
+    let lineage = format!("harvest-{}", &sha_hex(&[req.teacher_model.as_bytes(), &serde_json::to_vec(&results).unwrap_or_default()])[..16]);
+    let mut items = Vec::new();
+    {
+        let mut ledger = state.dataset_ledger.write().await;
+        for r in results.iter().filter(|r| r["verified"] == true) {
+            let prompt = r["prompt"].as_str().unwrap_or_default().to_string();
+            let answer = r["teacher_output"].as_str().unwrap_or_default().to_string();
+            let row = crate::fourth_mode::NxDatasetRow {
+                row_id: String::new(),
+                domain_tags: vec![domain.clone(), "teacher-harvest".into()],
+                problem_ast_hash: sha_hex(&[prompt.as_bytes()]),
+                failed_attempt_dpo_negative: None,
+                verified_solution_dpo_positive: answer.clone(),
+                verifier_proof_hash: sha_hex(&[b"harvest-verifier", req.verifier_wasm_hex.as_deref().unwrap_or("checks").as_bytes(), answer.as_bytes()]),
+                origin_trust: crate::fourth_mode::OriginTrustClass::VerifiedSandboxTest,
+                surprise_score: 0.0,
+                spdx_license: "NOASSERTION".into(),
+                merkle_lineage_hash: lineage.clone(),
+                origin_peer_pubkey: format!("teacher:{}", req.teacher_model),
+            };
+            match ledger.append_verified_row(row, true) {
+                Ok(id) => items.push(TrainItem { row_id: id, input: prompt, answer, lineage: lineage.clone(), source_doc: req.teacher_model.clone(), peer: format!("teacher:{}", req.teacher_model) }),
+                Err(e) => return crate::server::api_error_response(e),
+            }
+        }
+    }
+    if !items.is_empty() {
+        let _ = state.persist_fourth_mode_state().await;
+    }
+    let mut student = serde_json::Value::Null;
+    if items.len() >= 2 {
+        let knobs = TrainKnobs { layer: req.layer, epochs: req.epochs.unwrap_or(400), lr: 0.5, mitosis_loss: 0.02, canary: Vec::new(), baseline_pass_rate: 1.0, tolerance: 0.0 };
+        let dir = state.models_dir.clone();
+        let it = items.clone();
+        student = match tokio::task::spawn_blocking(move || train_items(&dir, &it, &knobs)).await {
+            Ok(Ok(v)) => v,
+            Ok(Err(e)) => return crate::server::api_error_response(e),
+            Err(_) => return refuse(StatusCode::INTERNAL_SERVER_ERROR, "student training failed"),
+        };
+    }
+    let harvested = items.len();
+    Json(json!({
+        "teacher_model": req.teacher_model,
+        "probes": results,
+        "harvested": harvested,
+        "rejected": req.probes.len() - harvested,
+        "lineage": lineage,
+        "rows_appended": items.iter().map(|i| i.row_id.clone()).collect::<Vec<_>>(),
+        "student": student,
+        "note": if harvested < 2 { "fewer than 2 accepted traces: rows were written, no student cell was trained" } else { "" },
+    }))
+    .into_response()
+}
+
+// ----------------------------------------------------------------------------- Domain XIV grid: growth extras
+//
+// `POST /v1/nexus/growth/mitosis`, `/apoptosis`, `/bisect` and `GET /v1/nexus/growth/certificate` (2026-12-08).
+// All four run on the same in-memory plane + hash-chained overlay as consolidate/unlearn and are management
+// routes (CWE-306). Every request is bounded (<= 256 cells, <= 4096 canary items; CWE-400).
+
+fn cell_id_ok(s: &str) -> bool {
+    !s.is_empty() && s.len() <= 64 && s.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.'))
+}
+
+/// Body of `POST /v1/nexus/growth/mitosis`.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MitosisRequest {
+    /// Cell to split (needs at least 4 training rows).
+    pub cell_id: String,
+    /// Training epochs for parent and children (1..=2000, default 400).
+    pub epochs: Option<usize>,
+    /// Learning rate in (0, 10] (default 0.5).
+    pub lr: Option<f32>,
+}
+
+/// `POST /v1/nexus/growth/mitosis`: splits one cell into two children that start from the parent's weights and
+/// specialise on the two k-means clusters of the parent's rows. The split is kept only when the children fit the
+/// rows better than the parent re-trained on all of them (fail closed otherwise); the parent's overlay slot is zeroed.
+pub async fn handle_mitosis(State(state): State<Arc<RuntimeAppState>>, Json(req): Json<MitosisRequest>) -> Response {
+    if !cell_id_ok(&req.cell_id) {
+        return refuse(StatusCode::BAD_REQUEST, "cell_id must be 1..=64 chars of [A-Za-z0-9._-]");
+    }
+    let (epochs, lr) = (req.epochs.unwrap_or(400), req.lr.unwrap_or(0.5));
+    if !(1..=2000).contains(&epochs) || !(lr.is_finite() && lr > 0.0 && lr <= 10.0) {
+        return refuse(StatusCode::BAD_REQUEST, "epochs 1..=2000, lr in (0, 10]");
+    }
+    let dir = state.models_dir.clone();
+    let out = tokio::task::spawn_blocking(move || -> Result<serde_json::Value, (StatusCode, String)> {
+        let cell = with_plane(&dir, |p| p.cells.get(&req.cell_id).cloned()).ok_or((StatusCode::NOT_FOUND, "unknown cell".to_string()))?;
+        if cell.rows.len() < 4 {
+            return Err((StatusCode::CONFLICT, "a cell needs at least 4 rows to split".into()));
+        }
+        let xs: Vec<Vec<f32>> = cell.rows.iter().map(|r| r.1.clone()).collect();
+        let asg = kmeans2(&xs);
+        let pairs: Vec<(Vec<f32>, Vec<f32>)> = cell.rows.iter().map(|r| (r.1.clone(), r.2.clone())).collect();
+        let mut trainer = BoundedCellTrainer { budget_bytes: TRAIN_BUDGET_BYTES, peak_bytes: 0 };
+        let fail = |e: crate::RuntimeError| (StatusCode::BAD_REQUEST, e.to_string());
+        let mut whole = cell.weights.clone();
+        let parent_loss = trainer.train_cell(&mut whole, D, D, &pairs, epochs, lr).map_err(fail)?;
+        let mut kids = Vec::new();
+        let mut weighted = 0f32;
+        for c in 0..2 {
+            let idx: Vec<usize> = (0..pairs.len()).filter(|i| asg[*i] == c).collect();
+            if idx.is_empty() {
+                return Err((StatusCode::CONFLICT, "rows do not separate into two clusters".into()));
+            }
+            let sub: Vec<_> = idx.iter().map(|&i| pairs[i].clone()).collect();
+            let mut w = cell.weights.clone();
+            let l = trainer.train_cell(&mut w, D, D, &sub, epochs, lr).map_err(fail)?;
+            weighted += l * idx.len() as f32 / pairs.len() as f32;
+            kids.push((w, idx));
+        }
+        // SECURITY: refuse a split that does not help (no silent quality loss, CWE-345).
+        if weighted > parent_loss {
+            return Err((StatusCode::CONFLICT, format!("split refused: children loss {weighted} is above parent loss {parent_loss}")));
+        }
+        let ids = with_plane(&dir, |p| -> crate::Result<Vec<String>> {
+            if p.cells.len() + 1 > MAX_CELLS {
+                return Err(crate::RuntimeError::InvalidInput("plane is full (256 cells)".into()));
+            }
+            p.cells.remove(&cell.id);
+            let mut ids = Vec::new();
+            let ov = p.overlay.get_or_insert_with(|| NxDeltaOverlay::new(sha_hex(&[b"nexus-growth-plane-v1"])));
+            ov.append(&cell.id, 0, &vec![0u8; D * D * 4])?;
+            for (n, (w, idx)) in kids.iter().enumerate() {
+                let id = format!("cell_l00_k{:03}", p.next_cell + n);
+                let members: Vec<&Vec<f32>> = idx.iter().map(|&i| &cell.rows[i].1).collect();
+                let child = PlaneCell {
+                    id: id.clone(),
+                    weights: w.clone(),
+                    centroid: centroid(&members),
+                    rows: idx.iter().map(|&i| cell.rows[i].clone()).collect(),
+                    lineage: cell.lineage.clone(),
+                    source_docs: cell.source_docs.clone(),
+                    peers: cell.peers.clone(),
+                };
+                let bytes: Vec<u8> = child.weights.iter().flat_map(|x| x.to_le_bytes()).collect();
+                ov.append(&id, 0, &bytes)?;
+                p.cells.insert(id.clone(), child);
+                ids.push(id);
+            }
+            p.next_cell += kids.len();
+            let snap = ov.clone();
+            save_overlay(&dir, &snap)?;
+            Ok(ids)
+        })
+        .map_err(|e| (StatusCode::BAD_REQUEST, e.to_string()))?;
+        Ok(json!({"parent": cell.id, "children": ids, "parent_loss": parent_loss, "children_loss": weighted, "rows": cell.rows.len()}))
+    })
+    .await;
+    match out {
+        Ok(Ok(v)) => Json(v).into_response(),
+        Ok(Err((s, m))) => refuse(s, &m),
+        Err(_) => refuse(StatusCode::INTERNAL_SERVER_ERROR, "mitosis task failed"),
+    }
+}
+
+/// Body of `POST /v1/nexus/growth/apoptosis`.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ApoptosisRequest {
+    /// Cells chosen as the top activation in at most this many retained traces are dormant (default 0).
+    pub max_hits: Option<usize>,
+    /// Fewest traces that must be retained before anything is collected (default 8): no evidence, no deletion.
+    pub min_traces: Option<usize>,
+    /// Report only; change nothing.
+    #[serde(default)]
+    pub dry_run: bool,
+}
+
+/// `POST /v1/nexus/growth/apoptosis`: garbage-collects dormant micro-cells (utility = how often a cell was the top
+/// activation in the retained traces). Collected cells are zeroed in the hash-chained overlay. Refuses to act on
+/// too little evidence and never empties the plane.
+pub async fn handle_apoptosis(State(state): State<Arc<RuntimeAppState>>, Json(req): Json<ApoptosisRequest>) -> Response {
+    let (max_hits, min_traces) = (req.max_hits.unwrap_or(0), req.min_traces.unwrap_or(8));
+    if max_hits > 1_000_000 || min_traces > MAX_TRACES {
+        return refuse(StatusCode::BAD_REQUEST, "max_hits or min_traces out of range");
+    }
+    let dir = state.models_dir.clone();
+    let res = with_plane(&dir, |p| -> Result<serde_json::Value, (StatusCode, String)> {
+        if p.traces.len() < min_traces {
+            return Err((StatusCode::CONFLICT, format!("only {} traces retained, need {min_traces}", p.traces.len())));
+        }
+        let mut hits: BTreeMap<String, usize> = p.cells.keys().map(|k| (k.clone(), 0)).collect();
+        for t in &p.traces {
+            if let Some(id) = t.activated_cells.first().and_then(|a| a["cell_id"].as_str()) {
+                if let Some(h) = hits.get_mut(id) {
+                    *h += 1;
+                }
+            }
+        }
+        let dormant: Vec<String> = hits.iter().filter(|(_, h)| **h <= max_hits).map(|(k, _)| k.clone()).collect();
+        if dormant.len() >= p.cells.len() {
+            return Err((StatusCode::CONFLICT, "every cell is dormant: refusing to empty the plane".into()));
+        }
+        if !req.dry_run {
+            for id in &dormant {
+                p.cells.remove(id);
+                if let Some(ov) = p.overlay.as_mut() {
+                    ov.append(id, 0, &vec![0u8; D * D * 4]).map_err(|e| (StatusCode::BAD_REQUEST, e.to_string()))?;
+                }
+            }
+            if let Some(o) = p.overlay.clone() {
+                save_overlay(&dir, &o).map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+            }
+        }
+        Ok(json!({"collected": dormant, "dry_run": req.dry_run, "cells_left": p.cells.len() + if req.dry_run { 0 } else { 0 }, "hits": hits}))
+    });
+    match res {
+        Ok(v) => Json(v).into_response(),
+        Err((s, m)) => refuse(s, &m),
+    }
+}
+
+/// Body of `POST /v1/nexus/growth/bisect`.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BisectRequest {
+    /// Sealed regression suite the good generation passes and the current one fails.
+    pub canary: Vec<CanaryItem>,
+    /// Pass rate a generation needs to count as good (default 1.0).
+    pub min_pass_rate: Option<f32>,
+}
+
+/// `POST /v1/nexus/growth/bisect`: binary search over the overlay's generations (each record is one) for the first
+/// generation at which the canary suite stops passing. Generation g = the plane as the first g overlay records left it.
+pub async fn handle_bisect(State(state): State<Arc<RuntimeAppState>>, Json(req): Json<BisectRequest>) -> Response {
+    if req.canary.is_empty() || req.canary.len() > 4096 || req.canary.iter().any(|c| c.prompt.len() > MAX_TEXT || c.expect.len() > MAX_TEXT) {
+        return refuse(StatusCode::BAD_REQUEST, "canary needs 1..=4096 items of <= 16 KiB");
+    }
+    let need = req.min_pass_rate.unwrap_or(1.0);
+    if !(0.0..=1.0).contains(&need) {
+        return refuse(StatusCode::BAD_REQUEST, "min_pass_rate 0..=1");
+    }
+    let out = with_plane(&state.models_dir, |p| -> Result<serde_json::Value, (StatusCode, String)> {
+        let Some(ov) = p.overlay.as_ref() else {
+            return Err((StatusCode::CONFLICT, "no overlay generations yet".into()));
+        };
+        let n = ov.records.len();
+        let rate_at = |g: usize| -> f32 {
+            // Rebuild the plane at generation g: latest non-zero record per cell id within the first g records.
+            let mut cells: BTreeMap<String, PlaneCell> = BTreeMap::new();
+            for r in &ov.records[..g] {
+                if r.bytes.iter().all(|b| *b == 0) {
+                    cells.remove(&r.tensor);
+                } else if let Some(base) = p.cells.get(&r.tensor) {
+                    let mut c = base.clone();
+                    c.weights = r.bytes.chunks_exact(4).map(|b| f32::from_le_bytes([b[0], b[1], b[2], b[3]])).collect();
+                    cells.insert(r.tensor.clone(), c);
+                }
+            }
+            if cells.is_empty() {
+                return 0.0;
+            }
+            let ok = req.canary.iter().filter(|c| plane_answer(&cells, &p.answers, &c.prompt).0 == c.expect).count();
+            ok as f32 / req.canary.len() as f32
+        };
+        let good = |g: usize| rate_at(g) >= need;
+        if n == 0 {
+            return Err((StatusCode::CONFLICT, "no overlay generations yet".into()));
+        }
+        if good(n) {
+            return Ok(json!({"regression": false, "generations": n, "pass_rate": rate_at(n)}));
+        }
+        // Invariant: generation `hi` is bad. Generation 0 (empty plane) counts as the good baseline.
+        let (mut lo, mut hi, mut probes) = (0usize, n, 0usize);
+        while hi - lo > 1 {
+            let mid = (lo + hi) / 2;
+            probes += 1;
+            if good(mid) {
+                lo = mid;
+            } else {
+                hi = mid;
+            }
+        }
+        let r = &ov.records[hi - 1];
+        Ok(json!({"regression": true, "first_bad_generation": hi, "record_hash": r.hash, "tensor": r.tensor, "generations": n, "probes": probes}))
+    });
+    match out {
+        Ok(v) => Json(v).into_response(),
+        Err((s, m)) => refuse(s, &m),
+    }
+}
+
+/// `GET /v1/nexus/growth/certificate`: Ed25519-signed statement of the overlay's hash-chain head (the audit trail of
+/// every growth write: consolidate, mitosis, apoptosis, unlearn), with its length and the cells it leaves mounted.
+pub async fn handle_certificate(State(state): State<Arc<RuntimeAppState>>) -> Response {
+    use ring::signature::{Ed25519KeyPair, KeyPair};
+    static KEY: std::sync::OnceLock<Ed25519KeyPair> = std::sync::OnceLock::new();
+    let key = KEY.get_or_init(|| {
+        let rng = ring::rand::SystemRandom::new();
+        // SECURITY: per-process key from the OS CSPRNG (NIST SP 800-57); never written to disk.
+        Ed25519KeyPair::from_pkcs8(Ed25519KeyPair::generate_pkcs8(&rng).expect("system RNG").as_ref()).expect("fresh key parses")
+    });
+    let (head, len, cells) = with_plane(&state.models_dir, |p| {
+        let head = p.overlay.as_ref().and_then(|o| o.records.last().map(|r| r.hash.clone())).unwrap_or_else(|| "genesis".into());
+        (head, p.overlay.as_ref().map_or(0, |o| o.records.len()), p.cells.keys().cloned().collect::<Vec<_>>())
+    });
+    let statement = format!("nexus-growth-certificate-v1\nhead={head}\nrecords={len}\ncells={}", cells.join(","));
+    let sig = key.sign(statement.as_bytes());
+    Json(json!({"statement": statement, "chain_head": head, "records": len, "cells": cells, "signature": hex::encode(sig.as_ref()), "public_key": hex::encode(key.public_key().as_ref())})).into_response()
 }

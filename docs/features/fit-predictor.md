@@ -75,6 +75,22 @@ bandwidth knee; the timed exact kernel; prompt-lookup drafting only when speed >
 (it measured 0.94-0.97x on the 4 vCPU cloud VM, 1.0-1.42x on the memory-bound PC); a 60 % RAM residency budget when
 memory >= 0.5. Missing facts leave the engine default and say so. `nexus-fit --auto --emit env` prints them.
 
+### 2d. Read-only HTTP route `GET /v1/nexus/fit` (2026-12-08)
+
+For the P2P-AI-IDE context ring (HX-13). Off unless `NEXUS_FIT_ROUTE=1` (404 otherwise). The header facts moved from
+the CLI into `crates/nexus-runtime/src/fit_facts.rs`, so the route and `nexus-fit` give the same numbers.
+
+```
+GET /v1/nexus/fit?model=<server model name>[&ctx=4096]
+-> {"model", "source": "gguf|ollama|lmstudio|safetensors|native", "basis": "gguf-header|file-size",
+    "facts": {"arch", "params", "resident_bytes", "active_bytes_per_token", "kv_bytes_per_token", "moe_used_of_total"} | null,
+    "fit": {"verdict": "fits|tight|wont-fit", "ram_needed_bytes", "ram_available_bytes", "resident_bytes", "kv_bytes_at_ctx", "ctx"}}
+```
+
+Need = resident x 1.10 + KV at `ctx` + 256 MiB; `fits` up to 70 % of the RAM available now, `tight` up to 85 %,
+`wont-fit` above. Models without GGUF header facts (`.nexus`, `.nxm`, safetensors folders) use the file or folder
+size with KV 0 (`basis: file-size`). Errors: 400 bad name or `ctx` outside 1..=1,048,576; 404 not listed (or route off).
+
 ## 3. How it is secure
 
 | Threat | Control | Reference |
@@ -88,6 +104,7 @@ memory >= 0.5. Missing facts leave the engine default and say so. `nexus-fit --a
 | Cherry-picking or peeking during confirmation | Plan hash fixed before the runs; exact pair count; discovery cards and duplicates refused; any refusal keeps the baseline | NIST SI-7, AU-10; arena ch.52 |
 | Oversized inputs | At most 256 candidates, 1,024 observations, 64 pairs; non-finite numbers refused | CWE-400, CWE-1284 |
 | Predictions mistaken for measurements | Output carries a `note` and intervals; predictions are never written into measured cards (`RTM-D1`) | SA-11 |
+| Fit route naming arbitrary files | Off by default; names validated and resolved only through the server's listing or the contained models folder; parse on a blocking thread; answer holds no paths | CWE-22, CWE-59, CWE-200, CWE-400; NIST AC-3 |
 | Auto output pasted into a shell | `--emit env` prints only allow-listed `NEXUS_*` names with digits or fixed words; reasons are comments with control characters removed | CWE-78, CWE-117 |
 | Unsafe SIMD in the lab | Buffer sizes asserted before loops; features detected at runtime | CWE-119 |
 
@@ -154,4 +171,5 @@ No new third-party crates. `nexus-detect` (workspace, bounded GGUF reader), `ser
 * [`2026-12-07_223442Z_runtime-recommend_5eb6b2d`](../../HistoryTest/runs/2026-12-07_223442Z_runtime-recommend_5eb6b2d/RUN.md): recommender on 7 real models (3 discovery sets), frozen confirmation honest run plus 4 tamper cases (all kept the baseline).
 * [`2026-12-07_224417Z_runtime-fitfacts_a53e1e7`](../../HistoryTest/runs/2026-12-07_224417Z_runtime-fitfacts_a53e1e7/RUN.md): header-only resident and KV bytes equal the engine's after a real load on 9 GGUF files.
 * [`2026-12-07_231548Z_runtime-auto_eb32c5b`](../../HistoryTest/runs/2026-12-07_231548Z_runtime-auto_eb32c5b/RUN.md): Auto settings A/B on 3 models (0.99-1.20x after gating drafting; 0.94-0.97x before), same tokens.
+* [`2026-12-08_084744Z_runtime-fitroute_9af8d86`](../../HistoryTest/runs/2026-12-08_084744Z_runtime-fitroute_9af8d86/RUN.md): `GET /v1/nexus/fit` live HTTP test (off by default, facts, refusals); real Qwen2.5 0.5B / Qwen3.5 0.8B answers in [`2026-12-08_083853Z_runtime-fitroute_9af8d86`](../../HistoryTest/runs/2026-12-08_083853Z_runtime-fitroute_9af8d86/RUN.md) results.
 * [`2026-12-05_143156Z_kernels-q8lab_66f341b`](../../HistoryTest/runs/2026-12-05_143156Z_kernels-q8lab_66f341b/RUN.md): kernel GB/s and error for the shipped kernel and variants A and B.

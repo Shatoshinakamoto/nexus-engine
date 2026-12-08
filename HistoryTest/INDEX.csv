@@ -1835,10 +1835,22 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-08_081226Z_unx-run10-unit_60e1fd3,2026-12-08T08:12:26Z,unx-run10-unit,60e1fd3,,cloud container,pass,19,0,0,RUN-10 video generation unit tests
 2026-12-08_082408Z_unx-sec08-c2pa-unit_a084491,2026-12-08T08:24:08Z,unx-sec08-c2pa-unit,a084491,,cloud container,pass,20,0,0,SEC-08 C2PA manifest unit tests (feature c2pa)
 2026-12-08_083806Z_unx-sec08-c2pa-live_a084491,2026-12-08T08:38:06Z,unx-sec08-c2pa-live,a084491,,cloud container,pass,7,0,0,"SEC-08 C2PA on real picture, clip and speech + independent verifier (7/7)"
+2026-12-08_083853Z_runtime-fitroute_9af8d86,2026-12-08T08:38:53Z,runtime-fitroute,9af8d86,,cloud container,pass,2,0,0,GET /v1/nexus/fit: live HTTP test + fit_facts unit tests (+ real-model smoke in results)
+2026-12-08_084744Z_runtime-fitroute_9af8d86,2026-12-08T08:47:44Z,runtime-fitroute,9af8d86,,cloud container,pass,1,0,0,GET /v1/nexus/fit live HTTP test (the earlier run's filter skipped it)
 2026-12-08_090002Z_unx-run09-instruct-live_782d2e9,2026-12-08T09:00:02Z,unx-run09-instruct-live,782d2e9,,cloud container,partial,4,1,0,"RUN-09 instruction editing live, first run (4/5)"
 2026-12-08_090645Z_unx-run09-instruct-live_a444fed,2026-12-08T09:06:45Z,unx-run09-instruct-live,a444fed,,cloud container,pass,5,0,0,RUN-09 instruction editing live (5/5)
+2026-12-08_091417Z_fourth-mode-caps_38e209d,2026-12-08T09:14:17Z,fourth-mode-caps,38e209d,,cloud container,pass,42,0,0,Domain XI deep grid CAP-11861..12860 (targeted)
+2026-12-08_091506Z_fourth-mode-caps_ed10747,2026-12-08T09:15:06Z,fourth-mode-caps,ed10747,,cloud container,pass,8,0,0,"CAP-255 / CAP-263 federation tests (real DuckDB, Postgres 16, MariaDB 11.4, git)"
 2026-12-08_092000Z_unx-run09-lora-reference_5599e20,2026-12-08T09:20:00Z,unx-run09-lora-reference,5599e20,,cloud container,invalid,0,0,1,"RUN-09 LoRA reference, kohya file in diffusers (harness errors)"
+2026-12-08_092506Z_fourth-mode-caps_590bc9c,2026-12-08T09:25:06Z,fourth-mode-caps,590bc9c,,cloud container,pass,15,0,0,Domain XIV: CAP-534/535/536 + quality layer over 39 endpoints (targeted)
 2026-12-08_092835Z_unx-run09-lora-reference_5599e20,2026-12-08T09:28:35Z,unx-run09-lora-reference,5599e20,,cloud container,pass,2,0,0,"RUN-09 native LoRA merge vs diffusers+peft, same noise"
+2026-12-08_093130Z_fourth-mode-caps_604d772,2026-12-08T09:31:30Z,fourth-mode-caps,604d772,,cloud container,pass,18,0,0,"CAP-435 ring IPC (proxy, runtime, Node gateway)"
+2026-12-08_093731Z_fourth-mode-caps_2a5f18a,2026-12-08T09:37:31Z,fourth-mode-caps,2a5f18a,,cloud container,pass,18,0,0,"CAP-435 ring IPC (proxy, runtime, Node gateway) rerun"
+2026-12-08_094257Z_mcp-nx-routes_b6fea94,2026-12-08T09:42:57Z,mcp-nx-routes,b6fea94,,cloud container,pass,2,0,0,MCP-NX tool listing + execute approval routes
+2026-12-08_094532Z_fourth-mode-caps_051b14b,2026-12-08T09:45:32Z,fourth-mode-caps,051b14b,,cloud container,pass,11,0,0,Domain XIV batch 2: quality columns over 59 endpoints (targeted)
+2026-12-08_094621Z_fourth-mode-caps_110ad5f,2026-12-08T09:46:21Z,fourth-mode-caps,110ad5f,,cloud container,pass,11,0,0,Domain XIV batch 2: quality columns over 59 endpoints (targeted)
 2026-12-08_094700Z_unx-run09-unit_2d35387,2026-12-08T09:47:00Z,unx-run09-unit,2d35387,,cloud container,pass,22,0,0,"RUN-09 image unit tests (lora, produce, instruct, backend, sd)"
+2026-12-08_095023Z_fourth-mode-caps_0bd1dfa,2026-12-08T09:50:23Z,fourth-mode-caps,0bd1dfa,,cloud container,pass,7,0,0,Domain XIV batch 2b: layer tests with streaming exclusions and profile rows
 2026-12-08_095052Z_unx-run09-lora-live_2d35387,2026-12-08T09:50:52Z,unx-run09-lora-live,2d35387,,cloud container,pass,6,0,0,RUN-09 LoRA adapters on the image route + measured CLIP quality score
+2026-12-08_100121Z_proxy_49fe7b4,2026-12-08T10:01:21Z,proxy,49fe7b4,claude/artex-e2e-1796724065,cloud container,pass,5,0,0,ARTEX arm's-length adapter e2e socket test (ARX-7)
 2026-12-08_101356Z_unx-run09-lora-reference_2d35387,2026-12-08T10:13:56Z,unx-run09-lora-reference,2d35387,,cloud container,pass,1,0,0,RUN-09 LoRA reference re-run on patched diffusers 0.38.0

@@ -1,0 +1,54 @@
+   Compiling nexus-fm-sys v0.1.0 (/home/user/nexus-engine/crates/nexus-fm-sys)
+   Compiling nexus-proxy v0.1.0 (/home/user/nexus-engine/crates/nexus-proxy)
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 1m 40s
+     Running tests/fourth_mode_ring_ipc.rs (target/debug/deps/fourth_mode_ring_ipc-10277fbe86d0857f)
+
+running 1 test
+CAP-435 measured: node mcp-gateway ring round trip p50 687.998 us, p99 1519.615 us (200 calls, /api/tags)
+test cap435_ring_ipc_between_proxy_runtime_and_mcp_gateway ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s
+
+   Compiling nexus-fm-sys v0.1.0 (/home/user/nexus-engine/crates/nexus-fm-sys)
+    Finished `test` profile [unoptimized] target(s) in 0.56s
+     Running unittests src/lib.rs (target/debug/deps/nexus_fm_sys-8db80da1fb52d130)
+
+running 8 tests
+test fault::linux::tests::faults_are_resolved_on_first_touch_only ... ok
+test numa::tests::cpulist_and_topology ... ok
+test sensors::tests::proc_counters_read ... ok
+test sensors::tests::parses_kernel_sysfs_formats ... ok
+test tests::aligned_buf_rounds_and_aligns ... ok
+test shm::tests::publish_attach_read_only ... ok
+test direct::tests::vectored_reads_match_file_bytes ... ok
+test arena::tests::double_buffer_round_trip_on_every_available_backend ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/ipc_ring.rs (target/debug/deps/ipc_ring-64109be83e1e65e0)
+
+running 8 tests
+test child_process_client ... ok
+test crc32_matches_the_ieee_check_value ... ok
+test a_torn_or_forged_slot_is_dropped_never_returned ... ok
+test a_full_ring_refuses_instead_of_overwriting ... ok
+test hostile_directories_and_files_are_refused ... ok
+
+running 1 test
+test child_process_client ... test ordered_delivery_across_wraparound_with_two_threads ... ok
+test request_response_in_process_with_latency_measurement ... ok
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.04s
+
+test two_processes_exchange_messages_through_the_mapping ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+   Doc-tests nexus_fm_sys
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

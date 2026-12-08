@@ -50,6 +50,26 @@ impl ApprovalCard {
         json!({"id": self.id, "tool": self.tool, "level": self.level, "args": self.args_sha256, "exp": self.expires_ms}).to_string()
     }
 
+    /// Parses the JSON form returned by [`ApprovalCard::to_json`] (untrusted: the signature is
+    /// verified later by `approve`; here only field types and sizes are checked, CWE-20).
+    pub fn from_json(v: &Value) -> Result<Self> {
+        let s = |k: &str| -> Result<String> {
+            v.get(k)
+                .and_then(Value::as_str)
+                .filter(|x| x.len() <= 512)
+                .map(str::to_string)
+                .ok_or_else(|| McpNxError::Invalid(format!("approval field {k}")))
+        };
+        Ok(Self {
+            id: s("id")?,
+            tool: s("tool")?,
+            level: s("side_effect_level")?,
+            args_sha256: s("args_sha256")?,
+            expires_ms: v.get("expires_ms").and_then(Value::as_u64).ok_or_else(|| McpNxError::Invalid("approval field expires_ms".into()))?,
+            signature: s("signature")?,
+        })
+    }
+
     /// JSON form for the UI / API response.
     pub fn to_json(&self) -> Value {
         json!({"type": "approval_request", "id": self.id, "tool": self.tool, "side_effect_level": self.level,

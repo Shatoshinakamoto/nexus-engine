@@ -123,9 +123,9 @@ developer's own step and responsibility.
 | ARX-2 | `mcp_nx::guardrail` native run-level safety profile + audit trail | ✅ built on `main` |
 | ARX-3 | `artex.rs` arm's-length adapter (env-gated, authorized-use-only, no AGPL code) | ✅ built on `main` |
 | ARX-4 | Docs: this plan, feature pages, CREDITS, CHANGELOG, SECURITY-LOG | ✅ this change |
-| ARX-5 | Opt-in NEXUS route/CLI wiring for the adapter + orchestrator (`/v1/nexus/artex/*` behind `NEXUS_ARTEX=1`) | ⬜ follow-up |
-| ARX-6 | Wire `GuardedRun` into the agent/tool execution path as an opt-in gate | ⬜ follow-up |
-| ARX-7 | Live test against a developer-run ARTEX instance (not in cloud; needs the external tool) | ⬜ follow-up |
+| ARX-5 | Opt-in `/v1/nexus/artex/*` route + `nexus-artex` CLI for the adapter (behind `NEXUS_ARTEX=1`) | ✅ built on `main` |
+| ARX-6 | Wire the guardrail into the tool-execute path as an opt-in gate (`mcp_nx::tool_gate`, `NEXUS_GUARDRAIL=1`) | ✅ built on `main` |
+| ARX-7 | Adapter wire-up verified end-to-end over a real socket in-cloud (loopback HTTP double): bearer header, body shape, parse, byte cap, fail-closed non-2xx — `tests/artex_adapter_e2e.rs` | ✅ built on `main` (live acceptance vs a real ARTEX = ARX-PC-1) |
 | ARX-8 | `mcp_nx::engagement` clean-room gated orchestrator (dry-run executor; human approval for active steps) | ✅ built on `main` |
 | ARX-9 | `artex::download_pinned` opt-in installer (pinned + SHA-256 verified; no auto-run) | ✅ built on `main` |
 
@@ -147,6 +147,7 @@ offensive capability built into NEXUS itself; any vendoring of ARTEX source.
 - ARTEX drives real offensive tooling. The NEXUS adapter is a convenience client; **the developer is
   responsible for authorization and scope** on every engagement. The `NEXUS_ARTEX_AUTHORIZED` gate is
   an attestation, not a verification — it records intent, it does not prove authorization.
-- The adapter is not yet wired to a route/CLI (ARX-5); until then it is a library used by tests.
+- The adapter is reached by the opt-in `/v1/nexus/artex/*` route and the `nexus-artex` CLI (ARX-5);
+  live acceptance against a real developer-run ARTEX is ARX-PC-1 on the single-PC pass.
 - `guardrail` scope is a **lexical** path check; callers that resolve symlinks must also pin the real
   path (noted in the module).

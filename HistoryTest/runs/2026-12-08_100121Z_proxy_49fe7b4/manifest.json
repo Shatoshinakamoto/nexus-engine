@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8f12d8835d079456f2c370a45418e533292e253c447385dad5db6af3ea39e59f",
+   "size": 1529
+  },
+  "command.txt": {
+   "sha256": "e3941a0aaf7671505f61aacd9bc74de1a21ed386a9517556b291e6613b1ef1cd",
+   "size": 114
+  },
+  "environment.md": {
+   "sha256": "e7bd81a1b51f3189691d51e452a5305ce78d3c453a51612eae7c75f32234952c",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "6e897f4d2dde3b164641a11b5bb6aea6b71b5c776a65b11ce41f29403722eddf",
+   "size": 761
+  },
+  "results/summary.txt": {
+   "sha256": "a3dfdcec3c536d52f18d91bc0b8735b30b4ce44c64e9892bdc0ab18b3b007e0c",
+   "size": 215
+  }
+ },
+ "previous": {
+  "manifest_sha256": "41eec971544e7dbe1af0da23e4f7d24b3b7f444cb6006836a7c692c8fdebb0c1",
+  "run_id": "2026-12-08_095023Z_fourth-mode-caps_0bd1dfa"
+ },
+ "run": {
+  "area": "proxy",
+  "branch_or_pr": "claude/artex-e2e-1796724065",
+  "collected_utc": "",
+  "commit": "49fe7b42",
+  "count_unit": "tests",
+  "date_utc": "2026-12-08T10:01:21Z",
+  "dirty": false,
+  "duration_s": 116.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_100121Z_proxy_49fe7b4",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 5,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "ARTEX arm's-length adapter e2e socket test (ARX-7)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -61,6 +61,10 @@ nexus-detect.workspace = true
 nexus-airlock.workspace = true
 # Also used by fourth mode CAP-440 (degradation.rs): the read-only evidence tier searches the episodic store.
 nexus-store.workspace = true
+# Fourth mode Domain XI deep rows (CAP-11861..12860) drive the 6-section ContextPacker and its budgeter; workspace crate, no new third-party code.
+nexus-packer.workspace = true
+# CAP-435: the runtime answers requests over mmap rings by calling the router in-process (tower::ServiceExt::oneshot); tower 0.5.3 is already in the lock via axum.
+tower = { version = "0.5.3", features = ["util"] }
 memmap2.workspace = true
 # Compressed `.nxu` transport (roadmap NT-13); see the workspace pin.
 miniz_oxide.workspace = true
@@ -130,6 +134,16 @@ snow = "=0.10.3"
 c2pa = { version = "=0.92.5", default-features = false, features = ["rust_native_crypto"], optional = true }
 rcgen = { version = "=0.14.12", default-features = false, features = ["crypto", "ring", "pem"], optional = true }
 
+# Fourth mode OS primitives and XTS crypto (fourth_mode_hw.rs etc.): used on every platform, so they live in the
+# plain [dependencies] section, not a cfg(unix) one (Windows build fix 2026-12-08). The platform-specific parts are
+# gated inside nexus-fm-sys itself.
+nexus-fm-sys.workspace = true
+# SECURITY: AES-256-XTS for selective per-segment encryption (NIST SP 800-38E). aes 0.8.4 is already in Cargo.lock
+# (RustCrypto, runtime AES-NI detection); xts-mode 0.5.1 is the RustCrypto-trait XTS wrapper (MIT). OSV query
+# 2026-12-08: no advisories for either.
+aes = "=0.8.4"
+xts-mode = { version = "=0.5.1", default-features = false }
+
 [features]
 # Opt-in FUSE mount of .nxm projections (CAP-200); Linux/macOS only.
 fuse-mount = ["dep:fuser"]
@@ -156,14 +170,6 @@ libc = "=0.2.191"
 # Opt-in feature `fuse-mount` only. Pure-Rust build (no libfuse); exact pin. OSV 2026-12-08: the only advisory
 # (RUSTSEC-2021-0154 / GHSA-cvmj-47v9-35m9) is fixed since 0.16.0. Mounting needs /dev/fuse and mount rights.
 fuser = { version = "=0.19.0", default-features = false, optional = true }
-# Fourth mode OS primitives (fourth_mode_hw.rs, 2026-12-08): O_DIRECT, io_uring/IoRing arena, userfaultfd, shm, sensors.
-nexus-fm-sys.workspace = true
-# SECURITY: AES-256-XTS for selective per-segment encryption (NIST SP 800-38E). aes 0.8.4 is already in Cargo.lock
-# (RustCrypto, runtime AES-NI detection); xts-mode 0.5.1 is the RustCrypto-trait XTS wrapper (MIT). OSV query
-# 2026-12-08: no advisories for either.
-aes = "=0.8.4"
-xts-mode = { version = "=0.5.1", default-features = false }
-
 # Windows isolation profile of the S2 sandboxed converter (sandbox_windows.rs, mock audit MA-10):
 # AppContainer + Job Object APIs. windows-sys 0.61.2 is already in the lock (tokio / mio); this only
 # enables the extra API modules (Win32_Storage_FileSystem: GetDiskFreeSpaceExW for growth_limits.rs). Microsoft's own bindings; no new crate is downloaded.

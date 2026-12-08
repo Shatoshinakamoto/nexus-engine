@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "aee04d3bff7630cb2bcbd3baf39d6fe49c4ce7b9b499ef14f86b83a63c221705",
+   "size": 1546
+  },
+  "command.txt": {
+   "sha256": "17a64cf66f65d389c9ea88dd9b6e46cc8a4068d839c31ba84e7ee53a4cc8e4d6",
+   "size": 152
+  },
+  "environment.md": {
+   "sha256": "fd383b45c09bc769b7694f2eca0277c575b6dc0956f4812a1bd2ca635f513494",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "da9c045ac86d9afed9f4c215a86840e91deacdc01ff520fd2d6dc19f27c78ca2",
+   "size": 743
+  },
+  "results/summary.txt": {
+   "sha256": "fb6cd047a29f680d617c86a11015fdf051545d455a3e94acfd58394eb270ab69",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "40ca7cf635f8a0e59c4faff6b7f9955e0853a0d418f8fd69ac83799822d62ad1",
+  "run_id": "2026-12-08_084744Z_runtime-fitroute_9af8d86"
+ },
+ "run": {
+  "area": "fourth-mode-caps",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "ed10747989fdc1f0c501711682fd2e23bb08046a",
+  "count_unit": "tests",
+  "date_utc": "2026-12-08T09:15:06Z",
+  "dirty": false,
+  "duration_s": 18.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_091506Z_fourth-mode-caps_ed10747",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 8,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (fourth mode Domain VII thread)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "CAP-255 / CAP-263 federation tests (real DuckDB, Postgres 16, MariaDB 11.4, git)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

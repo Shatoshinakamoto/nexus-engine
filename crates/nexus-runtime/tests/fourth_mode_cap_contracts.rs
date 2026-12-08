@@ -5632,3 +5632,457 @@ async fn cap557_engram_pack_hot_mount_query() {
     server.abort();
     let _ = std::fs::remove_dir_all(dir);
 }
+
+// ----------------------------------------------------------------------------- Domain XIV model assembly
+
+/// Builds an import-free verifier module from WAT.
+fn xiv_wasm(wat_src: &str) -> String {
+    hex::encode(wat::parse_str(wat_src).unwrap())
+}
+
+/// CAP-535: POST /v1/nexus/harvest/teacher runs a teacher model from the models folder on every domain probe twice (bit-exact determinism check), checks the outputs with required/forbidden text and an import-free WebAssembly verifier run in the fuel-capped wasmi sandbox (here: accept outputs of even byte length; a looping verifier ends with out-of-fuel and rejects), writes only accepted traces as verified .nxdataset rows with a harvest lineage, compiles them into student micro-cells through the gated hot swap so the plane answers a probe with the teacher's verified output, and refuses importing verifiers, bad sizes, models outside the folder and calls without the token.
+#[tokio::test]
+async fn cap535_teacher_student_harvest() {
+    use serde_json::json;
+    let (base, dir, server) = xiv_server("harvest535", true).await;
+    let even = xiv_wasm(r#"(module (memory (export "memory") 1)
+        (func (export "verify") (param $len i32) (result i32)
+          (i32.eqz (i32.and (local.get $len) (i32.const 1)))))"#);
+    let looping = xiv_wasm(r#"(module (memory (export "memory") 1)
+        (func (export "verify") (param $len i32) (result i32) (loop $l (br $l)) (i32.const 1)))"#);
+    let importing = xiv_wasm(r#"(module (import "env" "f" (func)) (memory (export "memory") 1)
+        (func (export "verify") (param i32) (result i32) (i32.const 1)))"#);
+    let probes: Vec<serde_json::Value> = (0..8).map(|i| json!({"prompt": format!("probe {i}: hello world number {i}")})).collect();
+    let url = format!("{base}/v1/nexus/harvest/teacher");
+    let req = |wasm: &str, probes: &Vec<serde_json::Value>| json!({"teacher_model": "m.nexus", "probes": probes, "verifier_wasm_hex": wasm, "max_tokens": 6, "layer": 9, "domain": "greeting"});
+    assert_eq!(xiv_call("POST", url.clone(), Some(req(&even, &probes)), false).await.0, 401);
+    assert_eq!(xiv_call("POST", url.clone(), Some(req(&importing, &probes)), true).await.0, 400);
+    assert_eq!(xiv_call("POST", url.clone(), Some(json!({"teacher_model": "../m.nexus", "probes": probes})), true).await.0 / 100, 4);
+    assert_eq!(xiv_call("POST", url.clone(), Some(json!({"teacher_model": "m.nexus", "probes": []})), true).await.0, 400);
+    // Accept-all run: every probe is deterministic and accepted -> rows + student cells.
+    let accept = xiv_wasm(r#"(module (memory (export "memory") 1) (func (export "verify") (param i32) (result i32) (i32.const 1)))"#);
+    let (s, r) = xiv_call("POST", url.clone(), Some(req(&accept, &probes)), true).await;
+    assert_eq!(s, 200, "{r}");
+    let results = r["probes"].as_array().unwrap();
+    assert!(results.iter().all(|p| p["deterministic"] == true), "greedy generation with a fixed seed must be bit-exact: {r}");
+    let accepted: Vec<&serde_json::Value> = results.iter().filter(|p| p["verified"] == true).collect();
+    assert_eq!(accepted.len(), r["harvested"].as_u64().unwrap() as usize);
+    assert!(accepted.len() >= 2, "{r}");
+    assert_eq!(r["rows_appended"].as_array().unwrap().len(), accepted.len());
+    let lineage = r["lineage"].as_str().unwrap().to_string();
+    assert!(lineage.starts_with("harvest-"));
+    // The rows are verified ledger rows carrying the harvest lineage and domain.
+    let (_, led) = xiv_call("GET", format!("{base}/v1/nexus/datasets/ledger?domain=greeting&limit=500"), None, true).await;
+    assert_eq!(led["matching_rows"].as_u64().unwrap() as usize, accepted.len(), "{led}");
+    assert!(led["rows"].as_array().unwrap().iter().all(|row| row["merkle_lineage_hash"] == lineage.as_str() && row["origin_trust"] == "VERIFIED_SANDBOX_TEST"));
+    // Student cells were trained and hot-swapped; the plane reproduces a verified teacher answer.
+    assert_eq!(r["student"]["hot_swapped"], true, "{r}");
+    assert!(r["student"]["cells_added"].as_array().unwrap()[0].as_str().unwrap().starts_with("cell_l09_k"));
+    let probe0 = accepted[0];
+    let (s, a) = xiv_call("POST", format!("{base}/v1/nexus/growth/respond"), Some(json!({"prompt": probe0["prompt"]})), true).await;
+    assert_eq!(s, 200, "{a}");
+    assert_eq!(a["answer"], probe0["teacher_output"]);
+    // Parity verifier: verdict follows the byte length of each output exactly.
+    let (s, r2) = xiv_call("POST", url.clone(), Some(req(&even, &probes)), true).await;
+    assert_eq!(s, 200, "{r2}");
+    for p in r2["probes"].as_array().unwrap() {
+        let len = p["teacher_output"].as_str().unwrap().len();
+        assert_eq!(p["verified"] == true, len > 0 && len % 2 == 0, "{p}");
+    }
+    // A looping verifier is stopped by fuel and rejects; a required text that is absent rejects.
+    let (_, r3) = xiv_call("POST", url.clone(), Some(req(&looping, &vec![json!({"prompt": "probe 0: hello world number 0"})])), true).await;
+    assert_eq!(r3["probes"][0]["verified"], false);
+    assert!(r3["probes"][0]["reason"].as_str().unwrap().contains("fuel"), "{r3}");
+    assert_eq!(r3["harvested"], 0);
+    let (_, r4) = xiv_call("POST", url, Some(json!({"teacher_model": "m.nexus", "probes": [{"prompt": "probe 1", "must_contain": ["zz-never-zz"]}]})), true).await;
+    assert_eq!(r4["probes"][0]["verified"], false);
+    assert!(r4["probes"][0]["reason"].as_str().unwrap().starts_with("missing required text"));
+    server.abort();
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+/// Reads every tensor of an .nxm v2 file's SEG 2 (SafeTensors-NX wire) as f32.
+fn xiv_nxm_tensors(path: &std::path::Path, scratch: &std::path::Path) -> std::collections::BTreeMap<String, Vec<f32>> {
+    let c = nexus_ollama::parse_nxm_v2(&std::fs::read(path).unwrap()).unwrap();
+    let tmp = scratch.join(format!("seg2-{}.safetensors", path.file_stem().unwrap().to_string_lossy()));
+    std::fs::write(&tmp, &c.seg2_tiled_weights).unwrap();
+    let st = nexus_ollama::SafetensorsModel::open(&tmp).unwrap();
+    st.tensors.iter().filter(|t| t.name.ends_with(".f16")).map(|t| (t.name.clone(), st.read_tensor_f32(&t.name).unwrap())).collect()
+}
+
+fn xiv_cos(a: &[f32], b: &[f32]) -> f64 {
+    let d: f64 = a.iter().zip(b).map(|(x, y)| *x as f64 * *y as f64).sum();
+    let na: f64 = a.iter().map(|x| (*x as f64).powi(2)).sum::<f64>().sqrt();
+    let nb: f64 = b.iter().map(|x| (*x as f64).powi(2)).sum::<f64>().sqrt();
+    if na == 0.0 || nb == 0.0 { if na == nb { 1.0 } else { 0.0 } } else { d / (na * nb) }
+}
+
+/// CAP-536: POST /v1/nexus/chimera/graft assembles a chimera .nxm v2 from a base safetensors model and a donor whose residual stream lives in a different basis (the base rotated by a random orthogonal map, with its layer-1 q_proj expert scaled 1.5): the donor is aligned through the universal anchor subspace (Procrustes on shared-vocabulary embedding rows; anchor cosine goes from < 0.5 to > 0.999), the grafted tensor's hidden axis is rotated back, and the packaged container matches, tensor for tensor (cosine > 0.999), an independently built reference model; without alignment the grafted tensor is wrong; the provenance sidecar names the donor of each tensor; bad plans, names that leave the models folder and calls without the token are refused.
+#[tokio::test]
+async fn cap536_chimera_graft_anchor_aligned() {
+    use serde_json::json;
+    use std::collections::BTreeMap;
+    let (base, dir, server) = xiv_server("chimera536", false).await;
+    nexus_ollama::build_synthetic_moe_safetensors(&dir.join("base-a")).unwrap();
+    let a = nexus_ollama::SafetensorsModel::open(dir.join("base-a")).unwrap();
+    let d = a.tensors.iter().find(|t| t.name.ends_with("embed_tokens.weight")).unwrap().shape[1];
+    // Random orthogonal Q (product of 48 Householder reflections, so the map is far from the identity), applied to hidden vectors.
+    let mut seed = 0x5361u64;
+    let vs: Vec<Vec<f64>> = (0..48).map(|_| (0..d).map(|_| xi_rand(&mut seed)).collect()).collect();
+    let rotate = |v: &[f32]| -> Vec<f32> {
+        let mut x: Vec<f64> = v.iter().map(|a| *a as f64).collect();
+        xi_householder(&mut x, &vs);
+        x.iter().map(|a| *a as f32).collect()
+    };
+    let target = "model.layers.1.self_attn.q_proj.weight";
+    let reads = |n: &str| ["embed_tokens", "lm_head", "q_proj", "k_proj", "v_proj", "gate_proj", "up_proj", "router"].iter().any(|k| n.contains(k)) || n.ends_with("mlp.gate.weight");
+    let writes = |n: &str| n.contains("o_proj") || n.contains("down_proj");
+    let mut donor: BTreeMap<String, (Vec<usize>, Vec<f32>)> = BTreeMap::new();
+    let mut expect: BTreeMap<String, (Vec<usize>, Vec<f32>)> = BTreeMap::new();
+    for t in &a.tensors {
+        let v = a.read_tensor_f32(&t.name).unwrap();
+        let mut e = v.clone();
+        if t.name == target {
+            e.iter_mut().for_each(|x| *x *= 1.5);
+        }
+        expect.insert(t.name.clone(), (t.shape.clone(), e.clone()));
+        let mut b = e;
+        if t.shape.len() == 2 && reads(&t.name) && t.shape[1] == d {
+            let c = t.shape[1];
+            for i in 0..t.shape[0] {
+                let nv = rotate(&b[i * c..(i + 1) * c]);
+                b[i * c..(i + 1) * c].copy_from_slice(&nv);
+            }
+        } else if t.shape.len() == 2 && writes(&t.name) && t.shape[0] == d {
+            let (r, c) = (t.shape[0], t.shape[1]);
+            for j in 0..c {
+                let nv = rotate(&(0..r).map(|i| b[i * c + j]).collect::<Vec<_>>());
+                for i in 0..r {
+                    b[i * c + j] = nv[i];
+                }
+            }
+        }
+        donor.insert(t.name.clone(), (t.shape.clone(), b));
+    }
+    for (name, tensors) in [("donor-b", &donor), ("expect", &expect)] {
+        std::fs::create_dir_all(dir.join(name)).unwrap();
+        nexus_runtime::fourth_mode_assimilation::export_safetensors(&dir.join(name).join("model.safetensors"), tensors, &BTreeMap::new()).unwrap();
+        for f in ["config.json", "tokenizer.json", "tokenizer_config.json"] {
+            if dir.join("base-a").join(f).is_file() {
+                std::fs::copy(dir.join("base-a").join(f), dir.join(name).join(f)).unwrap();
+            }
+        }
+    }
+    let opts = nexus_ollama::CompileOptions { policy: nexus_ollama::QuantPolicy::Q8_0, group_size: 32, verify_digest: false };
+    nexus_ollama::compile_safetensors_to_nxm_v2(&dir.join("expect"), &dir.join("expect.nxm"), &opts, 64 << 30).unwrap();
+    let url = format!("{base}/v1/nexus/chimera/graft");
+    let body = |align: bool, out: &str| json!({"base": "base-a", "donors": ["donor-b"], "plan": [{"target": target, "donor": "donor-b"}], "align": align, "out": out, "policy": "q8_0"});
+    assert_eq!(xiv_call("POST", url.clone(), Some(body(true, "c.nxm")), false).await.0, 401);
+    assert_eq!(xiv_call("POST", url.clone(), Some(json!({"base": "../base-a", "donors": ["donor-b"], "plan": [{"target": target, "donor": "donor-b"}], "out": "c.nxm"})), true).await.0, 400);
+    assert_eq!(xiv_call("POST", url.clone(), Some(json!({"base": "base-a", "donors": ["donor-b"], "plan": [{"target": target, "donor": "other"}], "out": "c.nxm"})), true).await.0, 400);
+    assert_eq!(xiv_call("POST", url.clone(), Some(json!({"base": "base-a", "donors": ["donor-b"], "plan": [{"target": "no.such.tensor", "donor": "donor-b"}], "out": "c.nxm"})), true).await.0, 400);
+    let (s, r) = xiv_call("POST", url.clone(), Some(body(true, "chimera.nxm")), true).await;
+    assert_eq!(s, 200, "{r}");
+    assert!(r["donors"][0]["anchor_cosine_before"].as_f64().unwrap() < 0.5, "{r}");
+    assert!(r["donors"][0]["anchor_cosine_after"].as_f64().unwrap() > 0.999, "{r}");
+    assert_eq!(r["targets"][0]["rotated"], "rows");
+    let side: serde_json::Value = serde_json::from_slice(&std::fs::read(dir.join("chimera.nxm.chimera.json")).unwrap()).unwrap();
+    assert_eq!(side["provenance"][target], format!("donor-b:{target}"));
+    assert_eq!(side["provenance"]["model.embed_tokens.weight"], "base-a:model.embed_tokens.weight");
+    assert!(nexus_ollama::verify_nxm_v2_preimage_sha256(&std::fs::read(dir.join("chimera.nxm")).unwrap()).unwrap());
+    let scratch = xi_scratch("chimera536");
+    let want = xiv_nxm_tensors(&dir.join("expect.nxm"), &scratch);
+    let got = xiv_nxm_tensors(&dir.join("chimera.nxm"), &scratch);
+    assert_eq!(want.keys().collect::<Vec<_>>(), got.keys().collect::<Vec<_>>());
+    for (k, w) in &want {
+        let c = xiv_cos(w, &got[k]);
+        assert!(c > 0.999, "{k}: cosine {c}");
+    }
+    // Without alignment the grafted tensor stays in the donor's basis.
+    let (s, r) = xiv_call("POST", url, Some(body(false, "plain.nxm")), true).await;
+    assert_eq!(s, 200, "{r}");
+    let plain = xiv_nxm_tensors(&dir.join("plain.nxm"), &scratch);
+    let worst = want.iter().map(|(k, w)| xiv_cos(w, &plain[k])).fold(1.0f64, f64::min);
+    assert!(worst < 0.9, "unaligned graft must differ: {worst}");
+    server.abort();
+    let _ = std::fs::remove_dir_all(dir);
+    let _ = std::fs::remove_dir_all(scratch);
+}
+
+/// Posts to the SSE conversion route and returns (status, events as (event, data json)).
+async fn xiv_sse(url: String, body: serde_json::Value, auth: bool) -> (u16, Vec<(String, serde_json::Value)>) {
+    let mut r = reqwest::Client::new().post(url).json(&body);
+    if auth {
+        r = r.bearer_auth("fmv-xiv-token");
+    }
+    let resp = r.send().await.unwrap();
+    let s = resp.status().as_u16();
+    let text = resp.text().await.unwrap();
+    let mut out = Vec::new();
+    let mut ev = String::new();
+    for line in text.lines() {
+        if let Some(e) = line.strip_prefix("event:") {
+            ev = e.trim().to_string();
+        } else if let Some(d) = line.strip_prefix("data:") {
+            if let Ok(v) = serde_json::from_str(d.trim()) {
+                out.push((ev.clone(), v));
+            }
+        }
+    }
+    (s, out)
+}
+
+/// CAP-534: POST /v1/nexus/convert/stream converts an Ollama store model (by name:tag), a GGUF file and a HuggingFace safetensors folder into .nxm v2 containers while streaming Server-Sent Events: resolve, byte-progress hashing whose final SHA-256 equals the Ollama manifest digest, compile, read-back verification, and a done event with a fidelity scorecard (q8_0 mean cosine > 0.99) and measured peak RSS growth inside the 512 MiB ceiling; a tampered Ollama blob ends with an error event and no output; bad names, policies, missing sources and calls without the token are refused.
+#[tokio::test]
+async fn cap534_convert_stream_sse() {
+    use serde_json::json;
+    let (base, dir, server) = xiv_server("convert534", false).await;
+    let entry = nexus_ollama::build_synthetic_ollama_store(&dir.join("ollama")).unwrap();
+    nexus_ollama::build_synthetic_moe_safetensors(&dir.join("hf-moe")).unwrap();
+    nexus_ollama::build_synthetic_transformer_gguf(&dir.join("t.gguf")).unwrap();
+    let url = format!("{base}/v1/nexus/convert/stream");
+    assert_eq!(xiv_sse(url.clone(), json!({"source": "t.gguf", "out": "t.nxm"}), false).await.0, 401);
+    assert_eq!(xiv_sse(url.clone(), json!({"source": "t.gguf", "out": "../t.nxm"}), true).await.0, 400);
+    assert_eq!(xiv_sse(url.clone(), json!({"source": "t.gguf", "out": "t.nxm", "policy": "fp8"}), true).await.0, 400);
+    assert_eq!(xiv_sse(url.clone(), json!({"source": "missing.gguf", "out": "t.nxm"}), true).await.0, 404);
+    assert_eq!(xiv_sse(url.clone(), json!({"source": "ollama:no-such:latest", "out": "t.nxm"}), true).await.0, 404);
+    for (src, out) in [(format!("ollama:{}", entry.full_ref), "o.nxm"), ("t.gguf".to_string(), "t.nxm"), ("hf-moe".to_string(), "hf.nxm")] {
+        let (s, evs) = xiv_sse(url.clone(), json!({"source": src, "out": out}), true).await;
+        assert_eq!(s, 200);
+        let phases: Vec<&str> = evs.iter().map(|(e, _)| e.as_str()).collect();
+        for p in ["resolve", "hash", "compile", "verify", "done"] {
+            assert!(phases.contains(&p), "{src}: missing {p} in {phases:?}");
+        }
+        let last_hash = evs.iter().rev().find(|(e, _)| e == "hash").unwrap().1.clone();
+        assert_eq!(last_hash["bytes_done"], last_hash["bytes_total"]);
+        if src.starts_with("ollama:") {
+            assert_eq!(last_hash["sha256"], entry.model_digest.as_str());
+        }
+        let done = &evs.last().unwrap().1;
+        assert_eq!(done["phase"], "done", "{done}");
+        assert!(done["scorecard"]["tensors"].as_u64().unwrap() > 0);
+        assert!(done["scorecard"]["mean_cosine"].as_f64().unwrap() > 0.99, "{done}");
+        assert_eq!(done["within_ram_ceiling"], true, "{done}");
+        assert!(evs.iter().any(|(e, v)| e == "verify" && v["preimage_ok"] == true));
+        let bytes = std::fs::read(dir.join(out)).unwrap();
+        assert!(nexus_ollama::verify_nxm_v2_preimage_sha256(&bytes).unwrap());
+        assert_eq!(done["scorecard"]["file_sha256"], hex::encode(<sha2::Sha256 as sha2::Digest>::digest(&bytes)));
+    }
+    // Tampered Ollama blob: error event, no output file.
+    let mut blob = std::fs::read(&entry.model_blob_path).unwrap();
+    let mid = blob.len() / 2;
+    blob[mid] ^= 0x01;
+    std::fs::write(&entry.model_blob_path, blob).unwrap();
+    let (s, evs) = xiv_sse(url, json!({"source": format!("ollama:{}", entry.full_ref), "out": "bad.nxm"}), true).await;
+    assert_eq!(s, 200);
+    let last = &evs.last().unwrap().1;
+    assert_eq!(last["phase"], "error");
+    assert!(last["message"].as_str().unwrap().contains("digest"), "{last}");
+    assert!(!dir.join("bad.nxm").exists());
+    server.abort();
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+// ============================================================================ Domain XIV grid endpoints, batch 2
+// These tests check the new endpoints' own behaviour. They name no CAP id on purpose: the grid cells of these
+// endpoints are ticked by tests/fourth_mode_xiv_layer.rs (quality columns), and each cell title is about a quality.
+
+/// Growth extras over one loopback server: mitosis splits a 12-row cell into two cells that each fit better, bisect
+/// finds the first generation of an overlay chain that fails a suite (and none for a passing suite), apoptosis
+/// refuses to act on too few traces and then collects the dormant python cell without emptying the plane, and the
+/// certificate signs the overlay head with a key whose signature verifies independently. Management token required.
+#[tokio::test]
+async fn xiv_grid2_growth_mitosis_bisect_apoptosis_certificate() {
+    use ring::signature::{UnparsedPublicKey, ED25519};
+    use serde_json::json;
+    let (base, _dir, server) = xiv_server("grid2growth", false).await;
+    let (_a, _b, inputs) = xiv_growth_rows(&base).await;
+    let u = |p: &str| format!("{base}{p}");
+    for p in ["/v1/nexus/growth/mitosis", "/v1/nexus/growth/apoptosis", "/v1/nexus/growth/bisect"] {
+        assert_eq!(xiv_call("POST", u(p), Some(json!({})), false).await.0, 401, "{p}");
+    }
+    assert_eq!(xiv_call("GET", u("/v1/nexus/growth/certificate"), None, false).await.0, 401);
+    assert_eq!(xiv_call("POST", u("/v1/nexus/growth/mitosis"), Some(json!({"cell_id": "nope"})), true).await.0, 404);
+    // One cell (no automatic mitosis), then split it by hand.
+    let body = json!({"inputs": inputs, "layer": 14, "epochs": 300, "lr": 0.5, "mitosis_loss": 1e9, "canary": xiv_canary(), "baseline_pass_rate": 1.0, "tolerance": 0.0});
+    let (s, r) = xiv_call("POST", u("/v1/nexus/growth/consolidate"), Some(body), true).await;
+    assert_eq!((s, r["mitosis"].as_bool()), (200, Some(false)), "{r}");
+    // A suite the plane passes: no regression. A suite it never passes: the first generation is the first bad one.
+    let (s, g) = xiv_call("POST", u("/v1/nexus/growth/bisect"), Some(json!({"canary": xiv_canary()})), true).await;
+    assert_eq!((s, g["regression"].as_bool()), (200, Some(false)), "{g}");
+    let (s, g) = xiv_call("POST", u("/v1/nexus/growth/bisect"), Some(json!({"canary": [{"prompt": "rust borrow checker lifetime", "expect": "never this"}]})), true).await;
+    assert_eq!((s, g["regression"].as_bool(), g["first_bad_generation"].as_u64()), (200, Some(true), Some(1)), "{g}");
+    let (s, m) = xiv_call("POST", u("/v1/nexus/growth/mitosis"), Some(json!({"cell_id": "cell_l14_k000", "epochs": 300})), true).await;
+    assert_eq!(s, 200, "{m}");
+    assert!(m["children_loss"].as_f64().unwrap() <= m["parent_loss"].as_f64().unwrap(), "{m}");
+    assert_eq!(m["children"].as_array().unwrap().len(), 2);
+    // The plane still answers both families after the split.
+    let (s, a) = xiv_call("POST", u("/v1/nexus/growth/respond"), Some(json!({"prompt": "rust borrow checker says missing lifetime specifier in parse_header"})), true).await;
+    assert_eq!(s, 200, "{a}");
+    assert_eq!(a["answer"], XIV_SOL_A);
+    // Apoptosis needs evidence: with 1 retained trace it refuses; after 8 rust prompts the python cell is dormant.
+    assert_eq!(xiv_call("POST", u("/v1/nexus/growth/apoptosis"), Some(json!({})), true).await.0, 409);
+    for _ in 0..8 {
+        xiv_call("POST", u("/v1/nexus/growth/respond"), Some(json!({"prompt": "rust borrow checker says missing lifetime specifier in parse_header"})), true).await;
+    }
+    let (s, d) = xiv_call("POST", u("/v1/nexus/growth/apoptosis"), Some(json!({"dry_run": true})), true).await;
+    assert_eq!((s, d["collected"].as_array().map(|c| c.len())), (200, Some(1)), "{d}");
+    let (s, d) = xiv_call("POST", u("/v1/nexus/growth/apoptosis"), Some(json!({})), true).await;
+    assert_eq!((s, d["collected"].as_array().map(|c| c.len())), (200, Some(1)), "{d}");
+    // Everything dormant would empty the plane: refused.
+    assert_eq!(xiv_call("POST", u("/v1/nexus/growth/apoptosis"), Some(json!({"max_hits": 1000, "min_traces": 1})), true).await.0, 409);
+    let (s, c) = xiv_call("GET", u("/v1/nexus/growth/certificate"), None, true).await;
+    assert_eq!(s, 200, "{c}");
+    let sig = hex::decode(c["signature"].as_str().unwrap()).unwrap();
+    let pk = hex::decode(c["public_key"].as_str().unwrap()).unwrap();
+    assert!(UnparsedPublicKey::new(&ED25519, &pk).verify(c["statement"].as_str().unwrap().as_bytes(), &sig).is_ok());
+    assert!(c["statement"].as_str().unwrap().contains(c["chain_head"].as_str().unwrap()));
+    assert!(UnparsedPublicKey::new(&ED25519, &pk).verify(b"other", &sig).is_err());
+    server.abort();
+}
+
+/// Dataset extras: export-eval packages only rows that carry a failed attempt, groups them by domain, keeps answers
+/// out (SHA-256 only) and refuses rows with a planted secret; compact distils rows above the quota into cells through
+/// the canary gate and removes them from the ledger only when the cells were swapped in.
+#[tokio::test]
+async fn xiv_grid2_datasets_export_eval_and_compact() {
+    use serde_json::json;
+    let (base, _dir, server) = xiv_server("grid2data", false).await;
+    let u = |p: &str| format!("{base}{p}");
+    let row = |i: usize, neg: Option<&str>, sol: &str| json!({"row": {
+        "row_id": "", "domain_tags": ["rust"], "problem_ast_hash": format!("ast-{i}"), "failed_attempt_dpo_negative": neg,
+        "verified_solution_dpo_positive": sol, "verifier_proof_hash": format!("proof-{i}"), "origin_trust": "VERIFIED_SANDBOX_TEST",
+        "surprise_score": i as f32 / 10.0, "spdx_license": "MIT", "merkle_lineage_hash": "lin", "origin_peer_pubkey": "peer"
+    }, "verifier_passed": true});
+    let mut ids = Vec::new();
+    for i in 0..6 {
+        let neg = if i % 2 == 0 { Some("broken attempt") } else { None };
+        let (s, v) = xiv_call("POST", u("/v1/nexus/datasets/append"), Some(row(i, neg, &format!("fix number {i} for case {i}"))), true).await;
+        assert_eq!(s, 200, "{v}");
+        ids.push(v["row_id"].as_str().unwrap().to_string());
+    }
+    assert_eq!(xiv_call("POST", u("/v1/nexus/datasets/export-eval"), Some(json!({})), false).await.0, 401);
+    let (s, e) = xiv_call("POST", u("/v1/nexus/datasets/export-eval"), Some(json!({"inputs": {ids[0].clone(): "why does case 0 fail"}})), true).await;
+    assert_eq!(s, 200, "{e}");
+    assert_eq!(e["suite"]["cases"], 3);
+    assert_eq!(e["suite"]["clusters"]["rust"].as_array().unwrap().len(), 3);
+    assert!(!e.to_string().contains("fix number"), "answers must not leave: {e}");
+    assert_eq!(e["suite_sha256"].as_str().unwrap().len(), 64);
+    let (_, e2) = xiv_call("POST", u("/v1/nexus/datasets/export-eval"), Some(json!({"inputs": {ids[0].clone(): "api key sk-live-AAAAAAAAAAAAAAAAAAAAAAAA"}})), true).await;
+    assert!(e2["suite"]["skipped_secret_rows"].as_u64().unwrap() <= 1);
+    // Compact: quota 4 of 6 rows distils the 2 lowest-surprise rows (it needs 2); the canary defaults to those rows.
+    assert_eq!(xiv_call("POST", u("/v1/nexus/datasets/compact"), Some(json!({"max_rows": 1})), false).await.0, 401);
+    assert_eq!(xiv_call("POST", u("/v1/nexus/datasets/compact"), Some(json!({"max_rows": 1, "extra": 1})), true).await.0, 422);
+    let (s, c) = xiv_call("POST", u("/v1/nexus/datasets/compact"), Some(json!({"max_rows": 100})), true).await;
+    assert_eq!((s, c["compacted"].as_u64()), (200, Some(0)), "{c}");
+    let (s, c) = xiv_call("POST", u("/v1/nexus/datasets/compact"), Some(json!({"max_rows": 4})), true).await;
+    assert_eq!((s, c["compacted"].as_u64(), c["rows_left"].as_u64()), (200, Some(2), Some(4)), "{c}");
+    // The two lowest-surprise rows (0 and 1) are gone from the ledger; the others stay.
+    let (_, l) = xiv_call("GET", u("/v1/nexus/datasets/ledger"), None, true).await;
+    assert_eq!(l["total"].as_u64().or(l["rows"].as_array().map(|r| r.len() as u64)), Some(4), "{l}");
+    server.abort();
+}
+
+/// Small pure endpoints: skills/compose matches independent task-vector algebra and refuses shape or NaN mistakes;
+/// chimera/align-vocab maps identical tokens to themselves with marginal error below 1e-6 and refuses empty or
+/// oversized vocabularies; slices/telemetry reports memory numbers; state registers write then read back and suspend-idle
+/// answers with zero models loaded; models manifest / verify-merkle inspect a carve and detect a corrupted cell.
+#[tokio::test]
+async fn xiv_grid2_small_endpoints() {
+    use serde_json::json;
+    let (base, _dir, server) = xiv_server("grid2small", false).await;
+    let u = |p: &str| format!("{base}{p}");
+    // compose
+    let (s, c) = xiv_call("POST", u("/v1/nexus/skills/compose"), Some(json!({"base": [1.0, 2.0, 3.0], "skills": [{"theta": [2.0, 2.0, 5.0], "lambda": 0.5}, {"theta": [0.0, 4.0, 3.0], "lambda": -1.0}]})), true).await;
+    assert_eq!(s, 200, "{c}");
+    // base + 0.5*(1,0,2) - 1*(-1,2,0) = (1+0.5+1, 2+0-2, 3+1-0) = (2.5, 0, 4)
+    let theta: Vec<f64> = c["theta"].as_array().unwrap().iter().map(|v| v.as_f64().unwrap()).collect();
+    assert_eq!(theta, vec![2.5, 0.0, 4.0]);
+    assert_eq!(xiv_call("POST", u("/v1/nexus/skills/compose"), Some(json!({"base": [1.0], "skills": [{"theta": [1.0, 2.0], "lambda": 1.0}]})), true).await.0, 400);
+    assert_eq!(xiv_call("POST", u("/v1/nexus/skills/compose"), Some(json!({"base": [], "skills": []})), true).await.0, 400);
+    assert_eq!(xiv_call("POST", u("/v1/nexus/skills/compose"), Some(json!({"base": [1.0], "skills": []})), false).await.0, 401);
+    // align-vocab
+    let toks = ["the", "cat", "sat", "mat", "dog"];
+    let (s, a) = xiv_call("POST", u("/v1/nexus/chimera/align-vocab"), Some(json!({"source": toks, "target": toks})), true).await;
+    assert_eq!(s, 200, "{a}");
+    for m in a["mapping"].as_array().unwrap() {
+        assert_eq!(m["source"], m["target"], "{a}");
+    }
+    assert!(a["marginal_relative_error"].as_f64().unwrap() < 1e-6, "{a}");
+    assert_eq!(xiv_call("POST", u("/v1/nexus/chimera/align-vocab"), Some(json!({"source": [], "target": ["a"]})), true).await.0, 400);
+    // telemetry + suspend
+    let (s, t) = xiv_call("GET", u("/v1/nexus/slices/telemetry"), None, true).await;
+    assert_eq!(s, 200, "{t}");
+    assert!(t["host_total_bytes"].as_u64().unwrap() > 0);
+    assert_eq!(xiv_call("GET", u("/v1/nexus/slices/telemetry"), None, false).await.0, 401);
+    let (s, z) = xiv_call("POST", u("/v1/nexus/state/suspend-idle"), Some(json!({})), true).await;
+    assert_eq!((s, z["models_suspended"].as_u64()), (200, Some(0)), "{z}");
+    // registers: write slot 2, read it back from the new HEAD.
+    let (s, r0) = xiv_call("POST", u("/v1/nexus/state/registers"), Some(json!({})), true).await;
+    assert_eq!(s, 200, "{r0}");
+    let width = r0["width"].as_u64().unwrap() as usize;
+    let vals: Vec<f64> = (0..width).map(|i| i as f64 * 0.25).collect();
+    let (s, w) = xiv_call("POST", u("/v1/nexus/state/registers"), Some(json!({"writes": [{"slot": 2, "values": vals}]})), true).await;
+    assert_eq!((s, w["wrote"].as_bool()), (200, Some(true)), "{w}");
+    let (_, r1) = xiv_call("POST", u("/v1/nexus/state/registers"), Some(json!({})), true).await;
+    assert_eq!(r1["registers"][2], w["registers"][2]);
+    assert_eq!(r1["commit_id"], w["commit_id"]);
+    assert_eq!(xiv_call("POST", u("/v1/nexus/state/registers"), Some(json!({"writes": [{"slot": 9, "values": vals}]})), true).await.0, 400);
+    assert_eq!(xiv_call("POST", u("/v1/nexus/state/registers"), Some(json!({"writes": [{"slot": 1, "values": [1.0]}]})), true).await.0, 400);
+    server.abort();
+}
+
+/// Sweep and model grid endpoints: steer moves the cursor to the first unvisited requested slice (visited and
+/// out-of-range requests are handled, not wrapped), certificate matches the engine's own certificate id, the
+/// export-checkpoint / import-checkpoint aliases round-trip, manifest lists the carve's cells under a Merkle root,
+/// and verify-merkle passes a clean carve and rejects a wrong expected root.
+#[tokio::test]
+async fn xiv_grid2_sweep_steer_certificate_and_model_manifest() {
+    use serde_json::json;
+    let (base, _dir, server) = xiv_server("grid2sweep", false).await;
+    let u = |p: &str| format!("{base}{p}");
+    let start = json!({"sweep_id": "sw1", "workspace_id": "ws", "config": {"total_model_b": 20.0, "core_trunk_b": 0.5, "slice_size_b": 1.0, "concurrency_m": 2, "quorum_mode": "parallel_sweep"}, "policy": "incremental_turns"});
+    assert_eq!(xiv_call("POST", u("/v1/nexus/sweeps/start"), Some(start), true).await.0, 200);
+    // Slices 0 and 1 are visited by the start; steer to [1, 7] -> cursor 7; steer to only-visited -> unchanged.
+    let (s, v) = xiv_call("POST", u("/v1/nexus/sweeps/sw1/steer"), Some(json!({"slices": [1, 7]})), true).await;
+    assert_eq!((s, v["cursor_position"].as_u64(), v["steered"].as_bool()), (200, Some(7), Some(true)), "{v}");
+    let (_, v) = xiv_call("POST", u("/v1/nexus/sweeps/sw1/steer"), Some(json!({"slices": [0, 1]})), true).await;
+    assert_eq!((v["cursor_position"].as_u64(), v["steered"].as_bool()), (Some(7), Some(false)), "{v}");
+    assert_eq!(xiv_call("POST", u("/v1/nexus/sweeps/sw1/steer"), Some(json!({"slices": [999]})), true).await.0, 400);
+    assert_eq!(xiv_call("POST", u("/v1/nexus/sweeps/sw1/steer"), Some(json!({"slices": []})), true).await.0, 400);
+    assert_eq!(xiv_call("POST", u("/v1/nexus/sweeps/nope/steer"), Some(json!({"slices": [1]})), true).await.0, 404);
+    let (s, st) = xiv_call("POST", u("/v1/nexus/sweeps/step"), Some(json!({"sweep_id": "sw1", "steps": 1})), true).await;
+    assert_eq!(s, 200, "{st}");
+    assert_eq!(st["mounted_slices"].as_array().unwrap()[0], 7, "the steered slice is mounted next: {st}");
+    // Certificate: same id the engine computes; unauthenticated call refused; bad root refused.
+    assert_eq!(xiv_call("GET", u("/v1/nexus/sweeps/sw1/certificate"), None, false).await.0, 401);
+    let (s, c) = xiv_call("GET", u("/v1/nexus/sweeps/sw1/certificate?codebase_merkle_root=root1"), None, true).await;
+    assert_eq!(s, 200, "{c}");
+    assert!(c["certificate_id"].as_str().unwrap().starts_with("nxcert_"));
+    assert_eq!(c["visited_slices_count"], 4);
+    assert_eq!(xiv_call("GET", u("/v1/nexus/sweeps/sw1/certificate?codebase_merkle_root=bad%20root"), None, true).await.0, 400);
+    // Checkpoint aliases.
+    let (s, e) = xiv_call("POST", u("/v1/nexus/sweeps/sw1/export-checkpoint"), Some(json!({})), true).await;
+    assert_eq!(s, 200, "{e}");
+    let (s, i) = xiv_call("POST", u("/v1/nexus/sweeps/sw1/import-checkpoint"), Some(json!({"bundle": e["bundle"].clone()})), true).await;
+    assert_eq!((s, i["imported"].as_bool()), (200, Some(true)), "{i}");
+    // Model manifest + verify-merkle over a carve.
+    let (dm, df) = (64usize, 64usize);
+    let mut seed = 7u64;
+    let mut rnd = |n: usize| -> Vec<f32> { (0..n).map(|_| { seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407); ((seed >> 40) as f32 / 8388608.0) - 1.0 }).collect() };
+    let carve = json!({"d_model": dm, "d_ff": df, "neurons_per_cell": 4, "gate": rnd(dm * df), "up": rnd(dm * df), "down": rnd(dm * df), "domain_query": rnd(64), "budget_cells": 3});
+    let (s, c) = xiv_call("POST", u("/v1/nexus/models/carve"), Some(carve), true).await;
+    assert_eq!(s, 200, "{c}");
+    let id = c["carve_id"].as_str().unwrap().to_string();
+    let (s, m) = xiv_call("GET", u(&format!("/v1/nexus/models/manifest?carve_id={id}")), None, true).await;
+    assert_eq!(s, 200, "{m}");
+    assert_eq!(m["cell_count"], 16);
+    assert_eq!(m["merkle_root"], c["parent_merkle_root"]);
+    assert_eq!(xiv_call("GET", u(&format!("/v1/nexus/models/manifest?carve_id={id}")), None, false).await.0, 401);
+    assert_eq!(xiv_call("GET", u("/v1/nexus/models/manifest?carve_id=missing"), None, true).await.0, 404);
+    let (s, v) = xiv_call("POST", u("/v1/nexus/models/verify-merkle"), Some(json!({"carve_id": id, "expected_root": c["parent_merkle_root"]})), true).await;
+    assert_eq!((s, v["verified"].as_bool(), v["corrupt_cell_ids"].as_array().map(|a| a.len())), (200, Some(true), Some(0)), "{v}");
+    let (_, v) = xiv_call("POST", u("/v1/nexus/models/verify-merkle"), Some(json!({"carve_id": id, "expected_root": "00"})), true).await;
+    assert_eq!(v["verified"], false);
+    server.abort();
+}

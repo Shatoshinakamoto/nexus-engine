@@ -43,6 +43,8 @@ TEST_FILES = [
     ROOT / "crates/nexus-runtime/tests/fourth_mode_ix_x_contracts.rs",
     # Domain XIV endpoints (2026-12-08): state patches, debugger, tuner, atlas, NEXUS-Wire, Assistants + MCP.
     ROOT / "crates/nexus-runtime/tests/fourth_mode_xiv_api.rs",
+    # Domain XIV deep grid, quality columns over every existing endpoint (2026-12-08): xiv_layer middleware.
+    ROOT / "crates/nexus-runtime/tests/fourth_mode_xiv_layer.rs",
     # Domain IX / X base ids closed 2026-12-08 (CAP-383 in its own binary: process-wide switch).
     ROOT / "crates/nexus-runtime/tests/fourth_mode_ix_x_close.rs",
     ROOT / "crates/nexus-runtime/tests/fourth_mode_ix_x_ephemeral.rs",
@@ -82,6 +84,9 @@ TEST_FILES = [
     ROOT / "crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs",
     # Domain XI multi-agent coordination on the task graph (CAP-418..420).
     ROOT / "crates/nexus-store/tests/fourth_mode_coordination_caps.rs",
+    # Domain VII CAP-255 / CAP-263 (2026-12-08): real Postgres + MariaDB servers started by the tests; see
+    # docs/features/federation.md for the prerequisites (NEXUS_FED_PG_BIN, NEXUS_FED_MARIADB_DIR).
+    ROOT / "crates/nexus-federation/tests/fourth_mode_federation.rs",
     # Domain XI working memory and skill transfer in the context packer (CAP-414, CAP-417).
     ROOT / "crates/nexus-packer/tests/fourth_mode_cap_contracts.rs",
     # Domains III-V backbones, self-growth, assimilation + their grid rows (2026-12-07):
@@ -91,6 +96,10 @@ TEST_FILES = [
     ROOT / "crates/nexus-runtime/tests/fourth_mode_iii_v_deep.rs",
     # Domains IX-X deep-expansion rows CAP-9861..11860 (2026-12-08): 10 engines x 8 copies x 24 harness columns.
     ROOT / "crates/nexus-runtime/tests/fourth_mode_ix_x_deep.rs",
+    # Domain XI deep-expansion rows CAP-11861..12860 (2026-12-08): 5 engines x 8 copies x 24 harness columns.
+    ROOT / "crates/nexus-runtime/tests/fourth_mode_xi_deep.rs",
+    # CAP-435 ring IPC proxy <-> runtime <-> Node mcp-gateway (2026-12-08): docs/features/fourth-mode-ring-ipc.md
+    ROOT / "crates/nexus-proxy/tests/fourth_mode_ring_ipc.rs",
     # Domains XII-XIII world state + software agents, base rows and extended profile rows
     # (2026-12-07): docs/features/fourth-mode-world-state-and-software-agents.md
     ROOT / "crates/nexus-runtime/tests/fourth_mode_xii_xiii_contracts.rs",
@@ -118,7 +127,7 @@ EVIDENCE_PATH = ROOT / "docs/track2/fourth-mode-cap-evidence.json"
 RUN_NAME = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{6}Z_[A-Za-z0-9._-]{1,80}$")
 # SECURITY: anchored patterns with bounded repetition only (no ReDoS, CWE-1333).
 TEST_FN = re.compile(r"^(?:async )?fn ([a-z0-9_]{1,120})\(\)")
-FIRST_DOC = re.compile(r"^/// ((?:CAP-\d{3,5} ){0,40}CAP-\d{3,5}):")
+FIRST_DOC = re.compile(r"^/// ((?:CAP-\d{3,5} ){0,127}CAP-\d{3,5}):")
 LOG_LINE = re.compile(r"^test ([a-z0-9_]{1,120}) \.\.\. (ok|FAILED|ignored)$", re.M)
 MD_ENTRY = re.compile(r"^(\d+\.\s+)\[( |x)\](\s+\*\*`CAP-(\d+)`\s+—)", re.M)
 TXT_ENTRY = re.compile(r"^(\d+\.\s+)\[( |x)\](\s+CAP-(\d+)\s+—)", re.M)

@@ -332,6 +332,8 @@ pub struct RuntimeAppState {
     /// Passive training (roadmap NT-03b): request activity for the idle gate,
     /// the background loop's latch and its recent outcomes.
     pub passive: Arc<crate::passive_scheduler::PassiveRuntime>,
+    /// Domain XIV cross-cutting API qualities (idempotency, dry run, receipts, budgets, traces); opt-in per request.
+    pub xiv_layer: Arc<crate::xiv_layer::LayerState>,
     /// Runtime-level retrieval (sweep) settings (owner 2026-11-30). `Err` holds the reason a settings file was
     /// refused at start-up; sweeps then refuse until valid settings are saved (fail closed).
     pub retrieval_settings:
@@ -562,6 +564,7 @@ impl RuntimeAppState {
             growth_limits: RwLock::new(initial_growth_limits.0),
             growth_limits_path: RwLock::new(initial_growth_limits.1),
             // Unit tests never read the developer's passive policy or key.
+            xiv_layer: crate::xiv_layer::LayerState::from_env(),
             passive: Arc::new(if cfg!(test) {
                 crate::passive_scheduler::PassiveRuntime::disabled()
             } else {
@@ -1265,6 +1268,15 @@ pub fn is_management_request(method: &Method, path: &str) -> bool {
 /// The production read route families that require the management token
 /// (`UNX-API-16`).
 const MANAGEMENT_READ_PREFIXES: &[&str] = &[
+    // SECURITY: slice telemetry reports process and host memory (CWE-200).
+    "/v1/nexus/slices/telemetry",
+    "/v1/nexus/convert/",
+    // SECURITY: the growth certificate lists mounted cell ids (CWE-200).
+    "/v1/nexus/growth/certificate",
+    // SECURITY: the cell manifest of a carved model lists its cell digests and licences (CWE-200).
+    "/v1/nexus/models/manifest",
+    // SECURITY: spans, metrics and receipt-key stats describe this runtime's traffic (CWE-200).
+    "/v1/nexus/layer/",
     // SECURITY: the P2P control reads describe this owner's setup choices (p2p porting plan, Phase A).
     "/v1/nexus/p2p/control",
     "/v1/nexus/jobs/",
@@ -1375,9 +1387,20 @@ const MANAGEMENT_PREFIXES: &[&str] = &[
     // SECURITY: consolidation trains and hot-swaps micro-cells, responses are recorded with their traces,
     // engram packs are written and mounted (CAP-531 / CAP-533 / CAP-557, CWE-306, CWE-400).
     "/v1/nexus/growth/consolidate",
+    "/v1/nexus/skills/compose",
+    "/v1/nexus/datasets/export-eval",
+    "/v1/nexus/datasets/compact",
+    "/v1/nexus/growth/mitosis",
+    "/v1/nexus/growth/apoptosis",
+    "/v1/nexus/growth/bisect",
     "/v1/nexus/growth/respond",
     "/v1/nexus/growth/schedules",
     "/v1/nexus/engrams/",
+    // SECURITY: teacher harvesting runs model probes and writes micro-cells; conversion streams read model
+    // files; grafting writes a new .nxm (CAP-534 / CAP-535 / CAP-536, CWE-306, CWE-400).
+    "/v1/nexus/harvest/",
+    "/v1/nexus/convert/stream",
+    "/v1/nexus/chimera/",
     // SECURITY: changing the growth limits is a policy change (CWE-306).
     "/v1/nexus/growth/limits",
     // SECURITY: turning passive training on or off for a model is a policy change (CWE-306).
@@ -1429,6 +1452,7 @@ const MANAGEMENT_PREFIXES: &[&str] = &[
     "/v1/nexus/sweeps/",
     "/v1/nexus/models/carve",
     "/v1/nexus/models/merge-delta",
+    "/v1/nexus/models/verify-merkle",
     "/v1/nexus/tune-for-device",
     "/v1/nexus/format/verify",
     "/nexus/models/label",
@@ -2239,6 +2263,8 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             post(crate::unx_routes::handle_v1_nexus_memory_release),
         )
         .route("/v1/nexus/taxonomy", get(handle_v1_nexus_taxonomy))
+        // Read-only fit prediction for one listed model; 404 unless NEXUS_FIT_ROUTE=1 (fit_route_http.rs).
+        .route("/v1/nexus/fit", get(crate::fit_route_http::handle_fit_get))
         .route(
             "/v1/nexus/offline",
             get(crate::unx_routes::handle_v1_nexus_offline_get)
@@ -2600,6 +2626,7 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/models/carve", post(crate::fourth_mode_api::handle_models_carve))
         .route("/v1/nexus/models/merge-delta", post(crate::fourth_mode_api::handle_models_merge_delta))
         .route("/v1/nexus/sweeps/:id/heatmap", get(crate::fourth_mode_api::handle_sweep_heatmap))
+        .route("/v1/nexus/sweeps/:id/certificate", get(crate::fourth_mode_api::handle_sweep_certificate))
         .route("/v1/nexus/sweeps/:id/:action", post(crate::fourth_mode_api::handle_sweep_lifecycle))
         .route("/v1/nexus/state/fork", post(handle_v1_nexus_state_fork))
         .route("/v1/nexus/state/revert", post(handle_v1_nexus_state_revert))
@@ -2666,6 +2693,28 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/growth/respond", post(crate::xiv_growth::handle_respond))
         .route("/v1/nexus/growth/stacktrace/:response_id", get(crate::xiv_growth::handle_stacktrace))
         .route("/v1/nexus/engrams/build", post(crate::xiv_growth::handle_engram_build))
+        .route("/v1/nexus/layer/spans", get(crate::xiv_layer::handle_spans))
+        .route("/v1/nexus/layer/metrics", get(crate::xiv_layer::handle_metrics))
+        .route("/v1/nexus/layer/stats", get(crate::xiv_layer::handle_stats))
+        // Domain XIV grid endpoints (batch 3).
+        .route("/v1/nexus/skills/compose", post(crate::xiv_routes3::handle_skills_compose))
+        .route("/v1/nexus/slices/telemetry", get(crate::xiv_routes3::handle_slices_telemetry))
+        .route("/v1/nexus/datasets/export-eval", post(crate::xiv_routes3::handle_export_eval))
+        .route("/v1/nexus/datasets/compact", post(crate::xiv_routes3::handle_compact))
+        .route("/v1/nexus/chimera/align-vocab", post(crate::xiv_routes3::handle_align_vocab))
+        .route("/v1/nexus/state/registers", post(crate::xiv_routes3::handle_registers))
+        .route("/v1/nexus/state/suspend-idle", post(crate::xiv_routes3::handle_suspend_idle))
+        .route("/v1/nexus/models/manifest", get(crate::fourth_mode_api::handle_models_manifest))
+        .route("/v1/nexus/models/verify-merkle", post(crate::fourth_mode_api::handle_models_verify_merkle))
+        .route("/v1/nexus/growth/mitosis", post(crate::xiv_growth::handle_mitosis))
+        .route("/v1/nexus/growth/apoptosis", post(crate::xiv_growth::handle_apoptosis))
+        .route("/v1/nexus/growth/bisect", post(crate::xiv_growth::handle_bisect))
+        .route("/v1/nexus/growth/certificate", get(crate::xiv_growth::handle_certificate))
+        // CAP-534 / CAP-535 / CAP-536.
+        .route("/v1/nexus/harvest/teacher", post(crate::xiv_growth::handle_harvest))
+        .route("/v1/nexus/convert/stream", post(crate::xiv_models::handle_convert_stream))
+        .route("/v1/nexus/convert/:job_id/scorecard", get(crate::xiv_models::handle_convert_scorecard))
+        .route("/v1/nexus/chimera/graft", post(crate::xiv_models::handle_graft))
         .route("/v1/nexus/engrams/mount", post(crate::xiv_growth::handle_engram_mount))
         .route("/v1/nexus/engrams/unmount", post(crate::xiv_growth::handle_engram_unmount))
         .route("/v1/nexus/engrams/query", post(crate::xiv_growth::handle_engram_query))
@@ -2902,6 +2951,8 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         )
         // CAP-545: per-request `sla_contract` envelope; innermost, so auth, CORS and body caps run first.
         .layer(middleware::from_fn(crate::sla_envelope::sla_contract_middleware))
+        // Domain XIV quality columns (idempotency, dry run, receipts, budgets, traces); header opt-in, else untouched.
+        .layer(middleware::from_fn_with_state(Arc::clone(&state.xiv_layer), crate::xiv_layer::layer_middleware))
         // CAP-424: chat / completion requests hold the interactive QoS lane (background sweeps yield).
         .layer(middleware::from_fn(crate::qos::interactive_lane_middleware))
         // CAP-421: every request resets the idle clock.
@@ -2978,6 +3029,16 @@ pub async fn serve_runtime(config: ServerConfig) -> Result<()> {
     // CAP-421: hands idle models' weight pages back to the OS (NEXUS_IDLE_SUSPEND_SECS, default 60, 0 = off).
     crate::idle_suspend::spawn_idle_task(Arc::clone(&state));
     let router = build_router_with_limit(state, config.max_body_bytes);
+    // CAP-435: opt-in ring listener (NEXUS_IPC_RING_DIR) answering through this same router; kept alive until exit.
+    #[cfg(unix)]
+    let _ring_listener = match crate::ipc_ring_server::maybe_start(router.clone(), tokio::runtime::Handle::current()) {
+        Some(Ok(g)) => Some(g),
+        Some(Err(e)) => {
+            tracing::warn!("NEXUS_IPC_RING_DIR is set but the ring listener did not start: {e}");
+            None
+        }
+        None => None,
+    };
 
     let addr: SocketAddr = format!("{}:{}", config.host, config.port)
         .parse()

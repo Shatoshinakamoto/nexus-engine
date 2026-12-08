@@ -49,4 +49,6 @@ default = []
 # contradiction graph, hybrid tri-engine query, code digital twin, read-only authorizer sandbox,
 # savepoint-bound subgoals, migration simulator and page codec in `src/sqlite_nx/`.
 # rusqlite `hooks` = sqlite3_set_authorizer + progress handler; `serialize` = page image for the codec.
-sqlite-nx = ["dep:ring", "dep:syn", "dep:proc-macro2", "dep:memmap2", "dep:miniz_oxide", "dep:zstd", "rusqlite/hooks", "rusqlite/serialize", "rusqlite/session", "rusqlite/backup"]
+# SECURITY/BUILD: `rusqlite/session` is deliberately NOT enabled (no code uses the session extension). It forces
+# libsqlite3-sys buildtime_bindgen, which needs libclang and broke Windows builds (2026-12-08).
+sqlite-nx = ["dep:ring", "dep:syn", "dep:proc-macro2", "dep:memmap2", "dep:miniz_oxide", "dep:zstd", "rusqlite/hooks", "rusqlite/serialize", "rusqlite/backup"]

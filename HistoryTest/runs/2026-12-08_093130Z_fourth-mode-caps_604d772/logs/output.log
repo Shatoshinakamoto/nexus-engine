@@ -1,0 +1,110 @@
+   Compiling jobserver v0.1.35
+   Compiling glob v0.3.4
+   Compiling regex-syntax v0.8.12
+   Compiling memchr v2.8.3
+   Compiling cc v1.11.2
+   Compiling clang-sys v1.9.1
+   Compiling nom v7.1.3
+   Compiling bindgen v0.73.2
+   Compiling regex-automata v0.4.19
+   Compiling cexpr v0.6.0
+   Compiling ring v0.17.14
+   Compiling bitflags v2.13.2
+   Compiling zstd-sys v2.2.0+zstd.1.6.0
+   Compiling regex v1.13.2
+   Compiling proc-macro2 v1.0.107
+   Compiling zstd-safe v7.4.2
+   Compiling rustls v0.23.46
+   Compiling quote v1.0.47
+   Compiling miniz_oxide v0.9.1
+   Compiling rustls-webpki v0.103.17
+   Compiling syn v2.0.119
+   Compiling onig_sys v69.9.3
+   Compiling tokio-rustls v0.26.6
+   Compiling libsqlite3-sys v0.40.0
+   Compiling zstd v0.13.6
+   Compiling axum-macros v0.4.2
+   Compiling hyper-rustls v0.27.10
+   Compiling reqwest v0.12.28
+   Compiling axum v0.7.9
+   Compiling onig v6.5.3
+   Compiling tokenizers v0.23.2
+   Compiling nexus-fm-sys v0.1.0 (/home/user/nexus-engine/crates/nexus-fm-sys)
+   Compiling nexus-proxy v0.1.0 (/home/user/nexus-engine/crates/nexus-proxy)
+   Compiling quinn-proto v0.11.19
+   Compiling nexus-p2p-profile v0.1.0 (/home/user/nexus-engine/crates/nexus-p2p-profile)
+   Compiling rusqlite v0.43.0
+   Compiling candle-core v0.11.1
+   Compiling nexus-store v0.1.0 (/home/user/nexus-engine/crates/nexus-store)
+   Compiling nexus-router9 v0.1.0 (/home/user/nexus-engine/crates/nexus-router9)
+   Compiling blake3 v1.8.9
+   Compiling ureq v3.5.2
+   Compiling nexus-ternary-kernels v0.1.0 (/home/user/nexus-engine/crates/nexus-ternary-kernels)
+   Compiling nexus-airlock v0.1.0 (/home/user/nexus-engine/crates/nexus-airlock)
+   Compiling candle-nn v0.11.1
+   Compiling nexus-packer v0.1.0 (/home/user/nexus-engine/crates/nexus-packer)
+   Compiling nexus-mesh v0.1.0 (/home/user/nexus-engine/crates/nexus-mesh)
+   Compiling quinn v0.11.12
+   Compiling nexus-detect v0.1.0 (/home/user/nexus-engine/crates/nexus-detect)
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+   Compiling candle-transformers v0.11.1
+   Compiling nexus-ollama v0.1.0 (/home/user/nexus-engine/crates/nexus-ollama)
+   Compiling nexus-swarm v0.1.0 (/home/user/nexus-engine/crates/nexus-swarm)
+   Compiling nexus-p2p-core v0.1.0 (/home/user/nexus-engine/crates/nexus-p2p-core)
+   Compiling nexus-catdb v0.1.0 (/home/user/nexus-engine/crates/nexus-catdb)
+   Compiling nexus-p2pg v0.1.0 (/home/user/nexus-engine/crates/nexus-p2pg)
+    Finished `test` profile [unoptimized] target(s) in 3m 04s
+     Running tests/fourth_mode_ring_ipc.rs (target/debug/deps/fourth_mode_ring_ipc-10277fbe86d0857f)
+
+running 1 test
+CAP-435 measured: node mcp-gateway ring round trip p50 539.071 us, p99 1284.393 us (200 calls, /api/tags)
+test cap435_ring_ipc_between_proxy_runtime_and_mcp_gateway ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
+
+   Compiling syn v2.0.119
+   Compiling io-uring v0.7.17
+   Compiling thiserror-impl v1.0.69
+   Compiling thiserror v1.0.69
+   Compiling nexus-fm-sys v0.1.0 (/home/user/nexus-engine/crates/nexus-fm-sys)
+    Finished `test` profile [unoptimized] target(s) in 3.45s
+     Running unittests src/lib.rs (target/debug/deps/nexus_fm_sys-8db80da1fb52d130)
+
+running 8 tests
+test numa::tests::cpulist_and_topology ... ok
+test sensors::tests::parses_kernel_sysfs_formats ... ok
+test sensors::tests::proc_counters_read ... ok
+test shm::tests::publish_attach_read_only ... ok
+test tests::aligned_buf_rounds_and_aligns ... ok
+test direct::tests::vectored_reads_match_file_bytes ... ok
+test arena::tests::double_buffer_round_trip_on_every_available_backend ... ok
+test fault::linux::tests::faults_are_resolved_on_first_touch_only ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/ipc_ring.rs (target/debug/deps/ipc_ring-64109be83e1e65e0)
+
+running 8 tests
+test crc32_matches_the_ieee_check_value ... ok
+test child_process_client ... ok
+test a_full_ring_refuses_instead_of_overwriting ... ok
+test a_torn_or_forged_slot_is_dropped_never_returned ... ok
+test hostile_directories_and_files_are_refused ... ok
+
+running 1 test
+test child_process_client ... test ordered_delivery_across_wraparound_with_two_threads ... ok
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.01s
+
+test two_processes_exchange_messages_through_the_mapping ... ok
+test request_response_in_process_with_latency_measurement ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+   Doc-tests nexus_fm_sys
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

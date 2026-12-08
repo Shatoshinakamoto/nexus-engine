@@ -166,12 +166,24 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-08 10:13:56 | unx-run09-lora-reference | `2d35387` | pass | [RUN-09 LoRA reference re-run on patched diffusers 0.38.0](runs/2026-12-08_101356Z_unx-run09-lora-reference_2d35387/RUN.md) |
+| 2026-12-08 10:01:21 | proxy | `49fe7b4` | pass | [ARTEX arm's-length adapter e2e socket test (ARX-7)](runs/2026-12-08_100121Z_proxy_49fe7b4/RUN.md) |
 | 2026-12-08 09:50:52 | unx-run09-lora-live | `2d35387` | pass | [RUN-09 LoRA adapters on the image route + measured CLIP quality score](runs/2026-12-08_095052Z_unx-run09-lora-live_2d35387/RUN.md) |
+| 2026-12-08 09:50:23 | fourth-mode-caps | `0bd1dfa` | pass | [Domain XIV batch 2b: layer tests with streaming exclusions and profile rows](runs/2026-12-08_095023Z_fourth-mode-caps_0bd1dfa/RUN.md) |
 | 2026-12-08 09:47:00 | unx-run09-unit | `2d35387` | pass | [RUN-09 image unit tests (lora, produce, instruct, backend, sd)](runs/2026-12-08_094700Z_unx-run09-unit_2d35387/RUN.md) |
+| 2026-12-08 09:46:21 | fourth-mode-caps | `110ad5f` | pass | [Domain XIV batch 2: quality columns over 59 endpoints (targeted)](runs/2026-12-08_094621Z_fourth-mode-caps_110ad5f/RUN.md) |
+| 2026-12-08 09:45:32 | fourth-mode-caps | `051b14b` | pass | [Domain XIV batch 2: quality columns over 59 endpoints (targeted)](runs/2026-12-08_094532Z_fourth-mode-caps_051b14b/RUN.md) |
+| 2026-12-08 09:42:57 | mcp-nx-routes | `b6fea94` | pass | [MCP-NX tool listing + execute approval routes](runs/2026-12-08_094257Z_mcp-nx-routes_b6fea94/RUN.md) |
+| 2026-12-08 09:37:31 | fourth-mode-caps | `2a5f18a` | pass | [CAP-435 ring IPC (proxy, runtime, Node gateway) rerun](runs/2026-12-08_093731Z_fourth-mode-caps_2a5f18a/RUN.md) |
+| 2026-12-08 09:31:30 | fourth-mode-caps | `604d772` | pass | [CAP-435 ring IPC (proxy, runtime, Node gateway)](runs/2026-12-08_093130Z_fourth-mode-caps_604d772/RUN.md) |
 | 2026-12-08 09:28:35 | unx-run09-lora-reference | `5599e20` | pass | [RUN-09 native LoRA merge vs diffusers+peft, same noise](runs/2026-12-08_092835Z_unx-run09-lora-reference_5599e20/RUN.md) |
+| 2026-12-08 09:25:06 | fourth-mode-caps | `590bc9c` | pass | [Domain XIV: CAP-534/535/536 + quality layer over 39 endpoints (targeted)](runs/2026-12-08_092506Z_fourth-mode-caps_590bc9c/RUN.md) |
 | 2026-12-08 09:20:00 | unx-run09-lora-reference | `5599e20` | invalid | [RUN-09 LoRA reference, kohya file in diffusers (harness errors)](runs/2026-12-08_092000Z_unx-run09-lora-reference_5599e20/RUN.md) |
+| 2026-12-08 09:15:06 | fourth-mode-caps | `ed10747` | pass | [CAP-255 / CAP-263 federation tests (real DuckDB, Postgres 16, MariaDB 11.4, git)](runs/2026-12-08_091506Z_fourth-mode-caps_ed10747/RUN.md) |
+| 2026-12-08 09:14:17 | fourth-mode-caps | `38e209d` | pass | [Domain XI deep grid CAP-11861..12860 (targeted)](runs/2026-12-08_091417Z_fourth-mode-caps_38e209d/RUN.md) |
 | 2026-12-08 09:06:45 | unx-run09-instruct-live | `a444fed` | pass | [RUN-09 instruction editing live (5/5)](runs/2026-12-08_090645Z_unx-run09-instruct-live_a444fed/RUN.md) |
 | 2026-12-08 09:00:02 | unx-run09-instruct-live | `782d2e9` | partial | [RUN-09 instruction editing live, first run (4/5)](runs/2026-12-08_090002Z_unx-run09-instruct-live_782d2e9/RUN.md) |
+| 2026-12-08 08:47:44 | runtime-fitroute | `9af8d86` | pass | [GET /v1/nexus/fit live HTTP test (the earlier run's filter skipped it)](runs/2026-12-08_084744Z_runtime-fitroute_9af8d86/RUN.md) |
+| 2026-12-08 08:38:53 | runtime-fitroute | `9af8d86` | pass | [GET /v1/nexus/fit: live HTTP test + fit_facts unit tests (+ real-model smoke in results)](runs/2026-12-08_083853Z_runtime-fitroute_9af8d86/RUN.md) |
 | 2026-12-08 08:38:06 | unx-sec08-c2pa-live | `a084491` | pass | [SEC-08 C2PA on real picture, clip and speech + independent verifier (7/7)](runs/2026-12-08_083806Z_unx-sec08-c2pa-live_a084491/RUN.md) |
 | 2026-12-08 08:24:08 | unx-sec08-c2pa-unit | `a084491` | pass | [SEC-08 C2PA manifest unit tests (feature c2pa)](runs/2026-12-08_082408Z_unx-sec08-c2pa-unit_a084491/RUN.md) |
 | 2026-12-08 08:12:26 | unx-run10-unit | `60e1fd3` | pass | [RUN-10 video generation unit tests](runs/2026-12-08_081226Z_unx-run10-unit_60e1fd3/RUN.md) |

@@ -106,6 +106,9 @@ pub mod xiv_routes;
 /// Fourth mode Domain XIV part 2: workspaces (CAP-546), sentinel subscriptions (CAP-547), slice pipelines (CAP-558).
 pub mod xiv_routes2;
 pub mod xiv_growth;
+pub mod xiv_models;
+pub mod xiv_layer;
+pub mod xiv_routes3;
 /// Fourth mode CAP-439: end-to-end encrypted status push to the tray and companion devices (Noise N).
 pub mod notify_push;
 pub mod telemetry_bus;
@@ -156,6 +159,11 @@ pub mod fourth_mode_deep_record;
 // Fourth mode Domains III-V deep rows CAP-3861..6860 (2026-12-08, opt-in).
 pub mod fourth_mode_iii_v_deep;
 pub mod fourth_mode_ix_x_deep;
+// Fourth mode Domain XI deep rows CAP-11861..12860 (2026-12-08, opt-in).
+pub mod fourth_mode_xi_deep;
+// CAP-435: answers requests over memory-mapped rings (opt-in, NEXUS_IPC_RING_DIR; unix only).
+#[cfg(unix)]
+pub mod ipc_ring_server;
 // Fourth mode Domains XII-XIII (2026-12-07, opt-in; nothing in the default runtime path calls these).
 pub mod fourth_mode_world_state;
 pub mod fourth_mode_world_parsers;
@@ -227,6 +235,10 @@ pub mod media_signing;
 // RTM-4 signed fit cards (machine / model / measured). Remove with src/fit_card.rs.
 pub mod fit_card;
 // RTM-3 + AR-19 predict-then-confirm recommender over fit cards. Remove with src/fit_recommend.rs.
+// Header-only fit facts shared by nexus-fit and GET /v1/nexus/fit (2026-12-08).
+pub mod fit_facts;
+// Read-only GET /v1/nexus/fit, off unless NEXUS_FIT_ROUTE=1 (IDE HX-13, 2026-12-08). Remove with the route line.
+pub mod fit_route_http;
 pub mod fit_recommend;
 // RTM-16 (opt-in, 2026-12-07): Auto settings with reasons. Remove this line and auto_plan.rs to drop it.
 pub mod auto_plan;

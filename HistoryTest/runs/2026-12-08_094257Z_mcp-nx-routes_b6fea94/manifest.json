@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2504c31b4c97655d8d5233d6a1653a8eb5333895915a648aba28046a2de2a520",
+   "size": 1479
+  },
+  "command.txt": {
+   "sha256": "bba58cec42de9b5d00130a930eead2357b5c7c282795c45280076f61de21bdc0",
+   "size": 140
+  },
+  "environment.md": {
+   "sha256": "5a2e73b03da23766181566e9478565515919cb57a929fbd26025308cf7f154f7",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "ce9bb45eb9a030404cfc106ab4fdbee6de6cd8b97ce973b430c414503dcb8e2a",
+   "size": 786
+  },
+  "results/summary.txt": {
+   "sha256": "025131b0a0128112065aef193f13ff3c3cbb1e7d31346afd834ec4e7cfaeb8ba",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "80e7b6853b350c72f86e8994c457060fb0e6dcb0e4179c3a9c68d2944f694ceb",
+  "run_id": "2026-12-08_093731Z_fourth-mode-caps_2a5f18a"
+ },
+ "run": {
+  "area": "mcp-nx-routes",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "b6fea948a704c77cb09f8bc15586471612efabad",
+  "count_unit": "tests",
+  "date_utc": "2026-12-08T09:42:57Z",
+  "dirty": false,
+  "duration_s": 104.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_094257Z_mcp-nx-routes_b6fea94",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "MCP-NX tool listing + execute approval routes",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

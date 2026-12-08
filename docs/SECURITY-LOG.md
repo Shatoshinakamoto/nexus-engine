@@ -1,3 +1,21 @@
+## 2026-12-08 - Drop unused rusqlite `session` feature (build-time bindgen)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none
+- **Severity:** n/a
+- **Affected:** `crates/nexus-store/Cargo.toml` (feature `sqlite-nx`)
+- **What changed:** removed `rusqlite/session`, which no code uses.
+- **Why it is secure now:** smaller attack surface and no build-time bindgen/libclang requirement (NIST SSDF PW.4, SA-15); fewer SQLite extensions compiled in.
+- **Verification:** `cargo check -p nexus-store --features sqlite-nx` ok; `cargo tree -e features` shows no bindgen; `cargo test -p nexus-fm-sys` 8 passed; `cargo check -p nexus-runtime` ok on Linux. Windows full check not possible in the Linux cloud (ring needs a Windows C toolchain); fm-sys checks for the Windows target.
+
+## 2026-12-08 - Opt-in ring IPC listener (CAP-435)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-276, CWE-59, CWE-345, CWE-787, CWE-918, CWE-113, CWE-400 (no CVE)
+- **Severity:** n/a (new opt-in local surface, off by default)
+- **Affected:** `crates/nexus-fm-sys/src/ipc_ring.rs`, `crates/nexus-runtime/src/ipc_ring_server.rs`, `crates/nexus-proxy/src/upstream.rs`, `packages/mcp-gateway/src/ipc/ring.ts`
+- **What changed:** a local shared-memory request path into the runtime router, enabled only by `NEXUS_IPC_RING_DIR`.
+- **Why it is secure now:** directory must be owner-only 0700, ring files O_EXCL|O_NOFOLLOW 0600 (other users cannot attach); header, size and ids validated; torn/forged slots dropped by CRC; no overrun; same router so the management token still applies (tested 401 without / 200 with); only GET/POST, origin-form paths, allow-listed headers, 10 s cap. Accepted risk: any process of the SAME user can use the ring (same trust as the loopback HTTP port without a token); set `NEXUS_MANAGEMENT_TOKEN` for management routes.
+- **Verification:** `cargo test -p nexus-fm-sys`, `cargo test -p nexus-proxy --test fourth_mode_ring_ipc`; HistoryTest run `2026-12-08_093731Z_fourth-mode-caps_2a5f18a`.
+
 # Security Log (`docs/SECURITY-LOG.md`)
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
@@ -10,6 +28,60 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** adapter names are allow-listed and resolved only inside `<models>/image-adapters/`; symlinks refused; safetensors only; 1 GiB file cap, 8 adapters, rank cap 256, all shapes checked before arithmetic, non-finite deltas refused; one SD 2 pipeline in memory (the old one is dropped before a merged one loads); adapters on any other task/backend and unserved part roles are refused by name; outside pictures for editing need a face-identity consent; every output keeps the prompt gate, pixel classifier and mark, and lists the merged adapters' SHA-256.
 - **Why it is secure now:** NIST SI-10 (input validation), SI-7 (adapter digests), AC-3 (consent scope), OWASP ASVS V5.
 - **Verification:** unit 22/22 (`2026-12-08_094700Z_unx-run09-unit_2d35387`); live 6/6 incl. eight named refusals (`2026-12-08_095052Z_unx-run09-lora-live_2d35387`); edit live 5/5 (`2026-12-08_090645Z_unx-run09-instruct-live_a444fed`). Test-only venv: peft 0.22.0 OSV-clean; diffusers 0.35.2 had GHSA-7wx4-6vff-v64p (CVE-2026-45804) and GHSA-98h9-4798-4q5v (CVE-2026-44513), both HIGH, `trust_remote_code` bypass, fixed in 0.38.0 - upgraded the reference venv to 0.38.0 (OSV clean) and re-ran the LoRA comparison with identical numbers (`2026-12-08_101356Z_unx-run09-lora-reference_2d35387`). Not shipped; the tools never use custom pipelines or remote code.
+## 2026-12-08 — ARTEX adapter fails closed on non-2xx upstream responses (ARX-7)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-703 (fail closed on upstream error status), CWE-209 / CWE-200 (error carries only the numeric status, never the upstream body), CWE-522 (token sent only as a bearer header), CWE-400 (response byte cap).
+- **Severity:** n/a (preventive; adapter is opt-in and off by default).
+- **Affected:** `crates/nexus-proxy/src/artex.rs` (`ArtexClient::check_status`, `get_json`, `post_json`); test `crates/nexus-proxy/tests/artex_adapter_e2e.rs` (new).
+- **What changed:** `get_json`/`post_json` now call `check_status` and return `ArtexError::Transport("artex returned HTTP <code>")` for any non-2xx status before reading the body, so a 4xx/5xx is never parsed as a successful result and an upstream error page cannot leak into our error.
+- **Why it is secure now:** fail-closed error handling (NIST SI-11); the error message excludes the response body and headers (NIST SI-11, AU-9). Verified end-to-end over a real socket: a 503 becomes an error that contains "503" and not the upstream body; the bearer header, body shape, parse and 4 MiB cap are all exercised.
+- **Verification:** `cargo test -p nexus-proxy --test artex_adapter_e2e` (5/5), `cargo test -p nexus-proxy --lib artex::` (12/12); HistoryTest run `2026-12-08_100121Z_proxy_49fe7b4`.
+
+## 2026-12-08 — Domain XIV opt-in quality layer (signed receipts, idempotency, budgets, tenant namespaces)
+- **Type:** hardening (new opt-in controls; off by default)
+- **CVE / CWE / advisory:** none. CWE-400 (bounded buffers/caches), CWE-20 / CWE-117 (header allow-list), CWE-306 (management guard unchanged; layer reads are management reads), CWE-532 (spans hold no body text).
+- **Severity:** n/a (preventive).
+- **Affected:** `crates/nexus-runtime/src/xiv_layer.rs` (new), `xiv_models.rs` (new), `xiv_growth.rs`, `server.rs`, `api_surface.rs`.
+- **What changed:** per-request opt-in headers; Ed25519 execution receipts (NIST SC-13, AU-10); HMAC-SHA-256 tenant namespaces; token-bucket budgets (SC-5); new routes `convert/stream`, `harvest/teacher`, `chimera/graft` registered as management routes.
+- **Why it is secure now:** untouched pass-through without the headers; every input validated before use; 5xx never cached; per-process CSPRNG keys.
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_xiv_layer` 7/7 and `fourth_mode_cap_contracts cap53` pass; run `HistoryTest/runs/2026-12-08_092506Z_fourth-mode-caps_590bc9c`. No new dependencies, so no new CVE lookup.
+
+## 2026-12-08 — MCP-NX execute-path approval
+- **Type:** hardening (new opt-in control)
+- **CVE / CWE / advisory:** none. CWE-863, CWE-345, CWE-294, CWE-532; NIST AC-3, AC-6, AU-10.
+- **Severity:** n/a (off by default, no new dependencies).
+- **Affected:** `src/mcp_nx/exec_gate.rs`, `src/routes/tools.rs`.
+- **What changed:** with `NEXUS_MCP_NX_EXEC=1`, writes need a signed one-shot approval card, destructive tools are refused unless the operator opts in, and every decision is audited.
+- **Why it is secure now:** trusted level only, per-process CSPRNG HMAC key, args-bound single-use cards, management gate.
+- **Verification:** `cargo test -p nexus-proxy --test mcp_nx_exec_route` passed 2026-12-08 (HistoryTest/runs/2026-12-08_094257Z_mcp-nx-routes_b6fea94).
+
+## 2026-12-08 — MCP-NX read-only tool listing route
+- **Type:** hardening (new opt-in read-only surface)
+- **CVE / CWE / advisory:** none. Controls for CWE-306, CWE-352, CWE-208, CWE-200, CWE-209, CWE-20, CWE-400; NIST CM-7, AC-3.
+- **Severity:** n/a (preventive; off by default, no new dependencies).
+- **Affected:** `crates/nexus-proxy/src/routes/mcp_nx.rs`, `src/server.rs` route table.
+- **What changed:** `GET /v1/nexus/mcp/tools` returns tool name, description, schema and read/write class only.
+- **Why it is secure now:** opt-in env flag; Origin + management-token gate (constant-time); filters allow-listed; output capped; no embeddings or tags.
+- **Verification:** `cargo test -p nexus-proxy --test mcp_nx_tools_route` passed (1/1) on 2026-12-08; HistoryTest/runs/2026-12-08_094257Z_mcp-nx-routes_b6fea94.
+
+## 2026-12-08 — Federated read-only database access and DuckDB analytics (CAP-255, CAP-263)
+- **Type:** hardening (new opt-in capability with its own controls) and dependency addition
+- **CVE / CWE / advisory:** none found. Controls for CWE-89, CWE-943, CWE-22, CWE-59, CWE-73, CWE-400, CWE-522, CWE-319 (remote hosts refused), CWE-532, NIST AC-3, AC-6, SC-5, SI-10, AU-2.
+- **Severity:** n/a (preventive; opt-in, off by default).
+- **Affected:** `crates/nexus-federation` (new). New pinned dependencies: duckdb / libduckdb-sys 1.20001.0 (bundled C++), arrow / arrow-ipc 60.2.0, postgres 0.19.15, mysql 28.0.4 (mysql_common 0.37.3), flate2 1.1.11. OSV.dev live query 2026-12-08: no advisories for any of them (the bundled DuckDB C++ library is not covered by the crates.io lookup).
+- **What changed:** SQL from a model is parsed by DuckDB and only a single SELECT over mounted tables runs in a sealed engine; Postgres/MySQL run lexically gated SELECTs in READ ONLY transactions with timeouts; file mounts must sit under allowed roots; remote database hosts are refused until a verified-TLS path exists (accepted limitation).
+- **Why it is secure now:** deny by default, least privilege, bounded results, audited calls, untrusted-data labelling (see the table in `docs/features/federation.md`).
+- **Verification:** `cargo test -p nexus-federation --test fourth_mode_federation` 8/8 against real Postgres 16, MariaDB 11.4.14, DuckDB and git; run `HistoryTest/runs/2026-12-08_091506Z_fourth-mode-caps_ed10747`. Re-check with `cargo audit` and `osv-scanner --lockfile Cargo.lock`.
+- **Batch 2 note:** 20 new management routes (see feature page); bounded inputs (CWE-20/129/400), signed growth certificate (SC-13), refusal to act on thin evidence (apoptosis) or to lose data (compact). Run `HistoryTest/runs/2026-12-08_094621Z_fourth-mode-caps_110ad5f`.
+
+## 2026-12-08 — Opt-in guardrail gate on the tool-execute path (ARX-6)
+- **Type:** hardening (new opt-in control on an existing path)
+- **CVE / CWE / advisory:** none. Controls for NIST CM-7 (off by default), AC-3 (deny on budget/ malformed id), SC-5 / CWE-400 / CWE-770 (per-session budgets; session map hard-capped, fails closed when full or on a poisoned lock), NIST AU-9/AU-10 (hash-chained per-call audit), and a defence against a model under-declaring its own risk (the TRUSTED registry level is used, not the request field; OWASP LLM08).
+- **Severity:** n/a (preventive; opt-in, off by default).
+- **Affected:** `crates/nexus-proxy/src/mcp_nx/tool_gate.rs` (new), `crates/nexus-proxy/src/routes/tools.rs` (gate call added), `mcp_nx/mod.rs` (registration).
+- **What changed:** when NEXUS_GUARDRAIL=1, every tool-execute call is checked against a per-session GuardedRun before dispatch; budgets are enforced and each call is audited. It does not replace the registry allow-list, trusted level or approval-id flow (those remain authoritative); it only adds budgets + a tamper-evident audit, so it cannot weaken an existing check. When off, the tool path is byte-for-byte unchanged.
+- **Why it is secure now:** deny by default on exhaustion/malformed id (AC-3); bounded per-session state that fails closed (SC-5, CWE-770); trusted level only (LLM08); verifiable audit (AU-10). Following these standards is not a compliance certification.
+- **Verification:** `cargo test -p nexus-proxy --lib mcp_nx::tool_gate` 5/5 pass; full new-module set (guardrail/engagement/artex/routes::artex/tool_gate) green; `cargo clippy` clean for the new files (2026-12-08). Repo has no CI; a PC run is listed for the single-PC pass.
 
 ## 2026-12-08 — C2PA Content Credentials on generated media (UNX-SEC-08)
 - **Type:** hardening
@@ -28,6 +100,15 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** nothing upgradable: c2pa 0.92.5 requires rsa ^0.9 (fix only in 0.10) and encypher-c2pa 1.10.0 requires ed25519-dalek 2 (curve25519-dalek 4).
 - **Why it is secure now:** the Marvin attack needs RSA private-key operations; NEXUS signs with ECDSA P-256 and holds no RSA private key, so rsa only verifies public signatures of other files. proc-macro-error runs at build time only. The verifier checks ES256 manifests and is never shipped. Feature is off by default. Review on each c2pa upgrade.
 - **Verification:** OSV.dev batch query of all 97 new lock entries and the verifier's 172 entries, 2026-12-08.
+
+## 2026-12-08 — Opt-in ARTEX route + nexus-artex CLI (ARX-5)
+- **Type:** hardening (new gated surface with controls)
+- **CVE / CWE / advisory:** none. Controls for NIST CM-7 (off by default), AC-3 (deny by default), CWE-306/CWE-352 (management gate: Origin + optional constant-time token), CWE-918/CWE-522/CWE-532 (endpoint/token from operator env only, never request/model; token never printed), CWE-400 (body cap), CWE-494 / NIST SI-7 (install verifies SHA-256), CWE-276 (install output written 0600 on Unix).
+- **Severity:** n/a (preventive; opt-in developer convenience, off by default).
+- **Affected:** `crates/nexus-proxy/src/routes/artex.rs` (new), `crates/nexus-proxy/src/bin/nexus-artex.rs` (new), `server.rs` (mount), `Cargo.toml` ([[bin]]).
+- **What changed:** exposed the existing arm's-length adapter through an opt-in loopback route and a CLI so developers can use it without writing Rust. Both only forward to the developer's own ARTEX; both fail closed unless `NEXUS_ARTEX=1` and the endpoint/token/authorization env are set; ARTEX keeps its own scope and human-approval gate. No ARTEX code added; no new third-party dependency. Not exposed in the P2P-AI network.
+- **Why it is secure now:** off by default (CM-7); loopback + management gate (AC-3, CWE-306/352); secrets only from env and never echoed (CWE-522/532); download integrity-verified and host/path-locked, never executed (SI-7, CWE-494). Following these standards is not a compliance certification; authorized engagements only.
+- **Verification:** `cargo test -p nexus-proxy --lib routes::artex` 2/2 pass; `nexus-artex` smoke test shows fail-closed on each missing env (2026-12-08); `cargo clippy` clean for the new files. Live run vs a real ARTEX is PC-pass item ARX-PC-1 (needs the external tool).
 ## 2026-12-08 — Clean-room gated pentest orchestrator + verified ARTEX installer
 - **Type:** hardening (gated capability with controls) + supply-chain integrity + clean-room/licence boundary
 - **CVE / CWE / advisory:** none. Controls for OWASP LLM08 (excessive agency), NIST AC-3/AC-6 (authorized, deny-by-default), NIST AU-9/AU-10 (audit integrity), NIST SC-5 / CWE-400 / CWE-770 (budgets/caps), CWE-494 / NIST SI-7 (download integrity), CWE-918 / CWE-22 (fixed-host, path-validated download URL), CWE-532 (no secret in errors).
@@ -637,6 +718,20 @@ This log records every security control, hardening change, vulnerability check, 
   resource is capped (CWE-400/674); no regular expressions (CWE-1333); answers cannot carry turn markers (CWE-74).
 - **Verification:** `HistoryTest/runs/2026-12-08_030018Z_runtime-json-constraint-unit_a076a90` (16 pass),
   `HistoryTest/runs/2026-12-08_031123Z_qa03-conformance_321979b` (15 suites pass).
+
+## 2026-12-08 — Fit route is off by default and resolves listed models only
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-22, CWE-59, CWE-200, CWE-20, CWE-400 addressed by design)
+- **Severity:** n/a (new read-only route, off by default)
+- **Affected:** `crates/nexus-runtime/src/fit_route_http.rs`, `crates/nexus-runtime/src/fit_facts.rs`, `server.rs` router
+- **What changed:** `GET /v1/nexus/fit` answers 404 unless `NEXUS_FIT_ROUTE=1`; the model name is validated and
+  resolved only through the direct-load listing (canonicalised, contained) or `resolve_model_path` (contained in the
+  models folder); only the GGUF header is read, by the bounded reader, on a blocking thread; `ctx` is range-checked;
+  the answer has no filesystem paths. It sits behind the server's normal auth layer.
+- **Why it is secure now:** deny by default (NIST AC-3), no path traversal or symlink escape (CWE-22, CWE-59), no
+  path disclosure (CWE-200), bounded work (CWE-400).
+- **Verification:** `cargo test --release -p nexus-runtime --test fit_route_http` 1/1 (off -> 404, traversal name
+  -> 400, bad ctx -> 400, unknown -> 404, no path in body) (`HistoryTest/runs/2026-12-08_084744Z_runtime-fitroute_9af8d86`).
 
 ## 2026-12-07 — Repro capsule route (CAP-553)
 - **Type:** hardening (new management route)

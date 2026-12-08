@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "64e27128994376a5c6adbc0fc9ffb9076533bb769ff3a3b1bc69fc194ef29851",
+   "size": 1628
+  },
+  "command.txt": {
+   "sha256": "1780a5b5155c97059f978f944631a8d92dfddf0182cc626e6e09d6b53591d170",
+   "size": 123
+  },
+  "environment.md": {
+   "sha256": "f83bf4920a9a857a9f3a2aadb30a84c1b6b2e4d96e47e11e46d82e0577ec8806",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "7708772b5997199ca12670eb3bf9b27215a5abcf38df52d689d09f6e7de97858",
+   "size": 337
+  },
+  "results/summary.txt": {
+   "sha256": "c175c87127ef6935aab31e272d845ab2881af71779b650d211ebb13da6881306",
+   "size": 256
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d6b2a2a9239012749375debaf94cd4d8e943db580c9da7669d32c83a9d20629e",
+  "run_id": "2026-12-08_083853Z_runtime-fitroute_9af8d86"
+ },
+ "run": {
+  "area": "runtime-fitroute",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "9af8d86cc71e9be15436034cfc91a63c2226cd81",
+  "count_unit": "tests",
+  "date_utc": "2026-12-08T08:47:44Z",
+  "dirty": false,
+  "duration_s": 2.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_084744Z_runtime-fitroute_9af8d86",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "GET /v1/nexus/fit live HTTP test (the earlier run's filter skipped it)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

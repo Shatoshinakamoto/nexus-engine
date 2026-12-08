@@ -201,6 +201,15 @@ already in `Cargo.lock`; see `docs/SECURITY-LOG.md` (2026-12-07 MCP-NX entry) fo
 | `taint check: ...` | untrusted output is in context; get the person's confirmation, or do not pipe tainted artifacts into privileged tools |
 | `admission_token_not_configured` (503) | set a bearer token in `AdmissionPolicy`; MCP-NX never runs unauthenticated |
 
+## 9. Read-only tool listing route (`GET /v1/nexus/mcp/tools`)
+
+For IDE/ADE clients (P2P-AI-IDE HX-17). Off unless `NEXUS_MCP_NX=1` (404 `mcp_nx_off`). Management gate as `/v1/nexus/db`:
+foreign `Origin` -> 403; with `NEXUS_MANAGEMENT_TOKEN` set, a missing or wrong `Authorization: Bearer` / `X-Nexus-Management-Token` -> 401.
+Query: `server=<name>` and `class=readonly|write|destructive` (anything else -> 400). Response:
+`{count, truncated, read_only: true, tools: [{id, server, name, description, input_schema, class, read_only}]}`, at most 8,192 tools.
+Source: the nexus-store tool cards (what `/nexus/tools` also reads). It never executes a tool and never returns embeddings or tags.
+Example: `NEXUS_MCP_NX=1 nexus-proxy` then `curl -H "Authorization: Bearer $NEXUS_MANAGEMENT_TOKEN" "http://127.0.0.1:11435/v1/nexus/mcp/tools?class=readonly"`.
+
 ## 8. Test evidence
 
 FM-V run folder: see `docs/features/fourth-mode-verification.md` (the Domain VIII line) and

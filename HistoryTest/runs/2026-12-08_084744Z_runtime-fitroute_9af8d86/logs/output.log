@@ -1,0 +1,8 @@
+    Finished `release` profile [optimized] target(s) in 1.80s
+     Running tests/fit_route_http.rs (target/release/deps/fit_route_http-fa1c75056b2094de)
+
+running 1 test
+test fit_route_is_off_by_default_then_answers_listed_models_only ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+

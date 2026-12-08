@@ -14,6 +14,98 @@
 ### Changed
 - Control and upscaler parts are now refused by name on a real render (`part-role-not-served:`) instead of being
   planned and ignored; adapter file refusals answer 400.
+## 2026-12-08 - Windows build fixes
+
+### Fixed
+- `nexus-runtime`: `nexus-fm-sys`, `aes`, `xts-mode` moved from the `cfg(unix)` section to plain `[dependencies]` (code uses them on every OS).
+- `nexus-store` feature `sqlite-nx` no longer enables `rusqlite/session` (unused; it forced libsqlite3-sys bindgen and libclang on Windows).
+- `nexus-fm-sys` test `parses_kernel_sysfs_formats` is `cfg(unix)` (fake sysfs path contains ':', invalid on Windows).
+
+## 2026-12-08 - ARTEX adapter: fail-closed non-2xx + e2e socket test (ARX-7)
+
+### Added
+- `tests/artex_adapter_e2e.rs`: end-to-end test driving `ArtexClient` against a real loopback axum server over a
+  TCP socket. Verifies the bearer token is sent only as an `Authorization` header (CWE-522), the forwarded task body
+  shape including the NEXUS authorization assertion, response parsing, the `MAX_BODY` response cap (CWE-400), and the
+  new fail-closed non-2xx path. 5/5 pass. HistoryTest run `2026-12-08_100121Z_proxy_49fe7b4`.
+
+### Changed
+- `ArtexClient::check_status` (`src/artex.rs`): `get_json`/`post_json` now reject any non-2xx upstream response before
+  parsing a body, surfacing only the numeric status (never the body) in the error (CWE-703, CWE-209, CWE-200). Closes
+  the in-cloud-verifiable portion of ARX-7; live acceptance vs a real developer-run ARTEX stays ARX-PC-1 (PC pass).
+
+## 2026-12-08 - MCP-NX execute-path approval (HX-17, opt-in)
+
+### Added
+- `NEXUS_MCP_NX_EXEC=1` turns on per-call approval for `POST /nexus/tools/execute` (`src/mcp_nx/exec_gate.rs`): readonly runs,
+  write needs a signed one-shot HMAC card in `mcp_nx_approval` (202 `approval_required` first), destructive is refused unless
+  `NEXUS_MCP_NX_ALLOW_DESTRUCTIVE=1` and then also needs a card. Management gate applies; caller approved/allow_* flags are ignored;
+  hash-chained audit log. Off by default. Tests: `tests/mcp_nx_exec_route.rs`, unit tests in `exec_gate.rs`.
+
+## 2026-12-08 - CAP-435 memory-mapped ring IPC (proxy, runtime, mcp-gateway)
+
+### Added
+- `nexus-fm-sys::ipc_ring` (POSIX): lock-free SPSC ring in a file mapping with per-slot commit sequence + CRC-32,
+  `RingClient`/`RingServer` request/response. `nexus-runtime::ipc_ring_server` answers requests over rings through the
+  same router (opt-in `NEXUS_IPC_RING_DIR`). `nexus-proxy` fetches the runtime catalog over the ring when
+  `NEXUS_RUNTIME_RING_DIR` is set (HTTP fallback). Node client `packages/mcp-gateway/src/ipc/ring.ts`. Page:
+  `docs/features/fourth-mode-ring-ipc.md`. FM-V 14,196 / 16,860.
+
+### Changed
+- `nexus-runtime` depends on `tower` (already in the lock via axum); `nexus-proxy` depends on `nexus-fm-sys` (unix).
+
+## 2026-12-08 - Fourth mode Domain XIV: convert/harvest/graft routes and the quality layer
+
+### Added
+- `POST /v1/nexus/convert/stream` (SSE, CAP-534), `POST /v1/nexus/harvest/teacher` (CAP-535), `POST /v1/nexus/chimera/graft` (CAP-536); `xiv_growth.rs` refactored to `train_items`; new `xiv_models.rs`.
+- `xiv_layer.rs`: opt-in header-driven idempotency, dry run, signed receipts, tenant namespaces, token-bucket budgets and W3C traces for every `/v1/nexus/*` route; `GET /v1/nexus/layer/{spans,metrics,stats}`.
+- 260 Domain XIV ids verified (FM-V 13,233 / 16,860); see `docs/features/fourth-mode-domain-xiv-quality-layer.md`.
+
+## 2026-12-08 - MCP-NX read-only tool listing route (IDE HX-17)
+
+### Added
+- `GET /v1/nexus/mcp/tools[?server=&class=]` (`crates/nexus-proxy/src/routes/mcp_nx.rs`): lists registered tool cards as
+  `{id, server, name, description, input_schema, class, read_only}`. Opt-in (`NEXUS_MCP_NX=1`, else 404 `mcp_nx_off`),
+  loopback management gate (foreign Origin 403, `NEXUS_MANAGEMENT_TOKEN` 401). Read-only; embeddings/tags not returned.
+  Test: `crates/nexus-proxy/tests/mcp_nx_tools_route.rs`. Docs: `docs/features/mcp-nx.md` section 9.
+
+## 2026-12-08 - Fourth mode Domain XI deep grid (CAP-11861..12860)
+- Batch 2: 20 more grid routes (sweeps steer/certificate/checkpoint aliases, state registers/suspend-idle, models manifest/verify-merkle, growth mitosis/apoptosis/bisect/certificate, convert scorecard, datasets export-eval/compact, chimera align-vocab, skills/compose, slices/telemetry); 130 more ids verified (FM-V 14,325 / 16,860).
+
+### Added
+- `crates/nexus-runtime/src/fourth_mode_xi_deep.rs`: five Domain XI deep engines (cognitive git, latent thought bus,
+  speculative self-draft, dreaming + idle suspension, ContextPacker + budgeter) on the generic record engine, each with an
+  independent verifier; `tests/fourth_mode_xi_deep.rs` (40 generated cells). 960 ids verified (GPU column 16 open).
+  FM-V total 13,935 / 16,860. Page: `docs/features/fourth-mode-xi-deep.md`.
+
+### Changed
+- `nexus-runtime` depends on the workspace crate `nexus-packer`.
+## 2026-12-08 - Federated virtual tables and Arrow/DuckDB analytics (CAP-255, CAP-263)
+
+### Added
+- Opt-in crate `crates/nexus-federation` ([`docs/features/federation.md`](./features/federation.md)): read-only mounts for Postgres,
+  MySQL/MariaDB, DuckDB files, Parquet and git logs with Airlock hand-off (CAP-255); exact SQL analytics over CSV/JSON/Arrow
+  IPC artifacts and `.nxdataset` files in a sealed DuckDB, plus `run_sql_trap` for `<COMPUTE_TRAP sql>` (CAP-263).
+  Off by default (`NEXUS_FEDERATION=1`); nothing depends on the crate.
+- 8 tests against real engines (`crates/nexus-federation/tests/fourth_mode_federation.rs`), registered in `scripts/fourth_mode_cap_evidence.py`.
+- Verified by [`HistoryTest/runs/2026-12-08_091506Z_fourth-mode-caps_ed10747`](../HistoryTest/runs/2026-12-08_091506Z_fourth-mode-caps_ed10747/RUN.md) (8 passed).
+  Domain VII 1,076 / 1,117; FM-V total 12,975 / 16,860. Open in Domain VII: CAP-280 (OS keychain / TPM, PC) and deep column 16 (WebGPU, 40 ids, PC).
+
+## 2026-12-08 - Opt-in guardrail gate on the tool-execute path (ARX-6)
+
+### Added
+- `crates/nexus-proxy/src/mcp_nx/tool_gate.rs`: opt-in binding of the run-level guardrail to
+  `POST /nexus/tools/execute` (behind `NEXUS_GUARDRAIL=1`). Enforces per-session turn/token/
+  side-effect budgets and records a hash-chained audit entry for every tool call, before dispatch.
+  Off by default; when off the tool path is unchanged. The registry allow-list, trusted side-effect
+  level and approval-id flow stay authoritative; the gate adds only budgets + audit (a `NeedsApproval`
+  verdict proceeds, since real approval is downstream). Budgets tunable via
+  `NEXUS_GUARDRAIL_MAX_TURNS/_MAX_TOKENS/_MAX_SIDE_EFFECTS`. 5 unit tests.
+
+### Changed
+- `crates/nexus-proxy/src/routes/tools.rs`: `tools_execute_handler` calls the gate first when
+  enabled; a denial returns 403 and no tool runs. The level checked is the trusted registry level.
+- Feature page and ARTEX plan (ARX-6 done).
 
 ## 2026-12-08 - C2PA Content Credentials on generated media (UNX-SEC-08)
 
@@ -26,6 +118,23 @@
 - Output records gain `c2pa`; sidecars gain `c2pa_manifest` (`media_provenance::sidecar_json`).
 - Tests: `tests/real/production/live_c2pa_outputs.py`; independent offline verifier `scripts/real/c2pa_verify`
   (encypher-c2pa, test tooling only).
+
+## 2026-12-08 - Opt-in ARTEX route + `nexus-artex` CLI (ARX-5)
+
+### Added
+- `crates/nexus-proxy/src/routes/artex.rs`: opt-in `/v1/nexus/artex/*` routes (status, health,
+  engagements, findings) mounted only when `NEXUS_ARTEX=1`, behind the same loopback management gate
+  as `/v1/nexus/db` (Origin + optional `NEXUS_MANAGEMENT_TOKEN`); otherwise `404 artex_off`. Forwards
+  to the developer's own ARTEX via the arm's-length adapter; creating an engagement requires
+  `NEXUS_ARTEX_AUTHORIZED`. 2 unit tests.
+- `crates/nexus-proxy/src/bin/nexus-artex.rs` (`[[bin]] nexus-artex`): terminal client for the adapter
+  (`status`/`health`/`engagement`/`findings`/`install`); fails closed unless enabled + configured;
+  token never printed; `install` SHA-256-verifies and writes 0600, never runs the artifact.
+- `docs/commands/nexus-artex.md`; PC-pass item `ARX-PC-1` (live test vs a real ARTEX, owner's PC only).
+
+### Changed
+- `crates/nexus-proxy/src/server.rs`: mount the opt-in ARTEX service under `/v1/nexus/artex`.
+- Feature page and ARTEX plan (ARX-5 done; ARX-7 moved to the PC pass).
 ## 2026-12-08 - Clean-room gated pentest orchestrator + ARTEX installer (ARX-8/9)
 
 ### Added
@@ -721,6 +830,16 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 - `HistoryTest/runs/2026-12-07_234255Z_qa04-speech-measure_b435a91`: LibriSpeech test-clean WER 8.83% (2,620
   utterances), VITS RTF 0.343; one check fails because 10 transcripts were blocked by the child-safety text filter
   (false positives, see the run notes).
+## 2026-12-08 - Read-only fit route for the IDE
+
+### Added
+- `GET /v1/nexus/fit?model=NAME[&ctx=N]` (`fit_route_http.rs`, off unless `NEXUS_FIT_ROUTE=1`): fits / tight /
+  wont-fit for one listed model plus header facts, for the P2P-AI-IDE context ring (HX-13).
+
+### Changed
+- Header-only fit facts moved from `bin/nexus-fit.rs` into `crates/nexus-runtime/src/fit_facts.rs` (same numbers).
+  Evidence: `HistoryTest/runs/2026-12-08_084744Z_runtime-fitroute_9af8d86`, `HistoryTest/runs/2026-12-08_083853Z_runtime-fitroute_9af8d86`.
+
 ## 2026-12-07 - One-click repro capsule route (fourth mode CAP-553)
 
 ### Added
