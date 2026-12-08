@@ -1,3 +1,12 @@
+## 2026-12-08 - Licence registry: MNPL and four ADR-056 flags
+
+### Added
+- `registry/unx-license-flags.json`: licence `mnpl-0.1` (`LicenseRef-MNPL-0.1`; `non-commercial`, `no-host`) and
+  flags `no-host`, `host-is-distribution`, `distill-derivative`, `output-naming`; `gemma`, `llama3.1`, `llama3.2`,
+  `qwen`, `qwen-research` carry the new flags (P2P-AI ADR-056, kept in step with its Go registry)
+  ([docs/files/unx-license-flag-table.md](files/unx-license-flag-table.md)).
+- `nexus-detect` licence text fingerprint and SPDX row for MNPL, with a detection test case.
+
 ## 2026-12-08 - Desktop Live telemetry tab, `/v1/nexus/telemetry/recent` and `nexus-runtime telemetry tail`
 
 ### Added

@@ -21,6 +21,23 @@ licence id and the recorded SPDX string, and the task-role tables take their
 known-role set from the same files. Adding a licence or a flag is a data edit;
 no code changes.
 
+### Entries added 2026-12-08 (P2P-AI ADR-056)
+
+Requested by the P2P-AI owner (ADR-056 licence-aware routing, built on the shared registry so P2P-AI and NEXUS keep
+one vocabulary); added by the P2P-AI "universal roadmap" thread; mirrored in P2P-AI `internal/licence/licence.go`
+and checked by P2P-AI `scripts/licence_mirror_sync_check.py`.
+
+| Entry | Why |
+|---|---|
+| licence `mnpl-0.1` (`LicenseRef-MNPL-0.1`), flags `non-commercial`, `no-host` | Mistral AI Non-Production License (Codestral): non-production use only and no hosted service even free of charge (3.2). Text fingerprint "mistral ai non-production license" in `licence_detect.rs` |
+| flag `no-host` | The model may not be served as a hosted or managed service; a shared network refuses it |
+| flag `host-is-distribution` (on `gemma`) | Serving counts as distribution, so the terms pass to the people served (Gemma Terms 1.1(e)) |
+| flag `distill-derivative` (on `gemma`) | A model trained on outputs is a derivative under the same terms (Gemma Terms 1.1(b)) |
+| flag `output-naming` (on `llama3.1`, `llama3.2`, `qwen`, `qwen-research`) | Outputs used to train a distributed model oblige a name or notice (Llama 1.b.i, Qwen 4.b) |
+
+Risk of misconfiguring: a flag removed from an entry silently widens what a shared network serves; change these
+rows only together with the P2P-AI registry and with the licence text re-read.
+
 ## The aggregator: `nexus_detect::license_aggregate`
 
 A declared licence may be a full SPDX expression (`MIT OR Apache-2.0`,
