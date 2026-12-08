@@ -138,6 +138,7 @@ export function valueText(e: TelemetryEvent): string {
 /** Topic families with a plain-language label for the tab's quick filters. */
 export const TOPIC_GROUPS: ReadonlyArray<{ label: string; topics: string }> = [
   { label: "Private mesh", topics: "mesh.noise,mesh.acl,mesh.sync,mesh.skill,mesh.scrub,mesh.quarantine,mesh.diloco,mesh.tombstone" },
+  { label: "Sweeps", topics: "sweep.cursor,sweep.audit,sweep.heatmap,sweep.fast_skip,sweep.quorum,sweep.coalesce,sweep.migrate,sweep.resweep" },
   { label: "Cognitive git", topics: "cognitive_git.fork,cognitive_git.revert,cognitive_git.merge" },
   { label: "Agents and memory", topics: "latent_bus.exchange,self_draft.verify,proprioception.sample,dreaming.cycle,idle.suspend" },
 ];

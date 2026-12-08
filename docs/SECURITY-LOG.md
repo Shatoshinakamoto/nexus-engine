@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-08 — Deep-grid engines Domains 1-2 (fourth_mode_deep_i_ii.rs)
+- **Type:** hardening (new opt-in code that parses caller bytes and saved state)
+- **CVE / CWE / advisory:** CWE-20, CWE-22, CWE-89, CWE-129, CWE-400, CWE-502 (no CVE)
+- **Severity:** none assigned (no known vulnerability)
+- **Affected:** `crates/nexus-runtime/src/fourth_mode_deep_i_ii.rs`, `fourth_mode_sweep_finish::line_rule_flags`
+- **What changed:** ten engines with a fixed binary state layout validated in full (magic, ids, lengths, finite values) before use; inputs capped at 1 MiB; all indices reduced modulo sizes; SQLite cursor persistence with bound parameters; prefetch temp files in private dirs with numeric names, removed after use.
+- **Why it is secure now:** input validation and bounded resources (ASVS V5, NIST SI-10); no unsafe deserialisation; parameterised queries (CWE-89).
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_deep_i_ii_caps` (214 passed; includes a quote-injection probe on `resume`); evidence run listed in the checklist banner.
+
 ## 2026-12-08 — Sweep topics on the telemetry stream (CAP-901..908)
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-200, CWE-532, CWE-400 (no CVE)

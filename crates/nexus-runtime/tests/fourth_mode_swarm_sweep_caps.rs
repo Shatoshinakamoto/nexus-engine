@@ -2080,7 +2080,25 @@ fn fm_check_telemetry(topic: &'static str, op: Box<dyn FnOnce() + Send>) -> serd
         let mut resp = client.get(&url).query(&[("topics", topic)]).bearer_auth("fm12-tel").send().await.unwrap();
         assert_eq!(resp.status().as_u16(), 200);
         tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+        // Desktop / CLI polling view (`GET /v1/nexus/telemetry/recent`, used by Runtime > Live telemetry
+        // and `nexus-runtime telemetry tail`): remember the cursor before the operation.
+        let recent_url = format!("{base}/v1/nexus/telemetry/recent");
+        let before: serde_json::Value = client.get(&recent_url).query(&[("topics", topic)]).bearer_auth("fm12-tel").send().await.unwrap().json().await.unwrap();
+        let after = before["last_seq"].as_u64().unwrap();
         tokio::task::spawn_blocking(op).await.unwrap();
+        let page: serde_json::Value = client
+            .get(&recent_url)
+            .query(&[("topics", topic), ("after", &after.to_string())])
+            .bearer_auth("fm12-tel")
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        let polled = page["events"].as_array().unwrap();
+        assert!(!polled.is_empty(), "the desktop/CLI poll sees the operation's events");
+        assert!(polled.iter().all(|e| e["topic"] == topic && e["seq"].as_u64().unwrap() > after));
         let mut buf = String::new();
         let found = tokio::time::timeout(std::time::Duration::from_secs(10), async {
             loop {

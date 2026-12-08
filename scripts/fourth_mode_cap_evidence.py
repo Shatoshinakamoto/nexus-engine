@@ -63,6 +63,8 @@ TEST_FILES = [
     ROOT / "crates/nexus-runtime/tests/fourth_mode_swarm_sweep_caps.rs",
     # Domains I-II finishing rows, hardware primitives (2026-12-08): docs/features/fourth-mode-hw-primitives.md
     ROOT / "crates/nexus-runtime/tests/fourth_mode_domain_i_ii_finish.rs",
+    # Deep grids Domains 1-2 (CAP-1861..3860) on the shared harness fourth_mode_deep_grid.rs (2026-12-08).
+    ROOT / "crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs",
     # Domain XI multi-agent coordination on the task graph (CAP-418..420).
     ROOT / "crates/nexus-store/tests/fourth_mode_coordination_caps.rs",
     # Domain XI working memory and skill transfer in the context packer (CAP-414, CAP-417).

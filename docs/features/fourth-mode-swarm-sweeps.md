@@ -78,6 +78,8 @@ topics with cross-cutting qualities. The rows are generic by construction ("comb
   `tenancy.rs`, root key in an owner-only 0600 file; TPM sealing is PC check FM-PC-34). **Left open:** the MONETA, NSA/MLA and TL1/TL2 topics
   (941, 944, 945 and their columns) which have no code here.
 
+Deep grids CAP-1861..3860 (Domains 1-2): see [fourth-mode-deep-i-ii.md](fourth-mode-deep-i-ii.md).
+
 A tick is contract level only. It does not show 600B scale, NVMe throughput or any wall-clock target.
 
 ## 4. How it is secure
