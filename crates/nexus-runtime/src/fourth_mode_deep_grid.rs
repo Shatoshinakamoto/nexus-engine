@@ -15,8 +15,8 @@
 //!
 //! Columns NOT covered here (no check function yet, so nothing can tick them): io_uring/DirectStorage
 //! prefetch (needs the platform I/O layer), Airlock >250-token interception, 512-D anchor
-//! alignment and WebGPU/Vulkan co-execution (owner's PC only). Their ids stay open. Telemetry
-//! (column 24) publishes to the shared `telemetry_bus`; desktop/CLI rendering is the domain's part.
+//! alignment, WebGPU/Vulkan co-execution (owner's PC only) and 60-FPS telemetry (until the shared
+//! telemetry bus lands). Their ids stay open.
 //!
 //! Trust boundaries: engine inputs and saved state are untrusted bytes. Saved state crosses a
 //! persistence boundary (disk, SQLite, tenant vault) and is verified before it is loaded.
@@ -1543,54 +1543,80 @@ pub fn check_tombstone(e: &mut dyn DeepEngine, inputs: &[Vec<u8>], i: usize) -> 
 }
 
 // ---------------------------------------------------------------------------------------------
-// 24. Telemetry (shared telemetry_bus, 60 Hz coalescing, SSE route /v1/nexus/telemetry/stream)
+// 24. Real-time telemetry (added 2026-12-08 by the knowledge mesh thread)
 // ---------------------------------------------------------------------------------------------
 
-/// Runs the engine over `input` in `steps` pieces, publishing a progress event per piece to the
-/// shared telemetry bus under `topic` and a final `done` event. Returns (output, telemetry id).
-pub fn run_with_telemetry(e: &mut dyn DeepEngine, input: &[u8], steps: usize, topic: &str) -> Result<(Vec<u8>, String)> {
-    use crate::telemetry_bus::{id_of, publish, valid_name, TelemetryKind};
-    if !valid_name(topic) || steps == 0 {
-        return Err(bad("telemetry: bad topic or steps"));
-    }
-    let id = id_of(&format!("{}-{}-c{}", e.name(), e.config().sha256().get(..8).unwrap_or(""), e.config().copy));
-    let per = input.len().div_ceil(steps).max(1);
-    let mut out = Vec::new();
-    let pieces: Vec<&[u8]> = if input.is_empty() { vec![&[][..]] } else { input.chunks(per).collect() };
-    let total = pieces.len() as f64;
-    for (k, p) in pieces.iter().enumerate() {
-        out.extend(checked_run(e, p)?);
-        let done = k + 1 == pieces.len();
-        publish(topic, &id, TelemetryKind::Progress, (k + 1) as f64, Some(total), done);
-    }
-    Ok((out, id))
+/// Telemetry topic of an engine's deep-grid runs: `deep.d<domain>.t<topic>` (valid bus name).
+pub fn telemetry_topic(e: &dyn DeepEngine) -> String {
+    format!("deep.d{}.t{}", e.domain(), e.topic())
 }
 
-/// Column 24: progress of a real engine run reaches the shared bus (the source of the SSE route);
-/// the final event is delivered with the right totals; intermediate updates are coalesced to at
-/// most one per 1/60 s frame; telemetry does not change the output of a streaming engine.
-/// Desktop / CLI rendering of the stream is checked by the domain tests that claim the id.
-pub fn check_telemetry(e: &mut dyn DeepEngine, input: &[u8], topic: &str) -> Result<DeepEvidence> {
-    use crate::telemetry_bus::recent;
+/// Runs each input and publishes the engine's progress to the shared telemetry bus
+/// (`crate::telemetry_bus`, read by `/v1/nexus/telemetry/stream`, `/v1/nexus/telemetry/recent`,
+/// the desktop Live telemetry tab and `nexus-runtime telemetry tail`): one `progress` event per
+/// input (value = inputs done, total = inputs) and a final `done` event; the id is `c<copy>`.
+/// Returns the outputs. SECURITY: events carry counts only, never input or output bytes (CWE-200).
+pub fn run_with_telemetry(e: &mut dyn DeepEngine, inputs: &[Vec<u8>]) -> Result<Vec<Vec<u8>>> {
+    use crate::telemetry_bus::{publish, TelemetryKind};
+    let topic = telemetry_topic(e);
+    let id = format!("c{}", e.config().copy);
+    let n = inputs.len() as f64;
+    let mut outs = Vec::with_capacity(inputs.len());
+    for (i, x) in inputs.iter().enumerate() {
+        outs.push(checked_run(e, x)?);
+        let last = i + 1 == inputs.len();
+        publish(&topic, &id, TelemetryKind::Progress, (i + 1) as f64, Some(n), last);
+    }
+    Ok(outs)
+}
+
+/// Column 24: a telemetered run produces the same outputs as a plain run; the bus delivers this
+/// copy's events in order with the final `done` event (the polling page the desktop tab and the
+/// CLI read returns them after a cursor); a burst of 300 updates is limited to 60 per second per
+/// id with the rest coalesced and counted.
+pub fn check_telemetry(e: &mut dyn DeepEngine, inputs: &[Vec<u8>]) -> Result<DeepEvidence> {
+    use crate::telemetry_bus::{publish, since, TelemetryKind, RECENT_MAX};
+    if inputs.is_empty() {
+        return Err(bad("telemetry: no inputs"));
+    }
     let s0 = checked_state(e)?;
-    let steps = input.len().clamp(1, 400);
-    let t = Instant::now();
-    let (_, id) = run_with_telemetry(e, input, steps, topic)?;
-    let secs = t.elapsed().as_secs_f64();
+    let mut plain = Vec::new();
+    for x in inputs {
+        plain.push(checked_run(e, x)?);
+    }
     e.load_state(&s0)?;
-    let evs: Vec<_> = recent(Some(topic), crate::telemetry_bus::RING_CAP).into_iter().filter(|v| v.id == id).collect();
-    let last = evs.last().ok_or_else(|| bad("telemetry: nothing delivered"))?;
-    let pieces = input.len().div_ceil(input.len().div_ceil(steps).max(1)).max(1) as f64;
-    if !last.done || last.value != pieces || last.total != Some(pieces) {
-        return Err(bad("telemetry: final event wrong"));
+    let topic = telemetry_topic(e);
+    let id = format!("c{}", e.config().copy);
+    let cursor = since(0, &[], 0).1;
+    let outs = run_with_telemetry(e, inputs)?;
+    e.load_state(&s0)?;
+    if outs != plain {
+        return Err(bad("telemetry: telemetered run differs"));
     }
-    let delivered = evs.len() as f64;
-    let coalesced: u64 = evs.iter().map(|v| v.coalesced).sum();
-    // 60 Hz budget per id, plus the always-delivered final event and one frame of slack.
-    if delivered > (secs * 60.0).ceil() + 2.0 || (delivered as u64 + coalesced) > pieces as u64 {
-        return Err(bad(format!("telemetry: {delivered} events in {secs:.3} s exceeds the 60 Hz budget")));
+    let filter = vec![topic.clone()];
+    let mine: Vec<_> = since(cursor, &filter, RECENT_MAX).0.into_iter().filter(|ev| ev.id == id).collect();
+    let last = mine.last().ok_or_else(|| bad("telemetry: no events delivered"))?;
+    if !last.done || last.value != inputs.len() as f64 || last.total != Some(inputs.len() as f64) || mine.windows(2).any(|w| w[0].seq >= w[1].seq || w[0].value > w[1].value) {
+        return Err(bad("telemetry: events missing, out of order or without the final done"));
     }
-    evidence(e, DeepColumn::Telemetry, format!("{pieces} progress updates -> {delivered} delivered + {coalesced} coalesced in {secs:.3} s on topic {topic}"))
+    // 60 Hz limit: a 300-update burst on one id delivers at most one event per frame.
+    let burst = format!("{id}-burst");
+    let c2 = since(0, &[], 0).1;
+    let t0 = Instant::now();
+    let mut sent = 0u64;
+    for i in 0..300 {
+        if publish(&topic, &burst, TelemetryKind::Progress, i as f64, Some(300.0), false) {
+            sent += 1;
+        }
+    }
+    publish(&topic, &burst, TelemetryKind::Progress, 300.0, Some(300.0), true);
+    let frames = (t0.elapsed().as_secs_f64() * 60.0).ceil() as u64 + 1;
+    let got: Vec<_> = since(c2, &filter, RECENT_MAX).0.into_iter().filter(|ev| ev.id == burst).collect();
+    let coalesced: u64 = got.iter().map(|ev| ev.coalesced).sum();
+    if sent > frames || got.len() as u64 != sent + 1 || coalesced + sent + 1 != 301 {
+        return Err(bad("telemetry: rate limit / coalescing not enforced"));
+    }
+    evidence(e, DeepColumn::Telemetry, format!("{} progress events on {topic} ending in done; 300-update burst -> {} delivered, {coalesced} coalesced", mine.len(), sent + 1))
 }
 
 #[cfg(test)]

@@ -108,11 +108,11 @@ pub fn seeded_identity(seed: [u8; 32]) -> Result<MeshIdentity> {
     MeshIdentity::from_pkcs8(&der)
 }
 
-fn sub_seed(seed: u64, label: &str) -> [u8; 32] {
+pub(crate) fn sub_seed(seed: u64, label: &str) -> [u8; 32] {
     crate::sha256(&[b"nexus-mesh-profile-fixture", &seed.to_le_bytes(), label.as_bytes()])
 }
 
-fn ident(seed: u64, label: &str) -> Result<MeshIdentity> {
+pub(crate) fn ident(seed: u64, label: &str) -> Result<MeshIdentity> {
     seeded_identity(sub_seed(seed, label))
 }
 
@@ -137,7 +137,7 @@ fn f(v: &Value, k: &str) -> Result<f64> {
 }
 
 /// Base config: CA + `peers` peers, namespaces from `ns` (name -> peer indices).
-fn config_text(seed: u64, peers: u64, ns: &serde_json::Map<String, Value>, transport: &str, quarantine: Option<(f64, f64)>) -> Result<String> {
+pub(crate) fn config_text(seed: u64, peers: u64, ns: &serde_json::Map<String, Value>, transport: &str, quarantine: Option<(f64, f64)>) -> Result<String> {
     let ca = ident(seed, "ca")?;
     let mut t = format!("enabled = true\n[node]\nlabel = \"profile\"\ntrusted_cluster_ca_pubkey = \"{}\"\n[transport]\nkind = \"{transport}\"\n", ca.public_hex());
     let mut hexes = Vec::new();
@@ -162,7 +162,7 @@ fn config_text(seed: u64, peers: u64, ns: &serde_json::Map<String, Value>, trans
     Ok(t)
 }
 
-fn store_for(seed: u64, me: &str, text: &str) -> Result<Store> {
+pub(crate) fn store_for(seed: u64, me: &str, text: &str) -> Result<Store> {
     let cfg = MeshConfig::parse(text)?;
     Store::open(std::path::Path::new(":memory:"), Keyring::new(sub_seed(seed, "master")), cfg, ident(seed, me)?)
 }
