@@ -4,9 +4,9 @@
 //          - `sanitized_child_env`: the child gets platform essentials plus the
 //            variables the server config explicitly allows; loader/interpreter
 //            injection variables are refused even if allow-listed (CAP-287).
-//          - `run_with_timeout`: starts the tool in its own process group and, on
-//            timeout, kills the whole group so grandchildren do not linger (CAP-314,
-//            Unix; Windows uses `taskkill /T`, see the SECURITY-WARNING below).
+//          - `run_with_timeout`: starts the tool in its own process group (Unix) or
+//            its own kill-on-close Job Object (Windows, job_windows.rs) and, on
+//            timeout, kills the whole tree so grandchildren do not linger (CAP-314).
 //          - `run_streaming`: streams stdout/stderr lines into an append-only
 //            `art_stream_<id>` artifact as they arrive, lets the caller read them
 //            before the command ends, and aborts the command early when a sentinel
@@ -109,12 +109,43 @@ pub struct RunReport {
     pub timed_out: bool,
 }
 
-fn spawn_grouped(
+/// A tool child plus the OS object that owns its whole process tree.
+///
+/// Unix: the child leads its own process group (pgid == pid). Windows: the child
+/// was started suspended and lives in its own Job Object (CAP-314).
+pub struct ToolChild {
+    /// The direct child.
+    pub child: Child,
+    #[cfg(windows)]
+    job: super::job_windows::ToolJob,
+}
+
+impl ToolChild {
+    /// Wraps a child that the caller already started in its own process group
+    /// (Unix only; on Windows children must come from `spawn_grouped` to get a job).
+    #[cfg(not(windows))]
+    pub(crate) fn from_child(child: Child) -> Self {
+        Self { child }
+    }
+
+    /// Kills the whole tree (process group or Job Object) and reaps the child.
+    pub fn kill_tree(&mut self) {
+        #[cfg(windows)]
+        self.job.terminate();
+        kill_tree(&mut self.child);
+    }
+}
+
+/// Starts `program` with a sanitized environment in its own process group / job.
+///
+/// # Errors
+/// `Io` when the process (or, on Windows, its job) cannot be set up; fails closed.
+pub fn spawn_grouped(
     program: &str,
     args: &[&str],
     env: &[(String, String)],
     piped: bool,
-) -> Result<Child> {
+) -> Result<ToolChild> {
     let mut c = Command::new(program);
     c.args(args)
         .env_clear()
@@ -131,8 +162,25 @@ fn spawn_grouped(
         // SECURITY: new process group (pgid = child pid) so the whole tree can be killed.
         c.process_group(0);
     }
-    c.spawn()
-        .map_err(|_| McpNxError::Io("could not start tool process".into()))
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        // SECURITY: start suspended so the child cannot start a grandchild before it
+        // is inside the job (CWE-362); job_windows resumes it after assignment.
+        c.creation_flags(super::job_windows::CREATE_SUSPENDED_FLAG);
+    }
+    let child = c
+        .spawn()
+        .map_err(|_| McpNxError::Io("could not start tool process".into()))?;
+    #[cfg(windows)]
+    let tc = {
+        let job = super::job_windows::ToolJob::adopt_suspended(&child)
+            .map_err(|e| McpNxError::Io(format!("tool job: {e}")))?;
+        ToolChild { child, job }
+    };
+    #[cfg(not(windows))]
+    let tc = ToolChild { child };
+    Ok(tc)
 }
 
 /// Kills the child's whole process group (Unix) or process tree (Windows).
@@ -150,9 +198,9 @@ pub fn kill_tree(child: &mut Child) {
     }
     #[cfg(windows)]
     {
-        // SECURITY-WARNING: Windows has no process groups; `taskkill /T` walks the tree
-        // by parent pid. A Job Object would also catch re-parented children; until that
-        // is built and checked on the owner's PC (FM-PC-VIII-2), CAP-314 stays unticked.
+        // Children started through `spawn_grouped` are killed through their Job Object
+        // (`ToolChild::kill_tree`). This `taskkill /T` is a second net for a bare Child
+        // handed in by other code: it walks the tree by parent pid.
         let _ = Command::new("taskkill")
             .args(["/T", "/F", "/PID", &child.id().to_string()])
             .stdout(Stdio::null())
@@ -170,10 +218,11 @@ pub fn run_with_timeout(
     env: &[(String, String)],
     timeout: Duration,
 ) -> Result<RunReport> {
-    let mut child = spawn_grouped(program, args, env, false)?;
+    let mut tc = spawn_grouped(program, args, env, false)?;
     let start = Instant::now();
     loop {
-        if let Some(st) = child
+        if let Some(st) = tc
+            .child
             .try_wait()
             .map_err(|_| McpNxError::Io("wait".into()))?
         {
@@ -183,7 +232,7 @@ pub fn run_with_timeout(
             });
         }
         if start.elapsed() >= timeout {
-            kill_tree(&mut child);
+            tc.kill_tree();
             return Ok(RunReport {
                 code: None,
                 timed_out: true,
@@ -270,10 +319,10 @@ pub fn run_streaming(
     timeout: Duration,
     mut on_line: impl FnMut(usize, &str),
 ) -> Result<StreamReport> {
-    let mut child = spawn_grouped(program, args, env, true)?;
+    let mut tc = spawn_grouped(program, args, env, true)?;
     let (tx, rx) = mpsc::channel::<String>();
     let mut readers = Vec::new();
-    if let Some(out) = child.stdout.take() {
+    if let Some(out) = tc.child.stdout.take() {
         let tx = tx.clone();
         readers.push(std::thread::spawn(move || {
             for l in BufReader::new(out)
@@ -286,7 +335,7 @@ pub fn run_streaming(
             }
         }));
     }
-    if let Some(err) = child.stderr.take() {
+    if let Some(err) = tc.child.stderr.take() {
         let tx = tx.clone();
         readers.push(std::thread::spawn(move || {
             for l in BufReader::new(err)
@@ -308,7 +357,7 @@ pub fn run_streaming(
         let left = timeout.saturating_sub(start.elapsed());
         if left.is_zero() {
             timed_out = true;
-            kill_tree(&mut child);
+            tc.kill_tree();
             break;
         }
         match rx.recv_timeout(left.min(Duration::from_millis(50))) {
@@ -316,13 +365,13 @@ pub fn run_streaming(
                 // SECURITY: cap per-line length before storing (CWE-400).
                 let line: String = line.chars().take(64 * 1024).collect();
                 if art.append_line(&line).is_err() {
-                    kill_tree(&mut child);
+                    tc.kill_tree();
                     break;
                 }
                 on_line(art.lines(), &line);
                 if sentinels.iter().any(|r| r.is_match(&line)) {
                     aborted_at = Some((art.lines(), line));
-                    kill_tree(&mut child);
+                    tc.kill_tree();
                     break;
                 }
             }
@@ -331,7 +380,7 @@ pub fn run_streaming(
         }
     }
     let code = if aborted_at.is_none() && !timed_out {
-        child.wait().ok().and_then(|s| s.code())
+        tc.child.wait().ok().and_then(|s| s.code())
     } else {
         None
     };

@@ -152,7 +152,7 @@ impl SqliteNx {
             return Err(StoreError::Validation("epsilon must be in (0, 10]".into()));
         }
         let mut conn = self.lock();
-        let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
+        let tx = crate::conncell::begin_write(&mut conn, rusqlite::TransactionBehavior::Immediate)?;
         let budget: f64 = tx
             .query_row("SELECT budget FROM nx_dp_tables WHERE tenant = ?1 AND table_name = ?2", params![tenant, table], |r| r.get(0))
             .optional()?

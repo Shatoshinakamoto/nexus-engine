@@ -62,6 +62,96 @@ pub fn configured_idle() -> Option<Duration> {
     }
 }
 
+/// Totals across suspensions (for the idle-period snapshot).
+static SUSPENSIONS: AtomicU64 = AtomicU64::new(0);
+static RELEASED_TOTAL: AtomicU64 = AtomicU64::new(0);
+
+/// The idle-suspension controller state (Domain XI topic 7, 2026-12-08): a serialisable snapshot of
+/// the clock and counters `maybe_suspend` decides on. `due()` is the exact decision rule the
+/// server uses; `mark_suspended()` is the exact bookkeeping it does.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct IdlePeriod {
+    /// Idle time before suspension, ms (0..=86_400_000).
+    pub idle_after_ms: u64,
+    /// Clock (ms since process start) when the snapshot was taken.
+    pub now_ms: u64,
+    /// Clock of the last recorded activity.
+    pub last_activity_ms: u64,
+    /// The activity time whose idle period was already suspended (once per period).
+    pub suspended_for_activity_ms: Option<u64>,
+    /// Suspensions so far.
+    pub suspensions: u64,
+    /// Bytes handed back so far.
+    pub released_bytes: u64,
+}
+
+impl IdlePeriod {
+    /// Fresh controller at time `now_ms` with activity at `now_ms`.
+    pub fn new(idle_after: Duration, now_ms: u64) -> Self {
+        Self { idle_after_ms: u64::try_from(idle_after.as_millis()).unwrap_or(u64::MAX).min(86_400_000), now_ms, last_activity_ms: now_ms, suspended_for_activity_ms: None, suspensions: 0, released_bytes: 0 }
+    }
+
+    /// Consistency: activity not in the future, suspension mark not after the last activity, idle
+    /// time within the configured bound.
+    pub fn check(&self) -> crate::error::Result<()> {
+        let bad = |m: &str| crate::error::RuntimeError::InvalidInput(format!("idle period: {m}"));
+        if self.idle_after_ms > 86_400_000 {
+            return Err(bad("idle_after_ms above 1 day"));
+        }
+        if self.last_activity_ms > self.now_ms {
+            return Err(bad("activity in the future"));
+        }
+        if self.suspended_for_activity_ms.is_some_and(|s| s > self.last_activity_ms) {
+            return Err(bad("suspension mark after the last activity"));
+        }
+        if self.suspended_for_activity_ms.is_some() && self.suspensions == 0 {
+            return Err(bad("marked suspended with no suspension counted"));
+        }
+        Ok(())
+    }
+
+    /// Idle time at the snapshot.
+    pub fn idle_ms(&self) -> u64 {
+        self.now_ms.saturating_sub(self.last_activity_ms)
+    }
+
+    /// True when the weights should be released now: idle long enough and not yet suspended in
+    /// this idle period.
+    pub fn due(&self) -> bool {
+        self.idle_ms() >= self.idle_after_ms && self.suspended_for_activity_ms != Some(self.last_activity_ms)
+    }
+
+    /// Records a suspension of this idle period that released `released` bytes.
+    pub fn mark_suspended(&mut self, released: u64) {
+        self.suspended_for_activity_ms = Some(self.last_activity_ms);
+        self.suspensions = self.suspensions.saturating_add(1);
+        self.released_bytes = self.released_bytes.saturating_add(released);
+    }
+
+    /// Activity at the current clock (a request arrived).
+    pub fn note(&mut self) {
+        self.last_activity_ms = self.now_ms;
+    }
+
+    /// Moves the clock forward.
+    pub fn advance(&mut self, ms: u64) {
+        self.now_ms = self.now_ms.saturating_add(ms);
+    }
+}
+
+/// Snapshot of the process-wide controller for idle time `idle`.
+pub fn snapshot(idle: Duration) -> IdlePeriod {
+    let suspended = SUSPENDED_AT_MS.load(Ordering::Acquire);
+    IdlePeriod {
+        suspended_for_activity_ms: (suspended != u64::MAX).then_some(suspended),
+        suspensions: SUSPENSIONS.load(Ordering::Acquire),
+        released_bytes: RELEASED_TOTAL.load(Ordering::Acquire),
+        last_activity_ms: LAST_ACTIVITY_MS.load(Ordering::Acquire),
+        now_ms: now_ms(),
+        ..IdlePeriod::new(idle, 0)
+    }
+}
+
 /// What one suspension did.
 #[derive(Debug, Clone, Copy, serde::Serialize)]
 pub struct SuspendReport {
@@ -148,13 +238,18 @@ pub fn suspend_engine(engine: &NexusEngine) -> SuspendReport {
 /// Suspends every engine once per idle period when the idle clock passed `idle`; returns what was
 /// done (empty when not idle long enough or already suspended in this idle period).
 pub fn maybe_suspend<'a>(engines: impl IntoIterator<Item = &'a NexusEngine>, idle: Duration) -> Vec<SuspendReport> {
-    let last = LAST_ACTIVITY_MS.load(Ordering::Acquire);
-    if idle_for() < idle || SUSPENDED_AT_MS.load(Ordering::Acquire) == last {
+    let mut period = snapshot(idle);
+    if !period.due() {
         return Vec::new();
     }
-    SUSPENDED_AT_MS.store(last, Ordering::Release);
+    SUSPENDED_AT_MS.store(period.last_activity_ms, Ordering::Release);
     let reports: Vec<SuspendReport> = engines.into_iter().map(suspend_engine).collect();
     let released: u64 = reports.iter().map(|r| r.released_bytes).sum();
+    period.mark_suspended(released);
+    SUSPENSIONS.store(period.suspensions, Ordering::Release);
+    RELEASED_TOTAL.store(period.released_bytes, Ordering::Release);
+    // Telemetry quality: numbers only (CWE-200).
+    crate::telemetry_bus::publish("idle.suspend", "runtime", crate::telemetry_bus::TelemetryKind::Progress, released as f64, Some(reports.len() as f64), true);
     // SECURITY (AU-3): fixed-format line, numbers only.
     eprintln!("[nexus-runtime] CAP-421 idle suspension: released {released} bytes of weight pages from {} model(s)", reports.len());
     reports

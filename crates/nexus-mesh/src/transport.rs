@@ -291,6 +291,8 @@ fn finish(
         ch.peer = check_binding(&theirs, local, &h, initiator, &remote_noise, expect_peer)?;
         ch.send(&body)?;
     }
+    // Live telemetry: authenticated channel up (peer key prefix, handshake wire bytes).
+    crate::telemetry::emit("mesh.noise", &hex::encode(ch.peer.pubkey), crate::telemetry::Kind::Progress, (ch.wire_bytes.0 + ch.wire_bytes.1) as f64, None, true);
     Ok(ch)
 }
 

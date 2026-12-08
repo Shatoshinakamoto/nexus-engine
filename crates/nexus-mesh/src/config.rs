@@ -502,7 +502,10 @@ impl MeshConfig {
 
     /// True when `peer_hex` may access `namespace` (deny by default, `CAP-203`).
     pub fn peer_allowed(&self, namespace: &str, peer_hex: &str) -> bool {
-        self.namespaces.get(namespace).is_some_and(|ns| ns.peers.iter().any(|p| p == peer_hex))
+        let ok = self.namespaces.get(namespace).is_some_and(|ns| ns.peers.iter().any(|p| p == peer_hex));
+        // Live ACL decision (1 allowed / 0 denied) for the telemetry stream; namespace name only.
+        crate::telemetry::emit("mesh.acl", namespace, crate::telemetry::Kind::Epistemic, f64::from(u8::from(ok)), Some(1.0), true);
+        ok
     }
 
     /// True when a row with `tags` matches the namespace subscription (`CAP-224`).

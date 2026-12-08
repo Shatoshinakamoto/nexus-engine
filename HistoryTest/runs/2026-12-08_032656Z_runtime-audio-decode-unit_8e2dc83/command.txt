@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cargo test --release -p nexus-runtime --lib -- audio_decode json_constraint && cargo test --release -p nexus-runtime --test runtime_integration -- audio_routes_accept_the_openai_shapes_and_refuse_honestly

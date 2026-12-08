@@ -362,6 +362,19 @@ impl WhisperAsr {
         task: Task,
         timestamps: bool,
     ) -> Result<Transcription, String> {
+        self.run_with(pcm, language, task, timestamps, &mut |_| true)
+    }
+
+    /// [`Self::run`] that hands each 30-second window's text to `on_window` as soon as it is decoded (streaming
+    /// transcription, UNX-API-07, 2026-12-08). Returning `false` stops the run with `Err("cancelled")`.
+    pub fn run_with(
+        &mut self,
+        pcm: &[f32],
+        language: Option<&str>,
+        task: Task,
+        timestamps: bool,
+        on_window: &mut dyn FnMut(&str) -> bool,
+    ) -> Result<Transcription, String> {
         let windows = pcm.len().div_ceil(m::N_SAMPLES).max(1);
         if windows > MAX_WINDOWS {
             return Err("audio-too-long".into());
@@ -419,6 +432,9 @@ impl WhisperAsr {
                 self.decode_window(&features, lang_token, task, timestamps, window_secs)?;
             let t = text.trim();
             if !t.is_empty() {
+                if !on_window(t) {
+                    return Err("cancelled".into());
+                }
                 parts.push(t.to_string());
             }
             let offset = (w * 30) as f32;

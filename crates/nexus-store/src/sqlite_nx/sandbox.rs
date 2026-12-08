@@ -209,21 +209,17 @@ fn migration_decision(ctx: &AuthContext<'_>) -> Authorization {
 }
 
 /// Installs a step budget; returns nothing, clears with `clear_limits`.
-fn set_step_budget(conn: &mut Connection) -> Result<(), StoreError> {
-    let mut calls = 0u64;
-    conn.progress_handler(
-        1000,
-        Some(move || {
-            calls += 1;
-            calls > SANDBOX_STEP_BUDGET
-        }),
-    )?;
+/// `deadline` is the caller's SLA deadline (if any): the composed handler honours both, so the
+/// sandbox budget never drops an SLA in force (qualities.rs, CAP-1277).
+fn set_step_budget(conn: &mut Connection, deadline: Option<std::time::Instant>) -> Result<(), StoreError> {
+    crate::conncell::install_progress(conn, deadline, Some(SANDBOX_STEP_BUDGET))?;
     Ok(())
 }
 
-fn clear_limits(conn: &mut Connection) {
+/// Removes the authorizer and the step budget; an SLA deadline in force stays installed.
+fn clear_limits(conn: &mut Connection, deadline: Option<std::time::Instant>) {
     let _ = conn.authorizer(None::<fn(AuthContext<'_>) -> Authorization>);
-    let _ = conn.progress_handler(0, None::<fn() -> bool>);
+    let _ = crate::conncell::install_progress(conn, deadline, None);
 }
 
 /// Rejects SQL containing VACUUM (VACUUM INTO writes a new file) or NUL bytes.
@@ -343,12 +339,12 @@ fn run_and_check(conn: &mut Connection, sql: &str) -> (Option<String>, Vec<(Stri
     let setup = conn
         .authorizer(Some(|c: AuthContext<'_>| migration_decision(&c)))
         .map_err(StoreError::from)
-        .and_then(|_| set_step_budget(conn));
+        .and_then(|_| set_step_budget(conn, None));
     let err = match setup {
         Err(e) => Some(e.to_string()),
         Ok(()) => conn.execute_batch(sql).err().map(|e| e.to_string()),
     };
-    clear_limits(conn);
+    clear_limits(conn, None);
     let mut fk = Vec::new();
     if let Ok(mut st) = conn.prepare("PRAGMA foreign_key_check") {
         if let Ok(rows) = st.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, Option<i64>>(1)?.unwrap_or(-1), r.get::<_, String>(2)?))) {
@@ -452,7 +448,8 @@ impl SqliteNx {
         }
         conn.execute_batch(&ddl)?;
         conn.authorizer(Some(|c: AuthContext<'_>| readonly_decision(&c)))?;
-        set_step_budget(&mut conn)?;
+        let deadline = self.conn.deadline();
+        set_step_budget(&mut conn, deadline)?;
         let result = (|| -> Result<TableResult, StoreError> {
             // SECURITY: authorizer refusals, syntax errors and stacked statements all surface
             // as one fixed message (no SQLite internals to the caller, CWE-209).
@@ -487,7 +484,7 @@ impl SqliteNx {
             let concept_map = table_concept_map(&columns, &rows);
             Ok(TableResult { columns, rows, truncated, concept_map })
         })();
-        clear_limits(&mut conn);
+        clear_limits(&mut conn, deadline);
         let mut drop_ddl = String::new();
         for (view, _, _) in SANDBOX_VIEWS {
             // SECURITY: view names are constants from SANDBOX_VIEWS (CWE-89).

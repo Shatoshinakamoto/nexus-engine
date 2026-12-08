@@ -77,6 +77,7 @@ The fourth mode contract tests run in the cloud on Linux only. On the PC (Window
 - [ ] FM-PC-XI-9: CAP-430 stagnation escape: run the desktop agent with `NEXUS_STAGNATION_ESCAPE=1` on a task that loops on one search; check the third repeat is refused and the agent changes tool (the agent loop must first read `pivot:*`).
 - [ ] FM-PC-XI-10: power-budget scaling on Windows: `power_budget::read_headroom` reads nothing there yet (`measured: false`); build the Windows reading (GlobalMemoryStatusEx, battery via GetSystemPowerStatus) and check the factor drops on battery below 20 %.
 - [ ] FM-PC-XI-11: tenant root key in hardware: seal `tenancy.key` with the TPM (Windows CNG Platform Crypto Provider) and check `ScopeKeys` derive the same keys after reboot; until then it is a 0600 file.
+- [ ] FM-PC-XI-13: dream verifier on Windows: today the verifier refuses to spawn outside Linux x86_64 (no seccomp). Build/run a Job Object + restricted token verifier and check a dream cycle consolidates on the PC, and that the child cannot open files.
 - [ ] FM-PC-XI-12: desktop telemetry view: open the desktop, run a cognitive git merge and a latent exchange, and check a live telemetry strip (or `curl -N` against `/v1/nexus/telemetry/stream` with the management token) shows the events at most 60 per second without UI stutter.
 
 ## Fourth mode Domain VII: SQLite-NX (added 2026-12-07)
@@ -89,6 +90,10 @@ The fourth mode contract tests run in the cloud on Linux only. On the PC (Window
   `crates/` through `POST /v1/nexus/db/twin/index` and record the time for one saved file.
 - [ ] FM-PC-6: CAP-280 hardware key: seal the SQLite-NX page-codec key with Windows DPAPI / TPM (not built yet);
   until then only note whether a TPM is present. No GPU work in any of these checks.
+- [ ] FM-PC-VII-1 (added 2026-12-08): on Windows, `cargo test -p nexus-store --features sqlite-nx --test
+  fourth_mode_vii_profiles -- --nocapture`; archive the run. Checks crash recovery of a child process that aborts
+  mid-transition on NTFS, key files (Windows has no 0600 mode: note the ACL of the created key files), and the
+  printed rollback medians, SLA timings and reopen times on the PC.
 
 ## Fourth mode Domains I-II: slice swarms and sweeps (added 2026-12-07)
 
@@ -234,10 +239,25 @@ Ids carry the domain number (FM-PC-VIII-n) so parallel fourth mode threads do no
   HMAC approvals, SQLite ledger, overlay commit with NTFS renames, admission over loopback) must pass. No GPU.
 - [ ] FM-PC-VIII-2: CAP-314 on Windows: start `cmd /c "start /b ping -n 60 127.0.0.1 & ping -n 60 127.0.0.1"` through
   `mcp_nx::proc::run_with_timeout` with a 1 s timeout (small Rust test or `cargo test` scratch), then check with
-  `tasklist` that no `ping.exe` is left. Today Windows uses `taskkill /T`; if a grandchild survives, a Job Object is
-  needed before CAP-314 can be ticked.
+  `tasklist` that no `ping.exe` is left. Since 2026-12-08 Windows uses a Job Object (`mcp_nx::job_windows`,
+  `KILL_ON_JOB_CLOSE`, child created suspended and resumed inside the job); this check is that Job Object's first
+  real run (FM-PC-VIII-4 below has the exact steps).
 - [ ] FM-PC-VIII-3: CAP-300/304 on Windows: same as the Unix tests with `cmd /c` scripts (stream lines, sentinel
   abort on line 10, supervisor respawn of a crashing worker). Record timings; no tick change unless they pass.
+- [ ] FM-PC-VIII-4 (added 2026-12-08): CAP-314 Job Object. On Windows run
+  `cargo test -p nexus-proxy --test fourth_mode_mcp_nx_more_caps -- --test-threads=1` (the Unix-only process-group test
+  is skipped by `cfg(unix)`), then the FM-PC-VIII-2 `ping` tree through `proc::run_with_timeout` with a 1 s timeout:
+  `tasklist /FI "IMAGENAME eq ping.exe"` must show none. Also start a tool that spawns `cmd /c start /b ping -n 60
+  127.0.0.1` and kill only the parent from Task Manager: the job must take the grandchild down. Archive the run.
+- [ ] FM-PC-VIII-5 (added 2026-12-08): desktop cards and macros (CAP-292, CAP-320) in the real NEXUS Desktop on
+  Windows with Node 20+: `cd claude-ui && npm ci --ignore-scripts && npm test`; then in the app run `fs:read_file`
+  with *Record into a macro* on, run a second tool with a value copied from the first result, save it in Workflows ›
+  Macros with one parameter, and press Run with a new value: both steps run, the graph turns green, a privileged step
+  shows the native confirm. Screenshot the graph and the diff/table cards. No GPU.
+- [ ] FM-PC-VIII-6 (added 2026-12-08): CAP-306 browser broker on Windows is not supported (the DevTools pipe uses
+  Unix fds; `BrowserSession::launch` returns an error there). Confirm the error is clean, and on WSL or Linux with
+  Chromium run `cargo test -p nexus-proxy --test fourth_mode_mcp_nx_more_caps cap306 -- --test-threads=1` as a
+  normal user (the Chromium sandbox stays on; `--no-sandbox` is only used when the test runs as root).
 
 ## Not part of this pass
 

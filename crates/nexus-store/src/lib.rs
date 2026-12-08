@@ -42,6 +42,7 @@
 // =============================================================================
 
 /// Multi-agent coordination on the task graph (fourth mode CAP-418..420): CAS, leases, hypothesis gate.
+pub mod conncell;
 pub mod coordination;
 pub mod failure_memory;
 /// Fourth-mode embedded database engine (Domain VII); opt-in with the `sqlite-nx` feature.
@@ -52,7 +53,6 @@ pub mod capsule;
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::Path;
-use std::sync::Mutex;
 
 pub use failure_memory::{
     OsFailureMemory, ALLOWED_FAILURE_OS_TARGETS, MAX_FAILURE_MEMORY_QUERY_LIMIT,
@@ -568,7 +568,7 @@ fn sanitize_fts5_query(raw_query: &str) -> Option<String> {
 /// can be safely shared across async `axum` handlers in `nexus-proxy`.
 #[derive(Debug)]
 pub struct NexusStore {
-    conn: Mutex<Connection>,
+    conn: conncell::ConnCell,
 }
 
 impl NexusStore {
@@ -589,7 +589,7 @@ impl NexusStore {
     pub fn open(path: impl AsRef<Path>) -> Result<Self, StoreError> {
         let conn = Connection::open(path)?;
         let store = Self {
-            conn: Mutex::new(conn),
+            conn: conncell::ConnCell::new(conn),
         };
         store.initialize_schema()?;
         Ok(store)
@@ -603,7 +603,7 @@ impl NexusStore {
     pub fn open_in_memory() -> Result<Self, StoreError> {
         let conn = Connection::open_in_memory()?;
         let store = Self {
-            conn: Mutex::new(conn),
+            conn: conncell::ConnCell::new(conn),
         };
         store.initialize_schema()?;
         Ok(store)
@@ -635,9 +635,8 @@ impl NexusStore {
     /// Acquires the internal SQLite connection guard, recovering safely if a
     /// previous thread panicked while holding the lock.
     fn lock_conn(&self) -> std::sync::MutexGuard<'_, Connection> {
-        self.conn
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
+        // Owner-gated (transitions, conncell.rs); poisoned locks are recovered there.
+        self.conn.lock()
     }
 
     /// Initializes SQLite PRAGMAs, the 5 core tables (`artifacts`,
@@ -1360,7 +1359,7 @@ impl NexusStore {
         }
         let fact_id = format!("fact:{subgoal_id}");
         let mut conn = self.lock_conn();
-        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let tx = conncell::begin_write(&mut conn, TransactionBehavior::Immediate)?;
         let subgoal = TaskNode {
             id: subgoal_id.to_string(),
             session_id: session_id.to_string(),
@@ -1467,7 +1466,7 @@ impl NexusStore {
         }
 
         let mut conn = self.lock_conn();
-        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let tx = conncell::begin_write(&mut conn, TransactionBehavior::Immediate)?;
         let source_session: Option<String> = tx
             .query_row(
                 "SELECT session_id FROM task_nodes WHERE id = ?1",
@@ -1619,7 +1618,7 @@ impl NexusStore {
         }
 
         let mut conn = self.lock_conn();
-        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let tx = conncell::begin_write(&mut conn, TransactionBehavior::Immediate)?;
         for card in cards {
             let emb_vec = match &card.embedding {
                 Some(v) if !v.is_empty() => v.clone(),
@@ -1696,7 +1695,7 @@ impl NexusStore {
         }
 
         let mut conn = self.lock_conn();
-        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let tx = conncell::begin_write(&mut conn, TransactionBehavior::Immediate)?;
         for card in cards {
             let emb_vec = match &card.embedding {
                 Some(v) if !v.is_empty() => v.clone(),
@@ -2050,7 +2049,7 @@ impl NexusStore {
             return Ok(0);
         }
         let mut conn = self.lock_conn();
-        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let tx = conncell::begin_write(&mut conn, TransactionBehavior::Immediate)?;
         tx.execute(
             "UPDATE episodic_memories
              SET source_artifact_id = NULL
@@ -2092,7 +2091,7 @@ impl NexusStore {
         }
         let limit = max_rows.clamp(1, 10_000) as i64;
         let mut conn = self.lock_conn();
-        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let tx = conncell::begin_write(&mut conn, TransactionBehavior::Immediate)?;
         tx.execute_batch("CREATE TEMP TABLE IF NOT EXISTS temp.nx_gc_batch(id TEXT PRIMARY KEY); DELETE FROM temp.nx_gc_batch;")?;
         tx.execute(
             "INSERT INTO temp.nx_gc_batch(id)

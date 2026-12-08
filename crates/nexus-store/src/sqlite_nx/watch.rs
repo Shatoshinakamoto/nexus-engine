@@ -81,7 +81,7 @@ impl SqliteNx {
         if !cols.iter().any(|c| c == "tenant") || !cols.iter().any(|c| c == column) {
             return Err(StoreError::Validation("table needs a tenant column and the watched column".into()));
         }
-        let tx = conn.transaction()?;
+        let tx = crate::conncell::begin_write(&mut conn, rusqlite::TransactionBehavior::Deferred)?;
         let n: i64 = tx.query_row("SELECT COUNT(*) FROM nx_watches WHERE tenant = ?1 AND name <> ?2", params![tenant, name], |r| r.get(0))?;
         if n >= MAX_WATCHES {
             return Err(StoreError::Validation("too many watches".into()));

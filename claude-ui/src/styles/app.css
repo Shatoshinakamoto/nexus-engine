@@ -3369,3 +3369,25 @@ button.unstyled {
 .dev-del {
   color: var(--danger, #f85149);
 }
+
+/* ---------- Graphical MCP tool cards (CAP-292, components/ToolCards.tsx) ---------- */
+.tool-card-wrap { display: flex; flex-direction: column; gap: var(--s-2); }
+.tool-card-head { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; margin-bottom: var(--s-2); }
+.diff-table { width: 100%; border-collapse: collapse; font-family: var(--font-mono); font-size: var(--text-sm); }
+.diff-table td { padding: 0 var(--s-2); white-space: pre; vertical-align: top; }
+.diff-no { color: var(--text-muted); text-align: right; user-select: none; width: 3.5em; }
+.diff-del .diff-left, .diff-chg .diff-left { background: color-mix(in srgb, var(--danger, #c0392b) 18%, transparent); }
+.diff-add .diff-right, .diff-chg .diff-right { background: color-mix(in srgb, var(--ok, #2e7d32) 18%, transparent); }
+.th-sort { all: unset; cursor: pointer; font-weight: 600; }
+.th-sort:focus-visible { box-shadow: var(--focus); }
+.table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.flame { display: block; border-radius: var(--r-sm); background: var(--surface); }
+.flame rect { stroke: var(--bg); stroke-width: 0.5; }
+.flame-d0 { fill: #d9822b; } .flame-d1 { fill: #e39c45; } .flame-d2 { fill: #c8693a; }
+.flame-d3 { fill: #e7b05a; } .flame-d4 { fill: #cf7a2f; } .flame-d5 { fill: #dd9450; }
+.flame-label { font-size: 11px; fill: #1b1b1b; pointer-events: none; }
+.dag { display: grid; gap: var(--s-3); align-items: start; }
+.dag-layer { display: flex; flex-direction: column; gap: var(--s-2); }
+.dag-node { display: flex; justify-content: space-between; gap: var(--s-2); padding: var(--s-2); border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface); color: var(--text); cursor: pointer; text-align: left; }
+.dag-node:focus-visible { box-shadow: var(--focus); }
+.dag-failed { border-color: var(--danger, #c0392b); }

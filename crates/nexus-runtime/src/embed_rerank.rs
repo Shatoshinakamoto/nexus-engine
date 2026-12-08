@@ -254,9 +254,13 @@ pub fn flatten_chat_messages_with_media(
                             let a = p.input_audio.ok_or_else(|| {
                                 RuntimeError::InvalidInput("an input_audio part requires the input_audio field".into())
                             })?;
-                            // SECURITY: only WAV is decoded natively; anything else is refused by name (CWE-20).
-                            if !a.format.as_deref().unwrap_or("wav").eq_ignore_ascii_case("wav") {
-                                return Err(RuntimeError::InvalidInput("audio parts must be wav".into()));
+                            // SECURITY: only formats decoded natively are accepted; anything else is refused by name
+                            // (CWE-20). The bytes are sniffed again at decode time, so a wrong label cannot pick a decoder.
+                            let fmt = a.format.as_deref().unwrap_or("wav").to_ascii_lowercase();
+                            if !matches!(fmt.as_str(), "wav" | "mp3" | "flac" | "ogg" | "m4a" | "mp4") {
+                                return Err(RuntimeError::InvalidInput(
+                                    "audio parts must be wav, mp3, flac, ogg or m4a".into(),
+                                ));
                             }
                             // SECURITY: count and size caps before keeping the payload (CWE-400).
                             if audio.len() >= MAX_AUDIO_PARTS {

@@ -1889,11 +1889,14 @@ async fn run_audio_transcription(
     // The two accepted shapes: OpenAI multipart (file + model + fields)
     // and the whisper.cpp raw audio body (model defaults, noted).
     let mut audio_bytes: Vec<u8> = Vec::new();
+    let mut stream = false;
     let (model, language, response_format, format, duration, received, raw_body) =
         if lower.starts_with("multipart/form-data") {
             match crate::speech::parse_multipart_audio(&content_type, &body) {
                 Ok(upload) => match crate::speech::validate_transcription_fields(&upload.fields) {
                     Ok((m, l, r)) => {
+                        // UNX-API-07 (2026-12-08): OpenAI `stream=true` answers with server-sent events.
+                        stream = upload.fields.get("stream").is_some_and(|v| v.trim().eq_ignore_ascii_case("true"));
                         let duration = if upload.format == "wav" {
                             crate::speech::wav_duration_secs(&upload.bytes)
                         } else {
@@ -1958,26 +1961,40 @@ async fn run_audio_transcription(
             .into_response();
         };
     // Real transcription (W5-F12): a WAV upload is transcribed by the native
-    // Whisper backend when a Whisper folder is installed. Other formats keep the
-    // honest refusal below until they are built.
-    if format == "wav" {
+    // Whisper backend when a Whisper folder is installed; since 2026-12-08 FLAC,
+    // MP3, Ogg Vorbis and MP4/M4A AAC are decoded first (`audio_decode.rs`).
+    // WebM/Opus keeps the honest refusal below.
+    if format == "wav" || crate::audio_decode::decodes(&format) {
         let task = if mode == "translations" {
             crate::speech_asr_candle::Task::Translate
         } else {
             crate::speech_asr_candle::Task::Transcribe
         };
-        if let Some(resp) = crate::speech_transcribe::transcribe_wav(
+        if let Some(resp) = crate::speech_transcribe::transcribe_upload(
             &state,
             &model,
             &language,
             &response_format,
             std::mem::take(&mut audio_bytes),
             task,
+            stream,
         )
         .await
         {
             return resp;
         }
+    }
+    // WebM (normally Opus) is recognised but not decoded natively: say so by name rather than blaming a missing
+    // backend (2026-12-08; Opus needs a decoder this build does not carry).
+    if !(format == "wav" || crate::audio_decode::decodes(&format)) {
+        return (
+            StatusCode::UNSUPPORTED_MEDIA_TYPE,
+            Json(crate::speech::openai_error(
+                &format!("audio-format-unsupported:{format} is not decoded; send wav, flac, mp3, ogg (vorbis) or m4a"),
+                "audio-format-unsupported",
+            )),
+        )
+            .into_response();
     }
     // The decode refuses honestly when no backend serves it (`UNX-D6`); the
     // refusal is in the client's envelope with the audio facts so a conformant
