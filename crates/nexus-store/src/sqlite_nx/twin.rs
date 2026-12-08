@@ -609,6 +609,7 @@ impl SqliteNx {
     fn twin_delete_file(tx: &rusqlite::Transaction<'_>, tenant: &str, path: &str) -> Result<(), StoreError> {
         for t in ["nx_twin_files", "nx_twin_ast", "nx_twin_symbols", "nx_twin_calls", "nx_twin_taint"] {
             // Table names come from the fixed list above, never from input.
+            // SECURITY: table names are constants from the loop list; values bound (CWE-89).
             tx.execute(&format!("DELETE FROM {t} WHERE tenant = ?1 AND path = ?2"), params![tenant, path])?;
         }
         Ok(())
