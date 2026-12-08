@@ -1785,3 +1785,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-08_042051Z_fourth-mode-caps_863d20f,2026-12-08T04:20:51Z,fourth-mode-caps,863d20f,,cloud container,fail,198,3,0,Fourth mode CAP evidence: all 32 TEST_FILES (Domain VI deep grid)
 2026-12-08_042839Z_licence_c42d48c,2026-12-08T04:28:39Z,licence,c42d48c,claude/project-thread-s9djwn,cloud container,pass,198,0,9,Licence registry: MNPL + ADR-056 flags
 2026-12-08_044500Z_doc07-visible-changes_f5d52e9,2026-12-08T04:45:00Z,doc07-visible-changes,f5d52e9,,cloud container,pass,1106,1,5,Section-6 changes 2 and 7 landed with tests
+2026-12-08_044540Z_documents-embed_0c596b1,2026-12-08T04:45:40Z,documents-embed,0c596b1,,cloud container,pass,14,0,0,Documents embedded by the native embedder; re-index job on embedder change

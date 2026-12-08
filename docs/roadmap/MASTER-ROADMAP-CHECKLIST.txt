@@ -2,7 +2,7 @@ NEXUS MASTER ROADMAP - COMBINED RECURSIVE CHECKLIST
 Source snapshot: current checkout; run python3 -I scripts/master-roadmap-inventory.py
 
 SCOPE AND COUNTING
-467 reachable local Markdown documents traced recursively from
+468 reachable local Markdown documents traced recursively from
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md; HistoryTest, external URLs and generated/dependency
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 4720.
+      field: only 3 item(s) are marked independently verified, not 4721.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -204,6 +204,7 @@ docs/features/develop-tab.md | checkbox-only | total=0 | source-claimed complete
 docs/features/differential-privacy.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/direct-model-loading.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/divergence-scoring.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/document-embedding.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/documenter.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/drive-safeguards.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/fit-predictor.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -464,7 +465,7 @@ docs/roadmap/universal-nxm/06-ecosystem-software-catalog.md | checkbox-only | to
 docs/roadmap/universal-nxm/07-nexus-parity-map.md | checkboxes + parity rows | total=181 | source-claimed complete=63 | needs review=118 | independently verified=0 | not independently verified=181
 docs/roadmap/universal-nxm/07-parity-status.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/universal-nxm/08-security-and-supply-chain.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md | checkboxes + UNX backlog | total=191 | source-claimed complete=174 | needs review=17 | independently verified=3 | not independently verified=188
+docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md | checkboxes + UNX backlog | total=191 | source-claimed complete=175 | needs review=16 | independently verified=3 | not independently verified=188
 docs/roadmap/universal-nxm/09_UNX-CON-13.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/universal-nxm/10-handoff-and-next-steps.md | checkboxes + registered plan section | total=2 | source-claimed complete=2 | needs review=0 | independently verified=0 | not independently verified=2
 docs/roadmap/universal-nxm/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -511,7 +512,7 @@ site/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs rev
 tests/e2e/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 
-===== UNX task backlog | total=191 | source-claimed complete=174 | needs review=17 | independently verified=3 | not independently verified=188 =====
+===== UNX task backlog | total=191 | source-claimed complete=175 | needs review=16 | independently verified=3 | not independently verified=188 =====
 [x] UNX-DOC-01 | Record owner decisions `UNX-D1` to `UNX-D18`
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:89 | source-claims-done | independently-verified=yes | phase=P0; dependencies=none; label=Done on 2026-11-24, recorded on 2026-11-26:
 [x] UNX-DOC-02 | Tag Record specification with a JSON Schema
@@ -719,7 +720,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] UNX-RUN-13 | Sandboxed renderer for chat templates
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:221 | source-claims-done | independently-verified=no | phase=P3; dependencies=none; label=Met on 2026-11-28:
 [ ] UNX-RUN-14 | Document extraction, chunking and a vector index beside full-text search, with citations in answers; embedding-based recall for memories; text recognition for image-only pages where an `nx:ocr` backend exists
-    source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:222 | source-partial | independently-verified=no | phase=P3; dependencies=`UNX-RUN-05`; label=Met on 2026-11-28 (Partial: the image recognition and the automatic embedding attach await a backend):
+    source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:222 | source-partial | independently-verified=no | phase=P3; dependencies=`UNX-RUN-05`; label=Partial (updated 2026-12-08; text recognition still open):
 [ ] UNX-RUN-15 | Adapter components applied and removed without a reload; a `draft-model` role with its vocabulary check
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:223 | source-partial | independently-verified=no | phase=P3; draft models with N3; dependencies=`UNX-RUN-05`, `UNX-TAX-03`; label=Met on 2026-11-28 (Partial: the decode-loop wiring of the LoRA delta lands with the N3 speculative-decoding integration):
 [ ] UNX-RUN-16 | Vision-encoder backend for image embeddings and zero-shot labels
@@ -742,8 +743,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:232 | source-claims-done | independently-verified=no | phase=P3; dependencies=`UNX-RUN-02`; label=Met on 2026-11-28:
 [ ] UNX-RUN-25 | Memory budget across several loaded backends: resource estimate per component, eviction rule, pre-load fit check
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:233 | source-partial | independently-verified=no | phase=P5; dependencies=`UNX-RUN-04`; label=Met on 2026-11-28 (Partial: the admission is bookkeeping until the engine wiring lands):
-[ ] UNX-RUN-26 | Embedding-space identity: each stored vector records embedder digest, dimension, pooling and prompt variant; mixed spaces are refused; a changed embedder starts a visible re-index job
-    source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:234 | source-partial | independently-verified=no | phase=P3; dependencies=`UNX-RUN-05`; label=Met on 2026-11-28 (Partial: the route wiring of the re-index job itself remains open on `UNX-RUN-05`'s index store):
+[x] UNX-RUN-26 | Embedding-space identity: each stored vector records embedder digest, dimension, pooling and prompt variant; mixed spaces are refused; a changed embedder starts a visible re-index job
+    source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:234 | source-claims-done | independently-verified=no | phase=P3; dependencies=`UNX-RUN-05`; label=Met on 2026-12-08 (re-index job wired):
 [x] UNX-RUN-27 | Production job interface: train, fine-tune, merge, quantise and convert as job kinds on the job record of `UNX-RUN-20`, run by production backends under the supervisor with the rules of `UNX-SR-24`; cancel; resume only from safetensors state this install wrote, identified by digest (`UNX-D18`)
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:235 | source-claims-done | independently-verified=no | phase=P9; dependencies=`UNX-RUN-02`, `UNX-RUN-20`, `UNX-D11`; label=Met on 2026-11-27 (Source done + measured):
 [x] UNX-RUN-28 | Text production backend: TRL with PEFT as the reference; Unsloth, Axolotl, LLaMA-Factory and MLX LM as optional user-installed connections; `trust_remote_code` off; telemetry switched off; a hardware row per tool in the platform table of `UNX-RUN-23`

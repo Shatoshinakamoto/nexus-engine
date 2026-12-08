@@ -1,3 +1,16 @@
+## 2026-12-08 - Documents embedded by the native embedder; re-index job (UNX-RUN-14, UNX-RUN-26)
+
+### Added
+- `POST /v1/nexus/documents/embed` and the `embed` job kind: the runtime embeds stored document chunks and memories
+  with its own embedder; a different embedder re-embeds everything (`reindex: true`).
+- `embed_model` on `documents/ingest` and `documents/remember`; `query` + `model` on `documents/vector-search`;
+  `embedding_space` and `pending_embeddings` in `documents/stats`. Page: `docs/features/document-embedding.md`.
+- `tests/real/production/live_documents_embed.py` (13 checks).
+
+### Changed
+- Once the runtime's embedder owns the index, `documents/attach` and raw-vector `vector-search` need the index's
+  `space_id`; vectors from another space are refused (`embedding-space-mismatch`).
+
 ## 2026-12-08 - Visible behaviour changes landed (page 09, section 6; `UNX-DOC-07`)
 
 Announced in advance on page 09, section 6; this entry closes the crosswalk (all seven changes have landed).

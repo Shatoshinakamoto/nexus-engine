@@ -802,6 +802,16 @@ static ROUTE_TABLE: &[RoutePolicy] = &[
         media_passthrough: false,
     },
     RoutePolicy {
+        method: "POST",
+        path: "/v1/nexus/documents/embed",
+        placement: RoutePlacement::Runtime,
+        modality: RouteModality::Control,
+        body_limit_bytes: Some(LIMIT_CONTROL_BYTES),
+        streamed_upload: false,
+        output: RouteOutput::Json,
+        media_passthrough: false,
+    },
+    RoutePolicy {
         method: "GET",
         path: "/v1/nexus/documents/stats",
         placement: RoutePlacement::Runtime,

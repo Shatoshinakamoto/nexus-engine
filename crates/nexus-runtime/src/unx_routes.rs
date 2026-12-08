@@ -1273,6 +1273,9 @@ pub struct DocumentIngestRequest {
     pub name: String,
     /// Extracted text for native formats; bytes-as-text for `.txt`/`.md`.
     pub text: String,
+    /// `UNX-RUN-14`: when set, an embedding job embeds the new chunks with this model right after the ingest.
+    #[serde(default)]
+    pub embed_model: Option<String>,
 }
 
 /// `POST /v1/nexus/documents/ingest` (`UNX-RUN-14`): extract, chunk and
@@ -1286,11 +1289,28 @@ pub async fn handle_v1_nexus_documents_ingest(
     // `ocr_available` is false until a backend serving `nx:ocr` is wired;
     // the gate is honest, not optimistic.
     let ocr_available = false;
-    let mut index = state.documents.write().await;
-    match index.ingest(&req.name, req.text.as_bytes(), ocr_available) {
-        Ok(outcome) => Json(serde_json::json!({ "ok": true, "outcome": outcome })).into_response(),
+    let result = state.documents.write().await.ingest(&req.name, req.text.as_bytes(), ocr_available);
+    match result {
+        Ok(outcome) => embed_after(&state, req.embed_model.as_deref(), "documents", serde_json::json!({ "ok": true, "outcome": outcome })).await,
         Err(reason) => Json(serde_json::json!({ "ok": false, "refused": reason })).into_response(),
     }
+}
+
+/// `UNX-RUN-14` automatic attach: after an ingest or a remember, queue the embedding job when a model was named and
+/// add its answer (or the named refusal) to the response. The stored text stays even when the job is refused.
+async fn embed_after(
+    state: &Arc<RuntimeAppState>,
+    model: Option<&str>,
+    scope: &str,
+    mut body: serde_json::Value,
+) -> Response {
+    if let Some(model) = model {
+        body["embedding"] = match crate::server::start_embed_job(state, model, scope).await {
+            Ok(v) => v,
+            Err(e) => serde_json::json!({ "refused": e.0.to_string() }),
+        };
+    }
+    Json(body).into_response()
 }
 
 /// `GET /v1/nexus/documents/search?q=&k=&scope=` (`UNX-RUN-14`): bounded
@@ -1317,7 +1337,18 @@ pub async fn handle_v1_nexus_documents_search(
 #[derive(Debug, Deserialize)]
 pub struct VectorSearchRequest {
     /// The query embedding, as supplied by the caller's embedding backend.
+    #[serde(default)]
     pub vector: Vec<f32>,
+    /// `UNX-RUN-14`: a text query the runtime embeds itself with `model` (instead of `vector`).
+    #[serde(default)]
+    pub query: Option<String>,
+    /// The embedding model for `query`; it must be the index's embedder (`UNX-RUN-26`).
+    #[serde(default)]
+    pub model: Option<String>,
+    /// `UNX-RUN-26`: the space id a caller-supplied `vector` was made in; required once the runtime's embedder owns
+    /// the index.
+    #[serde(default)]
+    pub space_id: Option<String>,
     #[serde(default = "default_k")]
     pub k: usize,
     /// `documents` (default) or `memories`.
@@ -1336,8 +1367,23 @@ pub async fn handle_v1_nexus_documents_vector_search(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<VectorSearchRequest>,
 ) -> Response {
+    let vector = match (&req.query, &req.model) {
+        (Some(q), Some(model)) => match embed_query(&state, model, q).await {
+            Ok(v) => v,
+            Err(reason) => return Json(serde_json::json!({ "ok": false, "refused": reason })).into_response(),
+        },
+        (Some(_), None) => {
+            return Json(serde_json::json!({ "ok": false, "refused": "query-needs-model" })).into_response()
+        }
+        _ => {
+            if let Err(reason) = state.documents.read().await.check_caller_space(req.space_id.as_deref()) {
+                return Json(serde_json::json!({ "ok": false, "refused": reason })).into_response();
+            }
+            req.vector
+        }
+    };
     let index = state.documents.read().await;
-    match index.search_vector(req.vector, req.k, &req.scope) {
+    match index.search_vector(vector, req.k, &req.scope) {
         Ok(citations) => {
             Json(serde_json::json!({ "ok": true, "scope": req.scope, "citations": citations }))
                 .into_response()
@@ -1346,8 +1392,37 @@ pub async fn handle_v1_nexus_documents_vector_search(
     }
 }
 
+/// Embeds a search query with the index's own embedder (`UNX-RUN-14`) and refuses a different model
+/// (`UNX-RUN-26`: the query must come from the space the index was built in; the query prompt variant is the
+/// model's search-query form of that same space).
+async fn embed_query(state: &Arc<RuntimeAppState>, model: &str, query: &str) -> Result<Vec<f32>, String> {
+    if query.trim().is_empty() || query.chars().count() > 8192 {
+        return Err("query-empty-or-too-long".to_string());
+    }
+    let model = crate::server::validate_model_name(model).map_err(|_| "model-name-invalid".to_string())?;
+    let engine = state.get_or_load_engine(&model).await.map_err(|_| "model-not-loadable".to_string())?;
+    let index_space = state.documents.read().await.space().cloned();
+    let Some(index_space) = index_space else {
+        return Err("index-has-no-runtime-embeddings: run POST /v1/nexus/documents/embed first".to_string());
+    };
+    // The passage form of this model's space must be the index's space.
+    let model_space = crate::embed_rerank::embedding_space(&engine, "passage");
+    model_space
+        .verify_compatible(&index_space)
+        .map_err(|(code, _)| format!("embedding-space-mismatch:{code}"))?;
+    let q = query.to_string();
+    let out = tokio::task::spawn_blocking(move || crate::embed_rerank::mean_pool_embed(&engine, &[q.as_str()], "query"))
+        .await
+        .map_err(|_| "embedding-failed".to_string())?
+        .map_err(|_| "embedding-failed".to_string())?;
+    out.into_iter().next().map(|e| e.vector).ok_or_else(|| "embedding-failed".to_string())
+}
+
 #[derive(Debug, Deserialize)]
 pub struct VectorAttachRequest {
+    /// `UNX-RUN-26`: the space id the vector was made in; required once the runtime's embedder owns the index.
+    #[serde(default)]
+    pub space_id: Option<String>,
     /// The document id from the ingest outcome.
     pub doc_id: String,
     /// The chunk index within the document.
@@ -1363,6 +1438,10 @@ pub async fn handle_v1_nexus_documents_attach(
     Json(req): Json<VectorAttachRequest>,
 ) -> Response {
     let mut index = state.documents.write().await;
+    // SECURITY: UNX-RUN-26 / UNX-SR-11 - a vector from an unnamed or other space never joins a runtime-owned index.
+    if let Err(reason) = index.check_caller_space(req.space_id.as_deref()) {
+        return Json(serde_json::json!({ "ok": false, "refused": reason })).into_response();
+    }
     match index.attach_vector(&req.doc_id, req.chunk, req.vector) {
         Ok(()) => Json(serde_json::json!({ "ok": true })).into_response(),
         Err(reason) => Json(serde_json::json!({ "ok": false, "refused": reason })).into_response(),
@@ -1372,6 +1451,9 @@ pub async fn handle_v1_nexus_documents_attach(
 #[derive(Debug, Deserialize)]
 pub struct RememberRequest {
     pub text: String,
+    /// `UNX-RUN-14`: when set, an embedding job embeds the new memory with this model.
+    #[serde(default)]
+    pub embed_model: Option<String>,
 }
 
 /// `POST /v1/nexus/documents/remember` (`UNX-RUN-14`, `BR-41`): store one
@@ -1381,9 +1463,9 @@ pub async fn handle_v1_nexus_documents_remember(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<RememberRequest>,
 ) -> Response {
-    let mut index = state.documents.write().await;
-    match index.remember(&req.text) {
-        Ok(outcome) => Json(serde_json::json!({ "ok": true, "outcome": outcome })).into_response(),
+    let result = state.documents.write().await.remember(&req.text);
+    match result {
+        Ok(outcome) => embed_after(&state, req.embed_model.as_deref(), "memories", serde_json::json!({ "ok": true, "outcome": outcome })).await,
         Err(reason) => Json(serde_json::json!({ "ok": false, "refused": reason })).into_response(),
     }
 }
