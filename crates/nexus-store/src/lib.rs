@@ -47,6 +47,8 @@ pub mod failure_memory;
 /// Fourth-mode embedded database engine (Domain VII); opt-in with the `sqlite-nx` feature.
 #[cfg(feature = "sqlite-nx")]
 pub mod sqlite_nx;
+#[cfg(feature = "sqlite-nx")]
+pub mod capsule;
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::Path;

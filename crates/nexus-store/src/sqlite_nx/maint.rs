@@ -130,7 +130,7 @@ impl SqliteNx {
                 params![tenant],
             )?;
             let mut twin = 0;
-            for table in ["nx_twin_ast", "nx_twin_symbols", "nx_twin_calls", "nx_twin_taint"] {
+            for table in ["nx_twin_ast", "nx_twin_symbols", "nx_twin_calls", "nx_twin_taint", "nx_twin_fields"] {
                 // SECURITY: table names are constants from this list (CWE-89).
                 twin += tx.execute(
                     &format!(
