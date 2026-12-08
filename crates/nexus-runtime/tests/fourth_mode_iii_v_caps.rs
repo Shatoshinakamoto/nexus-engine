@@ -2315,7 +2315,7 @@ fn cap098_concept_level_planning() {
     assert!(cl::lcm_generate(&planner, &space, 99, 6, 8, |_, _| vec![], |_, _| true).is_err());
 }
 
-/// CAP-114: neural firing telemetry: sparse (layer, cell, norm, surprise) events from a real FFN forward pass go into a fixed ring (overwrite-oldest with a drop counter, non-finite refused), drain into checksummed binary frames that decode exactly and reject tampering, are paced at 60 frames per second on a fixed grid, and are wrapped as Server-Sent Events.
+/// Neural firing telemetry (Related, NOT verified by this test: CAP-114 needs the desktop 3D firing view): neural firing telemetry: sparse (layer, cell, norm, surprise) events from a real FFN forward pass go into a fixed ring (overwrite-oldest with a drop counter, non-finite refused), drain into checksummed binary frames that decode exactly and reject tampering, are paced at 60 frames per second on a fixed grid, and are wrapped as Server-Sent Events.
 #[test]
 fn cap114_firing_telemetry_ring() {
     let ffn = cl::SwigluFfn { d: 8, d_ff: 32, wg: prng(1, 256), wu: prng(2, 256), wd: prng(3, 256) };
@@ -3026,4 +3026,250 @@ fn cap193_rope_harmonisation() {
     assert!(cl::harmonize_rope(10_000.0, 1.0, dh).is_err());
     assert!(cl::harmonize_rope(f64::NAN, 10_000.0, dh).is_err());
     assert!(cl::harmonize_rope(10_000.0, 500_000.0, 7).is_err());
+}
+
+/// Builds a safetensors file with F32, F16 and BF16 tensors; returns (bytes, name -> values).
+fn st_mixed_file() -> (Vec<u8>, BTreeMap<String, Vec<f32>>) {
+    let specs: [(&str, &str, Vec<usize>); 3] = [("a.weight", "F32", vec![4, 40]), ("b.weight", "F16", vec![3, 33]), ("c.bias", "BF16", vec![70])];
+    let mut header = serde_json::Map::new();
+    let mut data = Vec::new();
+    let mut vals = BTreeMap::new();
+    for (k, (name, dt, shape)) in specs.iter().enumerate() {
+        let n: usize = shape.iter().product();
+        let v: Vec<f32> = (0..n).map(|i| ((i * 7 + k * 3) % 17) as f32 / 8.0 - 1.0).collect();
+        let start = data.len();
+        for x in &v {
+            match *dt {
+                "F32" => data.extend_from_slice(&x.to_le_bytes()),
+                "F16" => data.extend_from_slice(&half::f16::from_f32(*x).to_le_bytes()),
+                _ => data.extend_from_slice(&half::bf16::from_f32(*x).to_le_bytes()),
+            }
+        }
+        header.insert(name.to_string(), serde_json::json!({ "dtype": dt, "shape": shape, "data_offsets": [start, data.len()] }));
+        vals.insert(name.to_string(), v);
+    }
+    let mut h = serde_json::to_vec(&header).unwrap();
+    while h.len() % 8 != 0 {
+        h.push(b' ');
+    }
+    let mut out = (h.len() as u64).to_le_bytes().to_vec();
+    out.extend_from_slice(&h);
+    out.extend_from_slice(&data);
+    (out, vals)
+}
+
+fn push_all(fmt: cl::StreamFormat, bytes: &[u8], chunk: usize, cells: usize, ceiling: usize) -> nexus_runtime::error::Result<(Vec<u8>, cl::PushReport)> {
+    let mut tx = cl::PushTranscoder::new(fmt, Vec::new(), cells, ceiling)?;
+    for c in bytes.chunks(chunk.max(1)) {
+        tx.feed(c)?;
+    }
+    tx.finish()
+}
+
+/// Offline reference: every tensor's values, cut into cells, each encoded as one ternary record.
+fn offline_records(vals: &[f32], cells: usize) -> Vec<u8> {
+    vals.chunks(cells).flat_map(|c| asm::encode_ternary_record(c).unwrap()).collect()
+}
+
+fn serve_once(body: Vec<u8>, redirect_to: Option<String>) -> (u16, std::thread::JoinHandle<()>) {
+    use std::io::{Read, Write};
+    let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = l.local_addr().unwrap().port();
+    let h = std::thread::spawn(move || {
+        if let Ok((mut s, _)) = l.accept() {
+            let mut buf = [0u8; 4096];
+            let _ = s.read(&mut buf);
+            let head = match &redirect_to {
+                Some(u) => format!("HTTP/1.1 302 Found\r\nLocation: {u}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"),
+                None => format!("HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", body.len()),
+            };
+            let _ = s.write_all(head.as_bytes());
+            if redirect_to.is_none() {
+                for c in body.chunks(1000) {
+                    let _ = s.write_all(c);
+                }
+            }
+        }
+    });
+    (port, h)
+}
+
+/// CAP-196: pull-and-transcode pipe: a safetensors file (F32/F16/BF16) and a real quantised GGUF (Q4_0/Q8_0/F16/F32) fed in any chunking (1 byte, 7 bytes, 4 KiB, whole) give byte-identical ternary-cell output equal to an offline decode-then-encode of every tensor, holding at most one tensor in memory; streamed over HTTP the output file matches and carries the source SHA-256; a wrong pinned digest keeps no file; non-allow-listed hosts, plain http and redirects outside the policy are refused.
+#[test]
+fn cap196_pull_and_transcode_pipe() {
+    let cells = 32;
+    let (st, vals) = st_mixed_file();
+    let (whole, rep) = push_all(cl::StreamFormat::Safetensors, &st, st.len(), cells, 1 << 20).unwrap();
+    let mut rep7 = None;
+    for ch in [1usize, 7, 4096] {
+        let (o, r) = push_all(cl::StreamFormat::Safetensors, &st, ch, cells, 1 << 20).unwrap();
+        assert_eq!(o, whole, "chunk {ch}");
+        if ch == 7 {
+            rep7 = Some(r);
+        }
+    }
+    // Memory: with small chunks at most max(header + one chunk, largest tensor) bytes are held.
+    let header_total = 8 + u64::from_le_bytes(st[..8].try_into().unwrap()) as usize;
+    let largest = 4 * 160;
+    let peak = rep7.unwrap().peak_buffered_bytes;
+    assert!(peak <= largest.max(header_total + 7), "peak {peak} (header {header_total}, largest tensor {largest})");
+    assert_eq!(rep.bytes_in, st.len() as u64);
+    for t in &rep.tensors {
+        assert_eq!(&whole[t.offset as usize..(t.offset + t.len) as usize], offline_records(&vals[&t.name], cells).as_slice(), "{}", t.name);
+    }
+    assert!(push_all(cl::StreamFormat::Safetensors, &st, 64, cells, 4096).is_ok());
+    // GGUF with quantised tensors.
+    let dir = asm_scratch("cap196");
+    let gpath = nexus_ollama::synth::build_synthetic_transformer_gguf(&dir.join("m.gguf")).unwrap();
+    let gbytes = std::fs::read(&gpath).unwrap();
+    let g = nexus_ollama::gguf::GgufFile::open(&gpath).unwrap();
+    let (gout, grep) = push_all(cl::StreamFormat::Gguf, &gbytes, 4096, cells, 1 << 20).unwrap();
+    assert_eq!(push_all(cl::StreamFormat::Gguf, &gbytes, 1, cells, 1 << 20).unwrap().0, gout);
+    let types: BTreeSet<String> = g.tensors.iter().map(|t| t.dtype_name.clone()).collect();
+    assert!(types.contains("Q4_0") && types.contains("Q8_0"), "{types:?}");
+    assert_eq!(grep.tensors.len(), g.tensors.len());
+    for t in &g.tensors {
+        let ty = nexus_ollama::quant::GgmlType::from_id(t.ggml_type_id).unwrap();
+        let n: usize = t.ggml_dims.iter().product();
+        let v = nexus_ollama::quant::dequantize(ty, g.tensor_bytes(t).unwrap(), n).unwrap();
+        let out = grep.tensors.iter().find(|x| x.name == t.name).unwrap();
+        assert_eq!(&gout[out.offset as usize..(out.offset + out.len) as usize], offline_records(&v, cells).as_slice(), "{}", t.name);
+    }
+    use sha2::Digest;
+    let gsha = hex_lower(&sha2::Sha256::digest(&gbytes));
+    assert_eq!(grep.input_sha256, gsha);
+    // Over HTTP (loopback test policy).
+    let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+    let pol = cl::PullPolicy { allow_loopback_http: true, ..Default::default() };
+    let (port, h) = serve_once(gbytes.clone(), None);
+    let out = dir.join("m.nxti");
+    let r = rt.block_on(cl::pull_and_transcode(&format!("http://127.0.0.1:{port}/m.gguf"), Some(&gsha), cl::StreamFormat::Gguf, &out, cells, 1 << 20, &pol)).unwrap();
+    h.join().unwrap();
+    assert_eq!(std::fs::read(&out).unwrap(), gout);
+    assert_eq!(r.input_sha256, gsha);
+    let (port, h) = serve_once(gbytes.clone(), None);
+    let out2 = dir.join("bad.nxti");
+    assert!(rt.block_on(cl::pull_and_transcode(&format!("http://127.0.0.1:{port}/m.gguf"), Some(&"0".repeat(64)), cl::StreamFormat::Gguf, &out2, cells, 1 << 20, &pol)).is_err());
+    h.join().unwrap();
+    assert!(!out2.exists() && !dir.join("bad.partial").exists(), "nothing kept after a digest mismatch");
+    // Policy refusals.
+    let strict = cl::PullPolicy::default();
+    assert!(cl::check_pull_url("http://127.0.0.1:1/x", &strict).is_err());
+    assert!(cl::check_pull_url("https://evil.example.com/x", &strict).is_err());
+    assert!(cl::check_pull_url("https://huggingface.co.evil.example/x", &strict).is_err());
+    assert!(cl::check_pull_url("https://huggingface.co/x/resolve/main/m.safetensors", &strict).is_ok());
+    assert!(cl::check_pull_url("http://10.0.0.1/x", &pol).is_err());
+    let (port, h) = serve_once(Vec::new(), Some("http://169.254.169.254/latest/meta-data".into()));
+    assert!(rt.block_on(cl::pull_and_transcode(&format!("http://127.0.0.1:{port}/m.gguf"), None, cl::StreamFormat::Gguf, &dir.join("r.nxti"), cells, 1 << 20, &pol)).is_err());
+    h.join().unwrap();
+    assert!(!dir.join("r.nxti").exists());
+}
+
+fn hex_lower(b: &[u8]) -> String {
+    b.iter().map(|x| format!("{x:02x}")).collect()
+}
+
+fn proj_tensors() -> BTreeMap<String, (Vec<usize>, Vec<f32>)> {
+    let mut t = BTreeMap::new();
+    t.insert("model.layers.0.mlp.up_proj.weight".to_string(), (vec![8usize, 6], prng(71, 48)));
+    t.insert("model.embed_tokens.weight".to_string(), (vec![10usize, 6], prng(72, 60)));
+    t.insert("model.norm.weight".to_string(), (vec![6usize], prng(73, 6)));
+    t
+}
+
+fn http_get(port: u16, req: &str) -> (String, Vec<u8>) {
+    use std::io::{Read, Write};
+    let mut s = std::net::TcpStream::connect(("127.0.0.1", port)).unwrap();
+    s.write_all(req.as_bytes()).unwrap();
+    let mut buf = Vec::new();
+    s.read_to_end(&mut buf).unwrap();
+    let split = buf.windows(4).position(|w| w == b"\r\n\r\n").unwrap();
+    (String::from_utf8_lossy(&buf[..split]).to_string(), buf[split + 4..].to_vec())
+}
+
+/// Checks a projected .safetensors / .gguf file against the source tensors with the engine's own loaders.
+fn check_projected_files(st_path: &std::path::Path, gg_path: &std::path::Path, t: &BTreeMap<String, (Vec<usize>, Vec<f32>)>) {
+    let m = nexus_ollama::safetensors::SafetensorsModel::open(st_path).unwrap();
+    for (name, (shape, vals)) in t {
+        assert_eq!(&m.read_tensor_f32(name).unwrap(), vals, "{name}");
+        assert_eq!(&m.tensor_info(name).unwrap().shape, shape);
+    }
+    let g = nexus_ollama::gguf::GgufFile::open(gg_path).unwrap();
+    assert_eq!(g.tensors.len(), t.len());
+    for info in &g.tensors {
+        let (shape, vals) = &t[&info.name];
+        assert_eq!(&info.row_major_shape, shape, "{}", info.name);
+        let got: Vec<f32> = g.tensor_bytes(info).unwrap().chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect();
+        assert_eq!(&got, vals, "{}", info.name);
+    }
+}
+
+/// CAP-200 (HTTP part, see the FUSE test for the mount): a .nxm v2 exposes virtual .safetensors and .gguf projections built from SEG 2 without copying the weights; the projections read back with the engine's own SafetensorsModel and GgufFile loaders, byte ranges served by the loopback projection server (GET/HEAD/Range) equal the projection, and bad ranges, unknown names, other methods and non-loopback binds are refused.
+#[test]
+fn cap200_legacy_projection_http() {
+    use std::io::{Read, Seek, SeekFrom};
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::Arc;
+    let t = proj_tensors();
+    let c = cl::build_tensor_nxm(&t, "llama").unwrap();
+    let st = Arc::new(cl::LegacyProjection::safetensors(&c).unwrap());
+    let gg = Arc::new(cl::LegacyProjection::gguf(&c).unwrap());
+    let mut st_bytes = Vec::new();
+    st.reader().read_to_end(&mut st_bytes).unwrap();
+    let mut gg_bytes = Vec::new();
+    gg.reader().read_to_end(&mut gg_bytes).unwrap();
+    assert_eq!(st_bytes.len() as u64, st.len());
+    let mut r = gg.reader();
+    r.seek(SeekFrom::Start(37)).unwrap();
+    let mut piece = [0u8; 50];
+    r.read_exact(&mut piece).unwrap();
+    assert_eq!(&piece[..], &gg_bytes[37..87]);
+    let dir = asm_scratch("cap200");
+    std::fs::write(dir.join("model.safetensors"), &st_bytes).unwrap();
+    std::fs::write(dir.join("model.gguf"), &gg_bytes).unwrap();
+    check_projected_files(&dir.join("model.safetensors"), &dir.join("model.gguf"), &t);
+    let mut files = BTreeMap::new();
+    files.insert("model.safetensors".to_string(), st.clone());
+    files.insert("model.gguf".to_string(), gg.clone());
+    let files = Arc::new(files);
+    let stop = Arc::new(AtomicBool::new(false));
+    let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = l.local_addr().unwrap().port();
+    let (f2, s2) = (files.clone(), stop.clone());
+    let srv = std::thread::spawn(move || cl::serve_projections(l, f2, s2, false));
+    let (h, body) = http_get(port, "GET /model.gguf HTTP/1.1\r\nHost: x\r\n\r\n");
+    assert!(h.starts_with("HTTP/1.1 200"), "{h}");
+    assert_eq!(body, gg_bytes);
+    let (h, body) = http_get(port, "GET /model.safetensors HTTP/1.1\r\nHost: x\r\nRange: bytes=100-199\r\n\r\n");
+    assert!(h.starts_with("HTTP/1.1 206") && h.contains(&format!("bytes 100-199/{}", st_bytes.len())), "{h}");
+    assert_eq!(body, st_bytes[100..200]);
+    let (h, body) = http_get(port, "HEAD /model.gguf HTTP/1.1\r\nHost: x\r\n\r\n");
+    assert!(h.contains(&format!("Content-Length: {}", gg_bytes.len())) && body.is_empty());
+    assert!(http_get(port, &format!("GET /model.gguf HTTP/1.1\r\nRange: bytes={}-\r\n\r\n", gg_bytes.len() + 5)).0.starts_with("HTTP/1.1 416"));
+    assert!(http_get(port, "GET /../etc/passwd HTTP/1.1\r\n\r\n").0.starts_with("HTTP/1.1 404"));
+    assert!(http_get(port, "POST /model.gguf HTTP/1.1\r\n\r\n").0.starts_with("HTTP/1.1 405"));
+    stop.store(true, Ordering::Release);
+    srv.join().unwrap().unwrap();
+    let open = std::net::TcpListener::bind("0.0.0.0:0").unwrap();
+    assert!(cl::serve_projections(open, files, Arc::new(AtomicBool::new(true)), false).is_err());
+}
+
+/// CAP-200: a .nxm v2 is mounted read-only through FUSE as virtual model.safetensors and model.gguf files that the engine's own loaders open by path with the exact source tensors (no weights copied to disk); writes into the mount are refused. Run with `--features fuse-mount` (Linux /dev/fuse; Windows WinFsp is a PC check).
+#[cfg(all(unix, feature = "fuse-mount"))]
+#[test]
+fn cap200_legacy_projection_fuse_mount() {
+    use std::sync::Arc;
+    let t = proj_tensors();
+    let c = cl::build_tensor_nxm(&t, "llama").unwrap();
+    let st = Arc::new(cl::LegacyProjection::safetensors(&c).unwrap());
+    let gg = Arc::new(cl::LegacyProjection::gguf(&c).unwrap());
+    let mnt = asm_scratch("cap200_mnt");
+    let session = cl::legacy_fuse::mount_projections(vec![("model.safetensors".into(), st), ("model.gguf".into(), gg)], &mnt).unwrap();
+    let mut names: Vec<String> = std::fs::read_dir(&mnt).unwrap().map(|e| e.unwrap().file_name().to_string_lossy().into_owned()).collect();
+    names.sort();
+    assert_eq!(names, vec!["model.gguf".to_string(), "model.safetensors".to_string()]);
+    check_projected_files(&mnt.join("model.safetensors"), &mnt.join("model.gguf"), &t);
+    assert!(std::fs::write(mnt.join("new.bin"), b"x").is_err(), "mount must be read-only");
+    assert!(std::fs::OpenOptions::new().write(true).open(mnt.join("model.gguf")).is_err());
+    drop(session);
 }

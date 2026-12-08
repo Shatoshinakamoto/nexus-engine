@@ -15,8 +15,8 @@
 //!
 //! Columns NOT covered here (no check function yet, so nothing can tick them): io_uring/DirectStorage
 //! prefetch (needs the platform I/O layer), Airlock >250-token interception, 512-D anchor
-//! alignment, WebGPU/Vulkan co-execution (owner's PC only) and 60-FPS telemetry (until the shared
-//! telemetry bus lands). Their ids stay open.
+//! alignment and WebGPU/Vulkan co-execution (owner's PC only). Their ids stay open. Telemetry
+//! (column 24) publishes to the shared `telemetry_bus`; desktop/CLI rendering is the domain's part.
 //!
 //! Trust boundaries: engine inputs and saved state are untrusted bytes. Saved state crosses a
 //! persistence boundary (disk, SQLite, tenant vault) and is verified before it is loaded.
@@ -1540,6 +1540,57 @@ pub fn check_tombstone(e: &mut dyn DeepEngine, inputs: &[Vec<u8>], i: usize) -> 
         return Err(bad("tombstone: unlearning not exact"));
     }
     evidence(e, DeepColumn::Tombstone, format!("input {i} of {} unlearned by replaying {replayed}; state changed: {}; re-entry refused", inputs.len(), with != unlearned))
+}
+
+// ---------------------------------------------------------------------------------------------
+// 24. Telemetry (shared telemetry_bus, 60 Hz coalescing, SSE route /v1/nexus/telemetry/stream)
+// ---------------------------------------------------------------------------------------------
+
+/// Runs the engine over `input` in `steps` pieces, publishing a progress event per piece to the
+/// shared telemetry bus under `topic` and a final `done` event. Returns (output, telemetry id).
+pub fn run_with_telemetry(e: &mut dyn DeepEngine, input: &[u8], steps: usize, topic: &str) -> Result<(Vec<u8>, String)> {
+    use crate::telemetry_bus::{id_of, publish, valid_name, TelemetryKind};
+    if !valid_name(topic) || steps == 0 {
+        return Err(bad("telemetry: bad topic or steps"));
+    }
+    let id = id_of(&format!("{}-{}-c{}", e.name(), e.config().sha256().get(..8).unwrap_or(""), e.config().copy));
+    let per = input.len().div_ceil(steps).max(1);
+    let mut out = Vec::new();
+    let pieces: Vec<&[u8]> = if input.is_empty() { vec![&[][..]] } else { input.chunks(per).collect() };
+    let total = pieces.len() as f64;
+    for (k, p) in pieces.iter().enumerate() {
+        out.extend(checked_run(e, p)?);
+        let done = k + 1 == pieces.len();
+        publish(topic, &id, TelemetryKind::Progress, (k + 1) as f64, Some(total), done);
+    }
+    Ok((out, id))
+}
+
+/// Column 24: progress of a real engine run reaches the shared bus (the source of the SSE route);
+/// the final event is delivered with the right totals; intermediate updates are coalesced to at
+/// most one per 1/60 s frame; telemetry does not change the output of a streaming engine.
+/// Desktop / CLI rendering of the stream is checked by the domain tests that claim the id.
+pub fn check_telemetry(e: &mut dyn DeepEngine, input: &[u8], topic: &str) -> Result<DeepEvidence> {
+    use crate::telemetry_bus::recent;
+    let s0 = checked_state(e)?;
+    let steps = input.len().clamp(1, 400);
+    let t = Instant::now();
+    let (_, id) = run_with_telemetry(e, input, steps, topic)?;
+    let secs = t.elapsed().as_secs_f64();
+    e.load_state(&s0)?;
+    let evs: Vec<_> = recent(Some(topic), crate::telemetry_bus::RING_CAP).into_iter().filter(|v| v.id == id).collect();
+    let last = evs.last().ok_or_else(|| bad("telemetry: nothing delivered"))?;
+    let pieces = input.len().div_ceil(input.len().div_ceil(steps).max(1)).max(1) as f64;
+    if !last.done || last.value != pieces || last.total != Some(pieces) {
+        return Err(bad("telemetry: final event wrong"));
+    }
+    let delivered = evs.len() as f64;
+    let coalesced: u64 = evs.iter().map(|v| v.coalesced).sum();
+    // 60 Hz budget per id, plus the always-delivered final event and one frame of slack.
+    if delivered > (secs * 60.0).ceil() + 2.0 || (delivered as u64 + coalesced) > pieces as u64 {
+        return Err(bad(format!("telemetry: {delivered} events in {secs:.3} s exceeds the 60 Hz budget")));
+    }
+    evidence(e, DeepColumn::Telemetry, format!("{pieces} progress updates -> {delivered} delivered + {coalesced} coalesced in {secs:.3} s on topic {topic}"))
 }
 
 #[cfg(test)]

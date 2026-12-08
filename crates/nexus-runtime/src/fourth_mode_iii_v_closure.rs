@@ -2492,7 +2492,9 @@ impl Cur<'_> {
         if n > 1 << 20 {
             return Some(Err(()));
         }
-        Some(self.take(n as usize).map(|s| String::from_utf8_lossy(s).into_owned()).ok_or(()).or(Err(())))
+        // Not enough bytes yet = None (wait for the next chunk), never "malformed".
+        let s = self.take(n as usize)?;
+        Some(Ok(String::from_utf8_lossy(s).into_owned()))
     }
 }
 
@@ -2747,7 +2749,7 @@ pub struct PullPolicy {
 impl Default for PullPolicy {
     fn default() -> Self {
         Self {
-            allowed_host_suffixes: ["huggingface.co", "hf.co", "ollama.ai", "ollama.com", "r2.cloudflarestorage.com", "xethub.hf.co", "cloudfront.net"].iter().map(|s| s.to_string()).collect(),
+            allowed_host_suffixes: ["huggingface.co", "hf.co", "ollama.ai", "ollama.com", "r2.cloudflarestorage.com", "xethub.hf.co"].iter().map(|s| s.to_string()).collect(),
             allow_loopback_http: false,
             max_bytes: 512 << 30,
         }

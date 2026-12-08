@@ -144,10 +144,11 @@ fn harness_all_generic_columns_pass_for_a_good_engine() {
     ev.push(check_sla(&mut e, &x).unwrap());
     ev.push(check_attribution(&mut e, &x).unwrap());
     ev.push(check_tombstone(&mut e, &inputs, 1).unwrap());
+    ev.push(check_telemetry(&mut e, &vec![7u8; 300], "deep-harness").unwrap());
     let ids: Vec<u32> = ev.iter().map(|v| v.cap_id).collect();
     // Copy #3 of Domain III topic 0: 3861 + 2*25 + offset.
     assert_eq!(ids[0], 3911);
-    assert_eq!(*ids.last().unwrap(), 3911 + 23);
+    assert_eq!(*ids.last().unwrap(), 3911 + 24);
     assert!(ev.iter().all(|v| v.copy == 3 && v.config_sha256.len() == 64));
 }
 
