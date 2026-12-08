@@ -1172,6 +1172,20 @@ impl CognitiveGitRepo {
         db_snapshot_sha256: Option<String>,
         kv_anchor_id: Option<String>,
     ) -> Result<String> {
+        self.fork_inner(branch_name, ssm_delta, new_bindings, db_snapshot_sha256, kv_anchor_id, None)
+    }
+
+    /// Shared fork body; `scratchpad` replaces the carried latent registers when given (it has
+    /// already been validated by the caller: `CAP-429` writes and merges).
+    fn fork_inner(
+        &mut self,
+        branch_name: &str,
+        ssm_delta: &[f32],
+        new_bindings: BTreeMap<String, String>,
+        db_snapshot_sha256: Option<String>,
+        kv_anchor_id: Option<String>,
+        scratchpad: Option<Vec<Vec<f32>>>,
+    ) -> Result<String> {
         Self::validate_branch_name(branch_name)?;
         let parent = self
             .commits
@@ -1222,7 +1236,8 @@ impl CognitiveGitRepo {
             parent_commit_id: Some(parent.commit_id),
             branch_name: branch_name.to_string(),
             ssm_state_h,
-            latent_scratchpad: parent.latent_scratchpad,
+            // CAP-429: the latent registers are carried to the next turn unless this turn wrote them.
+            latent_scratchpad: scratchpad.unwrap_or(parent.latent_scratchpad),
             entity_bindings,
             failure_memory_lessons: parent.failure_memory_lessons,
             db_snapshot_sha256: db_snapshot_sha256.or(parent.db_snapshot_sha256),
@@ -1343,6 +1358,62 @@ impl CognitiveGitRepo {
         self.merge_with_anchors(commit_a, commit_b, fisher_weight_a, None, None)
     }
 
+    /// Largest latent register width (`d_anchor`, `CAP-405`/`CAP-429`).
+    pub const MAX_SCRATCHPAD_DIM: usize = 512;
+
+    /// Creates a repo whose genesis latent registers are `dim` wide (1..=512; default 16).
+    pub fn with_scratchpad_dim(dim: usize) -> Result<Self> {
+        if dim == 0 || dim > Self::MAX_SCRATCHPAD_DIM {
+            return Err(RuntimeError::InvalidInput("scratchpad dim must be 1..=512".into()));
+        }
+        let mut g = Self::new();
+        let mut genesis = g.commits.remove(&g.head_commit_id).expect("genesis");
+        genesis.latent_scratchpad = vec![vec![0.0f32; dim]; LATENT_SCRATCHPAD_SLOTS];
+        g.commits.insert(genesis.commit_id.clone(), genesis);
+        Ok(g)
+    }
+
+    /// The 8 latent registers of `commit_id` (`CAP-429`).
+    pub fn scratchpad(&self, commit_id: &str) -> Result<&[Vec<f32>]> {
+        self.commits
+            .get(commit_id)
+            .map(|c| c.latent_scratchpad.as_slice())
+            .ok_or_else(|| RuntimeError::InvalidInput(format!("Commit {commit_id} not found")))
+    }
+
+    /// Ends a conversation turn that wrote latent registers (`CAP-429`): a new child commit of
+    /// HEAD on the same branch, with the same SSM state and bindings, and the given slots
+    /// replaced; every other slot is carried unchanged. HEAD moves to it.
+    ///
+    /// Security: slot index < 8, width equal to the register width, finite values only
+    /// (CWE-20, CWE-682); at most 8 writes (CWE-400).
+    pub fn write_scratchpad(&mut self, writes: &[(usize, Vec<f32>)]) -> Result<String> {
+        let parent = self
+            .commits
+            .get(&self.head_commit_id)
+            .ok_or_else(|| RuntimeError::InvalidInput("HEAD commit missing".into()))?
+            .clone();
+        if writes.is_empty() || writes.len() > LATENT_SCRATCHPAD_SLOTS {
+            return Err(RuntimeError::InvalidInput("1..=8 scratchpad writes per turn".into()));
+        }
+        let mut regs = parent.latent_scratchpad.clone();
+        for (slot, v) in writes {
+            let row = regs
+                .get_mut(*slot)
+                .ok_or_else(|| RuntimeError::InvalidInput("scratchpad slot must be 0..=7".into()))?;
+            if v.len() != row.len() || v.iter().any(|x| !x.is_finite()) {
+                return Err(RuntimeError::InvalidInput(format!(
+                    "scratchpad write must have {} finite values",
+                    row.len()
+                )));
+            }
+            row.clone_from(v);
+        }
+        let branch = parent.branch_name.clone();
+        self.fork_inner(&branch, &[], BTreeMap::new(), None, None, Some(regs))
+    }
+
+
     /// Like [`Self::merge_reporting_conflicts`], recording the merged database snapshot digest
     /// and KV anchor in the merged commit (`None` keeps branch A's).
     pub fn merge_with_anchors(
@@ -1401,7 +1472,18 @@ impl CognitiveGitRepo {
             .zip(a.ssm_state_h.iter())
             .map(|(m, orig)| m - orig)
             .collect();
-        match self.fork_with_anchors("merged", &delta, merged_bindings, db_snapshot_sha256, kv_anchor_id) {
+        // CAP-429: latent registers merge with the same Fisher weight as the SSM state when their
+        // shapes agree; otherwise branch A's registers are kept.
+        let same_shape = a.latent_scratchpad.len() == b.latent_scratchpad.len()
+            && a.latent_scratchpad.iter().zip(&b.latent_scratchpad).all(|(x, y)| x.len() == y.len());
+        let merged_scratch = same_shape.then(|| {
+            a.latent_scratchpad
+                .iter()
+                .zip(&b.latent_scratchpad)
+                .map(|(x, y)| x.iter().zip(y).map(|(p, q)| wa * p + wb * q).collect())
+                .collect::<Vec<Vec<f32>>>()
+        });
+        match self.fork_inner("merged", &delta, merged_bindings, db_snapshot_sha256, kv_anchor_id, merged_scratch) {
             Ok(id) => {
                 // CAP-1596 telemetry: merge done; epistemic value = number of conflicting bindings.
                 crate::telemetry_bus::publish("cognitive_git.merge", &crate::telemetry_bus::id_of(&id), crate::telemetry_bus::TelemetryKind::Epistemic, conflicts.len() as f64, None, true);

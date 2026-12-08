@@ -313,6 +313,13 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
   rule `maybe_suspend` applies; suspension count and released bytes kept; `idle.suspend` telemetry event.
   Domain XI topic 7 rows CAP-1561..1625 step 8. `Cargo.lock` re-resolved (`aes`/`cipher` version labels).
 
+## 2026-12-08 - Fourth mode Domain XI base capabilities (CAP-429, 432, 434, 438, 440)
+
+### Added
+- `CognitiveGitRepo::write_scratchpad` / `scratchpad` / `with_scratchpad_dim` (CAP-429); merge interpolates registers.
+- `shadow_clone` (CAP-432), `env_register` (CAP-434), `goal_runner` (CAP-438), `degradation` (CAP-440).
+- `nexus-runtime` depends on the workspace crate `nexus-store` (evidence tier). Page: `docs/features/fourth-mode-domain-xi-base.md`.
+
 ## 2026-12-08 - Sleep-cycle counterfactual dreaming (fourth mode CAP-410)
 
 ### Added

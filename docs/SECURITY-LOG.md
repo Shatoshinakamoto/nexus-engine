@@ -2,6 +2,17 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-08 — Domain XI base controls: signed goal envelope, path-free env register, verified A/B overlays
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-347, CWE-862, CWE-200, CWE-20, CWE-117, CWE-345, CWE-400, CWE-89 (no CVE)
+- **Severity:** none assigned (new features with controls)
+- **Affected:** `goal_runner.rs`, `env_register.rs`, `shadow_clone.rs`, `degradation.rs`, `fourth_mode.rs`
+- **What changed:** overnight runs need an Ed25519-signed envelope and are checked before each action (deny-by-default
+  tools, staging-only writes, wall/Wh/step caps); the env register carries a hash id instead of the workspace path and
+  allow-listed values only; A/B overlays are chain-verified against the base; the degradation ladder never starts a
+  mode above measured RAM and its evidence tier uses parameterised FTS5.
+- **Why it is secure now:** NIST AC-3/AC-6, SI-7, SC-5; OWASP ASVS V5 input validation.
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_cap_contracts cap429 cap432 cap434 cap438 cap440` (5 passed); archived in the fourth mode evidence run.
 ## 2026-12-08 — Fourth mode IX-X deep-grid engines validate every record field
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-20, CWE-400, CWE-94, CWE-209 addressed by design)
