@@ -1900,6 +1900,16 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/p2p/control/node/prepare", post(crate::p2p_node_setup::handle_prepare))
         .route("/v1/nexus/p2p/control/node/start", post(crate::p2p_node_setup::handle_start))
         .route("/v1/nexus/p2p/control/node/stop", post(crate::p2p_node_setup::handle_stop))
+        // P2P porting A3: the owner's own gateway (node approval, user API keys, join files) via P2P-AI's core.
+        .route("/v1/nexus/p2p/control/gateway", get(crate::p2p_gateway_admin::handle_status))
+        .route("/v1/nexus/p2p/control/gateway/nodes", get(crate::p2p_gateway_admin::handle_nodes))
+        .route("/v1/nexus/p2p/control/gateway/nodes/approve", post(crate::p2p_gateway_admin::handle_approve))
+        .route("/v1/nexus/p2p/control/gateway/nodes/revoke", post(crate::p2p_gateway_admin::handle_revoke))
+        .route("/v1/nexus/p2p/control/gateway/keys", get(crate::p2p_gateway_admin::handle_keys))
+        .route("/v1/nexus/p2p/control/gateway/keys/create", post(crate::p2p_gateway_admin::handle_key_create))
+        .route("/v1/nexus/p2p/control/gateway/keys/update", post(crate::p2p_gateway_admin::handle_key_update))
+        .route("/v1/nexus/p2p/control/gateway/keys/delete", post(crate::p2p_gateway_admin::handle_key_delete))
+        .route("/v1/nexus/p2p/control/gateway/join-file", post(crate::p2p_gateway_admin::handle_join_file))
         // OpenAI-compatible endpoints
         .route("/v1/models", get(handle_v1_models))
         .route("/v1/chat/completions", post(handle_v1_chat_completions))

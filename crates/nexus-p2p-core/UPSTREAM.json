@@ -10,7 +10,7 @@
     "crates/nexus-p2p-core/src/issue.rs": "b1dc95fc0752a6da5a96572ed98c489733360b2444d629fc0c479cd2bd0e1e9a",
     "crates/nexus-p2p-core/src/join.rs": "b7521b937f2f70791d7bce4d773c0b5cb61f4b83bc8596357892c959637309d9",
     "crates/nexus-p2p-core/src/keys.rs": "6617eb5d010bbfc8d15362a37cac31fce9250a4445ff59d76c0b2cc03e988a12",
-    "crates/nexus-p2p-core/src/lib.rs": "ea5f0845fa080555b33891b0553422a642e8733d35bb2892ff4ef4c657177d4c",
+    "crates/nexus-p2p-core/src/lib.rs": "cc37e0e9a44ba3c3174e9f1cca91a86be33213e5cf2c19384dd3a76b76764366",
     "crates/nexus-p2p-core/src/master_list.rs": "e121ead57ef05c2c6589e4a12976fb60bee76d743e333beb6a88729459b59558",
     "crates/nexus-p2p-core/src/network.rs": "8b52ca956fd3950a57d26afbb5baabbd9db2ed7970391a985b8cc2c58767eb05",
     "crates/nexus-p2p-core/src/observe.rs": "3451f20f925490afd0494434202a1d2f344c9c70e957658b25e3251aa905c95c",
@@ -26,10 +26,11 @@
     "crates/nexus-p2p-core/tests/data/test-ca.pem": "475171b284862ebbb44a0bcc3668d298cad3d2167a1af05cbf23b91ed452a50f",
     "crates/nexus-p2p-core/tests/gateway_admin.rs": "fb9ec6f72965130a8451c2dff1cc1e2e2abf01da3805046aa32a6467cf8c63f2",
     "crates/nexus-p2p-core/tests/gateway_keys.rs": "40a395febaf8d12050eb95f5b58501d49b024ba9abf5e30c6d2986151ef222d9",
-    "crates/nexus-p2p-core/tests/join_file.rs": "060fdc63ad7c153cb90202427452df8bb5a815b4867ba52c5d927ebfcafdfc9d",
-    "crates/nexus-p2p-core/tests/join_issue.rs": "8257b11e749cfa32ad6a228649e260a34f73add68e125c324f16a3713c88a6d0",
+    "crates/nexus-p2p-core/tests/join_file.rs": "0bbe2b6eccc0c96053e84a0603912165405043dbc40ac43622bbbd177bef6826",
+    "crates/nexus-p2p-core/tests/join_issue.rs": "36de44e82d8013300b09570549603bc503c16db8cc42d0d1a77af74ec3e5cea7",
     "crates/nexus-p2p-core/tests/master_list_vectors.rs": "5f032fbcd2b80dee7aa31d2633c43d0ee0ab089891c68dbcc73f2efa607c8eb4",
     "crates/nexus-p2p-core/tests/options_list.rs": "ad53b43e37e340c98d367f11b10557c0172b6547c85c659cdee52ca4e0a01c2e",
+    "deploy/nexus/parity-pass-list.json": "becf971b6803e8d2a165d58c5dcb14ae7aabc9c6366c498641fa54f65c8737a8",
     "deploy/volunteer/options.json": "78c553c67eb02bbecbfe162761ed3c33aef90a2dd7b259972d7ce472974be95a"
   },
   "modules": [
@@ -51,7 +52,7 @@
     "orch",
     "security"
   ],
-  "upstream_commit": "0016d9bbe32b7b9cea1c262eca62f8104c67ff81",
+  "upstream_commit": "7fe9c038a1dae29ff90cf8faf4dc835345b79518",
   "upstream_repo": "Shatoshinakamoto/P2P-AI",
   "upstream_sha256": {
     "P2P-AI-Desktop/core/src/account.rs": "255266827ff24e134b9db3993d062a3f38b2aa5e4a1b111d362526d90c4d528e",
@@ -83,6 +84,7 @@
     "P2P-AI-Desktop/core/tests/join_issue.rs": "8bfd0ecf681beca3a907f1ce207b24a93d14648611fd06fde1e21de2714fd080",
     "P2P-AI-Desktop/core/tests/master_list_vectors.rs": "a8eae97996f04d42cb440b39a18aa9aed95511fb1aaa6f4fdd6a7189f1d918da",
     "P2P-AI-Desktop/core/tests/options_list.rs": "b8cdf50fc009dd07737d7a0e554c370fdbc206a889d2085ddf1019b104777952",
+    "deploy/nexus/parity-pass-list.json": "becf971b6803e8d2a165d58c5dcb14ae7aabc9c6366c498641fa54f65c8737a8",
     "deploy/volunteer/options.json": "78c553c67eb02bbecbfe162761ed3c33aef90a2dd7b259972d7ce472974be95a"
   }
 }

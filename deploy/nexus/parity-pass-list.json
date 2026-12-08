@@ -1,0 +1,5 @@
+{
+  "format": 1,
+  "comment": "NEXUS Engine native-runtime parity pass list (ADR-038 E3). Add entries only with scripts/nexus_parity_gate.py add, in a reviewed pull request that also adds the HistoryTest run named in evidence. Read by the Go node (nexus_parity_list) and the Go gateway (GATEWAY_NEXUS_PARITY_LIST_FILE). Documented in docs/files/nexus-parity-pass-list.md.",
+  "entries": []
+}

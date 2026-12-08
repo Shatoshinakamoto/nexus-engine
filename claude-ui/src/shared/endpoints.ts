@@ -425,9 +425,19 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   p2pControlJoin: (b) => ({ method: "POST", path: "/v1/nexus/p2p/control/join", body: pick(obj(b), ["text"]) }),
   // P2P porting B2: the bundled Go node under the runtime supervisor; only the listed keys pass (CWE-915).
   p2pNodeStatus: () => ({ method: "GET", path: "/v1/nexus/p2p/control/node" }),
-  p2pNodePrepare: (b) => ({ method: "POST", path: "/v1/nexus/p2p/control/node/prepare", body: pick(obj(b), ["join_text", "node_name", "models", "role", "serve_public_network", "status_port"]) }),
+  p2pNodePrepare: (b) => ({ method: "POST", path: "/v1/nexus/p2p/control/node/prepare", body: pick(obj(b), ["join_text", "node_name", "models", "role", "serve_public_network", "status_port", "backend", "nexus_port", "nexus_token", "native_port", "native_token", "stun"]) }),
   p2pNodeStart: () => ({ method: "POST", path: "/v1/nexus/p2p/control/node/start", body: {} }),
   p2pNodeStop: () => ({ method: "POST", path: "/v1/nexus/p2p/control/node/stop", body: {} }),
+  // P2P porting A3: the owner's gateway; only the listed keys pass, never a file path (CWE-915).
+  p2pGatewayStatus: () => ({ method: "GET", path: "/v1/nexus/p2p/control/gateway" }),
+  p2pGatewayNodes: () => ({ method: "GET", path: "/v1/nexus/p2p/control/gateway/nodes" }),
+  p2pGatewayApprove: (b) => ({ method: "POST", path: "/v1/nexus/p2p/control/gateway/nodes/approve", body: pick(obj(b), ["peer_id", "trust"]) }),
+  p2pGatewayRevoke: (b) => ({ method: "POST", path: "/v1/nexus/p2p/control/gateway/nodes/revoke", body: pick(obj(b), ["peer_id"]) }),
+  p2pGatewayKeys: () => ({ method: "GET", path: "/v1/nexus/p2p/control/gateway/keys" }),
+  p2pGatewayKeyCreate: (b) => ({ method: "POST", path: "/v1/nexus/p2p/control/gateway/keys/create", body: pick(obj(b), ["name", "monthly_cap", "min_trust"]) }),
+  p2pGatewayKeyUpdate: (b) => ({ method: "POST", path: "/v1/nexus/p2p/control/gateway/keys/update", body: pick(obj(b), ["id", "monthly_cap", "min_trust"]) }),
+  p2pGatewayKeyDelete: (b) => ({ method: "POST", path: "/v1/nexus/p2p/control/gateway/keys/delete", body: pick(obj(b), ["id"]) }),
+  p2pGatewayJoinFile: (b) => ({ method: "POST", path: "/v1/nexus/p2p/control/gateway/join-file", body: pick(obj(b), ["hours"]) }),
   slicesPlan: (b) => ({ method: "POST", path: "/v1/nexus/slices/plan", body: pick(obj(b), ["model", "max_slice_mib"]) }),
   sliceRunStart: (b) => ({
     method: "POST",

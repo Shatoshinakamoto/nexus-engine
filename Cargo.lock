@@ -5535,6 +5535,7 @@ dependencies = [
  "wat",
  "wgpu 0.20.1",
  "windows-sys 0.61.2",
+ "x509-parser",
  "xts-mode",
  "zune-jpeg",
 ]
