@@ -1,0 +1,11 @@
+id: 2026-12-08_083806Z_unx-sec08-c2pa-live_a084491
+verdict: pass
+verdict_reason: Every check passed; trust is untrusted by design (local certificate).
+passed: 7
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: a084491e8d795f6b6993753990bd2682bae2e51a
+machine: cloud

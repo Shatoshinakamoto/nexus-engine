@@ -102,4 +102,7 @@ verification-only implementation) with default features off (no telemetry, no ne
 
 ## 8. Test evidence
 
-See page 09 row `UNX-SEC-08` and the HistoryTest runs named `unx-sec08-c2pa-*`.
+- `HistoryTest/runs/2026-12-08_082408Z_unx-sec08-c2pa-unit_a084491` - unit 20/20.
+- `HistoryTest/runs/2026-12-08_083806Z_unx-sec08-c2pa-live_a084491` - live 7/7: real SD 2.1 picture, video clip and
+  VITS speech all validate (state Valid, only `signingCredential.untrusted`); the independent verifier reports
+  integrity valid, signature valid, hard binding match; one flipped media byte gives hard binding mismatch.

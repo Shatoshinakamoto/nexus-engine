@@ -1,3 +1,15 @@
+## 2026-12-08 - C2PA Content Credentials on generated media (UNX-SEC-08)
+
+### Added
+- `crate::c2pa_manifest` behind the opt-in `c2pa` build feature (c2pa =0.92.5, rcgen =0.14.12): stored PNG, WAV
+  and GIF outputs get an embedded ES256-signed C2PA manifest (`c2pa.created`, trainedAlgorithmicMedia, assertion
+  `org.nexus-engine.generation`) after the NEXUS mark; local installation signing identity in
+  `<models>/provenance-signing/c2pa/`; `NEXUS_C2PA=0` switches it off.
+- `GET /v1/nexus/production/outputs/:id/c2pa` - validated manifest summary.
+- Output records gain `c2pa`; sidecars gain `c2pa_manifest` (`media_provenance::sidecar_json`).
+- Tests: `tests/real/production/live_c2pa_outputs.py`; independent offline verifier `scripts/real/c2pa_verify`
+  (encypher-c2pa, test tooling only).
+
 ## 2026-12-08 - Native video generation (UNX-RUN-10 / UNX-API-09)
 
 ### Added

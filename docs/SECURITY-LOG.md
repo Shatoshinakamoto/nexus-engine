@@ -2,6 +2,24 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-08 — C2PA Content Credentials on generated media (UNX-SEC-08)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-327, CWE-732, CWE-59, CWE-295, CWE-400, CWE-22, CWE-209, CWE-200 (none assigned)
+- **Severity:** none (new opt-in signing path built with controls)
+- **Affected:** `crates/nexus-runtime/src/c2pa_manifest.rs` (new), `media_output_registry.rs`, `media_provenance.rs`, `media_produce.rs`, `server.rs`, `Cargo.toml` (feature `c2pa`)
+- **What changed:** generated PNG/WAV/GIF outputs can carry a signed C2PA manifest (c2pa-rs reference SDK, ES256, no HTTP clients compiled in). The installation key is created atomically with mode 0600 and never served; signing failure refuses the output (fail closed); the read route parses only stored outputs by checked id, size-capped, fixed errors; the manifest carries no prompt or consent ids. The local certificate is reported as untrusted, never presented as trusted.
+- **Why it is secure now:** NIST SC-12 / SC-13 / SI-7 / SC-7, EU AI Act Art. 50(2) machine-readable marking.
+- **Verification:** unit 20/20 (`2026-12-08_082408Z_unx-sec08-c2pa-unit_a084491`); live 7/7 incl. independent verifier and tamper detection (`2026-12-08_083806Z_unx-sec08-c2pa-live_a084491`).
+
+## 2026-12-08 — Accepted risks: dependencies of the opt-in `c2pa` feature and its test verifier
+- **Type:** accepted risk
+- **CVE / CWE / advisory:** RUSTSEC-2023-0071 / GHSA-c38w-74pg-36hr (rsa 0.9.10, Marvin timing attack, CVSS 3.1 5.9 AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:N/A:N); RUSTSEC-2024-0370 (proc-macro-error 1.0.4 unmaintained); RUSTSEC-2026-0620 (curve25519-dalek 4.1.3 AVX-512 scalar multiplication bug, test verifier lock only). EPSS / KEV: not listed for these crates.
+- **Severity:** low in this use
+- **Affected:** builds with `-F c2pa` (rsa, proc-macro-error); `scripts/real/c2pa_verify/Cargo.lock` (curve25519-dalek, test tooling, not shipped). The workspace lock already has curve25519-dalek 5.1.0 (fixed).
+- **What changed:** nothing upgradable: c2pa 0.92.5 requires rsa ^0.9 (fix only in 0.10) and encypher-c2pa 1.10.0 requires ed25519-dalek 2 (curve25519-dalek 4).
+- **Why it is secure now:** the Marvin attack needs RSA private-key operations; NEXUS signs with ECDSA P-256 and holds no RSA private key, so rsa only verifies public signatures of other files. proc-macro-error runs at build time only. The verifier checks ES256 manifests and is never shipped. Feature is off by default. Review on each c2pa upgrade.
+- **Verification:** OSV.dev batch query of all 97 new lock entries and the verifier's 172 entries, 2026-12-08.
+
 ## 2026-12-08 — Native video generation (UNX-RUN-10 / UNX-API-09)
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-400, CWE-20, CWE-22, CWE-345, CWE-209, CWE-532 (none assigned); no new crates (gif =0.14.2 already pinned, OSV clean 2026-12-08)

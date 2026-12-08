@@ -2,7 +2,7 @@ NEXUS MASTER ROADMAP - COMBINED RECURSIVE CHECKLIST
 Source snapshot: current checkout; run python3 -I scripts/master-roadmap-inventory.py
 
 SCOPE AND COUNTING
-486 reachable local Markdown documents traced recursively from
+487 reachable local Markdown documents traced recursively from
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md; HistoryTest, external URLs and generated/dependency
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 13842.
+      field: only 3 item(s) are marked independently verified, not 13843.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -190,6 +190,7 @@ docs/features/auto-tuning.md | checkbox-only | total=0 | source-claimed complete
 docs/features/baseline-runner.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/benchmark-archive.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/big-model-slicing.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/c2pa-content-credentials.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/catdb-context.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/claude-desktop.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/cognitive-workspace.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -483,7 +484,7 @@ docs/roadmap/universal-nxm/06-ecosystem-software-catalog.md | checkbox-only | to
 docs/roadmap/universal-nxm/07-nexus-parity-map.md | checkboxes + parity rows | total=181 | source-claimed complete=72 | needs review=109 | independently verified=0 | not independently verified=181
 docs/roadmap/universal-nxm/07-parity-status.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/universal-nxm/08-security-and-supply-chain.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md | checkboxes + UNX backlog | total=191 | source-claimed complete=183 | needs review=8 | independently verified=3 | not independently verified=188
+docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md | checkboxes + UNX backlog | total=191 | source-claimed complete=184 | needs review=7 | independently verified=3 | not independently verified=188
 docs/roadmap/universal-nxm/09_UNX-CON-13.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/universal-nxm/10-handoff-and-next-steps.md | checkboxes + registered plan section | total=2 | source-claimed complete=2 | needs review=0 | independently verified=0 | not independently verified=2
 docs/roadmap/universal-nxm/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -530,7 +531,7 @@ site/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs rev
 tests/e2e/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 
-===== UNX task backlog | total=191 | source-claimed complete=183 | needs review=8 | independently verified=3 | not independently verified=188 =====
+===== UNX task backlog | total=191 | source-claimed complete=184 | needs review=7 | independently verified=3 | not independently verified=188 =====
 [x] UNX-DOC-01 | Record owner decisions `UNX-D1` to `UNX-D18`
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:89 | source-claims-done | independently-verified=yes | phase=P0; dependencies=none; label=Done on 2026-11-24, recorded on 2026-11-26:
 [x] UNX-DOC-02 | Tag Record specification with a JSON Schema
@@ -843,8 +844,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:288 | source-claims-done | independently-verified=no | phase=P3 onward; dependencies=`UNX-D6`; label=Source done on 2026-11-26 for every backend that is bundled:
 [x] UNX-SEC-07 | Media safeguard presets and consent records
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:289 | source-claims-done | independently-verified=yes | phase=P4, P5; dependencies=`UNX-D10`; label=Source done on 2026-11-26:
-[ ] UNX-SEC-08 | Generation record format and choice of provenance marking: the record format and speech in P4 (review F-G33), image and video specifics in P5
-    source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:290 | source-partial | independently-verified=no | phase=P4, P5; dependencies=none; label=Source done on 2026-11-26 (Partial per the F-G33 split: the record format and speech in P4 - this row; image and video specifics in P5):
+[x] UNX-SEC-08 | Generation record format and choice of provenance marking: the record format and speech in P4 (review F-G33), image and video specifics in P5
+    source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:290 | source-claims-done | independently-verified=no | phase=P4, P5; dependencies=none; label=Met on 2026-12-08 (C2PA built):
 [x] UNX-SEC-09 | Licence flag table and its upkeep
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:291 | source-claims-done | independently-verified=no | phase=P1; dependencies=none; label=Done on 2026-11-26:
 [x] UNX-SEC-10 | Security event logging for the new components

@@ -294,6 +294,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 - [Document embedding and re-index](features/document-embedding.md) - documents and memories embedded by the native embedder, text queries, re-index job, mixed spaces refused (UNX-RUN-14, UNX-RUN-26)
 - [Native CLIP vision encoder](features/native-clip-vision.md) - image embeddings and zero-shot labels computed natively (UNX-RUN-16)
 - [Native text recognition (nx:ocr)](features/native-ocr.md) - image-only pages read by a local TrOCR model, indexed with citations (UNX-RUN-14)
+- [C2PA Content Credentials](features/c2pa-content-credentials.md) - opt-in signed C2PA manifests on generated PNG/WAV/GIF, read route, independent verifier (UNX-SEC-08)
 - [Native video generation](features/native-video-generation.md) - text-to-video and image-to-video on SD 2.1 (Text2Video-Zero), marked GIF, consent, jobs (UNX-RUN-10 / UNX-API-09)
 - [Realtime voice channel](features/realtime-voice.md) - WebSocket speech both ways: VAD turns, Whisper, chat model, native voice, barge-in, measured delays (UNX-RUN-11)
 - [Video input for vision models](features/video-input.md) - animated GIF / Motion-JPEG AVI frames sampled into a native vision model (UNX-RUN-17)

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "aa5fd15681a39e3c0d7fbb90cabdfb4c1daa482d12fc6228cfdbf1ceb32e5f79",
+   "size": 1761
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "d303f363e82843dd95d2bea41f04f59b501e301b9bd61dafc06b7aa5c8f6e1b4",
+   "size": 138
+  },
+  "logs/c2pa_unit_clean.log": {
+   "sha256": "ed389871191cc10098a0c8912212ebf79b20dfe45be113eedc705ef277635a82",
+   "size": 2030
+  },
+  "results/summary.txt": {
+   "sha256": "470c8333d57a6db6beaedd35aaf2f76dcd521053cdec200c6bc85423168a1a98",
+   "size": 278
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d80be3ed4f232b54c3121d372dd2c6f5e3124eba6ef8a96f01db430731a84799",
+  "run_id": "2026-12-08_081226Z_unx-run10-unit_60e1fd3"
+ },
+ "run": {
+  "area": "unx-sec08-c2pa-unit",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-08T08:40:22Z",
+  "commit": "a084491e8d795f6b6993753990bd2682bae2e51a",
+  "count_unit": "",
+  "date_utc": "2026-12-08T08:24:08Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_082408Z_unx-sec08-c2pa-unit_a084491",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 20,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "SEC-08 C2PA manifest unit tests (feature c2pa)",
+  "verdict": "pass",
+  "verdict_reason": "All selected tests passed."
+ },
+ "schema": 1
+}
