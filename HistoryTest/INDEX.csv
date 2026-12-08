@@ -1819,3 +1819,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-08_055800Z_unx-run14-ocr_d3751c1,2026-12-08T05:58:00Z,unx-run14-ocr,d3751c1,,cloud container,pass,23,0,0,UNX-RUN-14 nx:ocr: native TrOCR reads image-only pages
 2026-12-08_061758Z_unx-run11-realtime-live_c1fa30b,2026-12-08T06:17:58Z,unx-run11-realtime-live,c1fa30b,,cloud container,pass,18,0,0,"UNX-RUN-11 realtime voice channel live (WebSocket, Whisper-tiny + Qwen2.5 0.5B + VITS)"
 2026-12-08_062400Z_unx-run11-realtime-unit_c1fa30b,2026-12-08T06:24:00Z,unx-run11-realtime-unit,c1fa30b,,cloud container,pass,22,0,0,UNX-RUN-11 realtime channel unit + HTTP tests
+2026-12-08_063036Z_fourth-mode-caps_8d617c4,2026-12-08T06:30:36Z,fourth-mode-caps,8d617c4,,cloud container,fail,1681,1,0,FM-V evidence: all 39 TEST_FILES incl. IX-X deep grids CAP-9861..11860

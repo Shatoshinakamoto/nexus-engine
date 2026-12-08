@@ -1,0 +1,11 @@
+id: 2026-12-08_063036Z_fourth-mode-caps_8d617c4
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: 1681
+failed: 1
+skipped: 0
+count_unit: tests
+exit_code: 1
+duration_s: 2246.7
+commit: 8d617c40a055f0f3908148de6de4514496783646
+machine: cloud

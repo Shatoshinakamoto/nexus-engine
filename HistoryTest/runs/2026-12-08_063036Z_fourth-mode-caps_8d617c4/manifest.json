@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1f9b630424f47fb3e3deea88e3b596125022875a3203df2f31da9d1a858fb98d",
+   "size": 1439
+  },
+  "command.txt": {
+   "sha256": "e25452847f2a4cc937ec710a77622f1accfb0619bd9df819f4e28099a747a05d",
+   "size": 3713
+  },
+  "environment.md": {
+   "sha256": "303f08311928f93076ca11daae0a87ca481f26f470df59977a045c2972a713b0",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "6e934a58969a45163d1f02be9ae46fe4172fc7171fbe0654e981aad6a5b77717",
+   "size": 116920
+  },
+  "results/summary.txt": {
+   "sha256": "9a24baaa563fc143fcc0d9cf271f4effc7c1b83b8140f49fe95ae45c6ed7b393",
+   "size": 262
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7dccaa473dbfce00c4dfb03ea0cb805c81722e43bdcfcc606e1f69db30f832ed",
+  "run_id": "2026-12-08_062400Z_unx-run11-realtime-unit_c1fa30b"
+ },
+ "run": {
+  "area": "fourth-mode-caps",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "8d617c40a055f0f3908148de6de4514496783646",
+  "count_unit": "tests",
+  "date_utc": "2026-12-08T06:30:36Z",
+  "dirty": false,
+  "duration_s": 2246.7,
+  "exit_code": 1,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_063036Z_fourth-mode-caps_8d617c4",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1681,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (fourth mode IX-X thread)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "FM-V evidence: all 39 TEST_FILES incl. IX-X deep grids CAP-9861..11860",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}
