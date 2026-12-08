@@ -252,7 +252,12 @@ pub fn lan_socket(group: Ipv4Addr, port: u16) -> std::io::Result<tokio::net::Udp
     s.set_reuse_address(true)?;
     s.set_nonblocking(true)?;
     s.bind(&SocketAddr::from((Ipv4Addr::UNSPECIFIED, port)).into())?;
-    s.join_multicast_v4(&group, &Ipv4Addr::UNSPECIFIED)?;
+    // Windows can refuse to join on the default interface (no multicast route, or loopback-only
+    // hosts); try the loopback interface, and if both fail keep the bound socket: the node then
+    // simply hears no multicast adverts (receive-only discovery degrades, nothing opens wider).
+    if s.join_multicast_v4(&group, &Ipv4Addr::UNSPECIFIED).is_err() {
+        let _ = s.join_multicast_v4(&group, &Ipv4Addr::LOCALHOST);
+    }
     // SECURITY: announcements never leave the local network (TTL 1, NIST SC-7).
     s.set_multicast_ttl_v4(1)?;
     s.set_multicast_loop_v4(true)?;

@@ -78,7 +78,10 @@ async fn fit_route_is_off_by_default_then_answers_listed_models_only() {
         .and_then(|a| {
             a.iter()
                 .filter_map(|m| m["id"].as_str())
-                .find(|id| id.contains("tiny"))
+                // The listing can include the machine's own models (Ollama / LM Studio stores) on a real PC:
+                // take the fixture by its exact name first, never an ambient model that merely contains "tiny".
+                .find(|id| *id == "tiny" || *id == "tiny.gguf")
+                .or_else(|| a.iter().filter_map(|m| m["id"].as_str()).find(|id| id.contains("tiny")))
         })
         .map(str::to_string)
         .unwrap_or_else(|| "tiny".into());

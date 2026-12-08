@@ -6,6 +6,10 @@
   management-gated and bounded. Each joins the quality-layer loop (21 more grid cells verified). Own tests:
   `xiv_grid4_*` in `fourth_mode_cap_contracts.rs`. Run `HistoryTest/runs/2026-12-08_105703Z_fourth-mode-caps_89b36ce`.
 - Still not routes: slices/pin (needs real memory pinning), harvest/multi-teacher, convert/export-legacy, convert/linearize-ssm, mesh consult/tombstone, db and airlock/artifacts/mcp routes.
+## 2026-12-08 - PC pass batch 2b: test isolation and LAN discovery on Windows
+- Fixed: `fit_route_http` picks its fixture by exact name, not the first ambient model containing "tiny" (real PCs list the owner's own models).
+- Fixed: the two arbiter engine-load tests stop with a printed reason when the host's RAM estimate is smaller than the model file (Windows PC: 17,664 B vs 167,168 B), since their ceiling cannot be sized from the estimate there. The pre-load check (file size) and reservation (engine estimate) are unchanged.
+- Fixed: `profile_q5_telemetry_stream` accepts a later accepted event on the capped page. `lan_socket` no longer fails the swarm start when the multicast join fails (tries loopback, then keeps the receive-only socket), which broke Windows hosts without a multicast route.
 
 ## 2026-12-08 - Graph editor nodes drive the swarm (NXLLM N4)
 ### Added

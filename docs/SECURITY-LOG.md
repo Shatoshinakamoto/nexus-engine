@@ -1,3 +1,12 @@
+## 2026-12-08 - LAN discovery socket degrades instead of failing when multicast join is refused
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-703 improper handling of exceptional conditions)
+- **Severity:** n/a
+- **Affected:** `crates/nexus-swarm/src/discovery.rs` (`lan_socket`)
+- **What changed:** a refused multicast join (seen on Windows) now tries the loopback interface and otherwise keeps the already bound receive-only socket, instead of aborting `SwarmManager::start`.
+- **Why it is secure now:** nothing opens wider: the socket stays receive-only, TTL 1, adverts still verified by `PeerTable::accept` (NIST SC-7, SI-10). The node only hears fewer LAN adverts.
+- **Verification:** Linux `network_training_lab`, `diag_public_lab` pass; Windows rerun pending on the PC.
+
 ## 2026-12-08 - Swarm chat route on nexus-proxy behind the management gate
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-306, CWE-352, CWE-918, CWE-522, CWE-400, CWE-209, CWE-208
