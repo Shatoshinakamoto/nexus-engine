@@ -40,7 +40,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 4. [x] **`CAP-004` — Per-Tile 64-D L2-Normalized Activation Concept Centroids**:
    - *Gap Today*: Runtimes cannot know which weight pages are relevant without loading and multiplying the weights first.
    - *NEXUS Mechanism*: Embeds a 64-D FP16/INT8 activation signature centroid inside every `Micro-Cell` header (`nexus.routing.centroids`), enabling `< 0.05 ms` dot-product pre-scoring before touching NVMe weight pages.
-5. [ ] **`CAP-005` — Hierarchical Per-Tile SHA-256 & BLAKE3 Merkle Integrity Tree (`SEG 7`)**:
+5. [x] **`CAP-005` — Hierarchical Per-Tile SHA-256 & BLAKE3 Merkle Integrity Tree (`SEG 7`)**:
    - *Gap Today*: Verifying a 168 GB model requires hashing the entire file at startup, blocking cold boot for minutes.
    - *NEXUS Mechanism*: Stores a 4KB-block Merkle tree in `SEG 7` / `nexus.integrity.merkle` so streamed `Micro-Cells` are cryptographically verified on-the-fly upon first DMA page-in with $< 1\%$ overhead.
 6. [x] **`CAP-006` — Zero-Rewrite Copy-on-Write Delta Overlay Sidecar (`.safetensors.nxdelta`)**:
@@ -55,7 +55,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 9. [x] **`CAP-009` — Horizon-$K$ Multi-Layer Lookahead Router (`Predicts Active Micro-Cells K=4..8 Layers Ahead`)**:
    - *Gap Today*: Standard MoE routers evaluate layer $L$ only when layer $L-1$ finishes, causing synchronous NVMe I/O stalls.
    - *NEXUS Mechanism*: Projects layer $L$'s residual stream through lightweight low-rank lookahead predictors to schedule async DMA prefetches for layers $L+1 \dots L+8$ while layer $L$ computes.
-10. [ ] **`CAP-010` — Asynchronous `io_uring` (Linux) & `DirectStorage` / `IORing` (Windows) Double-Buffered 1B Ring Arena**:
+10. [x] **`CAP-010` — Asynchronous `io_uring` (Linux) & `DirectStorage` / `IORing` (Windows) Double-Buffered 1B Ring Arena**:
     - *Gap Today*: Standard `mmap` relies on reactive OS page faults that stall the calling compute thread.
     - *NEXUS Mechanism*: Pre-allocates a fixed double-buffered circular arena (e.g., `2 × 140 MB` for a 1B budget) and issues explicit non-blocking kernel ring DMA transfers into Buffer B while compute kernels execute Buffer A.
 11. [x] **`CAP-011` — User-Configurable `#B` Slice Size Granularity (`--slice-size 0.5B | 1B | 2B | 4B | 8B | 16B`)**:
@@ -94,7 +94,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 22. [ ] **`CAP-022` — PCIe Bandwidth Congestion Controller & Adaptive CPU Fallback**:
     - *Gap Today*: When GPU VRAM overflows, PCIe Gen4 transfers bottleneck token generation to <1 tok/s.
     - *NEXUS Mechanism*: Monitors PCIe DMA queue latency in real time; when PCIe saturation exceeds threshold, the runtime executes cold `Micro-Cells` in-place on host CPU SIMD and transfers only the 4 KB output activation vector (`d_model * 2` bytes) over PCIe to the GPU.
-23. [ ] **`CAP-023` — Sparse Activation Velocity & Momentum Predictor (`Temporal Cell Co-Locality Cache`)**:
+23. [x] **`CAP-023` — Sparse Activation Velocity & Momentum Predictor (`Temporal Cell Co-Locality Cache`)**:
     - *Gap Today*: LRU page caches evict weight tiles that will be needed again 2 tokens later in the same sentence.
     - *NEXUS Mechanism*: Tracks exponential moving average (EMA) activation momentum across consecutive tokens; cells with rising activation velocity stay pinned in the 1B Ring Arena for the duration of the semantic clause.
 24. [x] **`CAP-024` — Co-Seated Residual Bypass & Low-Rank Error Compensation (`SVD Ternary Residual`)**:
@@ -103,7 +103,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 25. [x] **`CAP-025` — Hardware-Specific Endian & SIMD Swizzle Profiles (`Pre-Swizzled AVX2 / AVX-512 / NEON / WGPU Tiles`)**:
     - *Gap Today*: Unpacking 2-bit weights at runtime requires bit-shifting instructions unless pre-interleaved for the target SIMD lane width.
     - *NEXUS Mechanism*: `SafeTensors-NX` supports an optional `swizzle_isa` header flag (`avx2_256`, `avx512_vnni`, `neon_128`, `wgpu_u32`) and performs a one-time fast local re-swizzle on first install to match the host CPU/GPU vector registers.
-26. [ ] **`CAP-026` — Instant Cold-Start `Pre-Warmed Arena Snapshot` (`< 25 ms` Time-to-First-Token Boot)**:
+26. [x] **`CAP-026` — Instant Cold-Start `Pre-Warmed Arena Snapshot` (`< 25 ms` Time-to-First-Token Boot)**:
     - *Gap Today*: Initializing a model server parses megabytes of metadata and warms allocators on every restart.
     - *NEXUS Mechanism*: Saves the exact `mmap` virtual layout of the `140 MB` Hot Core Trunk and router lookup tables in a page-aligned `.nxwarm` image that faults directly into process address space in `< 25 ms`.
 27. [x] **`CAP-027` — Corrupt-Page Fault Tolerance & Graceful Micro-Cell Bypass (`Neural RAID / ECC`)**:
@@ -130,10 +130,10 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 34. [x] **`CAP-034` — Deterministic Bit-Exact Reproducibility Mode Across CPU/GPU/OS (`IEEE-754 / Integer Accumulator Lock`)**:
     - *Gap Today*: Floating-point non-associativity across thread schedules and GPU warps causes different outputs for the same seed.
     - *NEXUS Mechanism*: Because 1.58-bit ternary dot products with `INT8` quantized activations (`Q8_0`) accumulate in **exact 32-bit signed integers (`i32`)** before a single final FP32 scale multiply, NEXUS supports a `deterministic_bit_exact = true` flag guaranteeing 100% identical bit-for-bit logits across x86, ARM, Linux, macOS, and Windows.
-35. [ ] **`CAP-035` — Automatic Thermal & Battery-Discharge Duty-Cycle Governor**:
+35. [x] **`CAP-035` — Automatic Thermal & Battery-Discharge Duty-Cycle Governor**:
     - *Gap Today*: Running local LLM sweeps on a laptop thermal-throttles the CPU/GPU within 90 seconds and drains the battery.
     - *NEXUS Mechanism*: Reads OS thermal zone sensors and battery discharge rate (`W`), smoothly inserting micro-sleep intervals or shrinking the `#B` slice width to hold silicon junction temperatures below $78^\circ\text{C}$.
-36. [ ] **`CAP-036` — Out-of-Core NVMe Swap-File Reservation with Wear-Leveling Guard**:
+36. [x] **`CAP-036` — Out-of-Core NVMe Swap-File Reservation with Wear-Leveling Guard**:
     - *Gap Today*: OS virtual memory swap thrashing writes gigabytes of dirty pages to consumer SSDs, wearing out NAND flash.
     - *NEXUS Mechanism*: Because base `SafeTensors-NX` `Micro-Cells` are strictly read-only, evicting a cell from the 1B Ring Arena requires **zero SSD writes** (clean page drop); only the `< 16 MB` SSM state and `.nxdelta` overlay ever write to disk.
 37. [x] **`CAP-037` — Live Hot-Swap of Active `#B` Slice Size Mid-Generation (`Elastic In-Flight Resizing`)**:
@@ -177,7 +177,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 48. [x] **`CAP-048` — Orthogonal Slice Fast-Screen & Zero-Compute Skip (`< 0.1 ms` Centroid Orthogonality Proof)**:
     - *Gap Today*: Sweeping a 600B model naively wastes compute on slices whose weights have zero activation overlap with the input.
     - *NEXUS Mechanism*: Computes an upper-bound Cauchy-Schwarz activation bound from the slice's centroid and norm; if the upper bound is below the router activation threshold $\epsilon$, the slice is marked `verified_orthogonal` in `< 0.1 ms` without loading its 4KB pages from NVMe (unless strict unpruned mode is forced).
-49. [ ] **`CAP-049` — Adversarial 4-Slice Red-Team / Blue-Team / Verifier / Judge Quorum (`4 × #B` Constitutional Triad)**:
+49. [x] **`CAP-049` — Adversarial 4-Slice Red-Team / Blue-Team / Verifier / Judge Quorum (`4 × #B` Constitutional Triad)**:
     - *Gap Today*: Single-instance generations suffer from self-confirmation bias.
     - *NEXUS Mechanism*: When `M = 4` concurrent `#B` slices run, Slice 1 (`Builder`) proposes, Slice 2 (`Red-Team Exploit Hunter`) mounts offensive CWE cells to attack Slice 1, Slice 3 (`Formal Verifier`) executes `<COMPUTE_TRAP>` sandbox tests, and Slice 4 (`Judge`) merges only verified survivors.
 50. [x] **`CAP-050` — Cross-Slice Jensen-Shannon Epistemic Divergence Hotspot Detector**:
@@ -198,7 +198,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 55. [x] **`CAP-055` — Time-Boxed Deadline Sweep Scheduler (`Best-Possible 600B Coverage Within User's N-Minute Budget`)**:
     - *Gap Today*: Users cannot tell an LLM "audit this repo as deeply as possible in exactly 5 minutes."
     - *NEXUS Mechanism*: Given `deadline_sec = 300` and measured per-slice throughput, calculates the exact number of `#B` slices $K_{\max}$ that fit in 300 seconds and schedules the top-$K_{\max}$ Novelty-First slices plus final consolidation to finish right on time.
-56. [ ] **`CAP-056` — Multi-Resolution Hierarchical Codebase Sweep (`Pass 1: Repo Architecture -> Pass 2: Module Contracts -> Pass 3: Line-by-Line CWE`)**:
+56. [x] **`CAP-056` — Multi-Resolution Hierarchical Codebase Sweep (`Pass 1: Repo Architecture -> Pass 2: Module Contracts -> Pass 3: Line-by-Line CWE`)**:
     - *Gap Today*: Flat file-by-file scanning misses cross-module architectural flaws.
     - *NEXUS Mechanism*: Organizes the 600 slices into three waves: Wave 1 (Architecture & Threat-Model Slices) scans the global symbol graph; Wave 2 (Interface & State Slices) checks cross-file invariants; Wave 3 (Language/CWE Specialist Slices) audits line-level implementation details.
 57. [ ] **`CAP-057` — Parallel Heterogeneous LAN Swarm Sweeping (`Distribute 600 Slices Across Home/Office PCs`)**:
@@ -213,7 +213,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 60. [x] **`CAP-060` — Domain-Locked Pinning + Background Sweep Hybrid (`Pin Rust Slices + Cycle Security/Math Slices`)**:
     - *Gap Today*: Users cannot lock one domain expert in memory while cycling through auxiliary review experts.
     - *NEXUS Mechanism*: Allows pinning $M_{\text{pinned}}$ slices (e.g., `1 × 1B Rust Core`) permanently in RAM while the remaining $M_{\text{sweep}}$ slots (e.g., `3 × 1B`) cycle progressively through all 599 other slices of the 600B model.
-61. [ ] **`CAP-061` — Counterfactual Mutation Sweeping (`Inject Synthetic Bugs to Verify Slice Sensitivity`)**:
+61. [x] **`CAP-061` — Counterfactual Mutation Sweeping (`Inject Synthetic Bugs to Verify Slice Sensitivity`)**:
     - *Gap Today*: There is no way to know if an LLM code reviewer is actually paying attention or just rubber-stamping code.
     - *NEXUS Mechanism*: Periodically injects synthetic mutant AST nodes (e.g., removing a bounds check in a shadow copy) during a sweep to verify that the active `#B` security slice detects the mutation (`Recall Calibration Gate`).
 62. [x] **`CAP-062` — Epistemic Saturation & Early-Convergence Auto-Stop**:
@@ -222,7 +222,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 63. [x] **`CAP-063` — Interactive Mid-Sweep Steering & Priority Injection**:
     - *Gap Today*: Once a batch job starts, the user cannot redirect its focus without killing and restarting it.
     - *NEXUS Mechanism*: Users can click any file or CWE category in the live Desktop Coverage Heatmap while a 600B sweep is running to immediately re-rank the remaining unvisited slices toward that module.
-64. [ ] **`CAP-064` — Memory-Bandwidth Roofline Auto-Pacer (`Zero UI Freeze Background Cycling`)**:
+64. [x] **`CAP-064` — Memory-Bandwidth Roofline Auto-Pacer (`Zero UI Freeze Background Cycling`)**:
     - *Gap Today*: Running local LLM inference hogs 100% of DRAM bandwidth, making the user's mouse, browser, and IDE stutter.
     - *NEXUS Mechanism*: Monitors system DRAM bandwidth and OS desktop compositor frame times, throttling NVMe-to-RAM slice DMA transfers so a 600B background sweep runs invisibly while the developer codes at 120 Hz.
 65. [x] **`CAP-065` — Multi-Prompt Batch Queue Coalescing Across Sweep Slices (`Amortize One 600B Disk Sweep Across 50 Pending Tasks`)**:
@@ -231,7 +231,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 66. [x] **`CAP-066` — Tournament Elimination Bracket Across 600 Slices (`Logarithmic 600B Best-Patch Selection`)**:
     - *Gap Today*: Selecting the best code fix across multiple experts requires expensive full-model evaluation on every candidate.
     - *NEXUS Mechanism*: Runs a Swiss-system / single-elimination tournament where candidate patches generated by specialist slices are scored and eliminated by Verifier test suites and Judge slices in $O(\log_2 N_{\text{slices}})$ rounds.
-67. [ ] **`CAP-067` — Contrastive Positive/Negative Slice Pairing (`Why This Pattern Is Safe vs. Why That Pattern Is Vulnerable`)**:
+67. [x] **`CAP-067` — Contrastive Positive/Negative Slice Pairing (`Why This Pattern Is Safe vs. Why That Pattern Is Vulnerable`)**:
     - *Gap Today*: Models struggle to distinguish subtle near-miss bugs when only one circuit evaluates the code.
     - *NEXUS Mechanism*: Simultaneously mounts the top positively correlated slice and top anti-correlated (adversarial) slice for critical code paths, forcing explicit contrastive justification before clearing a security gate.
 68. [x] **`CAP-068` — Longitudinal Project Health Drift Tracking Across Repeated 600B Sweeps**:
@@ -249,7 +249,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 72. [x] **`CAP-072` — Sub-Slice Micro-Cycling (`Fine-Grained 100M-Step Climbing Inside a 1B Envelope`)**:
     - *Gap Today*: Rotating an entire 1B slice at once replaces 100% of specialist cells between turns.
     - *NEXUS Mechanism*: Supports rolling replacement where only `10%` (`~100M` parameters = `~28 MB`) of the active 1B arena rotates out on each prompt, creating a smooth sliding window across the 600B parameter space.
-73. [ ] **`CAP-073` — Cross-Language Polyglot Slice Choreography (`Coordinated FFI Boundary Auditing`)**:
+73. [x] **`CAP-073` — Cross-Language Polyglot Slice Choreography (`Coordinated FFI Boundary Auditing`)**:
     - *Gap Today*: Polyglot repos (like NEXUS's Rust + TypeScript + Python + SQL + WGSL stack) fail when audited by a single monolingual expert.
     - *NEXUS Mechanism*: When auditing FFI/IPC boundaries (e.g., Rust `nexus-proxy` <-> TypeScript `mcp-gateway` <-> SQLite `nexus-store`), mounts the Rust slice and TypeScript slice concurrently (`2 × 1B`) so cross-language contract mismatches are caught in one shared latent state.
 74. [x] **`CAP-074` — User-Guided Slice Bookmarking & Custom Preset Profiles (`Save Favorite M × #B Combos`)**:
@@ -267,7 +267,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 78. [x] **`CAP-078` — Hardware-Failure Resilient Sweep Handover (`ECC / GPU Reset Recovery Without Losing the 600B Cycle`)**:
     - *Gap Today*: A WGPU/CUDA device reset or OOM kills the entire inference server and corrupts in-flight state.
     - *NEXUS Mechanism*: Wraps every `#B` slice step in an isolated fault boundary; if a GPU driver reset occurs on Slice #314, the runtime transparently falls back to AVX2/NEON CPU SIMD from Slice #313's `< 16 MB` checkpoint and continues the sweep uninterrupted.
-79. [ ] **`CAP-079` — Bandwidth-Aware Remote Object-Store Slice Streaming (`HTTP Range / S3 / IPFS 4KB Micro-Cell Paging`)**:
+79. [x] **`CAP-079` — Bandwidth-Aware Remote Object-Store Slice Streaming (`HTTP Range / S3 / IPFS 4KB Micro-Cell Paging`)**:
     - *Gap Today*: Running a 600B model requires downloading the entire 168 GB file before the first prompt can run.
     - *NEXUS Mechanism*: Downloads only the `~140 MB` Hot Core Trunk + `SEG 0/1/7` Merkle index upfront (`< 3 seconds` on broadband) and fetches individual 4KB `Cell-Major` slices on demand via HTTP `Range` / P2P block requests, verifying each 4KB page against `SEG 7` Merkle hashes!
 80. [x] **`CAP-080` — Hierarchical Multi-Model Federation Cycling (`Cycle Across Multiple Distinct Models in the Local Catalog`)**:
@@ -1781,10 +1781,10 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 561. [x] **`CAP-561` — `4KB Cell-Major Binary Tile Header & Alignment` — Dynamic Sub-Budget Clamping (`0.25B` to `64B` Step Granularity)**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, unaligned tensor slices in vanilla safetensors cause split cache-line loads (Variant 1.1).
      - *NEXUS Mechanism*: Combines 64-byte aligned CellDescriptor header with explicit gate/up/down^T byte offsets with clamps active cell count per layer to match exact free physical RAM pages without swap, exposed via `SafeTensors-NX` `SEG 0` metadata and `/v1/nexus/slices/configure`.
-562. [ ] **`CAP-562` — `4KB Cell-Major Binary Tile Header & Alignment` — Non-Blocking `O_DIRECT` NVMe Scatter-Gather Vectored Read (`preadv2`)**:
+562. [x] **`CAP-562` — `4KB Cell-Major Binary Tile Header & Alignment` — Non-Blocking `O_DIRECT` NVMe Scatter-Gather Vectored Read (`preadv2`)**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, unaligned tensor slices in vanilla safetensors cause split cache-line loads (Variant 1.2).
      - *NEXUS Mechanism*: Combines 64-byte aligned CellDescriptor header with explicit gate/up/down^T byte offsets with batches up to 64 non-contiguous 4KB Micro-Cell offsets into a single kernel NVMe submission, exposed via `SafeTensors-NX` `SEG 1` metadata and `/v1/nexus/slices/configure`.
-563. [ ] **`CAP-563` — `4KB Cell-Major Binary Tile Header & Alignment` — Zero-Copy `userfaultfd` / Windows `VirtualAlloc2` Placeholder Paging**:
+563. [x] **`CAP-563` — `4KB Cell-Major Binary Tile Header & Alignment` — Zero-Copy `userfaultfd` / Windows `VirtualAlloc2` Placeholder Paging**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, unaligned tensor slices in vanilla safetensors cause split cache-line loads (Variant 1.3).
      - *NEXUS Mechanism*: Combines 64-byte aligned CellDescriptor header with explicit gate/up/down^T byte offsets with intercepts virtual address faults on cold 600B cells and resolves them from the 1B Ring Arena, exposed via `SafeTensors-NX` `SEG 2` metadata and `/v1/nexus/slices/configure`.
 564. [x] **`CAP-564` — `4KB Cell-Major Binary Tile Header & Alignment` — Per-Cell Activation Norm & Variance Telemetry Header**:
@@ -1808,7 +1808,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 570. [x] **`CAP-570` — `4KB Cell-Major Binary Tile Header & Alignment` — Multi-NVMe Software RAID-0 Extent Striping Descriptor**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, unaligned tensor slices in vanilla safetensors cause split cache-line loads (Variant 1.10).
      - *NEXUS Mechanism*: Combines 64-byte aligned CellDescriptor header with explicit gate/up/down^T byte offsets with stripes alternating 4KB Micro-Cell clusters across multiple local SSD paths for 20+ GB/s throughput, exposed via `SafeTensors-NX` `SEG 1` metadata and `/v1/nexus/slices/configure`.
-571. [ ] **`CAP-571` — `4KB Cell-Major Binary Tile Header & Alignment` — Thermal-Junction & Battery-Wattage Adaptive Slice Throttling**:
+571. [x] **`CAP-571` — `4KB Cell-Major Binary Tile Header & Alignment` — Thermal-Junction & Battery-Wattage Adaptive Slice Throttling**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, unaligned tensor slices in vanilla safetensors cause split cache-line loads (Variant 1.11).
      - *NEXUS Mechanism*: Combines 64-byte aligned CellDescriptor header with explicit gate/up/down^T byte offsets with shrinks active #B slice width smoothly when CPU/GPU thermals cross 78C or on battery power, exposed via `SafeTensors-NX` `SEG 2` metadata and `/v1/nexus/slices/configure`.
 572. [x] **`CAP-572` — `4KB Cell-Major Binary Tile Header & Alignment` — Pre-Warmed `.nxwarm` Virtual Memory Snapshot Image**:
@@ -1817,7 +1817,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 573. [x] **`CAP-573` — `4KB Cell-Major Binary Tile Header & Alignment` — Corrupt-Sector Neural RAID Parity Cell Recovery**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, unaligned tensor slices in vanilla safetensors cause split cache-line loads (Variant 1.13).
      - *NEXUS Mechanism*: Combines 64-byte aligned CellDescriptor header with explicit gate/up/down^T byte offsets with uses per-layer XOR parity Micro-Cells in SEG 7 to reconstruct any damaged 4KB weight page on the fly, exposed via `SafeTensors-NX` `SEG 4` metadata and `/v1/nexus/slices/configure`.
-574. [ ] **`CAP-574` — `4KB Cell-Major Binary Tile Header & Alignment` — Selective Per-Segment AES-256-XTS Hardware-Accelerated Encryption**:
+574. [x] **`CAP-574` — `4KB Cell-Major Binary Tile Header & Alignment` — Selective Per-Segment AES-256-XTS Hardware-Accelerated Encryption**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, unaligned tensor slices in vanilla safetensors cause split cache-line loads (Variant 1.14).
      - *NEXUS Mechanism*: Combines 64-byte aligned CellDescriptor header with explicit gate/up/down^T byte offsets with encrypts proprietary SEG 4/7 pages while keeping base SEG 2 ternary cells zero-overhead, exposed via `SafeTensors-NX` `SEG 5` metadata and `/v1/nexus/slices/configure`.
 575. [x] **`CAP-575` — `4KB Cell-Major Binary Tile Header & Alignment` — Active-Vocabulary Output LM-Head Cluster Slicing**:
@@ -1841,10 +1841,10 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 581. [x] **`CAP-581` — `T2_GROUPED Sub-Byte Ternary Bitplane Packing` — Dynamic Sub-Budget Clamping (`0.25B` to `64B` Step Granularity)**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, standard 8-bit tensor types waste 75% of bits on {-1,0,+1} weights (Variant 2.1).
      - *NEXUS Mechanism*: Combines interleaved 2-bit sign/magnitude bitplanes with per-64-weight FP16 scale lanes with clamps active cell count per layer to match exact free physical RAM pages without swap, exposed via `SafeTensors-NX` `SEG 1` metadata and `/v1/nexus/slices/configure`.
-582. [ ] **`CAP-582` — `T2_GROUPED Sub-Byte Ternary Bitplane Packing` — Non-Blocking `O_DIRECT` NVMe Scatter-Gather Vectored Read (`preadv2`)**:
+582. [x] **`CAP-582` — `T2_GROUPED Sub-Byte Ternary Bitplane Packing` — Non-Blocking `O_DIRECT` NVMe Scatter-Gather Vectored Read (`preadv2`)**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, standard 8-bit tensor types waste 75% of bits on {-1,0,+1} weights (Variant 2.2).
      - *NEXUS Mechanism*: Combines interleaved 2-bit sign/magnitude bitplanes with per-64-weight FP16 scale lanes with batches up to 64 non-contiguous 4KB Micro-Cell offsets into a single kernel NVMe submission, exposed via `SafeTensors-NX` `SEG 2` metadata and `/v1/nexus/slices/configure`.
-583. [ ] **`CAP-583` — `T2_GROUPED Sub-Byte Ternary Bitplane Packing` — Zero-Copy `userfaultfd` / Windows `VirtualAlloc2` Placeholder Paging**:
+583. [x] **`CAP-583` — `T2_GROUPED Sub-Byte Ternary Bitplane Packing` — Zero-Copy `userfaultfd` / Windows `VirtualAlloc2` Placeholder Paging**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, standard 8-bit tensor types waste 75% of bits on {-1,0,+1} weights (Variant 2.3).
      - *NEXUS Mechanism*: Combines interleaved 2-bit sign/magnitude bitplanes with per-64-weight FP16 scale lanes with intercepts virtual address faults on cold 600B cells and resolves them from the 1B Ring Arena, exposed via `SafeTensors-NX` `SEG 3` metadata and `/v1/nexus/slices/configure`.
 584. [x] **`CAP-584` — `T2_GROUPED Sub-Byte Ternary Bitplane Packing` — Per-Cell Activation Norm & Variance Telemetry Header**:
@@ -1868,7 +1868,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 590. [x] **`CAP-590` — `T2_GROUPED Sub-Byte Ternary Bitplane Packing` — Multi-NVMe Software RAID-0 Extent Striping Descriptor**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, standard 8-bit tensor types waste 75% of bits on {-1,0,+1} weights (Variant 2.10).
      - *NEXUS Mechanism*: Combines interleaved 2-bit sign/magnitude bitplanes with per-64-weight FP16 scale lanes with stripes alternating 4KB Micro-Cell clusters across multiple local SSD paths for 20+ GB/s throughput, exposed via `SafeTensors-NX` `SEG 2` metadata and `/v1/nexus/slices/configure`.
-591. [ ] **`CAP-591` — `T2_GROUPED Sub-Byte Ternary Bitplane Packing` — Thermal-Junction & Battery-Wattage Adaptive Slice Throttling**:
+591. [x] **`CAP-591` — `T2_GROUPED Sub-Byte Ternary Bitplane Packing` — Thermal-Junction & Battery-Wattage Adaptive Slice Throttling**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, standard 8-bit tensor types waste 75% of bits on {-1,0,+1} weights (Variant 2.11).
      - *NEXUS Mechanism*: Combines interleaved 2-bit sign/magnitude bitplanes with per-64-weight FP16 scale lanes with shrinks active #B slice width smoothly when CPU/GPU thermals cross 78C or on battery power, exposed via `SafeTensors-NX` `SEG 3` metadata and `/v1/nexus/slices/configure`.
 592. [x] **`CAP-592` — `T2_GROUPED Sub-Byte Ternary Bitplane Packing` — Pre-Warmed `.nxwarm` Virtual Memory Snapshot Image**:
@@ -1877,7 +1877,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 593. [x] **`CAP-593` — `T2_GROUPED Sub-Byte Ternary Bitplane Packing` — Corrupt-Sector Neural RAID Parity Cell Recovery**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, standard 8-bit tensor types waste 75% of bits on {-1,0,+1} weights (Variant 2.13).
      - *NEXUS Mechanism*: Combines interleaved 2-bit sign/magnitude bitplanes with per-64-weight FP16 scale lanes with uses per-layer XOR parity Micro-Cells in SEG 7 to reconstruct any damaged 4KB weight page on the fly, exposed via `SafeTensors-NX` `SEG 5` metadata and `/v1/nexus/slices/configure`.
-594. [ ] **`CAP-594` — `T2_GROUPED Sub-Byte Ternary Bitplane Packing` — Selective Per-Segment AES-256-XTS Hardware-Accelerated Encryption**:
+594. [x] **`CAP-594` — `T2_GROUPED Sub-Byte Ternary Bitplane Packing` — Selective Per-Segment AES-256-XTS Hardware-Accelerated Encryption**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, standard 8-bit tensor types waste 75% of bits on {-1,0,+1} weights (Variant 2.14).
      - *NEXUS Mechanism*: Combines interleaved 2-bit sign/magnitude bitplanes with per-64-weight FP16 scale lanes with encrypts proprietary SEG 4/7 pages while keeping base SEG 2 ternary cells zero-overhead, exposed via `SafeTensors-NX` `SEG 6` metadata and `/v1/nexus/slices/configure`.
 595. [x] **`CAP-595` — `T2_GROUPED Sub-Byte Ternary Bitplane Packing` — Active-Vocabulary Output LM-Head Cluster Slicing**:
@@ -1901,10 +1901,10 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 601. [x] **`CAP-601` — `Dual-Transposed Down-Projection Column Co-Location` — Dynamic Sub-Budget Clamping (`0.25B` to `64B` Step Granularity)**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, column-strided reads across down_proj fault 100% of OS 4KB pages (Variant 3.1).
      - *NEXUS Mechanism*: Combines compile-time transpose of W_down[:,k] into contiguous row-major Micro-Cell slices with clamps active cell count per layer to match exact free physical RAM pages without swap, exposed via `SafeTensors-NX` `SEG 2` metadata and `/v1/nexus/slices/configure`.
-602. [ ] **`CAP-602` — `Dual-Transposed Down-Projection Column Co-Location` — Non-Blocking `O_DIRECT` NVMe Scatter-Gather Vectored Read (`preadv2`)**:
+602. [x] **`CAP-602` — `Dual-Transposed Down-Projection Column Co-Location` — Non-Blocking `O_DIRECT` NVMe Scatter-Gather Vectored Read (`preadv2`)**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, column-strided reads across down_proj fault 100% of OS 4KB pages (Variant 3.2).
      - *NEXUS Mechanism*: Combines compile-time transpose of W_down[:,k] into contiguous row-major Micro-Cell slices with batches up to 64 non-contiguous 4KB Micro-Cell offsets into a single kernel NVMe submission, exposed via `SafeTensors-NX` `SEG 3` metadata and `/v1/nexus/slices/configure`.
-603. [ ] **`CAP-603` — `Dual-Transposed Down-Projection Column Co-Location` — Zero-Copy `userfaultfd` / Windows `VirtualAlloc2` Placeholder Paging**:
+603. [x] **`CAP-603` — `Dual-Transposed Down-Projection Column Co-Location` — Zero-Copy `userfaultfd` / Windows `VirtualAlloc2` Placeholder Paging**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, column-strided reads across down_proj fault 100% of OS 4KB pages (Variant 3.3).
      - *NEXUS Mechanism*: Combines compile-time transpose of W_down[:,k] into contiguous row-major Micro-Cell slices with intercepts virtual address faults on cold 600B cells and resolves them from the 1B Ring Arena, exposed via `SafeTensors-NX` `SEG 4` metadata and `/v1/nexus/slices/configure`.
 604. [x] **`CAP-604` — `Dual-Transposed Down-Projection Column Co-Location` — Per-Cell Activation Norm & Variance Telemetry Header**:
@@ -1928,7 +1928,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 610. [x] **`CAP-610` — `Dual-Transposed Down-Projection Column Co-Location` — Multi-NVMe Software RAID-0 Extent Striping Descriptor**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, column-strided reads across down_proj fault 100% of OS 4KB pages (Variant 3.10).
      - *NEXUS Mechanism*: Combines compile-time transpose of W_down[:,k] into contiguous row-major Micro-Cell slices with stripes alternating 4KB Micro-Cell clusters across multiple local SSD paths for 20+ GB/s throughput, exposed via `SafeTensors-NX` `SEG 3` metadata and `/v1/nexus/slices/configure`.
-611. [ ] **`CAP-611` — `Dual-Transposed Down-Projection Column Co-Location` — Thermal-Junction & Battery-Wattage Adaptive Slice Throttling**:
+611. [x] **`CAP-611` — `Dual-Transposed Down-Projection Column Co-Location` — Thermal-Junction & Battery-Wattage Adaptive Slice Throttling**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, column-strided reads across down_proj fault 100% of OS 4KB pages (Variant 3.11).
      - *NEXUS Mechanism*: Combines compile-time transpose of W_down[:,k] into contiguous row-major Micro-Cell slices with shrinks active #B slice width smoothly when CPU/GPU thermals cross 78C or on battery power, exposed via `SafeTensors-NX` `SEG 4` metadata and `/v1/nexus/slices/configure`.
 612. [x] **`CAP-612` — `Dual-Transposed Down-Projection Column Co-Location` — Pre-Warmed `.nxwarm` Virtual Memory Snapshot Image**:
@@ -1937,7 +1937,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 613. [x] **`CAP-613` — `Dual-Transposed Down-Projection Column Co-Location` — Corrupt-Sector Neural RAID Parity Cell Recovery**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, column-strided reads across down_proj fault 100% of OS 4KB pages (Variant 3.13).
      - *NEXUS Mechanism*: Combines compile-time transpose of W_down[:,k] into contiguous row-major Micro-Cell slices with uses per-layer XOR parity Micro-Cells in SEG 7 to reconstruct any damaged 4KB weight page on the fly, exposed via `SafeTensors-NX` `SEG 6` metadata and `/v1/nexus/slices/configure`.
-614. [ ] **`CAP-614` — `Dual-Transposed Down-Projection Column Co-Location` — Selective Per-Segment AES-256-XTS Hardware-Accelerated Encryption**:
+614. [x] **`CAP-614` — `Dual-Transposed Down-Projection Column Co-Location` — Selective Per-Segment AES-256-XTS Hardware-Accelerated Encryption**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, column-strided reads across down_proj fault 100% of OS 4KB pages (Variant 3.14).
      - *NEXUS Mechanism*: Combines compile-time transpose of W_down[:,k] into contiguous row-major Micro-Cell slices with encrypts proprietary SEG 4/7 pages while keeping base SEG 2 ternary cells zero-overhead, exposed via `SafeTensors-NX` `SEG 7` metadata and `/v1/nexus/slices/configure`.
 615. [x] **`CAP-615` — `Dual-Transposed Down-Projection Column Co-Location` — Active-Vocabulary Output LM-Head Cluster Slicing**:
@@ -1961,10 +1961,10 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 621. [x] **`CAP-621` — `Horizon-K Lookahead Router Prefetch Queue` — Dynamic Sub-Budget Clamping (`0.25B` to `64B` Step Granularity)**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, layer-synchronous routing stalls NVMe DMA on every layer boundary (Variant 4.1).
      - *NEXUS Mechanism*: Combines low-rank residual lookahead predictor queuing async io_uring reads K=6 layers ahead with clamps active cell count per layer to match exact free physical RAM pages without swap, exposed via `SafeTensors-NX` `SEG 3` metadata and `/v1/nexus/slices/configure`.
-622. [ ] **`CAP-622` — `Horizon-K Lookahead Router Prefetch Queue` — Non-Blocking `O_DIRECT` NVMe Scatter-Gather Vectored Read (`preadv2`)**:
+622. [x] **`CAP-622` — `Horizon-K Lookahead Router Prefetch Queue` — Non-Blocking `O_DIRECT` NVMe Scatter-Gather Vectored Read (`preadv2`)**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, layer-synchronous routing stalls NVMe DMA on every layer boundary (Variant 4.2).
      - *NEXUS Mechanism*: Combines low-rank residual lookahead predictor queuing async io_uring reads K=6 layers ahead with batches up to 64 non-contiguous 4KB Micro-Cell offsets into a single kernel NVMe submission, exposed via `SafeTensors-NX` `SEG 4` metadata and `/v1/nexus/slices/configure`.
-623. [ ] **`CAP-623` — `Horizon-K Lookahead Router Prefetch Queue` — Zero-Copy `userfaultfd` / Windows `VirtualAlloc2` Placeholder Paging**:
+623. [x] **`CAP-623` — `Horizon-K Lookahead Router Prefetch Queue` — Zero-Copy `userfaultfd` / Windows `VirtualAlloc2` Placeholder Paging**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, layer-synchronous routing stalls NVMe DMA on every layer boundary (Variant 4.3).
      - *NEXUS Mechanism*: Combines low-rank residual lookahead predictor queuing async io_uring reads K=6 layers ahead with intercepts virtual address faults on cold 600B cells and resolves them from the 1B Ring Arena, exposed via `SafeTensors-NX` `SEG 5` metadata and `/v1/nexus/slices/configure`.
 624. [x] **`CAP-624` — `Horizon-K Lookahead Router Prefetch Queue` — Per-Cell Activation Norm & Variance Telemetry Header**:
@@ -1988,7 +1988,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 630. [x] **`CAP-630` — `Horizon-K Lookahead Router Prefetch Queue` — Multi-NVMe Software RAID-0 Extent Striping Descriptor**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, layer-synchronous routing stalls NVMe DMA on every layer boundary (Variant 4.10).
      - *NEXUS Mechanism*: Combines low-rank residual lookahead predictor queuing async io_uring reads K=6 layers ahead with stripes alternating 4KB Micro-Cell clusters across multiple local SSD paths for 20+ GB/s throughput, exposed via `SafeTensors-NX` `SEG 4` metadata and `/v1/nexus/slices/configure`.
-631. [ ] **`CAP-631` — `Horizon-K Lookahead Router Prefetch Queue` — Thermal-Junction & Battery-Wattage Adaptive Slice Throttling**:
+631. [x] **`CAP-631` — `Horizon-K Lookahead Router Prefetch Queue` — Thermal-Junction & Battery-Wattage Adaptive Slice Throttling**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, layer-synchronous routing stalls NVMe DMA on every layer boundary (Variant 4.11).
      - *NEXUS Mechanism*: Combines low-rank residual lookahead predictor queuing async io_uring reads K=6 layers ahead with shrinks active #B slice width smoothly when CPU/GPU thermals cross 78C or on battery power, exposed via `SafeTensors-NX` `SEG 5` metadata and `/v1/nexus/slices/configure`.
 632. [x] **`CAP-632` — `Horizon-K Lookahead Router Prefetch Queue` — Pre-Warmed `.nxwarm` Virtual Memory Snapshot Image**:
@@ -1997,7 +1997,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 633. [x] **`CAP-633` — `Horizon-K Lookahead Router Prefetch Queue` — Corrupt-Sector Neural RAID Parity Cell Recovery**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, layer-synchronous routing stalls NVMe DMA on every layer boundary (Variant 4.13).
      - *NEXUS Mechanism*: Combines low-rank residual lookahead predictor queuing async io_uring reads K=6 layers ahead with uses per-layer XOR parity Micro-Cells in SEG 7 to reconstruct any damaged 4KB weight page on the fly, exposed via `SafeTensors-NX` `SEG 7` metadata and `/v1/nexus/slices/configure`.
-634. [ ] **`CAP-634` — `Horizon-K Lookahead Router Prefetch Queue` — Selective Per-Segment AES-256-XTS Hardware-Accelerated Encryption**:
+634. [x] **`CAP-634` — `Horizon-K Lookahead Router Prefetch Queue` — Selective Per-Segment AES-256-XTS Hardware-Accelerated Encryption**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, layer-synchronous routing stalls NVMe DMA on every layer boundary (Variant 4.14).
      - *NEXUS Mechanism*: Combines low-rank residual lookahead predictor queuing async io_uring reads K=6 layers ahead with encrypts proprietary SEG 4/7 pages while keeping base SEG 2 ternary cells zero-overhead, exposed via `SafeTensors-NX` `SEG 0` metadata and `/v1/nexus/slices/configure`.
 635. [x] **`CAP-635` — `Horizon-K Lookahead Router Prefetch Queue` — Active-Vocabulary Output LM-Head Cluster Slicing**:
@@ -2018,73 +2018,73 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 640. [x] **`CAP-640` — `Horizon-K Lookahead Router Prefetch Queue` — Clean-Page Zero-Write Eviction Policy for SSD Wear Protection**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, layer-synchronous routing stalls NVMe DMA on every layer boundary (Variant 4.20).
      - *NEXUS Mechanism*: Combines low-rank residual lookahead predictor queuing async io_uring reads K=6 layers ahead with drops read-only base weight pages from the 1B Ring Arena with zero NAND flash write amplification, exposed via `SafeTensors-NX` `SEG 6` metadata and `/v1/nexus/slices/configure`.
-641. [ ] **`CAP-641` — `Shared-Trunk Zero-Duplication M x #B Memory Arena` — Dynamic Sub-Budget Clamping (`0.25B` to `64B` Step Granularity)**:
+641. [x] **`CAP-641` — `Shared-Trunk Zero-Duplication M x #B Memory Arena` — Dynamic Sub-Budget Clamping (`0.25B` to `64B` Step Granularity)**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, spawning M concurrent models duplicates base weights M times in DRAM (Variant 5.1).
      - *NEXUS Mechanism*: Combines single read-only mmap of the 140MB Core Trunk shared across M per-slice ring buffers with clamps active cell count per layer to match exact free physical RAM pages without swap, exposed via `SafeTensors-NX` `SEG 4` metadata and `/v1/nexus/slices/configure`.
-642. [ ] **`CAP-642` — `Shared-Trunk Zero-Duplication M x #B Memory Arena` — Non-Blocking `O_DIRECT` NVMe Scatter-Gather Vectored Read (`preadv2`)**:
+642. [x] **`CAP-642` — `Shared-Trunk Zero-Duplication M x #B Memory Arena` — Non-Blocking `O_DIRECT` NVMe Scatter-Gather Vectored Read (`preadv2`)**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, spawning M concurrent models duplicates base weights M times in DRAM (Variant 5.2).
      - *NEXUS Mechanism*: Combines single read-only mmap of the 140MB Core Trunk shared across M per-slice ring buffers with batches up to 64 non-contiguous 4KB Micro-Cell offsets into a single kernel NVMe submission, exposed via `SafeTensors-NX` `SEG 5` metadata and `/v1/nexus/slices/configure`.
-643. [ ] **`CAP-643` — `Shared-Trunk Zero-Duplication M x #B Memory Arena` — Zero-Copy `userfaultfd` / Windows `VirtualAlloc2` Placeholder Paging**:
+643. [x] **`CAP-643` — `Shared-Trunk Zero-Duplication M x #B Memory Arena` — Zero-Copy `userfaultfd` / Windows `VirtualAlloc2` Placeholder Paging**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, spawning M concurrent models duplicates base weights M times in DRAM (Variant 5.3).
      - *NEXUS Mechanism*: Combines single read-only mmap of the 140MB Core Trunk shared across M per-slice ring buffers with intercepts virtual address faults on cold 600B cells and resolves them from the 1B Ring Arena, exposed via `SafeTensors-NX` `SEG 6` metadata and `/v1/nexus/slices/configure`.
-644. [ ] **`CAP-644` — `Shared-Trunk Zero-Duplication M x #B Memory Arena` — Per-Cell Activation Norm & Variance Telemetry Header**:
+644. [x] **`CAP-644` — `Shared-Trunk Zero-Duplication M x #B Memory Arena` — Per-Cell Activation Norm & Variance Telemetry Header**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, spawning M concurrent models duplicates base weights M times in DRAM (Variant 5.4).
      - *NEXUS Mechanism*: Combines single read-only mmap of the 140MB Core Trunk shared across M per-slice ring buffers with records compile-time activation moments so runtime routers detect out-of-distribution spikes, exposed via `SafeTensors-NX` `SEG 7` metadata and `/v1/nexus/slices/configure`.
-645. [ ] **`CAP-645` — `Shared-Trunk Zero-Duplication M x #B Memory Arena` — Cross-Slice Shared RoPE Trigonometric Lookup Arena**:
+645. [x] **`CAP-645` — `Shared-Trunk Zero-Duplication M x #B Memory Arena` — Cross-Slice Shared RoPE Trigonometric Lookup Arena**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, spawning M concurrent models duplicates base weights M times in DRAM (Variant 5.5).
      - *NEXUS Mechanism*: Combines single read-only mmap of the 140MB Core Trunk shared across M per-slice ring buffers with computes sin/cos frequency tables once in SEG 3 and shares them across all M concurrent #B slices, exposed via `SafeTensors-NX` `SEG 0` metadata and `/v1/nexus/slices/configure`.
-646. [ ] **`CAP-646` — `Shared-Trunk Zero-Duplication M x #B Memory Arena` — Rank-8 FP16 SVD Residual Error-Compensation Tail**:
+646. [x] **`CAP-646` — `Shared-Trunk Zero-Duplication M x #B Memory Arena` — Rank-8 FP16 SVD Residual Error-Compensation Tail**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, spawning M concurrent models duplicates base weights M times in DRAM (Variant 5.6).
      - *NEXUS Mechanism*: Combines single read-only mmap of the 140MB Core Trunk shared across M per-slice ring buffers with appends a compact low-rank float correction factor to top-5% KL-sensitive ternary cells, exposed via `SafeTensors-NX` `SEG 1` metadata and `/v1/nexus/slices/configure`.
 647. [ ] **`CAP-647` — `Shared-Trunk Zero-Duplication M x #B Memory Arena` — Hardware PCIe Gen4/Gen5 Congestion Backpressure Valve**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, spawning M concurrent models duplicates base weights M times in DRAM (Variant 5.7).
      - *NEXUS Mechanism*: Combines single read-only mmap of the 140MB Core Trunk shared across M per-slice ring buffers with switches cold cell matvecs to host CPU SIMD whenever GPU PCIe queue depth exceeds 2 ms, exposed via `SafeTensors-NX` `SEG 2` metadata and `/v1/nexus/slices/configure`.
-648. [ ] **`CAP-648` — `Shared-Trunk Zero-Duplication M x #B Memory Arena` — Deterministic `i32` Integer Accumulator Lock Mode**:
+648. [x] **`CAP-648` — `Shared-Trunk Zero-Duplication M x #B Memory Arena` — Deterministic `i32` Integer Accumulator Lock Mode**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, spawning M concurrent models duplicates base weights M times in DRAM (Variant 5.8).
      - *NEXUS Mechanism*: Combines single read-only mmap of the 140MB Core Trunk shared across M per-slice ring buffers with accumulates ternary {-1,0,+1} x INT8 products in exact 32-bit integers before group scale multiply, exposed via `SafeTensors-NX` `SEG 3` metadata and `/v1/nexus/slices/configure`.
-649. [ ] **`CAP-649` — `Shared-Trunk Zero-Duplication M x #B Memory Arena` — Polyglot HuggingFace `safe_open()` Backward-Compatible JSON Envelope**:
+649. [x] **`CAP-649` — `Shared-Trunk Zero-Duplication M x #B Memory Arena` — Polyglot HuggingFace `safe_open()` Backward-Compatible JSON Envelope**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, spawning M concurrent models duplicates base weights M times in DRAM (Variant 5.9).
      - *NEXUS Mechanism*: Combines single read-only mmap of the 140MB Core Trunk shared across M per-slice ring buffers with exposes valid companion U8/F32 tensor entries so unmodified Python tools inspect SafeTensors-NX files, exposed via `SafeTensors-NX` `SEG 4` metadata and `/v1/nexus/slices/configure`.
-650. [ ] **`CAP-650` — `Shared-Trunk Zero-Duplication M x #B Memory Arena` — Multi-NVMe Software RAID-0 Extent Striping Descriptor**:
+650. [x] **`CAP-650` — `Shared-Trunk Zero-Duplication M x #B Memory Arena` — Multi-NVMe Software RAID-0 Extent Striping Descriptor**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, spawning M concurrent models duplicates base weights M times in DRAM (Variant 5.10).
      - *NEXUS Mechanism*: Combines single read-only mmap of the 140MB Core Trunk shared across M per-slice ring buffers with stripes alternating 4KB Micro-Cell clusters across multiple local SSD paths for 20+ GB/s throughput, exposed via `SafeTensors-NX` `SEG 5` metadata and `/v1/nexus/slices/configure`.
-651. [ ] **`CAP-651` — `Shared-Trunk Zero-Duplication M x #B Memory Arena` — Thermal-Junction & Battery-Wattage Adaptive Slice Throttling**:
+651. [x] **`CAP-651` — `Shared-Trunk Zero-Duplication M x #B Memory Arena` — Thermal-Junction & Battery-Wattage Adaptive Slice Throttling**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, spawning M concurrent models duplicates base weights M times in DRAM (Variant 5.11).
      - *NEXUS Mechanism*: Combines single read-only mmap of the 140MB Core Trunk shared across M per-slice ring buffers with shrinks active #B slice width smoothly when CPU/GPU thermals cross 78C or on battery power, exposed via `SafeTensors-NX` `SEG 6` metadata and `/v1/nexus/slices/configure`.
-652. [ ] **`CAP-652` — `Shared-Trunk Zero-Duplication M x #B Memory Arena` — Pre-Warmed `.nxwarm` Virtual Memory Snapshot Image**:
+652. [x] **`CAP-652` — `Shared-Trunk Zero-Duplication M x #B Memory Arena` — Pre-Warmed `.nxwarm` Virtual Memory Snapshot Image**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, spawning M concurrent models duplicates base weights M times in DRAM (Variant 5.12).
      - *NEXUS Mechanism*: Combines single read-only mmap of the 140MB Core Trunk shared across M per-slice ring buffers with restores the 140MB Hot Core Trunk and router tables into process memory in <20 ms cold boot, exposed via `SafeTensors-NX` `SEG 7` metadata and `/v1/nexus/slices/configure`.
-653. [ ] **`CAP-653` — `Shared-Trunk Zero-Duplication M x #B Memory Arena` — Corrupt-Sector Neural RAID Parity Cell Recovery**:
+653. [x] **`CAP-653` — `Shared-Trunk Zero-Duplication M x #B Memory Arena` — Corrupt-Sector Neural RAID Parity Cell Recovery**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, spawning M concurrent models duplicates base weights M times in DRAM (Variant 5.13).
      - *NEXUS Mechanism*: Combines single read-only mmap of the 140MB Core Trunk shared across M per-slice ring buffers with uses per-layer XOR parity Micro-Cells in SEG 7 to reconstruct any damaged 4KB weight page on the fly, exposed via `SafeTensors-NX` `SEG 0` metadata and `/v1/nexus/slices/configure`.
-654. [ ] **`CAP-654` — `Shared-Trunk Zero-Duplication M x #B Memory Arena` — Selective Per-Segment AES-256-XTS Hardware-Accelerated Encryption**:
+654. [x] **`CAP-654` — `Shared-Trunk Zero-Duplication M x #B Memory Arena` — Selective Per-Segment AES-256-XTS Hardware-Accelerated Encryption**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, spawning M concurrent models duplicates base weights M times in DRAM (Variant 5.14).
      - *NEXUS Mechanism*: Combines single read-only mmap of the 140MB Core Trunk shared across M per-slice ring buffers with encrypts proprietary SEG 4/7 pages while keeping base SEG 2 ternary cells zero-overhead, exposed via `SafeTensors-NX` `SEG 1` metadata and `/v1/nexus/slices/configure`.
-655. [ ] **`CAP-655` — `Shared-Trunk Zero-Duplication M x #B Memory Arena` — Active-Vocabulary Output LM-Head Cluster Slicing**:
+655. [x] **`CAP-655` — `Shared-Trunk Zero-Duplication M x #B Memory Arena` — Active-Vocabulary Output LM-Head Cluster Slicing**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, spawning M concurrent models duplicates base weights M times in DRAM (Variant 5.15).
      - *NEXUS Mechanism*: Combines single read-only mmap of the 140MB Core Trunk shared across M per-slice ring buffers with partitions the 152k-row LM head into 4KB concept tiles so only ~4,096 candidate tokens are multiplied, exposed via `SafeTensors-NX` `SEG 2` metadata and `/v1/nexus/slices/configure`.
-656. [ ] **`CAP-656` — `Shared-Trunk Zero-Duplication M x #B Memory Arena` — Mid-Sentence Elastic `#B` Slice Upscaling (`1B -> 8B` on Hard Tokens)**:
+656. [x] **`CAP-656` — `Shared-Trunk Zero-Duplication M x #B Memory Arena` — Mid-Sentence Elastic `#B` Slice Upscaling (`1B -> 8B` on Hard Tokens)**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, spawning M concurrent models duplicates base weights M times in DRAM (Variant 5.16).
      - *NEXUS Mechanism*: Combines single read-only mmap of the 140MB Core Trunk shared across M per-slice ring buffers with expands mounted Micro-Cells on token t+1 without losing the active SSM state or anchor KV cache, exposed via `SafeTensors-NX` `SEG 3` metadata and `/v1/nexus/slices/configure`.
-657. [ ] **`CAP-657` — `Shared-Trunk Zero-Duplication M x #B Memory Arena` — Zero-Bitmask + 1-Bit Sign (`ZBS` 1.35-Bit) Sparse-Ternary Compression**:
+657. [x] **`CAP-657` — `Shared-Trunk Zero-Duplication M x #B Memory Arena` — Zero-Bitmask + 1-Bit Sign (`ZBS` 1.35-Bit) Sparse-Ternary Compression**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, spawning M concurrent models duplicates base weights M times in DRAM (Variant 5.17).
      - *NEXUS Mechanism*: Combines single read-only mmap of the 140MB Core Trunk shared across M per-slice ring buffers with packs a 64-bit non-zero bitmap plus 1-bit signs to skip zero weights via hardware `_tzcnt_u64`, exposed via `SafeTensors-NX` `SEG 4` metadata and `/v1/nexus/slices/configure`.
-658. [ ] **`CAP-658` — `Shared-Trunk Zero-Duplication M x #B Memory Arena` — Folded Orthogonal Walsh-Hadamard Outlier Rotation (`RHT`)**:
+658. [x] **`CAP-658` — `Shared-Trunk Zero-Duplication M x #B Memory Arena` — Folded Orthogonal Walsh-Hadamard Outlier Rotation (`RHT`)**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, spawning M concurrent models duplicates base weights M times in DRAM (Variant 5.18).
      - *NEXUS Mechanism*: Combines single read-only mmap of the 140MB Core Trunk shared across M per-slice ring buffers with rotates weight rows at compile time to flatten activation outliers before 1.58-bit quantization, exposed via `SafeTensors-NX` `SEG 5` metadata and `/v1/nexus/slices/configure`.
-659. [ ] **`CAP-659` — `Shared-Trunk Zero-Duplication M x #B Memory Arena` — Live Read-Copy-Update (`RCU`) Atomic Pointer Swap for Cell Hot-Patching**:
+659. [x] **`CAP-659` — `Shared-Trunk Zero-Duplication M x #B Memory Arena` — Live Read-Copy-Update (`RCU`) Atomic Pointer Swap for Cell Hot-Patching**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, spawning M concurrent models duplicates base weights M times in DRAM (Variant 5.19).
      - *NEXUS Mechanism*: Combines single read-only mmap of the 140MB Core Trunk shared across M per-slice ring buffers with swaps updated 4KB Micro-Cells into active inference between tokens with zero mutex lock contention, exposed via `SafeTensors-NX` `SEG 6` metadata and `/v1/nexus/slices/configure`.
-660. [ ] **`CAP-660` — `Shared-Trunk Zero-Duplication M x #B Memory Arena` — Clean-Page Zero-Write Eviction Policy for SSD Wear Protection**:
+660. [x] **`CAP-660` — `Shared-Trunk Zero-Duplication M x #B Memory Arena` — Clean-Page Zero-Write Eviction Policy for SSD Wear Protection**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, spawning M concurrent models duplicates base weights M times in DRAM (Variant 5.20).
      - *NEXUS Mechanism*: Combines single read-only mmap of the 140MB Core Trunk shared across M per-slice ring buffers with drops read-only base weight pages from the 1B Ring Arena with zero NAND flash write amplification, exposed via `SafeTensors-NX` `SEG 7` metadata and `/v1/nexus/slices/configure`.
 661. [x] **`CAP-661` — `O(1) Mamba-2 / SSM Latent State Section Handoff` — Dynamic Sub-Budget Clamping (`0.25B` to `64B` Step Granularity)**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, pipeline-split 600B models require multi-GB activation transfers between stages (Variant 6.1).
      - *NEXUS Mechanism*: Combines compact <16MB ZOH recurrent state checkpoint passed across sequential 1B slice loads with clamps active cell count per layer to match exact free physical RAM pages without swap, exposed via `SafeTensors-NX` `SEG 5` metadata and `/v1/nexus/slices/configure`.
-662. [ ] **`CAP-662` — `O(1) Mamba-2 / SSM Latent State Section Handoff` — Non-Blocking `O_DIRECT` NVMe Scatter-Gather Vectored Read (`preadv2`)**:
+662. [x] **`CAP-662` — `O(1) Mamba-2 / SSM Latent State Section Handoff` — Non-Blocking `O_DIRECT` NVMe Scatter-Gather Vectored Read (`preadv2`)**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, pipeline-split 600B models require multi-GB activation transfers between stages (Variant 6.2).
      - *NEXUS Mechanism*: Combines compact <16MB ZOH recurrent state checkpoint passed across sequential 1B slice loads with batches up to 64 non-contiguous 4KB Micro-Cell offsets into a single kernel NVMe submission, exposed via `SafeTensors-NX` `SEG 6` metadata and `/v1/nexus/slices/configure`.
-663. [ ] **`CAP-663` — `O(1) Mamba-2 / SSM Latent State Section Handoff` — Zero-Copy `userfaultfd` / Windows `VirtualAlloc2` Placeholder Paging**:
+663. [x] **`CAP-663` — `O(1) Mamba-2 / SSM Latent State Section Handoff` — Zero-Copy `userfaultfd` / Windows `VirtualAlloc2` Placeholder Paging**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, pipeline-split 600B models require multi-GB activation transfers between stages (Variant 6.3).
      - *NEXUS Mechanism*: Combines compact <16MB ZOH recurrent state checkpoint passed across sequential 1B slice loads with intercepts virtual address faults on cold 600B cells and resolves them from the 1B Ring Arena, exposed via `SafeTensors-NX` `SEG 7` metadata and `/v1/nexus/slices/configure`.
 664. [x] **`CAP-664` — `O(1) Mamba-2 / SSM Latent State Section Handoff` — Per-Cell Activation Norm & Variance Telemetry Header**:
@@ -2108,7 +2108,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 670. [x] **`CAP-670` — `O(1) Mamba-2 / SSM Latent State Section Handoff` — Multi-NVMe Software RAID-0 Extent Striping Descriptor**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, pipeline-split 600B models require multi-GB activation transfers between stages (Variant 6.10).
      - *NEXUS Mechanism*: Combines compact <16MB ZOH recurrent state checkpoint passed across sequential 1B slice loads with stripes alternating 4KB Micro-Cell clusters across multiple local SSD paths for 20+ GB/s throughput, exposed via `SafeTensors-NX` `SEG 6` metadata and `/v1/nexus/slices/configure`.
-671. [ ] **`CAP-671` — `O(1) Mamba-2 / SSM Latent State Section Handoff` — Thermal-Junction & Battery-Wattage Adaptive Slice Throttling**:
+671. [x] **`CAP-671` — `O(1) Mamba-2 / SSM Latent State Section Handoff` — Thermal-Junction & Battery-Wattage Adaptive Slice Throttling**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, pipeline-split 600B models require multi-GB activation transfers between stages (Variant 6.11).
      - *NEXUS Mechanism*: Combines compact <16MB ZOH recurrent state checkpoint passed across sequential 1B slice loads with shrinks active #B slice width smoothly when CPU/GPU thermals cross 78C or on battery power, exposed via `SafeTensors-NX` `SEG 7` metadata and `/v1/nexus/slices/configure`.
 672. [x] **`CAP-672` — `O(1) Mamba-2 / SSM Latent State Section Handoff` — Pre-Warmed `.nxwarm` Virtual Memory Snapshot Image**:
@@ -2117,7 +2117,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 673. [x] **`CAP-673` — `O(1) Mamba-2 / SSM Latent State Section Handoff` — Corrupt-Sector Neural RAID Parity Cell Recovery**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, pipeline-split 600B models require multi-GB activation transfers between stages (Variant 6.13).
      - *NEXUS Mechanism*: Combines compact <16MB ZOH recurrent state checkpoint passed across sequential 1B slice loads with uses per-layer XOR parity Micro-Cells in SEG 7 to reconstruct any damaged 4KB weight page on the fly, exposed via `SafeTensors-NX` `SEG 1` metadata and `/v1/nexus/slices/configure`.
-674. [ ] **`CAP-674` — `O(1) Mamba-2 / SSM Latent State Section Handoff` — Selective Per-Segment AES-256-XTS Hardware-Accelerated Encryption**:
+674. [x] **`CAP-674` — `O(1) Mamba-2 / SSM Latent State Section Handoff` — Selective Per-Segment AES-256-XTS Hardware-Accelerated Encryption**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, pipeline-split 600B models require multi-GB activation transfers between stages (Variant 6.14).
      - *NEXUS Mechanism*: Combines compact <16MB ZOH recurrent state checkpoint passed across sequential 1B slice loads with encrypts proprietary SEG 4/7 pages while keeping base SEG 2 ternary cells zero-overhead, exposed via `SafeTensors-NX` `SEG 2` metadata and `/v1/nexus/slices/configure`.
 675. [x] **`CAP-675` — `O(1) Mamba-2 / SSM Latent State Section Handoff` — Active-Vocabulary Output LM-Head Cluster Slicing**:
@@ -2138,73 +2138,73 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 680. [x] **`CAP-680` — `O(1) Mamba-2 / SSM Latent State Section Handoff` — Clean-Page Zero-Write Eviction Policy for SSD Wear Protection**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, pipeline-split 600B models require multi-GB activation transfers between stages (Variant 6.20).
      - *NEXUS Mechanism*: Combines compact <16MB ZOH recurrent state checkpoint passed across sequential 1B slice loads with drops read-only base weight pages from the 1B Ring Arena with zero NAND flash write amplification, exposed via `SafeTensors-NX` `SEG 0` metadata and `/v1/nexus/slices/configure`.
-681. [ ] **`CAP-681` — `Per-Tile SHA-256 & BLAKE3 Merkle Verification` — Dynamic Sub-Budget Clamping (`0.25B` to `64B` Step Granularity)**:
+681. [x] **`CAP-681` — `Per-Tile SHA-256 & BLAKE3 Merkle Verification` — Dynamic Sub-Budget Clamping (`0.25B` to `64B` Step Granularity)**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, full-file hashing blocks 168GB model startup for minutes (Variant 7.1).
      - *NEXUS Mechanism*: Combines on-demand 4KB leaf hash verification against SEG 7 root upon first DMA page fault with clamps active cell count per layer to match exact free physical RAM pages without swap, exposed via `SafeTensors-NX` `SEG 6` metadata and `/v1/nexus/slices/configure`.
-682. [ ] **`CAP-682` — `Per-Tile SHA-256 & BLAKE3 Merkle Verification` — Non-Blocking `O_DIRECT` NVMe Scatter-Gather Vectored Read (`preadv2`)**:
+682. [x] **`CAP-682` — `Per-Tile SHA-256 & BLAKE3 Merkle Verification` — Non-Blocking `O_DIRECT` NVMe Scatter-Gather Vectored Read (`preadv2`)**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, full-file hashing blocks 168GB model startup for minutes (Variant 7.2).
      - *NEXUS Mechanism*: Combines on-demand 4KB leaf hash verification against SEG 7 root upon first DMA page fault with batches up to 64 non-contiguous 4KB Micro-Cell offsets into a single kernel NVMe submission, exposed via `SafeTensors-NX` `SEG 7` metadata and `/v1/nexus/slices/configure`.
-683. [ ] **`CAP-683` — `Per-Tile SHA-256 & BLAKE3 Merkle Verification` — Zero-Copy `userfaultfd` / Windows `VirtualAlloc2` Placeholder Paging**:
+683. [x] **`CAP-683` — `Per-Tile SHA-256 & BLAKE3 Merkle Verification` — Zero-Copy `userfaultfd` / Windows `VirtualAlloc2` Placeholder Paging**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, full-file hashing blocks 168GB model startup for minutes (Variant 7.3).
      - *NEXUS Mechanism*: Combines on-demand 4KB leaf hash verification against SEG 7 root upon first DMA page fault with intercepts virtual address faults on cold 600B cells and resolves them from the 1B Ring Arena, exposed via `SafeTensors-NX` `SEG 0` metadata and `/v1/nexus/slices/configure`.
-684. [ ] **`CAP-684` — `Per-Tile SHA-256 & BLAKE3 Merkle Verification` — Per-Cell Activation Norm & Variance Telemetry Header**:
+684. [x] **`CAP-684` — `Per-Tile SHA-256 & BLAKE3 Merkle Verification` — Per-Cell Activation Norm & Variance Telemetry Header**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, full-file hashing blocks 168GB model startup for minutes (Variant 7.4).
      - *NEXUS Mechanism*: Combines on-demand 4KB leaf hash verification against SEG 7 root upon first DMA page fault with records compile-time activation moments so runtime routers detect out-of-distribution spikes, exposed via `SafeTensors-NX` `SEG 1` metadata and `/v1/nexus/slices/configure`.
-685. [ ] **`CAP-685` — `Per-Tile SHA-256 & BLAKE3 Merkle Verification` — Cross-Slice Shared RoPE Trigonometric Lookup Arena**:
+685. [x] **`CAP-685` — `Per-Tile SHA-256 & BLAKE3 Merkle Verification` — Cross-Slice Shared RoPE Trigonometric Lookup Arena**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, full-file hashing blocks 168GB model startup for minutes (Variant 7.5).
      - *NEXUS Mechanism*: Combines on-demand 4KB leaf hash verification against SEG 7 root upon first DMA page fault with computes sin/cos frequency tables once in SEG 3 and shares them across all M concurrent #B slices, exposed via `SafeTensors-NX` `SEG 2` metadata and `/v1/nexus/slices/configure`.
-686. [ ] **`CAP-686` — `Per-Tile SHA-256 & BLAKE3 Merkle Verification` — Rank-8 FP16 SVD Residual Error-Compensation Tail**:
+686. [x] **`CAP-686` — `Per-Tile SHA-256 & BLAKE3 Merkle Verification` — Rank-8 FP16 SVD Residual Error-Compensation Tail**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, full-file hashing blocks 168GB model startup for minutes (Variant 7.6).
      - *NEXUS Mechanism*: Combines on-demand 4KB leaf hash verification against SEG 7 root upon first DMA page fault with appends a compact low-rank float correction factor to top-5% KL-sensitive ternary cells, exposed via `SafeTensors-NX` `SEG 3` metadata and `/v1/nexus/slices/configure`.
 687. [ ] **`CAP-687` — `Per-Tile SHA-256 & BLAKE3 Merkle Verification` — Hardware PCIe Gen4/Gen5 Congestion Backpressure Valve**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, full-file hashing blocks 168GB model startup for minutes (Variant 7.7).
      - *NEXUS Mechanism*: Combines on-demand 4KB leaf hash verification against SEG 7 root upon first DMA page fault with switches cold cell matvecs to host CPU SIMD whenever GPU PCIe queue depth exceeds 2 ms, exposed via `SafeTensors-NX` `SEG 4` metadata and `/v1/nexus/slices/configure`.
-688. [ ] **`CAP-688` — `Per-Tile SHA-256 & BLAKE3 Merkle Verification` — Deterministic `i32` Integer Accumulator Lock Mode**:
+688. [x] **`CAP-688` — `Per-Tile SHA-256 & BLAKE3 Merkle Verification` — Deterministic `i32` Integer Accumulator Lock Mode**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, full-file hashing blocks 168GB model startup for minutes (Variant 7.8).
      - *NEXUS Mechanism*: Combines on-demand 4KB leaf hash verification against SEG 7 root upon first DMA page fault with accumulates ternary {-1,0,+1} x INT8 products in exact 32-bit integers before group scale multiply, exposed via `SafeTensors-NX` `SEG 5` metadata and `/v1/nexus/slices/configure`.
-689. [ ] **`CAP-689` — `Per-Tile SHA-256 & BLAKE3 Merkle Verification` — Polyglot HuggingFace `safe_open()` Backward-Compatible JSON Envelope**:
+689. [x] **`CAP-689` — `Per-Tile SHA-256 & BLAKE3 Merkle Verification` — Polyglot HuggingFace `safe_open()` Backward-Compatible JSON Envelope**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, full-file hashing blocks 168GB model startup for minutes (Variant 7.9).
      - *NEXUS Mechanism*: Combines on-demand 4KB leaf hash verification against SEG 7 root upon first DMA page fault with exposes valid companion U8/F32 tensor entries so unmodified Python tools inspect SafeTensors-NX files, exposed via `SafeTensors-NX` `SEG 6` metadata and `/v1/nexus/slices/configure`.
-690. [ ] **`CAP-690` — `Per-Tile SHA-256 & BLAKE3 Merkle Verification` — Multi-NVMe Software RAID-0 Extent Striping Descriptor**:
+690. [x] **`CAP-690` — `Per-Tile SHA-256 & BLAKE3 Merkle Verification` — Multi-NVMe Software RAID-0 Extent Striping Descriptor**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, full-file hashing blocks 168GB model startup for minutes (Variant 7.10).
      - *NEXUS Mechanism*: Combines on-demand 4KB leaf hash verification against SEG 7 root upon first DMA page fault with stripes alternating 4KB Micro-Cell clusters across multiple local SSD paths for 20+ GB/s throughput, exposed via `SafeTensors-NX` `SEG 7` metadata and `/v1/nexus/slices/configure`.
-691. [ ] **`CAP-691` — `Per-Tile SHA-256 & BLAKE3 Merkle Verification` — Thermal-Junction & Battery-Wattage Adaptive Slice Throttling**:
+691. [x] **`CAP-691` — `Per-Tile SHA-256 & BLAKE3 Merkle Verification` — Thermal-Junction & Battery-Wattage Adaptive Slice Throttling**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, full-file hashing blocks 168GB model startup for minutes (Variant 7.11).
      - *NEXUS Mechanism*: Combines on-demand 4KB leaf hash verification against SEG 7 root upon first DMA page fault with shrinks active #B slice width smoothly when CPU/GPU thermals cross 78C or on battery power, exposed via `SafeTensors-NX` `SEG 0` metadata and `/v1/nexus/slices/configure`.
-692. [ ] **`CAP-692` — `Per-Tile SHA-256 & BLAKE3 Merkle Verification` — Pre-Warmed `.nxwarm` Virtual Memory Snapshot Image**:
+692. [x] **`CAP-692` — `Per-Tile SHA-256 & BLAKE3 Merkle Verification` — Pre-Warmed `.nxwarm` Virtual Memory Snapshot Image**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, full-file hashing blocks 168GB model startup for minutes (Variant 7.12).
      - *NEXUS Mechanism*: Combines on-demand 4KB leaf hash verification against SEG 7 root upon first DMA page fault with restores the 140MB Hot Core Trunk and router tables into process memory in <20 ms cold boot, exposed via `SafeTensors-NX` `SEG 1` metadata and `/v1/nexus/slices/configure`.
-693. [ ] **`CAP-693` — `Per-Tile SHA-256 & BLAKE3 Merkle Verification` — Corrupt-Sector Neural RAID Parity Cell Recovery**:
+693. [x] **`CAP-693` — `Per-Tile SHA-256 & BLAKE3 Merkle Verification` — Corrupt-Sector Neural RAID Parity Cell Recovery**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, full-file hashing blocks 168GB model startup for minutes (Variant 7.13).
      - *NEXUS Mechanism*: Combines on-demand 4KB leaf hash verification against SEG 7 root upon first DMA page fault with uses per-layer XOR parity Micro-Cells in SEG 7 to reconstruct any damaged 4KB weight page on the fly, exposed via `SafeTensors-NX` `SEG 2` metadata and `/v1/nexus/slices/configure`.
-694. [ ] **`CAP-694` — `Per-Tile SHA-256 & BLAKE3 Merkle Verification` — Selective Per-Segment AES-256-XTS Hardware-Accelerated Encryption**:
+694. [x] **`CAP-694` — `Per-Tile SHA-256 & BLAKE3 Merkle Verification` — Selective Per-Segment AES-256-XTS Hardware-Accelerated Encryption**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, full-file hashing blocks 168GB model startup for minutes (Variant 7.14).
      - *NEXUS Mechanism*: Combines on-demand 4KB leaf hash verification against SEG 7 root upon first DMA page fault with encrypts proprietary SEG 4/7 pages while keeping base SEG 2 ternary cells zero-overhead, exposed via `SafeTensors-NX` `SEG 3` metadata and `/v1/nexus/slices/configure`.
-695. [ ] **`CAP-695` — `Per-Tile SHA-256 & BLAKE3 Merkle Verification` — Active-Vocabulary Output LM-Head Cluster Slicing**:
+695. [x] **`CAP-695` — `Per-Tile SHA-256 & BLAKE3 Merkle Verification` — Active-Vocabulary Output LM-Head Cluster Slicing**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, full-file hashing blocks 168GB model startup for minutes (Variant 7.15).
      - *NEXUS Mechanism*: Combines on-demand 4KB leaf hash verification against SEG 7 root upon first DMA page fault with partitions the 152k-row LM head into 4KB concept tiles so only ~4,096 candidate tokens are multiplied, exposed via `SafeTensors-NX` `SEG 4` metadata and `/v1/nexus/slices/configure`.
-696. [ ] **`CAP-696` — `Per-Tile SHA-256 & BLAKE3 Merkle Verification` — Mid-Sentence Elastic `#B` Slice Upscaling (`1B -> 8B` on Hard Tokens)**:
+696. [x] **`CAP-696` — `Per-Tile SHA-256 & BLAKE3 Merkle Verification` — Mid-Sentence Elastic `#B` Slice Upscaling (`1B -> 8B` on Hard Tokens)**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, full-file hashing blocks 168GB model startup for minutes (Variant 7.16).
      - *NEXUS Mechanism*: Combines on-demand 4KB leaf hash verification against SEG 7 root upon first DMA page fault with expands mounted Micro-Cells on token t+1 without losing the active SSM state or anchor KV cache, exposed via `SafeTensors-NX` `SEG 5` metadata and `/v1/nexus/slices/configure`.
-697. [ ] **`CAP-697` — `Per-Tile SHA-256 & BLAKE3 Merkle Verification` — Zero-Bitmask + 1-Bit Sign (`ZBS` 1.35-Bit) Sparse-Ternary Compression**:
+697. [x] **`CAP-697` — `Per-Tile SHA-256 & BLAKE3 Merkle Verification` — Zero-Bitmask + 1-Bit Sign (`ZBS` 1.35-Bit) Sparse-Ternary Compression**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, full-file hashing blocks 168GB model startup for minutes (Variant 7.17).
      - *NEXUS Mechanism*: Combines on-demand 4KB leaf hash verification against SEG 7 root upon first DMA page fault with packs a 64-bit non-zero bitmap plus 1-bit signs to skip zero weights via hardware `_tzcnt_u64`, exposed via `SafeTensors-NX` `SEG 6` metadata and `/v1/nexus/slices/configure`.
-698. [ ] **`CAP-698` — `Per-Tile SHA-256 & BLAKE3 Merkle Verification` — Folded Orthogonal Walsh-Hadamard Outlier Rotation (`RHT`)**:
+698. [x] **`CAP-698` — `Per-Tile SHA-256 & BLAKE3 Merkle Verification` — Folded Orthogonal Walsh-Hadamard Outlier Rotation (`RHT`)**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, full-file hashing blocks 168GB model startup for minutes (Variant 7.18).
      - *NEXUS Mechanism*: Combines on-demand 4KB leaf hash verification against SEG 7 root upon first DMA page fault with rotates weight rows at compile time to flatten activation outliers before 1.58-bit quantization, exposed via `SafeTensors-NX` `SEG 7` metadata and `/v1/nexus/slices/configure`.
-699. [ ] **`CAP-699` — `Per-Tile SHA-256 & BLAKE3 Merkle Verification` — Live Read-Copy-Update (`RCU`) Atomic Pointer Swap for Cell Hot-Patching**:
+699. [x] **`CAP-699` — `Per-Tile SHA-256 & BLAKE3 Merkle Verification` — Live Read-Copy-Update (`RCU`) Atomic Pointer Swap for Cell Hot-Patching**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, full-file hashing blocks 168GB model startup for minutes (Variant 7.19).
      - *NEXUS Mechanism*: Combines on-demand 4KB leaf hash verification against SEG 7 root upon first DMA page fault with swaps updated 4KB Micro-Cells into active inference between tokens with zero mutex lock contention, exposed via `SafeTensors-NX` `SEG 0` metadata and `/v1/nexus/slices/configure`.
-700. [ ] **`CAP-700` — `Per-Tile SHA-256 & BLAKE3 Merkle Verification` — Clean-Page Zero-Write Eviction Policy for SSD Wear Protection**:
+700. [x] **`CAP-700` — `Per-Tile SHA-256 & BLAKE3 Merkle Verification` — Clean-Page Zero-Write Eviction Policy for SSD Wear Protection**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, full-file hashing blocks 168GB model startup for minutes (Variant 7.20).
      - *NEXUS Mechanism*: Combines on-demand 4KB leaf hash verification against SEG 7 root upon first DMA page fault with drops read-only base weight pages from the 1B Ring Arena with zero NAND flash write amplification, exposed via `SafeTensors-NX` `SEG 1` metadata and `/v1/nexus/slices/configure`.
 701. [x] **`CAP-701` — `Append-Only .nxdelta Copy-on-Write Overlay Ring` — Dynamic Sub-Budget Clamping (`0.25B` to `64B` Step Granularity)**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, in-place weight updates require rewriting multi-gigabyte safetensors files (Variant 8.1).
      - *NEXUS Mechanism*: Combines log-structured 4KB page overlay table remapping mutated Micro-Cell IDs in O(1) with clamps active cell count per layer to match exact free physical RAM pages without swap, exposed via `SafeTensors-NX` `SEG 7` metadata and `/v1/nexus/slices/configure`.
-702. [ ] **`CAP-702` — `Append-Only .nxdelta Copy-on-Write Overlay Ring` — Non-Blocking `O_DIRECT` NVMe Scatter-Gather Vectored Read (`preadv2`)**:
+702. [x] **`CAP-702` — `Append-Only .nxdelta Copy-on-Write Overlay Ring` — Non-Blocking `O_DIRECT` NVMe Scatter-Gather Vectored Read (`preadv2`)**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, in-place weight updates require rewriting multi-gigabyte safetensors files (Variant 8.2).
      - *NEXUS Mechanism*: Combines log-structured 4KB page overlay table remapping mutated Micro-Cell IDs in O(1) with batches up to 64 non-contiguous 4KB Micro-Cell offsets into a single kernel NVMe submission, exposed via `SafeTensors-NX` `SEG 0` metadata and `/v1/nexus/slices/configure`.
-703. [ ] **`CAP-703` — `Append-Only .nxdelta Copy-on-Write Overlay Ring` — Zero-Copy `userfaultfd` / Windows `VirtualAlloc2` Placeholder Paging**:
+703. [x] **`CAP-703` — `Append-Only .nxdelta Copy-on-Write Overlay Ring` — Zero-Copy `userfaultfd` / Windows `VirtualAlloc2` Placeholder Paging**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, in-place weight updates require rewriting multi-gigabyte safetensors files (Variant 8.3).
      - *NEXUS Mechanism*: Combines log-structured 4KB page overlay table remapping mutated Micro-Cell IDs in O(1) with intercepts virtual address faults on cold 600B cells and resolves them from the 1B Ring Arena, exposed via `SafeTensors-NX` `SEG 1` metadata and `/v1/nexus/slices/configure`.
 704. [x] **`CAP-704` — `Append-Only .nxdelta Copy-on-Write Overlay Ring` — Per-Cell Activation Norm & Variance Telemetry Header**:
@@ -2228,7 +2228,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 710. [x] **`CAP-710` — `Append-Only .nxdelta Copy-on-Write Overlay Ring` — Multi-NVMe Software RAID-0 Extent Striping Descriptor**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, in-place weight updates require rewriting multi-gigabyte safetensors files (Variant 8.10).
      - *NEXUS Mechanism*: Combines log-structured 4KB page overlay table remapping mutated Micro-Cell IDs in O(1) with stripes alternating 4KB Micro-Cell clusters across multiple local SSD paths for 20+ GB/s throughput, exposed via `SafeTensors-NX` `SEG 0` metadata and `/v1/nexus/slices/configure`.
-711. [ ] **`CAP-711` — `Append-Only .nxdelta Copy-on-Write Overlay Ring` — Thermal-Junction & Battery-Wattage Adaptive Slice Throttling**:
+711. [x] **`CAP-711` — `Append-Only .nxdelta Copy-on-Write Overlay Ring` — Thermal-Junction & Battery-Wattage Adaptive Slice Throttling**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, in-place weight updates require rewriting multi-gigabyte safetensors files (Variant 8.11).
      - *NEXUS Mechanism*: Combines log-structured 4KB page overlay table remapping mutated Micro-Cell IDs in O(1) with shrinks active #B slice width smoothly when CPU/GPU thermals cross 78C or on battery power, exposed via `SafeTensors-NX` `SEG 1` metadata and `/v1/nexus/slices/configure`.
 712. [x] **`CAP-712` — `Append-Only .nxdelta Copy-on-Write Overlay Ring` — Pre-Warmed `.nxwarm` Virtual Memory Snapshot Image**:
@@ -2237,7 +2237,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 713. [x] **`CAP-713` — `Append-Only .nxdelta Copy-on-Write Overlay Ring` — Corrupt-Sector Neural RAID Parity Cell Recovery**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, in-place weight updates require rewriting multi-gigabyte safetensors files (Variant 8.13).
      - *NEXUS Mechanism*: Combines log-structured 4KB page overlay table remapping mutated Micro-Cell IDs in O(1) with uses per-layer XOR parity Micro-Cells in SEG 7 to reconstruct any damaged 4KB weight page on the fly, exposed via `SafeTensors-NX` `SEG 3` metadata and `/v1/nexus/slices/configure`.
-714. [ ] **`CAP-714` — `Append-Only .nxdelta Copy-on-Write Overlay Ring` — Selective Per-Segment AES-256-XTS Hardware-Accelerated Encryption**:
+714. [x] **`CAP-714` — `Append-Only .nxdelta Copy-on-Write Overlay Ring` — Selective Per-Segment AES-256-XTS Hardware-Accelerated Encryption**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, in-place weight updates require rewriting multi-gigabyte safetensors files (Variant 8.14).
      - *NEXUS Mechanism*: Combines log-structured 4KB page overlay table remapping mutated Micro-Cell IDs in O(1) with encrypts proprietary SEG 4/7 pages while keeping base SEG 2 ternary cells zero-overhead, exposed via `SafeTensors-NX` `SEG 4` metadata and `/v1/nexus/slices/configure`.
 715. [x] **`CAP-715` — `Append-Only .nxdelta Copy-on-Write Overlay Ring` — Active-Vocabulary Output LM-Head Cluster Slicing**:
@@ -2261,10 +2261,10 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 721. [x] **`CAP-721` — `Matryoshka Progressive Prefix Channel Slicing` — Dynamic Sub-Budget Clamping (`0.25B` to `64B` Step Granularity)**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, partial tile loads produce invalid matrix products in standard formats (Variant 9.1).
      - *NEXUS Mechanism*: Combines SVD singular-value sorted neuron rows allowing 1KB/2KB/4KB fractional cell execution with clamps active cell count per layer to match exact free physical RAM pages without swap, exposed via `SafeTensors-NX` `SEG 0` metadata and `/v1/nexus/slices/configure`.
-722. [ ] **`CAP-722` — `Matryoshka Progressive Prefix Channel Slicing` — Non-Blocking `O_DIRECT` NVMe Scatter-Gather Vectored Read (`preadv2`)**:
+722. [x] **`CAP-722` — `Matryoshka Progressive Prefix Channel Slicing` — Non-Blocking `O_DIRECT` NVMe Scatter-Gather Vectored Read (`preadv2`)**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, partial tile loads produce invalid matrix products in standard formats (Variant 9.2).
      - *NEXUS Mechanism*: Combines SVD singular-value sorted neuron rows allowing 1KB/2KB/4KB fractional cell execution with batches up to 64 non-contiguous 4KB Micro-Cell offsets into a single kernel NVMe submission, exposed via `SafeTensors-NX` `SEG 1` metadata and `/v1/nexus/slices/configure`.
-723. [ ] **`CAP-723` — `Matryoshka Progressive Prefix Channel Slicing` — Zero-Copy `userfaultfd` / Windows `VirtualAlloc2` Placeholder Paging**:
+723. [x] **`CAP-723` — `Matryoshka Progressive Prefix Channel Slicing` — Zero-Copy `userfaultfd` / Windows `VirtualAlloc2` Placeholder Paging**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, partial tile loads produce invalid matrix products in standard formats (Variant 9.3).
      - *NEXUS Mechanism*: Combines SVD singular-value sorted neuron rows allowing 1KB/2KB/4KB fractional cell execution with intercepts virtual address faults on cold 600B cells and resolves them from the 1B Ring Arena, exposed via `SafeTensors-NX` `SEG 2` metadata and `/v1/nexus/slices/configure`.
 724. [x] **`CAP-724` — `Matryoshka Progressive Prefix Channel Slicing` — Per-Cell Activation Norm & Variance Telemetry Header**:
@@ -2288,7 +2288,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 730. [x] **`CAP-730` — `Matryoshka Progressive Prefix Channel Slicing` — Multi-NVMe Software RAID-0 Extent Striping Descriptor**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, partial tile loads produce invalid matrix products in standard formats (Variant 9.10).
      - *NEXUS Mechanism*: Combines SVD singular-value sorted neuron rows allowing 1KB/2KB/4KB fractional cell execution with stripes alternating 4KB Micro-Cell clusters across multiple local SSD paths for 20+ GB/s throughput, exposed via `SafeTensors-NX` `SEG 1` metadata and `/v1/nexus/slices/configure`.
-731. [ ] **`CAP-731` — `Matryoshka Progressive Prefix Channel Slicing` — Thermal-Junction & Battery-Wattage Adaptive Slice Throttling**:
+731. [x] **`CAP-731` — `Matryoshka Progressive Prefix Channel Slicing` — Thermal-Junction & Battery-Wattage Adaptive Slice Throttling**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, partial tile loads produce invalid matrix products in standard formats (Variant 9.11).
      - *NEXUS Mechanism*: Combines SVD singular-value sorted neuron rows allowing 1KB/2KB/4KB fractional cell execution with shrinks active #B slice width smoothly when CPU/GPU thermals cross 78C or on battery power, exposed via `SafeTensors-NX` `SEG 2` metadata and `/v1/nexus/slices/configure`.
 732. [x] **`CAP-732` — `Matryoshka Progressive Prefix Channel Slicing` — Pre-Warmed `.nxwarm` Virtual Memory Snapshot Image**:
@@ -2297,7 +2297,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 733. [x] **`CAP-733` — `Matryoshka Progressive Prefix Channel Slicing` — Corrupt-Sector Neural RAID Parity Cell Recovery**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, partial tile loads produce invalid matrix products in standard formats (Variant 9.13).
      - *NEXUS Mechanism*: Combines SVD singular-value sorted neuron rows allowing 1KB/2KB/4KB fractional cell execution with uses per-layer XOR parity Micro-Cells in SEG 7 to reconstruct any damaged 4KB weight page on the fly, exposed via `SafeTensors-NX` `SEG 4` metadata and `/v1/nexus/slices/configure`.
-734. [ ] **`CAP-734` — `Matryoshka Progressive Prefix Channel Slicing` — Selective Per-Segment AES-256-XTS Hardware-Accelerated Encryption**:
+734. [x] **`CAP-734` — `Matryoshka Progressive Prefix Channel Slicing` — Selective Per-Segment AES-256-XTS Hardware-Accelerated Encryption**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, partial tile loads produce invalid matrix products in standard formats (Variant 9.14).
      - *NEXUS Mechanism*: Combines SVD singular-value sorted neuron rows allowing 1KB/2KB/4KB fractional cell execution with encrypts proprietary SEG 4/7 pages while keeping base SEG 2 ternary cells zero-overhead, exposed via `SafeTensors-NX` `SEG 5` metadata and `/v1/nexus/slices/configure`.
 735. [x] **`CAP-735` — `Matryoshka Progressive Prefix Channel Slicing` — Active-Vocabulary Output LM-Head Cluster Slicing**:
@@ -2381,10 +2381,10 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 761. [x] **`CAP-761` — `AVX2 / AVX-512 VNNI / ARM NEON Register Swizzle Profiles` — Dynamic Sub-Budget Clamping (`0.25B` to `64B` Step Granularity)**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, runtime bit-unpacking stalls vector ALUs on shift/mask instructions (Variant 11.1).
      - *NEXUS Mechanism*: Combines ISA-specific pre-interleaved 2-bit ternary lane layouts for single-cycle LUT shuffle with clamps active cell count per layer to match exact free physical RAM pages without swap, exposed via `SafeTensors-NX` `SEG 2` metadata and `/v1/nexus/slices/configure`.
-762. [ ] **`CAP-762` — `AVX2 / AVX-512 VNNI / ARM NEON Register Swizzle Profiles` — Non-Blocking `O_DIRECT` NVMe Scatter-Gather Vectored Read (`preadv2`)**:
+762. [x] **`CAP-762` — `AVX2 / AVX-512 VNNI / ARM NEON Register Swizzle Profiles` — Non-Blocking `O_DIRECT` NVMe Scatter-Gather Vectored Read (`preadv2`)**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, runtime bit-unpacking stalls vector ALUs on shift/mask instructions (Variant 11.2).
      - *NEXUS Mechanism*: Combines ISA-specific pre-interleaved 2-bit ternary lane layouts for single-cycle LUT shuffle with batches up to 64 non-contiguous 4KB Micro-Cell offsets into a single kernel NVMe submission, exposed via `SafeTensors-NX` `SEG 3` metadata and `/v1/nexus/slices/configure`.
-763. [ ] **`CAP-763` — `AVX2 / AVX-512 VNNI / ARM NEON Register Swizzle Profiles` — Zero-Copy `userfaultfd` / Windows `VirtualAlloc2` Placeholder Paging**:
+763. [x] **`CAP-763` — `AVX2 / AVX-512 VNNI / ARM NEON Register Swizzle Profiles` — Zero-Copy `userfaultfd` / Windows `VirtualAlloc2` Placeholder Paging**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, runtime bit-unpacking stalls vector ALUs on shift/mask instructions (Variant 11.3).
      - *NEXUS Mechanism*: Combines ISA-specific pre-interleaved 2-bit ternary lane layouts for single-cycle LUT shuffle with intercepts virtual address faults on cold 600B cells and resolves them from the 1B Ring Arena, exposed via `SafeTensors-NX` `SEG 4` metadata and `/v1/nexus/slices/configure`.
 764. [x] **`CAP-764` — `AVX2 / AVX-512 VNNI / ARM NEON Register Swizzle Profiles` — Per-Cell Activation Norm & Variance Telemetry Header**:
@@ -2408,7 +2408,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 770. [x] **`CAP-770` — `AVX2 / AVX-512 VNNI / ARM NEON Register Swizzle Profiles` — Multi-NVMe Software RAID-0 Extent Striping Descriptor**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, runtime bit-unpacking stalls vector ALUs on shift/mask instructions (Variant 11.10).
      - *NEXUS Mechanism*: Combines ISA-specific pre-interleaved 2-bit ternary lane layouts for single-cycle LUT shuffle with stripes alternating 4KB Micro-Cell clusters across multiple local SSD paths for 20+ GB/s throughput, exposed via `SafeTensors-NX` `SEG 3` metadata and `/v1/nexus/slices/configure`.
-771. [ ] **`CAP-771` — `AVX2 / AVX-512 VNNI / ARM NEON Register Swizzle Profiles` — Thermal-Junction & Battery-Wattage Adaptive Slice Throttling**:
+771. [x] **`CAP-771` — `AVX2 / AVX-512 VNNI / ARM NEON Register Swizzle Profiles` — Thermal-Junction & Battery-Wattage Adaptive Slice Throttling**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, runtime bit-unpacking stalls vector ALUs on shift/mask instructions (Variant 11.11).
      - *NEXUS Mechanism*: Combines ISA-specific pre-interleaved 2-bit ternary lane layouts for single-cycle LUT shuffle with shrinks active #B slice width smoothly when CPU/GPU thermals cross 78C or on battery power, exposed via `SafeTensors-NX` `SEG 4` metadata and `/v1/nexus/slices/configure`.
 772. [x] **`CAP-772` — `AVX2 / AVX-512 VNNI / ARM NEON Register Swizzle Profiles` — Pre-Warmed `.nxwarm` Virtual Memory Snapshot Image**:
@@ -2417,7 +2417,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 773. [x] **`CAP-773` — `AVX2 / AVX-512 VNNI / ARM NEON Register Swizzle Profiles` — Corrupt-Sector Neural RAID Parity Cell Recovery**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, runtime bit-unpacking stalls vector ALUs on shift/mask instructions (Variant 11.13).
      - *NEXUS Mechanism*: Combines ISA-specific pre-interleaved 2-bit ternary lane layouts for single-cycle LUT shuffle with uses per-layer XOR parity Micro-Cells in SEG 7 to reconstruct any damaged 4KB weight page on the fly, exposed via `SafeTensors-NX` `SEG 6` metadata and `/v1/nexus/slices/configure`.
-774. [ ] **`CAP-774` — `AVX2 / AVX-512 VNNI / ARM NEON Register Swizzle Profiles` — Selective Per-Segment AES-256-XTS Hardware-Accelerated Encryption**:
+774. [x] **`CAP-774` — `AVX2 / AVX-512 VNNI / ARM NEON Register Swizzle Profiles` — Selective Per-Segment AES-256-XTS Hardware-Accelerated Encryption**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, runtime bit-unpacking stalls vector ALUs on shift/mask instructions (Variant 11.14).
      - *NEXUS Mechanism*: Combines ISA-specific pre-interleaved 2-bit ternary lane layouts for single-cycle LUT shuffle with encrypts proprietary SEG 4/7 pages while keeping base SEG 2 ternary cells zero-overhead, exposed via `SafeTensors-NX` `SEG 7` metadata and `/v1/nexus/slices/configure`.
 775. [x] **`CAP-775` — `AVX2 / AVX-512 VNNI / ARM NEON Register Swizzle Profiles` — Active-Vocabulary Output LM-Head Cluster Slicing**:
@@ -2501,10 +2501,10 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 801. [x] **`CAP-801` — `Detachable #B Standalone Sub-Model Carving Engine` — Dynamic Sub-Budget Clamping (`0.25B` to `64B` Step Granularity)**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, extracting a 1B model from a 600B checkpoint requires expensive distillation (Variant 13.1).
      - *NEXUS Mechanism*: Combines instant graph-cut export of Core Trunk + top domain Micro-Cells into a bootable .nxm file with clamps active cell count per layer to match exact free physical RAM pages without swap, exposed via `SafeTensors-NX` `SEG 4` metadata and `/v1/nexus/slices/configure`.
-802. [ ] **`CAP-802` — `Detachable #B Standalone Sub-Model Carving Engine` — Non-Blocking `O_DIRECT` NVMe Scatter-Gather Vectored Read (`preadv2`)**:
+802. [x] **`CAP-802` — `Detachable #B Standalone Sub-Model Carving Engine` — Non-Blocking `O_DIRECT` NVMe Scatter-Gather Vectored Read (`preadv2`)**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, extracting a 1B model from a 600B checkpoint requires expensive distillation (Variant 13.2).
      - *NEXUS Mechanism*: Combines instant graph-cut export of Core Trunk + top domain Micro-Cells into a bootable .nxm file with batches up to 64 non-contiguous 4KB Micro-Cell offsets into a single kernel NVMe submission, exposed via `SafeTensors-NX` `SEG 5` metadata and `/v1/nexus/slices/configure`.
-803. [ ] **`CAP-803` — `Detachable #B Standalone Sub-Model Carving Engine` — Zero-Copy `userfaultfd` / Windows `VirtualAlloc2` Placeholder Paging**:
+803. [x] **`CAP-803` — `Detachable #B Standalone Sub-Model Carving Engine` — Zero-Copy `userfaultfd` / Windows `VirtualAlloc2` Placeholder Paging**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, extracting a 1B model from a 600B checkpoint requires expensive distillation (Variant 13.3).
      - *NEXUS Mechanism*: Combines instant graph-cut export of Core Trunk + top domain Micro-Cells into a bootable .nxm file with intercepts virtual address faults on cold 600B cells and resolves them from the 1B Ring Arena, exposed via `SafeTensors-NX` `SEG 6` metadata and `/v1/nexus/slices/configure`.
 804. [x] **`CAP-804` — `Detachable #B Standalone Sub-Model Carving Engine` — Per-Cell Activation Norm & Variance Telemetry Header**:
@@ -2528,7 +2528,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 810. [x] **`CAP-810` — `Detachable #B Standalone Sub-Model Carving Engine` — Multi-NVMe Software RAID-0 Extent Striping Descriptor**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, extracting a 1B model from a 600B checkpoint requires expensive distillation (Variant 13.10).
      - *NEXUS Mechanism*: Combines instant graph-cut export of Core Trunk + top domain Micro-Cells into a bootable .nxm file with stripes alternating 4KB Micro-Cell clusters across multiple local SSD paths for 20+ GB/s throughput, exposed via `SafeTensors-NX` `SEG 5` metadata and `/v1/nexus/slices/configure`.
-811. [ ] **`CAP-811` — `Detachable #B Standalone Sub-Model Carving Engine` — Thermal-Junction & Battery-Wattage Adaptive Slice Throttling**:
+811. [x] **`CAP-811` — `Detachable #B Standalone Sub-Model Carving Engine` — Thermal-Junction & Battery-Wattage Adaptive Slice Throttling**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, extracting a 1B model from a 600B checkpoint requires expensive distillation (Variant 13.11).
      - *NEXUS Mechanism*: Combines instant graph-cut export of Core Trunk + top domain Micro-Cells into a bootable .nxm file with shrinks active #B slice width smoothly when CPU/GPU thermals cross 78C or on battery power, exposed via `SafeTensors-NX` `SEG 6` metadata and `/v1/nexus/slices/configure`.
 812. [x] **`CAP-812` — `Detachable #B Standalone Sub-Model Carving Engine` — Pre-Warmed `.nxwarm` Virtual Memory Snapshot Image**:
@@ -2537,7 +2537,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 813. [x] **`CAP-813` — `Detachable #B Standalone Sub-Model Carving Engine` — Corrupt-Sector Neural RAID Parity Cell Recovery**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, extracting a 1B model from a 600B checkpoint requires expensive distillation (Variant 13.13).
      - *NEXUS Mechanism*: Combines instant graph-cut export of Core Trunk + top domain Micro-Cells into a bootable .nxm file with uses per-layer XOR parity Micro-Cells in SEG 7 to reconstruct any damaged 4KB weight page on the fly, exposed via `SafeTensors-NX` `SEG 0` metadata and `/v1/nexus/slices/configure`.
-814. [ ] **`CAP-814` — `Detachable #B Standalone Sub-Model Carving Engine` — Selective Per-Segment AES-256-XTS Hardware-Accelerated Encryption**:
+814. [x] **`CAP-814` — `Detachable #B Standalone Sub-Model Carving Engine` — Selective Per-Segment AES-256-XTS Hardware-Accelerated Encryption**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, extracting a 1B model from a 600B checkpoint requires expensive distillation (Variant 13.14).
      - *NEXUS Mechanism*: Combines instant graph-cut export of Core Trunk + top domain Micro-Cells into a bootable .nxm file with encrypts proprietary SEG 4/7 pages while keeping base SEG 2 ternary cells zero-overhead, exposed via `SafeTensors-NX` `SEG 1` metadata and `/v1/nexus/slices/configure`.
 815. [x] **`CAP-815` — `Detachable #B Standalone Sub-Model Carving Engine` — Active-Vocabulary Output LM-Head Cluster Slicing**:
@@ -2561,10 +2561,10 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 821. [x] **`CAP-821` — `Super-Weight Sparse COO High-Precision Outlier Lane` — Dynamic Sub-Budget Clamping (`0.25B` to `64B` Step Granularity)**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, a few extreme scalar weights (>100x median) collapse group ternary scales (Variant 14.1).
      - *NEXUS Mechanism*: Combines inline 8-byte (row16, col16, fp32_val) sparse outlier table bypassing 2-bit quantization with clamps active cell count per layer to match exact free physical RAM pages without swap, exposed via `SafeTensors-NX` `SEG 5` metadata and `/v1/nexus/slices/configure`.
-822. [ ] **`CAP-822` — `Super-Weight Sparse COO High-Precision Outlier Lane` — Non-Blocking `O_DIRECT` NVMe Scatter-Gather Vectored Read (`preadv2`)**:
+822. [x] **`CAP-822` — `Super-Weight Sparse COO High-Precision Outlier Lane` — Non-Blocking `O_DIRECT` NVMe Scatter-Gather Vectored Read (`preadv2`)**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, a few extreme scalar weights (>100x median) collapse group ternary scales (Variant 14.2).
      - *NEXUS Mechanism*: Combines inline 8-byte (row16, col16, fp32_val) sparse outlier table bypassing 2-bit quantization with batches up to 64 non-contiguous 4KB Micro-Cell offsets into a single kernel NVMe submission, exposed via `SafeTensors-NX` `SEG 6` metadata and `/v1/nexus/slices/configure`.
-823. [ ] **`CAP-823` — `Super-Weight Sparse COO High-Precision Outlier Lane` — Zero-Copy `userfaultfd` / Windows `VirtualAlloc2` Placeholder Paging**:
+823. [x] **`CAP-823` — `Super-Weight Sparse COO High-Precision Outlier Lane` — Zero-Copy `userfaultfd` / Windows `VirtualAlloc2` Placeholder Paging**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, a few extreme scalar weights (>100x median) collapse group ternary scales (Variant 14.3).
      - *NEXUS Mechanism*: Combines inline 8-byte (row16, col16, fp32_val) sparse outlier table bypassing 2-bit quantization with intercepts virtual address faults on cold 600B cells and resolves them from the 1B Ring Arena, exposed via `SafeTensors-NX` `SEG 7` metadata and `/v1/nexus/slices/configure`.
 824. [x] **`CAP-824` — `Super-Weight Sparse COO High-Precision Outlier Lane` — Per-Cell Activation Norm & Variance Telemetry Header**:
@@ -2588,7 +2588,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 830. [x] **`CAP-830` — `Super-Weight Sparse COO High-Precision Outlier Lane` — Multi-NVMe Software RAID-0 Extent Striping Descriptor**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, a few extreme scalar weights (>100x median) collapse group ternary scales (Variant 14.10).
      - *NEXUS Mechanism*: Combines inline 8-byte (row16, col16, fp32_val) sparse outlier table bypassing 2-bit quantization with stripes alternating 4KB Micro-Cell clusters across multiple local SSD paths for 20+ GB/s throughput, exposed via `SafeTensors-NX` `SEG 6` metadata and `/v1/nexus/slices/configure`.
-831. [ ] **`CAP-831` — `Super-Weight Sparse COO High-Precision Outlier Lane` — Thermal-Junction & Battery-Wattage Adaptive Slice Throttling**:
+831. [x] **`CAP-831` — `Super-Weight Sparse COO High-Precision Outlier Lane` — Thermal-Junction & Battery-Wattage Adaptive Slice Throttling**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, a few extreme scalar weights (>100x median) collapse group ternary scales (Variant 14.11).
      - *NEXUS Mechanism*: Combines inline 8-byte (row16, col16, fp32_val) sparse outlier table bypassing 2-bit quantization with shrinks active #B slice width smoothly when CPU/GPU thermals cross 78C or on battery power, exposed via `SafeTensors-NX` `SEG 7` metadata and `/v1/nexus/slices/configure`.
 832. [x] **`CAP-832` — `Super-Weight Sparse COO High-Precision Outlier Lane` — Pre-Warmed `.nxwarm` Virtual Memory Snapshot Image**:
@@ -2597,7 +2597,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 833. [x] **`CAP-833` — `Super-Weight Sparse COO High-Precision Outlier Lane` — Corrupt-Sector Neural RAID Parity Cell Recovery**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, a few extreme scalar weights (>100x median) collapse group ternary scales (Variant 14.13).
      - *NEXUS Mechanism*: Combines inline 8-byte (row16, col16, fp32_val) sparse outlier table bypassing 2-bit quantization with uses per-layer XOR parity Micro-Cells in SEG 7 to reconstruct any damaged 4KB weight page on the fly, exposed via `SafeTensors-NX` `SEG 1` metadata and `/v1/nexus/slices/configure`.
-834. [ ] **`CAP-834` — `Super-Weight Sparse COO High-Precision Outlier Lane` — Selective Per-Segment AES-256-XTS Hardware-Accelerated Encryption**:
+834. [x] **`CAP-834` — `Super-Weight Sparse COO High-Precision Outlier Lane` — Selective Per-Segment AES-256-XTS Hardware-Accelerated Encryption**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, a few extreme scalar weights (>100x median) collapse group ternary scales (Variant 14.14).
      - *NEXUS Mechanism*: Combines inline 8-byte (row16, col16, fp32_val) sparse outlier table bypassing 2-bit quantization with encrypts proprietary SEG 4/7 pages while keeping base SEG 2 ternary cells zero-overhead, exposed via `SafeTensors-NX` `SEG 2` metadata and `/v1/nexus/slices/configure`.
 835. [x] **`CAP-835` — `Super-Weight Sparse COO High-Precision Outlier Lane` — Active-Vocabulary Output LM-Head Cluster Slicing**:
@@ -2621,10 +2621,10 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 841. [x] **`CAP-841` — `Content-Addressed Global Micro-Cell Deduplication Pool` — Dynamic Sub-Budget Clamping (`0.25B` to `64B` Step Granularity)**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, storing multiple fine-tuned variants duplicates 95% identical weight pages (Variant 15.1).
      - *NEXUS Mechanism*: Combines host-wide SHA-256 CAS hard-link / mmap pool sharing identical 4KB Micro-Cells across models with clamps active cell count per layer to match exact free physical RAM pages without swap, exposed via `SafeTensors-NX` `SEG 6` metadata and `/v1/nexus/slices/configure`.
-842. [ ] **`CAP-842` — `Content-Addressed Global Micro-Cell Deduplication Pool` — Non-Blocking `O_DIRECT` NVMe Scatter-Gather Vectored Read (`preadv2`)**:
+842. [x] **`CAP-842` — `Content-Addressed Global Micro-Cell Deduplication Pool` — Non-Blocking `O_DIRECT` NVMe Scatter-Gather Vectored Read (`preadv2`)**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, storing multiple fine-tuned variants duplicates 95% identical weight pages (Variant 15.2).
      - *NEXUS Mechanism*: Combines host-wide SHA-256 CAS hard-link / mmap pool sharing identical 4KB Micro-Cells across models with batches up to 64 non-contiguous 4KB Micro-Cell offsets into a single kernel NVMe submission, exposed via `SafeTensors-NX` `SEG 7` metadata and `/v1/nexus/slices/configure`.
-843. [ ] **`CAP-843` — `Content-Addressed Global Micro-Cell Deduplication Pool` — Zero-Copy `userfaultfd` / Windows `VirtualAlloc2` Placeholder Paging**:
+843. [x] **`CAP-843` — `Content-Addressed Global Micro-Cell Deduplication Pool` — Zero-Copy `userfaultfd` / Windows `VirtualAlloc2` Placeholder Paging**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, storing multiple fine-tuned variants duplicates 95% identical weight pages (Variant 15.3).
      - *NEXUS Mechanism*: Combines host-wide SHA-256 CAS hard-link / mmap pool sharing identical 4KB Micro-Cells across models with intercepts virtual address faults on cold 600B cells and resolves them from the 1B Ring Arena, exposed via `SafeTensors-NX` `SEG 0` metadata and `/v1/nexus/slices/configure`.
 844. [x] **`CAP-844` — `Content-Addressed Global Micro-Cell Deduplication Pool` — Per-Cell Activation Norm & Variance Telemetry Header**:
@@ -2648,7 +2648,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 850. [x] **`CAP-850` — `Content-Addressed Global Micro-Cell Deduplication Pool` — Multi-NVMe Software RAID-0 Extent Striping Descriptor**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, storing multiple fine-tuned variants duplicates 95% identical weight pages (Variant 15.10).
      - *NEXUS Mechanism*: Combines host-wide SHA-256 CAS hard-link / mmap pool sharing identical 4KB Micro-Cells across models with stripes alternating 4KB Micro-Cell clusters across multiple local SSD paths for 20+ GB/s throughput, exposed via `SafeTensors-NX` `SEG 7` metadata and `/v1/nexus/slices/configure`.
-851. [ ] **`CAP-851` — `Content-Addressed Global Micro-Cell Deduplication Pool` — Thermal-Junction & Battery-Wattage Adaptive Slice Throttling**:
+851. [x] **`CAP-851` — `Content-Addressed Global Micro-Cell Deduplication Pool` — Thermal-Junction & Battery-Wattage Adaptive Slice Throttling**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, storing multiple fine-tuned variants duplicates 95% identical weight pages (Variant 15.11).
      - *NEXUS Mechanism*: Combines host-wide SHA-256 CAS hard-link / mmap pool sharing identical 4KB Micro-Cells across models with shrinks active #B slice width smoothly when CPU/GPU thermals cross 78C or on battery power, exposed via `SafeTensors-NX` `SEG 0` metadata and `/v1/nexus/slices/configure`.
 852. [x] **`CAP-852` — `Content-Addressed Global Micro-Cell Deduplication Pool` — Pre-Warmed `.nxwarm` Virtual Memory Snapshot Image**:
@@ -2657,7 +2657,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 853. [x] **`CAP-853` — `Content-Addressed Global Micro-Cell Deduplication Pool` — Corrupt-Sector Neural RAID Parity Cell Recovery**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, storing multiple fine-tuned variants duplicates 95% identical weight pages (Variant 15.13).
      - *NEXUS Mechanism*: Combines host-wide SHA-256 CAS hard-link / mmap pool sharing identical 4KB Micro-Cells across models with uses per-layer XOR parity Micro-Cells in SEG 7 to reconstruct any damaged 4KB weight page on the fly, exposed via `SafeTensors-NX` `SEG 2` metadata and `/v1/nexus/slices/configure`.
-854. [ ] **`CAP-854` — `Content-Addressed Global Micro-Cell Deduplication Pool` — Selective Per-Segment AES-256-XTS Hardware-Accelerated Encryption**:
+854. [x] **`CAP-854` — `Content-Addressed Global Micro-Cell Deduplication Pool` — Selective Per-Segment AES-256-XTS Hardware-Accelerated Encryption**:
      - *Gap Today*: In standard `.safetensors`, `.gguf`, `llama.cpp`, and `vLLM`, storing multiple fine-tuned variants duplicates 95% identical weight pages (Variant 15.14).
      - *NEXUS Mechanism*: Combines host-wide SHA-256 CAS hard-link / mmap pool sharing identical 4KB Micro-Cells across models with encrypts proprietary SEG 4/7 pages while keeping base SEG 2 ternary cells zero-overhead, exposed via `SafeTensors-NX` `SEG 3` metadata and `/v1/nexus/slices/configure`.
 855. [x] **`CAP-855` — `Content-Addressed Global Micro-Cell Deduplication Pool` — Active-Vocabulary Output LM-Head Cluster Slicing**:
@@ -2898,19 +2898,19 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 932. [ ] **`CAP-932` — Differential `git diff` Causal Dependency-Cone Partial Re-Sweeper: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 72]**:
      - *Gap Today*: In current open-source LLM stacks, small code commits invalidate full audits without partial re-sweep, lacking adaptive hardware proprioception & power-budget scaling.
      - *NEXUS Mechanism*: Implements dynamically scales active cell width and concurrency based on live RAM/VRAM/thermal headroom for differential `git diff` causal dependency-cone partial re-sweeper, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-933. [ ] **`CAP-933` — Turn-Over-Turn Persistent Cursor Stride Optimizer: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 73]**:
+933. [x] **`CAP-933` — Turn-Over-Turn Persistent Cursor Stride Optimizer: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 73]**:
      - *Gap Today*: In current open-source LLM stacks, static routers never visit the tail 98% of 600B experts, lacking cross-slice epistemic uncertainty & divergence scoring.
      - *NEXUS Mechanism*: Implements propagates calibrated `(sigma_aleatoric, sigma_epistemic)` bounds across multi-hop pipelines for turn-over-turn persistent cursor stride optimizer, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-934. [ ] **`CAP-934` — Single-Prompt Exhaustive 600-Slice Security Audit Pipeline: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 74]**:
+934. [x] **`CAP-934` — Single-Prompt Exhaustive 600-Slice Security Audit Pipeline: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 74]**:
      - *Gap Today*: In current open-source LLM stacks, 8GB laptops cannot audit a repo with a 600B model, lacking cross-slice epistemic uncertainty & divergence scoring.
      - *NEXUS Mechanism*: Implements propagates calibrated `(sigma_aleatoric, sigma_epistemic)` bounds across multi-hop pipelines for single-prompt exhaustive 600-slice security audit pipeline, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-935. [ ] **`CAP-935` — Cortical Coverage Heatmap Live Bit-Vector Streamer: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 75]**:
+935. [x] **`CAP-935` — Cortical Coverage Heatmap Live Bit-Vector Streamer: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 75]**:
      - *Gap Today*: In current open-source LLM stacks, users have zero visibility into which model slices have inspected their code, lacking cross-slice epistemic uncertainty & divergence scoring.
      - *NEXUS Mechanism*: Implements propagates calibrated `(sigma_aleatoric, sigma_epistemic)` bounds across multi-hop pipelines for cortical coverage heatmap live bit-vector streamer, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-936. [ ] **`CAP-936` — Cauchy-Schwarz Orthogonal Slice `< 0.1 ms` Fast-Skip Gate: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 76]**:
+936. [x] **`CAP-936` — Cauchy-Schwarz Orthogonal Slice `< 0.1 ms` Fast-Skip Gate: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 76]**:
      - *Gap Today*: In current open-source LLM stacks, linear sweeps waste I/O on domain slices orthogonal to the codebase, lacking cross-slice epistemic uncertainty & divergence scoring.
      - *NEXUS Mechanism*: Implements propagates calibrated `(sigma_aleatoric, sigma_epistemic)` bounds across multi-hop pipelines for cauchy-schwarz orthogonal slice `< 0.1 ms` fast-skip gate, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
-937. [ ] **`CAP-937` — 4-Slice Red-Team / Blue-Team / Verifier / Judge Quorum Coordinator: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 77]**:
+937. [x] **`CAP-937` — 4-Slice Red-Team / Blue-Team / Verifier / Judge Quorum Coordinator: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 77]**:
      - *Gap Today*: In current open-source LLM stacks, single-pass LLM reviews suffer from confirmation bias, lacking cross-slice epistemic uncertainty & divergence scoring.
      - *NEXUS Mechanism*: Implements propagates calibrated `(sigma_aleatoric, sigma_epistemic)` bounds across multi-hop pipelines for 4-slice red-team / blue-team / verifier / judge quorum coordinator, integrated with `NexusStore`, `SafeTensors-NX`, and `/v1/nexus/*` governance contracts.
 
