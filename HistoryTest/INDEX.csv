@@ -1782,3 +1782,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-08_040301Z_fourth-mode-caps_ecc1027,2026-12-08T04:03:01Z,fourth-mode-caps,ecc1027,,cloud container,pass,822,0,0,Fourth mode CAP contracts: XII-XIII deep-expansion rows
 2026-12-08_040302Z_fourth-mode-caps_d5dbd19,2026-12-08T04:03:02Z,fourth-mode-caps,d5dbd19,,cloud container,pass,715,0,0,Fourth mode CAP evidence: all 26 TEST_FILES (Domain VI telemetry rows)
 2026-12-08_042149Z_fourth-mode-caps_24d8f92,2026-12-08T04:21:49Z,fourth-mode-caps,24d8f92,,cloud container,fail,219,3,0,Fourth mode CAP contracts: XII-XIII deep rows with io_uring prefetch column
+2026-12-08_043206Z_fourth-mode-caps_05ad163,2026-12-08T04:32:06Z,fourth-mode-caps,05ad163,,cloud container,pass,1034,0,0,Fourth mode CAP contracts: XII-XIII deep rows with io_uring prefetch column

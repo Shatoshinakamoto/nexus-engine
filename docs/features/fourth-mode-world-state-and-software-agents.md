@@ -2,7 +2,7 @@
 
 Added 2026-12-07 (thread "Build fourth-mode world state and software agents"). Opt-in library code in
 `nexus-runtime`: nothing in the default runtime path, server or desktop calls it yet. FM-V status 2026-12-08: Domain XII
-843 / 1,117 and Domain XIII 1,037 / 1,117 CAP ids verified at contract level (unit scale, see
+875 / 1,117 and Domain XIII 1,077 / 1,117 CAP ids verified at contract level (unit scale, see
 [`fourth-mode-verification.md`](fourth-mode-verification.md)).
 
 ## 1. Overview
@@ -138,6 +138,11 @@ ReportLab with [`make_datasheet.py`](../../crates/nexus-runtime/tests/fixtures/p
 
 ## 8. Test evidence
 
+- [`HistoryTest/runs/2026-12-08_043206Z_fourth-mode-caps_05ad163`](../../HistoryTest/runs/2026-12-08_043206Z_fourth-mode-caps_05ad163)
+  (2026-12-08: every FM-V TEST_FILES file except the real-model file `fourth_mode_ix_x_real`, 1,034 tests, 0
+  failed). Adds column 2 prefetch to every deep cell (+72 ids; io_uring backend confirmed in the container).
+  The run before it, [`2026-12-08_042149Z_fourth-mode-caps_24d8f92`](../../HistoryTest/runs/2026-12-08_042149Z_fourth-mode-caps_24d8f92),
+  is kept as a fail: it stopped at the real-model file, which needs `NEXUS_REAL_MODELS` and `--release`.
 - [`HistoryTest/runs/2026-12-08_040301Z_fourth-mode-caps_ecc1027`](../../HistoryTest/runs/2026-12-08_040301Z_fourth-mode-caps_ecc1027)
   (2026-12-08: every FM-V TEST_FILES file, 822 tests, 0 failed; all 3,062 ids in one run). Adds 1,656 deep ids:
   `tests/fourth_mode_xii_xiii_deep.rs`, 72 cell tests (9 topics x 8 copies, 23 columns each) and 3 refusal tests.
