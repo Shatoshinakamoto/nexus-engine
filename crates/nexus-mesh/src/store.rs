@@ -1289,6 +1289,11 @@ impl Store {
     }
 
     /// Direct connection access for the `.nxbrain` backup (read-only use).
+    /// Mutable connection for crate modules that keep their own tables (dp.rs, sweep.rs ...).
+    pub(crate) fn conn_mut(&mut self) -> &mut Connection {
+        &mut self.conn
+    }
+
     pub(crate) fn conn(&self) -> &Connection {
         &self.conn
     }

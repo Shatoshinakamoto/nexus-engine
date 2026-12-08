@@ -40,6 +40,8 @@ pub mod bundle;
 pub mod cas;
 pub mod config;
 pub mod consult;
+pub mod diloco;
+pub mod dp;
 pub mod frame;
 pub mod gossip;
 pub mod identity;
