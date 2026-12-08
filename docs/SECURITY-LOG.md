@@ -22,6 +22,59 @@ This log records every security control, hardening change, vulnerability check, 
   `telemetry_tail.rs`, `claude-ui/tests/telemetry.test.ts`, claude-rust core tests + parity fixtures; run folder in
   the CHANGELOG entry of the same date. Run: `HistoryTest/runs/2026-12-08_035735Z_runtime-telemetry-panel_6002c5e` (pass).
 
+## 2026-12-08 — Fourth mode XII-XIII: bounded ELF/DWARF reader and extended-row gates
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; addresses CWE-125, CWE-190, CWE-400, CWE-409, CWE-117
+- **Severity:** n/a (opt-in library code, not reachable from the server)
+- **Affected:** `crates/nexus-runtime/src/fourth_mode_world_dwarf.rs`, `fourth_mode_world_swe_profiles.rs`
+- **What changed:** the ELF/DWARF reader reads through a bounds-checked cursor (every offset and size is checked
+  against the buffer, sizes use checked arithmetic), caps section count and decompressed `SHF_COMPRESSED` data, and
+  stops the line program at a step cap. The Airlock topic runs untrusted binary samples through the real Airlock
+  (binary payloads are archived, never passed to the model). Telemetry ids are hashes of the input and topic names
+  are allow-listed by the bus.
+- **Why it is secure now:** malformed ELF/DWARF input returns an error instead of reading out of bounds or looping
+  (NIST SI-10, ASVS V5.1); decompression bombs are capped (CWE-409); nothing from telemetry reaches logs unescaped.
+- **Verification:** `HistoryTest/runs/2026-12-08_034427Z_fourth-mode-caps_01416fd` (every FM-V test file, 0 failed,
+  including the gcc + llvm-dwarfdump cross-check).
+## 2026-12-08 — SQLite-NX transitions, SLA handler composition, frames, provenance, tenant scopes
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-362, CWE-400, CWE-125, CWE-190, CWE-639, CWE-276, CWE-532 addressed)
+- **Severity:** n/a (no vulnerability reported; design hardening)
+- **Affected:** `crates/nexus-store/src/conncell.rs` (new), `src/lib.rs`, `src/sqlite_nx/{mod,sandbox,qualities}.rs`
+  and the write paths of `ledger`, `hybrid`, `twin`, `views`, `entity`, `dp`, `gitidx`, `watch`.
+- **What changed:** (1) an owner gate in front of each store's connection: while one caller's transition or SLA
+  call is open, other threads wait, so their writes can never land inside (and be rolled back with) someone
+  else's transition; (2) the sandbox used to clear every progress handler when it finished, which would have
+  dropped an outer SLA deadline: there is now one composed handler (deadline + step budget); (3) frames from a
+  peer are fully bounds-, padding- and UTF-8-checked before any cell is read; (4) provenance receipts are
+  Ed25519 over a length-prefixed SHA-256 digest and verified against a pinned key; (5) tenant scopes derive
+  database tenant ids, object ids and AES-256-GCM keys by HMAC-SHA256 from a 0600 root key file.
+- **Why it is secure now:** NIST SI-7 (atomic rollback, digest-checked), SC-12/SC-13 (FIPS 140-3 algorithms via
+  `ring`), AC-4 (scope isolation), AU-10 (signed lineage), CWE-400 (deadline interrupts SQLite work).
+  The TPM / OS key store part of the root key is still a PC item (FM-PC-6). No new dependencies.
+- **Verification:** `cargo test -p nexus-store --features sqlite-nx --test fourth_mode_vii_profiles` (70 passed,
+  including a child process that aborts mid-transition) and the whole nexus-store suite with and without the
+  feature; evidence run in `HistoryTest/runs/` (2026-12-08, fourth-mode-caps).
+## 2026-12-08 — Dream verifier child sandbox (CAP-410)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-250, CWE-636, CWE-862, CWE-345, CWE-400, CWE-20 (no CVE)
+- **Severity:** none assigned (new feature with controls)
+- **Affected:** `crates/nexus-runtime/src/dreaming.rs`, `crates/nexus-runtime/src/main.rs` (`--dream-verify-v1`)
+- **What changed:** dreaming is off unless authorized and idle; candidates are scored in a child with empty env,
+  fixed argv, rlimits and the CPU-parser seccomp filter installed before parsing; the child proves the filter
+  (a file open fails) and the parent refuses answers without that proof; non-Linux builds refuse to spawn.
+- **Why it is secure now:** NIST AC-3, SC-39 process isolation, SI-7 integrity of consolidated steps; fail closed.
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_cap_contracts dream` (5 passed), archived in the fourth mode evidence run.
+
+## 2026-12-08 — Proprioception vector input validation (CAP-407)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-20, CWE-682, CWE-400, CWE-200 (no CVE)
+- **Severity:** none assigned (new library control)
+- **Affected:** `crates/nexus-runtime/src/proprioception.rs`
+- **What changed:** hardware readings that steer routing and early exit are range-checked and NaN/inf refused;
+  the modulation can only reduce work; no GPU probing (GPU safety rule); telemetry carries one number.
+- **Why it is secure now:** NIST SI-10 input validation, SC-5 resource limits; fail-closed on bad readings.
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_cap_contracts proprio` (6 passed), archived in the fourth mode evidence run.
 ## 2026-12-08 — Mesh telemetry events
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-200, CWE-532 considered

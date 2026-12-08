@@ -2600,6 +2600,10 @@ fn main() -> ExitCode {
         if flag == nexus_runtime::torch_convert::PROTOCOL_FLAG {
             return ExitCode::from(nexus_runtime::torch_convert::run_converter_main() as u8);
         }
+        // CAP-410: the dream verifier child (same pre-runtime rule: no threads before its seccomp filter).
+        if flag == nexus_runtime::dreaming::DREAM_VERIFY_FLAG {
+            return ExitCode::from(nexus_runtime::dreaming::run_verify_main() as u8);
+        }
     }
     // The CLI future (one arm per subcommand) is large in debug builds, and Windows gives the main thread only
     // 1 MiB of stack: debug `nexus-runtime.exe --help` overflowed it (PC run 2026-11-30, exit 0xC00000FD;

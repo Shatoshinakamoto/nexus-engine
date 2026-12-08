@@ -260,7 +260,7 @@ impl SqliteNx {
 
     /// Validates a claim input and resolves its span into full provenance.
     fn prepare_claim(
-        tx: &rusqlite::Transaction<'_>,
+        tx: &rusqlite::Connection,
         tenant: &str,
         c: &ClaimInput,
     ) -> Result<(i64, Option<Provenance>), StoreError> {
@@ -302,7 +302,7 @@ impl SqliteNx {
 
     fn insert_claim_tx(
         &self,
-        tx: &rusqlite::Transaction<'_>,
+        tx: &rusqlite::Connection,
         tenant: &str,
         c: &ClaimInput,
         now: i64,
@@ -356,7 +356,7 @@ impl SqliteNx {
     pub fn record_claim(&self, tenant: &str, c: &ClaimInput, now: i64) -> Result<i64, StoreError> {
         validate_tenant(tenant)?;
         let mut conn = self.lock();
-        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let tx = crate::conncell::begin_write(&mut conn, TransactionBehavior::Immediate)?;
         let id = self.insert_claim_tx(&tx, tenant, c, now)?;
         tx.commit()?;
         Ok(id)
@@ -372,7 +372,7 @@ impl SqliteNx {
     pub fn supersede_claim(&self, tenant: &str, old_id: i64, c: &ClaimInput, now: i64) -> Result<i64, StoreError> {
         validate_tenant(tenant)?;
         let mut conn = self.lock();
-        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let tx = crate::conncell::begin_write(&mut conn, TransactionBehavior::Immediate)?;
         let row: Option<(i64, i64)> = tx
             .query_row(
                 "SELECT recorded_at, superseded_at FROM nx_claims WHERE tenant = ?1 AND id = ?2",
@@ -411,7 +411,7 @@ impl SqliteNx {
             return Err(StoreError::Validation("a claim cannot relate to itself".into()));
         }
         let mut conn = self.lock();
-        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let tx = crate::conncell::begin_write(&mut conn, TransactionBehavior::Immediate)?;
         // SECURITY: both endpoints must belong to this tenant (no cross-tenant edges, CWE-639).
         let n: i64 = tx.query_row(
             "SELECT COUNT(*) FROM nx_claims WHERE tenant = ?1 AND id IN (?2, ?3)",
