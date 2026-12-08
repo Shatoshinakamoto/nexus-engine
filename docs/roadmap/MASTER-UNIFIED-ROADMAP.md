@@ -254,6 +254,8 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [Live telemetry stream (fourth mode shared quality)](../features/telemetry-stream.md)
 - [Hardware proprioception vector p_hw (fourth mode CAP-407)](../features/proprioception-vector.md)
 - [Sleep-cycle counterfactual dreaming (fourth mode CAP-410)](../features/sleep-cycle-dreaming.md)
+- [Fourth mode shared deep-grid harness](../features/fourth-mode-deep-grid-harness.md)
+- [C2PA test fixtures](../../crates/nexus-runtime/tests/fixtures/c2pa/README.md)
 - [Structured output: response_format and Ollama format (UNX-RUN-05)](../features/structured-output.md)
 - [Multi-tenant namespace and key isolation (fourth mode shared quality)](../features/tenant-isolation.md)
 - [Fourth mode Domain XI profile rows](../features/fourth-mode-domain-xi-profiles.md)
