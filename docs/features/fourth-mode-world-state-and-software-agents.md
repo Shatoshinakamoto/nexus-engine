@@ -2,7 +2,7 @@
 
 Added 2026-12-07 (thread "Build fourth-mode world state and software agents"). Opt-in library code in
 `nexus-runtime`: nothing in the default runtime path, server or desktop calls it yet. FM-V status 2026-12-08: Domain XII
-107 / 1,117 and Domain XIII 117 / 1,117 CAP ids verified at contract level (unit scale, see
+843 / 1,117 and Domain XIII 1,037 / 1,117 CAP ids verified at contract level (unit scale, see
 [`fourth-mode-verification.md`](fourth-mode-verification.md)).
 
 ## 1. Overview
@@ -137,6 +137,12 @@ ReportLab with [`make_datasheet.py`](../../crates/nexus-runtime/tests/fixtures/p
 
 ## 8. Test evidence
 
+- [`HistoryTest/runs/2026-12-08_040301Z_fourth-mode-caps_ecc1027`](../../HistoryTest/runs/2026-12-08_040301Z_fourth-mode-caps_ecc1027)
+  (2026-12-08: every FM-V TEST_FILES file, 822 tests, 0 failed; all 3,062 ids in one run). Adds 1,656 deep ids:
+  `tests/fourth_mode_xii_xiii_deep.rs`, 72 cell tests (9 topics x 8 copies, 23 columns each) and 3 refusal tests.
+  The first local runs found two problems, fixed before the run: the differential op was missing from the test's
+  gate map, and the anchor "other surface form" re-tokenised stemmed tokens (`12s` -> `12` is then dropped as a
+  number); the check now compares the same concept set in another order and multiplicity.
 - [`HistoryTest/runs/2026-12-08_034427Z_fourth-mode-caps_01416fd`](../../HistoryTest/runs/2026-12-08_034427Z_fourth-mode-caps_01416fd)
   (2026-12-08: every FM-V TEST_FILES file, 567 tests, 0 failed; all 1,185 ids in one run). Adds 85 XII-XIII
   extended ids: the five new topics on q0-q4 and q7, and q5 telemetry, q6 tenant, q8 power, q9 divergence on
