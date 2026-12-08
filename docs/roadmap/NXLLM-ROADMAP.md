@@ -626,7 +626,8 @@ and updates the best-known evidence without erasing the north-star objective.
 
 - [~] **Exit gate (recurring):** each release-planning cycle records a dated review in the
   [feasibility notebook](../research/n10-feasibility-notebook.md). *(Cycle 1 is dated
-  2026-11-25; this gate never closes for good, it is checked each cycle.)*
+  2026-11-25; Cycle 3 review dated 2026-12-08 (section 9: N1/N5/N9 evidence, backlog refresh, new
+  EXP-N10-06). This gate never closes for good, it is checked each cycle.)*
 
 ### UNX-P0 … UNX-P9 — Unified multi-modal `.nxm` (planned 2026-11-23 as docs only; code merged since, real-run verification pending)
 

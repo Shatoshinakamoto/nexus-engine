@@ -117,3 +117,21 @@ Re-open and update this notebook ahead of schedule whenever any of the following
    - **Honest verification boundary**: Mathematical distribution soundness, zero greedy token divergence, and NaN/Inf fail-closed checks are implemented in source (`speculative.rs`), while wall-clock `tok/s` speedup on real `30B-A3B` MoE checkpoints remains pending multi-round hardware runs via `scripts/benchmark-native.py`.
 2. **`EXP-N10-03` Native Dual-Payload `.nxm` v2 Fidelity Reports (`crates/nexus-ollama/src/compile_nxm_v2.rs`, `UNX-CON-13`)**:
    - Compiled `.nxm` v2 containers now record per-tensor cosine similarity and MSE in `SEG 0` (`nxm_compile_fidelity`) alongside packed `U8` native quantized slots (`Ternary2Bit`, `Q8_0`, `Q4_0`) and F16 companions, enabling reproducible fidelity comparison before and after calibration on real checkpoints.
+
+---
+
+## 9. Cycle 3 Review (`2026-12-08`)
+
+New measured evidence since Cycle 2, with what it changes. Every row names its archived run.
+
+| Evidence | Result | What it changes |
+|---|---|---|
+| N1 fidelity, Qwen2.5-0.5B (`2026-12-07_222303Z_nxllm-n1-fidelity_a8cfb94`) | Q8_0 lossless, Q4_0 +11.6% perplexity, post-training ternary unusable (perplexity 22,567 to 1,085,088) | Hard limit 5 stands: ternary needs models trained for it. `EXP-N10-03` should test FFN-only Q4_0 next, not ternary. |
+| N5 studies, SmolLM2-135M (`2026-12-08_110502Z_nxllm-n5-studies_1fe26f0`) | Dense-to-MoE by clustering: 3.17x perplexity at 50% FFN (fails +5%). Attention-to-recurrence: +0.87% (1 layer), +2.42% (3 layers), +11.4% (10 layers) | Post-hoc MoE is not a path to fewer active bytes for SwiGLU models. Partial attention-to-recurrence is a candidate for long-context memory, pending a long-context recall test and a recurrent decode path. |
+| N9 measured tune, Qwen3-0.6B (`2026-12-08_123341Z_nxllm-n9-measured-tune_76c9f24`) | Measured 23-25 tok/s vs analytic recommendation ~143 tok/s (mamba_hybrid, not runnable for the model) | Analytic bounds are for rejecting impossible targets only. Every recommendation must be measured before it is shown as a choice. |
+| `.nxm` v2.1 reader fix (`2026-12-08_110000Z_nxm-v21-reader_fa2ceb9`) | The 671B linked composite opens again | Out-of-core 671B experiments (`EXP-N10-02`) are unblocked on the owner's PC. |
+
+Backlog refresh: `EXP-N10-02` and the N3 decode comparison run on the owner's PC (single PC pass). A new
+experiment, `EXP-N10-06`, asks whether attention-to-recurrence on 3 of 30 layers keeps long-context recall (pass:
+needle-in-a-haystack at 4K within 2 points of dense). The north-star goal is unchanged: `600B @ 100 tok/s` stays
+`NOT_FEASIBLE_ON_THIS_PROFILE` on every single host measured so far.
