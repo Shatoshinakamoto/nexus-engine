@@ -5509,6 +5509,7 @@ dependencies = [
  "nexus-p2p-profile",
  "nexus-p2pg",
  "nexus-packer",
+ "nexus-sitelearn",
  "nexus-store",
  "nexus-swarm",
  "nexus-ternary-kernels",
@@ -5538,6 +5539,23 @@ dependencies = [
  "x509-parser",
  "xts-mode",
  "zune-jpeg",
+]
+
+[[package]]
+name = "nexus-sitelearn"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "hex",
+ "nexus-catdb",
+ "regex",
+ "reqwest",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tokio",
+ "url",
 ]
 
 [[package]]

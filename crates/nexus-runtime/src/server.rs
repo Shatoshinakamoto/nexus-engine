@@ -2639,6 +2639,11 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         )
         .route("/v1/nexus/catdb/list", get(crate::catdb_routes::handle_list))
         .route("/v1/nexus/catdb/op", post(crate::catdb_routes::handle_op))
+        // Opt-in site learning into catdb (sitelearn_routes.rs, docs/features/site-learning.md). Under the
+        // catdb management prefix, so the management token is required.
+        .route("/v1/nexus/catdb/sites", get(crate::sitelearn_routes::handle_sites))
+        .route("/v1/nexus/catdb/sites/config", post(crate::sitelearn_routes::handle_config_post))
+        .route("/v1/nexus/catdb/sites/op", post(crate::sitelearn_routes::handle_op))
         // Fourth-mode Domain XIV (2026-12-07): carve / merge-delta (CAP-522/523), sweep lifecycle
         // pause/resume/export/import (CAP-525) and the coverage heatmap SSE (CAP-526). Management routes.
         .route("/v1/nexus/models/carve", post(crate::fourth_mode_api::handle_models_carve))
@@ -3045,6 +3050,9 @@ pub async fn serve_runtime(config: ServerConfig) -> Result<()> {
     // NT-08: network training (does nothing until a model is enabled in network-training.json and the swarm's
     // share_nxu switch is on; NEXUS_NETWORK_TRAINING_LOOP=0 turns it off).
     tokio::spawn(crate::network_training::run_loop(Arc::clone(&state)));
+    // Site learning: background crawl + refresh of user-requested sites (does nothing until catdb.json AND
+    // sitelearn.json are enabled and offline mode is off; NEXUS_SITELEARN_LOOP=0 turns it off).
+    tokio::spawn(crate::sitelearn_routes::run_loop(Arc::clone(&state)));
     // DIAG-6: shares the redacted public diagnostics report only while `share_diag` and the local log are on.
     tokio::spawn(crate::diagnostics_public::run_loop(Arc::clone(&state)));
     // CAP-421: hands idle models' weight pages back to the OS (NEXUS_IDLE_SUSPEND_SECS, default 60, 0 = off).

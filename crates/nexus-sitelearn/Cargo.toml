@@ -1,0 +1,50 @@
+# =============================================================================
+# File: crates/nexus-sitelearn/Cargo.toml
+# Purpose: Cargo manifest for `nexus-sitelearn`, the opt-in "learn this site" engine. A user asks
+#          NEXUS to learn a whole site (e.g. a GitHub repository URL); the crate crawls it slowly and
+#          politely in the background and teaches the pages into a category database (`nexus-catdb`,
+#          the native `.dbrt` category store), with provenance, per-site refresh windows and caps.
+# Inputs/Outputs: compiles the `nexus_sitelearn` library (used by nexus-runtime's
+#          /v1/nexus/catdb/sites routes) and the `nexus-sitelearn` CLI.
+# Security Controls:
+#   - CWE-918 (SSRF): DNS resolved by the crate, every address must be public, the connection is
+#     pinned to the checked address (no DNS rebinding), redirects re-checked hop by hop.
+#   - CWE-400: page, byte, depth, time and rate caps; a global hourly budget.
+#   - robots.txt + Crawl-delay + noindex/nofollow honoured (politeness, not configurable off).
+#   - CWE-522 / CWE-312: credential-looking strings are redacted before anything is stored.
+#   - NIST SP 800-218 PW.4 / SP 800-161: no new third-party crate download; every dependency is
+#     already in Cargo.lock (url 2.5.9 comes in through reqwest).
+# =============================================================================
+
+[package]
+name = "nexus-sitelearn"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+# The `nexus-sitelearn` CLI (docs/commands/nexus-sitelearn.md). Runs as the normal user; never needs root.
+name = "nexus-sitelearn"
+path = "src/bin/nexus_sitelearn.rs"
+
+[dependencies]
+# The category database the learned pages go into (research cache = per-link provenance).
+nexus-catdb.workspace = true
+# Ledger of sites, crawl frontier, hosts and usage (workspace pin, bundled SQLite; CWE-89 safe binding).
+rusqlite.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+# SHA-256 (FIPS 180-4) for content hashes and keys.
+sha2.workspace = true
+hex.workspace = true
+# Linear-time regex (no ReDoS, CWE-1333) for the secret scrubber.
+regex.workspace = true
+# Async HTTP client (rustls, no OpenSSL); redirects off, proxy off, cookies off by construction.
+reqwest.workspace = true
+tokio.workspace = true
+# WHATWG URL parser (already locked at 2.5.9 through reqwest; exact pin, no new download).
+# OSV checked 2026-12-08: no advisories for url 2.5.9.
+url = "=2.5.9"
+# CLI argument parsing (workspace pin).
+clap.workspace = true

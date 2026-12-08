@@ -38,6 +38,9 @@ members = [
     "crates/nexus-mesh",
     # Opt-in category database for .dbrt / NEXUS models (routed context, teach/forget, research cache): docs/features/catdb-context.md
     "crates/nexus-catdb",
+    # Opt-in site learning: polite, SSRF-guarded crawl of a user-requested site into a catdb, with per-site
+    # refresh windows and a background updater: docs/features/site-learning.md
+    "crates/nexus-sitelearn",
     # Opt-in fourth mode OS primitives (O_DIRECT, io_uring/IoRing arena, userfaultfd, shm, sensors): docs/features/fourth-mode-hw-primitives.md
     "crates/nexus-fm-sys",
     # Opt-in fourth mode CAP-396 zero-knowledge audit disclosure (Groth16 / BLS12-381): docs/features/zk-audit-disclosure.md
@@ -68,6 +71,7 @@ nexus-detect = { path = "crates/nexus-detect" }
 nexus-swarm = { path = "crates/nexus-swarm" }
 nexus-mesh = { path = "crates/nexus-mesh" }
 nexus-catdb = { path = "crates/nexus-catdb" }
+nexus-sitelearn = { path = "crates/nexus-sitelearn" }
 nexus-fm-sys = { path = "crates/nexus-fm-sys" }
 nexus-router9 = { path = "crates/nexus-router9" }
 nexus-p2pg = { path = "crates/nexus-p2pg" }

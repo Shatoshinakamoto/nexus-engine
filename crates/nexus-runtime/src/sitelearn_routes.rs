@@ -1,0 +1,254 @@
+//! File: crates/nexus-runtime/src/sitelearn_routes.rs
+//!
+//! Purpose: HTTP API and background updater of **site learning** (crate `nexus-sitelearn`): a user
+//! (or an agent acting for them) asks NEXUS to learn a whole site into a catdb database; the
+//! runtime crawls it slowly in the background within per-host, per-site, per-user and hourly
+//! limits, and refreshes learned sites when their window (default 30 days) ends.
+//! Design: docs/features/site-learning.md.
+//!
+//! Routes (under the catdb management prefix, so every one needs the management token):
+//! - `GET  /v1/nexus/catdb/sites`: config, sites (status, pages, next refresh), this hour's usage.
+//! - `POST /v1/nexus/catdb/sites/config`: the whole `sitelearn.json` (validated, ceilings enforced).
+//! - `POST /v1/nexus/catdb/sites/op` `{op, ...}`, `op` one of `learn`, `pages`, `set_refresh`,
+//!   `pause`, `resume`, `forget`, `tick`.
+//!
+//! Background: [`run_loop`] ticks every `tick_secs` while BOTH `catdb.json` and `sitelearn.json`
+//! say `enabled: true` and offline mode is off. `NEXUS_SITELEARN_LOOP=0` keeps it off.
+//!
+//! Inputs: JSON from the owner's desktop app, CLI or agents (management token).
+//! Outputs: JSON; fixed error codes.
+//!
+//! Security controls:
+//! - Deny by default: needs catdb on, site learning on, offline mode off (409 codes).
+//! - CWE-306 / NIST AC-3: routes live under `/v1/nexus/catdb/`, a management prefix in server.rs.
+//! - CWE-918 / CWE-400 / CWE-770: all network work goes through `nexus-sitelearn` (SSRF guard,
+//!   robots.txt, caps, budgets); see that crate's header.
+//! - CWE-209: errors are fixed codes. NIST AU-2: requests are audited in the ledger and config
+//!   changes are logged (values only, never page text).
+//!
+//! Dependencies: axum, serde, serde_json, tokio, nexus-sitelearn, nexus-catdb.
+
+use std::path::Path;
+use std::sync::Arc;
+use std::time::Duration;
+
+use axum::extract::State;
+use axum::http::StatusCode;
+use axum::response::{IntoResponse, Response};
+use axum::Json;
+use serde::Deserialize;
+use serde_json::{json, Value};
+
+use nexus_sitelearn::{LearnRequest, SiteLearnConfig, SiteLearnError, SiteLearner};
+
+use crate::catdb_routes::{catdb_dir, load_config as load_catdb_config};
+use crate::server::RuntimeAppState;
+
+/// Config file name inside the catdb folder.
+pub const CONFIG_FILE: &str = "sitelearn.json";
+/// Environment switch: `0` keeps the background updater off.
+pub const ENV_LOOP: &str = "NEXUS_SITELEARN_LOOP";
+
+/// Serialises config writes.
+static CONFIG_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
+fn config_path(models_dir: &Path) -> std::path::PathBuf {
+    catdb_dir(models_dir).join(CONFIG_FILE)
+}
+
+/// Loads `sitelearn.json` (missing = defaults, off).
+pub fn load_config(models_dir: &Path) -> Result<SiteLearnConfig, SiteLearnError> {
+    SiteLearnConfig::load(&config_path(models_dir))
+}
+
+fn status_of(code: &str) -> StatusCode {
+    match code {
+        "disabled" | "catdb_disabled" | "offline_mode" => StatusCode::CONFLICT,
+        "not_found" => StatusCode::NOT_FOUND,
+        "quota_exceeded" | "too_many_sites" => StatusCode::TOO_MANY_REQUESTS,
+        "io" | "store" | "catdb" | "internal" => StatusCode::INTERNAL_SERVER_ERROR,
+        _ => StatusCode::BAD_REQUEST,
+    }
+}
+
+fn err(code: &str) -> Response {
+    (status_of(code), Json(json!({"error": code}))).into_response()
+}
+
+/// Checks the switches every learning action needs.
+async fn gate(state: &Arc<RuntimeAppState>) -> Result<SiteLearnConfig, &'static str> {
+    if !load_catdb_config(&state.models_dir).map_err(|e| e.0)?.enabled {
+        return Err("catdb_disabled");
+    }
+    // SECURITY: offline mode means no outbound fetches at all (NIST SC-7).
+    if crate::remote_records::offline_mode(state).await {
+        return Err("offline_mode");
+    }
+    let cfg = load_config(&state.models_dir).map_err(|e| e.0)?;
+    if !cfg.enabled {
+        return Err("disabled");
+    }
+    Ok(cfg)
+}
+
+fn open(models_dir: &Path, cfg: SiteLearnConfig) -> Result<SiteLearner, &'static str> {
+    let dir = catdb_dir(models_dir);
+    std::fs::create_dir_all(&dir).map_err(|_| "io")?;
+    SiteLearner::open(cfg, &dir).map_err(|e| e.0)
+}
+
+/// `GET /v1/nexus/catdb/sites`: works while off (shows what exists; fetches nothing).
+pub async fn handle_sites(State(state): State<Arc<RuntimeAppState>>) -> Response {
+    let cfg = match load_config(&state.models_dir) {
+        Ok(c) => c,
+        Err(e) => return err(e.0),
+    };
+    let ledger_path = catdb_dir(&state.models_dir).join(nexus_sitelearn::learner::LEDGER_FILE);
+    if !ledger_path.is_file() {
+        return Json(json!({"config": cfg, "sites": [], "usage": {"pages": 0, "bytes": 0}})).into_response();
+    }
+    match open(&state.models_dir, cfg.clone()) {
+        Ok(sl) => {
+            let sites = match sl.ledger().sites() {
+                Ok(s) => s,
+                Err(e) => return err(e.0),
+            };
+            let (pages, bytes) = sl.ledger().usage(nexus_sitelearn::now_ms()).unwrap_or((0, 0));
+            Json(json!({"config": cfg, "sites": sites, "usage": {"pages": pages, "bytes": bytes}})).into_response()
+        }
+        Err(e) => err(e),
+    }
+}
+
+/// `POST /v1/nexus/catdb/sites/config` body: the whole `sitelearn.json`.
+pub async fn handle_config_post(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(cfg): Json<SiteLearnConfig>,
+) -> Response {
+    if let Err(e) = cfg.validate() {
+        return err(e.0);
+    }
+    let _g = CONFIG_LOCK.lock().await;
+    let dir = catdb_dir(&state.models_dir);
+    if std::fs::create_dir_all(&dir).is_err() {
+        return err("io");
+    }
+    let bytes = match serde_json::to_vec_pretty(&cfg) {
+        Ok(b) => b,
+        Err(_) => return err("internal"),
+    };
+    let tmp = dir.join(format!(".{CONFIG_FILE}.{}.tmp", std::process::id()));
+    if std::fs::write(&tmp, bytes).is_err() || std::fs::rename(&tmp, config_path(&state.models_dir)).is_err() {
+        let _ = std::fs::remove_file(&tmp);
+        return err("io");
+    }
+    // NIST AU-2: switching the feature or its limits is security-relevant.
+    eprintln!(
+        "[nexus-runtime] sitelearn config changed: enabled={} refresh_days={} pages_per_tick={} max_pages_per_hour={} private_exceptions={}",
+        cfg.enabled, cfg.refresh_days, cfg.pages_per_tick, cfg.max_pages_per_hour, cfg.insecure_allow_private_hosts.len()
+    );
+    Json(json!({"config": cfg})).into_response()
+}
+
+/// Body of `POST /v1/nexus/catdb/sites/op`.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SiteOp {
+    /// `learn`, `pages`, `set_refresh`, `pause`, `resume`, `forget`, `tick`.
+    pub op: String,
+    /// `learn`: the request.
+    #[serde(default)]
+    pub learn: Option<LearnRequest>,
+    /// Site id for the other ops.
+    #[serde(default)]
+    pub site_id: Option<i64>,
+    /// `pages`: rows (default 50).
+    #[serde(default)]
+    pub limit: Option<usize>,
+    /// `set_refresh`.
+    #[serde(default)]
+    pub refresh_days: Option<u32>,
+    /// `set_refresh`.
+    #[serde(default)]
+    pub auto_refresh: Option<bool>,
+    /// `forget`: also forget the passages it taught.
+    #[serde(default)]
+    pub forget_passages: Option<bool>,
+}
+
+/// `POST /v1/nexus/catdb/sites/op`.
+pub async fn handle_op(State(state): State<Arc<RuntimeAppState>>, Json(op): Json<SiteOp>) -> Response {
+    // Read-only and local ops work without the network gate; learning and ticks need it.
+    let needs_gate = matches!(op.op.as_str(), "learn" | "tick" | "resume");
+    let cfg = if needs_gate {
+        match gate(&state).await {
+            Ok(c) => c,
+            Err(e) => return err(e),
+        }
+    } else {
+        match load_config(&state.models_dir) {
+            Ok(c) => c,
+            Err(e) => return err(e.0),
+        }
+    };
+    let mut sl = match open(&state.models_dir, cfg.clone()) {
+        Ok(s) => s,
+        Err(e) => return err(e),
+    };
+    let site = || op.site_id.ok_or("missing_field");
+    let r: Result<Value, &'static str> = async {
+        match op.op.as_str() {
+            "learn" => {
+                let req = op.learn.clone().ok_or("missing_field")?;
+                let out = sl.request(&req).await.map_err(|e| e.0)?;
+                serde_json::to_value(out).map_err(|_| "internal")
+            }
+            "pages" => serde_json::to_value(sl.ledger().pages(site()?, op.limit.unwrap_or(50)).map_err(|e| e.0)?).map_err(|_| "internal"),
+            "set_refresh" => {
+                let id = site()?;
+                sl.set_refresh(id, op.refresh_days.ok_or("missing_field")?, op.auto_refresh.unwrap_or(true)).map_err(|e| e.0)?;
+                serde_json::to_value(sl.ledger().site(id).map_err(|e| e.0)?).map_err(|_| "internal")
+            }
+            "pause" | "resume" => {
+                let id = site()?;
+                sl.pause(id, op.op == "pause").map_err(|e| e.0)?;
+                serde_json::to_value(sl.ledger().site(id).map_err(|e| e.0)?).map_err(|_| "internal")
+            }
+            "forget" => {
+                let id = site()?;
+                let n = sl.forget_site(id, op.forget_passages.unwrap_or(false)).map_err(|e| e.0)?;
+                eprintln!("[nexus-runtime] sitelearn: site {id} forgotten ({n} passages)");
+                Ok(json!({"forgotten_site": id, "passages_forgotten": n}))
+            }
+            // One tick now (no waiting for host delays: background pacing stays in charge).
+            "tick" => serde_json::to_value(sl.tick(Duration::ZERO).await.map_err(|e| e.0)?).map_err(|_| "internal"),
+            _ => Err("unknown_op"),
+        }
+    }
+    .await;
+    match r {
+        Ok(v) => Json(v).into_response(),
+        Err(e) => err(e),
+    }
+}
+
+/// Background updater: learns queued sites and refreshes due ones, one tick per `tick_secs`.
+pub async fn run_loop(state: Arc<RuntimeAppState>) {
+    if std::env::var(ENV_LOOP).map(|v| v.trim() == "0").unwrap_or(false) {
+        return;
+    }
+    loop {
+        let period = load_config(&state.models_dir).map(|c| c.tick_secs).unwrap_or(60).clamp(5, 3600);
+        tokio::time::sleep(Duration::from_secs(period)).await;
+        let Ok(cfg) = gate(&state).await else { continue };
+        let Ok(mut sl) = open(&state.models_dir, cfg) else { continue };
+        match sl.tick(Duration::from_secs(period).mul_f32(0.8)).await {
+            Ok(r) if r.requests > 0 || r.refreshes_started > 0 => eprintln!(
+                "[nexus-runtime] sitelearn tick: requests={} learned={} unchanged={} skipped={} failed={} completed_sites={} budget_exhausted={}",
+                r.requests, r.learned, r.unchanged, r.skipped, r.failed, r.completed_sites, r.budget_exhausted
+            ),
+            Ok(_) => {}
+            Err(e) => eprintln!("[nexus-runtime] sitelearn tick error: {}", e.0),
+        }
+    }
+}
