@@ -17,6 +17,11 @@ Feature: [`features/site-learning.md`](../features/site-learning.md). Code: `cra
 - Size cap: 64 KiB.
 - Also required: `catdb.json` `enabled: true` and runtime offline mode off.
 
+Reload: the file is read on every request and tick; no restart needed. Two routes write it: `POST
+/v1/nexus/catdb/sites/config` (the whole file, management token) and `POST /v1/nexus/catdb/sites/settings` (the desktop
+card: merges only `enabled`, `refresh_days`, `auto_refresh`, `max_pages_per_site`, `max_depth`, `min_host_delay_ms`,
+`pages_per_tick`, `max_pages_per_hour`, `use_sitemaps`, `pages_per_user_per_day`; any other key is refused with 422).
+
 ## Keys
 
 | Key | Type | Default | Allowed | Required | Description | Security impact (recommended) |

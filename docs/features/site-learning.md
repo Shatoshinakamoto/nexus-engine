@@ -94,6 +94,16 @@ network reasons is retried up to 3 times with back-off.
   nothing (it works offline). Every page is re-checked against the scope and the URL rules, passages against catdb's
   caps; a bundle that is not newer than the local copy changes nothing. Moving bundles over the knowledge mesh /
   swarm blobs is the transport step left (SL-7b): the bundle format and its checks are transport-independent.
+- **Desktop card (SL-1).** Model Workshop › Category database › *Learned sites*: switch (asks first), background
+  refresh switch, a link box with **Check** (runs `suggest`: shows the scope and whether it is already learned,
+  reads nothing) and **Learn this site**, then a list with state, pages, queue/progress, next refresh, "shared by a
+  peer" for imported sites, and per site: pages with their read time and HTTP status, what changed, the refresh
+  window, pause/resume and "forget site and what it taught". Bridge actions `sitesList`, `sitesSettingsSet`
+  (sensitive: native confirmation + audit) and `sitesOp` (allow-list: learn, pages, set_refresh, pause, resume,
+  forget, changes, suggest, key, stats; export/import/tick stay CLI/API). Settings go to
+  `POST /v1/nexus/catdb/sites/settings`, which merges only window-safe keys (`enabled`, `refresh_days`,
+  `auto_refresh`, `max_pages_per_site`, `max_depth`, `min_host_delay_ms`, `pages_per_tick`, `max_pages_per_hour`,
+  `use_sitemaps`, `pages_per_user_per_day`) and refuses anything else (422).
 - **"Learn this site" in chat (SL-2).** `op: "suggest"` takes the person's own message, finds its links and whether
   it asks to learn them, and answers per link: the scope it would learn, the category, a refusal code for unsafe
   links, and whether the site is already learned. The desktop shows a "Learn this site" button; only that click
@@ -120,6 +130,7 @@ that use it), the owner's secrets.
 | Repudiation / audit | Every learn request (accepted or refused) is logged with requester, link, outcome and time; config changes are logged; per-page provenance | NIST AU-2, AU-3, AU-12 |
 | XML attacks in sitemaps (XXE, billion laughs) | The sitemap reader is a small tag scanner: no DTD, no entity expansion beyond the five XML built-ins, 10 MiB and 50,000-entry caps, off-host sitemaps ignored | CWE-611, CWE-776, CWE-400 |
 | Forged or tampered shared crawls (SL-7) | Ed25519 signature over the exact body bytes is checked first (`ring`), then the publisher must be in `trusted_bundle_keys` (deny by default); every page re-checked against scope + URL rules; times in the future refused; size caps; imports logged with the key prefix | CWE-347, CWE-345, NIST SI-7, AU-2 |
+| A compromised desktop window widening network trust | The window's settings route accepts only pace/window keys; private-host exceptions, ports, https rule, proxy, CA file and trusted publishers can only be written to `sitelearn.json` or the full `/sites/config` route; turning the feature on is a sensitive action | CWE-915, CWE-918, NIST AC-3, AU-2 |
 | Agent- or page-triggered crawls | No tool or chat path starts a crawl by itself: `suggest` returns buttons; `learn` is a separate, explicit call | OWASP LLM01, LLM06 (excessive agency) |
 | SQL injection | Bound parameters only (ledger and catdb) | CWE-89 |
 | File tampering | Ledger created 0600, symlinks refused; `secure_delete` on | CWE-732, CWE-59 |
@@ -229,6 +240,11 @@ No new third-party crate was downloaded; all were already in `Cargo.lock`.
 - Batch 2 (sitemaps, passages, changes, quotas, bundles, intent): 39/39
   [`2026-12-08_221513Z_sitelearn_29e1ac8`](../../HistoryTest/runs/2026-12-08_221513Z_sitelearn_29e1ac8/RUN.md); runtime ops incl. import between two runtimes 1/1
   [`2026-12-08_221552Z_sitelearn_29e1ac8`](../../HistoryTest/runs/2026-12-08_221552Z_sitelearn_29e1ac8/RUN.md).
+- Desktop card (SL-1): claude-ui 433 pass / 3 skipped incl. `tests/sitelearn.test.ts`
+  [`2026-12-08_222858Z_claude-ui_f3f1bdb`](../../HistoryTest/runs/2026-12-08_222858Z_claude-ui_f3f1bdb/RUN.md); claude-rust-core + parity 377/377
+  [`2026-12-08_222913Z_claude-rust_f3f1bdb`](../../HistoryTest/runs/2026-12-08_222913Z_claude-rust_f3f1bdb/RUN.md); runtime settings route + stats 1/1
+  [`2026-12-08_222941Z_sitelearn_f3f1bdb`](../../HistoryTest/runs/2026-12-08_222941Z_sitelearn_f3f1bdb/RUN.md). The card itself was not clicked through in a real window in the cloud
+  (PC check SL-PC-7).
 - The cloud proxy answers 403 for github.com, so a live GitHub crawl is a PC check (SL-PC-2). That attempt ended
   `failed` (not `idle`), which is why failed sites are not locked for a window.
 
@@ -241,7 +257,7 @@ Built in this first cut: SL-0 (engine, CLI, runtime routes, background updater, 
 | SL-2 | **Done** (chat side): `suggest` op + `intent.rs`; agent tool through the MCP gateway left for later |
 | SL-3, SL-5, SL-6, SL-8 | **Done** (pages/day quota; per-category quotas not built) |
 | SL-7 | **Done** for signed export/import; transport over mesh/swarm blobs = SL-7b, open |
-| SL-1 | See CHANGELOG for the desktop card status |
+| SL-1 | **Done**: Model Workshop › Category database › Learned sites (`LearnedSites.tsx`); click-through on the PC = SL-PC-7 |
 | SL-4, SL-9, SL-10 | Open |
 
 | Id | Idea | Why |

@@ -1,3 +1,15 @@
+## 2026-12-08 - Site learning SL-1: desktop Learned sites card
+### Added
+- Model Workshop › Category database › Learned sites (`claude-ui/src/components/LearnedSites.tsx`,
+  `src/lib/sitelearn.ts`): switch, check a link without reading it, learn into a database, progress, next refresh,
+  pages, changes, per-site window, pause/resume, forget.
+- Bridge actions `sitesList`, `sitesSettingsSet` (sensitive), `sitesOp` in claude-ui and claude-rust core (parity
+  fixtures regenerated).
+- Runtime `POST /v1/nexus/catdb/sites/settings` (window-safe settings merge) and op `stats`.
+### Tests
+- [`2026-12-08_222858Z_claude-ui_f3f1bdb`](../HistoryTest/runs/2026-12-08_222858Z_claude-ui_f3f1bdb/RUN.md) 433 pass / 3 skipped, [`2026-12-08_222913Z_claude-rust_f3f1bdb`](../HistoryTest/runs/2026-12-08_222913Z_claude-rust_f3f1bdb/RUN.md) 377/377,
+  [`2026-12-08_222941Z_sitelearn_f3f1bdb`](../HistoryTest/runs/2026-12-08_222941Z_sitelearn_f3f1bdb/RUN.md) 1/1.
+
 ## 2026-12-08 - Site learning batch 2 (SL-2, SL-3, SL-5, SL-6, SL-7, SL-8)
 ### Added
 - Sitemaps seed the crawl (robots.txt `Sitemap:` lines or `/sitemap.xml`); on refresh, pages whose `<lastmod>` is

@@ -1,3 +1,21 @@
+## 2026-12-08 - Site learning desktop card: narrow settings route
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-915, CWE-918, CWE-79, CWE-601
+- **Severity:** n/a (no known vulnerability)
+- **Affected:** `crates/nexus-runtime/src/sitelearn_routes.rs` (`/sites/settings`), claude-ui `LearnedSites.tsx`,
+  `lib/sitelearn.ts`, `shared/endpoints.ts`, `bridge/types.ts`, claude-rust core `endpoints.rs`, `methods.rs`,
+  `describe.rs`.
+- **What changed:** the desktop can switch site learning and set its pace, but only through a merge route with a
+  fixed key list (`deny_unknown_fields`); network-trust keys (private-host exceptions, ports, https rule, proxy, CA,
+  trusted publishers) cannot be set from a window. Read-modify-write happens under one lock (CWE-362). Turning it on
+  is a sensitive action (native confirmation + audit). The window's op allow-list leaves out export/import/tick.
+  Third-party titles, links and errors render as text, never as HTML or links.
+- **Why it is secure now:** least privilege for the UI channel (NIST AC-6), mass-assignment protection (ASVS V13
+  / CWE-915), consent + audit for enabling egress (AC-3, AU-2). Formal compliance needs assessment.
+- **Verification:** [`2026-12-08_222941Z_sitelearn_f3f1bdb`](../HistoryTest/runs/2026-12-08_222941Z_sitelearn_f3f1bdb/RUN.md) (422 for a trust key, merge keeps trust keys),
+  [`2026-12-08_222858Z_claude-ui_f3f1bdb`](../HistoryTest/runs/2026-12-08_222858Z_claude-ui_f3f1bdb/RUN.md) (bridge drops trust keys, refuses export/import/tick),
+  [`2026-12-08_222913Z_claude-rust_f3f1bdb`](../HistoryTest/runs/2026-12-08_222913Z_claude-rust_f3f1bdb/RUN.md) (sensitive action declined path, parity).
+
 ## 2026-12-08 - Site learning batch 2: signed site bundles, sitemaps, chat suggestions
 - **Type:** hardening (extends the opt-in site-learning feature; still off by default)
 - **CVE / CWE / advisory:** none; CWE-347, CWE-345, CWE-611, CWE-776, CWE-400, CWE-770, CWE-59, CWE-732, CWE-1333;

@@ -354,6 +354,7 @@ Feature page `docs/features/site-learning.md`. CPU and network only, no GPU. Out
 | SL-PC-4 | Own-network SSRF refusal | `learn http://<router LAN address>/` and `https://localhost/` must answer `private_address` / `host_denied` with no request in the router log |
 | SL-PC-5 | Bundle exchange PC ↔ cloud (SL-7) | On the PC after SL-PC-2: `nexus-sitelearn --dir A:\nexus-tests\sitelearn key` and `export <site> --out A:\nexus-tests\sitelearn\repo.bundle.json`; hand the file to a cloud thread, which lists the PC key in `trusted_bundle_keys`, imports it and checks `already_learned` with zero requests. Also check the key file ACL on NTFS (owner only) |
 | SL-PC-6 | Live sitemap site on the owner's network (SL-3) | Learn a public docs site that has a sitemap; on a forced refresh (`set-refresh <site> --days 1` and next day) check `skipped_by_lastmod` > 0 in the tick output and `changes <site>` |
+| SL-PC-7 | Desktop Learned sites card click-through (SL-1) | NEXUS Desktop with the runtime: Model Workshop › Category database on, create `research`; in Learned sites turn on (native confirmation appears), paste a docs link, **Check** (scope shown, nothing read), **Learn this site**; watch progress and next refresh; open details (pages, changes), save a 7-day window, pause/resume, forget. Screenshot each state; confirm page titles render as plain text |
 
 ## Not part of this pass
 

@@ -1893,3 +1893,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-08_215319Z_sitelearn_9649fba,2026-12-08T21:53:19Z,sitelearn,9649fba,,cloud container,pass,1,,,Live site learning of a public docs site (4 pages) through the egress proxy
 2026-12-08_221513Z_sitelearn_29e1ac8,2026-12-08T22:15:13Z,sitelearn,29e1ac8,,cloud container,pass,39,0,0,"Site learning batch 2: crate unit + e2e tests (sitemaps, passages, changes, quota, bundles, intent)"
 2026-12-08_221552Z_sitelearn_29e1ac8,2026-12-08T22:15:52Z,sitelearn,29e1ac8,,cloud container,pass,1,0,0,"Site learning batch 2: runtime HTTP routes (changes, suggest, export/import between two runtimes)"
+2026-12-08_222858Z_claude-ui_f3f1bdb,2026-12-08T22:28:58Z,claude-ui,f3f1bdb,,cloud container,pass,433,0,3,claude-ui tests incl. Learned sites helpers and bridge rules
+2026-12-08_222913Z_claude-rust_f3f1bdb,2026-12-08T22:29:13Z,claude-rust,f3f1bdb,,cloud container,pass,377,0,0,claude-rust-core tests + parity after adding site-learning actions
+2026-12-08_222941Z_sitelearn_f3f1bdb,2026-12-08T22:29:41Z,sitelearn,f3f1bdb,,cloud container,pass,1,0,0,Runtime sitelearn HTTP test incl. settings merge route and stats op
