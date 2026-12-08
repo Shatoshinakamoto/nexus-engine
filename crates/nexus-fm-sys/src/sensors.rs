@@ -155,6 +155,8 @@ mod tests {
         std::fs::create_dir_all(p.parent().unwrap()).unwrap();
         std::fs::write(p, s).unwrap();
     }
+    // Windows forbids ':' in file names (os error 267), and the sysfs layout only exists on Linux anyway.
+    #[cfg(unix)]
     #[test]
     fn parses_kernel_sysfs_formats() {
         let r = std::env::temp_dir().join(format!("nexus_fm_sys_sensors_{}", std::process::id()));

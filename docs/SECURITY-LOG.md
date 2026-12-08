@@ -1,3 +1,12 @@
+## 2026-12-08 - Drop unused rusqlite `session` feature (build-time bindgen)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none
+- **Severity:** n/a
+- **Affected:** `crates/nexus-store/Cargo.toml` (feature `sqlite-nx`)
+- **What changed:** removed `rusqlite/session`, which no code uses.
+- **Why it is secure now:** smaller attack surface and no build-time bindgen/libclang requirement (NIST SSDF PW.4, SA-15); fewer SQLite extensions compiled in.
+- **Verification:** `cargo check -p nexus-store --features sqlite-nx` ok; `cargo tree -e features` shows no bindgen; `cargo test -p nexus-fm-sys` 8 passed; `cargo check -p nexus-runtime` ok on Linux. Windows full check not possible in the Linux cloud (ring needs a Windows C toolchain); fm-sys checks for the Windows target.
+
 ## 2026-12-08 - Opt-in ring IPC listener (CAP-435)
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-276, CWE-59, CWE-345, CWE-787, CWE-918, CWE-113, CWE-400 (no CVE)

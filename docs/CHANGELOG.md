@@ -1,3 +1,10 @@
+## 2026-12-08 - Windows build fixes
+
+### Fixed
+- `nexus-runtime`: `nexus-fm-sys`, `aes`, `xts-mode` moved from the `cfg(unix)` section to plain `[dependencies]` (code uses them on every OS).
+- `nexus-store` feature `sqlite-nx` no longer enables `rusqlite/session` (unused; it forced libsqlite3-sys bindgen and libclang on Windows).
+- `nexus-fm-sys` test `parses_kernel_sysfs_formats` is `cfg(unix)` (fake sysfs path contains ':', invalid on Windows).
+
 ## 2026-12-08 - MCP-NX execute-path approval (HX-17, opt-in)
 
 ### Added
