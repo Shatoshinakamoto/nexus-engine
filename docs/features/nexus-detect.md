@@ -147,8 +147,10 @@ recognisers (plus the composite `bundle.checkpoint`) cover the text, speech, vis
 image families of page 04 §5; the last four — textual inversion, residual-dense upscalers,
 HiFi-GAN-style vocoders and neural audio codecs — are confirmed against tensor-name tables
 from reference code at pinned GitHub commits
-([`docs/qa/unx-det03-table-confirmations.md`](../qa/unx-det03-table-confirmations.md))
-until their real-file fixtures are generated. `to_part(digest, &hits)` turns the hits into a compatibility `Part` (roles, measured properties, base group), and `as_rule_outcome(&hits)` turns them into a rule outcome for the Tag Record writer. That outcome is digest-stamped with the SHA-256 of `fingerprint.rs`.
+([`docs/qa/unx-det03-table-confirmations.md`](../qa/unx-det03-table-confirmations.md)),
+and since 2026-12-08 all four also fire on real-file fixtures (`textual-inversion-embedding`,
+`upscaler-esrgan-legacy`, `vocoder-bigvgan-ups`, `audio-codec-dac-16khz`; the audio-codec
+recogniser also accepts the Transformers DAC `quantizer.quantizers.` layout). `to_part(digest, &hits)` turns the hits into a compatibility `Part` (roles, measured properties, base group), and `as_rule_outcome(&hits)` turns them into a rule outcome for the Tag Record writer. That outcome is digest-stamped with the SHA-256 of `fingerprint.rs`.
 
 | Fingerprint | Requires | Measures | Confirmed on |
 |---|---|---|---|
@@ -438,7 +440,7 @@ No crate outside the workspace pins was added. `Cargo.lock` gains the `nexus-det
 - **Polyglot accounting** covers `.nexus` v1 and `.nxm` v2 today. GGUF and safetensors accounting comes with their header readers (`UNX-FMT-03`, `UNX-FMT-04`).
 - **Rule pack v1 is tuned on its own evidence.** See the accuracy note in section 2. Rules can only test that a tensor exists, not that one is missing. So a few layouts are told apart by a required tensor that the other lacks, such as the rank-5 Wan patch embedding. A file that adds tensors from another family is flagged as a polyglot.
 - **Some properties still come from the caller.** Fingerprints measure widths, channels and vocabulary rows from tensors. Tokenizer sizes, languages, lineage and the chat template's image placeholder live in other files (tokenizer and config files, model cards) and are not read yet.
-- **Still unconfirmed.** Audio codecs, vocoders and voice-activity models have no rule yet. The ESRGAN, textual-inversion, GGUF mixture-of-experts, Diffusers FLUX and original SAM and Depth Anything rules have no public safetensors fixture yet. They are marked unconfirmed in the table in section 2. Transformers decoders with tied embeddings (no `lm_head.weight`) are not recognised, which fails closed.
+- **Still unconfirmed.** Voice-activity models have no rule yet; audio codecs and vocoders have fingerprints confirmed on real files (2026-12-08) but no rule-pack rule of their own. The ESRGAN, textual-inversion, GGUF mixture-of-experts, Diffusers FLUX and original SAM and Depth Anything rules have no public safetensors fixture yet. They are marked unconfirmed in the table in section 2. Transformers decoders with tied embeddings (no `lm_head.weight`) are not recognised, which fails closed.
 - **Some capability checks cannot pass yet.** DiT, video, image-conditioning and audio properties are not measured, so those kits stay `incomplete` (section 2).
 - **Tag Records cover single components.** `group` and `composite` subjects can be written and annotated with completeness; lineage (`derived_from`) is `UNX-DET-17`; `structural_class` comes with the fingerprints (`UNX-DET-03`).
 - **Licence expressions are aggregated, most-restrictive.** An SPDX expression such as `MIT OR Apache-2.0` goes through the licence aggregator (`UNX-SEC-09`, `license_aggregate.rs`): every part is mapped through `registry/unx-license-flags.json`, the expression is kept whole as evidence and the flags take the most restrictive reading (the union). A single-part expression that maps after normalization yields its id; a multi-part expression keeps `license` = `unknown` (the record schema carries one id) with the union of the parts' registry flags; an id the table does not know keeps the `unknown` flag and is listed in the aggregate.

@@ -39,7 +39,17 @@ Requested by `UNX-DET-03`. Added by the implementation thread on 2026-11-25. Eac
 | `t5-v1_1-xxl-encoder-gguf` | `city96/t5-v1_1-xxl-encoder-gguf` | `005a6ea51a7d` | `t5-v1_1-xxl-encoder-Q3_K_S.gguf` | apache-2.0 | T5 text encoder alone as GGUF (image and video kits). Requested by `UNX-DET-05` (rule pack v1) | 2026-11-25 |
 | `sd3.5-medium-bundle` | `Comfy-Org/stable-diffusion-3.5-fp8` | `934251d1e616` | `sd3.5_medium_incl_clips_t5xxlfp8scaled.safetensors` | other (Stability AI community licence) | SD 3.5 medium single file: MMDiT, autoencoder, two CLIP and one T5 encoder. Requested by `UNX-DET-05` (rule pack v1) |
 
-**Families without real-file fixtures yet (2026-11-26).** Textual inversion, residual-dense
+| `vocoder-bigvgan-ups` | `ryota-komatsu/bigvgan` | `67f33817d060` | `model.safetensors` | `mit` | HiFi-GAN-style vocoder (BigVGAN), original `conv_pre`/`ups`/`resblocks`/`conv_post` layout, 80 mel bins. Requested by `UNX-DET-03` (family 3) | 2026-12-08 |
+| `audio-codec-dac-16khz` | `descript/dac_16khz` | `7c2fc5e759f1` | `model.safetensors` | `mit` (upstream descript-audio-codec; the Hub card states none) | neural audio codec (DAC), Transformers layout `encoder.block`/`decoder.block`/`quantizer.quantizers.*.codebook`, 12 codebooks. Requested by `UNX-DET-03` (family 4) | 2026-12-08 |
+
+**Update 2026-12-08: every family now has a real-file fixture.** The textual-inversion and
+upscaler fixtures come from pinned GitHub commits (`scripts/unx-gen-github-fixtures.py`, listed in
+`SOURCES.json`); the vocoder and audio-codec rows above were fetched header-only from
+huggingface.co (reachable from the cloud box now) by `scripts/unx-fetch-headers.py`. Only the
+8-byte length and the JSON header are read; weights are never downloaded. The audio-codec
+recogniser gained the `quantizer.quantizers.` prefix of the Transformers DAC port.
+
+Earlier note: **Families without real-file fixtures yet (2026-11-26).** Textual inversion, residual-dense
 upscalers, HiFi-GAN-style vocoders and neural audio codecs have no fixture here; huggingface.co
 was unreachable from the build sandbox when their fingerprints were written, so they were
 confirmed against tensor-name tables from reference code at pinned GitHub commits instead

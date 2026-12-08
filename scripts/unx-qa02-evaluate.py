@@ -427,8 +427,48 @@ def upscaler(f):
     return Hit("image.upscaler", "image", 0.85).role("upscaler")
 
 
+def _layer_count(f, prefix):
+    """Mirror of fingerprint.rs layer_count: distinct numeric indices right after `prefix`."""
+    seen = set()
+    for k in f["tensors"]:
+        if k.startswith(prefix):
+            n = k[len(prefix):].split(".", 1)[0]
+            if n.isdigit():
+                seen.add(int(n))
+    return len(seen) or None
+
+
+def vocoder(f):
+    """Mirror of fingerprint.rs vocoder (HiFi-GAN-style conv_pre/ups/resblocks/conv_post)."""
+    for p in ("", "vocoder.", "vocoder.vocoder."):
+        pre = shape_of(f, f"{p}conv_pre.weight", 3)
+        if pre is None or shape_of(f, f"{p}conv_post.weight", 3) is None:
+            continue
+        if _layer_count(f, f"{p}ups.") is None or _layer_count(f, f"{p}resblocks.") is None:
+            continue
+        if pre[1] > 1024:
+            continue
+        return Hit("speech.vocoder", "speech", 0.85).role("vocoder")
+    return None
+
+
+def audio_codec(f):
+    """Mirror of fingerprint.rs audio_codec (encoder + RVQ codebooks + decoder)."""
+    ks = list(f["tensors"])
+    pre = lambda x: any(k.startswith(x) for k in ks)  # noqa: E731
+    qp = ("quantizer.layers.", "quantizer.vq.layers.", "quantizer.quantizers.", "quantizer.codebook")
+    if not ((pre("encoder.model.") or pre("encoder.block.")) and (pre("decoder.model.") or pre("decoder.block."))
+            and any(pre(q) for q in qp)):
+        return None
+    books = [k for k in ks if k.startswith(qp) and (k.endswith(".embed") or k.endswith(".weight"))
+             and len(f["tensors"][k]["shape"]) == 2]
+    if not books:
+        return None
+    return Hit("speech.audio-codec", "speech", 0.85).role("audio-codec")
+
+
 def fingerprint(f):
-    hits = [h for h in (fn(f) for fn in (gguf_decoder, transformers_decoder, mamba, encoder, whisper, clip, clip_text, unet, vae, controlnet, lora, textual_inversion, upscaler)) if h is not None]
+    hits = [h for h in (fn(f) for fn in (gguf_decoder, transformers_decoder, mamba, encoder, whisper, clip, clip_text, unet, vae, controlnet, lora, textual_inversion, upscaler, vocoder, audio_codec)) if h is not None]
     has = lambda hid: any(h.id == hid for h in hits)  # noqa: E731
     if has("image.denoiser.unet") and (has("image.vae") or has("text.encoder.clip-text")):
         hits.append(Hit("bundle.checkpoint", "image", 0.9).role("checkpoint-bundle"))
@@ -620,6 +660,9 @@ EXPECT = [
     ("sd3.5-medium-bundle", "image", None, ["checkpoint-bundle", "denoiser-dit", "text-encoder", "vae"], ["text"], ["image"], None),
     ("textual-inversion-embedding", "adapter", None, ["textual-inversion"], [], [], None),
     ("upscaler-esrgan-legacy", "image", None, ["upscaler"], [], [], None),
+    # UNX-DET-03 2026-12-08: real-file fixtures for the speech families.
+    ("vocoder-bigvgan-ups", "speech", None, ["vocoder"], [], [], None),
+    ("audio-codec-dac-16khz", "speech", None, ["audio-codec"], [], [], None),
 ]
 
 

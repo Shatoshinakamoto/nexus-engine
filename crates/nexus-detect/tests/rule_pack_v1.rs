@@ -367,6 +367,25 @@ fn expectations() -> Vec<Expect> {
             &[],
             None,
         ),
+        // UNX-DET-03 2026-12-08: real-file fixtures for the speech families.
+        e(
+            "vocoder-bigvgan-ups",
+            "speech",
+            None,
+            &["vocoder"],
+            &[],
+            &[],
+            None,
+        ),
+        e(
+            "audio-codec-dac-16khz",
+            "speech",
+            None,
+            &["audio-codec"],
+            &[],
+            &[],
+            None,
+        ),
     ]
 }
 

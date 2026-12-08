@@ -728,8 +728,8 @@ fn upscaler(f: &Facts) -> Option<FingerprintHit> {
 /// `models.py` (master `4769534d45265d52a904b850da5a622601885777`): `conv_pre`,
 /// `ups`, `resblocks`, `conv_post`; the `vocoder.` prefixes are the LTX Audio
 /// form ComfyUI detects in `comfy/sd.py` (master
-/// `7c78b5641ab2d6cb7f7766a183a8a43a59de0a8b`). Real-file fixture still to be
-/// generated (`UNX-DET-03`).
+/// `7c78b5641ab2d6cb7f7766a183a8a43a59de0a8b`). Real-file fixture since
+/// 2026-12-08: `vocoder-bigvgan-ups` (BigVGAN in the original layout, MIT).
 fn vocoder(f: &Facts) -> Option<FingerprintHit> {
     for p in ["", "vocoder.", "vocoder.vocoder."] {
         let Some(pre) = shape_of(f, &format!("{p}conv_pre.weight"), 3) else {
@@ -768,13 +768,15 @@ fn vocoder(f: &Facts) -> Option<FingerprintHit> {
 /// the RVQ codebooks sit under `quantizer.{vq.}layers.*._codebook.embed`;
 /// descriptinc/descript-audio-codec (main
 /// `c7cfc5d2647e26471dc394f95846a0830e7bec34`): `encoder.block.` /
-/// `decoder.block.` stacks with `quantizer.codebook` tables. Real-file fixture
-/// still to be generated (`UNX-DET-03`).
+/// `decoder.block.` stacks with `quantizer.codebook` tables; the Transformers
+/// port of DAC keeps the blocks and names the RVQ `quantizer.quantizers.*.codebook`.
+/// Real-file fixture since 2026-12-08: `audio-codec-dac-16khz` (`UNX-DET-03`).
 fn audio_codec(f: &Facts) -> Option<FingerprintHit> {
     let enc = any_prefix(f, "encoder.model.") || any_prefix(f, "encoder.block.");
     let dec = any_prefix(f, "decoder.model.") || any_prefix(f, "decoder.block.");
     let quant = any_prefix(f, "quantizer.layers.")
         || any_prefix(f, "quantizer.vq.layers.")
+        || any_prefix(f, "quantizer.quantizers.")
         || any_prefix(f, "quantizer.codebook");
     if !(enc && dec && quant) {
         return None;
@@ -784,6 +786,7 @@ fn audio_codec(f: &Facts) -> Option<FingerprintHit> {
         .filter(|k| {
             (k.starts_with("quantizer.layers.")
                 || k.starts_with("quantizer.vq.layers.")
+                || k.starts_with("quantizer.quantizers.")
                 || k.starts_with("quantizer.codebook"))
                 && (k.ends_with(".embed") || k.ends_with(".weight"))
         })

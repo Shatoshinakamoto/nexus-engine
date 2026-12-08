@@ -1,0 +1,1745 @@
+{
+ "source": {
+  "id": "audio-codec-dac-16khz",
+  "repo_id": "descript/dac_16khz",
+  "revision": "7c2fc5e759f1f501aefc6e7a0265cc57f5d17ba7",
+  "path": "model.safetensors",
+  "license": "mit",
+  "purpose": "neural audio codec (DAC, Transformers layout: encoder.block/decoder.block/quantizer.quantizers; licence from upstream descript-audio-codec, the card states none) (UNX-DET-03 family 4)"
+ },
+ "format": "safetensors",
+ "header_bytes": 25808,
+ "header_sha256": "7cecf859c8994a29558b8fff1c2509360fc6787fdaa3926992f096f1164ba290",
+ "metadata_keys": [
+  "format"
+ ],
+ "metadata": {
+  "format": "pt"
+ },
+ "tensors": {
+  "decoder.block.0.conv_t1.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "decoder.block.0.conv_t1.weight": [
+   "F32",
+   [
+    1536,
+    768,
+    16
+   ]
+  ],
+  "decoder.block.0.res_unit1.conv1.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "decoder.block.0.res_unit1.conv1.weight": [
+   "F32",
+   [
+    768,
+    768,
+    7
+   ]
+  ],
+  "decoder.block.0.res_unit1.conv2.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "decoder.block.0.res_unit1.conv2.weight": [
+   "F32",
+   [
+    768,
+    768,
+    1
+   ]
+  ],
+  "decoder.block.0.res_unit1.snake1.alpha": [
+   "F32",
+   [
+    1,
+    768,
+    1
+   ]
+  ],
+  "decoder.block.0.res_unit1.snake2.alpha": [
+   "F32",
+   [
+    1,
+    768,
+    1
+   ]
+  ],
+  "decoder.block.0.res_unit2.conv1.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "decoder.block.0.res_unit2.conv1.weight": [
+   "F32",
+   [
+    768,
+    768,
+    7
+   ]
+  ],
+  "decoder.block.0.res_unit2.conv2.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "decoder.block.0.res_unit2.conv2.weight": [
+   "F32",
+   [
+    768,
+    768,
+    1
+   ]
+  ],
+  "decoder.block.0.res_unit2.snake1.alpha": [
+   "F32",
+   [
+    1,
+    768,
+    1
+   ]
+  ],
+  "decoder.block.0.res_unit2.snake2.alpha": [
+   "F32",
+   [
+    1,
+    768,
+    1
+   ]
+  ],
+  "decoder.block.0.res_unit3.conv1.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "decoder.block.0.res_unit3.conv1.weight": [
+   "F32",
+   [
+    768,
+    768,
+    7
+   ]
+  ],
+  "decoder.block.0.res_unit3.conv2.bias": [
+   "F32",
+   [
+    768
+   ]
+  ],
+  "decoder.block.0.res_unit3.conv2.weight": [
+   "F32",
+   [
+    768,
+    768,
+    1
+   ]
+  ],
+  "decoder.block.0.res_unit3.snake1.alpha": [
+   "F32",
+   [
+    1,
+    768,
+    1
+   ]
+  ],
+  "decoder.block.0.res_unit3.snake2.alpha": [
+   "F32",
+   [
+    1,
+    768,
+    1
+   ]
+  ],
+  "decoder.block.0.snake1.alpha": [
+   "F32",
+   [
+    1,
+    1536,
+    1
+   ]
+  ],
+  "decoder.block.1.conv_t1.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "decoder.block.1.conv_t1.weight": [
+   "F32",
+   [
+    768,
+    384,
+    10
+   ]
+  ],
+  "decoder.block.1.res_unit1.conv1.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "decoder.block.1.res_unit1.conv1.weight": [
+   "F32",
+   [
+    384,
+    384,
+    7
+   ]
+  ],
+  "decoder.block.1.res_unit1.conv2.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "decoder.block.1.res_unit1.conv2.weight": [
+   "F32",
+   [
+    384,
+    384,
+    1
+   ]
+  ],
+  "decoder.block.1.res_unit1.snake1.alpha": [
+   "F32",
+   [
+    1,
+    384,
+    1
+   ]
+  ],
+  "decoder.block.1.res_unit1.snake2.alpha": [
+   "F32",
+   [
+    1,
+    384,
+    1
+   ]
+  ],
+  "decoder.block.1.res_unit2.conv1.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "decoder.block.1.res_unit2.conv1.weight": [
+   "F32",
+   [
+    384,
+    384,
+    7
+   ]
+  ],
+  "decoder.block.1.res_unit2.conv2.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "decoder.block.1.res_unit2.conv2.weight": [
+   "F32",
+   [
+    384,
+    384,
+    1
+   ]
+  ],
+  "decoder.block.1.res_unit2.snake1.alpha": [
+   "F32",
+   [
+    1,
+    384,
+    1
+   ]
+  ],
+  "decoder.block.1.res_unit2.snake2.alpha": [
+   "F32",
+   [
+    1,
+    384,
+    1
+   ]
+  ],
+  "decoder.block.1.res_unit3.conv1.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "decoder.block.1.res_unit3.conv1.weight": [
+   "F32",
+   [
+    384,
+    384,
+    7
+   ]
+  ],
+  "decoder.block.1.res_unit3.conv2.bias": [
+   "F32",
+   [
+    384
+   ]
+  ],
+  "decoder.block.1.res_unit3.conv2.weight": [
+   "F32",
+   [
+    384,
+    384,
+    1
+   ]
+  ],
+  "decoder.block.1.res_unit3.snake1.alpha": [
+   "F32",
+   [
+    1,
+    384,
+    1
+   ]
+  ],
+  "decoder.block.1.res_unit3.snake2.alpha": [
+   "F32",
+   [
+    1,
+    384,
+    1
+   ]
+  ],
+  "decoder.block.1.snake1.alpha": [
+   "F32",
+   [
+    1,
+    768,
+    1
+   ]
+  ],
+  "decoder.block.2.conv_t1.bias": [
+   "F32",
+   [
+    192
+   ]
+  ],
+  "decoder.block.2.conv_t1.weight": [
+   "F32",
+   [
+    384,
+    192,
+    8
+   ]
+  ],
+  "decoder.block.2.res_unit1.conv1.bias": [
+   "F32",
+   [
+    192
+   ]
+  ],
+  "decoder.block.2.res_unit1.conv1.weight": [
+   "F32",
+   [
+    192,
+    192,
+    7
+   ]
+  ],
+  "decoder.block.2.res_unit1.conv2.bias": [
+   "F32",
+   [
+    192
+   ]
+  ],
+  "decoder.block.2.res_unit1.conv2.weight": [
+   "F32",
+   [
+    192,
+    192,
+    1
+   ]
+  ],
+  "decoder.block.2.res_unit1.snake1.alpha": [
+   "F32",
+   [
+    1,
+    192,
+    1
+   ]
+  ],
+  "decoder.block.2.res_unit1.snake2.alpha": [
+   "F32",
+   [
+    1,
+    192,
+    1
+   ]
+  ],
+  "decoder.block.2.res_unit2.conv1.bias": [
+   "F32",
+   [
+    192
+   ]
+  ],
+  "decoder.block.2.res_unit2.conv1.weight": [
+   "F32",
+   [
+    192,
+    192,
+    7
+   ]
+  ],
+  "decoder.block.2.res_unit2.conv2.bias": [
+   "F32",
+   [
+    192
+   ]
+  ],
+  "decoder.block.2.res_unit2.conv2.weight": [
+   "F32",
+   [
+    192,
+    192,
+    1
+   ]
+  ],
+  "decoder.block.2.res_unit2.snake1.alpha": [
+   "F32",
+   [
+    1,
+    192,
+    1
+   ]
+  ],
+  "decoder.block.2.res_unit2.snake2.alpha": [
+   "F32",
+   [
+    1,
+    192,
+    1
+   ]
+  ],
+  "decoder.block.2.res_unit3.conv1.bias": [
+   "F32",
+   [
+    192
+   ]
+  ],
+  "decoder.block.2.res_unit3.conv1.weight": [
+   "F32",
+   [
+    192,
+    192,
+    7
+   ]
+  ],
+  "decoder.block.2.res_unit3.conv2.bias": [
+   "F32",
+   [
+    192
+   ]
+  ],
+  "decoder.block.2.res_unit3.conv2.weight": [
+   "F32",
+   [
+    192,
+    192,
+    1
+   ]
+  ],
+  "decoder.block.2.res_unit3.snake1.alpha": [
+   "F32",
+   [
+    1,
+    192,
+    1
+   ]
+  ],
+  "decoder.block.2.res_unit3.snake2.alpha": [
+   "F32",
+   [
+    1,
+    192,
+    1
+   ]
+  ],
+  "decoder.block.2.snake1.alpha": [
+   "F32",
+   [
+    1,
+    384,
+    1
+   ]
+  ],
+  "decoder.block.3.conv_t1.bias": [
+   "F32",
+   [
+    96
+   ]
+  ],
+  "decoder.block.3.conv_t1.weight": [
+   "F32",
+   [
+    192,
+    96,
+    4
+   ]
+  ],
+  "decoder.block.3.res_unit1.conv1.bias": [
+   "F32",
+   [
+    96
+   ]
+  ],
+  "decoder.block.3.res_unit1.conv1.weight": [
+   "F32",
+   [
+    96,
+    96,
+    7
+   ]
+  ],
+  "decoder.block.3.res_unit1.conv2.bias": [
+   "F32",
+   [
+    96
+   ]
+  ],
+  "decoder.block.3.res_unit1.conv2.weight": [
+   "F32",
+   [
+    96,
+    96,
+    1
+   ]
+  ],
+  "decoder.block.3.res_unit1.snake1.alpha": [
+   "F32",
+   [
+    1,
+    96,
+    1
+   ]
+  ],
+  "decoder.block.3.res_unit1.snake2.alpha": [
+   "F32",
+   [
+    1,
+    96,
+    1
+   ]
+  ],
+  "decoder.block.3.res_unit2.conv1.bias": [
+   "F32",
+   [
+    96
+   ]
+  ],
+  "decoder.block.3.res_unit2.conv1.weight": [
+   "F32",
+   [
+    96,
+    96,
+    7
+   ]
+  ],
+  "decoder.block.3.res_unit2.conv2.bias": [
+   "F32",
+   [
+    96
+   ]
+  ],
+  "decoder.block.3.res_unit2.conv2.weight": [
+   "F32",
+   [
+    96,
+    96,
+    1
+   ]
+  ],
+  "decoder.block.3.res_unit2.snake1.alpha": [
+   "F32",
+   [
+    1,
+    96,
+    1
+   ]
+  ],
+  "decoder.block.3.res_unit2.snake2.alpha": [
+   "F32",
+   [
+    1,
+    96,
+    1
+   ]
+  ],
+  "decoder.block.3.res_unit3.conv1.bias": [
+   "F32",
+   [
+    96
+   ]
+  ],
+  "decoder.block.3.res_unit3.conv1.weight": [
+   "F32",
+   [
+    96,
+    96,
+    7
+   ]
+  ],
+  "decoder.block.3.res_unit3.conv2.bias": [
+   "F32",
+   [
+    96
+   ]
+  ],
+  "decoder.block.3.res_unit3.conv2.weight": [
+   "F32",
+   [
+    96,
+    96,
+    1
+   ]
+  ],
+  "decoder.block.3.res_unit3.snake1.alpha": [
+   "F32",
+   [
+    1,
+    96,
+    1
+   ]
+  ],
+  "decoder.block.3.res_unit3.snake2.alpha": [
+   "F32",
+   [
+    1,
+    96,
+    1
+   ]
+  ],
+  "decoder.block.3.snake1.alpha": [
+   "F32",
+   [
+    1,
+    192,
+    1
+   ]
+  ],
+  "decoder.conv1.bias": [
+   "F32",
+   [
+    1536
+   ]
+  ],
+  "decoder.conv1.weight": [
+   "F32",
+   [
+    1536,
+    1024,
+    7
+   ]
+  ],
+  "decoder.conv2.bias": [
+   "F32",
+   [
+    1
+   ]
+  ],
+  "decoder.conv2.weight": [
+   "F32",
+   [
+    1,
+    96,
+    7
+   ]
+  ],
+  "decoder.snake1.alpha": [
+   "F32",
+   [
+    1,
+    96,
+    1
+   ]
+  ],
+  "encoder.block.0.conv1.bias": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "encoder.block.0.conv1.weight": [
+   "F32",
+   [
+    128,
+    64,
+    4
+   ]
+  ],
+  "encoder.block.0.res_unit1.conv1.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "encoder.block.0.res_unit1.conv1.weight": [
+   "F32",
+   [
+    64,
+    64,
+    7
+   ]
+  ],
+  "encoder.block.0.res_unit1.conv2.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "encoder.block.0.res_unit1.conv2.weight": [
+   "F32",
+   [
+    64,
+    64,
+    1
+   ]
+  ],
+  "encoder.block.0.res_unit1.snake1.alpha": [
+   "F32",
+   [
+    1,
+    64,
+    1
+   ]
+  ],
+  "encoder.block.0.res_unit1.snake2.alpha": [
+   "F32",
+   [
+    1,
+    64,
+    1
+   ]
+  ],
+  "encoder.block.0.res_unit2.conv1.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "encoder.block.0.res_unit2.conv1.weight": [
+   "F32",
+   [
+    64,
+    64,
+    7
+   ]
+  ],
+  "encoder.block.0.res_unit2.conv2.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "encoder.block.0.res_unit2.conv2.weight": [
+   "F32",
+   [
+    64,
+    64,
+    1
+   ]
+  ],
+  "encoder.block.0.res_unit2.snake1.alpha": [
+   "F32",
+   [
+    1,
+    64,
+    1
+   ]
+  ],
+  "encoder.block.0.res_unit2.snake2.alpha": [
+   "F32",
+   [
+    1,
+    64,
+    1
+   ]
+  ],
+  "encoder.block.0.res_unit3.conv1.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "encoder.block.0.res_unit3.conv1.weight": [
+   "F32",
+   [
+    64,
+    64,
+    7
+   ]
+  ],
+  "encoder.block.0.res_unit3.conv2.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "encoder.block.0.res_unit3.conv2.weight": [
+   "F32",
+   [
+    64,
+    64,
+    1
+   ]
+  ],
+  "encoder.block.0.res_unit3.snake1.alpha": [
+   "F32",
+   [
+    1,
+    64,
+    1
+   ]
+  ],
+  "encoder.block.0.res_unit3.snake2.alpha": [
+   "F32",
+   [
+    1,
+    64,
+    1
+   ]
+  ],
+  "encoder.block.0.snake1.alpha": [
+   "F32",
+   [
+    1,
+    64,
+    1
+   ]
+  ],
+  "encoder.block.1.conv1.bias": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "encoder.block.1.conv1.weight": [
+   "F32",
+   [
+    256,
+    128,
+    8
+   ]
+  ],
+  "encoder.block.1.res_unit1.conv1.bias": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "encoder.block.1.res_unit1.conv1.weight": [
+   "F32",
+   [
+    128,
+    128,
+    7
+   ]
+  ],
+  "encoder.block.1.res_unit1.conv2.bias": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "encoder.block.1.res_unit1.conv2.weight": [
+   "F32",
+   [
+    128,
+    128,
+    1
+   ]
+  ],
+  "encoder.block.1.res_unit1.snake1.alpha": [
+   "F32",
+   [
+    1,
+    128,
+    1
+   ]
+  ],
+  "encoder.block.1.res_unit1.snake2.alpha": [
+   "F32",
+   [
+    1,
+    128,
+    1
+   ]
+  ],
+  "encoder.block.1.res_unit2.conv1.bias": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "encoder.block.1.res_unit2.conv1.weight": [
+   "F32",
+   [
+    128,
+    128,
+    7
+   ]
+  ],
+  "encoder.block.1.res_unit2.conv2.bias": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "encoder.block.1.res_unit2.conv2.weight": [
+   "F32",
+   [
+    128,
+    128,
+    1
+   ]
+  ],
+  "encoder.block.1.res_unit2.snake1.alpha": [
+   "F32",
+   [
+    1,
+    128,
+    1
+   ]
+  ],
+  "encoder.block.1.res_unit2.snake2.alpha": [
+   "F32",
+   [
+    1,
+    128,
+    1
+   ]
+  ],
+  "encoder.block.1.res_unit3.conv1.bias": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "encoder.block.1.res_unit3.conv1.weight": [
+   "F32",
+   [
+    128,
+    128,
+    7
+   ]
+  ],
+  "encoder.block.1.res_unit3.conv2.bias": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "encoder.block.1.res_unit3.conv2.weight": [
+   "F32",
+   [
+    128,
+    128,
+    1
+   ]
+  ],
+  "encoder.block.1.res_unit3.snake1.alpha": [
+   "F32",
+   [
+    1,
+    128,
+    1
+   ]
+  ],
+  "encoder.block.1.res_unit3.snake2.alpha": [
+   "F32",
+   [
+    1,
+    128,
+    1
+   ]
+  ],
+  "encoder.block.1.snake1.alpha": [
+   "F32",
+   [
+    1,
+    128,
+    1
+   ]
+  ],
+  "encoder.block.2.conv1.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "encoder.block.2.conv1.weight": [
+   "F32",
+   [
+    512,
+    256,
+    10
+   ]
+  ],
+  "encoder.block.2.res_unit1.conv1.bias": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "encoder.block.2.res_unit1.conv1.weight": [
+   "F32",
+   [
+    256,
+    256,
+    7
+   ]
+  ],
+  "encoder.block.2.res_unit1.conv2.bias": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "encoder.block.2.res_unit1.conv2.weight": [
+   "F32",
+   [
+    256,
+    256,
+    1
+   ]
+  ],
+  "encoder.block.2.res_unit1.snake1.alpha": [
+   "F32",
+   [
+    1,
+    256,
+    1
+   ]
+  ],
+  "encoder.block.2.res_unit1.snake2.alpha": [
+   "F32",
+   [
+    1,
+    256,
+    1
+   ]
+  ],
+  "encoder.block.2.res_unit2.conv1.bias": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "encoder.block.2.res_unit2.conv1.weight": [
+   "F32",
+   [
+    256,
+    256,
+    7
+   ]
+  ],
+  "encoder.block.2.res_unit2.conv2.bias": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "encoder.block.2.res_unit2.conv2.weight": [
+   "F32",
+   [
+    256,
+    256,
+    1
+   ]
+  ],
+  "encoder.block.2.res_unit2.snake1.alpha": [
+   "F32",
+   [
+    1,
+    256,
+    1
+   ]
+  ],
+  "encoder.block.2.res_unit2.snake2.alpha": [
+   "F32",
+   [
+    1,
+    256,
+    1
+   ]
+  ],
+  "encoder.block.2.res_unit3.conv1.bias": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "encoder.block.2.res_unit3.conv1.weight": [
+   "F32",
+   [
+    256,
+    256,
+    7
+   ]
+  ],
+  "encoder.block.2.res_unit3.conv2.bias": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "encoder.block.2.res_unit3.conv2.weight": [
+   "F32",
+   [
+    256,
+    256,
+    1
+   ]
+  ],
+  "encoder.block.2.res_unit3.snake1.alpha": [
+   "F32",
+   [
+    1,
+    256,
+    1
+   ]
+  ],
+  "encoder.block.2.res_unit3.snake2.alpha": [
+   "F32",
+   [
+    1,
+    256,
+    1
+   ]
+  ],
+  "encoder.block.2.snake1.alpha": [
+   "F32",
+   [
+    1,
+    256,
+    1
+   ]
+  ],
+  "encoder.block.3.conv1.bias": [
+   "F32",
+   [
+    1024
+   ]
+  ],
+  "encoder.block.3.conv1.weight": [
+   "F32",
+   [
+    1024,
+    512,
+    16
+   ]
+  ],
+  "encoder.block.3.res_unit1.conv1.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "encoder.block.3.res_unit1.conv1.weight": [
+   "F32",
+   [
+    512,
+    512,
+    7
+   ]
+  ],
+  "encoder.block.3.res_unit1.conv2.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "encoder.block.3.res_unit1.conv2.weight": [
+   "F32",
+   [
+    512,
+    512,
+    1
+   ]
+  ],
+  "encoder.block.3.res_unit1.snake1.alpha": [
+   "F32",
+   [
+    1,
+    512,
+    1
+   ]
+  ],
+  "encoder.block.3.res_unit1.snake2.alpha": [
+   "F32",
+   [
+    1,
+    512,
+    1
+   ]
+  ],
+  "encoder.block.3.res_unit2.conv1.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "encoder.block.3.res_unit2.conv1.weight": [
+   "F32",
+   [
+    512,
+    512,
+    7
+   ]
+  ],
+  "encoder.block.3.res_unit2.conv2.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "encoder.block.3.res_unit2.conv2.weight": [
+   "F32",
+   [
+    512,
+    512,
+    1
+   ]
+  ],
+  "encoder.block.3.res_unit2.snake1.alpha": [
+   "F32",
+   [
+    1,
+    512,
+    1
+   ]
+  ],
+  "encoder.block.3.res_unit2.snake2.alpha": [
+   "F32",
+   [
+    1,
+    512,
+    1
+   ]
+  ],
+  "encoder.block.3.res_unit3.conv1.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "encoder.block.3.res_unit3.conv1.weight": [
+   "F32",
+   [
+    512,
+    512,
+    7
+   ]
+  ],
+  "encoder.block.3.res_unit3.conv2.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "encoder.block.3.res_unit3.conv2.weight": [
+   "F32",
+   [
+    512,
+    512,
+    1
+   ]
+  ],
+  "encoder.block.3.res_unit3.snake1.alpha": [
+   "F32",
+   [
+    1,
+    512,
+    1
+   ]
+  ],
+  "encoder.block.3.res_unit3.snake2.alpha": [
+   "F32",
+   [
+    1,
+    512,
+    1
+   ]
+  ],
+  "encoder.block.3.snake1.alpha": [
+   "F32",
+   [
+    1,
+    512,
+    1
+   ]
+  ],
+  "encoder.conv1.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "encoder.conv1.weight": [
+   "F32",
+   [
+    64,
+    1,
+    7
+   ]
+  ],
+  "encoder.conv2.bias": [
+   "F32",
+   [
+    1024
+   ]
+  ],
+  "encoder.conv2.weight": [
+   "F32",
+   [
+    1024,
+    1024,
+    3
+   ]
+  ],
+  "encoder.snake1.alpha": [
+   "F32",
+   [
+    1,
+    1024,
+    1
+   ]
+  ],
+  "quantizer.quantizers.0.codebook.weight": [
+   "F32",
+   [
+    1024,
+    8
+   ]
+  ],
+  "quantizer.quantizers.0.in_proj.bias": [
+   "F32",
+   [
+    8
+   ]
+  ],
+  "quantizer.quantizers.0.in_proj.weight": [
+   "F32",
+   [
+    8,
+    1024,
+    1
+   ]
+  ],
+  "quantizer.quantizers.0.out_proj.bias": [
+   "F32",
+   [
+    1024
+   ]
+  ],
+  "quantizer.quantizers.0.out_proj.weight": [
+   "F32",
+   [
+    1024,
+    8,
+    1
+   ]
+  ],
+  "quantizer.quantizers.1.codebook.weight": [
+   "F32",
+   [
+    1024,
+    8
+   ]
+  ],
+  "quantizer.quantizers.1.in_proj.bias": [
+   "F32",
+   [
+    8
+   ]
+  ],
+  "quantizer.quantizers.1.in_proj.weight": [
+   "F32",
+   [
+    8,
+    1024,
+    1
+   ]
+  ],
+  "quantizer.quantizers.1.out_proj.bias": [
+   "F32",
+   [
+    1024
+   ]
+  ],
+  "quantizer.quantizers.1.out_proj.weight": [
+   "F32",
+   [
+    1024,
+    8,
+    1
+   ]
+  ],
+  "quantizer.quantizers.10.codebook.weight": [
+   "F32",
+   [
+    1024,
+    8
+   ]
+  ],
+  "quantizer.quantizers.10.in_proj.bias": [
+   "F32",
+   [
+    8
+   ]
+  ],
+  "quantizer.quantizers.10.in_proj.weight": [
+   "F32",
+   [
+    8,
+    1024,
+    1
+   ]
+  ],
+  "quantizer.quantizers.10.out_proj.bias": [
+   "F32",
+   [
+    1024
+   ]
+  ],
+  "quantizer.quantizers.10.out_proj.weight": [
+   "F32",
+   [
+    1024,
+    8,
+    1
+   ]
+  ],
+  "quantizer.quantizers.11.codebook.weight": [
+   "F32",
+   [
+    1024,
+    8
+   ]
+  ],
+  "quantizer.quantizers.11.in_proj.bias": [
+   "F32",
+   [
+    8
+   ]
+  ],
+  "quantizer.quantizers.11.in_proj.weight": [
+   "F32",
+   [
+    8,
+    1024,
+    1
+   ]
+  ],
+  "quantizer.quantizers.11.out_proj.bias": [
+   "F32",
+   [
+    1024
+   ]
+  ],
+  "quantizer.quantizers.11.out_proj.weight": [
+   "F32",
+   [
+    1024,
+    8,
+    1
+   ]
+  ],
+  "quantizer.quantizers.2.codebook.weight": [
+   "F32",
+   [
+    1024,
+    8
+   ]
+  ],
+  "quantizer.quantizers.2.in_proj.bias": [
+   "F32",
+   [
+    8
+   ]
+  ],
+  "quantizer.quantizers.2.in_proj.weight": [
+   "F32",
+   [
+    8,
+    1024,
+    1
+   ]
+  ],
+  "quantizer.quantizers.2.out_proj.bias": [
+   "F32",
+   [
+    1024
+   ]
+  ],
+  "quantizer.quantizers.2.out_proj.weight": [
+   "F32",
+   [
+    1024,
+    8,
+    1
+   ]
+  ],
+  "quantizer.quantizers.3.codebook.weight": [
+   "F32",
+   [
+    1024,
+    8
+   ]
+  ],
+  "quantizer.quantizers.3.in_proj.bias": [
+   "F32",
+   [
+    8
+   ]
+  ],
+  "quantizer.quantizers.3.in_proj.weight": [
+   "F32",
+   [
+    8,
+    1024,
+    1
+   ]
+  ],
+  "quantizer.quantizers.3.out_proj.bias": [
+   "F32",
+   [
+    1024
+   ]
+  ],
+  "quantizer.quantizers.3.out_proj.weight": [
+   "F32",
+   [
+    1024,
+    8,
+    1
+   ]
+  ],
+  "quantizer.quantizers.4.codebook.weight": [
+   "F32",
+   [
+    1024,
+    8
+   ]
+  ],
+  "quantizer.quantizers.4.in_proj.bias": [
+   "F32",
+   [
+    8
+   ]
+  ],
+  "quantizer.quantizers.4.in_proj.weight": [
+   "F32",
+   [
+    8,
+    1024,
+    1
+   ]
+  ],
+  "quantizer.quantizers.4.out_proj.bias": [
+   "F32",
+   [
+    1024
+   ]
+  ],
+  "quantizer.quantizers.4.out_proj.weight": [
+   "F32",
+   [
+    1024,
+    8,
+    1
+   ]
+  ],
+  "quantizer.quantizers.5.codebook.weight": [
+   "F32",
+   [
+    1024,
+    8
+   ]
+  ],
+  "quantizer.quantizers.5.in_proj.bias": [
+   "F32",
+   [
+    8
+   ]
+  ],
+  "quantizer.quantizers.5.in_proj.weight": [
+   "F32",
+   [
+    8,
+    1024,
+    1
+   ]
+  ],
+  "quantizer.quantizers.5.out_proj.bias": [
+   "F32",
+   [
+    1024
+   ]
+  ],
+  "quantizer.quantizers.5.out_proj.weight": [
+   "F32",
+   [
+    1024,
+    8,
+    1
+   ]
+  ],
+  "quantizer.quantizers.6.codebook.weight": [
+   "F32",
+   [
+    1024,
+    8
+   ]
+  ],
+  "quantizer.quantizers.6.in_proj.bias": [
+   "F32",
+   [
+    8
+   ]
+  ],
+  "quantizer.quantizers.6.in_proj.weight": [
+   "F32",
+   [
+    8,
+    1024,
+    1
+   ]
+  ],
+  "quantizer.quantizers.6.out_proj.bias": [
+   "F32",
+   [
+    1024
+   ]
+  ],
+  "quantizer.quantizers.6.out_proj.weight": [
+   "F32",
+   [
+    1024,
+    8,
+    1
+   ]
+  ],
+  "quantizer.quantizers.7.codebook.weight": [
+   "F32",
+   [
+    1024,
+    8
+   ]
+  ],
+  "quantizer.quantizers.7.in_proj.bias": [
+   "F32",
+   [
+    8
+   ]
+  ],
+  "quantizer.quantizers.7.in_proj.weight": [
+   "F32",
+   [
+    8,
+    1024,
+    1
+   ]
+  ],
+  "quantizer.quantizers.7.out_proj.bias": [
+   "F32",
+   [
+    1024
+   ]
+  ],
+  "quantizer.quantizers.7.out_proj.weight": [
+   "F32",
+   [
+    1024,
+    8,
+    1
+   ]
+  ],
+  "quantizer.quantizers.8.codebook.weight": [
+   "F32",
+   [
+    1024,
+    8
+   ]
+  ],
+  "quantizer.quantizers.8.in_proj.bias": [
+   "F32",
+   [
+    8
+   ]
+  ],
+  "quantizer.quantizers.8.in_proj.weight": [
+   "F32",
+   [
+    8,
+    1024,
+    1
+   ]
+  ],
+  "quantizer.quantizers.8.out_proj.bias": [
+   "F32",
+   [
+    1024
+   ]
+  ],
+  "quantizer.quantizers.8.out_proj.weight": [
+   "F32",
+   [
+    1024,
+    8,
+    1
+   ]
+  ],
+  "quantizer.quantizers.9.codebook.weight": [
+   "F32",
+   [
+    1024,
+    8
+   ]
+  ],
+  "quantizer.quantizers.9.in_proj.bias": [
+   "F32",
+   [
+    8
+   ]
+  ],
+  "quantizer.quantizers.9.in_proj.weight": [
+   "F32",
+   [
+    8,
+    1024,
+    1
+   ]
+  ],
+  "quantizer.quantizers.9.out_proj.bias": [
+   "F32",
+   [
+    1024
+   ]
+  ],
+  "quantizer.quantizers.9.out_proj.weight": [
+   "F32",
+   [
+    1024,
+    8,
+    1
+   ]
+  ]
+ }
+}

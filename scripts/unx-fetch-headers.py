@@ -83,6 +83,9 @@ SOURCES = [
     ("smolvlm-256m-mmproj-gguf", "ggml-org/SmolVLM-256M-Instruct-GGUF", "b9e4379657e1450d04d02eec8e345667265b0a00", "mmproj-SmolVLM-256M-Instruct-Q8_0.gguf", "apache-2.0", "vision encoder and projector as a GGUF mmproj file"),
     ("t5-v1_1-xxl-encoder-gguf", "city96/t5-v1_1-xxl-encoder-gguf", "005a6ea51a7d0b84d677b3e633bb52a8c85a83d9", "t5-v1_1-xxl-encoder-Q3_K_S.gguf", "apache-2.0", "T5 text encoder alone as GGUF (image and video kits)"),
     ("sd3.5-medium-bundle", "Comfy-Org/stable-diffusion-3.5-fp8", "934251d1e6168bcb45a069abc5bd5cdd5f8fea00", "sd3.5_medium_incl_clips_t5xxlfp8scaled.safetensors", "other", "SD 3.5 medium single file: MMDiT, autoencoder, two CLIP and one T5 encoder"),
+    # Added 2026-12-08 for UNX-DET-03 families 3 and 4 (real files; huggingface.co reachable from the cloud box).
+    ("vocoder-bigvgan-ups", "ryota-komatsu/bigvgan", "67f33817d060e3805bf4c5834073bc9836a6d2cc", "model.safetensors", "mit", "HiFi-GAN-style vocoder (BigVGAN), original conv_pre/ups/resblocks/conv_post layout (UNX-DET-03 family 3)"),
+    ("audio-codec-dac-16khz", "descript/dac_16khz", "7c2fc5e759f1f501aefc6e7a0265cc57f5d17ba7", "model.safetensors", "mit", "neural audio codec (DAC, Transformers layout: encoder.block/decoder.block/quantizer.quantizers; licence from upstream descript-audio-codec, the card states none) (UNX-DET-03 family 4)"),
 ]
 
 # GGML tensor type numbers (llama.cpp ggml.h) with well-known names.

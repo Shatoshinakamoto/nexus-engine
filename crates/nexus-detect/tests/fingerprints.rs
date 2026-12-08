@@ -128,6 +128,10 @@ fn expected() -> BTreeMap<&'static str, Vec<&'static str>> {
             vec!["image.textual-inversion"],
         ),
         ("upscaler-esrgan-legacy", vec!["image.upscaler"]),
+        // UNX-DET-03 2026-12-08: real-file fixtures for the last two families
+        // (scripts/unx-fetch-headers.py, huggingface.co at pinned revisions).
+        ("vocoder-bigvgan-ups", vec!["speech.vocoder"]),
+        ("audio-codec-dac-16khz", vec!["speech.audio-codec"]),
     ])
 }
 
@@ -137,16 +141,9 @@ fn expected() -> BTreeMap<&'static str, Vec<&'static str>> {
 /// The textual-inversion and upscaler families now have real-file fixtures
 /// (scripts/unx-gen-github-fixtures.py) and are no longer table-confirmed only.
 fn table_confirmed() -> BTreeMap<&'static str, &'static str> {
-    BTreeMap::from([
-        (
-            "speech.vocoder",
-            "jik876/hifi-gan@4769534d45265d52a904b850da5a622601885777 models.py; Comfy-Org/ComfyUI@7c78b5641ab2d6cb7f7766a183a8a43a59de0a8b comfy/sd.py",
-        ),
-        (
-            "speech.audio-codec",
-            "facebookresearch/encodec@0e2d0aed29362c8e8f52494baf3e6f99056b214f encodec/model.py; descriptinc/descript-audio-codec@c7cfc5d2647e26471dc394f95846a0830e7bec34 dac/model/dac.py",
-        ),
-    ])
+    // Since 2026-12-08 every family has a real-file fixture; none is
+    // table-confirmed only. The inline-table tests below stay as extra cases.
+    BTreeMap::new()
 }
 
 /// Facts built from an inline table, for the table-confirmed fingerprints.
@@ -208,6 +205,8 @@ fn every_fixture_gets_exactly_its_fingerprints() {
         // GitHub commits now have passing real fixtures.
         "image.textual-inversion",
         "image.upscaler",
+        "speech.vocoder",
+        "speech.audio-codec",
     ] {
         assert!(fired_somewhere.contains(fp), "{fp} has a passing fixture");
     }
@@ -363,6 +362,19 @@ fn det03_real_file_fixtures_fire_their_fingerprints() {
     // (so no upscale factor is measured - fail closed).
     assert_eq!(hits[0].props["rdb_blocks"], 6);
     assert!(!hits[0].props.contains_key("upscale_factor"));
+
+    // 2026-12-08: BigVGAN (MIT) in the original HiFi-GAN key layout: 80 mel bins.
+    let voc = load("vocoder-bigvgan-ups");
+    let hits = fingerprint(&voc);
+    assert_eq!(ids_of(&voc), vec!["speech.vocoder"]);
+    assert_eq!(hits[0].props["mel_bins"], 80);
+    assert!(hits[0].props["upsample_stages"] >= 4);
+
+    // 2026-12-08: DAC 16 kHz in the Transformers layout (quantizer.quantizers.*).
+    let dac = load("audio-codec-dac-16khz");
+    let hits = fingerprint(&dac);
+    assert_eq!(ids_of(&dac), vec!["speech.audio-codec"]);
+    assert_eq!(hits[0].props["quantiser_layers"], 12);
 }
 
 #[test]

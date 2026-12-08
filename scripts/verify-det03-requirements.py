@@ -4,8 +4,10 @@
 Focus of this round: real-file fixtures for the textual-inversion and upscaler
 families, generated from pinned GitHub commits by scripts/unx-gen-github-fixtures.py
 (huggingface.co is unreachable from the build sandbox; the GitHub REST API is
-reachable). The vocoder and audio-codec families stay table-confirmed because
-their published checkpoints are pickle, refused by the header-only fetch (UNX-D5).
+reachable). Round 2 (2026-12-08): the vocoder and audio-codec families got
+real-file fixtures too (BigVGAN, MIT, original HiFi-GAN layout; DAC 16 kHz in the
+Transformers layout), fetched header-only from huggingface.co at pinned revisions
+by scripts/unx-fetch-headers.py; no family is table-confirmed only any more.
 
 Checks (stdlib only):
   1. The generator script exists and declares the two GitHub sources.
@@ -16,7 +18,8 @@ Checks (stdlib only):
   6. The upscaler fixture fires image.upscaler with the legacy layout (mirror).
   7. The test file wires both into expected() and drops them from table_confirmed().
   8. The dedicated real-file test exists.
-  9. The vocoder/audio-codec families remain table-confirmed (not weakened).
+  9. The vocoder/audio-codec real-file fixtures exist, are wired and asserted,
+     and table_confirmed() is empty.
 """
 import json
 import pathlib
@@ -128,7 +131,13 @@ check("up has no upconv (legacy, fail-closed scale)",
 # SOURCES.json
 src = json.loads((FIX / "SOURCES.json").read_text())
 ids = [s["id"] for s in src["sources"]]
-check("SOURCES.json has 30 fixtures", len(ids) == 30, str(len(ids)))
+check("SOURCES.json has 32 fixtures", len(ids) == 32, str(len(ids)))
+check("SOURCES.json lists vocoder and codec",
+      "vocoder-bigvgan-ups" in ids and "audio-codec-dac-16khz" in ids)
+for fid in ("vocoder-bigvgan-ups", "audio-codec-dac-16khz"):
+    fx = json.loads((FIX / f"{fid}.json").read_text())
+    check(f"{fid} pinned + digest",
+          len(fx["source"]["revision"]) == 40 and len(fx.get("header_sha256", "")) == 64)
 check("SOURCES.json lists ti", "textual-inversion-embedding" in ids)
 check("SOURCES.json lists up", "upscaler-esrgan-legacy" in ids)
 
@@ -142,10 +151,13 @@ check("test drops ti from table_confirmed()",
       '"image.textual-inversion",\n            "AUTOMATIC1111' not in tsrc)
 check("test drops up from table_confirmed()",
       '"image.upscaler",\n            "xinntao' not in tsrc)
-check("vocoder stays table-confirmed",
-      '"speech.vocoder"' in tsrc and "jik876/hifi-gan" in tsrc)
-check("audio-codec stays table-confirmed",
-      '"speech.audio-codec"' in tsrc and "facebookresearch/encodec" in tsrc)
+check("vocoder real fixture wired and asserted",
+      '("vocoder-bigvgan-ups", vec!["speech.vocoder"])' in tsrc
+      and 'hits[0].props["mel_bins"], 80' in tsrc)
+check("audio-codec real fixture wired and asserted",
+      '("audio-codec-dac-16khz", vec!["speech.audio-codec"])' in tsrc
+      and 'hits[0].props["quantiser_layers"], 12' in tsrc)
+check("no family is table-confirmed only", "BTreeMap::new()" in tsrc)
 check("dedicated real-file test present",
       "fn det03_real_file_fixtures_fire_their_fingerprints" in tsrc)
 check("real-file test asserts ti props",

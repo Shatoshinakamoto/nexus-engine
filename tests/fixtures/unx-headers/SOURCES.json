@@ -243,6 +243,22 @@
    "license": "mit",
    "purpose": "residual-dense upscaler, ESRGAN legacy model.N.sub.M.RDB1.conv layout (UNX-DET-03 family 2)",
    "source_host": "github"
+  },
+  {
+   "id": "vocoder-bigvgan-ups",
+   "repo_id": "ryota-komatsu/bigvgan",
+   "revision": "67f33817d060e3805bf4c5834073bc9836a6d2cc",
+   "path": "model.safetensors",
+   "license": "mit",
+   "purpose": "HiFi-GAN-style vocoder (BigVGAN), original conv_pre/ups/resblocks/conv_post layout (UNX-DET-03 family 3)"
+  },
+  {
+   "id": "audio-codec-dac-16khz",
+   "repo_id": "descript/dac_16khz",
+   "revision": "7c2fc5e759f1f501aefc6e7a0265cc57f5d17ba7",
+   "path": "model.safetensors",
+   "license": "mit",
+   "purpose": "neural audio codec (DAC, Transformers layout: encoder.block/decoder.block/quantizer.quantizers; licence from upstream descript-audio-codec, the card states none) (UNX-DET-03 family 4)"
   }
  ]
 }

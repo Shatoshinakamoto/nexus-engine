@@ -1,0 +1,3921 @@
+{
+ "source": {
+  "id": "vocoder-bigvgan-ups",
+  "repo_id": "ryota-komatsu/bigvgan",
+  "revision": "67f33817d060e3805bf4c5834073bc9836a6d2cc",
+  "path": "model.safetensors",
+  "license": "mit",
+  "purpose": "HiFi-GAN-style vocoder (BigVGAN), original conv_pre/ups/resblocks/conv_post layout (UNX-DET-03 family 3)"
+ },
+ "format": "safetensors",
+ "header_bytes": 58232,
+ "header_sha256": "3f309e21a87f8836e45e42bb1ab3010b1139627618434339bec9c9e9ccf84147",
+ "metadata_keys": [
+  "format"
+ ],
+ "metadata": {
+  "format": "pt"
+ },
+ "tensors": {
+  "activation_post.act.alpha": [
+   "F32",
+   [
+    16
+   ]
+  ],
+  "activation_post.act.bias": [
+   "F32",
+   [
+    16
+   ]
+  ],
+  "activation_post.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "activation_post.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "conv_post.weight": [
+   "F32",
+   [
+    1,
+    16,
+    7
+   ]
+  ],
+  "conv_pre.bias": [
+   "F32",
+   [
+    512
+   ]
+  ],
+  "conv_pre.weight": [
+   "F32",
+   [
+    512,
+    80,
+    7
+   ]
+  ],
+  "resblocks.0.activations.0.act.alpha": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "resblocks.0.activations.0.act.bias": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "resblocks.0.activations.0.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.0.activations.0.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.0.activations.1.act.alpha": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "resblocks.0.activations.1.act.bias": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "resblocks.0.activations.1.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.0.activations.1.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.0.activations.2.act.alpha": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "resblocks.0.activations.2.act.bias": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "resblocks.0.activations.2.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.0.activations.2.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.0.activations.3.act.alpha": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "resblocks.0.activations.3.act.bias": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "resblocks.0.activations.3.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.0.activations.3.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.0.activations.4.act.alpha": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "resblocks.0.activations.4.act.bias": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "resblocks.0.activations.4.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.0.activations.4.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.0.activations.5.act.alpha": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "resblocks.0.activations.5.act.bias": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "resblocks.0.activations.5.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.0.activations.5.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.0.convs1.0.bias": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "resblocks.0.convs1.0.weight": [
+   "F32",
+   [
+    256,
+    256,
+    3
+   ]
+  ],
+  "resblocks.0.convs1.1.bias": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "resblocks.0.convs1.1.weight": [
+   "F32",
+   [
+    256,
+    256,
+    3
+   ]
+  ],
+  "resblocks.0.convs1.2.bias": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "resblocks.0.convs1.2.weight": [
+   "F32",
+   [
+    256,
+    256,
+    3
+   ]
+  ],
+  "resblocks.0.convs2.0.bias": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "resblocks.0.convs2.0.weight": [
+   "F32",
+   [
+    256,
+    256,
+    3
+   ]
+  ],
+  "resblocks.0.convs2.1.bias": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "resblocks.0.convs2.1.weight": [
+   "F32",
+   [
+    256,
+    256,
+    3
+   ]
+  ],
+  "resblocks.0.convs2.2.bias": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "resblocks.0.convs2.2.weight": [
+   "F32",
+   [
+    256,
+    256,
+    3
+   ]
+  ],
+  "resblocks.1.activations.0.act.alpha": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "resblocks.1.activations.0.act.bias": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "resblocks.1.activations.0.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.1.activations.0.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.1.activations.1.act.alpha": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "resblocks.1.activations.1.act.bias": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "resblocks.1.activations.1.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.1.activations.1.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.1.activations.2.act.alpha": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "resblocks.1.activations.2.act.bias": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "resblocks.1.activations.2.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.1.activations.2.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.1.activations.3.act.alpha": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "resblocks.1.activations.3.act.bias": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "resblocks.1.activations.3.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.1.activations.3.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.1.activations.4.act.alpha": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "resblocks.1.activations.4.act.bias": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "resblocks.1.activations.4.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.1.activations.4.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.1.activations.5.act.alpha": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "resblocks.1.activations.5.act.bias": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "resblocks.1.activations.5.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.1.activations.5.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.1.convs1.0.bias": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "resblocks.1.convs1.0.weight": [
+   "F32",
+   [
+    256,
+    256,
+    7
+   ]
+  ],
+  "resblocks.1.convs1.1.bias": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "resblocks.1.convs1.1.weight": [
+   "F32",
+   [
+    256,
+    256,
+    7
+   ]
+  ],
+  "resblocks.1.convs1.2.bias": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "resblocks.1.convs1.2.weight": [
+   "F32",
+   [
+    256,
+    256,
+    7
+   ]
+  ],
+  "resblocks.1.convs2.0.bias": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "resblocks.1.convs2.0.weight": [
+   "F32",
+   [
+    256,
+    256,
+    7
+   ]
+  ],
+  "resblocks.1.convs2.1.bias": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "resblocks.1.convs2.1.weight": [
+   "F32",
+   [
+    256,
+    256,
+    7
+   ]
+  ],
+  "resblocks.1.convs2.2.bias": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "resblocks.1.convs2.2.weight": [
+   "F32",
+   [
+    256,
+    256,
+    7
+   ]
+  ],
+  "resblocks.10.activations.0.act.alpha": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "resblocks.10.activations.0.act.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "resblocks.10.activations.0.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.10.activations.0.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.10.activations.1.act.alpha": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "resblocks.10.activations.1.act.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "resblocks.10.activations.1.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.10.activations.1.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.10.activations.2.act.alpha": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "resblocks.10.activations.2.act.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "resblocks.10.activations.2.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.10.activations.2.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.10.activations.3.act.alpha": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "resblocks.10.activations.3.act.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "resblocks.10.activations.3.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.10.activations.3.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.10.activations.4.act.alpha": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "resblocks.10.activations.4.act.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "resblocks.10.activations.4.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.10.activations.4.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.10.activations.5.act.alpha": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "resblocks.10.activations.5.act.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "resblocks.10.activations.5.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.10.activations.5.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.10.convs1.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "resblocks.10.convs1.0.weight": [
+   "F32",
+   [
+    32,
+    32,
+    7
+   ]
+  ],
+  "resblocks.10.convs1.1.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "resblocks.10.convs1.1.weight": [
+   "F32",
+   [
+    32,
+    32,
+    7
+   ]
+  ],
+  "resblocks.10.convs1.2.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "resblocks.10.convs1.2.weight": [
+   "F32",
+   [
+    32,
+    32,
+    7
+   ]
+  ],
+  "resblocks.10.convs2.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "resblocks.10.convs2.0.weight": [
+   "F32",
+   [
+    32,
+    32,
+    7
+   ]
+  ],
+  "resblocks.10.convs2.1.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "resblocks.10.convs2.1.weight": [
+   "F32",
+   [
+    32,
+    32,
+    7
+   ]
+  ],
+  "resblocks.10.convs2.2.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "resblocks.10.convs2.2.weight": [
+   "F32",
+   [
+    32,
+    32,
+    7
+   ]
+  ],
+  "resblocks.11.activations.0.act.alpha": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "resblocks.11.activations.0.act.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "resblocks.11.activations.0.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.11.activations.0.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.11.activations.1.act.alpha": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "resblocks.11.activations.1.act.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "resblocks.11.activations.1.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.11.activations.1.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.11.activations.2.act.alpha": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "resblocks.11.activations.2.act.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "resblocks.11.activations.2.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.11.activations.2.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.11.activations.3.act.alpha": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "resblocks.11.activations.3.act.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "resblocks.11.activations.3.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.11.activations.3.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.11.activations.4.act.alpha": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "resblocks.11.activations.4.act.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "resblocks.11.activations.4.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.11.activations.4.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.11.activations.5.act.alpha": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "resblocks.11.activations.5.act.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "resblocks.11.activations.5.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.11.activations.5.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.11.convs1.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "resblocks.11.convs1.0.weight": [
+   "F32",
+   [
+    32,
+    32,
+    11
+   ]
+  ],
+  "resblocks.11.convs1.1.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "resblocks.11.convs1.1.weight": [
+   "F32",
+   [
+    32,
+    32,
+    11
+   ]
+  ],
+  "resblocks.11.convs1.2.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "resblocks.11.convs1.2.weight": [
+   "F32",
+   [
+    32,
+    32,
+    11
+   ]
+  ],
+  "resblocks.11.convs2.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "resblocks.11.convs2.0.weight": [
+   "F32",
+   [
+    32,
+    32,
+    11
+   ]
+  ],
+  "resblocks.11.convs2.1.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "resblocks.11.convs2.1.weight": [
+   "F32",
+   [
+    32,
+    32,
+    11
+   ]
+  ],
+  "resblocks.11.convs2.2.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "resblocks.11.convs2.2.weight": [
+   "F32",
+   [
+    32,
+    32,
+    11
+   ]
+  ],
+  "resblocks.12.activations.0.act.alpha": [
+   "F32",
+   [
+    16
+   ]
+  ],
+  "resblocks.12.activations.0.act.bias": [
+   "F32",
+   [
+    16
+   ]
+  ],
+  "resblocks.12.activations.0.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.12.activations.0.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.12.activations.1.act.alpha": [
+   "F32",
+   [
+    16
+   ]
+  ],
+  "resblocks.12.activations.1.act.bias": [
+   "F32",
+   [
+    16
+   ]
+  ],
+  "resblocks.12.activations.1.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.12.activations.1.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.12.activations.2.act.alpha": [
+   "F32",
+   [
+    16
+   ]
+  ],
+  "resblocks.12.activations.2.act.bias": [
+   "F32",
+   [
+    16
+   ]
+  ],
+  "resblocks.12.activations.2.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.12.activations.2.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.12.activations.3.act.alpha": [
+   "F32",
+   [
+    16
+   ]
+  ],
+  "resblocks.12.activations.3.act.bias": [
+   "F32",
+   [
+    16
+   ]
+  ],
+  "resblocks.12.activations.3.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.12.activations.3.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.12.activations.4.act.alpha": [
+   "F32",
+   [
+    16
+   ]
+  ],
+  "resblocks.12.activations.4.act.bias": [
+   "F32",
+   [
+    16
+   ]
+  ],
+  "resblocks.12.activations.4.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.12.activations.4.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.12.activations.5.act.alpha": [
+   "F32",
+   [
+    16
+   ]
+  ],
+  "resblocks.12.activations.5.act.bias": [
+   "F32",
+   [
+    16
+   ]
+  ],
+  "resblocks.12.activations.5.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.12.activations.5.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.12.convs1.0.bias": [
+   "F32",
+   [
+    16
+   ]
+  ],
+  "resblocks.12.convs1.0.weight": [
+   "F32",
+   [
+    16,
+    16,
+    3
+   ]
+  ],
+  "resblocks.12.convs1.1.bias": [
+   "F32",
+   [
+    16
+   ]
+  ],
+  "resblocks.12.convs1.1.weight": [
+   "F32",
+   [
+    16,
+    16,
+    3
+   ]
+  ],
+  "resblocks.12.convs1.2.bias": [
+   "F32",
+   [
+    16
+   ]
+  ],
+  "resblocks.12.convs1.2.weight": [
+   "F32",
+   [
+    16,
+    16,
+    3
+   ]
+  ],
+  "resblocks.12.convs2.0.bias": [
+   "F32",
+   [
+    16
+   ]
+  ],
+  "resblocks.12.convs2.0.weight": [
+   "F32",
+   [
+    16,
+    16,
+    3
+   ]
+  ],
+  "resblocks.12.convs2.1.bias": [
+   "F32",
+   [
+    16
+   ]
+  ],
+  "resblocks.12.convs2.1.weight": [
+   "F32",
+   [
+    16,
+    16,
+    3
+   ]
+  ],
+  "resblocks.12.convs2.2.bias": [
+   "F32",
+   [
+    16
+   ]
+  ],
+  "resblocks.12.convs2.2.weight": [
+   "F32",
+   [
+    16,
+    16,
+    3
+   ]
+  ],
+  "resblocks.13.activations.0.act.alpha": [
+   "F32",
+   [
+    16
+   ]
+  ],
+  "resblocks.13.activations.0.act.bias": [
+   "F32",
+   [
+    16
+   ]
+  ],
+  "resblocks.13.activations.0.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.13.activations.0.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.13.activations.1.act.alpha": [
+   "F32",
+   [
+    16
+   ]
+  ],
+  "resblocks.13.activations.1.act.bias": [
+   "F32",
+   [
+    16
+   ]
+  ],
+  "resblocks.13.activations.1.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.13.activations.1.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.13.activations.2.act.alpha": [
+   "F32",
+   [
+    16
+   ]
+  ],
+  "resblocks.13.activations.2.act.bias": [
+   "F32",
+   [
+    16
+   ]
+  ],
+  "resblocks.13.activations.2.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.13.activations.2.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.13.activations.3.act.alpha": [
+   "F32",
+   [
+    16
+   ]
+  ],
+  "resblocks.13.activations.3.act.bias": [
+   "F32",
+   [
+    16
+   ]
+  ],
+  "resblocks.13.activations.3.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.13.activations.3.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.13.activations.4.act.alpha": [
+   "F32",
+   [
+    16
+   ]
+  ],
+  "resblocks.13.activations.4.act.bias": [
+   "F32",
+   [
+    16
+   ]
+  ],
+  "resblocks.13.activations.4.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.13.activations.4.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.13.activations.5.act.alpha": [
+   "F32",
+   [
+    16
+   ]
+  ],
+  "resblocks.13.activations.5.act.bias": [
+   "F32",
+   [
+    16
+   ]
+  ],
+  "resblocks.13.activations.5.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.13.activations.5.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.13.convs1.0.bias": [
+   "F32",
+   [
+    16
+   ]
+  ],
+  "resblocks.13.convs1.0.weight": [
+   "F32",
+   [
+    16,
+    16,
+    7
+   ]
+  ],
+  "resblocks.13.convs1.1.bias": [
+   "F32",
+   [
+    16
+   ]
+  ],
+  "resblocks.13.convs1.1.weight": [
+   "F32",
+   [
+    16,
+    16,
+    7
+   ]
+  ],
+  "resblocks.13.convs1.2.bias": [
+   "F32",
+   [
+    16
+   ]
+  ],
+  "resblocks.13.convs1.2.weight": [
+   "F32",
+   [
+    16,
+    16,
+    7
+   ]
+  ],
+  "resblocks.13.convs2.0.bias": [
+   "F32",
+   [
+    16
+   ]
+  ],
+  "resblocks.13.convs2.0.weight": [
+   "F32",
+   [
+    16,
+    16,
+    7
+   ]
+  ],
+  "resblocks.13.convs2.1.bias": [
+   "F32",
+   [
+    16
+   ]
+  ],
+  "resblocks.13.convs2.1.weight": [
+   "F32",
+   [
+    16,
+    16,
+    7
+   ]
+  ],
+  "resblocks.13.convs2.2.bias": [
+   "F32",
+   [
+    16
+   ]
+  ],
+  "resblocks.13.convs2.2.weight": [
+   "F32",
+   [
+    16,
+    16,
+    7
+   ]
+  ],
+  "resblocks.14.activations.0.act.alpha": [
+   "F32",
+   [
+    16
+   ]
+  ],
+  "resblocks.14.activations.0.act.bias": [
+   "F32",
+   [
+    16
+   ]
+  ],
+  "resblocks.14.activations.0.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.14.activations.0.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.14.activations.1.act.alpha": [
+   "F32",
+   [
+    16
+   ]
+  ],
+  "resblocks.14.activations.1.act.bias": [
+   "F32",
+   [
+    16
+   ]
+  ],
+  "resblocks.14.activations.1.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.14.activations.1.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.14.activations.2.act.alpha": [
+   "F32",
+   [
+    16
+   ]
+  ],
+  "resblocks.14.activations.2.act.bias": [
+   "F32",
+   [
+    16
+   ]
+  ],
+  "resblocks.14.activations.2.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.14.activations.2.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.14.activations.3.act.alpha": [
+   "F32",
+   [
+    16
+   ]
+  ],
+  "resblocks.14.activations.3.act.bias": [
+   "F32",
+   [
+    16
+   ]
+  ],
+  "resblocks.14.activations.3.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.14.activations.3.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.14.activations.4.act.alpha": [
+   "F32",
+   [
+    16
+   ]
+  ],
+  "resblocks.14.activations.4.act.bias": [
+   "F32",
+   [
+    16
+   ]
+  ],
+  "resblocks.14.activations.4.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.14.activations.4.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.14.activations.5.act.alpha": [
+   "F32",
+   [
+    16
+   ]
+  ],
+  "resblocks.14.activations.5.act.bias": [
+   "F32",
+   [
+    16
+   ]
+  ],
+  "resblocks.14.activations.5.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.14.activations.5.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.14.convs1.0.bias": [
+   "F32",
+   [
+    16
+   ]
+  ],
+  "resblocks.14.convs1.0.weight": [
+   "F32",
+   [
+    16,
+    16,
+    11
+   ]
+  ],
+  "resblocks.14.convs1.1.bias": [
+   "F32",
+   [
+    16
+   ]
+  ],
+  "resblocks.14.convs1.1.weight": [
+   "F32",
+   [
+    16,
+    16,
+    11
+   ]
+  ],
+  "resblocks.14.convs1.2.bias": [
+   "F32",
+   [
+    16
+   ]
+  ],
+  "resblocks.14.convs1.2.weight": [
+   "F32",
+   [
+    16,
+    16,
+    11
+   ]
+  ],
+  "resblocks.14.convs2.0.bias": [
+   "F32",
+   [
+    16
+   ]
+  ],
+  "resblocks.14.convs2.0.weight": [
+   "F32",
+   [
+    16,
+    16,
+    11
+   ]
+  ],
+  "resblocks.14.convs2.1.bias": [
+   "F32",
+   [
+    16
+   ]
+  ],
+  "resblocks.14.convs2.1.weight": [
+   "F32",
+   [
+    16,
+    16,
+    11
+   ]
+  ],
+  "resblocks.14.convs2.2.bias": [
+   "F32",
+   [
+    16
+   ]
+  ],
+  "resblocks.14.convs2.2.weight": [
+   "F32",
+   [
+    16,
+    16,
+    11
+   ]
+  ],
+  "resblocks.2.activations.0.act.alpha": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "resblocks.2.activations.0.act.bias": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "resblocks.2.activations.0.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.2.activations.0.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.2.activations.1.act.alpha": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "resblocks.2.activations.1.act.bias": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "resblocks.2.activations.1.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.2.activations.1.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.2.activations.2.act.alpha": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "resblocks.2.activations.2.act.bias": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "resblocks.2.activations.2.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.2.activations.2.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.2.activations.3.act.alpha": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "resblocks.2.activations.3.act.bias": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "resblocks.2.activations.3.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.2.activations.3.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.2.activations.4.act.alpha": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "resblocks.2.activations.4.act.bias": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "resblocks.2.activations.4.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.2.activations.4.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.2.activations.5.act.alpha": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "resblocks.2.activations.5.act.bias": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "resblocks.2.activations.5.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.2.activations.5.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.2.convs1.0.bias": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "resblocks.2.convs1.0.weight": [
+   "F32",
+   [
+    256,
+    256,
+    11
+   ]
+  ],
+  "resblocks.2.convs1.1.bias": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "resblocks.2.convs1.1.weight": [
+   "F32",
+   [
+    256,
+    256,
+    11
+   ]
+  ],
+  "resblocks.2.convs1.2.bias": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "resblocks.2.convs1.2.weight": [
+   "F32",
+   [
+    256,
+    256,
+    11
+   ]
+  ],
+  "resblocks.2.convs2.0.bias": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "resblocks.2.convs2.0.weight": [
+   "F32",
+   [
+    256,
+    256,
+    11
+   ]
+  ],
+  "resblocks.2.convs2.1.bias": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "resblocks.2.convs2.1.weight": [
+   "F32",
+   [
+    256,
+    256,
+    11
+   ]
+  ],
+  "resblocks.2.convs2.2.bias": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "resblocks.2.convs2.2.weight": [
+   "F32",
+   [
+    256,
+    256,
+    11
+   ]
+  ],
+  "resblocks.3.activations.0.act.alpha": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "resblocks.3.activations.0.act.bias": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "resblocks.3.activations.0.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.3.activations.0.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.3.activations.1.act.alpha": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "resblocks.3.activations.1.act.bias": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "resblocks.3.activations.1.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.3.activations.1.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.3.activations.2.act.alpha": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "resblocks.3.activations.2.act.bias": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "resblocks.3.activations.2.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.3.activations.2.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.3.activations.3.act.alpha": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "resblocks.3.activations.3.act.bias": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "resblocks.3.activations.3.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.3.activations.3.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.3.activations.4.act.alpha": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "resblocks.3.activations.4.act.bias": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "resblocks.3.activations.4.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.3.activations.4.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.3.activations.5.act.alpha": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "resblocks.3.activations.5.act.bias": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "resblocks.3.activations.5.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.3.activations.5.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.3.convs1.0.bias": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "resblocks.3.convs1.0.weight": [
+   "F32",
+   [
+    128,
+    128,
+    3
+   ]
+  ],
+  "resblocks.3.convs1.1.bias": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "resblocks.3.convs1.1.weight": [
+   "F32",
+   [
+    128,
+    128,
+    3
+   ]
+  ],
+  "resblocks.3.convs1.2.bias": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "resblocks.3.convs1.2.weight": [
+   "F32",
+   [
+    128,
+    128,
+    3
+   ]
+  ],
+  "resblocks.3.convs2.0.bias": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "resblocks.3.convs2.0.weight": [
+   "F32",
+   [
+    128,
+    128,
+    3
+   ]
+  ],
+  "resblocks.3.convs2.1.bias": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "resblocks.3.convs2.1.weight": [
+   "F32",
+   [
+    128,
+    128,
+    3
+   ]
+  ],
+  "resblocks.3.convs2.2.bias": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "resblocks.3.convs2.2.weight": [
+   "F32",
+   [
+    128,
+    128,
+    3
+   ]
+  ],
+  "resblocks.4.activations.0.act.alpha": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "resblocks.4.activations.0.act.bias": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "resblocks.4.activations.0.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.4.activations.0.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.4.activations.1.act.alpha": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "resblocks.4.activations.1.act.bias": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "resblocks.4.activations.1.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.4.activations.1.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.4.activations.2.act.alpha": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "resblocks.4.activations.2.act.bias": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "resblocks.4.activations.2.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.4.activations.2.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.4.activations.3.act.alpha": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "resblocks.4.activations.3.act.bias": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "resblocks.4.activations.3.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.4.activations.3.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.4.activations.4.act.alpha": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "resblocks.4.activations.4.act.bias": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "resblocks.4.activations.4.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.4.activations.4.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.4.activations.5.act.alpha": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "resblocks.4.activations.5.act.bias": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "resblocks.4.activations.5.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.4.activations.5.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.4.convs1.0.bias": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "resblocks.4.convs1.0.weight": [
+   "F32",
+   [
+    128,
+    128,
+    7
+   ]
+  ],
+  "resblocks.4.convs1.1.bias": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "resblocks.4.convs1.1.weight": [
+   "F32",
+   [
+    128,
+    128,
+    7
+   ]
+  ],
+  "resblocks.4.convs1.2.bias": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "resblocks.4.convs1.2.weight": [
+   "F32",
+   [
+    128,
+    128,
+    7
+   ]
+  ],
+  "resblocks.4.convs2.0.bias": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "resblocks.4.convs2.0.weight": [
+   "F32",
+   [
+    128,
+    128,
+    7
+   ]
+  ],
+  "resblocks.4.convs2.1.bias": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "resblocks.4.convs2.1.weight": [
+   "F32",
+   [
+    128,
+    128,
+    7
+   ]
+  ],
+  "resblocks.4.convs2.2.bias": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "resblocks.4.convs2.2.weight": [
+   "F32",
+   [
+    128,
+    128,
+    7
+   ]
+  ],
+  "resblocks.5.activations.0.act.alpha": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "resblocks.5.activations.0.act.bias": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "resblocks.5.activations.0.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.5.activations.0.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.5.activations.1.act.alpha": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "resblocks.5.activations.1.act.bias": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "resblocks.5.activations.1.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.5.activations.1.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.5.activations.2.act.alpha": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "resblocks.5.activations.2.act.bias": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "resblocks.5.activations.2.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.5.activations.2.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.5.activations.3.act.alpha": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "resblocks.5.activations.3.act.bias": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "resblocks.5.activations.3.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.5.activations.3.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.5.activations.4.act.alpha": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "resblocks.5.activations.4.act.bias": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "resblocks.5.activations.4.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.5.activations.4.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.5.activations.5.act.alpha": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "resblocks.5.activations.5.act.bias": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "resblocks.5.activations.5.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.5.activations.5.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.5.convs1.0.bias": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "resblocks.5.convs1.0.weight": [
+   "F32",
+   [
+    128,
+    128,
+    11
+   ]
+  ],
+  "resblocks.5.convs1.1.bias": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "resblocks.5.convs1.1.weight": [
+   "F32",
+   [
+    128,
+    128,
+    11
+   ]
+  ],
+  "resblocks.5.convs1.2.bias": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "resblocks.5.convs1.2.weight": [
+   "F32",
+   [
+    128,
+    128,
+    11
+   ]
+  ],
+  "resblocks.5.convs2.0.bias": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "resblocks.5.convs2.0.weight": [
+   "F32",
+   [
+    128,
+    128,
+    11
+   ]
+  ],
+  "resblocks.5.convs2.1.bias": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "resblocks.5.convs2.1.weight": [
+   "F32",
+   [
+    128,
+    128,
+    11
+   ]
+  ],
+  "resblocks.5.convs2.2.bias": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "resblocks.5.convs2.2.weight": [
+   "F32",
+   [
+    128,
+    128,
+    11
+   ]
+  ],
+  "resblocks.6.activations.0.act.alpha": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "resblocks.6.activations.0.act.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "resblocks.6.activations.0.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.6.activations.0.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.6.activations.1.act.alpha": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "resblocks.6.activations.1.act.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "resblocks.6.activations.1.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.6.activations.1.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.6.activations.2.act.alpha": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "resblocks.6.activations.2.act.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "resblocks.6.activations.2.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.6.activations.2.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.6.activations.3.act.alpha": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "resblocks.6.activations.3.act.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "resblocks.6.activations.3.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.6.activations.3.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.6.activations.4.act.alpha": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "resblocks.6.activations.4.act.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "resblocks.6.activations.4.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.6.activations.4.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.6.activations.5.act.alpha": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "resblocks.6.activations.5.act.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "resblocks.6.activations.5.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.6.activations.5.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.6.convs1.0.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "resblocks.6.convs1.0.weight": [
+   "F32",
+   [
+    64,
+    64,
+    3
+   ]
+  ],
+  "resblocks.6.convs1.1.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "resblocks.6.convs1.1.weight": [
+   "F32",
+   [
+    64,
+    64,
+    3
+   ]
+  ],
+  "resblocks.6.convs1.2.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "resblocks.6.convs1.2.weight": [
+   "F32",
+   [
+    64,
+    64,
+    3
+   ]
+  ],
+  "resblocks.6.convs2.0.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "resblocks.6.convs2.0.weight": [
+   "F32",
+   [
+    64,
+    64,
+    3
+   ]
+  ],
+  "resblocks.6.convs2.1.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "resblocks.6.convs2.1.weight": [
+   "F32",
+   [
+    64,
+    64,
+    3
+   ]
+  ],
+  "resblocks.6.convs2.2.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "resblocks.6.convs2.2.weight": [
+   "F32",
+   [
+    64,
+    64,
+    3
+   ]
+  ],
+  "resblocks.7.activations.0.act.alpha": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "resblocks.7.activations.0.act.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "resblocks.7.activations.0.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.7.activations.0.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.7.activations.1.act.alpha": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "resblocks.7.activations.1.act.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "resblocks.7.activations.1.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.7.activations.1.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.7.activations.2.act.alpha": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "resblocks.7.activations.2.act.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "resblocks.7.activations.2.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.7.activations.2.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.7.activations.3.act.alpha": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "resblocks.7.activations.3.act.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "resblocks.7.activations.3.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.7.activations.3.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.7.activations.4.act.alpha": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "resblocks.7.activations.4.act.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "resblocks.7.activations.4.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.7.activations.4.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.7.activations.5.act.alpha": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "resblocks.7.activations.5.act.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "resblocks.7.activations.5.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.7.activations.5.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.7.convs1.0.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "resblocks.7.convs1.0.weight": [
+   "F32",
+   [
+    64,
+    64,
+    7
+   ]
+  ],
+  "resblocks.7.convs1.1.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "resblocks.7.convs1.1.weight": [
+   "F32",
+   [
+    64,
+    64,
+    7
+   ]
+  ],
+  "resblocks.7.convs1.2.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "resblocks.7.convs1.2.weight": [
+   "F32",
+   [
+    64,
+    64,
+    7
+   ]
+  ],
+  "resblocks.7.convs2.0.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "resblocks.7.convs2.0.weight": [
+   "F32",
+   [
+    64,
+    64,
+    7
+   ]
+  ],
+  "resblocks.7.convs2.1.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "resblocks.7.convs2.1.weight": [
+   "F32",
+   [
+    64,
+    64,
+    7
+   ]
+  ],
+  "resblocks.7.convs2.2.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "resblocks.7.convs2.2.weight": [
+   "F32",
+   [
+    64,
+    64,
+    7
+   ]
+  ],
+  "resblocks.8.activations.0.act.alpha": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "resblocks.8.activations.0.act.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "resblocks.8.activations.0.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.8.activations.0.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.8.activations.1.act.alpha": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "resblocks.8.activations.1.act.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "resblocks.8.activations.1.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.8.activations.1.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.8.activations.2.act.alpha": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "resblocks.8.activations.2.act.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "resblocks.8.activations.2.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.8.activations.2.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.8.activations.3.act.alpha": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "resblocks.8.activations.3.act.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "resblocks.8.activations.3.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.8.activations.3.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.8.activations.4.act.alpha": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "resblocks.8.activations.4.act.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "resblocks.8.activations.4.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.8.activations.4.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.8.activations.5.act.alpha": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "resblocks.8.activations.5.act.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "resblocks.8.activations.5.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.8.activations.5.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.8.convs1.0.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "resblocks.8.convs1.0.weight": [
+   "F32",
+   [
+    64,
+    64,
+    11
+   ]
+  ],
+  "resblocks.8.convs1.1.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "resblocks.8.convs1.1.weight": [
+   "F32",
+   [
+    64,
+    64,
+    11
+   ]
+  ],
+  "resblocks.8.convs1.2.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "resblocks.8.convs1.2.weight": [
+   "F32",
+   [
+    64,
+    64,
+    11
+   ]
+  ],
+  "resblocks.8.convs2.0.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "resblocks.8.convs2.0.weight": [
+   "F32",
+   [
+    64,
+    64,
+    11
+   ]
+  ],
+  "resblocks.8.convs2.1.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "resblocks.8.convs2.1.weight": [
+   "F32",
+   [
+    64,
+    64,
+    11
+   ]
+  ],
+  "resblocks.8.convs2.2.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "resblocks.8.convs2.2.weight": [
+   "F32",
+   [
+    64,
+    64,
+    11
+   ]
+  ],
+  "resblocks.9.activations.0.act.alpha": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "resblocks.9.activations.0.act.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "resblocks.9.activations.0.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.9.activations.0.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.9.activations.1.act.alpha": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "resblocks.9.activations.1.act.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "resblocks.9.activations.1.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.9.activations.1.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.9.activations.2.act.alpha": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "resblocks.9.activations.2.act.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "resblocks.9.activations.2.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.9.activations.2.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.9.activations.3.act.alpha": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "resblocks.9.activations.3.act.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "resblocks.9.activations.3.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.9.activations.3.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.9.activations.4.act.alpha": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "resblocks.9.activations.4.act.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "resblocks.9.activations.4.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.9.activations.4.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.9.activations.5.act.alpha": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "resblocks.9.activations.5.act.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "resblocks.9.activations.5.downsample.lowpass.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.9.activations.5.upsample.filter": [
+   "F32",
+   [
+    1,
+    1,
+    12
+   ]
+  ],
+  "resblocks.9.convs1.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "resblocks.9.convs1.0.weight": [
+   "F32",
+   [
+    32,
+    32,
+    3
+   ]
+  ],
+  "resblocks.9.convs1.1.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "resblocks.9.convs1.1.weight": [
+   "F32",
+   [
+    32,
+    32,
+    3
+   ]
+  ],
+  "resblocks.9.convs1.2.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "resblocks.9.convs1.2.weight": [
+   "F32",
+   [
+    32,
+    32,
+    3
+   ]
+  ],
+  "resblocks.9.convs2.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "resblocks.9.convs2.0.weight": [
+   "F32",
+   [
+    32,
+    32,
+    3
+   ]
+  ],
+  "resblocks.9.convs2.1.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "resblocks.9.convs2.1.weight": [
+   "F32",
+   [
+    32,
+    32,
+    3
+   ]
+  ],
+  "resblocks.9.convs2.2.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "resblocks.9.convs2.2.weight": [
+   "F32",
+   [
+    32,
+    32,
+    3
+   ]
+  ],
+  "ups.0.0.bias": [
+   "F32",
+   [
+    256
+   ]
+  ],
+  "ups.0.0.weight": [
+   "F32",
+   [
+    512,
+    256,
+    10
+   ]
+  ],
+  "ups.1.0.bias": [
+   "F32",
+   [
+    128
+   ]
+  ],
+  "ups.1.0.weight": [
+   "F32",
+   [
+    256,
+    128,
+    9
+   ]
+  ],
+  "ups.2.0.bias": [
+   "F32",
+   [
+    64
+   ]
+  ],
+  "ups.2.0.weight": [
+   "F32",
+   [
+    128,
+    64,
+    8
+   ]
+  ],
+  "ups.3.0.bias": [
+   "F32",
+   [
+    32
+   ]
+  ],
+  "ups.3.0.weight": [
+   "F32",
+   [
+    64,
+    32,
+    4
+   ]
+  ],
+  "ups.4.0.bias": [
+   "F32",
+   [
+    16
+   ]
+  ],
+  "ups.4.0.weight": [
+   "F32",
+   [
+    32,
+    16,
+    4
+   ]
+  ]
+ }
+}
