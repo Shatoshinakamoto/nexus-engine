@@ -5,8 +5,9 @@
   real topic primitive, plus a recurrent byte scorer) on the shared deep-grid harness; generic column checks
   for Airlock >250-token interception, 512-D anchor alignment and 60-FPS telemetry; a real AVX2 candidate
   kernel for the XIII differential tester.
-- `crates/nexus-runtime/tests/fourth_mode_xii_xiii_deep.rs` (72 cell tests x 23 columns + 3 refusal tests),
-  in the FM-V evidence TEST_FILES.
+- `crates/nexus-runtime/tests/fourth_mode_xii_xiii_deep.rs` (72 cell tests + 3 refusal tests), in the FM-V
+  evidence TEST_FILES. Later the same day: column 2 prefetch (`check_prefetch`, state cells read through the
+  `nexus-fm-sys` io_uring ring arena while the engine computes), so each cell test covers 24 columns.
 
 ## 2026-12-08 - Desktop Live telemetry tab, `/v1/nexus/telemetry/recent` and `nexus-runtime telemetry tail`
 
