@@ -1,3 +1,13 @@
+## 2026-12-08 - Knowledge mesh deep grid columns 2, 12 and 13 (Domain VI)
+
+### Added
+- `fourth_mode_mesh_deep.rs`: columns 2 (io_uring prefetch), 12 (Airlock interception) and 13 (512-D anchor) on all
+  five mesh engines x 8 copies (120 ids), reusing the shared checks in `fourth_mode_world_swe_deep.rs`; binary-output
+  engines use `check_airlock_binary` (always intercepted, archive byte-exact).
+
+### Changed
+- `nexus_mesh::deep` bundle engine output now includes `added_ids` (SHA-256 prefixes of the newly added lines).
+
 ## 2026-12-08 - Documents embedded by the native embedder; re-index job (UNX-RUN-14, UNX-RUN-26)
 
 ### Added
