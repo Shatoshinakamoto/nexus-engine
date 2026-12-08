@@ -1841,3 +1841,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-08_091506Z_fourth-mode-caps_ed10747,2026-12-08T09:15:06Z,fourth-mode-caps,ed10747,,cloud container,pass,8,0,0,"CAP-255 / CAP-263 federation tests (real DuckDB, Postgres 16, MariaDB 11.4, git)"
 2026-12-08_092506Z_fourth-mode-caps_590bc9c,2026-12-08T09:25:06Z,fourth-mode-caps,590bc9c,,cloud container,pass,15,0,0,Domain XIV: CAP-534/535/536 + quality layer over 39 endpoints (targeted)
 2026-12-08_093130Z_fourth-mode-caps_604d772,2026-12-08T09:31:30Z,fourth-mode-caps,604d772,,cloud container,pass,18,0,0,"CAP-435 ring IPC (proxy, runtime, Node gateway)"
+2026-12-08_093731Z_fourth-mode-caps_2a5f18a,2026-12-08T09:37:31Z,fourth-mode-caps,2a5f18a,,cloud container,pass,18,0,0,"CAP-435 ring IPC (proxy, runtime, Node gateway) rerun"

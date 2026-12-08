@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "fdaaf8ecd93e68a7a1d418bac39fa0d9592c05c3043aff6a5635b838d98c45db",
+   "size": 1377
+  },
+  "command.txt": {
+   "sha256": "294a409ac54a4c8a0760921ac6e0a9c2b8c4f82cd09de5dd792fb17adf47bcdd",
+   "size": 170
+  },
+  "environment.md": {
+   "sha256": "2c728b89080bb07e8399965960471ae89b7510f584c0a7a55fa1289a59ac4d9c",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "dd2405b7617f728f9ba835cc612033cc551ef069214a8d41f238c8e4d9708fa9",
+   "size": 2394
+  },
+  "results/summary.txt": {
+   "sha256": "89db89355f838d6ba7d102d3e36ed4fa7cc6162d78dde46cf26b2b05a735c7c3",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "778fa1679ad1211983871fe84f838ad375bea0a29756af962fb8cf819edddcb7",
+  "run_id": "2026-12-08_093130Z_fourth-mode-caps_604d772"
+ },
+ "run": {
+  "area": "fourth-mode-caps",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "2a5f18a51653d4a081a85a742a8f969653b9d90f",
+  "count_unit": "tests",
+  "date_utc": "2026-12-08T09:37:31Z",
+  "dirty": false,
+  "duration_s": 101.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_093731Z_fourth-mode-caps_2a5f18a",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 18,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "CAP-435 ring IPC (proxy, runtime, Node gateway) rerun",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

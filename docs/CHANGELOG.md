@@ -1,3 +1,15 @@
+## 2026-12-08 - CAP-435 memory-mapped ring IPC (proxy, runtime, mcp-gateway)
+
+### Added
+- `nexus-fm-sys::ipc_ring` (POSIX): lock-free SPSC ring in a file mapping with per-slot commit sequence + CRC-32,
+  `RingClient`/`RingServer` request/response. `nexus-runtime::ipc_ring_server` answers requests over rings through the
+  same router (opt-in `NEXUS_IPC_RING_DIR`). `nexus-proxy` fetches the runtime catalog over the ring when
+  `NEXUS_RUNTIME_RING_DIR` is set (HTTP fallback). Node client `packages/mcp-gateway/src/ipc/ring.ts`. Page:
+  `docs/features/fourth-mode-ring-ipc.md`. FM-V 14,196 / 16,860.
+
+### Changed
+- `nexus-runtime` depends on `tower` (already in the lock via axum); `nexus-proxy` depends on `nexus-fm-sys` (unix).
+
 ## 2026-12-08 - Fourth mode Domain XIV: convert/harvest/graft routes and the quality layer
 
 ### Added

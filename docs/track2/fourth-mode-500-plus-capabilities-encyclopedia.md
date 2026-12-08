@@ -1380,7 +1380,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 434. [x] **`CAP-434` — Automatic Time-Zone, Locale & Environment Context Binding Without Prompt Bloat**:
      - *Gap Today*: Injecting full OS/environment details into every text prompt wastes tokens.
      - *NEXUS Mechanism*: Encodes host OS, shell rules, workspace path root, and clock state into a compact 16-token `SEG 3` state register rather than verbose system prompt prose.
-435. [ ] **`CAP-435` — Memory-Mapped Ring-Buffer IPC Between `nexus-proxy`, `nexus-runtime`, and `mcp-gateway`**:
+435. [x] **`CAP-435` — Memory-Mapped Ring-Buffer IPC Between `nexus-proxy`, `nexus-runtime`, and `mcp-gateway`**:
      - *Gap Today*: Local HTTP/JSON serialization between internal microservices adds 1–5 ms of latency and extra allocations per hop.
      - *NEXUS Mechanism*: Uses lock-free shared-memory ring buffers (`shm` / Unix domain sockets with `SCM_RIGHTS` file-descriptor passing) for sub-50-microsecond zero-copy local IPC.
 436. [x] **`CAP-436` — Self-Benchmarking Micro-Probe on Every Model Mount (`Verify Hardware & Numerical Integrity at Load`)**:

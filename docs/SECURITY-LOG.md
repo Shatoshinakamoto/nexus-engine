@@ -1,3 +1,12 @@
+## 2026-12-08 - Opt-in ring IPC listener (CAP-435)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-276, CWE-59, CWE-345, CWE-787, CWE-918, CWE-113, CWE-400 (no CVE)
+- **Severity:** n/a (new opt-in local surface, off by default)
+- **Affected:** `crates/nexus-fm-sys/src/ipc_ring.rs`, `crates/nexus-runtime/src/ipc_ring_server.rs`, `crates/nexus-proxy/src/upstream.rs`, `packages/mcp-gateway/src/ipc/ring.ts`
+- **What changed:** a local shared-memory request path into the runtime router, enabled only by `NEXUS_IPC_RING_DIR`.
+- **Why it is secure now:** directory must be owner-only 0700, ring files O_EXCL|O_NOFOLLOW 0600 (other users cannot attach); header, size and ids validated; torn/forged slots dropped by CRC; no overrun; same router so the management token still applies (tested 401 without / 200 with); only GET/POST, origin-form paths, allow-listed headers, 10 s cap. Accepted risk: any process of the SAME user can use the ring (same trust as the loopback HTTP port without a token); set `NEXUS_MANAGEMENT_TOKEN` for management routes.
+- **Verification:** `cargo test -p nexus-fm-sys`, `cargo test -p nexus-proxy --test fourth_mode_ring_ipc`; HistoryTest run `2026-12-08_093731Z_fourth-mode-caps_2a5f18a`.
+
 # Security Log (`docs/SECURITY-LOG.md`)
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
