@@ -1,3 +1,18 @@
+## 2026-12-08 - Fourth mode shared deep-grid harness and Domains III-V closure engines
+
+### Added
+- `nexus_runtime::fourth_mode_deep_grid`: shared harness for the deep-expansion grids (CAP-1861..16860), with the
+  id formula, the `DeepEngine` trait, distinct-config check, and 20 column checks (page-aligned layout, ternary LUT,
+  O(1) recurrent coupling, signed Merkle attestation, `.nxdelta` overlays, verifier gate, tenant scoping, power
+  throttling, savepoints, divergence, SQLite ACID, canary, novelty scheduling, bitemporal, outbound scrub,
+  quarantine floor, proof receipts, SLA governor, attribution, tombstone unlearning). Self-tests in
+  `crates/nexus-runtime/tests/fourth_mode_deep_grid_harness.rs`. Doc: `docs/features/fourth-mode-deep-grid-harness.md`.
+- `nexus_runtime::fourth_mode_iii_v_closure`: engines for the open Domain III-V core ids (concept planner, firing
+  telemetry ring, idle/AC consolidation scheduler, repo-immersion brain, Mamba-1/Mamba-2/RG-LRU/RWKV-7 mixers,
+  SEG6 codecs, chat-template formatter, shape-only layout detection, engram offload, signed capability scorecard,
+  hybrid distillation, RoPE harmonisation, push transcoder + HF/Ollama pull, legacy projections over HTTP and FUSE).
+- Workspace dependency `minijinja =3.1.0`; optional `fuser =0.19.0` behind `nexus-runtime` feature `fuse-mount`.
+
 ## 2026-12-08 - SQLite-NX part 2 (fourth mode Domain VII)
 
 ### Added
