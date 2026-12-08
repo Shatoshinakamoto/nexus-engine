@@ -5,6 +5,37 @@ use candle_core::{DType, IndexOp, Result, Tensor, D};
 use candle_nn as nn;
 use candle_nn::Module;
 
+// NEXUS change (UNX-RUN-10, 2026-12-08): cross-frame attention for zero-shot video (Text2Video-Zero, Khachatryan et
+// al. 2023, section 3.3). While a video is denoised, the U-Net batch holds `groups x frames` latents (groups = 2 with
+// classifier-free guidance: [unconditional frames..., conditional frames...]); every self-attention then takes its
+// keys and values from the FIRST frame of its group, which keeps the look of the frames consistent. Off (0) for
+// pictures, so image outputs are unchanged. Thread-local: set only around the video's own U-Net calls.
+thread_local! {
+    static CROSS_FRAME: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// Runs `f` with cross-frame self-attention over groups of `frames` batch entries (0 or 1 = off).
+pub fn with_cross_frame<R>(frames: usize, f: impl FnOnce() -> R) -> R {
+    struct Reset(usize);
+    impl Drop for Reset {
+        fn drop(&mut self) {
+            CROSS_FRAME.with(|c| c.set(self.0));
+        }
+    }
+    let _reset = Reset(CROSS_FRAME.with(|c| c.replace(frames)));
+    f()
+}
+
+/// The first frame of each group, repeated over the group: (G*F, N, C) -> (G*F, N, C).
+fn first_frame_context(xs: &Tensor, frames: usize) -> Result<Tensor> {
+    let (b, n, c) = xs.dims3()?;
+    let groups = b / frames;
+    xs.reshape((groups, frames, n, c))?
+        .narrow(1, 0, 1)?
+        .broadcast_as((groups, frames, n, c))?
+        .reshape((b, n, c))
+}
+
 #[derive(Debug)]
 struct GeGlu {
     proj: nn::Linear,
@@ -203,7 +234,13 @@ impl CrossAttention {
     pub fn forward(&self, xs: &Tensor, context: Option<&Tensor>) -> Result<Tensor> {
         let _enter = self.span.enter();
         let query = self.to_q.forward(xs)?;
-        let context = context.unwrap_or(xs).contiguous()?;
+        // NEXUS change (UNX-RUN-10): self-attention reads the first frame's keys/values during a video.
+        let frames = CROSS_FRAME.with(|c| c.get());
+        let context = match context {
+            None if frames > 1 && xs.dim(0)? % frames == 0 => first_frame_context(xs, frames)?,
+            Some(c) => c.contiguous()?,
+            None => xs.contiguous()?,
+        };
         let key = self.to_k.forward(&context)?;
         let value = self.to_v.forward(&context)?;
         let query = self.reshape_heads_to_batch_dim(&query)?;

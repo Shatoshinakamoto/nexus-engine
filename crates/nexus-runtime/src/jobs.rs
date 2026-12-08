@@ -1819,10 +1819,17 @@ pub async fn run_image_job(
 /// honoured at every boundary). The render refuses honestly until a
 /// backend serves it (`UNX-D6`); the completed artifact is a
 /// digest-keyed file handle with its generation record (`UNX-SEC-08`).
+/// What stage 2 of a media generation job renders natively (`UNX-RUN-10`, 2026-12-08).
+enum NativeRender {
+    Video(crate::video_produce::VideoGen),
+    Audio(crate::audio_produce::AudioRequest),
+}
+
 async fn run_media_generation_job(
     state: Arc<crate::server::RuntimeAppState>,
     id: String,
     request: crate::video_audio_backend::GenerationRequest,
+    native: NativeRender,
 ) {
     let _ = state.jobs.set_running(&id);
     state.jobs.progress(&id, 0, Some(3));
@@ -1850,17 +1857,44 @@ async fn run_media_generation_job(
         on_job_terminal(&state, &id, false);
         return;
     }
-    // Stage 2: the render - refused honestly until a backend serves it.
+    // Stage 2: the render - native when the backend is installed (SD 2.1 Text2Video-Zero for video, MusicGen for
+    // audio; UNX-RUN-10, 2026-12-08), otherwise refused honestly.
     state.jobs.progress(&id, 2, Some(3));
     if state.jobs.is_cancelled(&id) {
         let _ = state.jobs.finish_cancelled(&id);
         on_job_terminal(&state, &id, false);
         return;
     }
-    let _ = state
-        .jobs
-        .finish_failed(&id, crate::video_audio_backend::render_refusal());
-    on_job_terminal(&state, &id, false);
+    let outcome: Option<Result<String, String>> = match native {
+        NativeRender::Video(v) if crate::video_produce::backend_installed(&state) => Some(
+            crate::video_produce::produce_video(&state, v)
+                .await
+                .map(|o| o.record.id)
+                .map_err(|(_, r)| r),
+        ),
+        NativeRender::Audio(a) => crate::audio_produce::produce_audio(&state, a)
+            .await
+            .map(|r| r.map(|o| o.record.id).map_err(|(_, r)| r)),
+        _ => None,
+    };
+    match outcome {
+        Some(Ok(output_id)) => {
+            let _ = state.jobs.finish_completed_with_output(&id, 3, 3, &output_id);
+            on_job_terminal(&state, &id, true);
+        }
+        Some(Err(reason)) => {
+            let _ = state
+                .jobs
+                .finish_failed(&id, &format!("the render was refused: {reason}"));
+            on_job_terminal(&state, &id, false);
+        }
+        None => {
+            let _ = state
+                .jobs
+                .finish_failed(&id, crate::video_audio_backend::render_refusal());
+            on_job_terminal(&state, &id, false);
+        }
+    }
 }
 
 /// Runs a video generation job (`UNX-API-09`).
@@ -1869,6 +1903,23 @@ pub async fn run_video_job(
     id: String,
     spec: VideoJobSpec,
 ) {
+    let native = NativeRender::Video(crate::video_produce::VideoGen {
+        task: spec.task.clone(),
+        prompt: spec.prompt.clone(),
+        negative: spec.negative_prompt.clone().unwrap_or_default(),
+        width: spec.width,
+        height: spec.height,
+        frames: spec.frames,
+        fps: spec.fps,
+        steps: spec.steps,
+        guidance: spec.cfg_scale,
+        seed: spec.seed,
+        motion_bucket_id: spec.motion_bucket_id,
+        strength: None,
+        init_image_handle: spec.init_image_handle.clone(),
+        // Jobs carry no consent id: image-to-video jobs are refused by the consent rule (use the direct route).
+        consent_id: None,
+    });
     run_media_generation_job(
         state,
         id,
@@ -1891,6 +1942,7 @@ pub async fn run_video_job(
             model: spec.model,
             init_image_handle: spec.init_image_handle,
         },
+        native,
     )
     .await;
 }
@@ -1901,6 +1953,15 @@ pub async fn run_audio_job(
     id: String,
     spec: AudioJobSpec,
 ) {
+    let native = NativeRender::Audio(crate::audio_produce::AudioRequest {
+        prompt: spec.prompt.clone(),
+        seconds: spec.duration_secs.unwrap_or(10.0),
+        seed: spec.seed,
+        temperature: spec.temperature.unwrap_or(1.0) as f32,
+        top_k: spec.top_k.unwrap_or(250) as usize,
+        consent_id: None,
+        nexus_inject: false,
+    });
     run_media_generation_job(
         state,
         id,
@@ -1923,6 +1984,7 @@ pub async fn run_audio_job(
             model: spec.model,
             init_image_handle: None,
         },
+        native,
     )
     .await;
 }

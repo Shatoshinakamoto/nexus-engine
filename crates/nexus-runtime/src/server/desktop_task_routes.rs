@@ -1041,6 +1041,7 @@ pub(super) async fn handle_task_music(
         model: None,
         init_image_handle: None,
         consent_id: req.consent_id.clone(),
+        strength: None,
         // Mid-music injection (MPI) needs a live HTTP stream; desktop tasks collect the stream, so it stays off.
         nexus_inject: false,
     };

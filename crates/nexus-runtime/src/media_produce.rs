@@ -326,6 +326,8 @@ pub async fn handle_get_output(
             let ctype = match rec.file_name.rsplit('.').next() {
                 Some("wav") => "audio/wav",
                 Some("png") => "image/png",
+                // UNX-RUN-10: generated video clips.
+                Some("gif") => "image/gif",
                 _ => "text/plain; charset=utf-8",
             };
             // SECURITY: nosniff stops a browser treating the bytes as HTML (CWE-79).

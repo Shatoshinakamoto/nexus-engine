@@ -8360,6 +8360,9 @@ struct MediaGenerationRequest {
     /// Optional consent record to link the output to (revoking it quarantines the file).
     #[serde(default)]
     consent_id: Option<String>,
+    /// UNX-RUN-10 (2026-12-08): image-to-video strength 0.05..=1.0 on the native backend (default 0.6).
+    #[serde(default)]
+    strength: Option<f64>,
 }
 
 fn media_generation_refusal_response(
@@ -8433,12 +8436,45 @@ async fn handle_audio_contract_get(
 /// refuses the render honestly until a backend serves it (`UNX-D6`) -
 /// the contract, the validation and the limits are real, never a fake
 /// video.
+///
+/// Since 2026-12-08 (`UNX-RUN-10`) the render is native when the SD 2.1
+/// multi-step folder is installed: Text2Video-Zero on SD 2.1
+/// (`video_zero.rs`, `video_produce.rs`), an animated GIF with the
+/// provenance mark. Without the folder the honest refusal stands.
 async fn handle_video_generate_post(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<MediaGenerationRequest>,
-) -> std::result::Result<StatusCode, ApiError> {
-    let _ = state;
+) -> std::result::Result<(StatusCode, Json<serde_json::Value>), ApiError> {
+    let task = req.task.clone().unwrap_or_default();
+    let gen = crate::video_produce::VideoGen {
+        task: task.clone(),
+        prompt: req.prompt.clone().unwrap_or_default(),
+        negative: req.negative_prompt.clone().unwrap_or_default(),
+        width: req.width,
+        height: req.height,
+        frames: req.frames,
+        fps: req.fps,
+        steps: req.steps,
+        guidance: req.cfg_scale,
+        seed: req.seed,
+        motion_bucket_id: req.motion_bucket_id,
+        strength: req.strength,
+        init_image_handle: req.init_image_handle.clone(),
+        consent_id: req.consent_id.clone(),
+    };
+    // SECURITY: CWE-20 - the strength is range-checked here too (the schema does not know it).
+    if let Some(s) = req.strength {
+        if !s.is_finite() || !(0.05..=1.0).contains(&s) {
+            return Err(ApiError(RuntimeError::InvalidInput("strength-out-of-range:0.05..=1.0".into())));
+        }
+    }
     media_generation_refusal_response(req)?;
+    if crate::video_audio_backend::is_video_task(&task) && crate::video_produce::backend_installed(&state) {
+        return Ok(match crate::video_produce::produce_video(&state, gen).await {
+            Ok(o) => (StatusCode::OK, Json(crate::video_produce::answer_json(&o))),
+            Err((status, reason)) => (status, Json(serde_json::json!({ "ok": false, "refused": reason }))),
+        });
+    }
     Err(ApiError(RuntimeError::InvalidInput(
         crate::video_audio_backend::render_refusal().to_string(),
     )))

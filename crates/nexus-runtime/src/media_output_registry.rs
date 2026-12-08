@@ -118,7 +118,7 @@ pub fn store_output(models_dir: &Path, a: StoreArgs<'_>) -> Result<OutputRecord,
     if a.payload.is_empty() || a.payload.len() > MAX_OUTPUT_BYTES {
         return Err("output-size-invalid".into());
     }
-    if !matches!(a.ext, "txt" | "wav" | "png") {
+    if !matches!(a.ext, "txt" | "wav" | "png" | "gif") {
         return Err("output-extension-not-allowed".into());
     }
     let created = now_utc();

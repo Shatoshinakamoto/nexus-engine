@@ -156,6 +156,8 @@ pub fn sha256_hex(b: &[u8]) -> String {
 pub enum PayloadFormat {
     Wav,
     Png,
+    /// Animated GIF (UNX-RUN-10 video output, 2026-12-08).
+    Gif,
     Text,
 }
 
@@ -165,6 +167,8 @@ pub fn sniff_format(b: &[u8]) -> Option<PayloadFormat> {
         Some(PayloadFormat::Wav)
     } else if b.len() >= 8 && b[0..8] == [0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A] {
         Some(PayloadFormat::Png)
+    } else if b.len() >= 13 && (&b[0..6] == b"GIF89a" || &b[0..6] == b"GIF87a") {
+        Some(PayloadFormat::Gif)
     } else if std::str::from_utf8(b).is_ok() && !b.contains(&0) {
         Some(PayloadFormat::Text)
     } else {
@@ -322,6 +326,91 @@ fn read_wav(wav: &[u8]) -> Result<SyntheticMark, &'static str> {
     Err("no-mark")
 }
 
+// ---- GIF (UNX-RUN-10, 2026-12-08) -----------------------------------------------
+//
+// The mark rides in an application extension `NEXUSMRK` + `1.0` (data sub-blocks of at most 255 bytes) followed by a
+// comment extension with the plain-language label, inserted right after the global colour table. Viewers skip
+// unknown extensions. The file must be GIF89a (extensions need it).
+
+const GIF_APP_ID: &[u8; 11] = b"NEXUSMRK1.0";
+
+/// Length of the header, logical screen descriptor and global colour table (checked against the file).
+fn gif_prefix_len(gif: &[u8]) -> Result<usize, &'static str> {
+    if gif.len() < 13 || &gif[0..6] != b"GIF89a" {
+        return Err("gif-not-89a");
+    }
+    let packed = gif[10];
+    let gct = if packed & 0x80 != 0 { 3usize << ((packed & 0x07) + 1) } else { 0 };
+    let end = 13 + gct;
+    if end > gif.len() {
+        return Err("gif-truncated");
+    }
+    Ok(end)
+}
+
+fn push_sub_blocks(out: &mut Vec<u8>, data: &[u8]) {
+    for c in data.chunks(255) {
+        out.push(c.len() as u8);
+        out.extend_from_slice(c);
+    }
+    out.push(0);
+}
+
+fn embed_gif(gif: &[u8], mark: &SyntheticMark) -> Result<Vec<u8>, &'static str> {
+    let at = gif_prefix_len(gif)?;
+    let mut ext = vec![0x21, 0xFF, 11];
+    ext.extend_from_slice(GIF_APP_ID);
+    push_sub_blocks(&mut ext, &mark.to_bytes());
+    ext.extend_from_slice(&[0x21, 0xFE]);
+    push_sub_blocks(&mut ext, b"AI-generated video (EU AI Act Art. 50 mark)");
+    let mut out = Vec::with_capacity(gif.len() + ext.len());
+    out.extend_from_slice(&gif[..at]);
+    out.extend_from_slice(&ext);
+    out.extend_from_slice(&gif[at..]);
+    Ok(out)
+}
+
+/// Reads sub-blocks from `pos`; returns (data, position after the terminator). Bounded by `MAX_MARK_BYTES`.
+fn read_sub_blocks(gif: &[u8], mut pos: usize, keep: bool) -> Result<(Vec<u8>, usize), &'static str> {
+    let mut data = Vec::new();
+    loop {
+        let n = *gif.get(pos).ok_or("gif-truncated")? as usize;
+        pos += 1;
+        if n == 0 {
+            return Ok((data, pos));
+        }
+        let end = pos.checked_add(n).ok_or("gif-truncated")?;
+        if end > gif.len() {
+            return Err("gif-truncated");
+        }
+        if keep {
+            if data.len() + n > MAX_MARK_BYTES {
+                return Err("mark-too-large");
+            }
+            data.extend_from_slice(&gif[pos..end]);
+        }
+        pos = end;
+    }
+}
+
+fn read_gif(gif: &[u8]) -> Result<SyntheticMark, &'static str> {
+    let mut pos = gif_prefix_len(gif)?;
+    // Walk the extensions before the first image (the mark is written there); stop at an image or the trailer.
+    while let Some(&b) = gif.get(pos) {
+        if b != 0x21 {
+            break;
+        }
+        let label = *gif.get(pos + 1).ok_or("gif-truncated")?;
+        if label == 0xFF && gif.get(pos + 2) == Some(&11) && gif.get(pos + 3..pos + 14) == Some(&GIF_APP_ID[..]) {
+            let (data, _) = read_sub_blocks(gif, pos + 14, true)?;
+            return SyntheticMark::from_bytes(&data);
+        }
+        let (_, next) = read_sub_blocks(gif, pos + 2, false)?;
+        pos = next;
+    }
+    Err("no-mark")
+}
+
 // ---- text ------------------------------------------------------------------
 
 /// Text carries its mark in the sidecar and in the API answer only; the
@@ -384,6 +473,7 @@ pub fn mark_output_signed(
     let (bytes, embedded) = match fmt {
         PayloadFormat::Png => (embed_png(payload, &mark)?, true),
         PayloadFormat::Wav => (embed_wav(payload, &mark)?, true),
+        PayloadFormat::Gif => (embed_gif(payload, &mark)?, true),
         PayloadFormat::Text => (payload.to_vec(), false),
     };
     let output_sha256 = sha256_hex(&bytes);
@@ -409,6 +499,7 @@ pub fn read_mark(bytes: &[u8]) -> Result<SyntheticMark, &'static str> {
     match sniff_format(bytes) {
         Some(PayloadFormat::Png) => read_png(bytes),
         Some(PayloadFormat::Wav) => read_wav(bytes),
+        Some(PayloadFormat::Gif) => read_gif(bytes),
         Some(PayloadFormat::Text) => read_text_unmarked(),
         None => Err("unknown-payload-format"),
     }
