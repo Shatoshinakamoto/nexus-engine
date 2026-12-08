@@ -1,0 +1,11 @@
+id: 2026-12-08_083853Z_runtime-fitroute_9af8d86
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 2
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 291.3
+commit: 9af8d86cc71e9be15436034cfc91a63c2226cd81
+machine: cloud

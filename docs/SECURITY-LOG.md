@@ -594,6 +594,20 @@ This log records every security control, hardening change, vulnerability check, 
 - **Verification:** `HistoryTest/runs/2026-12-08_030018Z_runtime-json-constraint-unit_a076a90` (16 pass),
   `HistoryTest/runs/2026-12-08_031123Z_qa03-conformance_321979b` (15 suites pass).
 
+## 2026-12-08 — Fit route is off by default and resolves listed models only
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-22, CWE-59, CWE-200, CWE-20, CWE-400 addressed by design)
+- **Severity:** n/a (new read-only route, off by default)
+- **Affected:** `crates/nexus-runtime/src/fit_route_http.rs`, `crates/nexus-runtime/src/fit_facts.rs`, `server.rs` router
+- **What changed:** `GET /v1/nexus/fit` answers 404 unless `NEXUS_FIT_ROUTE=1`; the model name is validated and
+  resolved only through the direct-load listing (canonicalised, contained) or `resolve_model_path` (contained in the
+  models folder); only the GGUF header is read, by the bounded reader, on a blocking thread; `ctx` is range-checked;
+  the answer has no filesystem paths. It sits behind the server's normal auth layer.
+- **Why it is secure now:** deny by default (NIST AC-3), no path traversal or symlink escape (CWE-22, CWE-59), no
+  path disclosure (CWE-200), bounded work (CWE-400).
+- **Verification:** `cargo test --release -p nexus-runtime --test fit_route_http` 1/1 (off -> 404, traversal name
+  -> 400, bad ctx -> 400, unknown -> 404, no path in body) (`HistoryTest/runs/2026-12-08_084744Z_runtime-fitroute_9af8d86`).
+
 ## 2026-12-07 — Repro capsule route (CAP-553)
 - **Type:** hardening (new management route)
 - **CVE / CWE / advisory:** CWE-306, CWE-200, CWE-532, CWE-22, CWE-400 (no CVE)

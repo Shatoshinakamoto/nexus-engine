@@ -1828,3 +1828,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-08_074759Z_claude-rust_e8d6004,2026-12-08T07:47:59Z,claude-rust,e8d6004,,cloud container,pass,367,0,,G-20 cross-repo: the IDE's own export_develop output imported with nexus-develop boardImport
 2026-12-08_074806Z_develop-native-clickthrough_e8d6004,2026-12-08T07:48:06Z,develop-native-clickthrough,e8d6004,,cloud container,fail,3,1,,"G-20 Import from the P2P-AI IDE on the Develop project page, run 1"
 2026-12-08_074806Z_develop-native-clickthrough_e8d6004-2,2026-12-08T07:48:06Z,develop-native-clickthrough,e8d6004,,cloud container,pass,4,0,,"G-20 Import from the P2P-AI IDE on the Develop project page, run 2"
+2026-12-08_083853Z_runtime-fitroute_9af8d86,2026-12-08T08:38:53Z,runtime-fitroute,9af8d86,,cloud container,pass,2,0,0,GET /v1/nexus/fit: live HTTP test + fit_facts unit tests (+ real-model smoke in results)
+2026-12-08_084744Z_runtime-fitroute_9af8d86,2026-12-08T08:47:44Z,runtime-fitroute,9af8d86,,cloud container,pass,1,0,0,GET /v1/nexus/fit live HTTP test (the earlier run's filter skipped it)

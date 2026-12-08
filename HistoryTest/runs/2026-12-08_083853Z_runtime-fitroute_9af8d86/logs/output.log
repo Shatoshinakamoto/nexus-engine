@@ -1,0 +1,16 @@
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 4m 51s
+     Running unittests src/lib.rs (target/release/deps/nexus_runtime-3ebc18118a8b4c54)
+
+running 2 tests
+test fit_facts::tests::verdict_bands ... ok
+test fit_facts::tests::non_gguf_is_refused_without_path_leak ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 1126 filtered out; finished in 0.00s
+
+     Running tests/fit_route_http.rs (target/release/deps/fit_route_http-fa1c75056b2094de)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+

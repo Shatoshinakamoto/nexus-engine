@@ -657,6 +657,16 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
 - `HistoryTest/runs/2026-12-07_234255Z_qa04-speech-measure_b435a91`: LibriSpeech test-clean WER 8.83% (2,620
   utterances), VITS RTF 0.343; one check fails because 10 transcripts were blocked by the child-safety text filter
   (false positives, see the run notes).
+## 2026-12-08 - Read-only fit route for the IDE
+
+### Added
+- `GET /v1/nexus/fit?model=NAME[&ctx=N]` (`fit_route_http.rs`, off unless `NEXUS_FIT_ROUTE=1`): fits / tight /
+  wont-fit for one listed model plus header facts, for the P2P-AI-IDE context ring (HX-13).
+
+### Changed
+- Header-only fit facts moved from `bin/nexus-fit.rs` into `crates/nexus-runtime/src/fit_facts.rs` (same numbers).
+  Evidence: `HistoryTest/runs/2026-12-08_084744Z_runtime-fitroute_9af8d86`, `HistoryTest/runs/2026-12-08_083853Z_runtime-fitroute_9af8d86`.
+
 ## 2026-12-07 - One-click repro capsule route (fourth mode CAP-553)
 
 ### Added
