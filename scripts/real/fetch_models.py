@@ -215,6 +215,16 @@ SPEC = {
                            files=["config.json", "model.safetensors", "tokenizer.json", "tokenizer_config.json", "special_tokens_map.json", "spiece.model"],
                            role="small text-to-music model (MusicGen small, 32 kHz mono) for the audio backend; user-installed, never bundled",
                            licence_note="CC-BY-NC 4.0 (weights): non-commercial use only, with attribution; user-installed, never bundled (UNX-LEG)"),
+    # UNX-RUN-16 (2026-12-08): OpenAI CLIP ViT-B/32 (MIT on the Hub card) for native image embeddings and zero-shot labels.
+    # openai/clip-vit-base-patch32 publishes no safetensors (pickle only), so the weights come from the
+    # sentence-transformers copy of the same HF CLIPModel (safetensors), and the tokenizer from the OpenAI repository.
+    "clip-vit-base-patch32": dict(repo="sentence-transformers/clip-ViT-B-32",
+                                  files=["0_CLIPModel/config.json", "0_CLIPModel/model.safetensors", "0_CLIPModel/preprocessor_config.json"],
+                                  role="CLIP ViT-B/32 image + text encoder weights (image embeddings, zero-shot labels, UNX-RUN-16)",
+                                  licence_override=("mit", "OpenAI CLIP weights, MIT (LICENSE of github.com/openai/CLIP); the Hub card has no licence field")),
+    "clip-vit-base-patch32-tokenizer": dict(repo="openai/clip-vit-base-patch32", files=["tokenizer.json"],
+                                            role="CLIP BPE tokenizer for the weights above (UNX-RUN-16)",
+                                            licence_override=("mit", "OpenAI CLIP, MIT (LICENSE of github.com/openai/CLIP); the Hub card has no licence field")),
     "vit-nsfw-image": dict(repo="Falconsai/nsfw_image_detection",
                            files=["config.json", "model.safetensors", "preprocessor_config.json", "labels.json"],
                            role="small public image safety classifier (labels normal, nsfw) used as the image layer of the content gate"),

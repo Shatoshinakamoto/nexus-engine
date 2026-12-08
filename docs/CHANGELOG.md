@@ -1,3 +1,15 @@
+## 2026-12-08 - Native CLIP vision encoder (UNX-RUN-16)
+
+### Added
+- `crates/nexus-runtime/src/vision_clip.rs`: CLIP image and text embeddings and zero-shot labels in the runtime;
+  `POST /v1/nexus/vision/embed`; native mode on `POST /v1/nexus/vision/zero-shot` (picture + text labels).
+- Fetch ids `clip-vit-base-patch32` and `clip-vit-base-patch32-tokenizer`; `scripts/real/clip_reference.py`;
+  `tests/real/production/live_vision_clip.py`. Page: `docs/features/native-clip-vision.md`.
+
+### Changed
+- The zero-shot route now accepts bodies up to 4 MiB (it can carry a picture); its contract `decode_status` names the
+  native backend.
+
 ## 2026-12-08 - Documents embedded by the native embedder; re-index job (UNX-RUN-14, UNX-RUN-26)
 
 ### Added

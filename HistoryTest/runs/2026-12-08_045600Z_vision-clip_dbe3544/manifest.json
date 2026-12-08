@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b3af0f60c74f3c1ce30163dd802417ff297ac8d5bad997ae784c02d812190e7a",
+   "size": 2767
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "d7b60e63f951a2b72f40ea40b91f9b6cd79ecfaf3598275de232b698a3997225",
+   "size": 130
+  },
+  "logs/clip.log": {
+   "sha256": "7e26b2f322e1d458a1d2b5c539333571afb0884fed027352adc62230bb14bf15",
+   "size": 1187
+  },
+  "logs/rtlib3.log": {
+   "sha256": "ef80fba4417e3ea259f652ade4ae5adac5942db8111a4949e70db12621bf94f1",
+   "size": 98
+  },
+  "results/clipref_scores.json": {
+   "sha256": "548fae163993e1afa7039bc09ef6cf2098ef1941b6358d960dd1212b9ddafb6b",
+   "size": 1574
+  },
+  "results/summary.txt": {
+   "sha256": "e69e15ca178203d41bbdd1cd49f406a597713ec3db6c21841f93f6280f5f6996",
+   "size": 288
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6d51f3d1c48bb13f0b79673bb52b1052d7d8f03677c53065af2ccd6ee4b4392f",
+  "run_id": "2026-12-08_044540Z_documents-embed_0c596b1"
+ },
+ "run": {
+  "area": "vision-clip",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-08T04:59:31Z",
+  "commit": "dbe35446a1d4fb156c2da298d42a1ab4eaaae511",
+  "count_unit": "",
+  "date_utc": "2026-12-08T04:56:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_045600Z_vision-clip_dbe3544",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 10,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "universal .nxm + NXLLM thread (UNX-RUN-16)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Native CLIP image embeddings and zero-shot labels vs transformers",
+  "verdict": "pass",
+  "verdict_reason": "Native backend matches the reference engine."
+ },
+ "schema": 1
+}

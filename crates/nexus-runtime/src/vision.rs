@@ -222,7 +222,7 @@ pub fn contract_json() -> serde_json::Value {
             ],
             "meaning": "a model record grounds images exactly when its tasks carry one of these; otherwise the desktop indicator reads that the model cannot see images",
         },
-        "decode_status": "the vision encoder backend is declared, not bundled (UNX-D6); vectors arrive as data until it lands",
+        "decode_status": "native CLIP backend (vision_clip.rs, UNX-RUN-16): POST /v1/nexus/vision/embed and zero-shot with a picture and text labels run in the runtime when a clip* folder is in the models directory; caller-supplied vectors still work (pure mode)",
         "caps": {
             "max_labels": MAX_ZERO_SHOT_LABELS,
             "max_vector_dims": MAX_VECTOR_DIMS,
@@ -327,7 +327,7 @@ mod tests {
         assert!(contract["decode_status"]
             .as_str()
             .unwrap()
-            .contains("declared, not bundled"));
+            .contains("native CLIP backend"));
         assert_eq!(contract["caps"]["max_labels"], 1024);
     }
 }

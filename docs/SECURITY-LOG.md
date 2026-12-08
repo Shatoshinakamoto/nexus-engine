@@ -2,6 +2,17 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-08 — Native CLIP vision encoder input handling (UNX-RUN-16)
+- **Type:** hardening (new input surface)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-59, CWE-400, CWE-409, CWE-502, CWE-209
+- **Severity:** none
+- **Affected:** `crates/nexus-runtime/src/vision_clip.rs`, `unx_routes.rs`, `api_surface.rs`
+- **What changed:** model folder by plain name only (no paths, no symlinks); config values range-checked; weights
+  safetensors only with a 2.5 GB cap; labels, text and picture bounded; zero-shot body limit raised from 1 MiB to
+  4 MiB to carry a picture (same cap as text routes).
+- **Why it is secure now:** every untrusted value is validated before it sizes memory; errors are fixed codes.
+- **Verification:** run `HistoryTest/runs/2026-12-08_045600Z_vision-clip_dbe3544` (10/10).
+
 ## 2026-12-08 — Embedding-space guard on the document index (UNX-RUN-26)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-400, CWE-209

@@ -227,6 +227,7 @@ pub mod neuro_frame_reuse;
 pub mod neuro_token_reuse;
 pub mod neuro_trained_predictor;
 pub mod sd_blocks;
+pub mod vision_clip;
 pub mod unet_deepcache;
 pub mod neuro_thalamus;
 pub mod nxn;

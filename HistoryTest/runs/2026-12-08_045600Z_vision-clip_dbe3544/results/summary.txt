@@ -1,0 +1,11 @@
+id: 2026-12-08_045600Z_vision-clip_dbe3544
+verdict: pass
+verdict_reason: Native backend matches the reference engine.
+passed: 10
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: dbe35446a1d4fb156c2da298d42a1ab4eaaae511
+machine: cloud

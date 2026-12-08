@@ -1278,6 +1278,44 @@
           "git_blob": "2ea7ad0e45a9d1d1591782ba7e29a703d0758831"
         }
       ]
+    },
+    "clip-vit-base-patch32": {
+      "repo": "sentence-transformers/clip-ViT-B-32",
+      "revision": "327ab6726d33c0e22f920c83f2ff9e4bd38ca37f",
+      "licence": "mit",
+      "licence_note": "OpenAI CLIP weights, MIT (LICENSE of github.com/openai/CLIP); the Hub card has no licence field",
+      "role": "CLIP ViT-B/32 image + text encoder weights (image embeddings, zero-shot labels, UNX-RUN-16)",
+      "files": [
+        {
+          "path": "0_CLIPModel/config.json",
+          "size": 4025,
+          "git_blob": "1b988bbb808a94f5913b7175234bb3ebc3b4ec08"
+        },
+        {
+          "path": "0_CLIPModel/model.safetensors",
+          "size": 605157884,
+          "sha256": "99d28a652e6ec46629ab7047a0ac82c69b1fe11e0ce672c43af65d3a9a3fc05d"
+        },
+        {
+          "path": "0_CLIPModel/preprocessor_config.json",
+          "size": 316,
+          "git_blob": "5a12a1eb250987a4eee0e3e7d7338c4b22724be1"
+        }
+      ]
+    },
+    "clip-vit-base-patch32-tokenizer": {
+      "repo": "openai/clip-vit-base-patch32",
+      "revision": "3d74acf9a28c67741b2f4f2ea7635f0aaf6f0268",
+      "licence": "mit",
+      "licence_note": "OpenAI CLIP, MIT (LICENSE of github.com/openai/CLIP); the Hub card has no licence field",
+      "role": "CLIP BPE tokenizer for the weights above (UNX-RUN-16)",
+      "files": [
+        {
+          "path": "tokenizer.json",
+          "size": 2224041,
+          "git_blob": "564c0ebd5ce29c4ee4864004aee693deadd3128c"
+        }
+      ]
     }
   }
 }

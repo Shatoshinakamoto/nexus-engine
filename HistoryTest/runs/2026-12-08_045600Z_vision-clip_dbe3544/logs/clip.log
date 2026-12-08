@@ -1,0 +1,10 @@
+{"id": "VC-001", "pass": true, "detail": [1.0, 0.99967, 1.0, 1.0]}
+{"id": "VC-002", "pass": true, "detail": [1.0, 1.0, 1.0, 1.0, 1.0]}
+{"id": "VC-003", "pass": true, "detail": [["lighthouse.png", "a lighthouse on a rocky coast", "a lighthouse on a rocky coast"], ["lighthouse.jpg", "a lighthouse on a rocky coast", "a lighthouse on a rocky coast"], ["screenshot.png", "a screenshot of a computer program", "a screenshot of a computer program"], ["redcircle.png", "a red circle on a white background", "a red circle on a white background"]]}
+{"id": "VC-004", "pass": true, "detail": {"max_score_difference": 0.0}}
+{"id": "VC-010", "pass": true, "detail": {"status": 400, "body": {"ok": false, "refused": "give-image-or-text"}}}
+{"id": "VC-011", "pass": true, "detail": {"status": 422, "body": {"ok": false, "refused": "clip-model-name-invalid"}}}
+{"id": "VC-012", "pass": true, "detail": {"ok": false, "refused": "labels-cap-hit:65>64"}}
+{"id": "VC-013", "pass": true, "detail": {"ok": false, "refused": "image-invalid"}}
+{"id": "VC-014", "pass": true, "detail": {"ok": false, "refused": "text-labels-need-image"}}
+{"summary": "live_vision_clip", "checks": 9, "failed": 0, "findings": 0}
