@@ -1,3 +1,11 @@
+## 2026-12-08 - MCP-NX execute-path approval (HX-17, opt-in)
+
+### Added
+- `NEXUS_MCP_NX_EXEC=1` turns on per-call approval for `POST /nexus/tools/execute` (`src/mcp_nx/exec_gate.rs`): readonly runs,
+  write needs a signed one-shot HMAC card in `mcp_nx_approval` (202 `approval_required` first), destructive is refused unless
+  `NEXUS_MCP_NX_ALLOW_DESTRUCTIVE=1` and then also needs a card. Management gate applies; caller approved/allow_* flags are ignored;
+  hash-chained audit log. Off by default. Tests: `tests/mcp_nx_exec_route.rs`, unit tests in `exec_gate.rs`.
+
 ## 2026-12-08 - CAP-435 memory-mapped ring IPC (proxy, runtime, mcp-gateway)
 
 ### Added

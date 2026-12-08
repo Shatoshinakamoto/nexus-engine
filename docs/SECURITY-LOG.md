@@ -20,6 +20,15 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** untouched pass-through without the headers; every input validated before use; 5xx never cached; per-process CSPRNG keys.
 - **Verification:** `cargo test -p nexus-runtime --test fourth_mode_xiv_layer` 7/7 and `fourth_mode_cap_contracts cap53` pass; run `HistoryTest/runs/2026-12-08_092506Z_fourth-mode-caps_590bc9c`. No new dependencies, so no new CVE lookup.
 
+## 2026-12-08 — MCP-NX execute-path approval
+- **Type:** hardening (new opt-in control)
+- **CVE / CWE / advisory:** none. CWE-863, CWE-345, CWE-294, CWE-532; NIST AC-3, AC-6, AU-10.
+- **Severity:** n/a (off by default, no new dependencies).
+- **Affected:** `src/mcp_nx/exec_gate.rs`, `src/routes/tools.rs`.
+- **What changed:** with `NEXUS_MCP_NX_EXEC=1`, writes need a signed one-shot approval card, destructive tools are refused unless the operator opts in, and every decision is audited.
+- **Why it is secure now:** trusted level only, per-process CSPRNG HMAC key, args-bound single-use cards, management gate.
+- **Verification:** `cargo test -p nexus-proxy --test mcp_nx_exec_route` passed 2026-12-08.
+
 ## 2026-12-08 — MCP-NX read-only tool listing route
 - **Type:** hardening (new opt-in read-only surface)
 - **CVE / CWE / advisory:** none. Controls for CWE-306, CWE-352, CWE-208, CWE-200, CWE-209, CWE-20, CWE-400; NIST CM-7, AC-3.

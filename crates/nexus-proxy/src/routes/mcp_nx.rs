@@ -52,7 +52,7 @@ pub struct ToolsQuery {
 }
 
 /// Management gate (Origin + optional token). Returns a refusal response, or None to proceed.
-fn guard(headers: &HeaderMap) -> Option<Response> {
+pub(crate) fn guard(headers: &HeaderMap) -> Option<Response> {
     if let Some(origin) = headers.get(header::ORIGIN).and_then(|v| v.to_str().ok()) {
         if !crate::server::is_allowed_localhost_origin(origin) {
             return Some(
