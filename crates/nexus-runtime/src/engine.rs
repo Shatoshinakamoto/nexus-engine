@@ -1243,6 +1243,11 @@ pub struct NexusEngine {
     encoder: std::sync::OnceLock<std::result::Result<crate::encoder_bert::BertEncoder, String>>,
     /// LoRA adapter added on top of the frozen base inside every projection (`NRT-9`); `None` runs the base alone.
     adapter: std::sync::RwLock<Option<std::sync::Arc<crate::lora_overlay::LoraOverlay>>>,
+    /// UNX-RUN-15 / NXLLM N3: an attached `draft-model` component. Greedy sessions that may speculate draft their
+    /// next tokens with it and this engine verifies them, so the output equals plain greedy decoding.
+    draft_model: std::sync::RwLock<Option<std::sync::Arc<NexusEngine>>>,
+    /// UNX-RUN-15: `(rounds, proposed, accepted)` of draft-model speculation since start (diagnostics only).
+    draft_counters: [std::sync::atomic::AtomicU64; 3],
     /// Dequantised `kv_b_proj` matrices of multi-head latent attention layers (NRT-3), with any adapter correction
     /// merged in, kept while their total stays under [`MLA_KV_B_CACHE_BYTES`]; larger models re-read them per token.
     mla_kv_b: std::sync::Mutex<(usize, HashMap<String, std::sync::Arc<Vec<f32>>>)>,
@@ -1879,6 +1884,8 @@ impl NexusEngine {
             audio: std::sync::OnceLock::new(),
             encoder: std::sync::OnceLock::new(),
             adapter: std::sync::RwLock::new(None),
+            draft_model: std::sync::RwLock::new(None),
+            draft_counters: Default::default(),
             mla_kv_b: std::sync::Mutex::new((0, HashMap::new())),
             mla_kv_b_session: std::sync::Mutex::new((0, HashMap::new())),
             nns_gate: std::sync::RwLock::new(crate::neuro_gate::ActivationGate::from_env()),
@@ -2577,6 +2584,56 @@ impl NexusEngine {
     /// Whether any adapter is installed.
     pub fn has_adapter(&self) -> bool {
         self.adapter.read().map(|g| g.is_some()).unwrap_or(false)
+    }
+
+    /// UNX-RUN-15 / NXLLM N3: attaches (`Some`) or detaches (`None`) a `draft-model` component without reloading
+    /// either model. Sessions started afterwards with speculation allowed (the serial path; temperature 0, no
+    /// repetition penalty, attention-only target) draft with it; this engine verifies every draft, so the tokens
+    /// are exactly those of plain greedy decoding. Sessions already running keep what they started with.
+    ///
+    /// # Security
+    /// Fails closed (CWE-20) unless the draft passes [`crate::adapters::validate_draft_model`] (same vocabulary, so
+    /// every draft id is a valid target id, CWE-125; the caller assigns the `draft-model` role) and is
+    /// attention-only (a recurrent state cannot be rolled back after a rejected draft, CWE-664). A draft is never
+    /// attached to itself or to an engine that is itself someone's draft chain head (no cycles).
+    pub fn set_draft_model(&self, draft: Option<std::sync::Arc<NexusEngine>>) -> Result<()> {
+        if let Some(d) = &draft {
+            if std::ptr::eq(d.as_ref(), self) {
+                return Err(RuntimeError::InvalidInput("a model cannot be its own draft".into()));
+            }
+            let facts = |e: &NexusEngine| {
+                let a = &e.file.manifest().architecture;
+                crate::adapters::ArchFacts {
+                    vocab_size: a.vocab_size,
+                    hidden_size: a.hidden_size,
+                    intermediate_size: a.intermediate_size,
+                    num_layers: e.file.manifest().layers.len(),
+                }
+            };
+            crate::adapters::validate_draft_model(&facts(self), &facts(d), &["draft-model".to_string()])
+                .map_err(RuntimeError::InvalidInput)?;
+            if d.new_state()?.ssm_states.iter().any(Option::is_some) {
+                return Err(RuntimeError::InvalidInput(
+                    "the draft model has recurrent (SSM) layers, whose state cannot be rolled back after a rejected draft".into(),
+                ));
+            }
+            if d.draft_model().is_some() {
+                return Err(RuntimeError::InvalidInput("the draft model has a draft of its own; chains are refused".into()));
+            }
+        }
+        *self.draft_model.write().unwrap_or_else(|e| e.into_inner()) = draft;
+        Ok(())
+    }
+
+    /// UNX-RUN-15: `(rounds, proposed, accepted)` of draft-model speculation on this engine since it loaded.
+    pub fn draft_stats(&self) -> (u64, u64, u64) {
+        let g = |i: usize| self.draft_counters[i].load(std::sync::atomic::Ordering::Relaxed);
+        (g(0), g(1), g(2))
+    }
+
+    /// UNX-RUN-15: the attached draft model, if any.
+    pub fn draft_model(&self) -> Option<std::sync::Arc<NexusEngine>> {
+        self.draft_model.read().ok().and_then(|g| g.clone())
     }
 
     /// Returns the underlying zero-copy [`NexusFile`].
@@ -7145,7 +7202,20 @@ impl NexusEngine {
             }
             _ => None,
         };
-        let drafter = if spec_enabled && early_exit.is_none() {
+        // UNX-RUN-15 / N3: an attached draft model takes the drafting role when speculation is otherwise lossless
+        // (greedy, no penalty, attention-only) and no explicit early-exit mode was asked for.
+        let greedy_ok = params.temperature <= 0.0
+            && (params.repetition_penalty - 1.0).abs() <= 1e-6
+            && state.ssm_states.iter().all(Option::is_none);
+        let draft_run = match (spec.allow_draft_model && greedy_ok && early_exit.is_none(), self.draft_model()) {
+            (true, Some(engine)) => {
+                let st = engine.new_state()?;
+                let m = if spec.enabled { spec.lookup.draft_m } else { DRAFT_MODEL_DEFAULT_K };
+                Some(DraftRun { engine, state: st, fed: Vec::new(), k: m.clamp(1, MAX_EARLY_EXIT_DRAFT) })
+            }
+            _ => None,
+        };
+        let drafter = if spec_enabled && early_exit.is_none() && draft_run.is_none() {
             Some(PromptLookupDrafter::new(spec.lookup).map_err(RuntimeError::InvalidInput)?)
         } else {
             None
@@ -7176,6 +7246,7 @@ impl NexusEngine {
                 .then(crate::spec_adaptive::DraftTuner::new),
             drafter,
             early_exit,
+            draft_run,
             spec_report: SpecReport::default(),
             prefix_offered: false,
             late_prefix: late_prefix_eligible && prefill_start == 0,
@@ -7610,6 +7681,99 @@ fn pad_unproducible_logits(logits: &mut Vec<f32>, vocab_size: usize) {
     }
 }
 
+/// UNX-RUN-15 / N3: draft tokens per round when a draft model is attached and `NEXUS_SPECULATIVE` is not set.
+pub const DRAFT_MODEL_DEFAULT_K: usize = 4;
+
+/// UNX-RUN-15 / NXLLM N3: one session's view of an attached draft model: its own KV state and the tokens that
+/// state holds. Every round it catches up with the session's history (batched), proposes up to `k` greedy tokens,
+/// then cuts its KV back to the history so rejected drafts leave nothing behind.
+#[derive(Clone)]
+struct DraftRun {
+    engine: std::sync::Arc<NexusEngine>,
+    state: InferenceState,
+    /// The token ids the draft KV currently holds (positions `0..fed.len()`).
+    fed: Vec<u32>,
+    /// Most draft tokens per round (1..=[`MAX_EARLY_EXIT_DRAFT`]).
+    k: usize,
+}
+
+impl DraftRun {
+    /// Proposes up to `min(k, remaining)` draft tokens following `history`.
+    ///
+    /// # Security
+    /// Draft ids come from the draft's own logits over a vocabulary checked equal to the target's at attach time,
+    /// and are verified by the target before use (CWE-20); counts are bounded by `k` (CWE-400); the draft KV is cut
+    /// back on every path, including errors (CWE-664).
+    fn propose(&mut self, history: &[u32], remaining: usize) -> Result<Vec<u32>> {
+        let n = self.k.min(remaining);
+        if n == 0 || history.is_empty() {
+            return Ok(Vec::new());
+        }
+        let max_seq = self.engine.file.manifest().architecture.max_seq_len;
+        // Keep only what still matches the history (a rollback or an edit may have changed the tail).
+        let common = self.fed.iter().zip(history).take_while(|(a, b)| a == b).count();
+        let common = common.min(history.len() - 1);
+        self.cut(common);
+        let end = history.len();
+        if end + n >= max_seq {
+            return Ok(Vec::new());
+        }
+        // Catch up with the history in batched chunks; only the last item needs logits.
+        let mut logits: Vec<f32> = Vec::new();
+        let mut p = common;
+        let result = (|| -> Result<Vec<u32>> {
+            while p < end {
+                let stop = (p + crate::MAX_BATCH_ITEMS).min(end);
+                let items: Vec<BatchToken> = (p..stop)
+                    .map(|q| BatchToken { state: 0, token: history[q], pos: q, want_logits: q + 1 == end })
+                    .collect();
+                let mut states = [&mut self.state];
+                let out = self.engine.forward_batch(&mut states, &items)?;
+                if let Some(Some(l)) = out.into_iter().last() {
+                    logits = l;
+                }
+                self.fed.extend_from_slice(&history[p..stop]);
+                p = stop;
+            }
+            let mut drafts = Vec::with_capacity(n);
+            for i in 0..n {
+                let Some(best) = argmax_finite(&logits) else { break };
+                let t = best as u32;
+                drafts.push(t);
+                if i + 1 < n {
+                    logits = self.engine.forward_token(t, end + i, &mut self.state)?;
+                }
+            }
+            Ok(drafts)
+        })();
+        // The draft rows beyond the history are dropped whatever happened.
+        let keep = self.fed.len();
+        self.cut(keep);
+        result
+    }
+
+    /// Cuts the draft KV (and the record of fed tokens) to the first `len` positions.
+    fn cut(&mut self, len: usize) {
+        for kv in self.state.kv_caches.iter_mut().flatten() {
+            kv.truncate(len);
+        }
+        self.fed.truncate(len);
+        self.state.tokens_processed = len;
+    }
+}
+
+/// Index of the largest finite value (ties keep the first), `None` when nothing is finite.
+fn argmax_finite(v: &[f32]) -> Option<usize> {
+    v.iter()
+        .enumerate()
+        .filter(|(_, x)| x.is_finite())
+        .fold(None, |acc: Option<(usize, f32)>, (i, &x)| match acc {
+            Some((_, bx)) if bx >= x => acc,
+            _ => Some((i, x)),
+        })
+        .map(|(i, _)| i)
+}
+
 /// Speculative-decoding options (prompt-lookup or early-exit drafting, greedy verification).
 #[derive(Debug, Clone)]
 pub struct SpecOptions {
@@ -7621,6 +7785,9 @@ pub struct SpecOptions {
     /// LM head) instead of n-gram lookup, then verify with the full depth. `Some(0)` picks three quarters of the
     /// depth; a value outside `1..layers` is refused when the session starts. `None` keeps prompt lookup.
     pub early_exit: Option<usize>,
+    /// UNX-RUN-15 / N3: draft with the engine's attached `draft-model` component when one is attached (attaching it
+    /// is the opt-in). `false` for paths that cannot verify multi-token plans (the batching scheduler).
+    pub allow_draft_model: bool,
 }
 
 impl SpecOptions {
@@ -7630,6 +7797,7 @@ impl SpecOptions {
             enabled: false,
             lookup: PromptLookupConfig::default(),
             early_exit: None,
+            allow_draft_model: false,
         }
     }
 
@@ -7642,6 +7810,7 @@ impl SpecOptions {
             enabled: true,
             lookup,
             early_exit: Some(exit_layers),
+            allow_draft_model: false,
         }
     }
 
@@ -7674,6 +7843,7 @@ impl SpecOptions {
             enabled,
             lookup,
             early_exit,
+            allow_draft_model: true,
         }
     }
 }
@@ -7730,6 +7900,8 @@ pub struct GenSession<'e> {
     draft_tuner: Option<crate::spec_adaptive::DraftTuner>,
     /// RCR-8: `(exit layers, draft length)` when drafts come from the model's own early exit instead of `drafter`.
     early_exit: Option<(usize, usize)>,
+    /// UNX-RUN-15 / N3: drafts from an attached `draft-model` component (its own KV), verified by this engine.
+    draft_run: Option<DraftRun>,
     spec_report: SpecReport,
     /// Image soft-token runs of the prompt, fed as embeddings during prefill (NRT-1).
     image_spans: Vec<ImageSpan>,
@@ -8249,16 +8421,29 @@ impl<'e> GenSession<'e> {
         let think_guard =
             (self.min_think > 0 && (self.in_think || !self.forced.is_empty())) || self.json.is_some();
         // AR-10: stop drafting for the rest of the session once its drafts keep failing (same tokens, less work).
-        if (self.drafter.is_some() || self.early_exit.is_some())
+        if (self.drafter.is_some() || self.early_exit.is_some() || self.draft_run.is_some())
             && crate::spec_auto_off::should_stop(self.spec_report.proposed, self.spec_report.accepted)
             && crate::spec_auto_off::enabled()
         {
             self.drafter = None;
             self.early_exit = None;
+            self.draft_run = None;
             self.spec_report.auto_off = true;
         }
         if think_guard {
             // Plain one-token step.
+        } else if self.draft_run.is_some() && self.image_spans.is_empty() && self.history.len() == pos + 1 {
+            // UNX-RUN-15 / N3: the draft model proposes; this engine verifies `tok` + drafts in one chain. Picture
+            // soft tokens (image spans) have no meaning to the draft, so those sessions decode plainly.
+            let d = self.draft_run.as_mut().expect("checked above");
+            match d.propose(&self.history, remaining) {
+                Ok(v) => tokens.extend_from_slice(&v),
+                Err(e) => {
+                    // A failing draft must never fail the answer: drop it and decode plainly (fail safe).
+                    eprintln!("[nexus-runtime] draft model disabled for this session: {e}");
+                    self.draft_run = None;
+                }
+            }
         } else if let Some(d) = &self.drafter {
             let mut v = d.draft(&self.history);
             v.truncate(remaining);
@@ -9019,6 +9204,13 @@ impl<'e> GenSession<'e> {
         self.spec_report.rounds += 1;
         self.spec_report.proposed += drafts.len() as u64;
         self.spec_report.accepted += accepted as u64;
+        if self.draft_run.is_some() {
+            use std::sync::atomic::Ordering::Relaxed;
+            let c = &self.engine.draft_counters;
+            c[0].fetch_add(1, Relaxed);
+            c[1].fetch_add(drafts.len() as u64, Relaxed);
+            c[2].fetch_add(accepted as u64, Relaxed);
+        }
         self.spec_report.rolled_back += (drafts.len() - accepted) as u64;
         // Roll back KV entries of the rejected suffix: valid entries are `tok` plus the accepted drafts.
         let keep = pos + 1 + accepted;

@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-08 — Draft-model attach route and draft decoding (UNX-RUN-15)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-306, CWE-22, CWE-125, CWE-664, CWE-400, CWE-209 (none assigned)
+- **Severity:** none (new feature built with controls)
+- **Affected:** `crates/nexus-runtime/src/engine.rs` (`set_draft_model`, `DraftRun`), `unx_routes.rs` (`/v1/nexus/adapters/draft`), `server.rs`, `api_surface.rs`
+- **What changed:** a draft model can be attached to a loaded target; both routes are management-guarded (the GET was found unguarded by the live test DM-014 before commit and added to the exact read list); names validated; attach refused on vocabulary mismatch, SSM drafts, self-drafts and chains; draft KV cut back on every path; a draft error disables drafting for that session instead of failing the answer.
+- **Why it is secure now:** NIST AC-3 / CWE-306 for both routes; CWE-22 name validation; vocabulary equality keeps draft ids inside the target table (CWE-125) and the target verifies each one; bounded draft length (CWE-400).
+- **Verification:** `cargo test -p nexus-runtime --test draft_model_speculation` 3/3; live `tests/real/production/live_draft_model.py` 15/15 on Qwen2.5-0.5B + Coder-0.5B; HistoryTest runs below.
+
 ## 2026-12-08 — Memory arbiter enforces real engine loads (UNX-RUN-25)
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-400, CWE-770, CWE-362 (none assigned)

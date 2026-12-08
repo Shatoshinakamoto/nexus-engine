@@ -610,6 +610,16 @@ static ROUTE_TABLE: &[RoutePolicy] = &[
     },
     RoutePolicy {
         method: "ANY",
+        path: "/v1/nexus/adapters/draft",
+        placement: RoutePlacement::Runtime,
+        modality: RouteModality::Control,
+        body_limit_bytes: Some(LIMIT_CONTROL_BYTES),
+        streamed_upload: false,
+        output: RouteOutput::Json,
+        media_passthrough: false,
+    },
+    RoutePolicy {
+        method: "ANY",
         path: "/v1/nexus/backends/",
         placement: RoutePlacement::Runtime,
         modality: RouteModality::Control,

@@ -1295,6 +1295,8 @@ const MANAGEMENT_READ_EXACT: &[&str] = &[
     "/v1/nexus/adapters",
     // RCR-5 part 2: the adapter library listing reveals which updates are installed.
     "/v1/nexus/adapters/library",
+    // UNX-RUN-15: which draft model is attached and its speculation counters (CWE-200).
+    "/v1/nexus/adapters/draft",
     // NT-08: network training status shows subscriptions, inbox counters and published update ids.
     "/v1/nexus/network/training",
     // NT-05: the generations listing shows which updates each model keeps and which one is enabled.
@@ -1915,6 +1917,11 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route(
             "/v1/nexus/adapters/validate",
             post(crate::unx_routes::handle_v1_nexus_adapters_validate),
+        )
+        .route(
+            "/v1/nexus/adapters/draft",
+            get(crate::unx_routes::handle_v1_nexus_adapters_draft_get)
+                .post(crate::unx_routes::handle_v1_nexus_adapters_draft),
         )
         .route(
             "/v1/nexus/handoff/plan",

@@ -1,3 +1,10 @@
+## 2026-12-08 - Draft-model speculative decoding (UNX-RUN-15)
+
+### Added
+- `NexusEngine::set_draft_model` / `draft_model` / `draft_stats` and per-session `DraftRun`: an attached same-tokenizer draft model proposes greedy tokens that the target verifies (output identical to plain greedy). `SpecOptions::allow_draft_model` (true from `from_env`, false for the batching scheduler).
+- Routes `POST /v1/nexus/adapters/draft` (attach/detach without reload) and `GET /v1/nexus/adapters/draft?model=` (attached + counters), management-guarded. Docs `docs/features/draft-model-speculation.md`.
+- Tests `crates/nexus-runtime/tests/draft_model_speculation.rs`, `tests/real/production/live_draft_model.py`.
+
 ## 2026-12-08 - Memory arbiter wired into engine loads (UNX-RUN-25)
 
 ### Added

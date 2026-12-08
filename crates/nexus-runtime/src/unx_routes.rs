@@ -788,6 +788,90 @@ pub async fn handle_v1_nexus_adapters_validate(
     }
 }
 
+fn draft_stats_json((rounds, proposed, accepted): (u64, u64, u64)) -> serde_json::Value {
+    serde_json::json!({ "rounds": rounds, "proposed": proposed, "accepted": accepted })
+}
+
+/// `GET /v1/nexus/adapters/draft?model=NAME` (`UNX-RUN-15`): whether a draft model is attached to a loaded model
+/// and the draft-model speculation counters since it loaded. A model that is not loaded answers 404 (this route
+/// never loads one). Management-guarded like the POST.
+pub async fn handle_v1_nexus_adapters_draft_get(
+    State(state): State<Arc<RuntimeAppState>>,
+    Query(q): Query<std::collections::HashMap<String, String>>,
+) -> Response {
+    let Some(name) = q.get("model") else {
+        return err_resp(StatusCode::BAD_REQUEST, "model is required");
+    };
+    let Ok(clean) = crate::server::validate_model_name(name) else {
+        return err_resp(StatusCode::BAD_REQUEST, "model name is invalid");
+    };
+    let engine = state.engines.read().await.get(&clean).cloned();
+    match engine {
+        None => err_resp(StatusCode::NOT_FOUND, "model is not loaded"),
+        Some(e) => Json(serde_json::json!({
+            "model": clean,
+            "attached": e.draft_model().is_some(),
+            "draft_stats": draft_stats_json(e.draft_stats()),
+        }))
+        .into_response(),
+    }
+}
+
+/// `POST /v1/nexus/adapters/draft` body (`UNX-RUN-15` draft-model role, NXLLM `N3`).
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DraftAttachRequest {
+    /// The target model (a validated model name).
+    pub model: String,
+    /// The draft model to attach; `null` (or absent) detaches.
+    #[serde(default)]
+    pub draft: Option<String>,
+}
+
+/// `POST /v1/nexus/adapters/draft` (`UNX-RUN-15`, NXLLM `N3`): attaches a `draft-model` component to a loaded
+/// target, or detaches it, without reloading either model. Greedy serial requests to the target then draft with it
+/// and the target verifies every draft (the output equals plain greedy decoding); `GET`-style state is in the
+/// answer (`draft`, `vocab_size`).
+///
+/// # Security
+/// Management-guarded (`/v1/nexus/adapters/` prefix, CWE-306). Both names go through `validate_model_name` and the
+/// normal loader (CWE-22); the draft must pass `validate_draft_model` (same vocabulary, CWE-125/CWE-20) and be
+/// attention-only, else the attach is refused with the reason and nothing changes (fail closed). Refusals carry no
+/// paths (CWE-209).
+pub async fn handle_v1_nexus_adapters_draft(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<DraftAttachRequest>,
+) -> Response {
+    let target = match state.get_or_load_engine(&req.model).await {
+        Ok(e) => e,
+        Err(e) => return err_resp(StatusCode::UNPROCESSABLE_ENTITY, e.to_string()),
+    };
+    let draft = match req.draft.as_deref() {
+        None => None,
+        Some(name) => {
+            if crate::server::validate_model_name(name).ok() == crate::server::validate_model_name(&req.model).ok() {
+                return err_resp(StatusCode::UNPROCESSABLE_ENTITY, "a model cannot be its own draft".to_string());
+            }
+            match state.get_or_load_engine(name).await {
+                Ok(e) => Some(e),
+                Err(e) => return err_resp(StatusCode::UNPROCESSABLE_ENTITY, e.to_string()),
+            }
+        }
+    };
+    match target.set_draft_model(draft) {
+        Ok(()) => Json(serde_json::json!({
+            "ok": true,
+            "model": req.model,
+            "draft": req.draft,
+            "vocab_size": target.manifest().architecture.vocab_size,
+            "draft_stats_before": draft_stats_json(target.draft_stats()),
+            "note": "greedy (temperature 0) requests outside the batching scheduler draft with this model; the target verifies every draft, so answers are unchanged",
+        }))
+        .into_response(),
+        Err(e) => err_resp(StatusCode::UNPROCESSABLE_ENTITY, e.to_string()),
+    }
+}
+
 /// `GET /nexus/generation/schema` (`UNX-API-13`): the neutral
 /// generation-parameter schema per task, the sampler/scheduler registry
 /// with aliases, per-backend support and the stated OpenAI dialect
