@@ -412,6 +412,8 @@ impl LazyExpansion {
     pub fn show_cards(&mut self, reg: &ToolRegistry, ids: &[String]) -> String {
         let t = reg.phase1_cards(ids);
         self.tokens_spent += estimate_tokens(&t);
+        // CAP-1364: router telemetry (cards shown this turn).
+        super::telemetry::emit("mcp_nx.router", "cards", super::telemetry::MetricKind::Progress, ids.len() as f64, Some(reg.len() as f64), false);
         t
     }
 
@@ -423,6 +425,8 @@ impl LazyExpansion {
         let s = spec.to_card().full_schema_json;
         self.tokens_spent += estimate_tokens(&s);
         self.expanded.insert(id.to_string());
+        // CAP-1364: lazy-expansion telemetry (schemas expanded this turn).
+        super::telemetry::emit("mcp_nx.router", "expanded", super::telemetry::MetricKind::Coverage, self.expanded.len() as f64, Some(reg.len() as f64), false);
         Ok(s)
     }
 

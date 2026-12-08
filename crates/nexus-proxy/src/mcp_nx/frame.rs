@@ -127,6 +127,8 @@ pub fn encode(kind: FrameKind, header: &Value, payload: &[u8], untrusted: bool) 
     out.extend_from_slice(&d.finalize());
     out.extend_from_slice(&h);
     out.extend_from_slice(payload);
+    // CAP-1363: transport telemetry (bytes framed, by frame kind; numbers only).
+    super::telemetry::emit("mcp_nx.transport", &format!("{kind:?}"), super::telemetry::MetricKind::Progress, payload.len() as f64, Some(payload.len() as f64), true);
     Ok(out)
 }
 

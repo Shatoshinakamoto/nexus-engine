@@ -573,6 +573,8 @@ impl MicroTool {
         };
         let fuel_left = store.get_fuel().unwrap_or(0);
         let elapsed = start.elapsed();
+        // CAP-1368: micro-tool telemetry (fuel used, per tool code digest prefix).
+        super::telemetry::emit("mcp_nx.wasi", &self.code_sha256[..16], super::telemetry::MetricKind::Progress, (self.limits.fuel - fuel_left) as f64, Some(self.limits.fuel as f64), true);
         let h = store.into_data();
         Ok(RunOutput {
             stdout: h.stdout,
@@ -762,6 +764,8 @@ pub fn verify_proposal(
             passed,
             fuel_used,
         });
+        // CAP-1369: synthesis telemetry (fixtures checked of total, per proposal name).
+        super::telemetry::emit("mcp_nx.synth", &p.name, super::telemetry::MetricKind::Progress, (i + 1) as f64, Some(p.fixtures.len() as f64), i + 1 == p.fixtures.len());
     }
     let failed: Vec<usize> = results
         .iter()

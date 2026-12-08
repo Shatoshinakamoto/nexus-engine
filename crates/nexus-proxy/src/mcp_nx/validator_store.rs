@@ -201,9 +201,12 @@ impl ValidatorStore {
     /// Validates arguments against the stored schema (unknown tools are refused).
     pub fn validate(&self, tool: &str, args: &Value) -> Result<()> {
         let schema = self.schema(tool)?.ok_or_else(|| McpNxError::NotFound(tool.into()))?;
-        Verifier::new()
+        let r = Verifier::new()
             .validate_args_against_schema(args, &json!({"inputSchema": schema}).to_string())
-            .map_err(|e| McpNxError::Refused(e.to_string()))
+            .map_err(|e| McpNxError::Refused(e.to_string()));
+        // CAP-1366: validator telemetry (1 = valid, 0 = refused) per tool.
+        super::telemetry::emit("mcp_nx.validator", tool, super::telemetry::MetricKind::Coverage, if r.is_ok() { 1.0 } else { 0.0 }, Some(1.0), true);
+        r
     }
 }
 

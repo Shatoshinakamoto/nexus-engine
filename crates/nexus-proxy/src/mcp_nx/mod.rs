@@ -34,6 +34,8 @@
 //            job_windows Windows Job Object process-tree kill            (CAP-314)
 //            validator_store transactional schema set of the validator (CAP-1358)
 //            wasi_tool   in-process WASI micro-tools + tool synthesis   (CAP-296/297)
+//            cards       server side of the desktop tool cards (card frames)  (CAP-292)
+//            telemetry   live metrics from every topic to a host sink   (CAP-1363..1370)
 //          Nothing here is wired into the default request path: the existing
 //          executor, cache, verifier and routes behave exactly as before. Callers
 //          (tests, opt-in routes, future gateway wiring) use these types directly.
@@ -54,6 +56,7 @@ pub mod admission;
 pub mod approval;
 pub mod audit;
 pub mod browser;
+pub mod cards;
 pub mod catalog;
 pub mod competence;
 pub mod elicit;
@@ -72,6 +75,7 @@ pub mod saga;
 pub mod savepoint;
 pub mod schema_infer;
 pub mod sse;
+pub mod telemetry;
 pub mod units;
 pub mod validator_store;
 pub mod wasi_tool;

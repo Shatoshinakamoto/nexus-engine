@@ -53,6 +53,12 @@ wasmi = { version = "=2.0.5", default-features = false, features = ["std", "vali
 wat = "=1.264.0"
 # MCP-NX .nxskill tool-adapter capsules (CAP-310): reuses the mesh's signed capsule parser.
 nexus-mesh.workspace = true
+[dev-dependencies]
+# Fourth mode profile-row tests (tests/fourth_mode_mcp_nx_profiles.rs) drive MCP-NX through the
+# runtime's shared quality modules (telemetry_bus SSE, tenancy, power_budget, uncertainty,
+# CanaryGuard). Test-only: the proxy library and binary do not link the runtime. Workspace path
+# crate, no new third-party code.
+nexus-runtime = { path = "../nexus-runtime" }
 [target.'cfg(windows)'.dependencies]
 # CAP-314 Job Object (kill-on-close process trees). 0.61.2 is already in Cargo.lock.
 windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Threading", "Win32_System_Diagnostics_ToolHelp"] }
