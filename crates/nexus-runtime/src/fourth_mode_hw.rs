@@ -838,3 +838,110 @@ pub fn aes_hardware_available() -> bool {
 pub fn ed25519_public_hex(pkcs8: &[u8]) -> Result<String> {
     Ok(hex::encode(Ed25519KeyPair::from_pkcs8(pkcs8).map_err(|_| bad("bad key"))?.public_key().as_ref()))
 }
+
+// =============================================================================
+// Grid A (CAP-561..860): topic 4 shared trunk, and the OS-backed technique columns
+// =============================================================================
+
+/// Topic 4 "Shared-Trunk Zero-Duplication M x #B Memory Arena": one trunk allocation referenced by every
+/// mounted slice. Each slice owns only its own cells; the trunk is never copied per slice.
+#[derive(Debug, Clone)]
+pub struct SharedTrunkArena {
+    pub trunk: std::sync::Arc<[f32]>,
+    pub slices: Vec<TrunkSlice>,
+}
+
+/// A mounted slice: a handle to the shared trunk plus its own cells.
+#[derive(Debug, Clone)]
+pub struct TrunkSlice {
+    pub trunk: std::sync::Arc<[f32]>,
+    pub own_cells: Vec<f32>,
+}
+
+impl SharedTrunkArena {
+    /// Mounts `m` slices over `trunk`, each with `cells_per_slice` own values (seeded, distinct).
+    pub fn mount(trunk: Vec<f32>, m: usize, cells_per_slice: usize) -> Result<Self> {
+        if trunk.is_empty() || m == 0 || m > 1024 || cells_per_slice > (1 << 24) {
+            return Err(bad("trunk non-empty, 1..=1024 slices, <= 16M cells per slice"));
+        }
+        let trunk: std::sync::Arc<[f32]> = trunk.into();
+        let slices = (0..m).map(|i| TrunkSlice { trunk: std::sync::Arc::clone(&trunk), own_cells: (0..cells_per_slice).map(|k| (i * 1000 + k) as f32).collect() }).collect();
+        Ok(Self { trunk, slices })
+    }
+    /// Resident bytes: one trunk plus every slice's own cells.
+    pub fn resident_bytes(&self) -> usize {
+        self.trunk.len() * 4 + self.slices.iter().map(|s| s.own_cells.len() * 4).sum::<usize>()
+    }
+    /// Bytes the naive layout (trunk copied into each slice) would need.
+    pub fn duplicated_bytes(&self) -> usize {
+        self.slices.iter().map(|s| (s.trunk.len() + s.own_cells.len()) * 4).sum()
+    }
+    /// True when every slice points at the same trunk allocation.
+    pub fn zero_duplication(&self) -> bool {
+        self.slices.iter().all(|s| std::sync::Arc::ptr_eq(&s.trunk, &self.trunk))
+    }
+}
+
+/// Column 1 (O_DIRECT NVMe scatter-gather vectored read): writes `tile_bytes` into 4 KB cells (one cell
+/// per 4 KB chunk, zero padded), reads them back with direct I/O in a scattered order via preadv2, and
+/// returns the reassembled bytes, the read report and whether direct I/O was active.
+pub fn grid_direct_vectored(tile_bytes: &[u8], dir: &Path) -> Result<(Vec<u8>, nexus_fm_sys::direct::VectoredReport, bool)> {
+    let cells = tile_bytes.len().div_ceil(PAGE).max(1);
+    if cells > nexus_fm_sys::direct::MAX_VECTORED_CELLS {
+        return Err(bad("tile larger than one vectored read"));
+    }
+    // Interleave a filler cell between data cells so the read is genuinely non-contiguous.
+    let mut file = vec![0u8; 2 * cells * PAGE];
+    for c in 0..cells {
+        let src = &tile_bytes[c * PAGE..tile_bytes.len().min((c + 1) * PAGE)];
+        file[2 * c * PAGE..2 * c * PAGE + src.len()].copy_from_slice(src);
+        file[(2 * c + 1) * PAGE..(2 * c + 2) * PAGE].fill(0xEE);
+    }
+    let path = dir.join("cells.nxcells");
+    std::fs::write(&path, &file)?;
+    let (f, direct) = nexus_fm_sys::direct::open_direct(&path).map_err(sys)?;
+    let offs: Vec<u64> = (0..cells).rev().map(|c| (2 * c * PAGE) as u64).collect();
+    let (bufs, rep) = nexus_fm_sys::direct::read_cells_vectored(&f, file.len() as u64, &offs, PAGE).map_err(sys)?;
+    let mut out = Vec::with_capacity(tile_bytes.len());
+    for b in bufs.iter().rev() {
+        out.extend_from_slice(b.as_slice());
+    }
+    out.truncate(tile_bytes.len());
+    Ok((out, rep, direct))
+}
+
+/// Column 2 (userfaultfd placeholder paging, Linux): exposes `tile_bytes` through a cold region whose pages
+/// are installed only when touched; returns (bytes read through the region, faults served, resident pages
+/// before and after the read).
+#[cfg(target_os = "linux")]
+pub fn grid_cold_region(tile_bytes: &[u8], spare_pages: usize) -> Result<(Vec<u8>, u64, usize, usize)> {
+    let src: std::sync::Arc<Vec<u8>> = std::sync::Arc::new(tile_bytes.to_vec());
+    let s2 = std::sync::Arc::clone(&src);
+    let resolver: nexus_fm_sys::fault::Resolver = std::sync::Arc::new(move |idx, page: &mut [u8]| {
+        let start = idx * PAGE;
+        if start < s2.len() {
+            let n = (s2.len() - start).min(PAGE);
+            page[..n].copy_from_slice(&s2[start..start + n]);
+        }
+        true
+    });
+    let pages = tile_bytes.len().div_ceil(PAGE) + spare_pages;
+    let region = nexus_fm_sys::fault::ColdRegion::new(pages * PAGE, resolver).map_err(sys)?;
+    let before = region.resident_pages().map_err(sys)?;
+    let out = region.as_slice()[..tile_bytes.len()].to_vec();
+    let after = region.resident_pages().map_err(sys)?;
+    if region.resolve_failures() != 0 {
+        return Err(bad("cold page resolution failed"));
+    }
+    Ok((out, region.faults_served(), before, after))
+}
+
+/// Column 13 (selective per-segment AES-256-XTS): splits a topic container into segments (header page,
+/// the tile's payload pages, a metadata page), encrypts only the selected ones and returns the result.
+pub fn grid_xts_container(cipher: &XtsSegmentCipher, tile_bytes: &[u8], encrypt: &[usize]) -> Result<Vec<Vec<u8>>> {
+    let mut payload = tile_bytes.to_vec();
+    payload.resize(payload.len().div_ceil(PAGE).max(1) * PAGE, 0);
+    let header = vec![0x11u8; PAGE];
+    let meta = vec![0x22u8; PAGE];
+    encrypt_selected_segments(cipher, &[header, payload, meta], encrypt)
+}

@@ -1148,81 +1148,157 @@ fn check_all_techniques(topic: GridTopic) {
     assert_eq!(wb2, 2);
 }
 
-/// CAP-561 CAP-564 CAP-565 CAP-566 CAP-568 CAP-569 CAP-570 CAP-572 CAP-573 CAP-575 CAP-576 CAP-577 CAP-578 CAP-579 CAP-580: cell-major tile header topic x 15 techniques.
-/// (Related, NOT verified by this test: CAP-562, CAP-563, CAP-567, CAP-571, CAP-574.)
+/// Columns 1, 2, 10, 13 (added 2026-12-08): O_DIRECT preadv2 scatter-gather read, userfaultfd cold paging,
+/// thermal / battery slice throttling and selective AES-256-XTS, each over the topic's real tile.
+fn check_hw_columns(topic: GridTopic) {
+    use nexus_runtime::fourth_mode_hw as hw;
+    let t = build_topic_tile(topic, 42).unwrap();
+    // Nine copies of the tile: three 4 KB cells, so the read is multi-cell and scattered.
+    let payload: Vec<u8> = (0..9).flat_map(|_| t.to_bytes()).collect();
+    // T1 O_DIRECT vectored read: bytes identical, one preadv2 per non-contiguous cell.
+    let dir = tmpdir(&format!("gridhw_{}", topic as u32));
+    let (got, rep, _direct) = hw::grid_direct_vectored(&payload, &dir).unwrap();
+    assert_eq!(got, payload);
+    assert_eq!(rep.runs, 3);
+    // T2 userfaultfd paging: identical bytes, only touched pages become resident.
+    #[cfg(target_os = "linux")]
+    {
+        let (got, faults, before, after) = hw::grid_cold_region(&payload, 8).unwrap();
+        assert_eq!(got, payload);
+        assert_eq!((faults, before, after), (3, 0, 3));
+    }
+    // T10 thermal / battery throttling of this topic's slice width.
+    let g = hw::DutyCycleGovernor::default();
+    let cool = nexus_fm_sys::sensors::SensorSnapshot { max_temp_c: Some(50.0), on_battery: Some(false), ..Default::default() };
+    let hot = nexus_fm_sys::sensors::SensorSnapshot { max_temp_c: Some(80.0), ..Default::default() };
+    let batt = nexus_fm_sys::sensors::SensorSnapshot { max_temp_c: Some(50.0), on_battery: Some(true), discharge_w: Some(40.0), ..Default::default() };
+    assert_eq!(g.decide(&cool, 8.0, 40).slice_b, 8.0);
+    assert!(g.decide(&hot, 8.0, 40).slice_b < 8.0 && g.decide(&hot, 8.0, 40).sleep_ms > 0);
+    assert!(g.decide(&batt, 8.0, 40).slice_b < 8.0);
+    // T13 selective AES-256-XTS: only the payload segment is encrypted; header/metadata untouched.
+    let (c, key) = hw::XtsSegmentCipher::generate().unwrap();
+    let segs = hw::grid_xts_container(&c, &payload, &[1]).unwrap();
+    assert_eq!(segs[0], vec![0x11u8; 4096]);
+    assert_eq!(segs[2], vec![0x22u8; 4096]);
+    let mut plain = payload.clone();
+    plain.resize(segs[1].len(), 0);
+    assert_ne!(segs[1], plain);
+    let mut back = segs[1].clone();
+    hw::XtsSegmentCipher::from_key(&key).unwrap().decrypt_segment(&mut back, 1).unwrap();
+    assert_eq!(back, plain);
+    let mut wrong_pos = segs[1].clone();
+    hw::XtsSegmentCipher::from_key(&key).unwrap().decrypt_segment(&mut wrong_pos, 2).unwrap();
+    assert_ne!(wrong_pos, plain, "tweak binds each sector to its position");
+}
+
+/// CAP-561 CAP-562 CAP-563 CAP-564 CAP-565 CAP-566 CAP-568 CAP-569 CAP-570 CAP-571 CAP-572 CAP-573 CAP-574 CAP-575 CAP-576 CAP-577 CAP-578 CAP-579 CAP-580: cell-major tile header topic x 19 techniques (incl. O_DIRECT, userfaultfd, thermal, AES-XTS).
+/// (Related, NOT verified by this test: CAP-567, PCIe congestion valve: needs a GPU, PC pass.)
 #[test]
 fn grid_561_cell_major_tile() {
     check_all_techniques(GridTopic::CellMajorTile);
+    check_hw_columns(GridTopic::CellMajorTile);
 }
 
-/// CAP-581 CAP-584 CAP-585 CAP-586 CAP-588 CAP-589 CAP-590 CAP-592 CAP-593 CAP-595 CAP-596 CAP-597 CAP-598 CAP-599 CAP-600: T2_GROUPED packing topic x 15 techniques.
-/// (Related, NOT verified by this test: CAP-582, CAP-583, CAP-587, CAP-591, CAP-594.)
+/// CAP-581 CAP-582 CAP-583 CAP-584 CAP-585 CAP-586 CAP-588 CAP-589 CAP-590 CAP-591 CAP-592 CAP-593 CAP-594 CAP-595 CAP-596 CAP-597 CAP-598 CAP-599 CAP-600: T2_GROUPED packing topic x 19 techniques (incl. O_DIRECT, userfaultfd, thermal, AES-XTS).
+/// (Related, NOT verified by this test: CAP-587, PCIe congestion valve: needs a GPU, PC pass.)
 #[test]
 fn grid_581_t2_grouped() {
     check_all_techniques(GridTopic::T2Grouped);
+    check_hw_columns(GridTopic::T2Grouped);
 }
 
-/// CAP-601 CAP-604 CAP-605 CAP-606 CAP-608 CAP-609 CAP-610 CAP-612 CAP-613 CAP-615 CAP-616 CAP-617 CAP-618 CAP-619 CAP-620: dual-transposed down-projection topic x 15 techniques.
-/// (Related, NOT verified by this test: CAP-602, CAP-603, CAP-607, CAP-611, CAP-614.)
+/// CAP-601 CAP-602 CAP-603 CAP-604 CAP-605 CAP-606 CAP-608 CAP-609 CAP-610 CAP-611 CAP-612 CAP-613 CAP-614 CAP-615 CAP-616 CAP-617 CAP-618 CAP-619 CAP-620: dual-transposed down-projection topic x 19 techniques (incl. O_DIRECT, userfaultfd, thermal, AES-XTS).
+/// (Related, NOT verified by this test: CAP-607, PCIe congestion valve: needs a GPU, PC pass.)
 #[test]
 fn grid_601_dual_transposed_down() {
     check_all_techniques(GridTopic::DualTransposedDown);
+    check_hw_columns(GridTopic::DualTransposedDown);
 }
 
-/// CAP-621 CAP-624 CAP-625 CAP-626 CAP-628 CAP-629 CAP-630 CAP-632 CAP-633 CAP-635 CAP-636 CAP-637 CAP-638 CAP-639 CAP-640: Horizon-K router topic x 15 techniques.
-/// (Related, NOT verified by this test: CAP-622, CAP-623, CAP-627, CAP-631, CAP-634.)
+/// CAP-621 CAP-622 CAP-623 CAP-624 CAP-625 CAP-626 CAP-628 CAP-629 CAP-630 CAP-631 CAP-632 CAP-633 CAP-634 CAP-635 CAP-636 CAP-637 CAP-638 CAP-639 CAP-640: Horizon-K router topic x 19 techniques (incl. O_DIRECT, userfaultfd, thermal, AES-XTS).
+/// (Related, NOT verified by this test: CAP-627, PCIe congestion valve: needs a GPU, PC pass.)
 #[test]
 fn grid_621_horizon_router() {
     check_all_techniques(GridTopic::HorizonRouter);
+    check_hw_columns(GridTopic::HorizonRouter);
 }
 
-/// CAP-661 CAP-664 CAP-665 CAP-666 CAP-668 CAP-669 CAP-670 CAP-672 CAP-673 CAP-675 CAP-676 CAP-677 CAP-678 CAP-679 CAP-680: SSM section handoff topic x 15 techniques.
-/// (Related, NOT verified by this test: CAP-662, CAP-663, CAP-667, CAP-671, CAP-674.)
+/// CAP-661 CAP-662 CAP-663 CAP-664 CAP-665 CAP-666 CAP-668 CAP-669 CAP-670 CAP-671 CAP-672 CAP-673 CAP-674 CAP-675 CAP-676 CAP-677 CAP-678 CAP-679 CAP-680: SSM section handoff topic x 19 techniques (incl. O_DIRECT, userfaultfd, thermal, AES-XTS).
+/// (Related, NOT verified by this test: CAP-667, PCIe congestion valve: needs a GPU, PC pass.)
 #[test]
 fn grid_661_ssm_handoff() {
     check_all_techniques(GridTopic::SsmHandoff);
+    check_hw_columns(GridTopic::SsmHandoff);
 }
 
-/// CAP-701 CAP-704 CAP-705 CAP-706 CAP-708 CAP-709 CAP-710 CAP-712 CAP-713 CAP-715 CAP-716 CAP-717 CAP-718 CAP-719 CAP-720: .nxdelta overlay topic x 15 techniques.
-/// (Related, NOT verified by this test: CAP-702, CAP-703, CAP-707, CAP-711, CAP-714.)
+/// CAP-701 CAP-702 CAP-703 CAP-704 CAP-705 CAP-706 CAP-708 CAP-709 CAP-710 CAP-711 CAP-712 CAP-713 CAP-714 CAP-715 CAP-716 CAP-717 CAP-718 CAP-719 CAP-720: .nxdelta overlay topic x 19 techniques (incl. O_DIRECT, userfaultfd, thermal, AES-XTS).
+/// (Related, NOT verified by this test: CAP-707, PCIe congestion valve: needs a GPU, PC pass.)
 #[test]
 fn grid_701_nxdelta_overlay() {
     check_all_techniques(GridTopic::NxDeltaOverlay);
+    check_hw_columns(GridTopic::NxDeltaOverlay);
 }
 
-/// CAP-721 CAP-724 CAP-725 CAP-726 CAP-728 CAP-729 CAP-730 CAP-732 CAP-733 CAP-735 CAP-736 CAP-737 CAP-738 CAP-739 CAP-740: Matryoshka prefix slicing topic x 15 techniques.
-/// (Related, NOT verified by this test: CAP-722, CAP-723, CAP-727, CAP-731, CAP-734.)
+/// CAP-721 CAP-722 CAP-723 CAP-724 CAP-725 CAP-726 CAP-728 CAP-729 CAP-730 CAP-731 CAP-732 CAP-733 CAP-734 CAP-735 CAP-736 CAP-737 CAP-738 CAP-739 CAP-740: Matryoshka prefix slicing topic x 19 techniques (incl. O_DIRECT, userfaultfd, thermal, AES-XTS).
+/// (Related, NOT verified by this test: CAP-727, PCIe congestion valve: needs a GPU, PC pass.)
 #[test]
 fn grid_721_matryoshka() {
     check_all_techniques(GridTopic::Matryoshka);
+    check_hw_columns(GridTopic::Matryoshka);
 }
 
-/// CAP-761 CAP-764 CAP-765 CAP-766 CAP-768 CAP-769 CAP-770 CAP-772 CAP-773 CAP-775 CAP-776 CAP-777 CAP-778 CAP-779 CAP-780: SIMD swizzle profile topic x 15 techniques.
-/// (Related, NOT verified by this test: CAP-762, CAP-763, CAP-767, CAP-771, CAP-774.)
+/// CAP-761 CAP-762 CAP-763 CAP-764 CAP-765 CAP-766 CAP-768 CAP-769 CAP-770 CAP-771 CAP-772 CAP-773 CAP-774 CAP-775 CAP-776 CAP-777 CAP-778 CAP-779 CAP-780: SIMD swizzle profile topic x 19 techniques (incl. O_DIRECT, userfaultfd, thermal, AES-XTS).
+/// (Related, NOT verified by this test: CAP-767, PCIe congestion valve: needs a GPU, PC pass.)
 #[test]
 fn grid_761_swizzle_profiles() {
     check_all_techniques(GridTopic::SwizzleProfiles);
+    check_hw_columns(GridTopic::SwizzleProfiles);
 }
 
-/// CAP-801 CAP-804 CAP-805 CAP-806 CAP-808 CAP-809 CAP-810 CAP-812 CAP-813 CAP-815 CAP-816 CAP-817 CAP-818 CAP-819 CAP-820: sub-model carving topic x 15 techniques.
-/// (Related, NOT verified by this test: CAP-802, CAP-803, CAP-807, CAP-811, CAP-814.)
+/// CAP-801 CAP-802 CAP-803 CAP-804 CAP-805 CAP-806 CAP-808 CAP-809 CAP-810 CAP-811 CAP-812 CAP-813 CAP-814 CAP-815 CAP-816 CAP-817 CAP-818 CAP-819 CAP-820: sub-model carving topic x 19 techniques (incl. O_DIRECT, userfaultfd, thermal, AES-XTS).
+/// (Related, NOT verified by this test: CAP-807, PCIe congestion valve: needs a GPU, PC pass.)
 #[test]
 fn grid_801_carving() {
     check_all_techniques(GridTopic::Carving);
+    check_hw_columns(GridTopic::Carving);
 }
 
-/// CAP-821 CAP-824 CAP-825 CAP-826 CAP-828 CAP-829 CAP-830 CAP-832 CAP-833 CAP-835 CAP-836 CAP-837 CAP-838 CAP-839 CAP-840: super-weight COO lane topic x 15 techniques.
-/// (Related, NOT verified by this test: CAP-822, CAP-823, CAP-827, CAP-831, CAP-834.)
+/// CAP-821 CAP-822 CAP-823 CAP-824 CAP-825 CAP-826 CAP-828 CAP-829 CAP-830 CAP-831 CAP-832 CAP-833 CAP-834 CAP-835 CAP-836 CAP-837 CAP-838 CAP-839 CAP-840: super-weight COO lane topic x 19 techniques (incl. O_DIRECT, userfaultfd, thermal, AES-XTS).
+/// (Related, NOT verified by this test: CAP-827, PCIe congestion valve: needs a GPU, PC pass.)
 #[test]
 fn grid_821_super_weight_coo() {
     check_all_techniques(GridTopic::SuperWeightCoo);
+    check_hw_columns(GridTopic::SuperWeightCoo);
 }
 
-/// CAP-841 CAP-844 CAP-845 CAP-846 CAP-848 CAP-849 CAP-850 CAP-852 CAP-853 CAP-855 CAP-856 CAP-857 CAP-858 CAP-859 CAP-860: CAS dedup pool topic x 15 techniques.
-/// (Related, NOT verified by this test: CAP-842, CAP-843, CAP-847, CAP-851, CAP-854.)
+/// CAP-841 CAP-842 CAP-843 CAP-844 CAP-845 CAP-846 CAP-848 CAP-849 CAP-850 CAP-851 CAP-852 CAP-853 CAP-854 CAP-855 CAP-856 CAP-857 CAP-858 CAP-859 CAP-860: CAS dedup pool topic x 19 techniques (incl. O_DIRECT, userfaultfd, thermal, AES-XTS).
+/// (Related, NOT verified by this test: CAP-847, PCIe congestion valve: needs a GPU, PC pass.)
 #[test]
 fn grid_841_cas_pool() {
     check_all_techniques(GridTopic::CasPool);
+    check_hw_columns(GridTopic::CasPool);
+}
+
+/// CAP-641 CAP-642 CAP-643 CAP-644 CAP-645 CAP-646 CAP-648 CAP-649 CAP-650 CAP-651 CAP-652 CAP-653 CAP-654 CAP-655 CAP-656 CAP-657 CAP-658 CAP-659 CAP-660: shared-trunk zero-duplication arena topic x 19 techniques.
+/// (Related, NOT verified by this test: CAP-647, PCIe congestion valve: needs a GPU, PC pass.)
+#[test]
+fn grid_641_shared_trunk() {
+    // Topic structure: M slices share one trunk allocation; resident bytes are trunk + own cells only.
+    let a = nexus_runtime::fourth_mode_hw::SharedTrunkArena::mount(vec![1.0; 4096], 8, 64).unwrap();
+    assert!(a.zero_duplication());
+    assert_eq!(a.resident_bytes(), 4096 * 4 + 8 * 64 * 4);
+    assert_eq!(a.duplicated_bytes(), 8 * (4096 + 64) * 4);
+    assert_eq!(std::sync::Arc::strong_count(&a.trunk), 9);
+    check_all_techniques(GridTopic::SharedTrunk);
+    check_hw_columns(GridTopic::SharedTrunk);
+}
+
+/// CAP-681 CAP-682 CAP-683 CAP-684 CAP-685 CAP-686 CAP-688 CAP-689 CAP-690 CAP-691 CAP-692 CAP-693 CAP-694 CAP-695 CAP-696 CAP-697 CAP-698 CAP-699 CAP-700: per-tile SHA-256 & BLAKE3 Merkle verification topic x 19 techniques.
+/// (Related, NOT verified by this test: CAP-687, PCIe congestion valve: needs a GPU, PC pass.)
+#[test]
+fn grid_681_merkle_verify() {
+    check_all_techniques(GridTopic::MerkleVerify);
+    check_hw_columns(GridTopic::MerkleVerify);
 }
 
 // ============================================================================ Grid B (CAP-861..977)
