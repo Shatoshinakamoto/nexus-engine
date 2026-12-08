@@ -8171,10 +8171,32 @@ async fn handle_image_generate_post(
             "instruction-editing needs init_image_base64 or init_output_id".into(),
         )));
     }
+    // UNX-RUN-09 G4: LoRA parts are merged into the native multi-step backend. Control and upscaler parts have no
+    // native executor yet, so a real render refuses them by name instead of silently dropping them (CWE-20).
+    let mut adapters: Vec<(String, f64)> = Vec::new();
+    if crate::image_produce::backend_installed(&state) {
+        for p in &req.parts {
+            if p.role != "lora" {
+                return Err(ApiError(RuntimeError::InvalidInput(format!(
+                    "the image pipeline was refused: part-role-not-served:{}",
+                    if crate::image_lora::valid_name(&p.role) { p.role.as_str() } else { "other" }
+                ))));
+            }
+            adapters.push((p.name.clone(), p.weight.unwrap_or(1.0)));
+        }
+        // SECURITY: adapters are merged only on the text-to-image multi-step path; other tasks refuse them by name
+        // rather than render without them (CWE-20).
+        if !adapters.is_empty() && req.task.as_deref() != Some("text-to-image") {
+            return Err(ApiError(RuntimeError::InvalidInput(
+                "the image pipeline was refused: adapters-need-multistep-text-to-image".into(),
+            )));
+        }
+    }
     if (req.task.as_deref() == Some("text-to-image") || i2i || edit)
         && crate::image_produce::backend_installed(&state)
     {
         let ireq = crate::image_produce::ImageRequest {
+            adapters,
             preview,
             instruct: if edit { Some(req.image_cfg_scale.unwrap_or(crate::image_instruct_edit::DEFAULT_IMAGE_GUIDANCE)) } else { None },
             init: if i2i || edit { init } else { None },
@@ -8201,6 +8223,7 @@ async fn handle_image_generate_post(
                         "format": "png",
                         "image_base64": crate::image_produce::base64_encode(&o.png),
                         "gate": { "checked_by": o.checked_by, "stages": ["prompt", "output"] },
+                        "adapters": o.adapters.iter().map(|(n, sha, w)| serde_json::json!({ "name": n, "sha256": sha, "weight": w })).collect::<Vec<_>>(),
                     })),
                 )),
                 Err((status, reason)) => Ok((
@@ -8298,6 +8321,7 @@ async fn handle_openai_image_generations(
         sampler: None,
         preview: false,
         instruct: None,
+        adapters: Vec::new(),
     };
     match crate::image_produce::produce_image(&state, ireq).await {
         Some(Ok(o)) => {

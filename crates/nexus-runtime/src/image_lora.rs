@@ -100,6 +100,18 @@ pub fn read_tensors(path: &Path, cap: u64, device: &Device) -> Result<HashMap<St
         .collect()
 }
 
+/// Like [`read_tensors`], also returning the SHA-256 of the file bytes (the adapter's provenance digest).
+pub fn read_tensors_sha(path: &Path, cap: u64, device: &Device) -> Result<(HashMap<String, Tensor>, String), String> {
+    let bytes = crate::image_diffusion_candle::read_capped(path, cap)?;
+    let sha = crate::media_provenance::sha256_hex(&bytes);
+    let map = candle_core::safetensors::load_buffer(&bytes, device).map_err(|_| "weights-invalid".to_string())?;
+    let map = map
+        .into_iter()
+        .map(|(k, v)| v.to_dtype(DType::F32).map(|t| (k, t)).map_err(|_| "weights-invalid".to_string()))
+        .collect::<Result<_, _>>()?;
+    Ok((map, sha))
+}
+
 /// The parts of one LoRA module found in an adapter file.
 #[derive(Default)]
 struct Pair {

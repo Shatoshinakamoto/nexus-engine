@@ -136,6 +136,11 @@ pub struct SdPipeline {
     steps_offset: usize,
     /// SHA-256 of the U-Net weight file (provenance for generated media).
     pub model_sha256: String,
+    /// UNX-RUN-09 G4: [`crate::image_lora::cache_key`] of the merged adapters ("" for the plain base). The engine
+    /// slot reloads when a request names a different adapter set.
+    pub adapter_key: String,
+    /// UNX-RUN-09 G4: (name, SHA-256 of the file, weight) of each merged adapter, in merge order (provenance).
+    pub adapters: Vec<(String, String, f64)>,
 }
 
 /// `name.safetensors`, else `name.fp16.safetensors`, inside `dir/sub`.
@@ -219,20 +224,22 @@ impl SdPipeline {
         let device = Device::Cpu;
         let (tokenizer, bos, eos, pad) = build_tokenizer(dir)?;
         // SECURITY: adapter files are untrusted data: size-capped safetensors, shapes checked in merge_into (CWE-20).
-        let loaded: Vec<(crate::image_lora::Adapter, std::collections::HashMap<String, Tensor>)> = adapters
-            .iter()
-            .map(|a| {
-                crate::image_lora::read_tensors(&a.path, crate::image_lora::MAX_ADAPTER_BYTES, &device)
-                    .map_err(|_| format!("adapter-invalid:{}", a.name))
-                    .and_then(|t| {
-                        if crate::image_lora::has_lora_keys(&t) {
-                            Ok((a.clone(), t))
-                        } else {
-                            Err(format!("part-does-not-fit-base:{}", a.name))
-                        }
-                    })
-            })
-            .collect::<Result<_, _>>()?;
+        // SECURITY: the adapter count is capped before any file is read (CWE-400).
+        if adapters.len() > crate::image_lora::MAX_ADAPTERS {
+            return Err("adapters-cap-hit".into());
+        }
+        let adapter_key = crate::image_lora::cache_key(adapters);
+        let mut adapter_digests = Vec::with_capacity(adapters.len());
+        let mut loaded: Vec<(crate::image_lora::Adapter, std::collections::HashMap<String, Tensor>)> = Vec::new();
+        for a in adapters {
+            let (t, sha) = crate::image_lora::read_tensors_sha(&a.path, crate::image_lora::MAX_ADAPTER_BYTES, &device)
+                .map_err(|_| format!("adapter-invalid:{}", a.name))?;
+            if !crate::image_lora::has_lora_keys(&t) {
+                return Err(format!("part-does-not-fit-base:{}", a.name));
+            }
+            adapter_digests.push((a.name.clone(), sha, a.weight));
+            loaded.push((a.clone(), t));
+        }
         let merged_component = |path: Option<PathBuf>, cap: u64, what: &str, unet: bool| -> Result<(VarBuilder<'static>, String), String> {
             if loaded.is_empty() {
                 return component(path, cap, &device, what);
@@ -256,7 +263,21 @@ impl SdPipeline {
             crate::unet_deepcache::DeepCacheUNet::new_with_gelu(vb, 4, 4, unet_config(), exact_gelu).map_err(e2s)?;
         let (vb, _) = component(weight_file(dir, "vae", "diffusion_pytorch_model"), MAX_VAE_BYTES, &device, "vae")?;
         let vae = vae::AutoEncoderKL::new(vb, 3, 3, vae_config()).map_err(e2s)?;
-        Ok(Self { tokenizer, bos, eos, pad, text_model, unet, vae, device, prediction, steps_offset, model_sha256 })
+        Ok(Self {
+            tokenizer,
+            bos,
+            eos,
+            pad,
+            text_model,
+            unet,
+            vae,
+            device,
+            prediction,
+            steps_offset,
+            model_sha256,
+            adapter_key,
+            adapters: adapter_digests,
+        })
     }
 
     /// CLIP tokens: BOS, the text (cut to fit), EOS, padding to 77.

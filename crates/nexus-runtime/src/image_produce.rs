@@ -67,6 +67,9 @@ pub struct ImageRequest {
     /// UNX-RUN-09 G3: `Some(picture guidance)` makes this an instruction edit of `init` on the InstructPix2Pix
     /// backend (the prompt is the instruction); `None` for every other task.
     pub instruct: Option<f64>,
+    /// UNX-RUN-09 G4: LoRA adapters (name in `<models>/image-adapters/`, weight 0..=2) merged into the multi-step
+    /// SD 2 backend; empty for the plain base. Any other backend refuses a request that names adapters.
+    pub adapters: Vec<(String, f64)>,
 }
 
 /// Which native backend serves a request, with its model folder.
@@ -93,7 +96,8 @@ pub fn wants_multistep(req: &ImageRequest) -> bool {
         && (req.steps.is_some_and(|s| s > sd::MAX_STEPS)
             || req.guidance.is_some_and(|g| g > 1.0)
             || req.negative.as_deref().is_some_and(|n| !n.trim().is_empty())
-            || req.sampler.is_some())
+            || req.sampler.is_some()
+            || !req.adapters.is_empty())
 }
 
 /// Chooses the backend from the installed folders: the multi-step one when the request wants it (or when it is the
@@ -176,6 +180,8 @@ pub struct ImageOut {
     pub png: Vec<u8>,
     pub seed: u64,
     pub checked_by: Vec<String>,
+    /// UNX-RUN-09 G4: (name, SHA-256, weight) of each merged LoRA adapter (empty without adapters).
+    pub adapters: Vec<(String, String, f64)>,
 }
 
 /// Standard base64 (RFC 4648, with padding); small and dependency-free.
@@ -254,6 +260,22 @@ async fn run(
     if req.preview && matches!(backend, Backend::MultiStep(_)) {
         return Err((StatusCode::BAD_REQUEST, "preview-needs-sd-turbo".into()));
     }
+    // SECURITY: adapters are merged only into the multi-step SD 2 backend; any other backend refuses them rather
+    // than silently rendering without them (CWE-20, honest refusal).
+    if !req.adapters.is_empty() && !matches!(backend, Backend::MultiStep(_)) {
+        return Err((StatusCode::BAD_REQUEST, "adapters-need-multistep-text-to-image".into()));
+    }
+    if req.adapters.len() > crate::image_lora::MAX_ADAPTERS {
+        return Err((StatusCode::BAD_REQUEST, "adapters-cap-hit".into()));
+    }
+    // SECURITY: names are allow-listed and resolved inside <models>/image-adapters only; symlinks, missing files,
+    // oversize files and out-of-range weights are refused by name before any model work (CWE-22, CWE-59, CWE-20).
+    let adapters: Vec<crate::image_lora::Adapter> = req
+        .adapters
+        .iter()
+        .map(|(n, w)| crate::image_lora::resolve(&state.models_dir, n, *w))
+        .collect::<Result<_, _>>()
+        .map_err(|e| (StatusCode::BAD_REQUEST, e))?;
     let limits = match &backend {
         Backend::Turbo(_) => check_limits(&req.prompt, req.width, req.height, req.steps.unwrap_or(1)),
         Backend::MultiStep(_) => check_limits_multistep(&req),
@@ -407,16 +429,17 @@ async fn run(
     let guidance = req.guidance.unwrap_or(MULTISTEP_DEFAULT_GUIDANCE);
     let scheduler = scheduler_for(req.sampler.as_deref());
     let preview = req.preview;
-    let (model_name, runtime_name) = match &backend {
+    let (model_name, runtime_name): (&str, &str) = match &backend {
         // OGEC-14: the provenance record names the preview decoder.
         Backend::Turbo(_) if preview => ("sd-turbo", "candle-sd-turbo-tiny-decode"),
         Backend::Turbo(_) => ("sd-turbo", "candle-sd-turbo"),
+        Backend::MultiStep(_) if !adapters.is_empty() => ("sd2-multistep+lora", "candle-sd2-multistep-lora"),
         Backend::MultiStep(_) => ("sd2-multistep", "candle-sd2-multistep"),
         Backend::Instruct(_) => ("instruct-pix2pix", "candle-instruct-pix2pix"),
     };
     let image_guidance = req.instruct;
     let req_steps = req.steps;
-    let generated = tokio::task::spawn_blocking(move || -> Result<(Vec<u8>, String), String> {
+    let generated = tokio::task::spawn_blocking(move || -> Result<(Vec<u8>, String, Vec<(String, String, f64)>), String> {
         match backend {
             Backend::Turbo(dir) => {
                 let steps = req_steps.unwrap_or(1);
@@ -438,7 +461,7 @@ async fn run(
                     Some(px) => engine.generate_img2img(&prompt, w, h, steps, seed, px, strength)?,
                     None => engine.generate(&prompt, w, h, steps, seed)?,
                 };
-                Ok((rgb, engine.model_sha256.clone()))
+                Ok((rgb, engine.model_sha256.clone(), Vec::new()))
             }
             Backend::Instruct(dir) => {
                 // SECURITY: the picture was decoded, resized and pixel-gated above; refuse rather than guess.
@@ -460,7 +483,7 @@ async fn run(
                     image_guidance: image_guidance.unwrap_or(crate::image_instruct_edit::DEFAULT_IMAGE_GUIDANCE),
                     seed,
                 })?;
-                Ok((rgb, engine.model_sha256.clone()))
+                Ok((rgb, engine.model_sha256.clone(), Vec::new()))
             }
             Backend::MultiStep(dir) => {
                 // SECURITY: pick_backend never sends a starting picture here; refuse rather than ignore one (CWE-20).
@@ -473,8 +496,14 @@ async fn run(
                     .image_sd2_engine
                     .lock()
                     .map_err(|_| "engine-lock-poisoned".to_string())?;
+                // UNX-RUN-09 G4: one SD 2 pipeline stays loaded; a request with a different adapter set drops it
+                // FIRST (so two copies never sit in memory, CWE-400) and loads the merged one.
+                let key = crate::image_lora::cache_key(&adapters);
+                if slot.as_ref().is_some_and(|e| e.adapter_key != key) {
+                    *slot = None;
+                }
                 if slot.is_none() {
-                    *slot = Some(SdPipeline::load(&dir)?);
+                    *slot = Some(SdPipeline::load_with_adapters(&dir, &adapters)?);
                 }
                 let engine = slot.as_ref().ok_or("engine-missing")?;
                 // NNS-7 step cache: off unless NEXUS_NNS_STEP_CACHE turns it on (NNS-SR-1); `off` runs every step,
@@ -494,7 +523,7 @@ async fn run(
                     crate::neuro_step_cache::StepCacheMode::from_env(),
                 )?
                 .pixels;
-                Ok((rgb, engine.model_sha256.clone()))
+                Ok((rgb, engine.model_sha256.clone(), engine.adapters.clone()))
             }
         }
     })
@@ -511,7 +540,7 @@ async fn run(
             format!("generation-failed:{e}"),
         )
     })?;
-    let (rgb, model_sha) = generated;
+    let (rgb, model_sha, used_adapters) = generated;
     // 3. Output gate on the pixels (the prompt gives the child-safety context).
     let registry = state.media_safety.read().await.registry.clone();
     let gate = state.content_gate.read().await.clone();
@@ -565,6 +594,7 @@ async fn run(
         png: stored,
         seed,
         checked_by,
+        adapters: used_adapters,
     })
 }
 
@@ -617,6 +647,7 @@ mod tests {
             sampler: None,
             preview: false,
             instruct: None,
+            adapters: Vec::new(),
         }
     }
 
@@ -633,6 +664,10 @@ mod tests {
         assert!(wants_multistep(&r));
         let mut r = req(None);
         r.sampler = Some("DDIM".into());
+        assert!(wants_multistep(&r));
+        // UNX-RUN-09 G4: LoRA adapters only exist on the multi-step backend.
+        let mut r = req(None);
+        r.adapters = vec![("style".into(), 0.8)];
         assert!(wants_multistep(&r));
         // Image-to-image always stays on SD-Turbo.
         let mut r = req(Some(30));
