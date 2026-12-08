@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 15202.
+      field: only 3 item(s) are marked independently verified, not 15203.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -490,7 +490,7 @@ docs/roadmap/universal-nxm/06-ecosystem-software-catalog.md | checkbox-only | to
 docs/roadmap/universal-nxm/07-nexus-parity-map.md | checkboxes + parity rows | total=181 | source-claimed complete=72 | needs review=109 | independently verified=0 | not independently verified=181
 docs/roadmap/universal-nxm/07-parity-status.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/universal-nxm/08-security-and-supply-chain.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md | checkboxes + UNX backlog | total=191 | source-claimed complete=184 | needs review=7 | independently verified=3 | not independently verified=188
+docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md | checkboxes + UNX backlog | total=191 | source-claimed complete=185 | needs review=6 | independently verified=3 | not independently verified=188
 docs/roadmap/universal-nxm/09_UNX-CON-13.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/universal-nxm/10-handoff-and-next-steps.md | checkboxes + registered plan section | total=2 | source-claimed complete=2 | needs review=0 | independently verified=0 | not independently verified=2
 docs/roadmap/universal-nxm/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -537,7 +537,7 @@ site/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs rev
 tests/e2e/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 
-===== UNX task backlog | total=191 | source-claimed complete=184 | needs review=7 | independently verified=3 | not independently verified=188 =====
+===== UNX task backlog | total=191 | source-claimed complete=185 | needs review=6 | independently verified=3 | not independently verified=188 =====
 [x] UNX-DOC-01 | Record owner decisions `UNX-D1` to `UNX-D18`
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:89 | source-claims-done | independently-verified=yes | phase=P0; dependencies=none; label=Done on 2026-11-24, recorded on 2026-11-26:
 [x] UNX-DOC-02 | Tag Record specification with a JSON Schema
@@ -628,8 +628,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:147 | source-claims-done | independently-verified=no | phase=P1; dependencies=none; label=Done on 2026-11-25:
 [x] UNX-DET-02 | Sniffer with mismatch and polyglot detection
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:148 | source-claims-done | independently-verified=no | phase=P1; dependencies=`UNX-FMT-01`; label=Done on 2026-11-25:
-[ ] UNX-DET-03 | Confirm every structural fingerprint on page 04 on real files and build fixtures
-    source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:149 | source-partial | independently-verified=no | phase=P1; dependencies=`UNX-QA-01`; label=Partly done on 2026-11-25:
+[x] UNX-DET-03 | Confirm every structural fingerprint on page 04 on real files and build fixtures
+    source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:149 | source-claims-done | independently-verified=no | phase=P1; dependencies=`UNX-QA-01`; label=Met on 2026-12-08 (every fingerprint confirmed on real files):
 [x] UNX-DET-04 | Rule engine: declarative conditions, linear-time matching, evidence output
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:150 | source-claims-done | independently-verified=no | phase=P1; dependencies=none; label=Done on 2026-11-25:
 [x] UNX-DET-05 | Rule pack version 1, including emergence rules

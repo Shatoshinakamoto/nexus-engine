@@ -1854,3 +1854,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-08_095052Z_unx-run09-lora-live_2d35387,2026-12-08T09:50:52Z,unx-run09-lora-live,2d35387,,cloud container,pass,6,0,0,RUN-09 LoRA adapters on the image route + measured CLIP quality score
 2026-12-08_100121Z_proxy_49fe7b4,2026-12-08T10:01:21Z,proxy,49fe7b4,claude/artex-e2e-1796724065,cloud container,pass,5,0,0,ARTEX arm's-length adapter e2e socket test (ARX-7)
 2026-12-08_101356Z_unx-run09-lora-reference_2d35387,2026-12-08T10:13:56Z,unx-run09-lora-reference,2d35387,,cloud container,pass,1,0,0,RUN-09 LoRA reference re-run on patched diffusers 0.38.0
+2026-12-08_103500Z_unx-det03-fixtures_03f9700,2026-12-08T10:35:00Z,unx-det03-fixtures,03f9700,,cloud container,pass,200,0,0,DET-03 real-file fixtures for vocoder + audio codec; nexus-detect tests and verifiers

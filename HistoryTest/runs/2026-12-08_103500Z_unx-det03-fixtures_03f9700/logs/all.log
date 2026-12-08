@@ -1,0 +1,365 @@
+    Finished `test` profile [unoptimized] target(s) in 0.28s
+     Running unittests src/lib.rs (target/debug/deps/nexus_detect-d1e2196d4ea8ef4c)
+
+running 167 tests
+test acquire::tests::opens_files_inside_and_refuses_traversal ... ok
+test capability_status::tests::a_backend_version_change_revokes_probed_capabilities ... ok
+test capability_status::tests::a_later_probe_succeeds_after_a_failure ... ok
+test capability_status::tests::an_untracked_capability_is_not_available ... ok
+test capability_status::tests::declare_moves_untracked_to_declared_and_is_available ... ok
+test capability_status::tests::malformed_input_is_refused ... ok
+test capability_status::tests::probe_failure_moves_a_capability_out_of_available_and_keeps_the_declared_trust ... ok
+test capability_status::tests::probe_success_moves_declared_to_probed_and_stores_the_verification ... ok
+test capability_status::tests::revoke_all_covers_declared_and_probed_but_not_failed ... ok
+test acquire::tests::caps_stop_the_scan ... ok
+test acquire::tests::link_rule_follows_inside_links_only_and_survives_loops ... ok
+test acquire::tests::fifos_are_skipped_and_refused_without_blocking ... ok
+test compat::tests::builtin_pack_loads ... ok
+test compat::tests::image_kit_is_complete_and_breaks_readably ... ok
+test compat::tests::hostile_parts_and_packs_are_refused ... ok
+test compat::tests::annotate_writes_completeness_and_validates ... ok
+test compat::tests::sdxl_concatenated_encoders_sum ... ok
+test dduf::tests::a_conforming_dduf_names_its_components_and_has_no_violations ... ok
+test compat::tests::remote_parts_are_named_by_the_det16_gate ... ok
+test compat::tests::projector_needs_lineage_not_just_width ... ok
+test dduf::tests::every_rule_violation_is_named ... ok
+test dduf::tests::the_real_zip_reader_feeds_the_rule_check ... ok
+test fingerprint::tests::disagreeing_layers_give_no_measurement ... ok
+test fingerprint::tests::conflicting_props_are_dropped_from_parts ... ok
+test compat::tests::unknown_values_fail_closed ... ok
+test fingerprint::tests::tied_embedding_decoder_is_found_without_a_head ... ok
+test fingerprint::tests::digest_is_stable_hex ... ok
+test folders::tests::auto_map_in_config_json_raises_custom_code ... ok
+test folders::tests::config_json_repeated_string_values_are_not_duplicate_keys ... ok
+test folders::tests::diffusers_folder_is_recognised ... ok
+test folders::tests::empty_folder_is_no_layout ... ok
+test folders::tests::config_json_with_empty_and_escaped_keys_never_panics ... ok
+test fingerprint::tests::wrong_rank_does_not_fire ... ok
+test folders::tests::peft_adapter_is_recognised ... ok
+test folders::tests::read_config_json_duplicate_key_is_refused ... ok
+test folders::tests::make_helper_is_used_by_at_least_one_test ... ok
+test folders::tests::read_config_json_reads_architectures_and_flags_auto_map ... ok
+test folders::tests::read_front_matter_reads_allow_listed_keys ... ok
+test folders::tests::read_front_matter_strips_untrusted_direction_chars ... ok
+test folders::tests::role_assignment_marks_python_and_weights ... ok
+test folders::tests::read_front_matter_without_block_is_empty ... ok
+test folders::tests::sentence_transformers_is_recognised ... ok
+test folders::tests::transformers_repo_without_custom_code_is_s0 ... ok
+test folders::tests::read_tokenizer_counts_lines_in_vocab_txt ... ok
+test folders::tests::unknown_folder_is_no_layout ... ok
+test gguf::tests::display_text_is_cleaned_and_bad_alignment_reported ... ok
+test gguf::tests::hostile_headers_are_refused ... ok
+test gguf::tests::hostile_tensor_descriptors_are_refused ... ok
+test gguf::tests::tensor_descriptors_are_read_outermost_first ... ok
+test gguf::tests::ternary_and_lowbit_type_names_match_the_canonical_table ... ok
+test grouping::tests::hf_snapshot_link_stays_confined_to_model_repo_folder ... ok
+test grouping::tests::skips_partial_downloads_and_groups_split_gguf_shards ... ok
+test hub_tags::tests::all_nine_hub_types_have_explicit_decisions ... ok
+test hub_tags::tests::derived_tag_ids_are_prefixed_and_reduced ... ok
+test hub_tags::tests::hostile_values_are_capped_and_reduced ... ok
+test hub_tags::tests::other_values_follow_the_page_03_split ... ok
+test hub_tags::tests::pipeline_tags_outside_the_registry_stay_source_tags ... ok
+test gguf::tests::descriptive_keys_reach_the_declared_fields ... ok
+test image_ecosystem::tests::every_verified_site_type_is_in_the_table ... ok
+test image_ecosystem::tests::hints_are_path_free_and_bounded ... ok
+test image_ecosystem::tests::mappings_follow_the_page ... ok
+test image_ecosystem::tests::trigger_words_from_site_and_from_the_embedding_filename ... ok
+test folders::tests::transformers_repo_with_py_is_custom_code_s2 ... ok
+test image_ecosystem::tests::usage_block_names_its_sources ... ok
+test image_stores::tests::builtin_tables_validate_against_the_role_registry ... ok
+test image_stores::tests::detect_reports_the_matching_tool_with_guessed_roles ... ok
+test image_stores::tests::detect_uses_marker_files_for_tools_without_folder_tables ... ok
+test image_stores::tests::empty_and_foreign_scans_match_nothing ... ok
+test image_stores::tests::from_json_refuses_unknown_roles_and_duplicates ... ok
+test image_stores::tests::roles_match_the_comfyui_table_family ... ok
+test licence_detect::tests::declared_strings_go_through_the_registry ... ok
+test image_ecosystem::tests::unknown_roles_and_bases_refuse_the_table ... ok
+test licence_detect::tests::every_registry_licence_has_a_text_fingerprint_or_is_unknown ... ok
+test licence_detect::tests::empty_folder_is_unknown_not_permissive ... ok
+test image_stores::tests::detect_matches_when_the_root_is_the_models_folder ... ok
+test licence_detect::tests::evidence_list_is_capped ... ok
+test licence_detect::tests::front_matter_license_name_for_other ... ok
+test licence_detect::tests::front_matter_scalar_flow_and_block_lists ... ok
+test licence_detect::tests::folder_with_card_and_licence_file_agreeing ... ok
+test licence_detect::tests::folder_with_disagreeing_sources_is_a_conflict ... ok
+test licence_detect::tests::lic11_new_licence_headers ... ok
+test licence_detect::tests::nxm_record_decides_over_weaker_sources ... ok
+test licence_detect::tests::ollama_layer_text ... ok
+test licence_detect::tests::oversized_licence_file_is_skipped ... ok
+test licence_detect::tests::registry_spdx_table_matches_json ... ok
+test licence_detect::tests::safetensors_header_licence_and_folder_agreement ... ok
+test licence_detect::tests::text_identification_is_specific_and_fails_closed ... ok
+test licence_detect::tests::project_manifests_and_licence_files ... ok
+test licence_detect::tests::symlinked_licence_file_is_not_followed ... ok
+test license_aggregate::tests::component_aggregation_is_the_union_of_restrictions ... ok
+test license_aggregate::tests::hostile_expressions_are_capped_not_parsed_forever ... ok
+test license_aggregate::tests::license_ref_and_version_suffix_ids_parse ... ok
+test license_aggregate::tests::malformed_expressions_fail_closed ... ok
+test license_aggregate::tests::or_and_take_the_most_restrictive_reading ... ok
+test license_aggregate::tests::registry_flags_map_onto_the_page_03_vocabulary_in_order ... ok
+test license_aggregate::tests::parentheses_and_nested_expressions_parse ... ok
+test license_aggregate::tests::single_ids_map_through_the_table ... ok
+test license_aggregate::tests::unknown_parts_are_listed_never_dropped ... ok
+test lineage_and_fit::tests::derived_capabilities_are_truthful_and_match_ollama_spec ... ok
+test lineage_and_fit::tests::fit_estimator_distinguishes_fits_offload_and_too_large ... ok
+test ollama_store::tests::digest_validator_rejects_traversal_and_uppercase ... ok
+test lineage_and_fit::tests::lineage_extractor_scrubs_local_paths ... ok
+test ollama_store::tests::inert_template_inspector_detects_tools_thinking_and_fim ... ok
+test ollama_store::tests::known_template_injection_patterns_are_harmless ... ok
+test license_aggregate::tests::with_exceptions_are_recorded_not_lost ... ok
+test onnx::tests::parses_whisper_and_piper_onnx_headers_without_reading_weights ... ok
+test onnx::tests::refuses_external_data_path_traversal ... ok
+test optuna_store::tests::refuses_a_plain_sqlite_file_and_a_non_sqlite_file ... ok
+test optuna_store::tests::store_candidates_are_the_sqlite_extensions ... ok
+test ollama_store::tests::template_scan_is_bounded_and_terminates ... ok
+test production_artifacts::tests::checkpoint_members_are_never_paired_as_rvc ... ok
+test optuna_store::tests::reads_a_synthetic_optuna_store ... ok
+test production_artifacts::tests::rvc_pairs_are_recognized_and_lone_pth_files_are_not ... ok
+test production_artifacts::tests::trainer_checkpoints_are_recognized_by_two_or_more_markers ... ok
+test record::tests::builtin_vocabulary_loads ... ok
+test record::tests::content_digest_is_sha256 ... ok
+test record::tests::det16_location_is_validated_and_remote_is_provider_declared ... ok
+test record::tests::record_from_rules_validates_and_has_no_local_details ... ok
+test record::tests::timestamps_are_utc_rfc3339 ... ok
+test record::tests::user_pack_tags_are_guessed_and_lose_to_declared ... ok
+test record::tests::validation_refuses_local_details_and_bad_values ... ok
+test record::tests::without_rules_unknowns_are_listed_and_unknown_files_are_s2 ... ok
+test registry::tests::builtin_registry_loads_and_has_the_container_magics ... ok
+test registry::tests::malformed_registries_are_refused ... ok
+test production_artifacts::tests::empty_and_hostile_scans_are_bounded_and_harmless ... ok
+test rules::tests::malformed_packs_are_refused ... ok
+test rules::tests::rules_emit_tags_with_evidence_and_pack_digest ... ok
+test rules::tests::user_packs_and_unrelated_families_only_guess ... ok
+test safetensors::tests::good_header_is_read_and_sensitive_keys_withheld ... ok
+test safetensors::tests::padding_and_unknown_dtypes ... ok
+test safetensors::tests::strictness_rules_reject_hostile_headers ... ok
+test sniff::tests::a_format_is_added_by_data_not_code ... ok
+test sniff::tests::dduf_rules_are_reported_by_the_sniffer ... ok
+test sniff::tests::dual_format_files_are_polyglots ... ok
+test sniff::tests::huge_declared_header_is_not_allocated ... ok
+test sniff::tests::inconsistent_archives_get_no_format ... ok
+test sniff::tests::litertlm_and_mediapipe_bundles_are_named_not_unknown ... ok
+test sniff::tests::numpy_object_arrays_are_told_apart ... ok
+test sniff::tests::nxm_v21_composite_sectors_are_accounted_without_false_polyglot ... ok
+test sniff::tests::plain_files_are_identified_with_derived_trust ... ok
+test sniff::tests::pytorch_zip_and_nemo_tar_are_recognised_by_members ... ok
+test sniff::tests::renamed_pickle_is_flagged_and_classed_s2 ... ok
+test sniff::tests::umf_composite_is_detected_from_registry_data ... ok
+test sniff::tests::umf_zero_version_and_header_contradiction_are_refused ... ok
+test sniff::tests::unknown_and_extension_only_files ... ok
+test rules::tests::hostile_names_cannot_stall_matching ... ok
+test tagger::tests::empty_facts_give_no_tags ... ok
+test tagger::tests::builtin_pack_emits_only_registered_values ... ok
+test tagger::tests::task_modality_table_uses_registered_ids ... ok
+test tar::tests::lists_members_and_flags_traversal_and_truncation ... ok
+test tagger::tests::medusa_head_tensors_emit_the_draft_head_feature ... ok
+test task_roles::tests::every_section_9_2_capability_is_in_the_table ... ok
+test task_roles::tests::incomplete_names_the_missing_part ... ok
+test task_roles::tests::tables_with_unknown_roles_or_bad_cross_refs_are_refused ... ok
+test task_roles::tests::unknown_capability_is_an_error_not_a_silent_complete ... ok
+test text::tests::strips_hidden_characters_and_caps_length ... ok
+test wave2::tests::every_reader_is_display_safe_and_bounded ... ok
+test wave2::tests::legacy_ggml_headers_parse_bounded ... ok
+test wave2::tests::npy_headers_parse_bounded_and_flag_object_arrays ... ok
+test wave2::tests::npz_lists_members_without_extracting_anything ... ok
+test wave2::tests::the_external_reference_check_is_two_steps ... ok
+test wave2::tests::voice_pairs_openvino_and_tflite_parse_bounded ... ok
+test zip::tests::consistent_archive_lists_names ... ok
+test zip::tests::hostile_archives_are_inconsistent ... ok
+test wave2::tests::ctranslate2_mlx_coreml_folders_read_bounded ... ok
+test fingerprint::tests::huge_hostile_tables_finish ... ok
+test optuna_store::tests::truncates_and_notes_when_caps_are_reached ... ok
+
+test result: ok. 167 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.58s
+
+     Running tests/differential.rs (target/debug/deps/differential-de1969801113eeb8)
+
+running 3 tests
+test gguf_reader_agrees_with_nexus_ollama ... ok
+test safetensors_reader_agrees_with_nexus_ollama ... ok
+test compiled_nexus_files_sniff_cleanly ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/fingerprints.rs (target/debug/deps/fingerprints-925cc95995bd99e1)
+
+running 11 tests
+test audio_codec_encoder_quantiser_decoder ... ok
+test det03_real_file_fixtures_fire_their_fingerprints ... ok
+test nexus_container_decoder ... ok
+test hits_become_a_valid_tag_record_outcome ... ok
+test real_parts_make_a_complete_kit_and_mismatches_are_caught ... ok
+test textual_inversion_one_or_two_tiny_embeddings ... ok
+test upscaler_residual_dense_layouts ... ok
+test vocoder_hifi_gan_layouts ... ok
+test removing_a_required_name_stops_each_fingerprint ... ok
+test measured_properties_match_the_published_architectures ... ok
+test every_fixture_gets_exactly_its_fingerprints ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+     Running tests/perf_budgets.rs (target/debug/deps/perf_budgets-d3b8631c42a06323)
+
+running 10 tests
+test build_record_1k_tensors_is_within_budget ... ignored, timing-only; run on the measurement machine: cargo test --test perf_budgets -- --ignored
+test capability_ledger_1k_is_within_budget ... ignored, timing-only; run on the measurement machine: cargo test --test perf_budgets -- --ignored
+test classify_names_10k_is_within_budget ... ignored, timing-only; run on the measurement machine: cargo test --test perf_budgets -- --ignored
+test gguf_header_1k_kv_is_within_budget ... ignored, timing-only; run on the measurement machine: cargo test --test perf_budgets -- --ignored
+test licence_aggregate_1k_is_within_budget ... ignored, timing-only; run on the measurement machine: cargo test --test perf_budgets -- --ignored
+test overlay_roundtrip_1k_is_within_budget ... ignored, timing-only; run on the measurement machine: cargo test --test perf_budgets -- --ignored
+test rule_pack_over_1k_tensors_is_within_budget ... ignored, timing-only; run on the measurement machine: cargo test --test perf_budgets -- --ignored
+test safetensors_header_1k_tensors_is_within_budget ... ignored, timing-only; run on the measurement machine: cargo test --test perf_budgets -- --ignored
+test sniff_16mb_is_within_budget ... ignored, timing-only; run on the measurement machine: cargo test --test perf_budgets -- --ignored
+test budget_file_and_harness_stay_in_sync ... ok
+
+test result: ok. 1 passed; 0 failed; 9 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/production_artifacts.rs (target/debug/deps/production_artifacts-56fc0ed124204824)
+
+running 2 tests
+test every_kind_is_recognized_from_the_fixture_tree ... ok
+test no_fixture_byte_is_ever_read_by_the_recogniser ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/real_models.rs (target/debug/deps/real_models-823a9114d8d47668)
+
+running 4 tests
+test truncated_and_renamed_real_files_are_refused_not_misread ... ok
+test real_files_are_detected_and_tagged ... ok
+test unknown_architecture_is_never_reported_as_llama ... ok
+test real_folder_scan_confines_and_sniffs_every_file ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/rule_pack_v1.rs (target/debug/deps/rule_pack_v1-37976eefe2b4e270)
+
+running 5 tests
+test every_phased_task_has_an_emergence_rule ... ok
+test declared_architecture_is_metadata_only ... ok
+test wan_rule_needs_a_video_patch_embedding ... ok
+test rules_stop_when_a_required_tensor_is_removed ... ok
+test rule_pack_v1_meets_the_phase_p1_targets_on_real_headers ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+
+     Running tests/scan_and_sniff.rs (target/debug/deps/scan_and_sniff-cd352aa4bae40090)
+
+running 1 test
+test scan_then_sniff_a_models_folder ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/tag_records.rs (target/debug/deps/tag_records-673aad55d6a126e2)
+
+running 3 tests
+test overlay_keeps_status_apart_and_expires_verified_probes ... ok
+test cache_and_overlay_refuse_links ... ok
+test records_from_real_headers_match_the_schema_and_round_trip_the_cache ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+   Doc-tests nexus_detect
+
+running 1 test
+test crates/nexus-detect/src/lib.rs - (line 37) - compile ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+== UNX-DET-03: real-file fingerprint fixtures ==
+  PASS generator script exists
+  PASS generator declares textual-inversion source
+  PASS generator declares upscaler source
+  PASS generator pins commits
+  PASS generator header-only (never unpickles)
+  PASS textual-inversion fixture exists
+  PASS upscaler fixture exists
+  PASS ti format safetensors
+  PASS up format safetensors
+  PASS ti has header_sha256
+  PASS up has header_sha256
+  PASS ti source pinned
+  PASS up source pinned
+  PASS ti source host github
+  PASS up source host github
+  PASS ti fires textual-inversion (mirror)
+  PASS up fires upscaler (mirror)
+  PASS up has no upconv (legacy, fail-closed scale)
+  PASS SOURCES.json has 32 fixtures
+  PASS SOURCES.json lists vocoder and codec
+  PASS vocoder-bigvgan-ups pinned + digest
+  PASS audio-codec-dac-16khz pinned + digest
+  PASS SOURCES.json lists ti
+  PASS SOURCES.json lists up
+  PASS test wires ti into expected()
+  PASS test wires up into expected()
+  PASS test drops ti from table_confirmed()
+  PASS test drops up from table_confirmed()
+  PASS vocoder real fixture wired and asserted
+  PASS audio-codec real fixture wired and asserted
+  PASS no family is table-confirmed only
+  PASS dedicated real-file test present
+  PASS real-file test asserts ti props
+  PASS real-file test asserts up props
+  PASS fired_somewhere includes ti and up
+
+35 passed, 0 failed
+# Tagger accuracy on the pinned corpus (page 04 section 12, `UNX-QA-02`)
+
+Report date 2026-11-26. This is the static cross-check of `crates/nexus-detect/tests/rule_pack_v1.rs`, the authoritative in-engine measurement that CI runs. The script mirrors the engine's decision path (fingerprints, rule pack `registry/unx-rules-v1.json`, combine, per-task modalities) and compares against the same hand-checked expectations, so its numbers predict CI's. See the script header for the evidence-level statement.
+
+- Corpus: **32** real header fixtures (`tests/fixtures/unx-headers/`, pinned by `UNX-QA-01`)
+- Task agreement with the Hub `pipeline_tag`: **16/16 = 100.0 %** (target 97 %) — MEETS
+- Role (exact set per fixture): **32/32 = 100.0 %** (target 98 %) — MEETS
+- Modality (exact set per fixture): **32/32 = 100.0 %** (target 99 %) — MEETS
+- Compatibility group: **6/6 = 100.0 %** (target 95 %), confident wrong answers: **0** (must be 0) — MEETS
+- Unknown task rate, family `adapter`: 5/5
+- Unknown task rate, family `image`: 5/10
+- Unknown task rate, family `speech`: 2/3
+- Unknown task rate, family `text`: 0/8
+- Unknown task rate, family `video`: 0/1
+- Unknown task rate, family `vision`: 1/5
+
+## Tag layers emitted per fixture
+
+| Fixture | Family | Hits | Layers |
+|---|---|---|---|
+| `tinyllama-1.1b-chat` | text | 1 | modality-in: text; modality-out: text; role: llm; task: text-generation |
+| `qwen2.5-0.5b-instruct-q2_k` | text | 2 | arch: arch:qwen2, qwen2; modality-in: text; modality-out: text; role: llm; task: text-generation |
+| `all-minilm-l6-v2` | text | 1 | feature: embedding; modality-in: text; modality-out: score, vector; role: embedder; task: feature-extraction, sentence-similarity |
+| `bge-reranker-base` | text | 1 | feature: rerank; modality-in: text; modality-out: labels, score; role: reranker; task: text-classification, text-ranking |
+| `whisper-tiny` | speech | 1 | arch: arch:whisper; feature: multilingual; modality-in: audio; modality-out: text; role: asr; task: automatic-speech-recognition |
+| `clip-vit-large-patch14` | vision | 2 | arch: arch:clip; modality-in: image, text; modality-out: labels, vector; role: text-encoder, vision-encoder; task: image-feature-extraction, zero-shot-image-classification |
+| `sd15-unet` | image | 1 | arch: arch:unet-ldm; base: base:sd1.5; modality-in: text; modality-out: image; role: denoiser-unet; task: text-to-image |
+| `sd15-vae` | image | 1 | role: vae |
+| `sd15-text-encoder` | image | 1 | arch: arch:clip; role: text-encoder |
+| `sd15-single-file` | image | 4 | arch: arch:clip, arch:unet-ldm; base: base:sd1.5; modality-in: text; modality-out: image; role: checkpoint-bundle, denoiser-unet, text-encoder, vae; task: text-to-image |
+| `sdxl-lightning-4step-unet` | image | 1 | arch: arch:unet-ldm; base: base:sdxl; modality-in: text; modality-out: image; role: denoiser-unet; task: text-to-image |
+| `sdxl-lightning-4step-lora` | adapter | 2 | base: sdxl; role: lora |
+| `peft-tiny-bert-lora` | adapter | 1 | role: lora |
+| `controlnet-sd15-canny` | image | 1 | base: base:sd1.5; role: controlnet |
+| `mamba-130m` | text | 1 | arch: arch:mamba; modality-in: text; modality-out: text; role: llm; task: text-generation |
+| `bert-base-uncased` | text | 1 | modality-in: text; modality-out: text; task: fill-mask |
+| `sam-vit-base` | vision | 1 | modality-in: image; modality-out: mask; role: segmenter; task: mask-generation |
+| `llava-interleave-qwen-0.5b` | vision | 1 | feature: vision; modality-in: image, text; modality-out: text; role: llm, mm-projector, vision-encoder; task: image-text-to-text |
+| `qwen1.5-moe-a2.7b-shard1` | text | 1 | modality-in: text; modality-out: text; role: llm; task: text-generation |
+| `mixtral-tiny` | text | 2 | arch: mixtral; modality-in: text; modality-out: text; role: llm; task: text-generation |
+| `wan2.1-t2v-1.3b` | video | 1 | arch: wan; feature: prediction:flow_matching; modality-in: text; modality-out: video; role: denoiser-dit; task: text-to-video |
+| `ip-adapter-sd15` | adapter | 2 | base: sd1.5; modality-in: image; role: ip-adapter |
+| `animatediff-motion-v1-5-2` | adapter | 1 | modality-out: video; role: motion-module |
+| `depth-anything-v2-small-hf` | vision | 1 | feature: control:depth; modality-in: image; modality-out: depth; role: depth-estimator; task: depth-estimation |
+| `flux1-schnell-q2_k-gguf` | image | 2 | arch: flux; feature: prediction:flow_matching; modality-in: text; modality-out: image; role: denoiser-dit; task: text-to-image |
+| `smolvlm-256m-mmproj-gguf` | vision | 2 | arch: clip; modality-in: image; role: mm-projector, vision-encoder |
+| `t5-v1_1-xxl-encoder-gguf` | image | 2 | arch: t5; modality-in: text; role: text-encoder |
+| `sd3.5-medium-bundle` | image | 5 | arch: arch:clip, sd3, t5; feature: prediction:flow_matching; modality-in: text; modality-out: image; role: checkpoint-bundle, denoiser-dit, text-encoder, vae; task: text-to-image |
+| `textual-inversion-embedding` | adapter | 2 | role: textual-inversion |
+| `upscaler-esrgan-legacy` | image | 1 | role: upscaler |
+| `vocoder-bigvgan-ups` | speech | 1 | role: vocoder |
+| `audio-codec-dac-16khz` | speech | 1 | role: audio-codec |
+
+## What this report is, and is not
+
+- It measures the shipped decision logic over the pinned corpus: structural fingerprints plus the reviewed rule pack, the same inputs the engine uses at scan time.
+- It is a tuning-corpus measurement: the pack was reviewed against these fixtures, so the numbers are not a blind benchmark. The corpus stays pinned by digest (`SOURCES.json`), and new fixtures enter it through review, not by being fitted to the rules.
+- The verdicts are the test's own: `rule_pack_v1.rs` asserts these targets in CI; this script lets the same measurement run without a Rust toolchain.
+

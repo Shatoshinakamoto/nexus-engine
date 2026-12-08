@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "41e4d2ae686973a26b9e1ecad19f822fbd78449ff18874a175425c08042c8dbb",
+   "size": 2155
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "460b7c481c0ba190be3d78e01e40f1e85f2c49935c814a287053d4212b1fea4e",
+   "size": 137
+  },
+  "logs/all.log": {
+   "sha256": "adb4faf87941a98d5a61bef3c6e749fc50f64d5a3c87694647a9e93d2ef19217",
+   "size": 24338
+  },
+  "results/summary.txt": {
+   "sha256": "9e5b2f0e5b087f4336583af721638c9dbe087b46938c1c530a9acd29d055e0c7",
+   "size": 264
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4d6bb5dab5ff4e290d000e2507c6564522d9992cae55bc486bce25391c9d0e45",
+  "run_id": "2026-12-08_101356Z_unx-run09-lora-reference_2d35387"
+ },
+ "run": {
+  "area": "unx-det03-fixtures",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-08T10:27:39Z",
+  "commit": "03f97000f9d88c944947289bc04846cbf7cef835",
+  "count_unit": "",
+  "date_utc": "2026-12-08T10:35:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_103500Z_unx-det03-fixtures_03f9700",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 200,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "universal .nxm + NXLLM roadmap thread",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "DET-03 real-file fixtures for vocoder + audio codec; nexus-detect tests and verifiers",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

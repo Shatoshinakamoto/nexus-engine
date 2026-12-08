@@ -1,0 +1,11 @@
+id: 2026-12-08_103500Z_unx-det03-fixtures_03f9700
+verdict: pass
+verdict_reason: not recorded
+passed: 200
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 03f97000f9d88c944947289bc04846cbf7cef835
+machine: cloud

@@ -1,3 +1,14 @@
+## 2026-12-08 - Real-file fixtures for every detection fingerprint (UNX-DET-03)
+
+### Added
+- `tests/fixtures/unx-headers/vocoder-bigvgan-ups.json` and `audio-codec-dac-16khz.json` (header-only, pinned
+  revisions, listed in `SOURCES.json` and `docs/files/unx-header-fixtures.md`).
+
+### Changed
+- `nexus_detect::fingerprint` audio codec: accepts the Transformers DAC `quantizer.quantizers.*.codebook` layout.
+- Fingerprint and rule-pack tests: no family is table-confirmed only; `scripts/unx-qa02-evaluate.py` mirrors the
+  vocoder and codec recognisers; `scripts/verify-det03-requirements.py` checks the new fixtures.
+
 ## 2026-12-08 - Native instruction editing and LoRA adapters on the image route (UNX-RUN-09 G3/G4)
 
 ### Added
