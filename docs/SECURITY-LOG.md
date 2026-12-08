@@ -1,3 +1,31 @@
+## 2026-12-08 - Site learning batch 2: signed site bundles, sitemaps, chat suggestions
+- **Type:** hardening (extends the opt-in site-learning feature; still off by default)
+- **CVE / CWE / advisory:** none; CWE-347, CWE-345, CWE-611, CWE-776, CWE-400, CWE-770, CWE-59, CWE-732, CWE-1333;
+  OWASP LLM01, LLM06
+- **Severity:** n/a (no known vulnerability)
+- **Affected:** `crates/nexus-sitelearn/src/{bundle,sitemap,chunk,intent}.rs` (new), `learner.rs`, `ledger.rs`,
+  `config.rs`, `fetch.rs`, CLI; `crates/nexus-runtime/src/sitelearn_routes.rs`; `nexus-catdb` `passage_text`.
+  Direct dependency `ring =0.17.14` (workspace pin, already in the tree).
+- **What changed:** (1) Shared crawls (SL-7): a node imports another node's learned site only after the Ed25519
+  signature over the exact body bytes verifies AND the publisher key is in `trusted_bundle_keys` (empty by
+  default); every page is re-checked against scope + URL rules, times in the future and oversized bundles refused;
+  imports logged with the key prefix; private key file created 0600 with `create_new`; CLI export never overwrites
+  or follows symlinks. (2) Sitemaps (SL-3): a tag scanner with no DTD or entity expansion (XXE / billion laughs not
+  possible), 10 MiB / 50,000-entry caps, off-host sitemaps ignored. (3) Chat suggestions (SL-2): `suggest` reads the
+  person's own message with a linear byte scan, applies the URL rules (literal private IPs refused) and returns
+  buttons; it never starts a fetch, so page text or model output cannot trigger crawls. (4) Per-requester page
+  quota (fair share).
+- **Why it is secure now:** integrity and authenticity of imported data (NIST SI-7, SC-8 intent, CWE-347/345),
+  deny-by-default trust list (AC-3), safe XML handling (CWE-611/776, ASVS V5.5), excessive-agency guard for
+  LLM-adjacent features (OWASP LLM06), resource limits (SC-5). Formal compliance needs assessment.
+- **Accepted risk:** a trusted publisher is trusted for content (documented; listing keys is the owner's choice);
+  `<lastmod>` is the site's own claim (pages without it are re-checked with conditional GET).
+- **Dependencies:** `ring` 0.17.14 — OSV.dev checked 2026-12-08: no advisories.
+- **Verification:** `cargo test -p nexus-sitelearn` 39/39 incl. tampered/untrusted bundles refused and import making
+  zero requests [`2026-12-08_221513Z_sitelearn_29e1ac8`](../HistoryTest/runs/2026-12-08_221513Z_sitelearn_29e1ac8/RUN.md); runtime HTTP test incl. 403 `untrusted_publisher`,
+  import while offline, suggestions with private links refused
+  [`2026-12-08_221552Z_sitelearn_29e1ac8`](../HistoryTest/runs/2026-12-08_221552Z_sitelearn_29e1ac8/RUN.md).
+
 ## 2026-12-08 - Site learning: fetching user-supplied sites (SSRF, politeness, secrets)
 - **Type:** hardening (new opt-in network feature, off by default)
 - **CVE / CWE / advisory:** none; CWE-918, CWE-400, CWE-770, CWE-312, CWE-522, CWE-200, CWE-20, CWE-89, CWE-1333,

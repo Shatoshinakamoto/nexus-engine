@@ -1891,3 +1891,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-08_215143Z_sitelearn_9649fba,2026-12-08T21:51:43Z,sitelearn,9649fba,,cloud container,pass,27,0,0,nexus-sitelearn unit + end-to-end tests (local test site)
 2026-12-08_215209Z_sitelearn_9649fba,2026-12-08T21:52:09Z,sitelearn,9649fba,,cloud container,pass,3,0,0,nexus-runtime site learning routes + catdb regression
 2026-12-08_215319Z_sitelearn_9649fba,2026-12-08T21:53:19Z,sitelearn,9649fba,,cloud container,pass,1,,,Live site learning of a public docs site (4 pages) through the egress proxy
+2026-12-08_221513Z_sitelearn_29e1ac8,2026-12-08T22:15:13Z,sitelearn,29e1ac8,,cloud container,pass,39,0,0,"Site learning batch 2: crate unit + e2e tests (sitemaps, passages, changes, quota, bundles, intent)"
+2026-12-08_221552Z_sitelearn_29e1ac8,2026-12-08T22:15:52Z,sitelearn,29e1ac8,,cloud container,pass,1,0,0,"Site learning batch 2: runtime HTTP routes (changes, suggest, export/import between two runtimes)"

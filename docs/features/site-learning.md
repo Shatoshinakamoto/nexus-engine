@@ -226,6 +226,9 @@ No new third-party crate was downloaded; all were already in `Cargo.lock`.
   requester answered `already_learned` with a 30-day `next_allowed_at`; routed context answered from the learned
   page without navigation text:
   [`2026-12-08_215319Z_sitelearn_9649fba`](../../HistoryTest/runs/2026-12-08_215319Z_sitelearn_9649fba/RUN.md).
+- Batch 2 (sitemaps, passages, changes, quotas, bundles, intent): 39/39
+  [`2026-12-08_221513Z_sitelearn_29e1ac8`](../../HistoryTest/runs/2026-12-08_221513Z_sitelearn_29e1ac8/RUN.md); runtime ops incl. import between two runtimes 1/1
+  [`2026-12-08_221552Z_sitelearn_29e1ac8`](../../HistoryTest/runs/2026-12-08_221552Z_sitelearn_29e1ac8/RUN.md).
 - The cloud proxy answers 403 for github.com, so a live GitHub crawl is a PC check (SL-PC-2). That attempt ended
   `failed` (not `idle`), which is why failed sites are not locked for a window.
 

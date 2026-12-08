@@ -1,3 +1,21 @@
+## 2026-12-08 - Site learning batch 2 (SL-2, SL-3, SL-5, SL-6, SL-7, SL-8)
+### Added
+- Sitemaps seed the crawl (robots.txt `Sitemap:` lines or `/sitemap.xml`); on refresh, pages whose `<lastmod>` is
+  not newer are not requested at all. Config `use_sitemaps`, `max_sitemaps_per_site`.
+- Heading-aware passages per page (`chunk_chars`, ≤ 64 per page), each with `Title › Section` and `Source:` lines.
+- Change summaries per refresh (new / changed / removed); pages the site deleted or marked `noindex` are forgotten.
+  CLI `changes`, runtime op `changes`; the background loop logs one line per finished crawl.
+- Per-requester daily page budget `pages_per_user_per_day`.
+- Signed site bundles: CLI `key`, `export --out`, `import --catdb`; runtime ops `key`, `export`, `import`; config
+  `trusted_bundle_keys`. An imported site counts as learned from the publisher's crawl time.
+- Runtime op `suggest`: learnable links (scope, category, refusal, known site) from the person's own chat message.
+### Changed
+- The crawl reads sitemaps before pages; one passage per page became several passages for long pages.
+- Ledger gains `frontier.kind/lastmod`, `page.passage_ids`, `site.origin`, tables `user_usage` and `change`
+  (migrated in place).
+### Tests
+- [`2026-12-08_221513Z_sitelearn_29e1ac8`](../HistoryTest/runs/2026-12-08_221513Z_sitelearn_29e1ac8/RUN.md) 39/39, [`2026-12-08_221552Z_sitelearn_29e1ac8`](../HistoryTest/runs/2026-12-08_221552Z_sitelearn_29e1ac8/RUN.md) 1/1.
+
 ## 2026-12-08 - Site learning: "learn this site" into catdb
 ### Added
 - New opt-in crate `crates/nexus-sitelearn` (+ CLI `nexus-sitelearn`): a user asks NEXUS to learn a whole site

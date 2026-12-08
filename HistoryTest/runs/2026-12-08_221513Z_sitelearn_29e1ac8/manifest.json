@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "cf9a0991147fd9c6b742fa96a1081cdcadb1eac3d9bbf6fc1b93eedad618b07c",
+   "size": 1668
+  },
+  "command.txt": {
+   "sha256": "74f8e7d5dd0f6b9330777f473f8ce9543aaf745b56202b3d01b41bd477e1cbeb",
+   "size": 93
+  },
+  "environment.md": {
+   "sha256": "43d86d2526265faf15c3880303690106e54a32245dc95eee2510f41c262f0fac",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "033d63414b34ceb9e302aae1e4bca42e908863f26f23654d9eed8c1b47c840ad",
+   "size": 3190
+  },
+  "results/summary.txt": {
+   "sha256": "41e8b84d24981c7acd0c0831e9e2280a5adfee994b4cdc4ba3b311131b37f73b",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5c74c9d8d61b42fad5fa8dae799cf8c19a1c208ea307f648fac78304086c06be",
+  "run_id": "2026-12-08_215319Z_sitelearn_9649fba"
+ },
+ "run": {
+  "area": "sitelearn",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "29e1ac89e2d4fb9802c3e07ca96d9c36cdac256d",
+  "count_unit": "tests",
+  "date_utc": "2026-12-08T22:15:13Z",
+  "dirty": false,
+  "duration_s": 34.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_221513Z_sitelearn_29e1ac8",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 39,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Site learning batch 2: crate unit + e2e tests (sitemaps, passages, changes, quota, bundles, intent)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
