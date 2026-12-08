@@ -2,6 +2,20 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-08 — Fourth mode IX-X deep-grid engines validate every record field
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-20, CWE-400, CWE-94, CWE-209 addressed by design)
+- **Severity:** n/a (new opt-in test-harness code, not on a network path)
+- **Affected:** `crates/nexus-runtime/src/fourth_mode_ix_x_deep.rs`
+- **What changed:** records from the byte stream are type-, size- and range-checked before any primitive runs
+  (lists <= 512 items, text <= 64 KiB, u8 Hoare bodies / posts from a fixed allow-list, 2,000,000 prover budget,
+  unknown origins refused); only allow-listed ops run; failures become error lines. The self-contamination gate is
+  tested to refuse `UNVERIFIED_MODEL_HYPOTHESIS` rows even with a passing verifier and a proof.
+- **Why it is secure now:** input validation at the trust boundary (OWASP ASVS V5, NIST SI-10); fail-closed
+  verdicts ("unsupported" / "unknown" prover answers are errors, never proofs).
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_ix_x_deep` 82/82; evidence run named in the
+  CHANGELOG / checklist.
+
 ## 2026-12-08 — Draft-model attach route and draft decoding (UNX-RUN-15)
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-306, CWE-22, CWE-125, CWE-664, CWE-400, CWE-209 (none assigned)

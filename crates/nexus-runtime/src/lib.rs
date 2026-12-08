@@ -128,6 +128,7 @@ pub mod firing_capture;
 pub mod fourth_mode_deep_record;
 // Fourth mode Domains III-V deep rows CAP-3861..6860 (2026-12-08, opt-in).
 pub mod fourth_mode_iii_v_deep;
+pub mod fourth_mode_ix_x_deep;
 // Fourth mode Domains XII-XIII (2026-12-07, opt-in; nothing in the default runtime path calls these).
 pub mod fourth_mode_world_state;
 pub mod fourth_mode_world_parsers;

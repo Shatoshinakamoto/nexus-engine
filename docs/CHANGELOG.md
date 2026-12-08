@@ -44,6 +44,17 @@
 ### Fixed
 - `MemoryArbiter::plan_fit` used a saturating zero for free space, so a device whose ceiling had been lowered below its reserved total could admit a load it cannot hold; it now uses signed headroom.
 
+## 2026-12-08 - Fourth mode IX-X deep grids CAP-9861..11860
+
+### Added
+- `crates/nexus-runtime/src/fourth_mode_ix_x_deep.rs`: 10 deep topics (IX 0..4, X 0..4) on the shared
+  `RecordEngine` / deep-grid harness, 17 ops calling the real IX-X primitives (typed ports + proof receipt,
+  COMPUTE_TRAP, BigRat64 and unit algebra, CDCL SAT, regex synthesis, Hoare proofs, COPY_SPAN and AST item copy,
+  contrastive decoding, type traps, uncertainty split, EC-05 ledger, echo-chamber gate and near-duplicate damping,
+  bisect and surgical unlearn, slopsquat guard, Trojan-Unicode sanitizer), each with an independent verifier.
+- Tests `crates/nexus-runtime/tests/fourth_mode_ix_x_deep.rs` (generated; 80 cells x 24 ids + 2), added to the FM-V
+  TEST_FILES. Column 16 (GPU) stays open: PC check FM-PC-IX-6.
+
 ## 2026-12-08 - Fourth mode IX-X: CAP-358 confidence colours, CAP-396 zero-knowledge disclosure, CAP-340/376/382/399, 114 profile rows
 
 ### Added

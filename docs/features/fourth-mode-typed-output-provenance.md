@@ -60,7 +60,30 @@ The proxy refuses the field for Ollama models; NEXUS Desktop shows a "Confidence
 runtime models and renders the reply as coloured runs with a legend (dotted / wavy underlines so colour is not the
 only cue). Without the field the reply is byte-identical (tested).
 
-## 2. How it works## 2. How it works
+### Deep grids CAP-9861..11860
+
+`crates/nexus-runtime/src/fourth_mode_ix_x_deep.rs` gives each of the 10 deep topics (IX 0..4, X 0..4) a
+`RecordTopic` on the shared `RecordEngine`, so the 25 harness columns of `fourth_mode_deep_grid` run over a framed
+stream of records that call the real IX-X primitives:
+
+| Topic | Ops (real primitive) | Independent check |
+|---|---|---|
+| IX-0 typed head multiplexer | `mux` (`mux_sse`/`demux_sse`), `ports` (`TypedOutputPorts::evaluate_step`: six heads, COMPUTE_TRAP, pointer, proof receipt) | per-channel order; f64 moments, a second expression parser, SHA-256 receipt recomputed |
+| IX-1 COMPUTE_TRAP math | `deriv` (`Expr`), `rat_units` (`BigRat64`, `DimensionalUnitVector`) | central difference; i128 exact sum; element-wise units |
+| IX-2 SAT/SMT + regex | `sat` (`solve_cdcl`), `regex` (`synthesize_regex`), `hoare` (`verify_fn`) | brute force; the `regex` crate; exhaustive u8 evaluation |
+| IX-3 COPY_SPAN byte & AST pointer | `copy` (`splice_copy_spans`), `copy_ast` (`copy_item_with_renames`) | direct slicing; brace-matched slice + identifier rename |
+| IX-4 type trap & contrastive | `contrast` (`contrastive_scores`), `type_trap` (`type_traps_for`) | f64 log-softmax; the twin's member list |
+| X-0 uncertainty + abstain | `split` (`decompose_uncertainty`) | f64 entropy recompute |
+| X-1 EC-05 + contradiction graph | `ledger` (`ContradictionLedger`, `ec05_accepts`) | pair counting; the EC-05 rule |
+| X-2 echo-chamber firewall | `cycles` (`circular_justifications`), `gate` (`append_verified_row` origin gate, `damp_near_duplicates`) | reachability; the CAP-125/365 rule; first copies kept |
+| X-3 bisect & surgical unlearn | `bisect` (`bisect_generations`), `unlearn` (`surgical_unlearn`) | first bad generation and probe bound; rows left |
+| X-4 slopsquat + Trojan Unicode | `sanitize` (`sanitize_trojan_unicode`, airlock), `slop` | code-point allow-list; lockfile membership |
+
+Tests: `crates/nexus-runtime/tests/fourth_mode_ix_x_deep.rs` (generated, one test per topic x copy, 24 ids each,
+plus refusal and all-fixtures tests). Column 16 (WebGPU / Vulkan co-execution) needs the owner's GPU and stays open:
+CAP-`base+16` for every cell (80 ids), PC check FM-PC-IX-6.
+
+## 2. How it works
 
 ```mermaid
 flowchart LR

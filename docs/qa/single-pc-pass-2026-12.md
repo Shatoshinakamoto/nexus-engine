@@ -182,6 +182,10 @@ Numbered from 20 so parallel fourth mode threads do not collide.
   record setup / prove / verify seconds for 512 bytes and one 4 KiB file (the size cap). CPU only, no GPU.
 - [ ] FM-PC-IX-5: Windows has no `mlock` path for the profile journal savepoint buffers (`VirtualLock` is not called);
   confirm the journal tests pass and note the gap in the run.
+- [ ] FM-PC-IX-6: deep grids column 16 (WebGPU / Vulkan co-execution) for Domains IX-X: the 80 ids CAP-`base+16`
+  (base = 9861 + topic*200 + (copy-1)*25 for IX, 10861 + ... for X) need a GPU path on the owner's PC with the
+  GPU safety rules (bounded kernels, opt-in); nothing is built for it yet. Also run
+  `cargo test -p nexus-runtime --test fourth_mode_ix_x_deep -- --test-threads=1` on Windows (column 2 uses IoRing).
 
 ## Fourth mode Domains III–V: backbones, self-growth, assimilation (added 2026-12-07)
 
