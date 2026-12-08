@@ -1544,3 +1544,145 @@ fn cap314_timeout_kills_whole_process_tree() {
     tc.kill_tree();
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+// ----------------------------------------------------------------------------- CAP-306
+
+/// Tiny HTTP origin for the browser test: one request per connection.
+#[cfg(unix)]
+fn origin_server() -> (u16, std::sync::Arc<std::sync::atomic::AtomicUsize>) {
+    use std::io::{BufRead, BufReader, Write};
+    let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = l.local_addr().unwrap().port();
+    let direct_hits = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let hits = direct_hits.clone();
+    std::thread::spawn(move || {
+        for c in l.incoming().flatten() {
+            let mut r = BufReader::new(c.try_clone().unwrap());
+            let mut first = String::new();
+            let _ = r.read_line(&mut first);
+            let mut host = String::new();
+            loop {
+                let mut line = String::new();
+                if r.read_line(&mut line).unwrap_or(0) == 0 || line == "\r\n" {
+                    break;
+                }
+                if line.to_ascii_lowercase().starts_with("host:") {
+                    host = line[5..].trim().to_string();
+                }
+            }
+            if !host.starts_with("app.test") {
+                hits.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            }
+            let body = if first.starts_with("GET / ") {
+                format!(
+                    "<!doctype html><html><head><title>Broker test</title></head><body><h1>Broker test</h1>\
+                     <input id=q><button id=go onclick=\"document.getElementById('out').textContent=document.getElementById('q').value.toUpperCase()\">go</button>\
+                     <p id=out></p><img src=\"http://evil.test/pixel.png\"><img src=\"http://127.0.0.1:{port}/direct\">\
+                     <script>fetch('http://rebind.test:{port}/steal').catch(()=>{{}});</script></body></html>"
+                )
+            } else {
+                "nothing".to_string()
+            };
+            let mut c = c;
+            let _ = write!(c, "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nSet-Cookie: sid=abc123; Path=/\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}", body.len(), body);
+        }
+    });
+    (port, direct_hits)
+}
+
+/// CAP-306: browser tools run in a throwaway Chromium profile (0700 temp dir, deleted on
+/// close) in a fresh browser context that starts with zero cookies, with all traffic forced
+/// through a loopback egress proxy that enforces the domain allow-list and resolves DNS
+/// itself: not-allow-listed hosts, raw IP URLs and an allow-listed name that resolves to a
+/// private address (DNS rebinding) are blocked, also for subresources and scripts, while
+/// DOM actions (type, click, read text, screenshot) work on the allowed page; selectors
+/// cannot inject script, and a second session sees none of the first session's cookies.
+#[cfg(unix)]
+#[test]
+fn cap306_browser_dom_broker_ephemeral_profile() {
+    use nexus_proxy::mcp_nx::browser::{is_forbidden_ip, BrowserConfig, BrowserSession, EgressPolicy, MapResolver};
+    use std::net::{IpAddr, SocketAddr};
+    use std::os::unix::fs::PermissionsExt;
+    use std::sync::Arc;
+
+    for (ip, bad) in [
+        ("10.0.0.1", true), ("172.16.5.4", true), ("192.168.1.1", true), ("127.0.0.1", true), ("169.254.169.254", true),
+        ("100.64.0.1", true), ("0.0.0.0", true), ("::1", true), ("fd00::1", true), ("fe80::1", true),
+        ("::ffff:127.0.0.1", true), ("64:ff9b::7f00:1", true), ("93.184.216.34", false), ("1.1.1.1", false), ("2606:4700::1111", false),
+    ] {
+        assert_eq!(is_forbidden_ip(ip.parse().unwrap()), bad, "{ip}");
+    }
+    let (port, direct_hits) = origin_server();
+    let lo: IpAddr = "127.0.0.1".parse().unwrap();
+    let mut map = std::collections::BTreeMap::new();
+    map.insert("app.test".to_string(), vec![lo]);
+    map.insert("rebind.test".to_string(), vec![lo]);
+    map.insert("mixed.test".to_string(), vec!["8.8.8.8".parse().unwrap(), "10.0.0.1".parse().unwrap()]);
+    map.insert("evil.test".to_string(), vec!["93.184.216.34".parse().unwrap()]);
+    let resolver = Arc::new(MapResolver(map));
+    let policy = EgressPolicy {
+        allow_domains: vec!["app.test".into(), "rebind.test".into(), "mixed.test".into()],
+        allow_plain_http: true,
+        private_exceptions: vec![("app.test".to_string(), SocketAddr::new(lo, port))],
+    };
+    assert_eq!(policy.admit(resolver.as_ref(), "mixed.test", 443), Err("private_ip"));
+    assert_eq!(policy.admit(resolver.as_ref(), "rebind.test", 443), Err("private_ip"));
+    assert_eq!(policy.admit(resolver.as_ref(), "evil.test", 443), Err("not_allow_listed"));
+    assert_eq!(policy.admit(resolver.as_ref(), "127.0.0.1", port), Err("not_allow_listed"));
+    assert!(policy.admit(resolver.as_ref(), "app.test", port).is_ok());
+
+    let chromium = std::env::var("NEXUS_TEST_CHROMIUM")
+        .unwrap_or_else(|_| "/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell".into());
+    // SECURITY-WARNING: Chromium refuses to start as root without --no-sandbox; the cloud
+    // test container runs as root. INSECURE — DEV ONLY, never the default.
+    let as_root = unsafe { libc::geteuid() } == 0;
+    let cfg = BrowserConfig { chromium: chromium.into(), no_sandbox: as_root, timeout: Duration::from_secs(20) };
+    let mut s = BrowserSession::launch(cfg.clone(), policy.clone(), resolver.clone()).unwrap();
+    let profile = s.profile_dir().to_path_buf();
+    assert_eq!(std::fs::metadata(&profile).unwrap().permissions().mode() & 0o777, 0o700);
+    assert!(s.cookies().unwrap().is_empty(), "fresh context has no cookies");
+
+    s.navigate(&format!("http://app.test:{port}/")).unwrap();
+    assert_eq!(s.text("h1").unwrap().as_deref(), Some("Broker test"));
+    assert!(s.type_text("#q", "hello broker").unwrap());
+    assert!(s.click("#go").unwrap());
+    assert_eq!(s.text("#out").unwrap().as_deref(), Some("HELLO BROKER"));
+    assert!(!s.click("#missing").unwrap());
+    assert!(s.cookies().unwrap().iter().any(|(n, _)| n == "sid"));
+    // Selector injection stays a selector (it is invalid CSS, so the page script throws).
+    let _ = s.text("\"); document.title = 'pwned'; (\"");
+    assert_eq!(s.text("title").unwrap().as_deref(), Some("Broker test"));
+    assert!(s.dom().unwrap().contains("<h1>Broker test</h1>"));
+    assert!(s.screenshot_png_base64().unwrap().starts_with("iVBORw0KGgo"), "PNG");
+
+    // Subresources and script fetches were filtered by the proxy.
+    let deadline = std::time::Instant::now() + Duration::from_secs(5);
+    let want = |d: &[nexus_proxy::mcp_nx::browser::Decision]| {
+        d.iter().any(|x| x.host == "evil.test" && x.reason == "not_allow_listed")
+            && d.iter().any(|x| x.host == "rebind.test" && x.reason == "private_ip")
+            && d.iter().any(|x| x.host == "127.0.0.1" && !x.allowed)
+    };
+    while !want(&s.decisions()) && std::time::Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    let d = s.decisions();
+    assert!(want(&d), "{d:?}");
+    assert!(d.iter().any(|x| x.host == "app.test" && x.allowed));
+    assert_eq!(direct_hits.load(std::sync::atomic::Ordering::SeqCst), 0, "no request reached the origin except as app.test");
+
+    // Pre-navigation refusals.
+    for bad in ["http://evil.test/", "file:///etc/passwd", "https://app.test@evil.test/", "javascript:alert(1)", &format!("http://127.0.0.1:{port}/")] {
+        assert!(matches!(s.navigate(bad), Err(McpNxError::Refused(_))), "{bad}");
+    }
+    s.close();
+    assert!(!profile.exists(), "profile deleted");
+
+    // A second session is isolated from the first.
+    let mut s2 = BrowserSession::launch(cfg, policy, resolver).unwrap();
+    assert!(s2.cookies().unwrap().is_empty());
+    s2.navigate(&format!("http://app.test:{port}/")).unwrap();
+    let p2 = s2.profile_dir().to_path_buf();
+    assert_ne!(p2, profile);
+    drop(s2);
+    assert!(!p2.exists());
+}

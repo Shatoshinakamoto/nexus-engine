@@ -25,6 +25,7 @@
 //            gate        deterministic pre-execution gate over all of the above
 //            receipts    Ed25519-signed provenance receipts (ring)
 //            savepoint   checksummed state savepoints for crash recovery
+//            browser     ephemeral-profile browser DOM broker + egress proxy (CAP-306)
 //            failure_gate repeat-failure blocker with corrective hints   (CAP-291)
 //            prefetch    speculative readonly prefetch from intent signals (CAP-295)
 //            competence  tool-competence map + .nxskill adapter mounting  (CAP-310)
@@ -50,6 +51,7 @@
 pub mod admission;
 pub mod approval;
 pub mod audit;
+pub mod browser;
 pub mod catalog;
 pub mod competence;
 pub mod elicit;

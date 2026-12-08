@@ -121,6 +121,13 @@ pub struct ToolChild {
 }
 
 impl ToolChild {
+    /// Wraps a child that the caller already started in its own process group
+    /// (Unix only; on Windows children must come from `spawn_grouped` to get a job).
+    #[cfg(not(windows))]
+    pub(crate) fn from_child(child: Child) -> Self {
+        Self { child }
+    }
+
     /// Kills the whole tree (process group or Job Object) and reaps the child.
     pub fn kill_tree(&mut self) {
         #[cfg(windows)]
