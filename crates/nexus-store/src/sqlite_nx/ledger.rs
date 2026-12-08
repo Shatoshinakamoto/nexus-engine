@@ -457,6 +457,7 @@ impl SqliteNx {
     ) -> Result<Vec<Claim>, StoreError> {
         validate_tenant(tenant)?;
         let conn = self.lock();
+        // SECURITY: CLAIM_COLS is a compile-time constant; all values are bound parameters (CWE-89).
         let sql = format!(
             "SELECT {CLAIM_COLS} FROM nx_claims WHERE tenant = ?1 AND subject = ?2 \
              AND (?3 IS NULL OR predicate = ?3) AND valid_from <= ?4 AND ?4 < valid_until \
@@ -470,6 +471,7 @@ impl SqliteNx {
     }
 
     fn claim_by_id(conn: &rusqlite::Connection, tenant: &str, id: i64) -> Result<Option<Claim>, StoreError> {
+        // SECURITY: CLAIM_COLS is a compile-time constant; values bound (CWE-89).
         let sql = format!("SELECT {CLAIM_COLS} FROM nx_claims WHERE tenant = ?1 AND id = ?2");
         Ok(conn.query_row(&sql, params![tenant, id], row_to_claim).optional()?)
     }
@@ -569,6 +571,7 @@ impl SqliteNx {
     pub fn verify_chain(&self, tenant: &str) -> Result<SealReport, StoreError> {
         validate_tenant(tenant)?;
         let conn = self.lock();
+        // SECURITY: CLAIM_COLS is a compile-time constant; values bound (CWE-89).
         let sql = format!("SELECT {CLAIM_COLS}, seal FROM nx_claims WHERE tenant = ?1 ORDER BY id");
         let mut st = conn.prepare(&sql)?;
         let rows = st

@@ -44,6 +44,7 @@ TEST_FILES = [
     # Domain IX / X base ids closed 2026-12-08 (CAP-383 in its own binary: process-wide switch).
     ROOT / "crates/nexus-runtime/tests/fourth_mode_ix_x_close.rs",
     ROOT / "crates/nexus-runtime/tests/fourth_mode_ix_x_ephemeral.rs",
+    ROOT / "crates/nexus-runtime/tests/fourth_mode_ix_x_hoare.rs",
     # Domain VI private knowledge mesh (2026-12-07): docs/features/knowledge-mesh.md
     ROOT / "crates/nexus-mesh/tests/fourth_mode_cap_contracts.rs",
     # Domain VI live mesh: Noise_IK transport, gossip, consultation, sweeps, threshold cells (2026-12-08).
@@ -52,6 +53,8 @@ TEST_FILES = [
     ROOT / "crates/nexus-mesh/tests/fourth_mode_mesh_more_caps.rs",
     # Domain VII SQLite-NX (feature `sqlite-nx`); run with --features sqlite-nx.
     ROOT / "crates/nexus-store/tests/fourth_mode_cap_contracts.rs",
+    # Domain VII part 2 (2026-12-08): cursors, views, embedders, entities, compaction, DP budgets.
+    ROOT / "crates/nexus-store/tests/fourth_mode_vii_more_caps.rs",
     # Domains I-II + sweep/slice routes + grid rows (thread "Build fourth-mode slice swarms and sweeps", 2026-12-07).
     ROOT / "crates/nexus-runtime/tests/fourth_mode_swarm_sweep_caps.rs",
     # Domain XI multi-agent coordination on the task graph (CAP-418..420).

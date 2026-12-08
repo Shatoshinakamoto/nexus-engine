@@ -29,8 +29,9 @@ A topic's six rows are ticked only when all six pass on that topic's real state:
 Ticked: topics 0, 1, 2, 3 and 5 (30 rows), plus the divergence column for topics 0-3 (CAP-1626..1629, 2026-12-08, shared
 [`divergence-scoring.md`](divergence-scoring.md) module) and the power column for topics 0-3 and 5 (CAP-1618..1621,
 1623, shared [`power-budget.md`](power-budget.md) module) and the tenant column for topics 0-3 and 5 (CAP-1602..1605, 1607,
-shared [`tenant-isolation.md`](tenant-isolation.md) module). Not ticked: topics 4 and 6 (not built), topic 7 (idle suspension has
-no serialisable topic state; CAP-421 itself is verified), and every telemetry row.
+shared [`tenant-isolation.md`](tenant-isolation.md) module) and the telemetry column for topics 0-3 and 5 (CAP-1594..1597,
+1599, shared [`telemetry-stream.md`](telemetry-stream.md) module). Not ticked: topics 4 and 6 (not built) and topic 7 (idle
+suspension has no serialisable topic state; CAP-421 itself is verified).
 
 ## 3. How it is secure
 The rows reuse vetted controls: SHA-256 frame checks (CWE-345), fail-closed invariant gates (NIST SI-10),

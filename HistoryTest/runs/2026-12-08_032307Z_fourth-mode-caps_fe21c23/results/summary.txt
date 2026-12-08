@@ -1,0 +1,11 @@
+id: 2026-12-08_032307Z_fourth-mode-caps_fe21c23
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 503
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 80.3
+commit: fe21c2346edb0bad5fb3a4320bdfca980a435c87
+machine: cloud
