@@ -136,6 +136,16 @@ export function valueText(e: TelemetryEvent): string {
 }
 
 /** Topic families with a plain-language label for the tab's quick filters. */
+/**
+ * Quick filters for the "Database" source: SQLite-NX topics published by nexus-proxy (fourth mode Domain VII
+ * telemetry rows CAP-1286..1293), read through `dbTelemetryRecent`.
+ */
+export const DB_TOPIC_GROUPS: ReadonlyArray<{ label: string; topics: string }> = [
+  { label: "Queries", topics: "db.cursor,db.hybrid,db.ledger,db.sandbox" },
+  { label: "Code twin", topics: "db.twin,db.twin_sync" },
+  { label: "Artifacts and sub-goals", topics: "db.exists,db.subgoal" },
+];
+
 export const TOPIC_GROUPS: ReadonlyArray<{ label: string; topics: string }> = [
   { label: "Private mesh", topics: "mesh.noise,mesh.acl,mesh.sync,mesh.skill,mesh.scrub,mesh.quarantine,mesh.diloco,mesh.tombstone" },
   { label: "Sweeps", topics: "sweep.cursor,sweep.audit,sweep.heatmap,sweep.fast_skip,sweep.quorum,sweep.coalesce,sweep.migrate,sweep.resweep" },

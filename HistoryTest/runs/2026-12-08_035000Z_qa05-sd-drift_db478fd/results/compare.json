@@ -1,0 +1,30 @@
+{
+ "nexus_exact_vs_torch_f32": {
+  "max_abs": 1,
+  "mean_abs": 0.000926971435546875,
+  "share_within_2": 1.0,
+  "psnr_db": 78.4601400922126,
+  "ssim": 0.9999966252411682
+ },
+ "nexus_exact_vs_torch_f64": {
+  "max_abs": 1,
+  "mean_abs": 0.001033782958984375,
+  "share_within_2": 1.0,
+  "psnr_db": 77.98650991945166,
+  "ssim": 0.9999960753749418
+ },
+ "nexus_exact_vs_nexus_old": {
+  "max_abs": 120,
+  "mean_abs": 1.0277697245279949,
+  "share_within_2": 0.9221928914388021,
+  "psnr_db": 37.832636514717095,
+  "ssim": 0.9890776363795512
+ },
+ "nexus_old_vs_torch_tanh": {
+  "max_abs": 1,
+  "mean_abs": 0.0013058980305989583,
+  "share_within_2": 1.0,
+  "psnr_db": 76.97171093941957,
+  "ssim": 0.9999927949965327
+ }
+}

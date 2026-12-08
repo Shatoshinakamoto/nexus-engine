@@ -1797,6 +1797,7 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             "/v1/nexus/documents/stats",
             get(crate::unx_routes::handle_v1_nexus_documents_stats),
         )
+        .route("/v1/nexus/documents/embed", post(handle_documents_embed_post))
         .route(
             "/v1/nexus/dialects",
             get(crate::unx_routes::handle_v1_nexus_dialects_get),
@@ -2355,6 +2356,8 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/skills/export", post(crate::mesh_routes::handle_skills_export))
         .route("/v1/nexus/skills/import", post(crate::mesh_routes::handle_skills_import))
         .route("/v1/nexus/skills/inspect", post(crate::mesh_routes::handle_skills_inspect))
+        .route("/v1/nexus/skills/preview", post(crate::mesh_routes::handle_skills_preview))
+        .route("/v1/nexus/skills/approve", post(crate::mesh_routes::handle_skills_approve))
         // Opt-in category database for .dbrt / NEXUS models (catdb_routes.rs, docs/features/catdb-context.md).
         .route(
             "/v1/nexus/catdb/config",
@@ -3989,7 +3992,7 @@ async fn handle_api_tags(State(state): State<Arc<RuntimeAppState>>) -> impl Into
                             .as_str()
                             .unwrap_or("nexus-nxm-v2")
                             .to_string(),
-                        "ternary-cell-major".to_string(),
+                        superblock_str(&super_val, "quant_policy"),
                         hex::encode(opened.global_merkle_root),
                         format!("{name}.nxm"),
                     )
@@ -4923,15 +4926,33 @@ struct NexusModelSummary {
     architecture_kind: String,
     family: String,
     quant_policy: String,
-    compression_ratio: f64,
-    mean_cosine_similarity: f64,
+    /// Page 09 section 6, change 2: values come from the file, or are `null` when the file does not record them
+    /// (a micro-cell `.nxm` without an embedded manifest), never a made-up constant.
+    compression_ratio: Option<f64>,
+    mean_cosine_similarity: Option<f64>,
     num_layers: usize,
     vocab_size: usize,
     hidden_size: usize,
-    active_param_ratio: f64,
+    active_param_ratio: Option<f64>,
     /// Tag summary from the in-memory cache only; `pending` until inspect or explain
     /// has built a record (UNX-API-01, additive field).
     tag_summary: crate::tags::TagSummary,
+}
+
+/// A text field of a `.nxm` v2 superblock, or `"unknown"` when absent or not a short display-safe string.
+///
+/// Security: the superblock is untrusted file content; only up to 64 ASCII graphic characters are echoed
+/// (CWE-20, CWE-116), anything else reads as `"unknown"`.
+fn superblock_str(sb: &serde_json::Value, key: &str) -> String {
+    match sb[key].as_str() {
+        Some(v) if !v.is_empty() && v.len() <= 64 && v.bytes().all(|b| b.is_ascii_graphic()) => v.to_string(),
+        _ => "unknown".to_string(),
+    }
+}
+
+/// A ratio field of a `.nxm` v2 superblock, or `None` when absent or not a finite value in 0..=1000.
+fn superblock_ratio(sb: &serde_json::Value, key: &str) -> Option<f64> {
+    sb[key].as_f64().filter(|v| v.is_finite() && (0.0..=1000.0).contains(v))
 }
 
 /// The file name of a discovered model relative to the models folder (it is always
@@ -5024,12 +5045,12 @@ async fn handle_nexus_models_list(State(state): State<Arc<RuntimeAppState>>) -> 
                         architecture_kind: format!("{:?}", m.architecture.kind),
                         family: m.architecture.family.clone(),
                         quant_policy: m.source.quant_policy.clone(),
-                        compression_ratio: m.conversion_report.compression_ratio,
-                        mean_cosine_similarity: m.conversion_report.mean_cosine_similarity,
+                        compression_ratio: Some(m.conversion_report.compression_ratio),
+                        mean_cosine_similarity: Some(m.conversion_report.mean_cosine_similarity),
                         num_layers: m.layers.len(),
                         vocab_size: m.architecture.vocab_size,
                         hidden_size: m.architecture.hidden_size,
-                        active_param_ratio: tier.active_param_ratio,
+                        active_param_ratio: Some(tier.active_param_ratio),
                         tag_summary,
                     });
                 } else {
@@ -5047,15 +5068,16 @@ async fn handle_nexus_models_list(State(state): State<Arc<RuntimeAppState>>) -> 
                         name: format!("{name}.nxm"),
                         format: "nxm-v2".to_string(),
                         file_size_bytes: opened.file_size_bytes,
-                        architecture_kind: "NxmV2MicroCell".to_string(),
+                        // Page 09 section 6, change 2 (UNX-DOC-07): file-derived or "unknown"/null, not constants.
+                        architecture_kind: superblock_str(&super_val, "architecture_kind"),
                         family,
-                        quant_policy: "ternary-cell-major".to_string(),
-                        compression_ratio: 0.0,
-                        mean_cosine_similarity: 1.0,
+                        quant_policy: superblock_str(&super_val, "quant_policy"),
+                        compression_ratio: superblock_ratio(&super_val, "compression_ratio"),
+                        mean_cosine_similarity: superblock_ratio(&super_val, "mean_cosine_similarity"),
                         num_layers: layers,
                         vocab_size: vocab,
                         hidden_size: hidden,
-                        active_param_ratio: 1.0,
+                        active_param_ratio: superblock_ratio(&super_val, "active_param_ratio"),
                         tag_summary,
                     });
                 }
@@ -5074,12 +5096,12 @@ async fn handle_nexus_models_list(State(state): State<Arc<RuntimeAppState>>) -> 
                     architecture_kind: format!("{:?}", m.architecture.kind),
                     family: m.architecture.family.clone(),
                     quant_policy: m.source.quant_policy.clone(),
-                    compression_ratio: m.conversion_report.compression_ratio,
-                    mean_cosine_similarity: m.conversion_report.mean_cosine_similarity,
+                    compression_ratio: Some(m.conversion_report.compression_ratio),
+                    mean_cosine_similarity: Some(m.conversion_report.mean_cosine_similarity),
                     num_layers: m.layers.len(),
                     vocab_size: m.architecture.vocab_size,
                     hidden_size: m.architecture.hidden_size,
-                    active_param_ratio: tier.active_param_ratio,
+                    active_param_ratio: Some(tier.active_param_ratio),
                     tag_summary,
                 });
             }
@@ -5095,12 +5117,12 @@ async fn handle_nexus_models_list(State(state): State<Arc<RuntimeAppState>>) -> 
                     architecture_kind: "SafetensorsNx".to_string(),
                     family: "safetensors-nx".to_string(),
                     quant_policy: "safetensors-nx".to_string(),
-                    compression_ratio: 1.0,
-                    mean_cosine_similarity: 1.0,
+                    compression_ratio: Some(1.0),
+                    mean_cosine_similarity: Some(1.0),
                     num_layers: model.tensors.len(),
                     vocab_size: 0,
                     hidden_size: 0,
-                    active_param_ratio: 1.0,
+                    active_param_ratio: Some(1.0),
                     tag_summary,
                 });
             }
@@ -5114,12 +5136,12 @@ async fn handle_nexus_models_list(State(state): State<Arc<RuntimeAppState>>) -> 
                     architecture_kind: format!("{:?}", m.architecture.kind),
                     family: m.architecture.family.clone(),
                     quant_policy: m.source.quant_policy.clone(),
-                    compression_ratio: m.conversion_report.compression_ratio,
-                    mean_cosine_similarity: m.conversion_report.mean_cosine_similarity,
+                    compression_ratio: Some(m.conversion_report.compression_ratio),
+                    mean_cosine_similarity: Some(m.conversion_report.mean_cosine_similarity),
                     num_layers: m.layers.len(),
                     vocab_size: m.architecture.vocab_size,
                     hidden_size: m.architecture.hidden_size,
-                    active_param_ratio: tier.active_param_ratio,
+                    active_param_ratio: Some(tier.active_param_ratio),
                     tag_summary,
                 });
             }
@@ -5521,6 +5543,12 @@ fn spawn_job_runner(state: &Arc<RuntimeAppState>, id: &str) {
             let device = audio.device.clone();
             if state.jobs.acquire(&id, &device).unwrap_or(false) {
                 tokio::spawn(crate::jobs::run_audio_job(Arc::clone(state), id, audio));
+            }
+        }
+        // `UNX-RUN-14` / `UNX-RUN-26`: embedding jobs share the cpu lease with other model work.
+        crate::jobs::JobSpec::Embed(embed) => {
+            if state.jobs.acquire(&id, "cpu").unwrap_or(false) {
+                tokio::spawn(crate::jobs::run_embed_job(Arc::clone(state), id, embed));
             }
         }
         // `UNX-RUN-27`: a production job runs on a device lease (the
@@ -8542,6 +8570,66 @@ async fn handle_jobs_audio_post(
 }
 
 /// Fixed-refusal mapping for registry errors (they are already path-free).
+/// Starts an embedding job (`UNX-RUN-14` automatic attach, `UNX-RUN-26` re-index) and says whether it is a
+/// re-index: the model's embedding space is compared with the index's before the job is queued.
+///
+/// Security: the model name is validated (CWE-22) and the scope allow-listed (CWE-20) before anything loads; the job
+/// itself is bounded per batch (CWE-400).
+pub(crate) async fn start_embed_job(
+    state: &Arc<RuntimeAppState>,
+    model: &str,
+    scope: &str,
+) -> std::result::Result<serde_json::Value, ApiError> {
+    let model = validate_model_name(model)?;
+    // SECURITY: CWE-20 - allow-listed scope.
+    if !matches!(scope, "documents" | "memories" | "all") {
+        return Err(ApiError(RuntimeError::InvalidInput("scope must be documents, memories or all".into())));
+    }
+    let engine = state.get_or_load_engine(&model).await?;
+    let space = crate::embed_rerank::embedding_space(&engine, "passage");
+    let previous = state.documents.read().await.space().cloned();
+    let reindex = previous.as_ref().is_some_and(|p| space.needs_reindex(p));
+    let record = state
+        .jobs
+        .create(
+            crate::jobs::JobKind::Embed,
+            &model,
+            crate::jobs::JobSpec::Embed(crate::jobs::EmbedJobSpec { model: model.clone(), scope: scope.to_string() }),
+        )
+        .map_err(job_registry_error)?;
+    spawn_job_runner(state, &record.id);
+    Ok(serde_json::json!({
+        "job": record,
+        "space": space,
+        "previous_space": previous,
+        "reindex": reindex,
+        "note": if reindex {
+            "the embedder changed: every stored vector is dropped and re-embedded (UNX-RUN-26)"
+        } else {
+            "texts without a vector are embedded with the runtime's embedder (UNX-RUN-14)"
+        },
+    }))
+}
+
+/// `POST /v1/nexus/documents/embed` body.
+#[derive(Debug, Deserialize)]
+struct DocumentsEmbedRequest {
+    model: String,
+    #[serde(default)]
+    scope: Option<String>,
+}
+
+/// `POST /v1/nexus/documents/embed` (`UNX-RUN-14`, `UNX-RUN-26`): queue an embedding job over the stored chunks and
+/// memories; a different embedder than the index's makes it a full re-index (answered as `reindex: true`).
+async fn handle_documents_embed_post(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<DocumentsEmbedRequest>,
+) -> std::result::Result<(StatusCode, Json<serde_json::Value>), ApiError> {
+    let scope = req.scope.as_deref().unwrap_or("all");
+    let out = start_embed_job(&state, &req.model, scope).await?;
+    Ok((StatusCode::ACCEPTED, Json(out)))
+}
+
 fn job_registry_error(msg: &'static str) -> ApiError {
     ApiError(RuntimeError::InvalidInput(msg.into()))
 }
@@ -11382,6 +11470,27 @@ async fn handle_v1_nexus_format_verify(
 
 #[cfg(test)]
 mod tests {
+
+    /// Page 09 section 6, change 2 (UNX-DOC-07): micro-cell `.nxm` listing values come from the superblock or read
+    /// as unknown; hostile strings and out-of-range numbers are not echoed.
+    #[test]
+    fn superblock_listing_values_are_file_derived_or_unknown() {
+        let sb = serde_json::json!({"architecture_kind": "MambaSsm", "quant_policy": "q8_0",
+                                    "compression_ratio": 3.5, "mean_cosine_similarity": 0.998});
+        assert_eq!(super::superblock_str(&sb, "architecture_kind"), "MambaSsm");
+        assert_eq!(super::superblock_str(&sb, "quant_policy"), "q8_0");
+        assert_eq!(super::superblock_ratio(&sb, "compression_ratio"), Some(3.5));
+        assert_eq!(super::superblock_ratio(&sb, "active_param_ratio"), None);
+        let empty = serde_json::json!({});
+        assert_eq!(super::superblock_str(&empty, "architecture_kind"), "unknown");
+        assert_eq!(super::superblock_ratio(&empty, "compression_ratio"), None);
+        let hostile = serde_json::json!({"quant_policy": "<script>alert(1)</script> x", "architecture_kind": "a".repeat(65),
+                                         "compression_ratio": -1.0, "active_param_ratio": 1e9});
+        assert_eq!(super::superblock_str(&hostile, "quant_policy"), "unknown");
+        assert_eq!(super::superblock_str(&hostile, "architecture_kind"), "unknown");
+        assert_eq!(super::superblock_ratio(&hostile, "compression_ratio"), None);
+        assert_eq!(super::superblock_ratio(&hostile, "active_param_ratio"), None);
+    }
     /// Records a valid `UNX-SEC-19` review for `mergekit` (the pinned tool the
     /// production-job tests use); a job for an unreviewed tool is now refused.
     fn record_mergekit_review(state: &RuntimeAppState) {

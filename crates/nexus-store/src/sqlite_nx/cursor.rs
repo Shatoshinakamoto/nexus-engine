@@ -92,6 +92,12 @@ fn parse_slot(t: SlotType, raw: &str) -> Result<Value, StoreError> {
     })
 }
 
+/// Maps a template name onto the telemetry id allow-list `[a-z0-9_.:-]{1,64}`.
+fn tel_id(name: &str) -> String {
+    let v: String = name.chars().map(|c| c.to_ascii_lowercase()).filter(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | ':' | '-')).take(64).collect();
+    if v.is_empty() { "template".into() } else { v }
+}
+
 fn typed_default(t: SlotType) -> Value {
     match t {
         SlotType::Int => Value::from(0),
@@ -188,6 +194,9 @@ impl CursorCatalog {
         let more = rows.len() > page;
         rows.truncate(page);
         let concept_map = super::sandbox::table_concept_map(&res.columns, &rows);
+        // Telemetry (off unless enabled): rows delivered so far for this template; done on the last page.
+        // SECURITY: the id is the operator's template name mapped to the telemetry allow-list, no row data (CWE-200).
+        crate::telemetry::publish("db.cursor", &tel_id(&name), crate::telemetry::TelemetryKind::Progress, (offset + rows.len()) as f64, None, !more);
         Ok(LatentCursor {
             template: name,
             bound_by,

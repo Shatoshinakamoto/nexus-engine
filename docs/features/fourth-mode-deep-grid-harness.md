@@ -29,6 +29,7 @@ claims no ids.
 |---|---|---|
 | 0 | Zero-copy page-aligned layout | State and input served from 4096-aligned pages behind a 64 B checked sub-header; output equals the heap run |
 | 1 | Ternary LUT | Absmean ternarisation, 5 trits/byte packing, exact 243-entry LUT decode, LUT dot = dense dot, engine runs on ternary weights |
+| 2 | io_uring / IoRing prefetch | `check_prefetch` (re-exported from `fourth_mode_world_swe_deep`): saved state read back as 4 KiB cells through the `nexus-fm-sys` ring arena, overlapping compute; bytes and output equal; a kernel without io_uring fails |
 | 3 | O(1) SSM coupling | Chunked run with carried state = one pass; recurrent state size independent of input length |
 | 4 | Merkle attestation | SHA-256 page tree (leaf/node domain tags), P-256-signed root, per-page proofs; tamper and foreign key refused before load |
 | 5 | CoW `.nxdelta` overlay | Two page overlays on one untouched base rebuild their branches exactly; foreign base refused |
@@ -47,13 +48,20 @@ claims no ids.
 | 21 | SLA governor | Delivery, call cap, size and latency violations enforced with state rollback |
 | 22 | Attribution log | The log line names exactly the 4 KiB cells that changed (checked against a byte diff) |
 | 23 | Tombstone unlearning | Unlearning input i equals a fresh run without it; only the suffix is replayed; re-entry refused |
+| 24 | Real-time telemetry | `run_with_telemetry` publishes progress + `done` to the shared telemetry bus (topic `deep.d<domain>.t<topic>`, id `c<copy>`; read by the SSE stream, `/v1/nexus/telemetry/recent`, the desktop Live telemetry tab and `nexus-runtime telemetry tail`); outputs equal a plain run; events in order; a 300-update burst is held to 60 Hz with exact coalesced counts (added 2026-12-08) |
+
+| 12 | Airlock interception | `check_airlock_interception` (re-exported from `fourth_mode_world_swe_deep`): a small output passes through unchanged, a >250-token output is intercepted to a smaller concept map and archived byte-exact |
+| 13 | 512-D anchor alignment | `check_anchor_alignment` (re-exported): unit 512-D anchors; identical and reordered concept sets give cos 1, other outputs less |
 
 Columns not built yet (no check function, so their ids cannot tick):
-- 2, io_uring/DirectStorage prefetch: needs the platform I/O layer.
-- 12, Airlock >250-token interception.
-- 13, 512-D anchor alignment.
 - 16, WebGPU/Vulkan: owner's PC only, under the GPU safety rules.
-- 24, 60-FPS telemetry: waits for the shared telemetry bus.
+
+**Generic engine (2026-12-08).** `crates/nexus-runtime/src/fourth_mode_deep_record.rs` gives any domain a
+ready `DeepEngine`: implement `RecordTopic` (domain/topic, slug, op allow-list, per-copy config, `run_op` on the
+real primitive, a record fixture generator and an independent `verify`) and use `RecordEngine<T>`. The engine
+reads framed JSON records (`0x1E "NXWR" <8 hex length> ":" <JSON>`, the same framing as XII-XIII) and runs a
+recurrent byte scorer over every byte, so all columns above work unchanged. Domains III-V use it
+(`fourth_mode_iii_v_deep.rs`).
 
 ## 3. How it is secure
 
@@ -98,6 +106,11 @@ workspace already pins.
   corrupted. An engine whose quality ignores its state fails these checks, which is the intended
   result.
 - The scrubber is pattern-based and catches known key shapes only.
+- Columns 2 (io_uring / IoRing prefetch), 12 (Airlock interception) and 13 (512-D anchor) are written in
+  [`fourth_mode_world_swe_deep.rs`](../../crates/nexus-runtime/src/fourth_mode_world_swe_deep.rs) (XII-XIII
+  thread: `check_prefetch`, `check_airlock_interception`, `check_anchor_alignment`) and re-exported from the
+  harness, so `use nexus_runtime::fourth_mode_deep_grid::*` brings them in. Column 24 is the harness's own
+  `check_telemetry` (Domain VI thread); XII-XIII's `check_telemetry_stream` is an equivalent older variant.
 
 ## 7. Troubleshooting
 
@@ -111,7 +124,8 @@ workspace already pins.
 ## 8. Test evidence
 
 - Self-tests: `cargo test -p nexus-runtime --test fourth_mode_deep_grid_harness` (good engine passes
-  all 20 columns; broken engines are rejected).
+  all 20 columns; broken engines are rejected; `harness_telemetry_column_publishes_to_the_shared_bus` for
+  column 24).
 - Unit tests: `cargo test -p nexus-runtime --lib fourth_mode_deep_grid` (id anchors, trit packing,
   scrubber).
 - Domain evidence runs are listed in `docs/features/fourth-mode-verification.md`.

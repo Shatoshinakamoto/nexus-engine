@@ -9,6 +9,11 @@ Long fourth mode operations (cognitive git fork/revert/merge, latent packet exch
 verification, and more as domain threads wire them) publish small progress and metric events. The desktop and
 CLI subscribe to one Server-Sent Events stream instead of polling each subsystem.
 
+The SQLite-NX database engine (nexus-proxy, Domain VII) has its own bus with the same event schema, 60 Hz rule
+and page shape, because nexus-store (Track 1) cannot depend on the runtime: `GET /v1/nexus/db/telemetry/stream`
+and `GET /v1/nexus/db/telemetry/recent?after=N`. The desktop tab reads it as the "Database" source
+(`dbTelemetryRecent`), the CLI with `--source db`. Topics and details: [`sqlite-nx.md`](./sqlite-nx.md).
+
 ## 2. How it works
 ```mermaid
 flowchart LR

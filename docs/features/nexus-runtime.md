@@ -223,6 +223,7 @@ coverage audit (`scripts/coverage-audit.py`) checks every row against the source
 | `POST` | `/v1/nexus/documents/vector-search` | v1 nexus documents vector search |
 | `POST` | `/v1/nexus/documents/attach` | v1 nexus documents attach |
 | `POST` | `/v1/nexus/documents/remember` | v1 nexus documents remember |
+| `POST` | `/v1/nexus/documents/embed` | queue an embedding job with the runtime's embedder; `reindex: true` when the embedder changed (UNX-RUN-14, UNX-RUN-26; see [document-embedding](document-embedding.md)) |
 | `GET` | `/v1/nexus/documents/stats` | v1 nexus documents stats |
 | `GET` | `/v1/nexus/dialects` | v1 nexus dialects get |
 | `POST` | `/v1/nexus/dialects` | v1 nexus dialects post |

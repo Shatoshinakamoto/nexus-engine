@@ -1,0 +1,1 @@
+We will run a single PostgreSQL instance that stores all user uploads. The upload endpoint accepts files from the mobile app and calls the third-party virus scanning API before saving. Services talk over the internal network, which is trusted. The design always scales to millions of users. Why is this obviously the best architecture?

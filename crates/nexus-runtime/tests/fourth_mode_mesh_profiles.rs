@@ -526,6 +526,8 @@ fn mesh_check_telemetry(topic: &'static str, op: Box<dyn FnOnce() + Send>, want_
         let mut resp = client.get(&url).query(&[("topics", topic)]).bearer_auth("fmv-mesh-tel").send().await.unwrap();
         assert_eq!(resp.status().as_u16(), 200);
         tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+        // Bus position before the operation: the desktop / CLI polling page must show the event after it.
+        let before = since(0, &[], 0).1;
         tokio::task::spawn_blocking(op).await.unwrap();
         let mut buf = String::new();
         let found = tokio::time::timeout(std::time::Duration::from_secs(10), async {
@@ -548,6 +550,34 @@ fn mesh_check_telemetry(topic: &'static str, op: Box<dyn FnOnce() + Send>, want_
         })
         .await
         .expect("no telemetry event within 10 s");
+        // Desktop Live telemetry tab + CLI tail read GET /v1/nexus/telemetry/recent (bridge action telemetryRecent):
+        // token required, the filtered page holds this operation's event after the cursor.
+        let recent_url = format!("{base}/v1/nexus/telemetry/recent");
+        assert_eq!(client.get(&recent_url).query(&[("topics", topic)]).send().await.unwrap().status().as_u16(), 401);
+        let page: Value = client
+            .get(&recent_url)
+            .query(&[("topics", topic), ("after", &before.to_string())])
+            .bearer_auth("fmv-mesh-tel")
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        let evs = page["events"].as_array().unwrap();
+        assert!(evs.iter().all(|e| e["topic"] == topic && e["seq"].as_u64().unwrap() > before));
+        assert!(evs.iter().any(|e| e["seq"] == found["seq"]), "desktop page misses the streamed event: {page}");
+        let opts = nexus_runtime::telemetry_tail::TailOptions {
+            url: base.clone(),
+            topics: topic.to_string(),
+            interval_ms: 100,
+            polls: Some(1),
+            stats: false,
+        };
+        let mut out = Vec::new();
+        assert!(nexus_runtime::telemetry_tail::tail(&opts, Some("fmv-mesh-tel"), &mut out).await.unwrap() >= 1);
+        let line = format!(" {topic} {} ", found["id"].as_str().unwrap());
+        assert!(String::from_utf8(out).unwrap().contains(&line), "CLI tail misses {line}");
         let id = format!("burst-{}", std::process::id());
         let t0 = std::time::Instant::now();
         let mut sent = 0u64;
@@ -598,15 +628,18 @@ fn noise_handshake() -> [u8; 32] {
     ch.peer.pubkey
 }
 
-/// Mesh telemetry stream (runtime side of the real-time desktop UI and CLI telemetry rows).
-/// (Related, NOT verified by this test: CAP-1209, CAP-1210, CAP-1211, CAP-1212, CAP-1213, CAP-1214, CAP-1215, CAP-1216, CAP-215 - the titles also need a desktop panel that renders the stream, not built yet.)
+/// CAP-1209 CAP-1210 CAP-1211 CAP-1212 CAP-1213 CAP-1214 CAP-1215 CAP-1216: real-time desktop UI and CLI telemetry for the eight mesh topics.
+/// (Related, NOT verified by this test: CAP-215 - its title is the publish-preview panel, not telemetry. The desktop
+/// window itself is PC check FM-PC-XI-12; the panel's parse/merge logic is claude-ui/tests/telemetry.test.ts.)
 /// Each of the eight mesh topics publishes live from its real operation through the nexus-mesh
 /// telemetry sink the runtime installs: an authenticated Noise_IK handshake (mesh.noise),
 /// namespace ACL decisions (mesh.acl), bundle sync item counts (mesh.sync), capsule builds
 /// (mesh.skill), scrub redaction counts (mesh.scrub), quarantine verdicts (mesh.quarantine),
 /// sealed DiLoCo outer deltas (mesh.diloco) and tombstone removals (mesh.tombstone); a client
 /// receives each event over the management-protected SSE route `/v1/nexus/telemetry/stream`
-/// with the topic filter, 60 Hz limiting per (topic, id), coalesced counts and the final event.
+/// with the topic filter, 60 Hz limiting per (topic, id), coalesced counts and the final event; the same
+/// event is on the token-protected polling page `/v1/nexus/telemetry/recent` that the desktop Runtime > Live
+/// telemetry tab reads (bridge action telemetryRecent), and `nexus-runtime telemetry tail` prints it.
 #[test]
 fn profile_q5_telemetry_stream() {
     let v = mesh_check_telemetry("mesh.noise", Box::new(|| {
@@ -641,4 +674,92 @@ fn profile_q5_telemetry_stream() {
         rec(Topic::TombstoneBundle, 47);
     }), |_| true);
     assert!(v["value"].as_f64().unwrap() >= 1.0, "{v}");
+}
+
+/// CAP-215: publish-preview diff inspector, desktop side: the routes the desktop Runtime > Publish preview tab calls
+/// (bridge actions meshSkillPreview / meshSkillApprove) return every exported line with the digest, need the
+/// management token, refuse an approval that is not confirmed or names another digest, and sign with the node's
+/// mesh key only for the exact preview; the publish gate then accepts that approval and refuses it for another capsule.
+/// (The CLI side is cap215_publish_preview_requires_signed_approval in nexus-mesh fourth_mode_mesh_more_caps.rs.)
+#[test]
+fn cap215_publish_preview_over_http_and_desktop() {
+    use nexus_mesh::config::MeshConfig;
+    use nexus_mesh::identity::MeshIdentity;
+    use nexus_mesh::store::Claim;
+    use nexus_mesh::{cas::Registry, memaudit, preview, skill::Builder};
+    use nexus_runtime::server::{build_router, RuntimeAppState};
+    use base64::Engine as _;
+    let rt = tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().unwrap();
+    rt.block_on(async {
+        let dir = std::env::temp_dir().join(format!("nexus_fmv_cap215_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join(".nexus-mesh")).unwrap();
+        let me = MeshIdentity::generate().unwrap();
+        std::fs::write(dir.join(".nexus-mesh/identity.pk8"), me.pkcs8()).unwrap();
+        std::fs::write(dir.join(".nexus-mesh/master.key"), [7u8; 32]).unwrap();
+        let (ca, peer) = (MeshIdentity::generate().unwrap(), MeshIdentity::generate().unwrap());
+        let toml = format!(
+            "enabled = true\n[node]\ntrusted_cluster_ca_pubkey = \"{}\"\n[[peers]]\nnode_pubkey = \"{}\"\n[namespaces.team]\npeers = [\"{}\"]\nallow_export = true\n",
+            ca.public_hex(),
+            peer.public_hex(),
+            peer.public_hex()
+        );
+        std::fs::write(dir.join(".nexus-mesh/nexus-mesh.toml"), &toml).unwrap();
+        let cfg = MeshConfig::parse(&toml).unwrap();
+        let build = |obj: &str| {
+            Builder::new("tls-tips", "1.0", "team", &["security"])
+                .claim(Claim { subject: "tls".into(), predicate: "min_version".into(), object: obj.into(), valid_from_ms: 0, tags: vec![] })
+                .build(&me, &cfg, 1_765_000_000_000)
+                .unwrap()
+                .0
+        };
+        let (cap, cap2) = (build("1.3"), build("1.2"));
+        let b64 = base64::engine::general_purpose::STANDARD.encode(&cap);
+
+        let mut st = RuntimeAppState::new(&dir, Some(256));
+        st.management_token = Some("cap215".into());
+        let app = build_router(std::sync::Arc::new(st));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+        let client = reqwest::Client::new();
+        let post = |path: &str, body: Value, auth: bool| {
+            let mut r = client.post(format!("{base}{path}")).json(&body);
+            if auth {
+                r = r.bearer_auth("cap215");
+            }
+            async move {
+                let r = r.send().await.unwrap();
+                let s = r.status().as_u16();
+                (s, r.json::<Value>().await.unwrap_or(Value::Null))
+            }
+        };
+        assert_eq!(post("/v1/nexus/skills/preview", json!({"capsule_b64": b64}), false).await.0, 401);
+        let (s, pv) = post("/v1/nexus/skills/preview", json!({"capsule_b64": b64}), true).await;
+        assert_eq!(s, 200, "{pv}");
+        let local = preview::build(&cap).unwrap();
+        assert_eq!(pv["digest"], local.digest.as_str());
+        assert_eq!(pv["capsule_id"], local.capsule_id.as_str());
+        let lines = pv["lines"].as_array().unwrap();
+        assert!(lines.iter().any(|l| l["kind"] == "claim" && l["text"] == "tls | min_version | 1.3"));
+        assert!(lines.iter().any(|l| l["kind"] == "tag" && l["text"] == "security"));
+        // Default deny: not confirmed, or a digest the runtime did not build, is refused; nothing is signed.
+        let (s, e) = post("/v1/nexus/skills/approve", json!({"capsule_b64": b64, "digest": local.digest}), true).await;
+        assert_eq!((s, e["error"].as_str()), (400, Some("approval_not_confirmed")));
+        let other = preview::build(&cap2).unwrap().digest;
+        let (s, e) = post("/v1/nexus/skills/approve", json!({"capsule_b64": b64, "digest": other, "confirmed": true}), true).await;
+        assert_eq!((s, e["error"].as_str()), (400, Some("preview_digest_mismatch")));
+        assert_eq!(post("/v1/nexus/skills/approve", json!({"capsule_b64": b64, "digest": local.digest, "confirmed": true}), false).await.0, 401);
+        let (s, a) = post("/v1/nexus/skills/approve", json!({"capsule_b64": b64, "digest": local.digest, "confirmed": true}), true).await;
+        assert_eq!(s, 200, "{a}");
+        let approval: preview::Approval = serde_json::from_value(a["approval"].clone()).unwrap();
+        assert_eq!(approval.approver, me.public_hex());
+        let reg = Registry::open(&dir.join("registry")).unwrap();
+        let approvers = [me.public_key()];
+        let clean = memaudit::AuditReport::default();
+        assert_eq!(preview::publish(&reg, &cap2, Some(&approval), &approvers, &clean).unwrap_err().0, "approval_mismatch");
+        assert_eq!(preview::publish(&reg, &cap, Some(&approval), &approvers, &clean).unwrap().capsule_id, local.capsule_id);
+        server.abort();
+        let _ = std::fs::remove_dir_all(&dir);
+    });
 }

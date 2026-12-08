@@ -1,0 +1,11 @@
+id: 2026-12-08_035000Z_qa05-sd-drift_db478fd
+verdict: pass
+verdict_reason: Tolerance met after the fix; root cause proven by the tanh-patched reference.
+passed: 7
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: db478fda3b650ae5ae4acc9830746665a10f079c
+machine: cloud
