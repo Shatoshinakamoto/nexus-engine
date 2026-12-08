@@ -1290,7 +1290,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 404. [x] **`CAP-404` — `cognitive_diff()` Semantic Diff Between Two Neural Reasoning States**:
      - *Gap Today*: Developers cannot inspect *what changed* inside an AI's internal state between Turn 5 and Turn 10.
      - *NEXUS Mechanism*: Diffs the structured `H_state_delta` entity bindings, active `Micro-Cell` heatmap, and SQLite Task Graph between any two state checkpoints.
-405. [ ] **`CAP-405` — Calibrated Universal Anchor Subspace (`d_anchor = 512`) for Cross-Model Latent Telepathy**:
+405. [x] **`CAP-405` — Calibrated Universal Anchor Subspace (`d_anchor = 512`) for Cross-Model Latent Telepathy**:
      - *Gap Today*: Different models have incompatible hidden spaces, forcing all inter-model communication through slow text tokens.
      - *NEXUS Mechanism*: Aligns every compiled `SafeTensors-NX` package to a shared orthogonal 512-D Anchor Subspace via Procrustes / canonical correlation projection in `SEG 3`.
 406. [x] **`CAP-406` — Binary `Latent Thought Packet` Protocol (`application/x-nexus-latent-v1`)**:
@@ -1302,7 +1302,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 408. [x] **`CAP-408` — Multi-Resolution Speculative Self-Drafting (`Hot 1B Core Trunk Drafts 16 Tokens, Streamed 600B Slices Verify in 1 Batched Pass`)**:
      - *Gap Today*: Streaming cold weights from RAM/NVMe for every single token is bottlenecked by sequential latency.
      - *NEXUS Mechanism*: The pinned `1B` Core Trunk drafts $M=8\dots 16$ tokens at `150+ tok/s` from hot RAM, and the runtime streams the required 600B `Micro-Cells` **once** to verify all 16 tokens in a single batched matrix-matrix pass ($4\times\text{ to }10\times$ throughput boost!).
-409. [ ] **`CAP-409` — Tree-Structured Speculative Verification (`Medusa` / `Eagle`-Style Parallel Branch Verification in One 600B DMA Sweep)**:
+409. [x] **`CAP-409` — Tree-Structured Speculative Verification (`Medusa` / `Eagle`-Style Parallel Branch Verification in One 600B DMA Sweep)**:
      - *Gap Today*: Linear speculative drafting wastes the batch verification pass if token #3 in the draft is rejected.
      - *NEXUS Mechanism*: The `1B` Core Trunk + MTP heads (`CAP-104`) draft a tree of 32 candidate token continuations, and the streamed 600B `Micro-Cells` verify the entire tree in one causal tree-attention mask pass.
 410. [x] **`CAP-410` — Sleep-Cycle Counterfactual Dreaming (`Idle-Time Replay, Perturbation & Sandbox Verification`)**:
@@ -1311,7 +1311,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 411. [x] **`CAP-411` — Preemptive Interrupt & Priority Task Preemption (`Ctrl+C / User Interrupt Preserves Exact Neural State`)**:
      - *Gap Today*: Canceling a streaming LLM response discards the in-flight generation state or leaves tool calls half-executed.
      - *NEXUS Mechanism*: Handles `<USER_INTERRUPT>` at token granularity: cleanly rolls back any uncommitted tool savepoint, snapshots the partial SSM state, and lets the user inject a mid-thought correction without starting over!
-412. [ ] **`CAP-412` — Background Sentinel Slice (`1 × 0.5B` Always-On ~156 MB Watcher with Escalation Triggers)**:
+412. [x] **`CAP-412` — Background Sentinel Slice (`1 × 0.5B` Always-On ~156 MB Watcher with Escalation Triggers)**:
      - *Gap Today*: Running an always-on background AI assistant normally hogs 8–16 GB of RAM continuously.
      - *NEXUS Mechanism*: Keeps only the `0.5B` Sentinel Slice (`~156 MB` RAM) resident in the background watching file saves, build logs, and git events, waking up `2B`–`600B` slices only when a real issue occurs.
 413. [x] **`CAP-413` — Deterministic KV-Cache Prefix Stabilizer ([`ContextPacker`](../../crates/nexus-packer/src/lib.rs) 6-Section Invariant Order)**:
@@ -1320,10 +1320,10 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 414. [x] **`CAP-414` — Strict ~500-Word Active Working-Memory Budget Enforcer**:
      - *Gap Today*: Unbounded chat histories grow to 50,000 tokens, causing quadratic latency and `Lost-in-the-Middle` attention degradation.
      - *NEXUS Mechanism*: Bounds active working memory to ~500 words (`~650 tokens`) of high-signal synthesized context, offloading raw payloads to SQLite Airlock artifacts (`art_<hash12>`) and completed sub-goals to episodic memory.
-415. [ ] **`CAP-415` — Dynamic Context Folding & Hierarchical Summary Pyramids**:
+415. [x] **`CAP-415` — Dynamic Context Folding & Hierarchical Summary Pyramids**:
      - *Gap Today*: Sliding-window truncation drops early architectural decisions abruptly.
      - *NEXUS Mechanism*: Maintains a logarithmic temporal pyramid (exact tokens for the last 3 turns; verified sub-goal facts for turns 4..20; architectural milestone anchors for turns 20+) backed by exact Airlock pointer recovery.
-416. [ ] **`CAP-416` — Cognitive Load & Thrashing Detector (`Auto-Split Overloaded Tasks into Sub-Goals`)**:
+416. [x] **`CAP-416` — Cognitive Load & Thrashing Detector (`Auto-Split Overloaded Tasks into Sub-Goals`)**:
      - *Gap Today*: When given a massive 10-part prompt, LLMs try to solve all 10 parts in one chaotic generation and fail halfway through.
      - *NEXUS Mechanism*: When initial planning entropy exceeds $\tau_{\text{overload}}$, automatically decomposes the request into an explicit acyclic `TaskNode` DAG in `NexusStore` and executes one verified sub-goal per `cognitive_fork` transaction.
 417. [x] **`CAP-417` — Cross-Session Episodic Skill Transfer (`Remember How We Solved This Class of Bug 3 Weeks Ago`)**:
@@ -1341,7 +1341,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 421. [x] **`CAP-421` — Zero-Overhead Idle Suspension (`Swap 100% of Model Pages to Clean Mmap When Idle > 60s`)**:
      - *Gap Today*: Leaving Ollama or LM Studio open in the background holds 8–24 GB of pinned RAM away from games and IDEs.
      - *NEXUS Mechanism*: Because `SafeTensors-NX` pages are clean read-only `mmap` backed by disk and active session state is `< 16 MB` persisted in SQLite/`SEG 3`, NEXUS can release **100% of weight RAM (`0 MB` resident)** when idle and wake back up in `< 25 ms` on the next keystroke!
-422. [ ] **`CAP-422` — Predictive User-Intent Prefetching While the User Is Typing in the UI**:
+422. [x] **`CAP-422` — Predictive User-Intent Prefetching While the User Is Typing in the UI**:
      - *Gap Today*: The runtime waits until the user presses `Enter` before warming up relevant model slices or file artifacts.
      - *NEXUS Mechanism*: As the user types in the Desktop App or IDE (e.g., typing `@crates/nexus-proxy` or pasting a stack trace), the `0.5B` Sentinel pre-scores 64-D Concept Centroids and prefetches the matching 4KB `Micro-Cells` and Airlock AST twins into L1 RAM *before* the user hits `Enter`!
 423. [x] **`CAP-423` — Hardware-Enforced Memory Ceiling Sandbox (`Guaranteed Zero OOM-Killer Events`)**:
@@ -1350,34 +1350,34 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 424. [x] **`CAP-424` — Priority QoS Lanes (`Interactive User Chat Preempts Background 600B Sweeps in < 2 ms`)**:
      - *Gap Today*: If a server is busy with a batch job, interactive chat requests sit in a FIFO queue for minutes.
      - *NEXUS Mechanism*: Implements hardware-inspired QoS preemption: when a `PRIORITY_INTERACTIVE` chat request arrives, any background `PRIORITY_SWEEP` or `PRIORITY_DREAM` slice yields at the next layer boundary (`< 2 ms`).
-425. [ ] **`CAP-425` — Self-Tuning Context-Packing Compression Ratio Based on Task Complexity**:
+425. [x] **`CAP-425` — Self-Tuning Context-Packing Compression Ratio Based on Task Complexity**:
      - *Gap Today*: Fixed context budgets either under-supply context on complex multi-file refactors or over-supply context on simple questions.
      - *NEXUS Mechanism*: Dynamically scales the [`ContextPacker`](../../crates/nexus-packer/src/lib.rs) token budget between `250 words` (fast Q&A) and `2,000 words` (multi-file synthesis) while keeping sections 1–4 prefix-stabilized.
 426. [x] **`CAP-426` — Deterministic Seed & Trajectory Replay Capsule for Bug Reporting**:
      - *Gap Today*: When an AI agent misbehaves, reproducing the exact failure is nearly impossible.
      - *NEXUS Mechanism*: Packs `(rng_seed, slice_ids, ssm_checkpoint, airlock_artifacts, prompt_envelope)` into a compact `.nxrepro` file that replays the exact step deterministically on any machine.
-427. [ ] **`CAP-427` — Continuous Energy-per-Solved-Task (`Joules / Verified Outcome`) Telemetry**:
+427. [x] **`CAP-427` — Continuous Energy-per-Solved-Task (`Joules / Verified Outcome`) Telemetry**:
      - *Gap Today*: Benchmarks only measure raw `tokens/sec`, ignoring the fact that a model generating 5,000 wrong tokens at 100 tok/s wastes far more energy than a model solving the task in 80 tokens at 50 tok/s.
      - *NEXUS Mechanism*: Reads CPU RAPL / GPU NVML / Apple SMC power counters to log **Watt-hours per Verified Task Outcome**, optimizing the router for true work efficiency.
-428. [ ] **`CAP-428` — Pluggable Custom Cognitive Scheduler Policies (`WASM / Rust Scheduler Plugins`)**:
+428. [x] **`CAP-428` — Pluggable Custom Cognitive Scheduler Policies (`WASM / Rust Scheduler Plugins`)**:
      - *Gap Today*: Routing and scheduling heuristics are hardcoded deep inside C++/Python serving engines.
      - *NEXUS Mechanism*: Exposes a clean trait/WASI interface (`CognitiveScheduler`) for custom slice-selection, cycling, and quorum-voting policies.
-429. [ ] **`CAP-429` — Cross-Turn Latent Scratchpad Register (`8 Persistent Vector Slots Carried Across Conversation Turns`)**:
+429. [x] **`CAP-429` — Cross-Turn Latent Scratchpad Register (`8 Persistent Vector Slots Carried Across Conversation Turns`)**:
      - *Gap Today*: Between Turn 1 and Turn 2, all rich high-dimensional hidden states are thrown away—only the decoded text string survives!
      - *NEXUS Mechanism*: Persists 8 compact latent register vectors ($\vec{z}_1 \dots \vec{z}_8 \in \mathbb{R}^{d_{\text{anchor}}}$) alongside the $O(1)$ SSM state across turns so unwritten intuitive structural representations survive from turn to turn!
 430. [x] **`CAP-430` — Automatic Loop & Stagnation Escape (`Switch Slice & Strategy When 2 Consecutive Steps Produce Zero State Progress`)**:
      - *Gap Today*: Agents stuck on a problem repeat the same search query or edit pattern until max iterations run out.
      - *NEXUS Mechanism*: Measures state progress distance $\|\Delta H_{\text{state}}\|$; if two consecutive steps yield zero state advancement, automatically rotates the active `#B` slice to an orthogonal specialist slice and forces a strategy pivot.
-431. [ ] **`CAP-431` — Compositional Sub-Model Piping (`Unix Pipes for 1B Model Slices: slice_parse | slice_audit | slice_patch`)**:
+431. [x] **`CAP-431` — Compositional Sub-Model Piping (`Unix Pipes for 1B Model Slices: slice_parse | slice_audit | slice_patch`)**:
      - *Gap Today*: Chaining multiple specialist models requires writing custom Python orchestration code.
      - *NEXUS Mechanism*: Allows developers to pipe `#B` slices together in CLI or API (`nexus-cli pipe "1b:parser -> 1b:cwe-auditor -> 1b:rust-fixer"`) passing binary Latent Thought Packets (`CAP-406`) from stage to stage!
-432. [ ] **`CAP-432` — Ephemeral Shadow-clone Testing (`Test a Prompt Against 2 Candidate .nxdelta Versions Side-by-Side`)**:
+432. [x] **`CAP-432` — Ephemeral Shadow-clone Testing (`Test a Prompt Against 2 Candidate .nxdelta Versions Side-by-Side`)**:
      - *Gap Today*: A/B testing a newly trained model update against the previous version requires two servers.
      - *NEXUS Mechanism*: Forks the active session (`cognitive_fork`) and runs Branch A with `.nxdelta@v1` and Branch B with `.nxdelta@v2` sharing the same `140 MB` Core Trunk simultaneously.
-433. [ ] **`CAP-433` — Hierarchical Interruptible Streaming Output (`Stream Executive Answer First, Expand Deep Proofs On Demand`)**:
+433. [x] **`CAP-433` — Hierarchical Interruptible Streaming Output (`Stream Executive Answer First, Expand Deep Proofs On Demand`)**:
      - *Gap Today*: Users either get a shallow short answer or have to wait 60 seconds for a massive 3,000-word dump.
      - *NEXUS Mechanism*: Emits a concise, verified executive answer + expandable Airlock proof handles (`art_proof_...`) first so the user gets an instant answer and can click to expand any proof section at 0 cost.
-434. [ ] **`CAP-434` — Automatic Time-Zone, Locale & Environment Context Binding Without Prompt Bloat**:
+434. [x] **`CAP-434` — Automatic Time-Zone, Locale & Environment Context Binding Without Prompt Bloat**:
      - *Gap Today*: Injecting full OS/environment details into every text prompt wastes tokens.
      - *NEXUS Mechanism*: Encodes host OS, shell rules, workspace path root, and clock state into a compact 16-token `SEG 3` state register rather than verbose system prompt prose.
 435. [ ] **`CAP-435` — Memory-Mapped Ring-Buffer IPC Between `nexus-proxy`, `nexus-runtime`, and `mcp-gateway`**:
@@ -1386,16 +1386,16 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 436. [x] **`CAP-436` — Self-Benchmarking Micro-Probe on Every Model Mount (`Verify Hardware & Numerical Integrity at Load`)**:
      - *Gap Today*: Silent driver bugs or misconfigured SIMD/WGPU shaders can produce corrupted outputs without crashing.
      - *NEXUS Mechanism*: Runs a 1-millisecond known-answer cryptographic test vector through the active ternary SIMD/WGPU kernel on model mount, falling back to verified scalar/SIMD code if a GPU driver bug is detected.
-437. [ ] **`CAP-437` — Adaptive Context Window Elasticity (`Scale Effective Context from 512 Tokens to 2M+ Tokens seamlessly via SSM + NSA + Airlock`)**:
+437. [x] **`CAP-437` — Adaptive Context Window Elasticity (`Scale Effective Context from 512 Tokens to 2M+ Tokens seamlessly via SSM + NSA + Airlock`)**:
      - *Gap Today*: Context length is a hard cliff where exceeding `max_position_embeddings` crashes or OOMs.
      - *NEXUS Mechanism*: Combines the ~500-word packed active prompt, $O(1)$ Mamba/Titans recurrent memory, NSA sparse attention anchors, and on-demand SQLite Airlock `artifact.query` slicing to handle arbitrary multi-megabyte inputs within flat RAM.
-438. [ ] **`CAP-438` — Policy-Driven Autonomous Overnight Goal Runner (`Built-In /goal & /teamwork Execution Engine with Hard Budget Caps`)**:
+438. [x] **`CAP-438` — Policy-Driven Autonomous Overnight Goal Runner (`Built-In /goal & /teamwork Execution Engine with Hard Budget Caps`)**:
      - *Gap Today*: Running autonomous agents overnight risks runaway API bills, infinite loops, or unapproved destructive edits.
      - *NEXUS Mechanism*: Enforces a signed **Overnight Goal Envelope** (`max_wall_hours`, `max_watt_hours`, `allowed_tools: ["readonly", "sandbox_test"]`, `staging_branch_only: true`, `stop_on_all_tests_green: true`).
-439. [ ] **`CAP-439` — Live Desktop Tray & Mobile-Companion Progress Encrypted Push Notifications**:
+439. [x] **`CAP-439` — Live Desktop Tray & Mobile-Companion Progress Encrypted Push Notifications**:
      - *Gap Today*: Users running a 600-slice audit have to sit at their terminal to see when a milestone finishes or an approval is needed.
      - *NEXUS Mechanism*: Emits end-to-end encrypted local/LAN status events to the NexusEngineLLM Desktop tray and authorized companion clients when a 600B sweep completes or pauses on an approval gate.
-440. [ ] **`CAP-440` — Graceful Degradation Hierarchy (`Mode 4 -> Mode 3 -> Mode 2 -> Mode 1 -> Readonly Evidence Search`)**:
+440. [x] **`CAP-440` — Graceful Degradation Hierarchy (`Mode 4 -> Mode 3 -> Mode 2 -> Mode 1 -> Readonly Evidence Search`)**:
      - *Gap Today*: If a model server fails to load a heavy checkpoint, the entire system is dead.
      - *NEXUS Mechanism*: Even if hardware resources are constrained to `< 64 MB`, NEXUS degrades gracefully from full 600B sweep down to a 0.5B slice, down to deterministic SQLite Airlock + Evidence Program execution without ever leaving the user stranded.
 
@@ -1680,16 +1680,16 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 529. [x] **`CAP-529` — `POST /v1/nexus/state/{diff,merge}` — Multi-Branch Epistemic Diff & Merge API**:
      - *Gap Today*: Developers running 3 parallel agent branches have to merge their text outputs manually.
      - *NEXUS API Contract*: Computes the structural difference between `state_commit_A` and `state_commit_B` (entity bindings, task nodes, contradiction edges, epistemic scores) and merges verified non-conflicting state deltas.
-530. [ ] **`CAP-530` — `GET /v1/nexus/datasets/ledger` & `POST /v1/nexus/datasets/append` — Self-Training `.nxdataset` Management API**:
+530. [x] **`CAP-530` — `GET /v1/nexus/datasets/ledger` & `POST /v1/nexus/datasets/append` — Self-Training `.nxdataset` Management API**:
      - *Gap Today*: Deployed LLM servers have no built-in dataset ledger API to inspect, query, or curate verified self-training trajectories.
      - *NEXUS API Contract*: Exposes paginated, filterable access to the model's `.nxdataset` ledger (`domain_tags`, `verifier_proof_hash`, `surprise_score`, `spdx_license`, `merkle_lineage`).
-531. [ ] **`CAP-531` — `POST /v1/nexus/growth/consolidate` — On-Demand or Scheduled Micro-Cell Self-Training & Mitosis API**:
+531. [x] **`CAP-531` — `POST /v1/nexus/growth/consolidate` — On-Demand or Scheduled Micro-Cell Self-Training & Mitosis API**:
      - *Gap Today*: Fine-tuning requires exporting data to an external PyTorch/Unsloth script and shutting down the inference server.
      - *NEXUS API Contract*: Triggers an in-process, memory-bounded (`< 64 MB` RAM) self-training pass over verified `.nxdataset` rows, performing Expert Mitosis (`CAP-122`), running the Canary Regression Suite (`CAP-133`), and hot-swapping new 4KB `Micro-Cells` into `.nxdelta` with zero server downtime!
-532. [ ] **`CAP-532` — `POST /v1/nexus/growth/unlearn` — Instant Surgical Unlearning & Lineage Revocation API**:
+532. [x] **`CAP-532` — `POST /v1/nexus/growth/unlearn` — Instant Surgical Unlearning & Lineage Revocation API**:
      - *Gap Today*: No open-source LLM framework offers an API endpoint to surgically unlearn a specific training document or session in milliseconds.
      - *NEXUS API Contract*: Accepts `{"merkle_lineage_hashes": ["..."], "source_doc_ids": ["..."], "peer_pubkeys": ["..."]}`, immediately unmounting all derived 4KB `.nxdelta` `Micro-Cells`, tombstoning `SEG 4` Engram nodes, and purging matching `.nxdataset` rows.
-533. [ ] **`CAP-533` — `GET /v1/nexus/growth/stacktrace/{response_id}` — Neural Stack-Trace & Circuit Attribution API**:
+533. [x] **`CAP-533` — `GET /v1/nexus/growth/stacktrace/{response_id}` — Neural Stack-Trace & Circuit Attribution API**:
      - *Gap Today*: Open-source LLM APIs cannot tell a developer which internal weights or dataset rows caused a specific response.
      - *NEXUS API Contract*: Returns the ordered list of activated `Micro-Cell` IDs (`cell_l14_k089`), Concept Centroid similarity scores, `SEG 4` Engram citations, and `.nxdataset` `TracIn` influence IDs for any response span.
 534. [ ] **`CAP-534` — `POST /v1/nexus/convert/stream` — Universal Streaming Model Transcoder API (`Ollama / GGUF / HF / Mamba -> SafeTensors-NX & .nxm v2`)**:
@@ -1728,22 +1728,22 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 545. [x] **`CAP-545` — Per-Request Programmable `sla_contract` Envelope Across All Inference & Audit Endpoints**:
      - *Gap Today*: OpenAI/Ollama requests have no hardware or quality SLA contract parameters.
      - *NEXUS API Contract*: Every request can include `"sla_contract": {"max_ram_mb": 512, "target_tok_per_sec": 45, "max_latency_ms": 2000, "min_epistemic_confidence": 0.85, "require_proof_receipt": true, "power_profile": "battery_saver"}` enforced by the Hardware Proprioception governor.
-546. [ ] **`CAP-546` — `POST /v1/nexus/workspaces/create` — Cryptographically Isolated Multi-Tenant Neural Workspace API**:
+546. [x] **`CAP-546` — `POST /v1/nexus/workspaces/create` — Cryptographically Isolated Multi-Tenant Neural Workspace API**:
      - *Gap Today*: Isolating two customers or two confidential repositories on one local LLM server requires running two separate heavy server instances.
      - *NEXUS API Contract*: Creates a hardware/key-isolated workspace namespace (`tenant_id`, `workspace_key_id`, isolated SQLite WAL, isolated `$O(1)$` SSM state slot, isolated `.nxdelta` overlay) sharing the single read-only `SafeTensors-NX` base memory map.
-547. [ ] **`CAP-547` — `POST /v1/nexus/daemon/subscribe` — Event-Driven Reactive Sentinel Subscription API**:
+547. [x] **`CAP-547` — `POST /v1/nexus/daemon/subscribe` — Event-Driven Reactive Sentinel Subscription API**:
      - *Gap Today*: LLM frameworks have no built-in pub/sub webhook or filesystem/DB event trigger engine.
      - *NEXUS API Contract*: Subscribes the `1 × 0.5B` Sentinel Slice (`~156 MB` RAM) to filesystem `inotify` globs, git hooks, SQLite triggers, or MCP events with declarative escalation rules (`on_anomaly: "wake_4x1b_quorum"`).
 548. [x] **`CAP-548` — `POST /v1/nexus/verify/proof` — Standalone Deterministic Verification & Sandbox Proof Oracle API**:
      - *Gap Today*: External clients cannot call the LLM server's built-in AST, math, schema, and test-sandbox verifiers directly.
      - *NEXUS API Contract*: Exposes [`Verifier`](../../crates/nexus-proxy/src/verifier.rs), [`eval_math_expression`](../../crates/nexus-proxy/src/executor.rs), `Tokenizer-NX` grammar checkers, and isolated test workers as a fast standalone verification microservice.
-549. [ ] **`CAP-549` — `GET /v1/nexus/epistemic/calibration` — Live Model Uncertainty & Brier-Score Reliability Telemetry API**:
+549. [x] **`CAP-549` — `GET /v1/nexus/epistemic/calibration` — Live Model Uncertainty & Brier-Score Reliability Telemetry API**:
      - *Gap Today*: Developers have no API to inspect whether their model's confidence scores are calibrated or drifting on their domain.
      - *NEXUS API Contract*: Returns empirical Expected Calibration Error (`ECE`), Brier curves, abstention precision/recall, and per-domain Verifier pass rates across the active workspace.
 550. [x] **`CAP-550` — `POST /v1/nexus/debug/breakpoint` — Interactive Neural Reasoning Debugger & Step-Through API**:
      - *Gap Today*: No LLM server lets a developer attach a step-through debugger to pause generation on internal reasoning events.
      - *NEXUS API Contract*: Attaches a WebSocket debug session that pauses token/latent generation on `<COMPUTE_TRAP>`, `H_state_delta`, or cell-activation watchpoints, allowing live inspection and editing of working memory slots mid-generation!
-551. [ ] **`CAP-551` — `POST /v1/nexus/eval/canary` — Built-In Benchmark & Regression Gate Execution API**:
+551. [x] **`CAP-551` — `POST /v1/nexus/eval/canary` — Built-In Benchmark & Regression Gate Execution API**:
      - *Gap Today*: Running evaluations requires external Python harnesses (`lm-eval-harness`) disconnected from the production runtime.
      - *NEXUS API Contract*: Runs the embedded `SEG 5` Canary Regression Suite (`CAP-133`) or a custom `.nxdataset` eval benchmark in-process, returning bit-exact reproducibility, latency quantiles (`ttft_ms`, `tok/s`), peak RAM/VRAM, and Watt-hours.
 552. [x] **`CAP-552` — `POST /v1/nexus/tuner/profile` — Adaptive Device-Performance & Target-`tok/s` Auto-Tuner API (`Roadmap N9 / M9`)**:
@@ -1761,10 +1761,10 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 556. [x] **`CAP-556` — `POST /v1/nexus/airlock/ingest` — Direct Lossless Payload Archival & ~30-Token Concept Map Generator API**:
      - *Gap Today*: Applications outside MCP cannot use the Airlock interceptor directly to compress huge logs, files, or images into queryable Concept Maps.
      - *NEXUS API Contract*: Accepts arbitrary text or binary payloads (`multipart/form-data` or raw bytes), archives them in `NexusStore` by SHA-256 (`art_<hash12>`), and returns the ~30-token Concept Map + structural headers (`mime:...`, `dimensions:...`).
-557. [ ] **`CAP-557` — `POST /v1/nexus/engrams/{mount,unmount,query}` — Hot-Swappable Non-Parametric Domain Knowledge Pack API (`SEG 4`)**:
+557. [x] **`CAP-557` — `POST /v1/nexus/engrams/{mount,unmount,query}` — Hot-Swappable Non-Parametric Domain Knowledge Pack API (`SEG 4`)**:
      - *Gap Today*: Updating a model's domain knowledge requires switching models or rebuilding a RAG vector index.
      - *NEXUS API Contract*: Hot-mounts or unmounts memory-mapped `SEG 4` Spatial Engram Packs (e.g., `rust-std-1.85.nxengram`, `nist-800-53-rev5.nxengram`) into the model's mid-layer cross-attention gates in `< 10 ms`!
-558. [ ] **`CAP-558` — `POST /v1/nexus/pipe/execute` — Compositional Multi-Slice Unix-Pipe Execution API**:
+558. [x] **`CAP-558` — `POST /v1/nexus/pipe/execute` — Compositional Multi-Slice Unix-Pipe Execution API**:
      - *Gap Today*: Chaining 3 specialist models requires 3 client round-trips and 3 text-decoding bottlenecks.
      - *NEXUS API Contract*: Executes a declarative pipeline of `#B` slices (`["1b:ast-parser", "1b:cwe-hunter", "1b:rust-patcher", "verifier:cargo-test"]`) entirely inside the runtime over the binary Latent Thought Bus (`CAP-543`) in one single HTTP call.
 559. [x] **`CAP-559` — Bi-Directional WebSocket / gRPC / HTTP3 Multiplexed Binary Streaming Protocol (`NEXUS-Wire v1`)**:

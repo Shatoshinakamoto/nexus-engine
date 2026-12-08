@@ -4,7 +4,8 @@ Domain XIV covers the `/v1/nexus/*` developer endpoints of the fourth mode encyc
 (`docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md`). This page documents the endpoints the
 lead thread closed on 2026-12-08. Earlier XIV endpoints have their own pages: `/v1/nexus/repro/pack`
 (`nxrepro-capsule.md`), `/v1/nexus/context/pack`, `/v1/nexus/airlock/ingest`, `/v1/nexus/latent/exchange`
-and the SLA envelope middleware.
+and the SLA envelope middleware. CAP-544, 550, 552, 554, 559 and 560 are on
+[fourth-mode-domain-xiv-endpoints.md](fourth-mode-domain-xiv-endpoints.md).
 
 All routes below are **management routes**: when a management token is configured they need
 `Authorization: Bearer <token>`, and cross-origin browser calls are refused (CWE-306, CWE-352).
