@@ -232,3 +232,59 @@ fn cap413_kv_prefix_stabilizer() {
     let again = ContextPacker::default().pack_prompt("kv", "other", &shuffled).unwrap();
     assert_eq!(again.prefix_hash, first.prefix_hash);
 }
+
+/// CAP-260: sub-goal working-memory scrubber & episodic compaction (ContextPacker::scrub_subgoal_compact).
+/// A finished sub-goal with provenance leaves working memory completely (all its verbose tool turns),
+/// its task node becomes `completed` with one `Fact` node, and exactly ONE episodic summary of at most
+/// 25 words is stored in SQLite (a 60-word summary is cut to 25); turns of other sub-goals stay; a
+/// sub-goal without provenance is refused and its turns are kept.
+#[test]
+fn cap260_subgoal_scrubber_episodic_compaction() {
+    let store = NexusStore::open_in_memory().unwrap();
+    for (id, sum) in [("sg-a", "Parse the config"), ("sg-b", "Run the tests")] {
+        store
+            .upsert_task_node(&TaskNode {
+                id: id.into(),
+                session_id: "s1".into(),
+                node_type: "Subgoal".into(),
+                status: "active".into(),
+                summary: sum.into(),
+                provenance_id: None,
+            })
+            .unwrap();
+    }
+    let mut p = ContextPacker::default();
+    for i in 0..6 {
+        p.push_turn(turn(&format!("a{i}"), "tool", format!("verbose tool output {i} for config parsing step"), Some("sg-a")));
+    }
+    p.push_turn(turn("b0", "tool", "test runner output".into(), Some("sg-b")));
+    p.push_turn(turn("u0", "user", "please continue".into(), None));
+    let before = p.working_memory().len();
+    assert_eq!(before, 8);
+
+    // No provenance: refused, nothing removed.
+    assert!(p.scrub_subgoal_compact("s1", "sg-a", "done", "  ", &store).is_err());
+    assert_eq!(p.working_memory().len(), 8);
+
+    let long: String = (0..60).map(|i| format!("w{i}")).collect::<Vec<_>>().join(" ");
+    let (fact, mem, compact) = p.scrub_subgoal_compact("s1", "sg-a", &long, "art-proof-1", &store).unwrap();
+    assert_eq!(compact.split_whitespace().count(), 25);
+    assert!(compact.starts_with("w0 w1") && compact.ends_with("w24"));
+    // All six sg-a turns are gone; sg-b and the user turn stay.
+    let ids: Vec<&str> = p.working_memory().iter().map(|t| t.id.as_str()).collect();
+    assert_eq!(ids, vec!["b0", "u0"]);
+    // Task graph: sg-a completed, one Fact derived from it.
+    let (nodes, edges) = store.get_session_task_graph("s1").unwrap();
+    let sg = nodes.iter().find(|n| n.id == "sg-a").unwrap();
+    assert_eq!(sg.status, "completed");
+    let facts: Vec<_> = nodes.iter().filter(|n| n.node_type == "Fact").collect();
+    assert_eq!(facts.len(), 1);
+    assert_eq!(facts[0].id, fact);
+    assert!(edges.iter().any(|e| e.relation == "derived_from" && (e.source_id == fact || e.target_id == fact)));
+    // Exactly one episodic memory with the 25-word text.
+    let rec = store.recall_memories(Some("s1"), "w0 w1 w2", None, 10_000).unwrap();
+    let ours: Vec<_> = rec.iter().filter(|m| m.memory.id == mem).collect();
+    assert_eq!(ours.len(), 1);
+    assert_eq!(ours[0].memory.content.split_whitespace().count(), 25);
+    assert!(!ours[0].memory.content.contains("w25"));
+}

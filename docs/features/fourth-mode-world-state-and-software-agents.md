@@ -132,7 +132,7 @@ ReportLab with [`make_datasheet.py`](../../crates/nexus-runtime/tests/fixtures/p
 
 - [`HistoryTest/runs/2026-12-08_032219Z_fourth-mode-caps_0dc315f`](../../HistoryTest/runs/2026-12-08_032219Z_fourth-mode-caps_0dc315f)
   (2026-12-08, after merging main: every FM-V TEST_FILES file, 516 passed, 0 failed; adds the 18 tests of
-  `tests/fourth_mode_xii_xiii_more.rs` and 17 new base-row ids; FM-V total 952). The first local runs of those tests found
+  `tests/fourth_mode_xii_xiii_more.rs` and 17 new base-row ids; FM-V total 952 at the run, 979 after merging main). The first local runs of those tests found
   and fixed: faint text hidden next to strong-contrast content (added a second faint-ink OCR pass), hash-bucket
   collisions in the 512-D anchor (now one SHA-256-seeded direction per concept), `$1` recogniser confusing `1`, `-`
   and `/` (rotation-sensitive variant), and ring needing PKCS#8 with the public key for ECDSA signing.

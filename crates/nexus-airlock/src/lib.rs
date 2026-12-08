@@ -50,6 +50,8 @@
 // =============================================================================
 
 pub mod build_logs;
+pub mod hot_cache;
+pub mod log_trace;
 
 use std::collections::BTreeSet;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -363,6 +365,20 @@ impl Airlock {
                 let ct = estimate_tokens(&cm);
                 (sm, cm, ct)
             };
+            // Fourth mode CAP-273: put the root-cause error, its file:line and the exact
+            // `lines:a-b` slice right under the Concept Map's first line so the model jumps straight to it.
+            let (concept_map, compressed_tokens) = match log_trace::concept_header(text) {
+                Some(h) => {
+                    // Keep the `[AIRLOCK artifact_id=...]` first line first (existing contract).
+                    let cm = match concept_map.split_once('\n') {
+                        Some((first, rest)) => format!("{first}\n{h}\n{rest}"),
+                        None => format!("{concept_map}\n{h}"),
+                    };
+                    let ct = estimate_tokens(&cm);
+                    (cm, ct)
+                }
+                None => (concept_map, compressed_tokens),
+            };
             let created_at = current_unix_ms();
 
             let structure_map_json = serde_json::to_string(&structure_map).unwrap_or_else(|_| {
@@ -523,34 +539,44 @@ impl Airlock {
             }
         };
 
-        if let Some(range_spec) = trimmed_query.strip_prefix("lines:") {
-            execute_lines_query(&artifact, trimmed_query, range_spec.trim())
-        } else if let Some(jp_spec) = trimmed_query.strip_prefix("jsonpath:") {
-            execute_jsonpath_query(&artifact, trimmed_query, jp_spec.trim())
-        } else if trimmed_query.starts_with('$') {
-            execute_jsonpath_query(&artifact, trimmed_query, trimmed_query)
-        } else if let Some(sec_spec) = trimmed_query.strip_prefix("section:") {
-            execute_section_query(&artifact, trimmed_query, sec_spec.trim())
-        } else if let Some(regex_spec) = trimmed_query.strip_prefix("regex:") {
-            execute_regex_query(&artifact, trimmed_query, regex_spec)
-        } else if let Some(n) = trimmed_query.strip_prefix("head:") {
-            execute_head_tail_query(&artifact, trimmed_query, n.trim(), false)
-        } else if let Some(n) = trimmed_query.strip_prefix("tail:") {
-            execute_head_tail_query(&artifact, trimmed_query, n.trim(), true)
-        } else if let Some(spec) = trimmed_query.strip_prefix("bbox:") {
-            execute_bbox_query(&artifact, trimmed_query, spec.trim())
-        } else if let Some(spec) = parse_copy_span_spec(trimmed_query) {
-            execute_byte_span_query(&artifact, trimmed_query, &spec)
-        } else {
-            Err(AirlockError::InvalidQuery(format!(
-                "unsupported query syntax '{trimmed_query}'; expected 'lines:<start>-<end>', 'jsonpath:<$.path>', '$.path', 'section:<header>', 'regex:<pattern>', 'head:<n>', 'tail:<n>', 'bbox:<line1>,<col1>,<line2>,<col2>', 'bytes:<start>-<end>' or '<COPY_SPAN <start> <end>>'"
-            )))
-        }
+        dispatch_artifact_query(&artifact, trimmed_query)
+    }
+}
+
+/// Runs one structural query against an already-loaded artifact (shared by
+/// [`Airlock::query_artifact`] and the fourth mode CAP-272 L1 hot cache in `hot_cache.rs`).
+///
+/// # Security
+/// Same allow-listed prefixes, bounds checks and ReDoS limits as `query_artifact`
+/// (`CWE-20`, `CWE-125`, `CWE-1333`).
+pub(crate) fn dispatch_artifact_query(artifact: &Artifact, trimmed_query: &str) -> Result<ArtifactQueryResult, AirlockError> {
+    if let Some(range_spec) = trimmed_query.strip_prefix("lines:") {
+        execute_lines_query(artifact, trimmed_query, range_spec.trim())
+    } else if let Some(jp_spec) = trimmed_query.strip_prefix("jsonpath:") {
+        execute_jsonpath_query(artifact, trimmed_query, jp_spec.trim())
+    } else if trimmed_query.starts_with('$') {
+        execute_jsonpath_query(artifact, trimmed_query, trimmed_query)
+    } else if let Some(sec_spec) = trimmed_query.strip_prefix("section:") {
+        execute_section_query(artifact, trimmed_query, sec_spec.trim())
+    } else if let Some(regex_spec) = trimmed_query.strip_prefix("regex:") {
+        execute_regex_query(artifact, trimmed_query, regex_spec)
+    } else if let Some(n) = trimmed_query.strip_prefix("head:") {
+        execute_head_tail_query(artifact, trimmed_query, n.trim(), false)
+    } else if let Some(n) = trimmed_query.strip_prefix("tail:") {
+        execute_head_tail_query(artifact, trimmed_query, n.trim(), true)
+    } else if let Some(spec) = trimmed_query.strip_prefix("bbox:") {
+        execute_bbox_query(artifact, trimmed_query, spec.trim())
+    } else if let Some(spec) = parse_copy_span_spec(trimmed_query) {
+        execute_byte_span_query(artifact, trimmed_query, &spec)
+    } else {
+        Err(AirlockError::InvalidQuery(format!(
+            "unsupported query syntax '{trimmed_query}'; expected 'lines:<start>-<end>', 'jsonpath:<$.path>', '$.path', 'section:<header>', 'regex:<pattern>', 'head:<n>', 'tail:<n>', 'bbox:<line1>,<col1>,<line2>,<col2>', 'bytes:<start>-<end>' or '<COPY_SPAN <start> <end>>'"
+        )))
     }
 }
 
 /// Checks whether an [`Artifact`] has expired at `now_ms`.
-fn is_artifact_expired(artifact: &Artifact, now_ms: i64) -> bool {
+pub(crate) fn is_artifact_expired(artifact: &Artifact, now_ms: i64) -> bool {
     let Some(ttl_val) = artifact.ttl else {
         return false;
     };

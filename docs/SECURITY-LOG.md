@@ -23,6 +23,33 @@ This log records every security control, hardening change, vulnerability check, 
 - **Verification:** `cargo test -p nexus-runtime --test fourth_mode_xii_xiii_more` (18 tests) inside the FM-V
   evidence run listed in `docs/features/fourth-mode-world-state-and-software-agents.md` §8; dependencies unchanged
   (no new crates).
+## 2026-12-08 — Live telemetry stream (shared fourth mode quality)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-200, CWE-306, CWE-346, CWE-400, CWE-117, CWE-20 (no CVE)
+- **Severity:** none assigned (new route with controls)
+- **Affected:** `crates/nexus-runtime/src/telemetry_bus.rs`, `crates/nexus-runtime/src/server.rs` (management read prefix `/v1/nexus/telemetry/`)
+- **What changed:** new SSE route is a management read: token required when configured, cross-origin and
+  non-local Host refused; events carry names and numbers only; names allow-listed `[a-z0-9_.:-]{1,64}`; 60 Hz
+  per (topic, id), bounded ring/channel, at most 32 filter topics; lagged subscribers told, never buffered.
+- **Why it is secure now:** NIST AC-3/SC-5 (access enforcement, resource limits), OWASP API4 (rate limiting), ASVS V5 input validation.
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_cap_contracts grid_xi_telemetry` (5 passed:
+  401 without token, 400 bad filter, burst limit); archived in the fourth mode evidence run.
+## 2026-12-08 — SQLite-NX part 2: new zstd dependency and hardening of new modules
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-89, CWE-22, CWE-78, CWE-200, CWE-338, CWE-400, CWE-409, CWE-532
+- **Severity:** n/a (new opt-in code)
+- **Affected:** `crates/nexus-store` (feature `sqlite-nx`), `crates/nexus-airlock`, `crates/nexus-packer`
+- **What changed:** added `zstd =0.13.6` (zstd-safe 7.4.2, zstd-sys 2.2.0+zstd.1.6.0); OSV API queried
+  2026-12-08 for all three and for memmap2 0.9.12 / miniz_oxide 0.9.1: no advisories. New code binds every value;
+  identifiers only from the live schema plus an allow-list; a source-scan test requires a `SECURITY:` note on every
+  format!-built SQL in nexus-store. Decompression is size-capped and hash-checked (PNG, zstd). DP noise uses the OS
+  CSPRNG. Git runs without a shell and stores no author data. Capsules scrub secrets and are hash-verified on import.
+  Multi-repo mounts are read-only and limited to authorized roots.
+- **Why it is secure now:** NIST SI-10 / SI-7 / AC-3 / CP-9 / CM-3; OWASP ASVS V5; least data (privacy).
+- **Verification:** `cargo test -p nexus-store --features sqlite-nx` (all pass), airlock and packer suites; FM-V
+  evidence run of 2026-12-08 (fourth-mode-caps) in `HistoryTest/runs/`.
+- **Accepted risk:** floating-point Laplace sampling (Mironov 2012) and pattern-based secret scrubbing; documented in
+  `docs/features/sqlite-nx.md`.
 
 ## 2026-12-08 — Tenant isolation module (shared fourth mode quality)
 - **Type:** hardening

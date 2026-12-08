@@ -47,6 +47,8 @@ pub mod failure_memory;
 /// Fourth-mode embedded database engine (Domain VII); opt-in with the `sqlite-nx` feature.
 #[cfg(feature = "sqlite-nx")]
 pub mod sqlite_nx;
+#[cfg(feature = "sqlite-nx")]
+pub mod capsule;
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::Path;
@@ -663,6 +665,9 @@ impl NexusStore {
                 ttl INTEGER
             );
             CREATE INDEX IF NOT EXISTS idx_artifacts_tool_args ON artifacts(tool_name, args_hash);
+            -- Fourth mode CAP-248: covering index so artifact_exists reads (created_at, ttl) from
+            -- the index b-tree alone and never touches the table row that holds the BLOBs.
+            CREATE INDEX IF NOT EXISTS idx_artifacts_exists ON artifacts(id, created_at, ttl);
 
             CREATE TABLE IF NOT EXISTS episodic_memories (
                 id TEXT PRIMARY KEY,
@@ -900,12 +905,10 @@ impl NexusStore {
     /// large BLOB allocations during provenance and cache-validity checks (`CWE-400`).
     pub fn artifact_exists(&self, id: &str, now_ms: i64) -> Result<bool, StoreError> {
         let conn = self.lock_conn();
+        // CAP-248: cached statement + covering index `idx_artifacts_exists` (no BLOB page read).
         let row: Option<(i64, Option<i64>)> = conn
-            .query_row(
-                "SELECT created_at, ttl FROM artifacts WHERE id = ?1",
-                params![id],
-                |row| Ok((row.get(0)?, row.get(1)?)),
-            )
+            .prepare_cached("SELECT created_at, ttl FROM artifacts INDEXED BY idx_artifacts_exists WHERE id = ?1")?
+            .query_row(params![id], |row| Ok((row.get(0)?, row.get(1)?)))
             .optional()?;
 
         let Some((created_at, ttl)) = row else {
@@ -2073,6 +2076,50 @@ impl NexusStore {
         tx.commit()?;
         let _ = conn.execute_batch("PRAGMA wal_checkpoint(PASSIVE);");
         Ok(deleted)
+    }
+
+    /// Incremental TTL garbage collection (fourth mode CAP-251): deletes at most `max_rows`
+    /// expired artifacts per call (same expiry rule as [`Self::prune_expired_artifacts`]) so a
+    /// sweep between turns never holds the write lock for a long time. Returns rows deleted;
+    /// call again until it returns 0.
+    ///
+    /// # Security
+    /// Bounded work per call (`CWE-400`); bound parameters only (`CWE-89`); dependent memory
+    /// links are cleared in the same transaction so no dangling foreign key remains.
+    pub fn prune_expired_artifacts_batch(&self, now_ms: i64, max_rows: usize) -> Result<usize, StoreError> {
+        if now_ms <= 0 {
+            return Ok(0);
+        }
+        let limit = max_rows.clamp(1, 10_000) as i64;
+        let mut conn = self.lock_conn();
+        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        tx.execute_batch("CREATE TEMP TABLE IF NOT EXISTS temp.nx_gc_batch(id TEXT PRIMARY KEY); DELETE FROM temp.nx_gc_batch;")?;
+        tx.execute(
+            "INSERT INTO temp.nx_gc_batch(id)
+             SELECT id FROM artifacts
+             WHERE ttl IS NOT NULL AND (
+                 ttl <= 0
+                 OR (created_at >= 1000000000000 AND ttl < 100000000000 AND ?1 >= created_at AND ?1 >= created_at + ttl)
+                 OR (NOT (created_at >= 1000000000000 AND ttl < 100000000000 AND ?1 >= created_at) AND ?1 >= ttl)
+             )
+             LIMIT ?2",
+            params![now_ms, limit],
+        )?;
+        tx.execute(
+            "UPDATE episodic_memories SET source_artifact_id = NULL
+             WHERE source_artifact_id IN (SELECT id FROM temp.nx_gc_batch)",
+            [],
+        )?;
+        let deleted = tx.execute("DELETE FROM artifacts WHERE id IN (SELECT id FROM temp.nx_gc_batch)", [])?;
+        tx.execute("DELETE FROM temp.nx_gc_batch", [])?;
+        tx.commit()?;
+        Ok(deleted)
+    }
+
+    /// Number of stored artifacts (any TTL state). Diagnostics / dedup checks (CAP-251).
+    pub fn artifact_count(&self) -> Result<i64, StoreError> {
+        let conn = self.lock_conn();
+        Ok(conn.query_row("SELECT COUNT(*) FROM artifacts", [], |r| r.get(0))?)
     }
 
     /// Longest settings key accepted by [`Self::put_setting`].
