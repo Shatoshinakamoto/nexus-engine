@@ -53,6 +53,8 @@ export interface ChatTurn extends ChatMessage {
   streaming?: boolean;
   /** MPI-12: set while a streaming reply accepts added messages, and how it applies them. */
   injectMode?: "native" | "restart" | null;
+  /** CAP-358: confidence colours of this reply (code points of `content`), when the runtime sent them. */
+  epistemic?: import("./confidence").EpiSpan[];
 }
 
 export interface Conversation {

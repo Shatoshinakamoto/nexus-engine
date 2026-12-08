@@ -110,6 +110,8 @@ pub mod fourth_mode_hoare;
 pub mod fourth_mode_audit_slices;
 pub mod fourth_mode_nli;
 pub mod fourth_mode_profile_qualities;
+// Fourth mode CAP-358: per-span confidence colours streamed next to `/api/chat` text (opt-in `nexus_confidence`).
+pub mod fourth_mode_confidence_stream;
 // Fourth mode Domains III-V (2026-12-07, opt-in): beyond-transformer backbone primitives,
 // self-growth and cross-model assimilation. Nothing in the default runtime calls these modules.
 pub mod fourth_mode_backbones;
@@ -232,6 +234,7 @@ pub mod neuro_frame_reuse;
 pub mod neuro_token_reuse;
 pub mod neuro_trained_predictor;
 pub mod sd_blocks;
+pub mod vision_clip;
 pub mod unet_deepcache;
 pub mod neuro_thalamus;
 pub mod nxn;

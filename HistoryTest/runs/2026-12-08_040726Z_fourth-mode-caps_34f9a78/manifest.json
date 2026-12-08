@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9eee3d50a0a5b0b1036e5a68d0cca8b7584347d87b414ca1ed55df16b036c456",
+   "size": 1828
+  },
+  "command.txt": {
+   "sha256": "6924b941a7e2d95bde2589da88fecc738558a25ab7704637a5ddf8dcb4455abc",
+   "size": 2665
+  },
+  "environment.md": {
+   "sha256": "2781da2d22c873d40a61415a4db683e6a30ef25a35770313ac14d62c6cd01d82",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "753e59e5b635005a02943d9d426bc2fbd13e201e386e3d16feb13417e4b40d79",
+   "size": 47761
+  },
+  "results/summary.txt": {
+   "sha256": "9ce330cfc8035d6d4787365de33739e15444f2aa8a22edfed23be82e714a253c",
+   "size": 265
+  }
+ },
+ "previous": {
+  "manifest_sha256": "30c1f6e2ae019ed2f32bb290c2a3b1f47d2174401ed33ec8a579b0826ba86174",
+  "run_id": "2026-12-08_035735Z_runtime-telemetry-panel_6002c5e"
+ },
+ "run": {
+  "area": "fourth-mode-caps",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "34f9a78aff438c34c75c310633a08765d1eb3ca9",
+  "count_unit": "tests",
+  "date_utc": "2026-12-08T04:07:26Z",
+  "dirty": true,
+  "duration_s": 1140.4,
+  "exit_code": 101,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_040726Z_fourth-mode-caps_34f9a78",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 623,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (fourth mode IX-X thread)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "FM-V evidence: Domains IX-X base ids 340/376/382/399 and 114 profile rows, all TEST_FILES",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}

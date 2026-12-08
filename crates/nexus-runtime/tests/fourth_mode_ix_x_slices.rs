@@ -116,3 +116,46 @@ fn cap376_cited_claims_extraction_is_path_safe() {
     assert!(NliModel::load(&d).is_err());
     let _ = std::fs::remove_dir_all(&d);
 }
+
+/// Confidence stream span rules (library part of CAP-358): verbatim runs of 24+ bytes from the given context turn green over the whole run, each released piece takes the lowest probability of the tokens it overlaps (yellow / red), unknown or non-finite probabilities fail closed to red, and positions are code points.
+#[test]
+fn confidence_stream_span_rules() {
+    use nexus_runtime::fourth_mode_confidence_stream::*;
+    let ctx = context_of([("system", "Be brief."), ("user", "Quote: the quick brown fox jumps over the lazy dog."), ("assistant", "secret earlier answer text that is long")]);
+    assert!(!ctx.contains("secret earlier"), "assistant turns are not given context");
+    let mut s = EpistemicStream::new(&ctx, YELLOW_MIN);
+    s.observe("Sure: ", Some(0.9));
+    let a = s.push("Sure: ");
+    assert_eq!((a[0]["h"].as_str(), a[0]["start"].as_u64(), a[0]["end"].as_u64()), (Some("yellow"), Some(0), Some(6)));
+    s.observe("the quick ", Some(0.95));
+    assert_eq!(s.push("the quick ")[0]["h"], "yellow", "a short run is not yet a copy");
+    s.observe("brown fox", Some(0.99));
+    s.observe(" jumps", Some(0.97));
+    let g = s.push("brown fox jumps");
+    assert_eq!((g[0]["h"].as_str(), g[0]["o"].as_str()), (Some("green"), Some("copy_span")));
+    assert_eq!((g[0]["start"].as_u64(), g[0]["end"].as_u64()), (Some(6), Some(31)), "the span re-colours the whole run");
+    s.observe(" — wow", Some(0.2));
+    let r = s.push(" — wow");
+    assert_eq!((r[0]["h"].as_str(), r[0]["start"].as_u64(), r[0]["end"].as_u64()), (Some("red"), Some(31), Some(37)));
+    assert!((r[0]["p"].as_f64().unwrap() - 0.2).abs() < 1e-6);
+    // The gate may cut text inside a token: both pieces get that token's probability.
+    s.observe("beauty", Some(0.8));
+    assert_eq!(s.push("beaut")[0]["p"].as_f64().map(|v| (v * 100.0).round()), Some(80.0));
+    assert_eq!(s.push("y")[0]["h"], "yellow");
+    // A token with no text yet (part of a UTF-8 character) passes its probability to the next one.
+    s.observe("", Some(0.3));
+    s.observe("é", Some(0.9));
+    assert_eq!(s.push("é")[0]["h"], "red");
+    s.observe("x", None);
+    let u = s.push("x");
+    assert_eq!(u[0]["h"], "red");
+    assert!(u[0].get("p").is_none(), "no probability is invented");
+    s.observe("y", Some(f32::NAN));
+    assert_eq!(s.push("y")[0]["h"], "red");
+    assert_eq!(s.push("unobserved")[0]["h"], "red", "text without observed tokens fails closed");
+    assert!(s.push("").is_empty());
+    let big = "z".repeat(MAX_CONTEXT_BYTES + 10);
+    let mut b = EpistemicStream::new(&big, 7.0);
+    b.observe("q", Some(0.6));
+    assert_eq!(b.push("q")[0]["h"], "yellow", "an out-of-range threshold falls back to the default");
+}

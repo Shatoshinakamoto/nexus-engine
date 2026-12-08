@@ -1773,12 +1773,94 @@ pub async fn handle_v1_nexus_vision_contract(
 
 #[derive(Debug, Deserialize)]
 pub struct ZeroShotRequest {
-    /// The image embedding, as supplied by the caller's encoder.
+    /// The image embedding, as supplied by the caller's encoder (pure mode).
+    #[serde(default)]
     pub image_vector: Vec<f32>,
-    /// Candidate labels with their embeddings (the text-encoder half).
-    pub labels: Vec<ZeroShotLabel>,
+    /// UNX-RUN-16 native mode: the picture itself (data URL or base64 PNG/JPEG), encoded by the native CLIP backend.
+    #[serde(default)]
+    pub image: Option<String>,
+    /// UNX-RUN-16 native mode: the CLIP folder name under the models directory (default: the first `clip*` folder).
+    #[serde(default)]
+    pub model: Option<String>,
+    /// Candidate labels: objects with their embeddings (pure mode) or plain strings (native mode).
+    pub labels: Vec<ZeroShotLabelIn>,
     #[serde(default = "default_k")]
     pub k: usize,
+}
+
+/// A label as text (native mode) or with its vector (pure mode).
+#[derive(Debug, Deserialize)]
+#[serde(untagged)]
+pub enum ZeroShotLabelIn {
+    Text(String),
+    WithVector(ZeroShotLabel),
+}
+
+/// `POST /v1/nexus/vision/embed` body (`UNX-RUN-16`).
+#[derive(Debug, Deserialize)]
+pub struct VisionEmbedRequest {
+    /// The picture (data URL or base64 PNG/JPEG).
+    #[serde(default)]
+    pub image: Option<String>,
+    /// Or a text to embed into the same space (CLIP text tower).
+    #[serde(default)]
+    pub text: Option<String>,
+    #[serde(default)]
+    pub model: Option<String>,
+}
+
+/// Runs a CLIP job off the async runtime with the cached backend.
+async fn with_clip<T: Send + 'static>(
+    state: &Arc<RuntimeAppState>,
+    model: Option<String>,
+    f: impl FnOnce(&crate::vision_clip::ClipBackend) -> Result<T, String> + Send + 'static,
+) -> Result<(T, String, String), String> {
+    let models_dir = state.models_dir.clone();
+    tokio::task::spawn_blocking(move || {
+        let dir = crate::vision_clip::find_clip_dir(&models_dir, model.as_deref())?;
+        let b = crate::vision_clip::cached(&dir)?;
+        let out = f(&b)?;
+        Ok((out, b.name.clone(), b.model_sha256.clone()))
+    })
+    .await
+    .map_err(|_| "clip-task-failed".to_string())?
+}
+
+/// `POST /v1/nexus/vision/embed` (`UNX-RUN-16`): an L2-normalised CLIP embedding of a picture (or of a text, in the
+/// same space), computed by the native backend.
+pub async fn handle_v1_nexus_vision_embed(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<VisionEmbedRequest>,
+) -> Response {
+    let (image, text) = (req.image, req.text);
+    let r = match (image, text) {
+        (Some(img), None) => {
+            with_clip(&state, req.model, move |b| {
+                let rgb = crate::vision_clip::decode_request_image(&img)?;
+                b.embed_image(&rgb)
+            })
+            .await
+        }
+        (None, Some(t)) => {
+            if t.trim().is_empty() || t.chars().count() > 4096 || t.chars().any(char::is_control) {
+                return (StatusCode::BAD_REQUEST, Json(serde_json::json!({ "ok": false, "refused": "text-invalid" })))
+                    .into_response();
+            }
+            with_clip(&state, req.model, move |b| b.embed_text(&t)).await
+        }
+        _ => {
+            return (StatusCode::BAD_REQUEST, Json(serde_json::json!({ "ok": false, "refused": "give-image-or-text" })))
+                .into_response()
+        }
+    };
+    match r {
+        Ok((v, name, sha)) => Json(serde_json::json!({
+            "ok": true, "model": name, "model_sha256": sha, "dimension": v.len(), "embedding": v,
+        }))
+        .into_response(),
+        Err(reason) => (StatusCode::UNPROCESSABLE_ENTITY, Json(serde_json::json!({ "ok": false, "refused": reason })))
+            .into_response(),
+    }
 }
 
 #[derive(Debug, Deserialize)]
@@ -1794,11 +1876,41 @@ pub async fn handle_v1_nexus_vision_zero_shot(
     State(_state): State<Arc<RuntimeAppState>>,
     Json(req): Json<ZeroShotRequest>,
 ) -> Response {
-    let labels: Vec<(String, Vec<f32>)> = req
-        .labels
-        .into_iter()
-        .map(|l| (l.label, l.vector))
-        .collect();
+    // UNX-RUN-16 native mode: a picture and plain-text labels, scored by the CLIP backend.
+    if let Some(img) = req.image {
+        let mut texts = Vec::with_capacity(req.labels.len());
+        for l in req.labels {
+            match l {
+                ZeroShotLabelIn::Text(t) => texts.push(t),
+                ZeroShotLabelIn::WithVector(_) => {
+                    return Json(serde_json::json!({ "ok": false, "refused": "labels-must-be-text-with-image" })).into_response()
+                }
+            }
+        }
+        let k = req.k;
+        return match with_clip(&_state, req.model, move |b| {
+            let rgb = crate::vision_clip::decode_request_image(&img)?;
+            b.zero_shot(&rgb, &texts)
+        })
+        .await
+        {
+            Ok((mut scores, name, sha)) => {
+                scores.truncate(k.clamp(1, crate::vision_clip::MAX_LABELS));
+                Json(serde_json::json!({ "ok": true, "mode": "native", "model": name, "model_sha256": sha, "scores": scores }))
+                    .into_response()
+            }
+            Err(reason) => Json(serde_json::json!({ "ok": false, "refused": reason })).into_response(),
+        };
+    }
+    let mut labels: Vec<(String, Vec<f32>)> = Vec::with_capacity(req.labels.len());
+    for l in req.labels {
+        match l {
+            ZeroShotLabelIn::WithVector(l) => labels.push((l.label, l.vector)),
+            ZeroShotLabelIn::Text(_) => {
+                return Json(serde_json::json!({ "ok": false, "refused": "text-labels-need-image" })).into_response()
+            }
+        }
+    }
     match crate::vision::zero_shot_classify(&req.image_vector, &labels, req.k) {
         Ok(scores) => Json(serde_json::json!({ "ok": true, "scores": scores })).into_response(),
         Err(reason) => Json(serde_json::json!({ "ok": false, "refused": reason })).into_response(),
