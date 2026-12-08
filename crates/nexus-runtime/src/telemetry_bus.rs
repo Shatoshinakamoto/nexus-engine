@@ -221,6 +221,65 @@ pub async fn handle_telemetry_stream(axum::extract::Query(q): axum::extract::Que
     Sse::new(events).keep_alive(KeepAlive::default()).into_response()
 }
 
+/// Most events one `/recent` page returns (the desktop panel keeps the same number).
+pub const RECENT_MAX: usize = 500;
+
+/// Events with `seq > after` that match `filter` (empty = all), oldest first, at most `max` (the newest ones win),
+/// plus the bus's latest sequence number.
+///
+/// Security: read-only copy of the bounded ring; `max` is clamped to RING_CAP (CWE-400).
+pub fn since(after: u64, filter: &[String], max: usize) -> (Vec<TelemetryEvent>, u64) {
+    let b = bus();
+    let mut v: Vec<TelemetryEvent> = b
+        .ring
+        .iter()
+        .rev()
+        .take_while(|e| e.seq > after)
+        .filter(|e| filter.is_empty() || filter.contains(&e.topic))
+        .take(max.min(RING_CAP))
+        .cloned()
+        .collect();
+    v.reverse();
+    (v, b.seq)
+}
+
+/// Query for the polling route.
+#[derive(Debug, Default, Deserialize)]
+pub struct RecentQuery {
+    pub topics: Option<String>,
+    /// Only events with a larger sequence number (0 = everything still in the ring).
+    pub after: Option<u64>,
+}
+
+/// `GET /v1/nexus/telemetry/recent?topics=a,b&after=N`: JSON page for clients that cannot hold an SSE stream (the
+/// desktop bridge, `nexus-runtime telemetry tail`). Returns `{events, stats, last_seq, ring_cap, oldest_seq}`.
+/// A client that falls more than `ring_cap` events behind sees `oldest_seq > after + 1` and knows events were lost.
+///
+/// Security: behind the management token like the stream (the `/v1/nexus/telemetry/` prefix is in
+/// MANAGEMENT_READ_PREFIXES, NIST AC-3); the topic filter is allow-listed by `parse_filter` (CWE-20); a page holds at
+/// most RECENT_MAX events (CWE-400). Bad input gets a fixed 400 message, nothing echoed (CWE-209).
+pub async fn handle_telemetry_recent(q: Result<axum::extract::Query<RecentQuery>, axum::extract::rejection::QueryRejection>) -> axum::response::Response {
+    use axum::response::IntoResponse;
+    let Ok(axum::extract::Query(q)) = q else {
+        return (axum::http::StatusCode::BAD_REQUEST, "invalid query").into_response();
+    };
+    let filter = match parse_filter(q.topics.as_deref()) {
+        Ok(f) => f,
+        Err(m) => return (axum::http::StatusCode::BAD_REQUEST, m).into_response(),
+    };
+    let after = q.after.unwrap_or(0);
+    let (events, last_seq) = since(after, &filter, RECENT_MAX);
+    let oldest_seq = bus().ring.front().map(|e| e.seq).unwrap_or(last_seq + 1);
+    axum::Json(serde_json::json!({
+        "events": events,
+        "stats": stats(),
+        "last_seq": last_seq,
+        "ring_cap": RING_CAP,
+        "oldest_seq": oldest_seq,
+    }))
+    .into_response()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -248,6 +307,11 @@ mod tests {
         assert!(publish(t, "j", TelemetryKind::Progress, 100.0, Some(100.0), true));
         let r = recent(Some(t), 100);
         assert!(r.last().unwrap().done);
+        let before = r.first().unwrap().seq - 1;
+        let (page, last) = since(before, &[t.to_string()], RECENT_MAX);
+        assert_eq!(page.len(), r.len());
+        assert!(last >= page.last().unwrap().seq);
+        assert!(since(last, &[], RECENT_MAX).0.is_empty());
         assert_eq!(r.iter().map(|e| e.coalesced).sum::<u64>() as usize, coalesced);
     }
 }

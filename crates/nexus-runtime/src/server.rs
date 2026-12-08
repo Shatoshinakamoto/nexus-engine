@@ -1634,6 +1634,8 @@ pub fn build_router(state: Arc<RuntimeAppState>) -> Router {
 
 /// Builds the Axum [`Router`] with a caller-specified HTTP body cap (`CWE-400`).
 pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usize) -> Router {
+    // Mesh operations publish to the shared telemetry bus (fourth mode CAP-1209..1216).
+    crate::mesh_routes::install_mesh_telemetry();
     Router::new()
         .route("/health", get(handle_health))
         // P2P-AI profile (backend idea 13): handshake, version and pull; 404 / plain answers while it is off.
@@ -2382,6 +2384,7 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/repro/pack", post(crate::repro_route::handle_v1_nexus_repro_pack))
         // Shared fourth mode telemetry quality: 60 Hz-limited SSE stream (management route).
         .route("/v1/nexus/telemetry/stream", get(crate::telemetry_bus::handle_telemetry_stream))
+        .route("/v1/nexus/telemetry/recent", get(crate::telemetry_bus::handle_telemetry_recent))
         .route(
             "/v1/nexus/state/commits",
             get(handle_v1_nexus_state_commits),

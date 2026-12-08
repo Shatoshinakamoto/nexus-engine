@@ -55,6 +55,11 @@ nexus-ternary-kernels.workspace = true
 # Read-only model detection (universal .nxm plan, UNX-API-01): Tag Records for the
 # inspect, list, taxonomy and explain routes. Workspace crate; no new third-party code.
 nexus-detect.workspace = true
+# Fourth mode XII topic 0 (fourth_mode_world_swe_profiles.rs, 2026-12-08): the extended rows run the real Data
+# Airlock interception (magic-byte inspector) on an in-memory NexusStore. Both are workspace crates (no download);
+# neither depends on nexus-runtime, so there is no cycle.
+nexus-airlock.workspace = true
+nexus-store.workspace = true
 memmap2.workspace = true
 # Compressed `.nxu` transport (roadmap NT-13); see the workspace pin.
 miniz_oxide.workspace = true

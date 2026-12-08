@@ -9,6 +9,117 @@
 ### Changed
 - `scripts/real/sd_reference_compare.py`: `--ref-dtype float64`, `--gelu-tanh none|clip|unet|both` and
   `--also-compare NAME=PNG` for drift studies; the VAE decode runs after freeing the U-Net (float64 fits in 15 GB).
+## 2026-12-08 - Fourth mode Domain VI deep grid (mesh engines) and harness telemetry column
+
+### Added
+- `nexus_mesh::deep`: five deep-grid engines (Noise transport phase, Merkle-CRDT sync, `.nxskill` packager, OpenDiLoCo
+  ternary outer sync, `.nxbundle` tombstones) x 8 copies, integrity-checked serialisable state.
+- `diloco::OuterOptimizer::with_momentum` / `momentum()` so the outer momentum can be persisted.
+- Shared deep-grid harness column 24: `check_telemetry`, `run_with_telemetry`, `telemetry_topic`
+  (`crates/nexus-runtime/src/fourth_mode_deep_grid.rs`), with a self-test.
+- `crates/nexus-runtime/tests/fourth_mode_mesh_deep.rs` (98 tests, 776 Domain VI deep ids), added to the FM-V
+  evidence TEST_FILES.
+
+## 2026-12-08 - Fourth mode XII-XIII deep-expansion rows
+
+### Added
+- `nexus_runtime::fourth_mode_world_swe_deep` (opt-in): nine XII-XIII deep engines (framed JSON records ->
+  real topic primitive, plus a recurrent byte scorer) on the shared deep-grid harness; generic column checks
+  for Airlock >250-token interception, 512-D anchor alignment and 60-FPS telemetry; a real AVX2 candidate
+  kernel for the XIII differential tester.
+- `crates/nexus-runtime/tests/fourth_mode_xii_xiii_deep.rs` (72 cell tests x 23 columns + 3 refusal tests),
+  in the FM-V evidence TEST_FILES.
+
+## 2026-12-08 - Desktop Live telemetry tab, `/v1/nexus/telemetry/recent` and `nexus-runtime telemetry tail`
+
+### Added
+- Runtime route `GET /v1/nexus/telemetry/recent?topics=a,b&after=N` (management read): polling page of the shared
+  telemetry bus with `events`, `stats`, `last_seq`, `ring_cap`, `oldest_seq` (lost-event detection), at most 500.
+- CLI `nexus-runtime telemetry tail [--url] [--topics] [--interval-ms] [--polls] [--stats]`
+  ([docs/commands/telemetry-tail.md](commands/telemetry-tail.md)).
+- Desktop: Runtime > **Live telemetry** tab (`claude-ui/src/views/RuntimeTelemetry.tsx`, `src/lib/telemetry.ts`):
+  topic filter, quick filters (private mesh, cognitive git, agents and memory), counters, coalesced counts,
+  skipped-events warning, Pause and Clear. Bridge action `telemetryRecent` in claude-ui and claude-rust (parity
+  fixtures regenerated). Desktop window check: PC check FM-PC-XI-12.
+- Evidence: [`HistoryTest/runs/2026-12-08_035735Z_runtime-telemetry-panel_6002c5e`](../HistoryTest/runs/2026-12-08_035735Z_runtime-telemetry-panel_6002c5e/RUN.md) (runtime route + tail, unit tests, claude-ui
+  398 tests pass, claude-rust core 374 tests pass, parity fixtures up to date).
+- Domain VI telemetry rows CAP-1209..1216 closed: the q5 mesh test now also reads each event from the desktop polling
+  page and `telemetry tail`. Evidence [`HistoryTest/runs/2026-12-08_040302Z_fourth-mode-caps_d5dbd19`](../HistoryTest/runs/2026-12-08_040302Z_fourth-mode-caps_d5dbd19/RUN.md) (26 TEST_FILES, 715
+  tests pass), Domain VI 114, FM-V 2,214 / 16,860, after merging main.
+
+## 2026-12-08 - Fourth mode XII-XIII: extended rows (new topics and shared qualities)
+
+### Added
+- `nexus_runtime::fourth_mode_world_dwarf` (XII, opt-in): bounded ELF64 reader and DWARF v2-v5 `.debug_line`
+  decoder (`addr_to_line`, `addr_to_function`), checked against `gcc -g`, `llvm-dwarfdump` and `addr2line`.
+- Extended-row topics in `fourth_mode_world_swe_profiles`: XII 0 Airlock magic-byte / dimension inspector (via
+  `nexus_airlock`), XII 5 image-text / QR injection firewall, XIII 7 posture seal; XII 6 adds DWARF + PCAP,
+  XIII 3 adds async cancel-safety. Every finished topic run is published on the shared telemetry bus.
+- Tests for the shared qualities q5 telemetry (SSE stream), q6 tenant vaults, q8 power headroom, q9 divergence
+  on every built topic (`tests/fourth_mode_xii_xiii_profiles.rs`). FM-V 1,185 (XII 107, XIII 117).
+- PC check FM-PC-XII-4 (DMA-BUF GPU parts not built).
+
+### Changed
+- `nexus-runtime` depends on the workspace crates `nexus-airlock` and `nexus-store`.
+
+## 2026-12-08 - SQLite-NX profile qualities (fourth mode Domain VII CAP-1246..1322)
+
+### Added
+- `crates/nexus-store/src/conncell.rs`: one owner-gated connection cell for `NexusStore` and `SqliteNx`;
+  `transition()` runs several store calls as one atomic unit (outer SAVEPOINT, write paths nest as savepoints).
+- `crates/nexus-store/src/sqlite_nx/qualities.rs` (feature `sqlite-nx`): zero-copy 64-byte aligned result
+  frames, Ed25519 provenance receipts (`nx_provenance` table), `with_sla` deadline + output ceiling, tenant
+  scopes (`RootKey`, `ScopeKeys::db_tenant`, `scoped_id`, seal/open), `CanarySuite` with auto-revert, power
+  budget (`read_headroom_from`, `scale`, `run_scaled`) and divergence (`decompose`, `vector_divergence`,
+  `propagate_pipeline`, `coverage`).
+- `crates/nexus-store/tests/fourth_mode_vii_profiles.rs`: 69 profile rows (8 topics x 9 qualities) plus a crash
+  child process; listed in `scripts/fourth_mode_cap_evidence.py`.
+- PC check FM-PC-VII-1 in `docs/qa/single-pc-pass-2026-12.md`.
+
+### Changed
+- Store write transactions go through `conncell::begin_write` (a nested savepoint inside a transition).
+- The sandbox step budget and an SLA deadline share one composed SQLite progress handler.
+- `docs/features/sqlite-nx.md`: Part 3; the extended-row range is CAP-1246..1322 (was listed as 1286..1362).
+## 2026-12-08 - Idle suspension controller state (fourth mode Domain XI topic 7)
+
+### Changed
+- `idle_suspend::IdlePeriod`: serialisable controller snapshot (`due()`, `mark_suspended()`, `note()`), now the
+  rule `maybe_suspend` applies; suspension count and released bytes kept; `idle.suspend` telemetry event.
+  Domain XI topic 7 rows CAP-1561..1625 step 8. `Cargo.lock` re-resolved (`aes`/`cipher` version labels).
+
+## 2026-12-08 - Sleep-cycle counterfactual dreaming (fourth mode CAP-410)
+
+### Added
+- `nexus_runtime::dreaming`: authorized idle-time replay of hard episodes, counterfactual variants, ternary
+  candidate steps verified in a `nexus-runtime --dream-verify-v1` child under the CPU-parser seccomp profile,
+  and consolidation into the `.nxdelta` overlay (weights + 5-trits-per-byte step). `DreamStore` topic state.
+  CAP-410 and Domain XI topic 6 rows. Page: `docs/features/sleep-cycle-dreaming.md`.
+
+## 2026-12-08 - Hardware proprioception vector p_hw (fourth mode CAP-407)
+
+### Added
+- `nexus_runtime::proprioception`: six live host readings -> pressures -> fixed 64-D embedding and a modulation
+  that shrinks the lookahead router horizon/cells and lowers the H_halt exit threshold and ponder budget every
+  token (`predict_with_proprio`, `decode_with_proprio`); publishes `proprioception.sample` telemetry. CAP-407 and
+  Domain XI topic 4 rows CAP-1558..1630 step 8. Page: `docs/features/proprioception-vector.md`.
+## 2026-12-08 - Fourth mode Domain VI profile rows (mesh x shared qualities) and mesh telemetry
+
+### Added
+- `nexus_mesh::profile`: deterministic records of the eight mesh topics for the profile rows CAP-1169..1245.
+- `nexus_mesh::telemetry` sink hook; mesh operations publish `mesh.*` topics; the runtime router forwards them to the
+  shared telemetry bus (`mesh_routes::install_mesh_telemetry`).
+- `crates/nexus-runtime/tests/fourth_mode_mesh_profiles.rs` (frames, gate, provenance, SLA, savepoints, tenant +
+  sealed key, canary, power, divergence, telemetry), added to the FM-V evidence TEST_FILES.
+- Evidence: [`HistoryTest/runs/2026-12-08_034140Z_fourth-mode-caps_f97ea93`](../HistoryTest/runs/2026-12-08_034140Z_fourth-mode-caps_f97ea93/RUN.md) (22 TEST_FILES, 580 tests pass):
+  59 Domain VI profile rows ticked, Domain VI 106, FM-V 1,217 / 16,860, after merging main. Telemetry rows CAP-1209..1216 stay open
+  until the desktop Live telemetry panel lands.
+
+## 2026-12-08 - MCP-NX deep grid (fourth mode Domain VIII)
+
+### Added
+- `crates/nexus-proxy/tests/fourth_mode_mcp_nx_deep_grid.rs`: five MCP-NX engines (transport, router, pins/validator,
+  `$ref` pipe, WASI) x eight copies on the shared deep-grid harness; 100 tests, CAP-8861..9860 for the 20 harness
+  columns (800 ids). Added to the FM-V evidence `TEST_FILES`.
 
 ## 2026-12-08 - MCP-NX batch 2, desktop tool cards, workflow macros and profile rows (fourth mode Domain VIII)
 

@@ -45,16 +45,27 @@ TEST_FILES = [
     ROOT / "crates/nexus-runtime/tests/fourth_mode_ix_x_close.rs",
     ROOT / "crates/nexus-runtime/tests/fourth_mode_ix_x_ephemeral.rs",
     ROOT / "crates/nexus-runtime/tests/fourth_mode_ix_x_hoare.rs",
+    ROOT / "crates/nexus-runtime/tests/fourth_mode_ix_x_slices.rs",
+    ROOT / "crates/nexus-runtime/tests/fourth_mode_ix_x_profiles.rs",
+    # Real models, run with --release and NEXUS_REAL_MODELS (see the file header); without the
+    # models its tests FAIL, so a run lacking them adds none of its ids.
+    ROOT / "crates/nexus-runtime/tests/fourth_mode_ix_x_real.rs",
     # Domain VI private knowledge mesh (2026-12-07): docs/features/knowledge-mesh.md
     ROOT / "crates/nexus-mesh/tests/fourth_mode_cap_contracts.rs",
     # Domain VI live mesh: Noise_IK transport, gossip, consultation, sweeps, threshold cells (2026-12-08).
     ROOT / "crates/nexus-mesh/tests/fourth_mode_mesh_net_caps.rs",
     # Domain VI DiLoCo, DP, canary audit, registries, schemas, twins, advisories, anchors, branches, leaderboard.
     ROOT / "crates/nexus-mesh/tests/fourth_mode_mesh_more_caps.rs",
+    # Domain VI profile rows CAP-1169..1245 (mesh topics x shared qualities), runtime test (2026-12-08).
+    ROOT / "crates/nexus-runtime/tests/fourth_mode_mesh_profiles.rs",
+    # Domain VI deep grid CAP-6861..7860: 5 mesh engines x 8 copies x harness columns (2026-12-08).
+    ROOT / "crates/nexus-runtime/tests/fourth_mode_mesh_deep.rs",
     # Domain VII SQLite-NX (feature `sqlite-nx`); run with --features sqlite-nx.
     ROOT / "crates/nexus-store/tests/fourth_mode_cap_contracts.rs",
     # Domain VII part 2 (2026-12-08): cursors, views, embedders, entities, compaction, DP budgets.
     ROOT / "crates/nexus-store/tests/fourth_mode_vii_more_caps.rs",
+    # Domain VII extended profile rows CAP-1246..1322 (2026-12-08): qualities x SQLite-NX topics.
+    ROOT / "crates/nexus-store/tests/fourth_mode_vii_profiles.rs",
     # Domains I-II + sweep/slice routes + grid rows (thread "Build fourth-mode slice swarms and sweeps", 2026-12-07).
     ROOT / "crates/nexus-runtime/tests/fourth_mode_swarm_sweep_caps.rs",
     # Domains I-II finishing rows, hardware primitives (2026-12-08): docs/features/fourth-mode-hw-primitives.md
@@ -72,6 +83,8 @@ TEST_FILES = [
     ROOT / "crates/nexus-runtime/tests/fourth_mode_xii_xiii_profiles.rs",
     # Domains XII-XIII remaining base rows (2026-12-08): code advisors, perception, PDF, C2PA, sensors.
     ROOT / "crates/nexus-runtime/tests/fourth_mode_xii_xiii_more.rs",
+    # Domains XII-XIII deep-expansion rows CAP-12861..14860 (2026-12-08): 9 engines x 8 copies x 23 columns.
+    ROOT / "crates/nexus-runtime/tests/fourth_mode_xii_xiii_deep.rs",
     # Domain VIII MCP-NX tool layer (crates/nexus-proxy/src/mcp_nx/, thread "Build fourth-mode MCP-NX tool layer").
     ROOT / "crates/nexus-proxy/tests/fourth_mode_mcp_nx_caps.rs",
     # Domain VIII batch 2 (2026-12-08): failure hints, prefetch, WASI micro-tools + synthesis, competence,
@@ -80,6 +93,8 @@ TEST_FILES = [
     ROOT / "crates/nexus-proxy/tests/fourth_mode_mcp_nx_more_caps.rs",
     # Domain VIII profile rows CAP-1363..1399 through the shared runtime quality modules.
     ROOT / "crates/nexus-proxy/tests/fourth_mode_mcp_nx_profiles.rs",
+    # Domain VIII deep grid CAP-8861..9860 through the shared deep-grid harness (20 columns x 5 topics x 8 copies).
+    ROOT / "crates/nexus-proxy/tests/fourth_mode_mcp_nx_deep_grid.rs",
 ]
 MD_PATH = ROOT / "docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md"
 TXT_PATH = ROOT / "docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.txt"

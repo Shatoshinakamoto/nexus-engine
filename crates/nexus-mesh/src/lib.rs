@@ -38,6 +38,8 @@
 pub mod advisory;
 pub mod anchor;
 pub mod brain;
+/// Fourth mode Domain VI deep-grid engines (CAP-6861..7860), opt-in, test-fixture keys only.
+pub mod deep;
 pub mod branch;
 pub mod bundle;
 pub mod cas;
@@ -55,12 +57,14 @@ pub mod namespace;
 pub mod node;
 pub mod oci;
 pub mod preview;
+pub mod profile;
 pub mod reexec;
 pub mod schema;
 pub mod scrubber;
 pub mod skill;
 pub mod store;
 pub mod sweep;
+pub mod telemetry;
 pub mod threshold;
 pub mod transport;
 pub mod twin;

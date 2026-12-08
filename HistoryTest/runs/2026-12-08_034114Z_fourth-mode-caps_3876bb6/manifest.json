@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3316918ed46aba85b8823ecba3d46b4cd79a4da9a0d087ae9f600ee9dcaf8c07",
+   "size": 1436
+  },
+  "command.txt": {
+   "sha256": "79ca660f3ad7f5e73b7c196a718ddc3b034a3eea7d84cd0379fb742c855f11e0",
+   "size": 1934
+  },
+  "environment.md": {
+   "sha256": "50c27127d75a92714e7893cd48451ac14c2bb3c822a09025133e41deeb924d99",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "e6f2eedee3bdd52b7447970881d21e69f21572da8723b318c8ea4b60b41bddcc",
+   "size": 40431
+  },
+  "results/summary.txt": {
+   "sha256": "a5fd506093a48d6f2f953968278f7ef8b9fa9d6ea1c4bbaaa02830609933eefb",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5caeac754e888c2e6a79c94dc239f19a4119f4fe82bb2940c3c78338218b2b9a",
+  "run_id": "2026-12-08_032307Z_fourth-mode-caps_fe21c23"
+ },
+ "run": {
+  "area": "fourth-mode-caps",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "3876bb6b1c7c4d782b53855ba5beac2e47008757",
+  "count_unit": "tests",
+  "date_utc": "2026-12-08T03:41:14Z",
+  "dirty": false,
+  "duration_s": 323.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_034114Z_fourth-mode-caps_3876bb6",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 610,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Fourth mode CAP evidence: Domain XI topics 4, 6 and 7 (CAP-407 proprioception, CAP-410 dreaming, idle controller rows)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

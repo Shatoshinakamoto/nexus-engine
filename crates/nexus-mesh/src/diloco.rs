@@ -148,7 +148,9 @@ pub fn seal(id: &MeshIdentity, cell_id: &str, round: u64, d: &TernaryDelta, dp: 
     let mut b = body(cell_id, round, d, &dpb, &id.public_key())?;
     let sig = id.sign(Purpose::OuterDelta, &b);
     frame::put_field(&mut b, &sig)?;
-    frame::encode(FrameKind::OuterDelta, &b)
+    let out = frame::encode(FrameKind::OuterDelta, &b)?;
+    crate::telemetry::emit("mesh.diloco", cell_id, crate::telemetry::Kind::Progress, out.len() as f64, Some(f64::from(d.n)), true);
+    Ok(out)
 }
 
 fn arr<const N: usize>(b: &[u8]) -> Result<[u8; N]> {
@@ -225,6 +227,23 @@ impl OuterOptimizer {
     pub fn new(theta: Vec<f32>, lr: f32, mu: f32, nesterov: bool) -> Self {
         let n = theta.len();
         Self { theta, momentum: vec![0.0; n], lr, mu, nesterov }
+    }
+
+    /// Optimiser resuming from a saved momentum (same length as `theta`).
+    /// Errors: `delta_len` when the lengths differ, `non_finite` for NaN / inf.
+    pub fn with_momentum(theta: Vec<f32>, momentum: Vec<f32>, lr: f32, mu: f32, nesterov: bool) -> Result<Self> {
+        if momentum.len() != theta.len() {
+            return Err(MeshError("delta_len"));
+        }
+        if theta.iter().chain(&momentum).any(|x| !x.is_finite()) {
+            return Err(MeshError("non_finite"));
+        }
+        Ok(Self { theta, momentum, lr, mu, nesterov })
+    }
+
+    /// Current outer momentum (to persist it with the parameters).
+    pub fn momentum(&self) -> &[f32] {
+        &self.momentum
     }
 
     /// Applies one outer step with the given decoded pseudo-gradients (theta_global - theta_local).

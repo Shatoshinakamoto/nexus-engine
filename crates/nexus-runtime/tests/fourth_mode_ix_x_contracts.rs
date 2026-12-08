@@ -2793,6 +2793,8 @@ mod profiles_fixture {
                     text_out,
                     removed,
                 },
+                // Bases added 2026-12-08 are forged in fm_ix_x_common::forged_new.
+                other => other,
             })
             .collect()
     }
