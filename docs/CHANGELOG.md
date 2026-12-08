@@ -1,3 +1,16 @@
+## 2026-12-08 - Shared power-budget scaling for fourth mode profile rows
+
+### Added
+- `nexus_runtime::power_budget`: read-only RAM/thermal/battery headroom (Linux) to a width factor and concurrency
+  cap; Domain XI power rows CAP-1618..1621, 1623. Page: `docs/features/power-budget.md`.
+
+## 2026-12-08 - Shared divergence scoring for fourth mode profile rows
+
+### Added
+- `nexus_runtime::uncertainty`: exact aleatoric/epistemic split (law of total variance, BALD), affine multi-hop
+  propagation and calibration coverage; Domain XI divergence rows CAP-1626..1629 use it on fork, revert,
+  merge/diff and latent-bus state. Page: `docs/features/divergence-scoring.md`.
+
 ## 2026-12-08 - Conformance suites all live; speech measures published (UNX-QA-03, UNX-QA-04)
 
 ### Added

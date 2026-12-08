@@ -248,6 +248,8 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [RAM ceiling for slice plans (fourth mode CAP-423)](../features/ram-ceiling.md)
 - [User interrupt that keeps the model state (fourth mode CAP-411)](../features/user-interrupt.md)
 - [Loop and stagnation escape for tool agents (fourth mode CAP-430)](../features/stagnation-escape.md)
+- [Cross-slice uncertainty and divergence scoring (fourth mode shared quality)](../features/divergence-scoring.md)
+- [Power-budget scaling from live hardware headroom (fourth mode shared quality)](../features/power-budget.md)
 - [Fourth mode Domain XI profile rows](../features/fourth-mode-domain-xi-profiles.md)
 - [Fourth mode Domains III-V: backbones, growth, assimilation](../features/fourth-mode-backbones-growth-assimilation.md)
 - [Fourth mode Domain VIII: MCP-NX tool layer](../features/mcp-nx.md)
