@@ -4,6 +4,26 @@
 - `POST /v1/nexus/convert/stream` (SSE, CAP-534), `POST /v1/nexus/harvest/teacher` (CAP-535), `POST /v1/nexus/chimera/graft` (CAP-536); `xiv_growth.rs` refactored to `train_items`; new `xiv_models.rs`.
 - `xiv_layer.rs`: opt-in header-driven idempotency, dry run, signed receipts, tenant namespaces, token-bucket budgets and W3C traces for every `/v1/nexus/*` route; `GET /v1/nexus/layer/{spans,metrics,stats}`.
 - 260 Domain XIV ids verified (FM-V 13,233 / 16,860); see `docs/features/fourth-mode-domain-xiv-quality-layer.md`.
+## 2026-12-08 - Fourth mode Domain XI deep grid (CAP-11861..12860)
+
+### Added
+- `crates/nexus-runtime/src/fourth_mode_xi_deep.rs`: five Domain XI deep engines (cognitive git, latent thought bus,
+  speculative self-draft, dreaming + idle suspension, ContextPacker + budgeter) on the generic record engine, each with an
+  independent verifier; `tests/fourth_mode_xi_deep.rs` (40 generated cells). 960 ids verified (GPU column 16 open).
+  FM-V total 13,935 / 16,860. Page: `docs/features/fourth-mode-xi-deep.md`.
+
+### Changed
+- `nexus-runtime` depends on the workspace crate `nexus-packer`.
+## 2026-12-08 - Federated virtual tables and Arrow/DuckDB analytics (CAP-255, CAP-263)
+
+### Added
+- Opt-in crate `crates/nexus-federation` ([`docs/features/federation.md`](./features/federation.md)): read-only mounts for Postgres,
+  MySQL/MariaDB, DuckDB files, Parquet and git logs with Airlock hand-off (CAP-255); exact SQL analytics over CSV/JSON/Arrow
+  IPC artifacts and `.nxdataset` files in a sealed DuckDB, plus `run_sql_trap` for `<COMPUTE_TRAP sql>` (CAP-263).
+  Off by default (`NEXUS_FEDERATION=1`); nothing depends on the crate.
+- 8 tests against real engines (`crates/nexus-federation/tests/fourth_mode_federation.rs`), registered in `scripts/fourth_mode_cap_evidence.py`.
+- Verified by [`HistoryTest/runs/2026-12-08_091506Z_fourth-mode-caps_ed10747`](../HistoryTest/runs/2026-12-08_091506Z_fourth-mode-caps_ed10747/RUN.md) (8 passed).
+  Domain VII 1,076 / 1,117; FM-V total 12,975 / 16,860. Open in Domain VII: CAP-280 (OS keychain / TPM, PC) and deep column 16 (WebGPU, 40 ids, PC).
 
 ## 2026-12-08 - Opt-in guardrail gate on the tool-execute path (ARX-6)
 

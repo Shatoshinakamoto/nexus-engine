@@ -1,0 +1,33 @@
+# =============================================================================
+# File: crates/nexus-federation/Cargo.toml
+# Purpose: Opt-in fourth-mode crate for CAP-255 (read-only federated virtual tables over Postgres, MySQL,
+#          DuckDB, Parquet and git logs) and CAP-263 (Arrow / DuckDB analytical co-execution over Airlock
+#          artifacts and .nxdataset files). Results flow through the Airlock interceptor.
+# Security Controls: every dependency pinned to an exact version (NIST SSDF PW.4, SP 800-161); nothing depends on
+#          this crate, so a default build never compiles DuckDB (CLAUDE.md section 2). OSV / RustSec status is
+#          recorded in docs/SECURITY-LOG.md and docs/features/federation.md.
+# =============================================================================
+
+[package]
+name = "nexus-federation"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Read-only federated virtual tables and Arrow/DuckDB analytics for the fourth mode (CAP-255, CAP-263)"
+
+[dependencies]
+nexus-airlock.workspace = true
+nexus-store.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+hex.workspace = true
+thiserror.workspace = true
+duckdb = { version = "=1.20001.0", features = ["bundled", "vtab-arrow", "json", "parquet"] }
+arrow = { version = "=60.2.0", default-features = false, features = ["ipc"] }
+postgres = "=0.19.15"
+mysql = { version = "=28.0.4", default-features = false, features = ["rustls-tls-ring"] }
+# mysql_common compiles flate2 without a backend when mysql's default features are off; pick the pure-Rust one
+# (no C zlib). Already in Cargo.lock (flate2 1.1.11); present only to satisfy that feature requirement.
+flate2 = { version = "=1.1.11", default-features = false, features = ["rust_backend"] }

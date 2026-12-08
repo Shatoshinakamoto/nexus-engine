@@ -166,6 +166,8 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-08 09:25:06 | fourth-mode-caps | `590bc9c` | pass | [Domain XIV: CAP-534/535/536 + quality layer over 39 endpoints (targeted)](runs/2026-12-08_092506Z_fourth-mode-caps_590bc9c/RUN.md) |
+| 2026-12-08 09:15:06 | fourth-mode-caps | `ed10747` | pass | [CAP-255 / CAP-263 federation tests (real DuckDB, Postgres 16, MariaDB 11.4, git)](runs/2026-12-08_091506Z_fourth-mode-caps_ed10747/RUN.md) |
+| 2026-12-08 09:14:17 | fourth-mode-caps | `38e209d` | pass | [Domain XI deep grid CAP-11861..12860 (targeted)](runs/2026-12-08_091417Z_fourth-mode-caps_38e209d/RUN.md) |
 | 2026-12-08 08:47:44 | runtime-fitroute | `9af8d86` | pass | [GET /v1/nexus/fit live HTTP test (the earlier run's filter skipped it)](runs/2026-12-08_084744Z_runtime-fitroute_9af8d86/RUN.md) |
 | 2026-12-08 08:38:53 | runtime-fitroute | `9af8d86` | pass | [GET /v1/nexus/fit: live HTTP test + fit_facts unit tests (+ real-model smoke in results)](runs/2026-12-08_083853Z_runtime-fitroute_9af8d86/RUN.md) |
 | 2026-12-08 08:38:06 | unx-sec08-c2pa-live | `a084491` | pass | [SEC-08 C2PA on real picture, clip and speech + independent verifier (7/7)](runs/2026-12-08_083806Z_unx-sec08-c2pa-live_a084491/RUN.md) |
