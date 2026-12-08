@@ -18,6 +18,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** SQL from a model is parsed by DuckDB and only a single SELECT over mounted tables runs in a sealed engine; Postgres/MySQL run lexically gated SELECTs in READ ONLY transactions with timeouts; file mounts must sit under allowed roots; remote database hosts are refused until a verified-TLS path exists (accepted limitation).
 - **Why it is secure now:** deny by default, least privilege, bounded results, audited calls, untrusted-data labelling (see the table in `docs/features/federation.md`).
 - **Verification:** `cargo test -p nexus-federation --test fourth_mode_federation` 8/8 against real Postgres 16, MariaDB 11.4.14, DuckDB and git; run `HistoryTest/runs/2026-12-08_091506Z_fourth-mode-caps_ed10747`. Re-check with `cargo audit` and `osv-scanner --lockfile Cargo.lock`.
+- **Batch 2 note:** 20 new management routes (see feature page); bounded inputs (CWE-20/129/400), signed growth certificate (SC-13), refusal to act on thin evidence (apoptosis) or to lose data (compact). Run `HistoryTest/runs/2026-12-08_094621Z_fourth-mode-caps_110ad5f`.
 
 ## 2026-12-08 — Opt-in guardrail gate on the tool-execute path (ARX-6)
 - **Type:** hardening (new opt-in control on an existing path)

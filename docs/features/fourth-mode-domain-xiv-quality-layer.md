@@ -28,6 +28,14 @@ flowchart LR
 | `x-nexus-budget`, `x-nexus-cost` | 11 | token bucket (`NEXUS_XIV_BUDGET_CAP` default 600, `NEXUS_XIV_BUDGET_REFILL_PER_S` default 10) |
 | `traceparent` / `x-nexus-trace: 1` | 18 | W3C trace propagation; `GET /v1/nexus/layer/spans` (OTLP-shaped JSON), `/layer/metrics` (Prometheus text), `/layer/stats` |
 
+### Batch 2 endpoints (2026-12-08)
+`POST /sweeps/{id}/steer` (re-rank the next slice), `GET /sweeps/{id}/certificate`, `export-checkpoint` / `import-checkpoint` (aliases of export/import),
+`POST /state/registers` (read or write the 8 latent slots), `POST /state/suspend-idle`, `GET /models/manifest`, `POST /models/verify-merkle`,
+`POST /growth/{mitosis,apoptosis,bisect}`, `GET /growth/certificate` (Ed25519-signed overlay chain head), `GET /convert/{job_id}/scorecard`,
+`POST /datasets/export-eval`, `POST /datasets/compact`, `POST /chimera/align-vocab` (Sinkhorn OT), `POST /skills/compose`, `GET /slices/telemetry`.
+All are management routes. Limits: `bisect` rebuilds generations only for cells still mounted; `apoptosis` needs at least 8 retained traces
+before it collects anything and never empties the plane; `compact` removes ledger rows only after the canary gate swapped their cells in.
+
 ## 3. How it is secure
 Management token still guards every route (the layer runs inside the guard; `/layer/*` reads are management reads,
 CWE-306). Bounded buffers (16 MiB bodies, 256 cached answers, 4 MiB each, 10 min TTL, 4096 bucket names; CWE-400,
@@ -46,7 +54,7 @@ None new: axum, sha2, hex, ring (already in the workspace). CVE check: no new cr
 
 ## 6. Limitations
 Grid columns that need other features stay open: 1 (schema validation), 2 (mutual-Ed25519), 6 (wire transport),
-8 (savepoint), 10, 12-17, 19-25. 41 of the 80 grid endpoints are not routes yet, so their cells stay open. Receipts
+8 (savepoint), 10, 12-17, 19-25. 21 of the 80 grid endpoints are not routes yet (mesh consult/tombstone, db/*, airlock/ingest, artifacts/*, mcp/*, contracts/grammar, slices pin/resize-inflight, harvest/multi-teacher, convert export-legacy/linearize-ssm), so their cells stay open. Receipts
 are per process (the key changes on restart). Replay cache and budgets are in memory.
 
 ## 7. Troubleshooting
@@ -54,4 +62,4 @@ are per process (the key changes on restart). Replay cache and budgets are in me
 `429 budget_exhausted`: wait `retry-after` seconds or raise the cap env var.
 
 ## 8. Test evidence
-`HistoryTest/runs/2026-12-08_092506Z_fourth-mode-caps_590bc9c/`
+`HistoryTest/runs/2026-12-08_092506Z_fourth-mode-caps_590bc9c/` (batch 1), `HistoryTest/runs/2026-12-08_094621Z_fourth-mode-caps_110ad5f/` (batch 2)

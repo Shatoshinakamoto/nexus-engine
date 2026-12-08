@@ -5,6 +5,7 @@
 - `xiv_layer.rs`: opt-in header-driven idempotency, dry run, signed receipts, tenant namespaces, token-bucket budgets and W3C traces for every `/v1/nexus/*` route; `GET /v1/nexus/layer/{spans,metrics,stats}`.
 - 260 Domain XIV ids verified (FM-V 13,233 / 16,860); see `docs/features/fourth-mode-domain-xiv-quality-layer.md`.
 ## 2026-12-08 - Fourth mode Domain XI deep grid (CAP-11861..12860)
+- Batch 2: 20 more grid routes (sweeps steer/certificate/checkpoint aliases, state registers/suspend-idle, models manifest/verify-merkle, growth mitosis/apoptosis/bisect/certificate, convert scorecard, datasets export-eval/compact, chimera align-vocab, skills/compose, slices/telemetry); 130 more ids verified (FM-V 14,325 / 16,860).
 
 ### Added
 - `crates/nexus-runtime/src/fourth_mode_xi_deep.rs`: five Domain XI deep engines (cognitive git, latent thought bus,
