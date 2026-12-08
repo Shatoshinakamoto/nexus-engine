@@ -102,6 +102,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/features/qos-lanes.md`](./features/qos-lanes.md) | Fourth mode priority QoS lanes (CAP-424, 2026-12-07): chat preempts background sweeps at layer boundaries. |
 | [`docs/features/idle-suspension.md`](./features/idle-suspension.md) | Fourth mode idle suspension (CAP-421, 2026-12-07): idle models hand their weight pages back to the OS. |
 | [`docs/features/ram-ceiling.md`](./features/ram-ceiling.md) | Fourth mode RAM ceiling (CAP-423, 2026-12-07): slice plans kept under 70% of available RAM, scaled down or refused. |
+| [`docs/features/power-budget.md`](./features/power-budget.md) | Shared fourth mode power quality (2026-12-08): live RAM, thermal and battery headroom to a width factor and concurrency cap. |
 | [`docs/features/divergence-scoring.md`](./features/divergence-scoring.md) | Shared fourth mode divergence quality (2026-12-08): exact aleatoric/epistemic split across slices, multi-hop propagation, calibration coverage. |
 | [`docs/features/stagnation-escape.md`](./features/stagnation-escape.md) | Fourth mode stagnation escape (CAP-430, 2026-12-07, opt-in): refuse a tool call that made no progress twice, rotate to the most orthogonal slice. |
 | [`docs/features/user-interrupt.md`](./features/user-interrupt.md) | Fourth mode user interrupt (CAP-411, 2026-12-07): stop at token granularity, roll back tool savepoints, resume with a correction. |
