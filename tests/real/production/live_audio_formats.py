@@ -7,7 +7,9 @@ How: the first `--limit` LibriSpeech test-clean clips (native FLAC) are sent as-
   tooling only, list arguments, no shell) to 16 kHz mono WAV, MP3 (libmp3lame 64k), Ogg Vorbis (q4) and M4A (AAC
   64k). Each version goes to `POST /v1/audio/transcriptions` (multipart) and is scored with the runtime's scorer.
   Also: raw `audio/flac` body, a chat `input_audio` part in mp3 form is accepted by the parser, WebM/Opus -> named
-  refusal, 11 minutes of silence as FLAC (tiny file, long audio) -> `audio-too-long`.
+  refusal, 11 minutes of silence as FLAC (tiny file, long audio) -> `audio-too-long`; streaming (`stream=true`) of
+  about 75 s of joined clips: server-sent deltas per 30-second window arrive before the end and join to the same text
+  as the plain answer; streaming with `srt` is refused by name.
 Inputs: --bin <nexus-runtime>, --librispeech <folder with LibriSpeech/test-clean>, NEXUS_REAL_MODELS with
   whisper-tiny and distilbert-nsfw-text. Outputs: JSON lines per check, `--out` results JSON.
 Trust boundary: loopback only (NIST SC-7); public dataset files read only; ffmpeg runs with fixed list arguments on
@@ -143,6 +145,50 @@ with H.Server(args.bin, args.port, models_dir=models) as S:
     st, text, raw = transcribe(S, data, "a.flac")
     H.check("AF-040", st == 400 and b"audio-too-long" in raw, {"status": st, "bytes": len(data),
                                                                "answer": raw.decode("utf-8", "replace")})
+
+    # Streaming transcription (UNX-API-07): about 75 s of speech (several clips joined) as FLAC, `stream=true`.
+    lst = os.path.join(work, "list.txt")
+    with open(lst, "w", encoding="utf-8") as f:
+        total = 0.0
+        for uid, path, ref in items:
+            f.write(f"file '{path}'\n")
+            total += 1
+            if total >= 8:
+                break
+    long_flac = os.path.join(work, "long.flac")
+    subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-y", "-f", "concat", "-safe", "0", "-i", lst,
+                    "-c:a", "flac", long_flac], check=True)
+    data = open(long_flac, "rb").read()
+    st_plain, text_plain, _ = transcribe(S, data, "long.flac")
+    body, ctype = multipart(data, "long.flac", {"model": "whisper-tiny", "language": "en", "stream": "true"})
+    rq = urllib.request.Request(S.base + "/v1/audio/transcriptions", data=body, method="POST",
+                                headers={"content-type": ctype})
+    events, t0, first_delta_s, done_s = [], time.perf_counter(), None, None
+    with urllib.request.urlopen(rq, timeout=900) as r:
+        ctype_out = r.headers.get("content-type", "")
+        for raw in r:
+            line = raw.decode("utf-8", "replace").strip()
+            if not line.startswith("data:"):
+                continue
+            ev = json.loads(line[5:].strip())
+            events.append(ev)
+            if ev.get("type") == "transcript.text.delta" and first_delta_s is None:
+                first_delta_s = time.perf_counter() - t0
+            if ev.get("type") == "transcript.text.done":
+                done_s = time.perf_counter() - t0
+    deltas = [e["delta"] for e in events if e.get("type") == "transcript.text.delta"]
+    done = [e for e in events if e.get("type") == "transcript.text.done"]
+    results["stream"] = {"events": events, "first_delta_s": first_delta_s, "done_s": done_s, "plain_status": st_plain}
+    H.check("AF-050", "text/event-stream" in ctype_out and len(deltas) >= 2 and len(done) == 1,
+            {"content_type": ctype_out, "deltas": len(deltas), "done": len(done)})
+    H.check("AF-051", done and "".join(deltas) == done[0]["text"] and done[0]["text"] == text_plain,
+            {"joined": "".join(deltas)[:120], "done": done[0]["text"][:120] if done else None,
+             "plain": (text_plain or "")[:120]})
+    H.check("AF-052", first_delta_s is not None and done_s is not None and first_delta_s < done_s * 0.75,
+            {"first_delta_s": first_delta_s, "done_s": done_s})
+    body, ctype = multipart(data, "long.flac", {"model": "whisper-tiny", "stream": "true", "response_format": "srt"})
+    s, out = post(S, "/v1/audio/transcriptions", body, ctype)
+    H.check("AF-053", s == 400 and b"stream-unsupported" in out, {"status": s, "answer": out[:160].decode("utf-8", "replace")})
 
 shutil.rmtree(models, ignore_errors=True)
 shutil.rmtree(work, ignore_errors=True)

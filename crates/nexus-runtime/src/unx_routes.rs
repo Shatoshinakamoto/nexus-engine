@@ -1889,11 +1889,14 @@ async fn run_audio_transcription(
     // The two accepted shapes: OpenAI multipart (file + model + fields)
     // and the whisper.cpp raw audio body (model defaults, noted).
     let mut audio_bytes: Vec<u8> = Vec::new();
+    let mut stream = false;
     let (model, language, response_format, format, duration, received, raw_body) =
         if lower.starts_with("multipart/form-data") {
             match crate::speech::parse_multipart_audio(&content_type, &body) {
                 Ok(upload) => match crate::speech::validate_transcription_fields(&upload.fields) {
                     Ok((m, l, r)) => {
+                        // UNX-API-07 (2026-12-08): OpenAI `stream=true` answers with server-sent events.
+                        stream = upload.fields.get("stream").is_some_and(|v| v.trim().eq_ignore_ascii_case("true"));
                         let duration = if upload.format == "wav" {
                             crate::speech::wav_duration_secs(&upload.bytes)
                         } else {
@@ -1967,13 +1970,14 @@ async fn run_audio_transcription(
         } else {
             crate::speech_asr_candle::Task::Transcribe
         };
-        if let Some(resp) = crate::speech_transcribe::transcribe_wav(
+        if let Some(resp) = crate::speech_transcribe::transcribe_upload(
             &state,
             &model,
             &language,
             &response_format,
             std::mem::take(&mut audio_bytes),
             task,
+            stream,
         )
         .await
         {
