@@ -1,0 +1,11 @@
+id: 2026-12-09_063340Z_embodb_7ce0c49
+verdict: pass
+verdict_reason: all tests pass; both run-1 bugs confirmed fixed on Windows
+passed: 63
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 7ce0c497059f4437ce1830c04800216be8945000
+machine: pc

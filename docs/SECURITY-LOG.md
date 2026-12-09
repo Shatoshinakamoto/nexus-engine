@@ -8,7 +8,9 @@
 - **What changed:** on Windows the key file's DACL is replaced with one ACE (GENERIC_ALL for the user SID taken from
   the process token) with `PROTECTED_DACL_SECURITY_INFORMATION` so the folder's ACEs are not inherited. Applied
   before any key byte is written (the empty file is removed if it fails) and re-applied on every load, so existing
-  keys are fixed on upgrade. Pack files get the same ACL. `windows-sys` =0.61.2 is already in Cargo.lock (no new
+  keys are fixed on upgrade. Pack files get the same ACL. Follow-up the same day (PC run 2 review): a key folder
+  the loader creates gets an owner-only inherited ACL, and on load a key owned by another account (not the user,
+  Administrators or SYSTEM) is refused with `bad_key` instead of being re-locked and used (CWE-345). `windows-sys` =0.61.2 is already in Cargo.lock (no new
   crate). The same inherited-ACL pattern exists in nexus-catdb `lesson_bundle.rs` and nexus-sitelearn `bundle.rs`
   (TODO(security): reuse this helper there).
 - **Why it is secure now:** least privilege on key material (NIST SP 800-53 AC-6, SC-12; ASVS V6.4).
