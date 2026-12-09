@@ -1,0 +1,11 @@
+id: 2026-12-09_043237Z_catdb_d13b2c3
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 36
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 155.6
+commit: d13b2c34c740cd8a796eba3574038167db908069
+machine: cloud

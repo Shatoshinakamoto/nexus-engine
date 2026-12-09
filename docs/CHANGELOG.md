@@ -1,3 +1,22 @@
+## 2026-12-09 - Experience memory batch 2 (LRN-3..6, LRN-8..11)
+### Added
+- LRN-3: proxy Failure Memory records into catdb lessons when `NEXUS_PROXY_LESSONS_DB` is set; blocked repeat calls
+  carry the known fix; a later success verifies.
+- LRN-4: `nexus-catdb lessons import-history` (failed HistoryTest runs become lessons, later passes verify them).
+- LRN-5: fix candidates ranked by `(s+1)/(s+f+2)` (`lessons fixes`); LRN-10: `lessons similar` hints; MCP
+  `lesson_lookup` returns ranked `fixes` or `similar`.
+- LRN-6: `lessons merge` (families with aliases) and `lessons digest`; MCP `lessons_digest`.
+- LRN-8: `nexus-catdb feedback` / `feedback-undo` (person-only routing feedback).
+- LRN-9: `nexus-catdb lessons-key` / `lessons-export` / `lessons-import` (Ed25519-signed lesson bundles).
+- LRN-11: `explain`, `at`, `views`; MCP `catdb_explain`; operation log for teach/forget.
+- Research note [`docs/research/lrn-studies.md`](research/lrn-studies.md); PC checks LRN-PC-1..6.
+### Changed
+- A failure after a fix that was only recorded (not verified) no longer counts as a regression.
+### Tests
+- [`2026-12-09_043237Z_catdb_d13b2c3`](../HistoryTest/runs/2026-12-09_043237Z_catdb_d13b2c3/RUN.md),
+  [`2026-12-09_043519Z_catdb_d13b2c3`](../HistoryTest/runs/2026-12-09_043519Z_catdb_d13b2c3/RUN.md),
+  [`2026-12-09_044404Z_catdb_e7bf6fc`](../HistoryTest/runs/2026-12-09_044404Z_catdb_e7bf6fc/RUN.md) (42 catdb + 2 proxy tests).
+
 ## 2026-12-09 - Experience memory: the database learns from failures (LRN-0..2)
 ### Added
 - Plan and brainstorm [`docs/roadmap/DB-SELF-LEARNING-PLAN.md`](roadmap/DB-SELF-LEARNING-PLAN.md) (LRN-0..11).

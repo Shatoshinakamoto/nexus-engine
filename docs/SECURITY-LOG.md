@@ -1,3 +1,12 @@
+## 2026-12-09 — Experience memory batch 2: lesson bundles, feedback, proxy lessons
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; controls for CWE-345, CWE-347, CWE-200, CWE-312, CWE-400, CWE-522, CWE-732, CWE-20
+- **Severity:** n/a (new opt-in features)
+- **Affected:** crates/nexus-catdb (`lesson_bundle.rs`, `feedback.rs`, `lessons.rs`, `mcp.rs`, CLI), crates/nexus-proxy (`failure_memory.rs`)
+- **What changed:** lesson bundles are Ed25519-signed (ring 0.17.14), verified before parsing and accepted only from keys the owner lists; they carry tool, shape, fix and counts only (a test caught the local summary quoting a failure context and summaries were removed from bundles); peer fixes are scrubbed again, start at confidence 0.2 and are never marked verified from a bundle; signing key 0600, no links. Routing feedback is CLI-only (not an MCP tool) so a model cannot steer routing. Fix candidates (8), feedback rows (100k), bundle size (8 MiB / 2,000 lessons) are capped. Proxy lessons are opt-in (`NEXUS_PROXY_LESSONS_DB`) and a lessons error never changes a tool result.
+- **Why it is secure now:** NIST SI-7 / CWE-347 (integrity of shared data), AC-6 / OWASP LLM06 (least privilege for models), SC-12 (key handling), SC-5 (bounded storage), AU-9 (no secrets or contexts leave the node).
+- **Verification:** `cargo test -p nexus-catdb` (42) and the proxy lesson tests (2): HistoryTest/runs/2026-12-09_044404Z_catdb_e7bf6fc; tests cover untrusted key, tampered body, future time, secret in a signed fix, contexts absent from bundles.
+
 ## 2026-12-09 — Experience memory (lessons) and catdb MCP tools
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; controls for CWE-532, CWE-200, CWE-400, CWE-770, CWE-89, CWE-20, CWE-639

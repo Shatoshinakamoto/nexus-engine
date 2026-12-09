@@ -360,6 +360,20 @@ Feature page `docs/features/site-learning.md`. CPU and network only, no GPU. Out
 | SL-PC-10 | Headless rendering design check (SL-10) | On the PC only: confirm a non-root, sandboxed Chromium can run behind a local filtering proxy before any code is written; record whether the sandbox starts without `--no-sandbox` |
 | SL-PC-11 | `.dbrt` export of a real learned site (SL-9) | After SL-PC-2/6, `nexus-sitelearn export-dbrt <site> --out A:\nexus-tests\sitelearn\site.dbrt`; open it with arena `python -m dbrt` / `Runtime` and classify a few questions about the site |
 
+## Experience memory (LRN, added 2026-12-09)
+
+Feature page: [experience-memory](../features/experience-memory.md). All cloud tests pass (run
+`2026-12-09_044404Z_catdb_e7bf6fc`); these need a real model, real logs or the person.
+
+| ID | Check | How |
+|---|---|---|
+| LRN-PC-1 | Real agent with and without lessons | Same failing task (e.g. a build with a missing linker) twice with a real local model through the MCP gateway: once without, once with `nexus-catdb --db A:\nexus-tests\lrn\dev.catdb mcp --allow-write`; archive steps to success and tokens |
+| LRN-PC-2 | LRN-10 on real error logs | Collect ~300 real tool/test errors (cargo, npm, pip logs under A:), label groups by hand, run `lessons similar` per error; archive precision/recall and keep or change the 0.5 threshold |
+| LRN-PC-3 | Feedback on real questions | Teach a few real categories, route 50 of the person's own questions, vote with `nexus-catdb feedback`, re-route a held-out 50; archive accuracy before/after |
+| LRN-PC-4 | Proxy loop blocker learns | Start `nexus-proxy` with `NEXUS_PROXY_LESSONS_DB=A:\nexus-tests\lrn\proxy.catdb`, make a tool fail twice (blocked call shows the known fix), then succeed; `nexus-catdb lessons list` shows it verified with 0 samples |
+| LRN-PC-5 | Two-node lesson bundle | Export on the PC, import on a second machine with `--trust`; check `untrusted_publisher` without it, and that the peer fix arrives `learned` at 0.2 |
+| LRN-PC-6 | LRN-7 model summaries (not built) | Side-by-side of extractive vs local-model summaries on 50 lessons, only if the owner wants LRN-7 |
+
 ## Not part of this pass
 
 ALR-1..12 (alternative runtimes, deferred 2026-12-02) and GPU MDC-5..19 stay parked until the owner reopens them.

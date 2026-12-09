@@ -143,13 +143,16 @@ Database architecture features developers would want
 | LRN-0 | This plan | done 2026-12-09 | Page in docs/roadmap, linked from the DBRT plan |
 | LRN-1 | Lessons store in nexus-catdb: capture, normalize, scrub, signature, sample caps, fix, verify, consolidate (raw deleted), regress, decay/evict, lessons taught to catdb `lessons/<tool>`; CLI | done 2026-12-09 | Contract tests incl. storm cap, clear-after-learn, regression, secret scrub |
 | LRN-2 | MCP stdio server `nexus-catdb mcp` with `lesson_lookup` (+ `catdb_context`), write tools behind `--allow-write` | done 2026-12-09 | JSON-RPC tests; write tools absent without the flag |
-| LRN-3 | Proxy Failure Memory records into lessons and returns the fix in the loop refusal | not started | Proxy test: blocked call carries the lesson |
-| LRN-4 | HistoryTest importer (failures + later passes as verification) | not started | Import of this repo's runs; idempotent |
-| LRN-5 | Several fixes per signature with success-count ranking | not started | Measured: best fix chosen more often on a synthetic set |
-| LRN-6 | Family merge + monthly digest | not started | Digest test; storage drop measured |
-| LRN-7 | Optional model-written summaries | not started | Side-by-side on 50 lessons (PC) |
-| LRN-8 | Answer feedback adjusts routing | not started | Routing accuracy gain on a held-out set |
-| LRN-9 | Signed lesson bundles over the swarm | not started | Two-node lab like SL-7b |
-| LRN-10 | Near-duplicate error clustering | not started | Precision/recall measured on real error logs |
-| LRN-11 | Time travel log + routing explanations + read-only SQL views | not started | Replay equals snapshot; explanation sums equal scores |
+| LRN-3 | Proxy Failure Memory records into lessons and returns the fix in the loop refusal | done 2026-12-09 (`NEXUS_PROXY_LESSONS_DB`) | Proxy test: blocked call carries the lesson |
+| LRN-4 | HistoryTest importer (failures + later passes as verification) | done 2026-12-09 (1,903 runs: 93 lessons, 66 verified) | Import of this repo's runs; idempotent |
+| LRN-5 | Several fixes per signature with success-count ranking | done 2026-12-09 (posterior mean 0.62 vs latest 0.50, [study](../research/lrn-studies.md)) | Measured: best fix chosen more often on a synthetic set |
+| LRN-6 | Family merge + monthly digest | done 2026-12-09 | Digest test; storage drop measured |
+| LRN-7 | Optional model-written summaries | not started (PC, needs a local model) | Side-by-side on 50 lessons (PC) |
+| LRN-8 | Answer feedback adjusts routing | done 2026-12-09 (person-only CLI; synthetic held-out 0.23 to 1.00; real check LRN-PC-3) | Routing accuracy gain on a held-out set |
+| LRN-9 | Signed lesson bundles over the swarm | done 2026-12-09 as signed files + two-DB test; automatic swarm capability not built (LRN-9b) | Two-node lab like SL-7b |
+| LRN-10 | Near-duplicate error clustering | done 2026-12-09 as hints (one_slot recall 0.94, precision 1.0 on synthetic set); real logs LRN-PC-2 | Precision/recall measured on real error logs |
+| LRN-11 | Time travel log + routing explanations + read-only SQL views | done 2026-12-09 | Replay equals snapshot; explanation sums equal scores |
 | LRN-PC-1 | Real agent with and without lessons (PC) | not started | Steps/tokens archived |
+| LRN-PC-2 | LRN-10 precision/recall on real error logs (PC) | not started | Numbers archived; threshold kept or changed |
+| LRN-PC-3 | Feedback on a person's real questions (PC) | not started | Routing accuracy before/after archived |
+| LRN-9b | Swarm capability `share.lessons` (like `share.sites`) | not started | Two-node lab over the swarm |
