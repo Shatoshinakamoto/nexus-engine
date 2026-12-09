@@ -57,7 +57,6 @@ rusqlite.workspace = true
 # default features off (no WAT-in-engine, no SIMD); auto-dispatch keeps the portable loop dispatcher
 # whenever LLVM cannot guarantee tail calls (else deep interpretation can overflow the native
 # stack, CWE-674). Exact pin. OSV query 2026-12-08: no advisories.
-wasmi = { version = "=2.0.5", default-features = false, features = ["std", "validate", "auto-dispatch"] }
 # WAT text -> wasm bytes for model-written micro-tools (parser only). OSV 2026-12-08: clean.
 wat = "=1.264.0"
 # MCP-NX .nxskill tool-adapter capsules (CAP-310): reuses the mesh's signed capsule parser.
@@ -80,3 +79,8 @@ windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_Secu
 libc = "=0.2.191"
 # CAP-435: opt-in memory-mapped ring client to the runtime (NEXUS_RUNTIME_RING_DIR); workspace crate, no new third-party code.
 nexus-fm-sys.workspace = true
+
+# wasmi auto-dispatch (tail-call dispatch) only off Windows: Cargo unifies features, so keeping it in the common
+# [dependencies] table also enabled it on Windows and the debug-build access violation returned (2026-12-09 PC pass).
+[target.'cfg(not(windows))'.dependencies]
+wasmi = { version = "=2.0.5", default-features = false, features = ["std", "validate", "auto-dispatch"] }
