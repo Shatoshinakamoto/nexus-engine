@@ -56,6 +56,8 @@ flowchart LR
 
 | Threat | Control | Standard |
 |---|---|---|
+| A peer's pack plants false routes or skills (EMB-14/15) | Ed25519 head over exact bytes, per-segment SHA-256 + Merkle root, only listed keys; every row allow-listed and checked before one transaction; peer counts capped at 3 and local evidence wins; skills re-check every screen; strikes for provable faults | CWE-345, CWE-347, CWE-20, NIST SI-7 |
+| A node launders a peer's knowledge as its own | imported states/edges/skills are tracked and never exported | CWE-345 |
 | Screen text, emails, passwords stored in the atlas | names stored only as 16 hex chars of SHA-256 of a digit-masked lower-case form; password-role names dropped; typed text never stored; no pixels (64-bit hash only). Test scans the raw file for the screen text | CWE-200, CWE-359, NIST SC-28 |
 | Agent edits outside the project | relative paths only, no `..`, canonical path under canonical root, symlinks never followed or indexed | CWE-22, CWE-59, ASVS V12.3 |
 | Overwriting a change the agent has not seen | SHA-256 precondition + whole-file re-check before writing; undo only from the written state | CWE-367 |
@@ -116,6 +118,23 @@ curl -s -H "Authorization: Bearer $NEXUS_MGMT_TOKEN" -X POST localhost:PORT/v1/n
   -d '{"name":"task_add","arguments":{"title":"Save the report"}}'
 ```
 
+### Packs and swarm sharing (EMB-14, EMB-15)
+
+One machine's agent learns an app once; others reuse it. `nexus-embodb pack-export` writes a signed pack
+(`nexus-embodb-pack-v1`) of the screen atlas and skills of chosen apps: a signed head lists each segment's size and
+SHA-256 and an RFC 6962 Merkle root, so one segment can be checked on its own. `pack-import` on a machine that
+trusts the key merges it: the agent there can plan the app's routes and replay its skills without exploring.
+
+Trust rules: peer edge counts are capped at 3 (reliability at most 0.8, so competence says "act with checks"); edges
+the machine already knows keep their own counts; the first local try of a peer edge replaces the peer's counts;
+imported skills start with zero runs and still check every screen; labels travel only with `--include-labels`;
+imported states, edges and skills are never re-shared under the importer's key.
+
+Over the swarm, `share_skills` in `swarm.json` plus `share_apps` in [`embodb.json`](../configuration/embodb-json.md)
+publishes one pack on the `share.skills` topic (refreshed when it changes, withdrawn when the list empties); a node
+with `swarm_import` and the sender in `trusted_pack_keys` imports it. Bad packs from a trusted key are a strike
+against the sending peer; packs from unknown keys are ignored.
+
 ## 5. Dependencies
 
 No new third-party crate. rusqlite 0.43.0 (bundled SQLite 3.54.1), serde, serde_json, sha2 0.10, hex, clap 4.5 are
@@ -147,6 +166,8 @@ advisories for getrandom 0.2.17.
 
 ## 8. Test evidence
 
+- [`2026-12-09_055114Z_embodb_84f5e61`](../../HistoryTest/runs/2026-12-09_055114Z_embodb_84f5e61/RUN.md) 172/172 (nexus-embodb + nexus-swarm) and [`2026-12-09_055157Z_embodb_84f5e61`](../../HistoryTest/runs/2026-12-09_055157Z_embodb_84f5e61/RUN.md) 4/4 (runtime routes, two-node swarm lab, site-learning swarm regression): EMB-15.
+- [`2026-12-09_053536Z_embodb_8935e07`](../../HistoryTest/runs/2026-12-09_053536Z_embodb_8935e07/RUN.md) 51/51: EMB-14 packs (peer reuses a route without exploring, capped counts, tamper/untrusted/hostile refused with nothing written).
 - [`2026-12-09_052911Z_claude-ui_cabaf4e`](../../HistoryTest/runs/2026-12-09_052911Z_claude-ui_cabaf4e/RUN.md) 436/436 and [`2026-12-09_052926Z_claude-rust_cabaf4e`](../../HistoryTest/runs/2026-12-09_052926Z_claude-rust_cabaf4e/RUN.md) 377/377: desktop card helpers, bridge rules and Rust parity (EMB-13b).
 - [`2026-12-09_052018Z_embodb_5489503`](../../HistoryTest/runs/2026-12-09_052018Z_embodb_5489503/RUN.md): 48/48 after EMB-13 (runtime routes: token, off by default, write tools hidden, agent flow over HTTP, 0700/0600 modes).
 - [`2026-12-09_045929Z_embodb_9945885`](../../HistoryTest/runs/2026-12-09_045929Z_embodb_9945885/RUN.md): 46/46 after EMB-4b (MCP competence, trails, `vox_check`).

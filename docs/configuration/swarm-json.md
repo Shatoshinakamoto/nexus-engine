@@ -29,6 +29,7 @@ here. No key holds a secret.
 | `share_nxn` | bool | `false` | | no | Share `.nxn` containers | Off by default |
 | `share_nxu` | bool | `false` | | no | Share signed `.nxu` updates | Off by default |
 | `share_sites` | bool | `false` | | no | Capability `share.sites` (SL-7b): publish signed bundles of sites this node crawled and receive others' on the sites topic (64 MiB per blob). Importing also needs `sitelearn.json` `swarm_import_catdb` + `trusted_bundle_keys` | Off by default; publishes your crawled public pages to subscribing peers; outbound bundles pass the wire secret check (refuse). See docs/features/site-learning.md |
+| `share_skills` | bool | `false` | | no | Capability `share.skills` (EMB-15): publish this node's signed embodied pack (screen atlas + skills of `embodb.json` `share_apps`) and receive others' on the skills topic (64 MiB per blob). Importing also needs `embodb.json` `swarm_import` + `trusted_pack_keys` | Off by default; publishes hashed screen structure and skills of the listed apps only (no labels, no screen or typed text); outbound packs pass the wire secret check (refuse). See docs/features/embodied-databases.md |
 | `share_diag` | bool | `false` | | no | DIAG-6: share a redacted public diagnostics summary on the one public diagnostics topic and collect others' | Off by default; when on, the summary is readable by ANY authenticated peer (decentralized, public by design). Keep off unless you want to publish it |
 | `inference.enabled` | bool | `false` | | no | Shared inference stages | **Peers see prompts** |
 | `inference.peers` | string | `"trusted"` | `"trusted"`, `"all"` | no | Who may share inference | `"all"` trusts any authenticated peer: warning + audit event (`SWM-D7`) |
@@ -73,6 +74,7 @@ saves `enabled: false`. Turning the swarm on again with consent releases it.
   "share_nxn": false,
   "share_nxu": false,
   "share_sites": false,
+  "share_skills": false,
   "share_diag": false,
   "inference": { "enabled": true, "peers": "trusted" },
   "training": { "enabled": false, "peers": "trusted" },

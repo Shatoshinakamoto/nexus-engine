@@ -1,3 +1,19 @@
+## 2026-12-09 - Embodied packs and swarm sharing (EMB-14, EMB-15)
+### Added
+- `nexus-embodb` signed packs (`pack.rs`, format `nexus-embodb-pack-v1`): atlas + skills segments, Ed25519 head,
+  per-segment SHA-256, RFC 6962 Merkle root; CLI `pack-key`, `pack-export`, `pack-verify`, `pack-import`.
+- Swarm capability `share.skills` (switch `share_skills`, off) with its own topic; runtime `embodb_share.rs` loop
+  (`NEXUS_EMBODB_SHARE_LOOP=0` turns it off); `embodb.json` keys `share_apps`, `swarm_import`, `trusted_pack_keys`;
+  egress path `embodied_pack`. PC check EMB-PC-9.
+### Changed
+- `POST /v1/nexus/embodb/config` merges the keys sent instead of replacing the file (the desktop's switches keep the
+  sharing keys).
+- Atlas and skills remember what came from a peer (`peer_edges`, `peer_skills`); the first local try of a peer
+  edge replaces its peer counts.
+### Tests
+- [`2026-12-09_053536Z_embodb_8935e07`](../HistoryTest/runs/2026-12-09_053536Z_embodb_8935e07/RUN.md) 51/51, [`2026-12-09_055114Z_embodb_84f5e61`](../HistoryTest/runs/2026-12-09_055114Z_embodb_84f5e61/RUN.md) 172/172,
+  [`2026-12-09_055157Z_embodb_84f5e61`](../HistoryTest/runs/2026-12-09_055157Z_embodb_84f5e61/RUN.md) 4/4.
+
 ## 2026-12-09 - Embodied databases runtime routes (EMB-13) and desktop card (EMB-13b)
 ### Added
 - Desktop: Tools > Toolkits > Embodied memory card (on/off and agent-write switches, sensitive; summary, task

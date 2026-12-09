@@ -28,6 +28,10 @@ nexus-embodb <COMMAND> [FLAGS]
 | `vox-info` | `--score FILE` (`.nxvox`, <= 4 MiB) | Validates a score; prints note count, length, syllable timing and the transposition that fits the human singing range |
 | `vox-render` | `--score FILE`, `--out FILE` (must not exist), `--sample-rate HZ` (8000..48000, default 22050) | Writes a guide-tone WAV (mono 16-bit); never overwrites or follows an existing file |
 | `task-verify` | `--tasks FILE` | Checks the event hash chain; prints the event count or `chain_broken` |
+| `pack-key` | `--key-dir DIR` | Prints this machine's pack public key (creates `embodb-signing.key`, 0600, on first use) (EMB-14) |
+| `pack-export` | `--key-dir DIR`, `--out FILE` (must not exist), `--app ID` (repeatable, 1..64), `--atlas FILE`, `--skills FILE`, `--include-labels` (off) | Writes a signed pack of what THIS machine learned about those apps (imported data is left out); prints the key, Merkle root and segments |
+| `pack-verify` | `--in FILE` (<= 64 MiB), `--trust HEX` (repeatable), `--key-dir DIR` (own key is trusted) | Checks signature, publisher, segment digests and Merkle root; imports nothing |
+| `pack-import` | `--in FILE`, `--trust HEX` (repeatable), `--key-dir DIR`, `--atlas FILE`, `--skills FILE`, `--only atlas|skills` (repeatable) | Verifies, then merges: peer edge counts capped at 3, local edges keep theirs, labels only where free, skills start at zero runs |
 
 ### Flag security notes
 
@@ -35,6 +39,8 @@ nexus-embodb <COMMAND> [FLAGS]
 |---|---|---|
 | `--allow-write` | the agent can record screens, change the plan and replace code under `--code-root` (hash-checked, undoable) | leave off for read-only help; use a dedicated root; keep the project under version control |
 | `--code-root` | everything under it is readable by the agent (links and hidden folders are skipped) | do not point it at a home folder or a folder with secrets |
+| `--trust` | packs from that key are imported (signature proves the publisher, not that the routes are right) | list only keys you got from the publisher in person or over a channel you trust; peer evidence is capped anyway |
+| `--include-labels` | your own screen labels leave the machine | leave off unless the labels are meant to be shared |
 | `--atlas` / `--tasks` / `--code-db` | files hold hashed screen structure, plan text, and old file contents (undo journal, ≤ 64 MiB) | keep them in a private folder (they are 0600) |
 
 ## MCP tools
@@ -64,4 +70,12 @@ nexus-embodb task-add --tasks plan.db --title "Update docs" --needs 1
 nexus-embodb task-status --tasks plan.db
 # Advanced: full embodied MCP server for an agent that may edit
 nexus-embodb mcp --atlas atlas.db --tasks plan.db --code-root ./myproject --code-db code.db --allow-write
+```
+
+```sh
+# Packs (EMB-14): share how your agent learned an app with a second machine.
+nexus-embodb pack-key --key-dir ~/.nexus-embodb                       # give this key to the other machine
+nexus-embodb pack-export --key-dir ~/.nexus-embodb --app notepad --atlas atlas.db --skills skills.db --out notepad.nxemb
+nexus-embodb pack-verify --in notepad.nxemb --trust <publisher-key>    # on the other machine
+nexus-embodb pack-import --in notepad.nxemb --trust <publisher-key> --atlas atlas.db --skills skills.db
 ```

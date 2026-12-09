@@ -1,3 +1,22 @@
+## 2026-12-09 — Embodied packs and swarm sharing (EMB-14, EMB-15)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; controls for CWE-345, CWE-347, CWE-20, CWE-200, CWE-359, CWE-400, CWE-59, CWE-732
+- **Severity:** n/a (new opt-in features, off by default)
+- **Affected:** crates/nexus-embodb (`pack.rs`, `atlas.rs`, `skills.rs`, CLI), crates/nexus-swarm (`share.skills`
+  capability/topic/switch), crates/nexus-runtime (`embodb_share.rs`, `embodb_routes.rs`, `mesh_egress.rs`)
+- **What changed:** packs are signed with Ed25519 (ring 0.17.14 workspace pin) over the exact head bytes; the head
+  pins each segment's size and SHA-256 and a Merkle root; import accepts only listed keys (or the node's own for the
+  CLI), validates every row before one transaction, caps peer counts at 3, keeps local evidence, never re-shares
+  imported data, adds labels only where free. Export carries no screen or typed text and labels only on request;
+  the swarm path never sends labels and passes the egress secret check (refuse). Sharing needs `share_skills` +
+  `share_apps`; importing needs `swarm_import` + `trusted_pack_keys`; provable faults strike the sender. Key file
+  0600 (links refused), pack files 0600 and never overwritten, 64 MiB caps. Packs are CLI/runtime only, not agent
+  tools (OWASP LLM06).
+- **Why it is secure now:** NIST SI-7 / CWE-347 (integrity and origin of shared data), AC-3 (deny by default),
+  SC-12 (key handling), SC-5 (bounded input), AU-2 (imports, strikes and config changes logged without contents).
+- **Verification:** HistoryTest/runs/2026-12-09_053536Z_embodb_8935e07 (51/51), 2026-12-09_055114Z_embodb_84f5e61 (172/172), 2026-12-09_055157Z_embodb_84f5e61 (4/4: two-node swarm lab with tampered,
+  junk, untrusted, import-off and own-pack cases).
+
 ## 2026-12-09 — Embodied databases runtime routes (EMB-13)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; controls for CWE-306, CWE-284, CWE-22, CWE-732, CWE-20

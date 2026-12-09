@@ -1910,3 +1910,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-09_052018Z_embodb_5489503,2026-12-09T05:20:18Z,embodb,5489503,,cloud container,pass,48,0,0,EMB-13 runtime embodb routes over HTTP + full nexus-embodb suite
 2026-12-09_052911Z_claude-ui_cabaf4e,2026-12-09T05:29:11Z,claude-ui,cabaf4e,,cloud container,pass,436,0,3,claude-ui tests incl. Embodied memory card helpers and bridge rules (EMB-13b)
 2026-12-09_052926Z_claude-rust_cabaf4e,2026-12-09T05:29:26Z,claude-rust,cabaf4e,,cloud container,pass,377,0,0,claude-rust-core tests incl. embodb bridge parity (EMB-13b)
+2026-12-09_053536Z_embodb_8935e07,2026-12-09T05:35:36Z,embodb,8935e07,,cloud container,pass,51,0,0,nexus-embodb tests incl. signed packs (EMB-14)
+2026-12-09_055114Z_embodb_84f5e61,2026-12-09T05:51:14Z,embodb,84f5e61,,cloud container,pass,172,0,0,"nexus-embodb + nexus-swarm suites after EMB-14/15 (packs, peer tracking, share.skills topic)"
+2026-12-09_055157Z_embodb_84f5e61,2026-12-09T05:51:57Z,embodb,84f5e61,,cloud container,pass,4,0,0,runtime embodb routes + two-node swarm lab (EMB-15) + site-learning swarm lab regression
