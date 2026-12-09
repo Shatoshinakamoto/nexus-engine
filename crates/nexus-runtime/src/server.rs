@@ -2623,6 +2623,8 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             get(crate::mesh_routes::handle_peers_get).post(crate::mesh_routes::handle_peers_post),
         )
         .route("/v1/nexus/mesh/sync", post(crate::mesh_routes::handle_sync_post))
+        .route("/v1/nexus/mesh/consult", post(crate::mesh_routes::handle_consult_post))
+        .route("/v1/nexus/mesh/tombstone", post(crate::mesh_routes::handle_tombstone_post))
         .route(
             "/v1/nexus/mesh/audit",
             get(crate::mesh_routes::handle_audit_get).post(crate::mesh_routes::handle_audit_post),

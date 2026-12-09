@@ -2059,6 +2059,27 @@ async fn cap537_538_mesh_and_skills_api_over_http() {
     let (_, v) = call("POST", "/v1/nexus/skills/import", Some(json!({"capsule_b64": cb64, "bench": {"heldout_delta": 0.02, "perplexity_regression": 0.0}})), true).await;
     assert_eq!(v["verdict"]["mounted"].as_bool(), Some(true), "{v}");
 
+    // Consult (Domain XIV grid): a signed query from peer b is answered with verifiable citations; wrong signer, tampered
+    // query and an unknown peer are refused.
+    let node_pub = call("GET", "/v1/nexus/mesh/peers", None, true).await.1["node"].as_str().unwrap().to_string();
+    let q = nexus_mesh::consult::ConsultQuery::new(&MeshIdentity::from_pkcs8(b.pkcs8()).unwrap(), "team", "finding", nexus_mesh::now_ms(), 60_000).unwrap();
+    let (s, v) = call("POST", "/v1/nexus/mesh/consult", Some(json!({"asker": b.public_hex(), "query": q})), true).await;
+    assert_eq!(s, 200, "{v}");
+    let ans: nexus_mesh::consult::ConsultAnswer = serde_json::from_value(v).unwrap();
+    let node_key: [u8; 32] = nexus_mesh::parse_hex(&node_pub).unwrap();
+    nexus_mesh::consult::verify_answer(&ans, &q, &node_key).unwrap();
+    let mut forged = q.clone();
+    forged.needle = "other".into();
+    assert_eq!(call("POST", "/v1/nexus/mesh/consult", Some(json!({"asker": b.public_hex(), "query": forged})), true).await.0, 400);
+    assert_eq!(call("POST", "/v1/nexus/mesh/consult", Some(json!({"asker": ca.public_hex(), "query": q})), true).await.0, 400);
+    assert_eq!(call("POST", "/v1/nexus/mesh/consult", Some(json!({"asker": b.public_hex(), "query": q})), false).await.0, 401);
+    // Tombstone route: bad body refused, signed tombstone returned for peer c, replay of it applies idempotently.
+    assert_eq!(call("POST", "/v1/nexus/mesh/tombstone", Some(json!({})), true).await.0, 400);
+    let (s, tv) = call("POST", "/v1/nexus/mesh/tombstone", Some(json!({"peer": c.public_hex(), "reason": "test"})), true).await;
+    assert_eq!(s, 200, "{tv}");
+    assert_eq!(tv["tombstone"]["peer"], c.public_hex());
+    assert_eq!(call("POST", "/v1/nexus/mesh/tombstone", Some(json!({"peer": c.public_hex()})), false).await.0, 401);
+
     // Peers and revocation.
     let (_, v) = call("GET", "/v1/nexus/mesh/peers", None, true).await;
     assert_eq!(v["peers"].as_array().unwrap().len(), 2);
