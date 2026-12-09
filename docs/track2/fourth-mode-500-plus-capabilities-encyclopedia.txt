@@ -45499,7 +45499,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 14883. [ ] CAP-14883 — POST /v1/nexus/slices/configure × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for dynamic M x #B active slice size and quorum topology configuration with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/slices/configure for dynamic M x #B active slice size and quorum topology configuration and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-14884. [ ] CAP-14884 — POST /v1/nexus/slices/configure × Audit-Log Hash-Chain Recording in NexusStore:
+14884. [x] CAP-14884 — POST /v1/nexus/slices/configure × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for dynamic M x #B active slice size and quorum topology configuration with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/slices/configure for dynamic M x #B active slice size and quorum topology configuration and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 14885. [ ] CAP-14885 — POST /v1/nexus/slices/configure × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -45574,7 +45574,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 14908. [ ] CAP-14908 — GET /v1/nexus/slices/telemetry × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for live per-slice RAM, VRAM, NVMe page-fault, and token velocity metrics with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/slices/telemetry for live per-slice RAM, VRAM, NVMe page-fault, and token velocity metrics and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-14909. [ ] CAP-14909 — GET /v1/nexus/slices/telemetry × Audit-Log Hash-Chain Recording in NexusStore:
+14909. [x] CAP-14909 — GET /v1/nexus/slices/telemetry × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for live per-slice RAM, VRAM, NVMe page-fault, and token velocity metrics with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/slices/telemetry for live per-slice RAM, VRAM, NVMe page-fault, and token velocity metrics and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 14910. [ ] CAP-14910 — GET /v1/nexus/slices/telemetry × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -45649,7 +45649,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 14933. [ ] CAP-14933 — POST /v1/nexus/slices/resize-inflight × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for mid-generation token-boundary #B slice upscaling and downscaling with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/slices/resize-inflight for mid-generation token-boundary #B slice upscaling and downscaling and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-14934. [ ] CAP-14934 — POST /v1/nexus/slices/resize-inflight × Audit-Log Hash-Chain Recording in NexusStore:
+14934. [x] CAP-14934 — POST /v1/nexus/slices/resize-inflight × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for mid-generation token-boundary #B slice upscaling and downscaling with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/slices/resize-inflight for mid-generation token-boundary #B slice upscaling and downscaling and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 14935. [ ] CAP-14935 — POST /v1/nexus/slices/resize-inflight × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -45799,7 +45799,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 14983. [ ] CAP-14983 — POST /v1/nexus/models/carve × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for standalone bootable #B miniature .safetensors-nx sub-model extraction with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/models/carve for standalone bootable #B miniature .safetensors-nx sub-model extraction and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-14984. [ ] CAP-14984 — POST /v1/nexus/models/carve × Audit-Log Hash-Chain Recording in NexusStore:
+14984. [x] CAP-14984 — POST /v1/nexus/models/carve × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for standalone bootable #B miniature .safetensors-nx sub-model extraction with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/models/carve for standalone bootable #B miniature .safetensors-nx sub-model extraction and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 14985. [ ] CAP-14985 — POST /v1/nexus/models/carve × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -45874,7 +45874,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15008. [ ] CAP-15008 — POST /v1/nexus/models/merge-delta × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for re-integration of carved edge-model .nxdelta cells into the 600B parent with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/models/merge-delta for re-integration of carved edge-model .nxdelta cells into the 600B parent and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-15009. [ ] CAP-15009 — POST /v1/nexus/models/merge-delta × Audit-Log Hash-Chain Recording in NexusStore:
+15009. [x] CAP-15009 — POST /v1/nexus/models/merge-delta × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for re-integration of carved edge-model .nxdelta cells into the 600B parent with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/models/merge-delta for re-integration of carved edge-model .nxdelta cells into the 600B parent and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 15010. [ ] CAP-15010 — POST /v1/nexus/models/merge-delta × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -45949,7 +45949,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15033. [ ] CAP-15033 — GET /v1/nexus/models/manifest × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for cryptographic SEG 0 capability manifest and Merkle root inspection with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/models/manifest for cryptographic SEG 0 capability manifest and Merkle root inspection and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-15034. [ ] CAP-15034 — GET /v1/nexus/models/manifest × Audit-Log Hash-Chain Recording in NexusStore:
+15034. [x] CAP-15034 — GET /v1/nexus/models/manifest × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for cryptographic SEG 0 capability manifest and Merkle root inspection with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/models/manifest for cryptographic SEG 0 capability manifest and Merkle root inspection and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 15035. [ ] CAP-15035 — GET /v1/nexus/models/manifest × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -46024,7 +46024,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15058. [ ] CAP-15058 — POST /v1/nexus/models/verify-merkle × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for on-demand 4KB Micro-Cell page integrity verification against SEG 7 with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/models/verify-merkle for on-demand 4KB Micro-Cell page integrity verification against SEG 7 and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-15059. [ ] CAP-15059 — POST /v1/nexus/models/verify-merkle × Audit-Log Hash-Chain Recording in NexusStore:
+15059. [x] CAP-15059 — POST /v1/nexus/models/verify-merkle × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for on-demand 4KB Micro-Cell page integrity verification against SEG 7 with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/models/verify-merkle for on-demand 4KB Micro-Cell page integrity verification against SEG 7 and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 15060. [ ] CAP-15060 — POST /v1/nexus/models/verify-merkle × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -46099,7 +46099,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15083. [ ] CAP-15083 — POST /v1/nexus/sweeps/start × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for launching incremental_turns or exhaustive_sweep 600B progressive cycling with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/sweeps/start for launching incremental_turns or exhaustive_sweep 600B progressive cycling and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-15084. [ ] CAP-15084 — POST /v1/nexus/sweeps/start × Audit-Log Hash-Chain Recording in NexusStore:
+15084. [x] CAP-15084 — POST /v1/nexus/sweeps/start × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for launching incremental_turns or exhaustive_sweep 600B progressive cycling with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/sweeps/start for launching incremental_turns or exhaustive_sweep 600B progressive cycling and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 15085. [ ] CAP-15085 — POST /v1/nexus/sweeps/start × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -46174,7 +46174,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15108. [ ] CAP-15108 — POST /v1/nexus/sweeps/{id}/pause × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for atomic sub-slice boundary suspension of an active 600B sweep with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/sweeps/{id}/pause for atomic sub-slice boundary suspension of an active 600B sweep and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-15109. [ ] CAP-15109 — POST /v1/nexus/sweeps/{id}/pause × Audit-Log Hash-Chain Recording in NexusStore:
+15109. [x] CAP-15109 — POST /v1/nexus/sweeps/{id}/pause × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for atomic sub-slice boundary suspension of an active 600B sweep with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/sweeps/{id}/pause for atomic sub-slice boundary suspension of an active 600B sweep and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 15110. [ ] CAP-15110 — POST /v1/nexus/sweeps/{id}/pause × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -46249,7 +46249,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15133. [ ] CAP-15133 — POST /v1/nexus/sweeps/{id}/resume × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for lossless continuation of a paused or rebooted 600-slice audit with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/sweeps/{id}/resume for lossless continuation of a paused or rebooted 600-slice audit and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-15134. [ ] CAP-15134 — POST /v1/nexus/sweeps/{id}/resume × Audit-Log Hash-Chain Recording in NexusStore:
+15134. [x] CAP-15134 — POST /v1/nexus/sweeps/{id}/resume × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for lossless continuation of a paused or rebooted 600-slice audit with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/sweeps/{id}/resume for lossless continuation of a paused or rebooted 600-slice audit and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 15135. [ ] CAP-15135 — POST /v1/nexus/sweeps/{id}/resume × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -46324,7 +46324,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15158. [ ] CAP-15158 — GET /v1/nexus/sweeps/{id}/heatmap × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for live 600-slice Cortical Coverage Heatmap bitmap and domain heat stream with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/sweeps/{id}/heatmap for live 600-slice Cortical Coverage Heatmap bitmap and domain heat stream and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-15159. [ ] CAP-15159 — GET /v1/nexus/sweeps/{id}/heatmap × Audit-Log Hash-Chain Recording in NexusStore:
+15159. [x] CAP-15159 — GET /v1/nexus/sweeps/{id}/heatmap × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for live 600-slice Cortical Coverage Heatmap bitmap and domain heat stream with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/sweeps/{id}/heatmap for live 600-slice Cortical Coverage Heatmap bitmap and domain heat stream and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 15160. [ ] CAP-15160 — GET /v1/nexus/sweeps/{id}/heatmap × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -46399,7 +46399,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15183. [ ] CAP-15183 — POST /v1/nexus/sweeps/{id}/export-checkpoint × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for exporting <16MB portable sweep state for cross-device migration with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/sweeps/{id}/export-checkpoint for exporting <16MB portable sweep state for cross-device migration and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-15184. [ ] CAP-15184 — POST /v1/nexus/sweeps/{id}/export-checkpoint × Audit-Log Hash-Chain Recording in NexusStore:
+15184. [x] CAP-15184 — POST /v1/nexus/sweeps/{id}/export-checkpoint × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for exporting <16MB portable sweep state for cross-device migration with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/sweeps/{id}/export-checkpoint for exporting <16MB portable sweep state for cross-device migration and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 15185. [ ] CAP-15185 — POST /v1/nexus/sweeps/{id}/export-checkpoint × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -46474,7 +46474,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15208. [ ] CAP-15208 — POST /v1/nexus/sweeps/{id}/import-checkpoint × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for importing and verifying a <16MB sweep checkpoint on a new node with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/sweeps/{id}/import-checkpoint for importing and verifying a <16MB sweep checkpoint on a new node and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-15209. [ ] CAP-15209 — POST /v1/nexus/sweeps/{id}/import-checkpoint × Audit-Log Hash-Chain Recording in NexusStore:
+15209. [x] CAP-15209 — POST /v1/nexus/sweeps/{id}/import-checkpoint × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for importing and verifying a <16MB sweep checkpoint on a new node with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/sweeps/{id}/import-checkpoint for importing and verifying a <16MB sweep checkpoint on a new node and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 15210. [ ] CAP-15210 — POST /v1/nexus/sweeps/{id}/import-checkpoint × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -46549,7 +46549,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15233. [ ] CAP-15233 — POST /v1/nexus/sweeps/{id}/steer × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for interactive mid-sweep priority re-ranking toward target AST/CWE modules with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/sweeps/{id}/steer for interactive mid-sweep priority re-ranking toward target AST/CWE modules and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-15234. [ ] CAP-15234 — POST /v1/nexus/sweeps/{id}/steer × Audit-Log Hash-Chain Recording in NexusStore:
+15234. [x] CAP-15234 — POST /v1/nexus/sweeps/{id}/steer × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for interactive mid-sweep priority re-ranking toward target AST/CWE modules with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/sweeps/{id}/steer for interactive mid-sweep priority re-ranking toward target AST/CWE modules and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 15235. [ ] CAP-15235 — POST /v1/nexus/sweeps/{id}/steer × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -46624,7 +46624,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15258. [ ] CAP-15258 — GET /v1/nexus/sweeps/{id}/certificate × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for cryptographic 600B Proof-of-Coverage attestation certificate download with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/sweeps/{id}/certificate for cryptographic 600B Proof-of-Coverage attestation certificate download and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-15259. [ ] CAP-15259 — GET /v1/nexus/sweeps/{id}/certificate × Audit-Log Hash-Chain Recording in NexusStore:
+15259. [x] CAP-15259 — GET /v1/nexus/sweeps/{id}/certificate × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for cryptographic 600B Proof-of-Coverage attestation certificate download with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/sweeps/{id}/certificate for cryptographic 600B Proof-of-Coverage attestation certificate download and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 15260. [ ] CAP-15260 — GET /v1/nexus/sweeps/{id}/certificate × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -46699,7 +46699,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15283. [ ] CAP-15283 — POST /v1/nexus/state/fork × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for <1ms Cognitive Git branching of O(1) SSM state and SQLite savepoints with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/state/fork for <1ms Cognitive Git branching of O(1) SSM state and SQLite savepoints and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-15284. [ ] CAP-15284 — POST /v1/nexus/state/fork × Audit-Log Hash-Chain Recording in NexusStore:
+15284. [x] CAP-15284 — POST /v1/nexus/state/fork × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for <1ms Cognitive Git branching of O(1) SSM state and SQLite savepoints with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/state/fork for <1ms Cognitive Git branching of O(1) SSM state and SQLite savepoints and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 15285. [ ] CAP-15285 — POST /v1/nexus/state/fork × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -46774,7 +46774,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15308. [ ] CAP-15308 — POST /v1/nexus/state/revert × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for zero-pollution rollback to a clean pre-hallucination neural checkpoint with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/state/revert for zero-pollution rollback to a clean pre-hallucination neural checkpoint and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-15309. [ ] CAP-15309 — POST /v1/nexus/state/revert × Audit-Log Hash-Chain Recording in NexusStore:
+15309. [x] CAP-15309 — POST /v1/nexus/state/revert × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for zero-pollution rollback to a clean pre-hallucination neural checkpoint with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/state/revert for zero-pollution rollback to a clean pre-hallucination neural checkpoint and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 15310. [ ] CAP-15310 — POST /v1/nexus/state/revert × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -46849,7 +46849,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15333. [ ] CAP-15333 — POST /v1/nexus/state/checkout × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for switching active inference context between named neural state branches with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/state/checkout for switching active inference context between named neural state branches and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-15334. [ ] CAP-15334 — POST /v1/nexus/state/checkout × Audit-Log Hash-Chain Recording in NexusStore:
+15334. [x] CAP-15334 — POST /v1/nexus/state/checkout × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for switching active inference context between named neural state branches with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/state/checkout for switching active inference context between named neural state branches and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 15335. [ ] CAP-15335 — POST /v1/nexus/state/checkout × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -46924,7 +46924,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15358. [ ] CAP-15358 — POST /v1/nexus/state/diff × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for structural diffing of entity bindings, task graphs, and epistemic scores with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/state/diff for structural diffing of entity bindings, task graphs, and epistemic scores and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-15359. [ ] CAP-15359 — POST /v1/nexus/state/diff × Audit-Log Hash-Chain Recording in NexusStore:
+15359. [x] CAP-15359 — POST /v1/nexus/state/diff × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for structural diffing of entity bindings, task graphs, and epistemic scores with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/state/diff for structural diffing of entity bindings, task graphs, and epistemic scores and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 15360. [ ] CAP-15360 — POST /v1/nexus/state/diff × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -46999,7 +46999,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15383. [ ] CAP-15383 — POST /v1/nexus/state/merge × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for Fisher-weighted SSM state and Merkle-CRDT evidence ledger branch union with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/state/merge for Fisher-weighted SSM state and Merkle-CRDT evidence ledger branch union and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-15384. [ ] CAP-15384 — POST /v1/nexus/state/merge × Audit-Log Hash-Chain Recording in NexusStore:
+15384. [x] CAP-15384 — POST /v1/nexus/state/merge × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for Fisher-weighted SSM state and Merkle-CRDT evidence ledger branch union with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/state/merge for Fisher-weighted SSM state and Merkle-CRDT evidence ledger branch union and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 15385. [ ] CAP-15385 — POST /v1/nexus/state/merge × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -47074,7 +47074,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15408. [ ] CAP-15408 — GET /v1/nexus/state/commits × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for bitemporal commit log of neural and database savepoint checkpoints with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/state/commits for bitemporal commit log of neural and database savepoint checkpoints and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-15409. [ ] CAP-15409 — GET /v1/nexus/state/commits × Audit-Log Hash-Chain Recording in NexusStore:
+15409. [x] CAP-15409 — GET /v1/nexus/state/commits × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for bitemporal commit log of neural and database savepoint checkpoints with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/state/commits for bitemporal commit log of neural and database savepoint checkpoints and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 15410. [ ] CAP-15410 — GET /v1/nexus/state/commits × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -47149,7 +47149,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15433. [ ] CAP-15433 — POST /v1/nexus/state/registers × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for direct read/write inspection of the 8 cross-turn 512-D latent scratchpad slots with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/state/registers for direct read/write inspection of the 8 cross-turn 512-D latent scratchpad slots and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-15434. [ ] CAP-15434 — POST /v1/nexus/state/registers × Audit-Log Hash-Chain Recording in NexusStore:
+15434. [x] CAP-15434 — POST /v1/nexus/state/registers × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for direct read/write inspection of the 8 cross-turn 512-D latent scratchpad slots with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/state/registers for direct read/write inspection of the 8 cross-turn 512-D latent scratchpad slots and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 15435. [ ] CAP-15435 — POST /v1/nexus/state/registers × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -47224,7 +47224,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15458. [ ] CAP-15458 — POST /v1/nexus/state/suspend-idle × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for forcing 0MB clean-mmap weight suspension while preserving <16MB state with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/state/suspend-idle for forcing 0MB clean-mmap weight suspension while preserving <16MB state and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-15459. [ ] CAP-15459 — POST /v1/nexus/state/suspend-idle × Audit-Log Hash-Chain Recording in NexusStore:
+15459. [x] CAP-15459 — POST /v1/nexus/state/suspend-idle × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for forcing 0MB clean-mmap weight suspension while preserving <16MB state with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/state/suspend-idle for forcing 0MB clean-mmap weight suspension while preserving <16MB state and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 15460. [ ] CAP-15460 — POST /v1/nexus/state/suspend-idle × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -47299,7 +47299,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15483. [ ] CAP-15483 — GET /v1/nexus/datasets/ledger × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for paginated query access to the content-addressed .nxdataset training ledger with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/datasets/ledger for paginated query access to the content-addressed .nxdataset training ledger and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-15484. [ ] CAP-15484 — GET /v1/nexus/datasets/ledger × Audit-Log Hash-Chain Recording in NexusStore:
+15484. [x] CAP-15484 — GET /v1/nexus/datasets/ledger × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for paginated query access to the content-addressed .nxdataset training ledger with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/datasets/ledger for paginated query access to the content-addressed .nxdataset training ledger and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 15485. [ ] CAP-15485 — GET /v1/nexus/datasets/ledger × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -47374,7 +47374,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15508. [ ] CAP-15508 — POST /v1/nexus/datasets/append × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for Verifier-gated insertion of positive and contrastive DPO trajectory pairs with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/datasets/append for Verifier-gated insertion of positive and contrastive DPO trajectory pairs and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-15509. [ ] CAP-15509 — POST /v1/nexus/datasets/append × Audit-Log Hash-Chain Recording in NexusStore:
+15509. [x] CAP-15509 — POST /v1/nexus/datasets/append × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for Verifier-gated insertion of positive and contrastive DPO trajectory pairs with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/datasets/append for Verifier-gated insertion of positive and contrastive DPO trajectory pairs and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 15510. [ ] CAP-15510 — POST /v1/nexus/datasets/append × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -47449,7 +47449,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15533. [ ] CAP-15533 — POST /v1/nexus/datasets/export-eval × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for packaging secret-scrubbed .nxdataset failure clusters as an eval suite with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/datasets/export-eval for packaging secret-scrubbed .nxdataset failure clusters as an eval suite and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-15534. [ ] CAP-15534 — POST /v1/nexus/datasets/export-eval × Audit-Log Hash-Chain Recording in NexusStore:
+15534. [x] CAP-15534 — POST /v1/nexus/datasets/export-eval × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for packaging secret-scrubbed .nxdataset failure clusters as an eval suite with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/datasets/export-eval for packaging secret-scrubbed .nxdataset failure clusters as an eval suite and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 15535. [ ] CAP-15535 — POST /v1/nexus/datasets/export-eval × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -47524,7 +47524,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15558. [ ] CAP-15558 — POST /v1/nexus/datasets/compact × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for storage-quota bounded distillation of old dataset rows into 1.58-bit cells with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/datasets/compact for storage-quota bounded distillation of old dataset rows into 1.58-bit cells and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-15559. [ ] CAP-15559 — POST /v1/nexus/datasets/compact × Audit-Log Hash-Chain Recording in NexusStore:
+15559. [x] CAP-15559 — POST /v1/nexus/datasets/compact × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for storage-quota bounded distillation of old dataset rows into 1.58-bit cells with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/datasets/compact for storage-quota bounded distillation of old dataset rows into 1.58-bit cells and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 15560. [ ] CAP-15560 — POST /v1/nexus/datasets/compact × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -47599,7 +47599,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15583. [ ] CAP-15583 — POST /v1/nexus/growth/consolidate × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for in-process <64MB RAM self-training and System-2 to System-1 compilation with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/growth/consolidate for in-process <64MB RAM self-training and System-2 to System-1 compilation and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-15584. [ ] CAP-15584 — POST /v1/nexus/growth/consolidate × Audit-Log Hash-Chain Recording in NexusStore:
+15584. [x] CAP-15584 — POST /v1/nexus/growth/consolidate × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for in-process <64MB RAM self-training and System-2 to System-1 compilation with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/growth/consolidate for in-process <64MB RAM self-training and System-2 to System-1 compilation and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 15585. [ ] CAP-15585 — POST /v1/nexus/growth/consolidate × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -47674,7 +47674,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15608. [ ] CAP-15608 — POST /v1/nexus/growth/mitosis × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for surprise-driven expert Micro-Cell splitting and orthogonal initialization with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/growth/mitosis for surprise-driven expert Micro-Cell splitting and orthogonal initialization and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-15609. [ ] CAP-15609 — POST /v1/nexus/growth/mitosis × Audit-Log Hash-Chain Recording in NexusStore:
+15609. [x] CAP-15609 — POST /v1/nexus/growth/mitosis × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for surprise-driven expert Micro-Cell splitting and orthogonal initialization with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/growth/mitosis for surprise-driven expert Micro-Cell splitting and orthogonal initialization and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 15610. [ ] CAP-15610 — POST /v1/nexus/growth/mitosis × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -47749,7 +47749,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15633. [ ] CAP-15633 — POST /v1/nexus/growth/apoptosis × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for garbage collection and merging of low-utility dormant .nxdelta cells with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/growth/apoptosis for garbage collection and merging of low-utility dormant .nxdelta cells and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-15634. [ ] CAP-15634 — POST /v1/nexus/growth/apoptosis × Audit-Log Hash-Chain Recording in NexusStore:
+15634. [x] CAP-15634 — POST /v1/nexus/growth/apoptosis × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for garbage collection and merging of low-utility dormant .nxdelta cells with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/growth/apoptosis for garbage collection and merging of low-utility dormant .nxdelta cells and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 15635. [ ] CAP-15635 — POST /v1/nexus/growth/apoptosis × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -47824,7 +47824,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15658. [ ] CAP-15658 — POST /v1/nexus/growth/unlearn × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for <5ms surgical unlearning and cell unmounting by Merkle lineage digest with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/growth/unlearn for <5ms surgical unlearning and cell unmounting by Merkle lineage digest and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-15659. [ ] CAP-15659 — POST /v1/nexus/growth/unlearn × Audit-Log Hash-Chain Recording in NexusStore:
+15659. [x] CAP-15659 — POST /v1/nexus/growth/unlearn × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for <5ms surgical unlearning and cell unmounting by Merkle lineage digest with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/growth/unlearn for <5ms surgical unlearning and cell unmounting by Merkle lineage digest and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 15660. [ ] CAP-15660 — POST /v1/nexus/growth/unlearn × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -47899,7 +47899,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15683. [ ] CAP-15683 — GET /v1/nexus/growth/stacktrace/{id} × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for Neural Stack-Trace attribution of Micro-Cells, Engrams, and TracIn rows with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/growth/stacktrace/{id} for Neural Stack-Trace attribution of Micro-Cells, Engrams, and TracIn rows and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-15684. [ ] CAP-15684 — GET /v1/nexus/growth/stacktrace/{id} × Audit-Log Hash-Chain Recording in NexusStore:
+15684. [x] CAP-15684 — GET /v1/nexus/growth/stacktrace/{id} × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for Neural Stack-Trace attribution of Micro-Cells, Engrams, and TracIn rows with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/growth/stacktrace/{id} for Neural Stack-Trace attribution of Micro-Cells, Engrams, and TracIn rows and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 15685. [ ] CAP-15685 — GET /v1/nexus/growth/stacktrace/{id} × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -47974,7 +47974,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15708. [ ] CAP-15708 — POST /v1/nexus/growth/bisect × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for automated binary search across .nxdelta generations to isolate regressions with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/growth/bisect for automated binary search across .nxdelta generations to isolate regressions and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-15709. [ ] CAP-15709 — POST /v1/nexus/growth/bisect × Audit-Log Hash-Chain Recording in NexusStore:
+15709. [x] CAP-15709 — POST /v1/nexus/growth/bisect × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for automated binary search across .nxdelta generations to isolate regressions with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/growth/bisect for automated binary search across .nxdelta generations to isolate regressions and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 15710. [ ] CAP-15710 — POST /v1/nexus/growth/bisect × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -48049,7 +48049,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15733. [ ] CAP-15733 — POST /v1/nexus/growth/compile-rules × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for context-distilling natural-language project rules into 64KB Micro-Cells with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/growth/compile-rules for context-distilling natural-language project rules into 64KB Micro-Cells and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-15734. [ ] CAP-15734 — POST /v1/nexus/growth/compile-rules × Audit-Log Hash-Chain Recording in NexusStore:
+15734. [x] CAP-15734 — POST /v1/nexus/growth/compile-rules × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for context-distilling natural-language project rules into 64KB Micro-Cells with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/growth/compile-rules for context-distilling natural-language project rules into 64KB Micro-Cells and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 15735. [ ] CAP-15735 — POST /v1/nexus/growth/compile-rules × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -48124,7 +48124,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15758. [ ] CAP-15758 — GET /v1/nexus/growth/certificate × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for Ed25519-signed hash-chain audit trail of all model self-training events with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/growth/certificate for Ed25519-signed hash-chain audit trail of all model self-training events and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-15759. [ ] CAP-15759 — GET /v1/nexus/growth/certificate × Audit-Log Hash-Chain Recording in NexusStore:
+15759. [x] CAP-15759 — GET /v1/nexus/growth/certificate × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for Ed25519-signed hash-chain audit trail of all model self-training events with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/growth/certificate for Ed25519-signed hash-chain audit trail of all model self-training events and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 15760. [ ] CAP-15760 — GET /v1/nexus/growth/certificate × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -48199,7 +48199,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15783. [ ] CAP-15783 — POST /v1/nexus/convert/stream × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for <512MB RAM streaming transcode of Ollama/GGUF/HF/Mamba to SafeTensors-NX with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/convert/stream for <512MB RAM streaming transcode of Ollama/GGUF/HF/Mamba to SafeTensors-NX and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-15784. [ ] CAP-15784 — POST /v1/nexus/convert/stream × Audit-Log Hash-Chain Recording in NexusStore:
+15784. [x] CAP-15784 — POST /v1/nexus/convert/stream × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for <512MB RAM streaming transcode of Ollama/GGUF/HF/Mamba to SafeTensors-NX with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/convert/stream for <512MB RAM streaming transcode of Ollama/GGUF/HF/Mamba to SafeTensors-NX and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 15785. [ ] CAP-15785 — POST /v1/nexus/convert/stream × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -48274,7 +48274,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15808. [ ] CAP-15808 — GET /v1/nexus/convert/{job_id}/scorecard × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for compile-time KL fidelity, SNR, and smoke-test capability scorecard with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/convert/{job_id}/scorecard for compile-time KL fidelity, SNR, and smoke-test capability scorecard and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-15809. [ ] CAP-15809 — GET /v1/nexus/convert/{job_id}/scorecard × Audit-Log Hash-Chain Recording in NexusStore:
+15809. [x] CAP-15809 — GET /v1/nexus/convert/{job_id}/scorecard × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for compile-time KL fidelity, SNR, and smoke-test capability scorecard with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/convert/{job_id}/scorecard for compile-time KL fidelity, SNR, and smoke-test capability scorecard and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 15810. [ ] CAP-15810 — GET /v1/nexus/convert/{job_id}/scorecard × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -48349,7 +48349,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15833. [ ] CAP-15833 — POST /v1/nexus/convert/export-legacy × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for reverse de-transposition from .nxm v2 back to vanilla HF .safetensors or .gguf with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/convert/export-legacy for reverse de-transposition from .nxm v2 back to vanilla HF .safetensors or .gguf and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-15834. [ ] CAP-15834 — POST /v1/nexus/convert/export-legacy × Audit-Log Hash-Chain Recording in NexusStore:
+15834. [x] CAP-15834 — POST /v1/nexus/convert/export-legacy × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for reverse de-transposition from .nxm v2 back to vanilla HF .safetensors or .gguf with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/convert/export-legacy for reverse de-transposition from .nxm v2 back to vanilla HF .safetensors or .gguf and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 15835. [ ] CAP-15835 — POST /v1/nexus/convert/export-legacy × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -48499,7 +48499,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15883. [ ] CAP-15883 — POST /v1/nexus/harvest/teacher × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for failure-driven on-demand capability harvesting from mounted teacher models with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/harvest/teacher for failure-driven on-demand capability harvesting from mounted teacher models and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-15884. [ ] CAP-15884 — POST /v1/nexus/harvest/teacher × Audit-Log Hash-Chain Recording in NexusStore:
+15884. [x] CAP-15884 — POST /v1/nexus/harvest/teacher × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for failure-driven on-demand capability harvesting from mounted teacher models with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/harvest/teacher for failure-driven on-demand capability harvesting from mounted teacher models and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 15885. [ ] CAP-15885 — POST /v1/nexus/harvest/teacher × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -48574,7 +48574,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15908. [ ] CAP-15908 — POST /v1/nexus/harvest/multi-teacher × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for consensus verification harvesting across 5 heterogeneous open-source teachers with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/harvest/multi-teacher for consensus verification harvesting across 5 heterogeneous open-source teachers and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-15909. [ ] CAP-15909 — POST /v1/nexus/harvest/multi-teacher × Audit-Log Hash-Chain Recording in NexusStore:
+15909. [x] CAP-15909 — POST /v1/nexus/harvest/multi-teacher × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for consensus verification harvesting across 5 heterogeneous open-source teachers with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/harvest/multi-teacher for consensus verification harvesting across 5 heterogeneous open-source teachers and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 15910. [ ] CAP-15910 — POST /v1/nexus/harvest/multi-teacher × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -48649,7 +48649,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15933. [ ] CAP-15933 — POST /v1/nexus/chimera/graft × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for cross-architecture grafting of specialist cells via Universal Anchor Subspace with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/chimera/graft for cross-architecture grafting of specialist cells via Universal Anchor Subspace and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-15934. [ ] CAP-15934 — POST /v1/nexus/chimera/graft × Audit-Log Hash-Chain Recording in NexusStore:
+15934. [x] CAP-15934 — POST /v1/nexus/chimera/graft × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for cross-architecture grafting of specialist cells via Universal Anchor Subspace with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/chimera/graft for cross-architecture grafting of specialist cells via Universal Anchor Subspace and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 15935. [ ] CAP-15935 — POST /v1/nexus/chimera/graft × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -48724,7 +48724,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15958. [ ] CAP-15958 — POST /v1/nexus/chimera/align-vocab × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for Sinkhorn Optimal-Transport cross-tokenizer vocabulary projection with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/chimera/align-vocab for Sinkhorn Optimal-Transport cross-tokenizer vocabulary projection and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-15959. [ ] CAP-15959 — POST /v1/nexus/chimera/align-vocab × Audit-Log Hash-Chain Recording in NexusStore:
+15959. [x] CAP-15959 — POST /v1/nexus/chimera/align-vocab × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for Sinkhorn Optimal-Transport cross-tokenizer vocabulary projection with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/chimera/align-vocab for Sinkhorn Optimal-Transport cross-tokenizer vocabulary projection and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 15960. [ ] CAP-15960 — POST /v1/nexus/chimera/align-vocab × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -48799,7 +48799,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15983. [ ] CAP-15983 — GET /v1/nexus/mesh/config × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for inspecting active nexus-mesh.toml zero-trust private network topology with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/mesh/config for inspecting active nexus-mesh.toml zero-trust private network topology and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-15984. [ ] CAP-15984 — GET /v1/nexus/mesh/config × Audit-Log Hash-Chain Recording in NexusStore:
+15984. [x] CAP-15984 — GET /v1/nexus/mesh/config × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for inspecting active nexus-mesh.toml zero-trust private network topology with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/mesh/config for inspecting active nexus-mesh.toml zero-trust private network topology and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 15985. [ ] CAP-15985 — GET /v1/nexus/mesh/config × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -48874,7 +48874,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16008. [ ] CAP-16008 — POST /v1/nexus/mesh/peers × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for mutually attested Ed25519 peer registration and namespace ACL assignment with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/mesh/peers for mutually attested Ed25519 peer registration and namespace ACL assignment and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-16009. [ ] CAP-16009 — POST /v1/nexus/mesh/peers × Audit-Log Hash-Chain Recording in NexusStore:
+16009. [x] CAP-16009 — POST /v1/nexus/mesh/peers × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for mutually attested Ed25519 peer registration and namespace ACL assignment with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/mesh/peers for mutually attested Ed25519 peer registration and namespace ACL assignment and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 16010. [ ] CAP-16010 — POST /v1/nexus/mesh/peers × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -48949,7 +48949,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16033. [ ] CAP-16033 — POST /v1/nexus/mesh/sync × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for Merkle-CRDT delta synchronization of .nxdataset and SEG 4 Engram graphs with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/mesh/sync for Merkle-CRDT delta synchronization of .nxdataset and SEG 4 Engram graphs and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-16034. [ ] CAP-16034 — POST /v1/nexus/mesh/sync × Audit-Log Hash-Chain Recording in NexusStore:
+16034. [x] CAP-16034 — POST /v1/nexus/mesh/sync × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for Merkle-CRDT delta synchronization of .nxdataset and SEG 4 Engram graphs with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/mesh/sync for Merkle-CRDT delta synchronization of .nxdataset and SEG 4 Engram graphs and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 16035. [ ] CAP-16035 — POST /v1/nexus/mesh/sync × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -49024,7 +49024,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16058. [ ] CAP-16058 — POST /v1/nexus/mesh/consult × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for zero-retention federated epistemic consultation across private mesh peers with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/mesh/consult for zero-retention federated epistemic consultation across private mesh peers and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-16059. [ ] CAP-16059 — POST /v1/nexus/mesh/consult × Audit-Log Hash-Chain Recording in NexusStore:
+16059. [x] CAP-16059 — POST /v1/nexus/mesh/consult × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for zero-retention federated epistemic consultation across private mesh peers with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/mesh/consult for zero-retention federated epistemic consultation across private mesh peers and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 16060. [ ] CAP-16060 — POST /v1/nexus/mesh/consult × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -49099,7 +49099,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16083. [ ] CAP-16083 — POST /v1/nexus/mesh/tombstone × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for broadcasting signed peer or document lineage revocation across the mesh with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/mesh/tombstone for broadcasting signed peer or document lineage revocation across the mesh and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-16084. [ ] CAP-16084 — POST /v1/nexus/mesh/tombstone × Audit-Log Hash-Chain Recording in NexusStore:
+16084. [x] CAP-16084 — POST /v1/nexus/mesh/tombstone × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for broadcasting signed peer or document lineage revocation across the mesh with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/mesh/tombstone for broadcasting signed peer or document lineage revocation across the mesh and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 16085. [ ] CAP-16085 — POST /v1/nexus/mesh/tombstone × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -49174,7 +49174,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16108. [ ] CAP-16108 — GET /v1/nexus/mesh/audit × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for immutable cryptographic log of all mesh ingress, egress, and Quarantine verdicts with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/mesh/audit for immutable cryptographic log of all mesh ingress, egress, and Quarantine verdicts and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-16109. [ ] CAP-16109 — GET /v1/nexus/mesh/audit × Audit-Log Hash-Chain Recording in NexusStore:
+16109. [x] CAP-16109 — GET /v1/nexus/mesh/audit × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for immutable cryptographic log of all mesh ingress, egress, and Quarantine verdicts with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/mesh/audit for immutable cryptographic log of all mesh ingress, egress, and Quarantine verdicts and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 16110. [ ] CAP-16110 — GET /v1/nexus/mesh/audit × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -49249,7 +49249,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16133. [ ] CAP-16133 — POST /v1/nexus/skills/export × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for packaging and Airlock-scrubbing 5–50MB signed .nxskill domain capsules with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/skills/export for packaging and Airlock-scrubbing 5–50MB signed .nxskill domain capsules and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-16134. [ ] CAP-16134 — POST /v1/nexus/skills/export × Audit-Log Hash-Chain Recording in NexusStore:
+16134. [x] CAP-16134 — POST /v1/nexus/skills/export × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for packaging and Airlock-scrubbing 5–50MB signed .nxskill domain capsules with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/skills/export for packaging and Airlock-scrubbing 5–50MB signed .nxskill domain capsules and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 16135. [ ] CAP-16135 — POST /v1/nexus/skills/export × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -49324,7 +49324,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16158. [ ] CAP-16158 — POST /v1/nexus/skills/import × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for Quarantine-gated ingestion and Canary testing of .nxskill capsules with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/skills/import for Quarantine-gated ingestion and Canary testing of .nxskill capsules and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-16159. [ ] CAP-16159 — POST /v1/nexus/skills/import × Audit-Log Hash-Chain Recording in NexusStore:
+16159. [x] CAP-16159 — POST /v1/nexus/skills/import × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for Quarantine-gated ingestion and Canary testing of .nxskill capsules with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/skills/import for Quarantine-gated ingestion and Canary testing of .nxskill capsules and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 16160. [ ] CAP-16160 — POST /v1/nexus/skills/import × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -49399,7 +49399,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16183. [ ] CAP-16183 — POST /v1/nexus/skills/compose × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for task-vector linear algebra (Cell_A + lambda*Cell_B) across skill capsules with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/skills/compose for task-vector linear algebra (Cell_A + lambda*Cell_B) across skill capsules and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-16184. [ ] CAP-16184 — POST /v1/nexus/skills/compose × Audit-Log Hash-Chain Recording in NexusStore:
+16184. [x] CAP-16184 — POST /v1/nexus/skills/compose × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for task-vector linear algebra (Cell_A + lambda*Cell_B) across skill capsules with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/skills/compose for task-vector linear algebra (Cell_A + lambda*Cell_B) across skill capsules and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 16185. [ ] CAP-16185 — POST /v1/nexus/skills/compose × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -49474,7 +49474,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16208. [ ] CAP-16208 — POST /v1/nexus/db/twin/index × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for incremental <15ms Tree-Sitter/AST/Call-Graph/Taint Codebase Twin indexing with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/db/twin/index for incremental <15ms Tree-Sitter/AST/Call-Graph/Taint Codebase Twin indexing and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-16209. [ ] CAP-16209 — POST /v1/nexus/db/twin/index × Audit-Log Hash-Chain Recording in NexusStore:
+16209. [x] CAP-16209 — POST /v1/nexus/db/twin/index × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for incremental <15ms Tree-Sitter/AST/Call-Graph/Taint Codebase Twin indexing with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/db/twin/index for incremental <15ms Tree-Sitter/AST/Call-Graph/Taint Codebase Twin indexing and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 16210. [ ] CAP-16210 — POST /v1/nexus/db/twin/index × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -49549,7 +49549,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16233. [ ] CAP-16233 — POST /v1/nexus/db/twin/impact × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for transitive blast-radius cone calculation for proposed struct/function edits with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/db/twin/impact for transitive blast-radius cone calculation for proposed struct/function edits and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-16234. [ ] CAP-16234 — POST /v1/nexus/db/twin/impact × Audit-Log Hash-Chain Recording in NexusStore:
+16234. [x] CAP-16234 — POST /v1/nexus/db/twin/impact × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for transitive blast-radius cone calculation for proposed struct/function edits with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/db/twin/impact for transitive blast-radius cone calculation for proposed struct/function edits and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 16235. [ ] CAP-16235 — POST /v1/nexus/db/twin/impact × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -49624,7 +49624,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16258. [ ] CAP-16258 — POST /v1/nexus/db/query × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for single-transaction hybrid SQL + FTS5 BM25 + Float32 Vector + CSR Graph query with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/db/query for single-transaction hybrid SQL + FTS5 BM25 + Float32 Vector + CSR Graph query and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-16259. [ ] CAP-16259 — POST /v1/nexus/db/query × Audit-Log Hash-Chain Recording in NexusStore:
+16259. [x] CAP-16259 — POST /v1/nexus/db/query × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for single-transaction hybrid SQL + FTS5 BM25 + Float32 Vector + CSR Graph query with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/db/query for single-transaction hybrid SQL + FTS5 BM25 + Float32 Vector + CSR Graph query and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 16260. [ ] CAP-16260 — POST /v1/nexus/db/query × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -49699,7 +49699,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16283. [ ] CAP-16283 — POST /v1/nexus/db/bitemporal × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for point-in-time as_of_utc valid-time and transaction-time evidence query with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/db/bitemporal for point-in-time as_of_utc valid-time and transaction-time evidence query and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-16284. [ ] CAP-16284 — POST /v1/nexus/db/bitemporal × Audit-Log Hash-Chain Recording in NexusStore:
+16284. [x] CAP-16284 — POST /v1/nexus/db/bitemporal × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for point-in-time as_of_utc valid-time and transaction-time evidence query with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/db/bitemporal for point-in-time as_of_utc valid-time and transaction-time evidence query and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 16285. [ ] CAP-16285 — POST /v1/nexus/db/bitemporal × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -49774,7 +49774,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16308. [ ] CAP-16308 — POST /v1/nexus/db/migrate-dryrun × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for copy-on-write ephemeral SQLite fork verification for proposed DDL/DML with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/db/migrate-dryrun for copy-on-write ephemeral SQLite fork verification for proposed DDL/DML and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-16309. [ ] CAP-16309 — POST /v1/nexus/db/migrate-dryrun × Audit-Log Hash-Chain Recording in NexusStore:
+16309. [x] CAP-16309 — POST /v1/nexus/db/migrate-dryrun × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for copy-on-write ephemeral SQLite fork verification for proposed DDL/DML with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/db/migrate-dryrun for copy-on-write ephemeral SQLite fork verification for proposed DDL/DML and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 16310. [ ] CAP-16310 — POST /v1/nexus/db/migrate-dryrun × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -49849,7 +49849,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16333. [ ] CAP-16333 — POST /v1/nexus/airlock/ingest × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for lossless binary/text SHA-256 archival and ~30-token Concept Map generation with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/airlock/ingest for lossless binary/text SHA-256 archival and ~30-token Concept Map generation and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-16334. [ ] CAP-16334 — POST /v1/nexus/airlock/ingest × Audit-Log Hash-Chain Recording in NexusStore:
+16334. [x] CAP-16334 — POST /v1/nexus/airlock/ingest × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for lossless binary/text SHA-256 archival and ~30-token Concept Map generation with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/airlock/ingest for lossless binary/text SHA-256 archival and ~30-token Concept Map generation and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 16335. [ ] CAP-16335 — POST /v1/nexus/airlock/ingest × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -49924,7 +49924,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16358. [ ] CAP-16358 — GET /v1/nexus/artifacts/{id}/slice × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for zero-copy 4-mode (jsonpath, lines, regex, bbox) Airlock slicing with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/artifacts/{id}/slice for zero-copy 4-mode (jsonpath, lines, regex, bbox) Airlock slicing and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-16359. [ ] CAP-16359 — GET /v1/nexus/artifacts/{id}/slice × Audit-Log Hash-Chain Recording in NexusStore:
+16359. [x] CAP-16359 — GET /v1/nexus/artifacts/{id}/slice × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for zero-copy 4-mode (jsonpath, lines, regex, bbox) Airlock slicing with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/artifacts/{id}/slice for zero-copy 4-mode (jsonpath, lines, regex, bbox) Airlock slicing and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 16360. [ ] CAP-16360 — GET /v1/nexus/artifacts/{id}/slice × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -49999,7 +49999,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16383. [ ] CAP-16383 — GET /v1/nexus/artifacts/{id}/exists × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for <20us zero-BLOB metadata and TTL provenance existence verification with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/artifacts/{id}/exists for <20us zero-BLOB metadata and TTL provenance existence verification and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-16384. [ ] CAP-16384 — GET /v1/nexus/artifacts/{id}/exists × Audit-Log Hash-Chain Recording in NexusStore:
+16384. [x] CAP-16384 — GET /v1/nexus/artifacts/{id}/exists × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for <20us zero-BLOB metadata and TTL provenance existence verification with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/artifacts/{id}/exists for <20us zero-BLOB metadata and TTL provenance existence verification and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 16385. [ ] CAP-16385 — GET /v1/nexus/artifacts/{id}/exists × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -50074,7 +50074,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16408. [ ] CAP-16408 — POST /v1/nexus/mcp/tools/route × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for Top-k hybrid BM25 + vector ToolCard routing and lazy schema expansion with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/mcp/tools/route for Top-k hybrid BM25 + vector ToolCard routing and lazy schema expansion and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-16409. [ ] CAP-16409 — POST /v1/nexus/mcp/tools/route × Audit-Log Hash-Chain Recording in NexusStore:
+16409. [x] CAP-16409 — POST /v1/nexus/mcp/tools/route × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for Top-k hybrid BM25 + vector ToolCard routing and lazy schema expansion with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/mcp/tools/route for Top-k hybrid BM25 + vector ToolCard routing and lazy schema expansion and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 16410. [ ] CAP-16410 — POST /v1/nexus/mcp/tools/route × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -50149,7 +50149,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16433. [ ] CAP-16433 — POST /v1/nexus/mcp/tools/pin × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for canonical SHA-256 ToolCard input-schema fingerprinting and drift lock with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/mcp/tools/pin for canonical SHA-256 ToolCard input-schema fingerprinting and drift lock and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-16434. [ ] CAP-16434 — POST /v1/nexus/mcp/tools/pin × Audit-Log Hash-Chain Recording in NexusStore:
+16434. [x] CAP-16434 — POST /v1/nexus/mcp/tools/pin × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for canonical SHA-256 ToolCard input-schema fingerprinting and drift lock with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/mcp/tools/pin for canonical SHA-256 ToolCard input-schema fingerprinting and drift lock and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 16435. [ ] CAP-16435 — POST /v1/nexus/mcp/tools/pin × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -50224,7 +50224,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16458. [ ] CAP-16458 — POST /v1/nexus/mcp/tools/pipe × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for direct zero-token $ref: art_<hash12> tool-to-tool pipeline execution with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/mcp/tools/pipe for direct zero-token $ref: art_<hash12> tool-to-tool pipeline execution and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-16459. [ ] CAP-16459 — POST /v1/nexus/mcp/tools/pipe × Audit-Log Hash-Chain Recording in NexusStore:
+16459. [x] CAP-16459 — POST /v1/nexus/mcp/tools/pipe × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for direct zero-token $ref: art_<hash12> tool-to-tool pipeline execution with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/mcp/tools/pipe for direct zero-token $ref: art_<hash12> tool-to-tool pipeline execution and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 16460. [ ] CAP-16460 — POST /v1/nexus/mcp/tools/pipe × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -50299,7 +50299,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16483. [ ] CAP-16483 — POST /v1/nexus/mcp/wasi/synthesize × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for autonomous verified WASI micro-tool compilation and session mounting with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/mcp/wasi/synthesize for autonomous verified WASI micro-tool compilation and session mounting and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-16484. [ ] CAP-16484 — POST /v1/nexus/mcp/wasi/synthesize × Audit-Log Hash-Chain Recording in NexusStore:
+16484. [x] CAP-16484 — POST /v1/nexus/mcp/wasi/synthesize × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for autonomous verified WASI micro-tool compilation and session mounting with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/mcp/wasi/synthesize for autonomous verified WASI micro-tool compilation and session mounting and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 16485. [ ] CAP-16485 — POST /v1/nexus/mcp/wasi/synthesize × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -50374,7 +50374,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16508. [ ] CAP-16508 — POST /v1/nexus/contracts/trap × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for registering custom deterministic <COMPUTE_TRAP> mid-pass solvers with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/contracts/trap for registering custom deterministic <COMPUTE_TRAP> mid-pass solvers and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-16509. [ ] CAP-16509 — POST /v1/nexus/contracts/trap × Audit-Log Hash-Chain Recording in NexusStore:
+16509. [x] CAP-16509 — POST /v1/nexus/contracts/trap × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for registering custom deterministic <COMPUTE_TRAP> mid-pass solvers with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/contracts/trap for registering custom deterministic <COMPUTE_TRAP> mid-pass solvers and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 16510. [ ] CAP-16510 — POST /v1/nexus/contracts/trap × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -50449,7 +50449,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16533. [ ] CAP-16533 — POST /v1/nexus/contracts/grammar × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for compiling JSON-Schema / CFG grammars into <15us Tokenizer-NX bitmasks with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/contracts/grammar for compiling JSON-Schema / CFG grammars into <15us Tokenizer-NX bitmasks and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-16534. [ ] CAP-16534 — POST /v1/nexus/contracts/grammar × Audit-Log Hash-Chain Recording in NexusStore:
+16534. [x] CAP-16534 — POST /v1/nexus/contracts/grammar × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for compiling JSON-Schema / CFG grammars into <15us Tokenizer-NX bitmasks with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/contracts/grammar for compiling JSON-Schema / CFG grammars into <15us Tokenizer-NX bitmasks and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 16535. [ ] CAP-16535 — POST /v1/nexus/contracts/grammar × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -50524,7 +50524,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16558. [ ] CAP-16558 — POST /v1/nexus/verify/proof × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for standalone deterministic math, AST, taint, and sandbox test oracle service with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/verify/proof for standalone deterministic math, AST, taint, and sandbox test oracle service and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-16559. [ ] CAP-16559 — POST /v1/nexus/verify/proof × Audit-Log Hash-Chain Recording in NexusStore:
+16559. [x] CAP-16559 — POST /v1/nexus/verify/proof × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for standalone deterministic math, AST, taint, and sandbox test oracle service with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/verify/proof for standalone deterministic math, AST, taint, and sandbox test oracle service and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 16560. [ ] CAP-16560 — POST /v1/nexus/verify/proof × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -50599,7 +50599,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16583. [ ] CAP-16583 — POST /v1/nexus/latent/exchange × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for binary application/x-nexus-latent-v1 Latent Thought Packet exchange (100x text speed) with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/latent/exchange for binary application/x-nexus-latent-v1 Latent Thought Packet exchange (100x text speed) and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-16584. [ ] CAP-16584 — POST /v1/nexus/latent/exchange × Audit-Log Hash-Chain Recording in NexusStore:
+16584. [x] CAP-16584 — POST /v1/nexus/latent/exchange × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for binary application/x-nexus-latent-v1 Latent Thought Packet exchange (100x text speed) with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/latent/exchange for binary application/x-nexus-latent-v1 Latent Thought Packet exchange (100x text speed) and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 16585. [ ] CAP-16585 — POST /v1/nexus/latent/exchange × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -50674,7 +50674,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16608. [ ] CAP-16608 — POST /v1/nexus/pipe/execute × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for multi-slice Unix-pipe choreography (1b:parse | 1b:audit | 1b:patch) over Latent Bus with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/pipe/execute for multi-slice Unix-pipe choreography (1b:parse | 1b:audit | 1b:patch) over Latent Bus and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-16609. [ ] CAP-16609 — POST /v1/nexus/pipe/execute × Audit-Log Hash-Chain Recording in NexusStore:
+16609. [x] CAP-16609 — POST /v1/nexus/pipe/execute × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for multi-slice Unix-pipe choreography (1b:parse | 1b:audit | 1b:patch) over Latent Bus with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/pipe/execute for multi-slice Unix-pipe choreography (1b:parse | 1b:audit | 1b:patch) over Latent Bus and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 16610. [ ] CAP-16610 — POST /v1/nexus/pipe/execute × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -50749,7 +50749,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16633. [ ] CAP-16633 — POST /v1/nexus/stream/state-patch × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for bi-directional RFC 6902 JSON-Patch and SQLite WAL live UI state streaming with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/stream/state-patch for bi-directional RFC 6902 JSON-Patch and SQLite WAL live UI state streaming and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-16634. [ ] CAP-16634 — POST /v1/nexus/stream/state-patch × Audit-Log Hash-Chain Recording in NexusStore:
+16634. [x] CAP-16634 — POST /v1/nexus/stream/state-patch × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for bi-directional RFC 6902 JSON-Patch and SQLite WAL live UI state streaming with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/stream/state-patch for bi-directional RFC 6902 JSON-Patch and SQLite WAL live UI state streaming and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 16635. [ ] CAP-16635 — POST /v1/nexus/stream/state-patch × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -50824,7 +50824,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16658. [ ] CAP-16658 — POST /v1/nexus/workspaces/create × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for cryptographically isolated multi-tenant neural workspace provisioning with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/workspaces/create for cryptographically isolated multi-tenant neural workspace provisioning and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-16659. [ ] CAP-16659 — POST /v1/nexus/workspaces/create × Audit-Log Hash-Chain Recording in NexusStore:
+16659. [x] CAP-16659 — POST /v1/nexus/workspaces/create × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for cryptographically isolated multi-tenant neural workspace provisioning with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/workspaces/create for cryptographically isolated multi-tenant neural workspace provisioning and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 16660. [ ] CAP-16660 — POST /v1/nexus/workspaces/create × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -50899,7 +50899,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16683. [ ] CAP-16683 — POST /v1/nexus/daemon/subscribe × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for event-driven 1x0.5B Sentinel subscription to inotify, git, and SQLite triggers with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/daemon/subscribe for event-driven 1x0.5B Sentinel subscription to inotify, git, and SQLite triggers and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-16684. [ ] CAP-16684 — POST /v1/nexus/daemon/subscribe × Audit-Log Hash-Chain Recording in NexusStore:
+16684. [x] CAP-16684 — POST /v1/nexus/daemon/subscribe × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for event-driven 1x0.5B Sentinel subscription to inotify, git, and SQLite triggers with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/daemon/subscribe for event-driven 1x0.5B Sentinel subscription to inotify, git, and SQLite triggers and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 16685. [ ] CAP-16685 — POST /v1/nexus/daemon/subscribe × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -50974,7 +50974,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16708. [ ] CAP-16708 — GET /v1/nexus/epistemic/calibration × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for empirical ECE, Brier reliability curves, and abstention telemetry with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/epistemic/calibration for empirical ECE, Brier reliability curves, and abstention telemetry and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-16709. [ ] CAP-16709 — GET /v1/nexus/epistemic/calibration × Audit-Log Hash-Chain Recording in NexusStore:
+16709. [x] CAP-16709 — GET /v1/nexus/epistemic/calibration × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for empirical ECE, Brier reliability curves, and abstention telemetry with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/epistemic/calibration for empirical ECE, Brier reliability curves, and abstention telemetry and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 16710. [ ] CAP-16710 — GET /v1/nexus/epistemic/calibration × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -51049,7 +51049,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16733. [ ] CAP-16733 — POST /v1/nexus/debug/breakpoint × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for interactive WebSocket step-through debugger on neural traps and cell firings with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/debug/breakpoint for interactive WebSocket step-through debugger on neural traps and cell firings and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-16734. [ ] CAP-16734 — POST /v1/nexus/debug/breakpoint × Audit-Log Hash-Chain Recording in NexusStore:
+16734. [x] CAP-16734 — POST /v1/nexus/debug/breakpoint × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for interactive WebSocket step-through debugger on neural traps and cell firings with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/debug/breakpoint for interactive WebSocket step-through debugger on neural traps and cell firings and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 16735. [ ] CAP-16735 — POST /v1/nexus/debug/breakpoint × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -51124,7 +51124,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16758. [ ] CAP-16758 — POST /v1/nexus/eval/canary × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for in-process execution of the 128-prompt SEG 5 Canary Regression Suite with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/eval/canary for in-process execution of the 128-prompt SEG 5 Canary Regression Suite and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-16759. [ ] CAP-16759 — POST /v1/nexus/eval/canary × Audit-Log Hash-Chain Recording in NexusStore:
+16759. [x] CAP-16759 — POST /v1/nexus/eval/canary × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for in-process execution of the 128-prompt SEG 5 Canary Regression Suite with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/eval/canary for in-process execution of the 128-prompt SEG 5 Canary Regression Suite and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 16760. [ ] CAP-16760 — POST /v1/nexus/eval/canary × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -51199,7 +51199,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16783. [ ] CAP-16783 — POST /v1/nexus/tuner/profile × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for adaptive device-performance & target-tok/s hardware trial auto-tuner with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/tuner/profile for adaptive device-performance & target-tok/s hardware trial auto-tuner and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-16784. [ ] CAP-16784 — POST /v1/nexus/tuner/profile × Audit-Log Hash-Chain Recording in NexusStore:
+16784. [x] CAP-16784 — POST /v1/nexus/tuner/profile × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for adaptive device-performance & target-tok/s hardware trial auto-tuner with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/tuner/profile for adaptive device-performance & target-tok/s hardware trial auto-tuner and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 16785. [ ] CAP-16785 — POST /v1/nexus/tuner/profile × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -51274,7 +51274,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16808. [ ] CAP-16808 — POST /v1/nexus/repro/pack × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for one-click secret-scrubbed .nxrepro deterministic bug-reproduction bundler with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/repro/pack for one-click secret-scrubbed .nxrepro deterministic bug-reproduction bundler and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-16809. [ ] CAP-16809 — POST /v1/nexus/repro/pack × Audit-Log Hash-Chain Recording in NexusStore:
+16809. [x] CAP-16809 — POST /v1/nexus/repro/pack × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for one-click secret-scrubbed .nxrepro deterministic bug-reproduction bundler with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/repro/pack for one-click secret-scrubbed .nxrepro deterministic bug-reproduction bundler and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 16810. [ ] CAP-16810 — POST /v1/nexus/repro/pack × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -51349,7 +51349,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16833. [ ] CAP-16833 — GET /v1/nexus/atlas/map × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for interactive 3D Cortical Atlas and 64-D Concept Centroid topology export with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/atlas/map for interactive 3D Cortical Atlas and 64-D Concept Centroid topology export and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-16834. [ ] CAP-16834 — GET /v1/nexus/atlas/map × Audit-Log Hash-Chain Recording in NexusStore:
+16834. [x] CAP-16834 — GET /v1/nexus/atlas/map × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for interactive 3D Cortical Atlas and 64-D Concept Centroid topology export with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/atlas/map for interactive 3D Cortical Atlas and 64-D Concept Centroid topology export and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 16835. [ ] CAP-16835 — GET /v1/nexus/atlas/map × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):
@@ -51424,7 +51424,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16858. [ ] CAP-16858 — POST /v1/nexus/engrams/mount × Cross-SDK Polyglot Compatibility (OpenAI / Ollama / MCP Headers):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for <10ms hot-swapping of memory-mapped SEG 4 non-parametric Domain Engram Packs with cross-sdk polyglot compatibility (openai / ollama / mcp headers).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/engrams/mount for <10ms hot-swapping of memory-mapped SEG 4 non-parametric Domain Engram Packs and works seamlessly with existing OpenAI, Ollama, Continue.dev, and MCP clients.
-16859. [ ] CAP-16859 — POST /v1/nexus/engrams/mount × Audit-Log Hash-Chain Recording in NexusStore:
+16859. [x] CAP-16859 — POST /v1/nexus/engrams/mount × Audit-Log Hash-Chain Recording in NexusStore:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for <10ms hot-swapping of memory-mapped SEG 4 non-parametric Domain Engram Packs with audit-log hash-chain recording in nexusstore.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/engrams/mount for <10ms hot-swapping of memory-mapped SEG 4 non-parametric Domain Engram Packs and appends an immutable, HMAC-sealed audit record for NIST SP 800-53 AU-2 compliance.
 16860. [ ] CAP-16860 — POST /v1/nexus/engrams/mount × Instant Cancellation & Preemptive QoS Yield (<2ms Interrupt):

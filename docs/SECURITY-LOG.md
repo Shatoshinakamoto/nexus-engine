@@ -6305,3 +6305,12 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** the gateway now validates a catalogue entry's runtime manifest at load (max 256 units, 512-byte declarations, known scopes/evidence classes) and evaluates the base model AND every manifest unit as one conjunction, returning the scrubbed per-unit refusal. `FlagsOfIds` now unions flags from the canonical registry key so a case-variant id no longer contributes an empty flag set.
 - **Why it is secure now:** routing is the conjunction of model and every loadable unit; an unvalidated manifest cannot silently drop units (CWE-20), and case-variant ids cannot produce a partial flag set that widens the accepted set.
 - **Verification:** `go vet ./internal/gateway/ ./internal/licence/`; `go test ./internal/licence/ ./internal/gateway/` pass.
+
+## 2026-12-09 — Tamper-evident audit chain for the dev API layer (quality 24)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-345, CWE-778 addressed)
+- **Severity:** n/a (new opt-in control)
+- **Affected:** crates/nexus-store/src/audit_chain.rs, xiv_layer.rs (runtime, proxy)
+- **What changed:** opt-in HMAC-SHA256 chained audit rows in NexusStore; verify route; header refused (501) when no store/key is configured.
+- **Why it is secure now:** NIST AU-9/AU-10/SI-7: any edit, deletion or reordering breaks the chain; the key stays in memory and is never stored; fields are validated and bound as SQL parameters (CWE-89).
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_xiv_layer` and `-p nexus-proxy --test fourth_mode_xiv_proxy_layer` pass; HistoryTest run 2026-12-09_065053Z_fourth-mode-caps_b70368a. No new dependencies.
