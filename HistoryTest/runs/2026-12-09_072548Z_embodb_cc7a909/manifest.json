@@ -1,0 +1,54 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b1b94ed2e12e7fa50ef30f8f94d76d9f1b5882d3f3b761d2873c6c3fefaa58e9",
+   "size": 2261
+  },
+  "command.txt": {
+   "sha256": "7d0caba7ec4cc2ff2935727dd5a70c97e28638ae539193bfef817ee6a4c251eb",
+   "size": 129
+  },
+  "environment.md": {
+   "sha256": "3e444065ba641f6c57453dac8c025214818342c7108e473689e7392605295e51",
+   "size": 127
+  },
+  "results/summary.txt": {
+   "sha256": "5493f0fb86f2d56be6cb4ecb949fd96a29c168b994e7a658703f13b7cae29a38",
+   "size": 288
+  }
+ },
+ "previous": {
+  "manifest_sha256": "29b818af9dde6549eaaf480e623e261dc1434d02ae73de25a04c254b7956f09c",
+  "run_id": "2026-12-09_072148Z_embodb_4dd63b6"
+ },
+ "run": {
+  "area": "embodb",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-09T07:25:48Z",
+  "commit": "cc7a90994425547b2eb068360ff4ac01ad462b79",
+  "count_unit": "",
+  "date_utc": "2026-12-09T07:25:48Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 3,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-09_072548Z_embodb_cc7a909",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 20,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "Design embodied-AI database architectures",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "EMB-PC-3 on Windows PC: agent edits a real repo via nexus-embodb MCP (first pass)",
+  "verdict": "partial",
+  "verdict_reason": "core loop works but Windows gaps found"
+ },
+ "schema": 1
+}

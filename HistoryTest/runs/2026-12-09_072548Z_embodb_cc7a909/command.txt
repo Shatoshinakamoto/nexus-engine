@@ -1,0 +1,1 @@
+nexus-embodb mcp --code-root A:\nexus-tests\embodb\repo --code-db ... --tasks ... --allow-write; driver drive_pc3.py; cargo test

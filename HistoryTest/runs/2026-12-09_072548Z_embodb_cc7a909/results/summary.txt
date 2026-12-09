@@ -1,0 +1,11 @@
+id: 2026-12-09_072548Z_embodb_cc7a909
+verdict: partial
+verdict_reason: core loop works but Windows gaps found
+passed: 20
+failed: 3
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: cc7a90994425547b2eb068360ff4ac01ad462b79
+machine: pc

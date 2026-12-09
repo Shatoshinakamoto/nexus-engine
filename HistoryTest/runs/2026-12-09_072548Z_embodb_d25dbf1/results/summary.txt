@@ -1,0 +1,11 @@
+id: 2026-12-09_072548Z_embodb_d25dbf1
+verdict: pass
+verdict_reason: all checks pass
+passed: 75
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: d25dbf179ad3421366c8992df7fb7033f460ec55
+machine: pc

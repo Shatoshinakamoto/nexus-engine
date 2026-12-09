@@ -1,0 +1,1 @@
+cargo test -p nexus-embodb -j 2; drive_pc3b.py over nexus-embodb mcp

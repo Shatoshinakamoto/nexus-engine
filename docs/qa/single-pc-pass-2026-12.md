@@ -381,10 +381,10 @@ Thread "Design embodied-AI database architectures"; feature page `features/embod
 
 | Id | Check | How |
 |---|---|---|
-| EMB-PC-0 | Windows build and tests | `cargo test -p nexus-embodb` on Windows (symlink tests are Unix-only; the atomic rename over an existing file and 0600 creation differ on NTFS); archive the run |
+| EMB-PC-0 | Windows build and tests | `cargo test -p nexus-embodb` on Windows (symlink tests are Unix-only; the atomic rename over an existing file and 0600 creation differ on NTFS); archive the run; **DONE 2026-12-09:** 52/52 on Windows (HistoryTest runs `..._embodb_8dbb9e1`, `_7ce0c49`, `_3ccb02b`, `_d25dbf1`). |
 | EMB-PC-1 | Real app atlas | Record Notepad and Windows Settings through UI Automation for 10 minutes (`atlas_observe` / `atlas_record` from the computer-use executor), then plan and replay 5 routes; count looks saved vs a screenshot-every-step agent |
 | EMB-PC-2 | Atlas privacy | Search the atlas file from EMB-PC-1 for any window text typed or shown during the run (must find none) |
-| EMB-PC-3 | Agent edits a real repository | `nexus-embodb mcp --code-root A:\nexus-tests\embodb\repo --tasks ... --allow-write` used by the NEXUS CLI agent and by Claude Code: `code_find` → `code_read` → `code_replace` → `cargo test` → `code_undo`; check CRLF files and Windows path separators |
+| EMB-PC-3 | Agent edits a real repository | `nexus-embodb mcp --code-root A:\nexus-tests\embodb\repo --tasks ... --allow-write` used by the NEXUS CLI agent and by Claude Code: `code_find` → `code_read` → `code_replace` → `cargo test` → `code_undo`; check CRLF files and Windows path separators; **DONE 2026-12-09:** 23/23 MCP checks after the CRLF and backslash fixes (runs `..._embodb_cc7a909` partial, `_d25dbf1` pass). |
 | EMB-PC-4 | Sing a short `.nxvox` score | native TTS on CPU conditioned on the F0 contour; archive the audio and compare its YIN pitch track with the score |
 | EMB-PC-5 | Real skill replay | compile a skill from EMB-PC-1 routes (Notepad Save As), replay 10 times, force one divergence (move a window), check the replan |
 | EMB-PC-6 | Real sound memory | label the Windows notification chime and a build beep through the microphone; check recognition and that unrelated speech does not match |

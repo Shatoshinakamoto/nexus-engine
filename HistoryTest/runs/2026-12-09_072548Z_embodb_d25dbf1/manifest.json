@@ -1,0 +1,54 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "955729410e16b6fdc7be8971c3b934d226657b402673266f35786881a2b9c632",
+   "size": 1910
+  },
+  "command.txt": {
+   "sha256": "9f101ed74d40f0f6289ad76ffb498b40b5b5452a636daf8f44798add066a3e3f",
+   "size": 69
+  },
+  "environment.md": {
+   "sha256": "e586abaeb7e61f9f671d9e0fbce07ed41b09341840959b3758578be8938d1df9",
+   "size": 127
+  },
+  "results/summary.txt": {
+   "sha256": "900eb3a88af4abe9786cd29e3d19f6fa5509428233a74288d7983575dffae7ca",
+   "size": 262
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9f2633b6de680d9f498b3b826925dd048d196779e107c9f87813772de88ae947",
+  "run_id": "2026-12-09_072548Z_embodb_cc7a909"
+ },
+ "run": {
+  "area": "embodb",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-09T07:25:48Z",
+  "commit": "d25dbf179ad3421366c8992df7fb7033f460ec55",
+  "count_unit": "",
+  "date_utc": "2026-12-09T07:25:48Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-09_072548Z_embodb_d25dbf1",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 75,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "Design embodied-AI database architectures",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "EMB-PC-3 re-check on Windows PC after line-ending and backslash fixes",
+  "verdict": "pass",
+  "verdict_reason": "all checks pass"
+ },
+ "schema": 1
+}
