@@ -166,6 +166,9 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-09 06:23:38 | embodb | `6a6c03d` | pass | [EMB-16 scanner fixes + Windows key ACL + lab port probe (cloud)](runs/2026-12-09_062338Z_embodb_6a6c03d/RUN.md) |
+| 2026-12-09 06:22:20 | fourth-mode-caps | `849276a` | pass | [Domain XIV batch 6 proxy layer grid](runs/2026-12-09_062220Z_fourth-mode-caps_849276a/RUN.md) |
+| 2026-12-09 06:15:24 | fourth-mode-caps | `53e6aef` | pass | [Domain XIV batch 5 layer grid](runs/2026-12-09_061524Z_fourth-mode-caps_53e6aef/RUN.md) |
+| 2026-12-09 06:09:33 | fourth-mode-caps | `f682c46` | pass | [Domain XIV batch 4 layer grid](runs/2026-12-09_060933Z_fourth-mode-caps_f682c46/RUN.md) |
 | 2026-12-09 05:51:57 | embodb | `84f5e61` | pass | [runtime embodb routes + two-node swarm lab (EMB-15) + site-learning swarm lab regression](runs/2026-12-09_055157Z_embodb_84f5e61/RUN.md) |
 | 2026-12-09 05:51:14 | embodb | `84f5e61` | pass | [nexus-embodb + nexus-swarm suites after EMB-14/15 (packs, peer tracking, share.skills topic)](runs/2026-12-09_055114Z_embodb_84f5e61/RUN.md) |
 | 2026-12-09 05:35:36 | embodb | `8935e07` | pass | [nexus-embodb tests incl. signed packs (EMB-14)](runs/2026-12-09_053536Z_embodb_8935e07/RUN.md) |

@@ -1406,6 +1406,7 @@ const MANAGEMENT_PREFIXES: &[&str] = &[
     // files; grafting writes a new .nxm (CAP-534 / CAP-535 / CAP-536, CWE-306, CWE-400).
     "/v1/nexus/harvest/",
     "/v1/nexus/convert/stream",
+    "/v1/nexus/convert/export-legacy",
     "/v1/nexus/chimera/",
     // SECURITY: changing the growth limits is a policy change (CWE-306).
     "/v1/nexus/growth/limits",
@@ -2627,6 +2628,8 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             get(crate::mesh_routes::handle_peers_get).post(crate::mesh_routes::handle_peers_post),
         )
         .route("/v1/nexus/mesh/sync", post(crate::mesh_routes::handle_sync_post))
+        .route("/v1/nexus/mesh/consult", post(crate::mesh_routes::handle_consult_post))
+        .route("/v1/nexus/mesh/tombstone", post(crate::mesh_routes::handle_tombstone_post))
         .route(
             "/v1/nexus/mesh/audit",
             get(crate::mesh_routes::handle_audit_get).post(crate::mesh_routes::handle_audit_post),
@@ -2730,9 +2733,13 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/growth/respond", post(crate::xiv_growth::handle_respond))
         .route("/v1/nexus/growth/stacktrace/:response_id", get(crate::xiv_growth::handle_stacktrace))
         .route("/v1/nexus/engrams/build", post(crate::xiv_growth::handle_engram_build))
-        .route("/v1/nexus/layer/spans", get(crate::xiv_layer::handle_spans))
-        .route("/v1/nexus/layer/metrics", get(crate::xiv_layer::handle_metrics))
-        .route("/v1/nexus/layer/stats", get(crate::xiv_layer::handle_stats))
+        .merge(
+            Router::new()
+                .route("/v1/nexus/layer/spans", get(crate::xiv_layer::handle_spans))
+                .route("/v1/nexus/layer/metrics", get(crate::xiv_layer::handle_metrics))
+                .route("/v1/nexus/layer/stats", get(crate::xiv_layer::handle_stats))
+                .with_state(Arc::clone(&state.xiv_layer)),
+        )
         // Domain XIV grid endpoints (batch 3).
         .route("/v1/nexus/skills/compose", post(crate::xiv_routes3::handle_skills_compose))
         .route("/v1/nexus/slices/telemetry", get(crate::xiv_routes3::handle_slices_telemetry))
@@ -2743,6 +2750,8 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/slices/resize-inflight", post(crate::xiv_routes4::handle_resize_inflight))
         .route("/v1/nexus/growth/compile-rules", post(crate::xiv_routes4::handle_compile_rules))
         .route("/v1/nexus/contracts/grammar", post(crate::xiv_routes4::handle_grammar))
+        .route("/v1/nexus/convert/export-legacy", post(crate::xiv_models::handle_export_legacy))
+        .route("/v1/nexus/harvest/multi-teacher", post(crate::xiv_routes4::handle_multi_teacher))
         .route("/v1/nexus/state/suspend-idle", post(crate::xiv_routes3::handle_suspend_idle))
         .route("/v1/nexus/models/manifest", get(crate::fourth_mode_api::handle_models_manifest))
         .route("/v1/nexus/models/verify-merkle", post(crate::fourth_mode_api::handle_models_verify_merkle))

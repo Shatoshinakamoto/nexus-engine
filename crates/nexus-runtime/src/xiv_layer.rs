@@ -521,18 +521,18 @@ pub fn receipt_message(method: &str, path: &str, status: u16, req_sha: &[u8; 32]
 }
 
 /// `GET /v1/nexus/layer/spans` (management): OTLP-shaped JSON of recorded spans.
-pub async fn handle_spans(State(st): State<Arc<crate::server::RuntimeAppState>>) -> Response {
-    let j = st.xiv_layer.spans_json();
+pub async fn handle_spans(State(st): State<Arc<LayerState>>) -> Response {
+    let j = st.spans_json();
     (StatusCode::OK, [(header::CONTENT_TYPE, "application/json")], j.to_string()).into_response()
 }
 
 /// `GET /v1/nexus/layer/metrics` (management): Prometheus text.
-pub async fn handle_metrics(State(st): State<Arc<crate::server::RuntimeAppState>>) -> Response {
-    (StatusCode::OK, [(header::CONTENT_TYPE, "text/plain; version=0.0.4")], st.xiv_layer.metrics_text()).into_response()
+pub async fn handle_metrics(State(st): State<Arc<LayerState>>) -> Response {
+    (StatusCode::OK, [(header::CONTENT_TYPE, "text/plain; version=0.0.4")], st.metrics_text()).into_response()
 }
 
 /// `GET /v1/nexus/layer/stats` (management): handler-run counter and receipt key.
-pub async fn handle_stats(State(st): State<Arc<crate::server::RuntimeAppState>>) -> Response {
-    let j = serde_json::json!({"handler_runs": st.xiv_layer.handler_runs(), "receipt_public_key": st.xiv_layer.public_key_hex()});
+pub async fn handle_stats(State(st): State<Arc<LayerState>>) -> Response {
+    let j = serde_json::json!({"handler_runs": st.handler_runs(), "receipt_public_key": st.public_key_hex()});
     (StatusCode::OK, [(header::CONTENT_TYPE, "application/json")], j.to_string()).into_response()
 }

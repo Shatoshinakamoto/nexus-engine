@@ -14,6 +14,30 @@
 ### Tests
 - [`2026-12-09_062338Z_embodb_6a6c03d`](../HistoryTest/runs/2026-12-09_062338Z_embodb_6a6c03d/RUN.md) 54/54 (cloud).
 
+## 2026-12-09 - Fourth mode Domain XIV batch 6: quality layer on nexus-proxy (CAP ids 549 / 2,116 verified)
+### Added
+- The Domain XIV quality layer (idempotency, dry run, signed receipts, tenant namespaces, budgets, traces) is now also mounted on
+  `nexus-proxy` (`xiv_layer.rs` compiled from the runtime source; `GET /v1/nexus/layer/{spans,metrics,stats}` need the management token).
+  The db routes keep their management gate outside the layer so a dry run or replay never reaches a caller without the token.
+  New `tests/fourth_mode_xiv_proxy_layer.rs` runs the six quality loops over db twin/index, twin/impact, query, airlock/ingest and
+  artifacts/{id}/slice: 29 more grid cells verified. Run `HistoryTest/runs/2026-12-09_062220Z_fourth-mode-caps_849276a`.
+- The runtime's three layer handlers now take the layer state directly (same routes and answers).
+
+## 2026-12-09 - Fourth mode Domain XIV batch 5: multi-teacher harvest and legacy export (CAP ids 520 / 2,116 verified)
+### Added
+- `POST /v1/nexus/harvest/multi-teacher` (2-4 teacher models answer each probe greedily; only answers with a unique quorum of byte-identical
+  outputs become verified `.nxdataset` rows and student cells) and `POST /v1/nexus/convert/export-legacy` (`.nxm` v2 weights back to a plain F32
+  `.safetensors`; GGUF output is refused) in `xiv_routes4.rs` / `xiv_models.rs`. Management-gated, bounded (1 GiB source, no overwrite).
+  14 more layer grid cells verified. Run `HistoryTest/runs/2026-12-09_061524Z_fourth-mode-caps_53e6aef`.
+- Not built: `convert/linearize-ssm` (distilling attention into SSM blocks is a research task), `slices/pin` (needs real memory pinning).
+
+## 2026-12-09 - Fourth mode Domain XIV batch 4: mesh consult and tombstone (CAP ids 506 / 2,116 verified)
+### Added
+- `POST /v1/nexus/mesh/consult` (signed, scoped, zero-retention consultation answered with cited, signed claims through the existing
+  `nexus-mesh` engine) and `POST /v1/nexus/mesh/tombstone` (revoke a peer and return the signed tombstone, or apply a CA-signed one)
+  in `mesh_routes.rs`; management-gated, mesh must be enabled (409 `mesh_disabled` otherwise). Tested end to end in
+  `cap537_538_mesh_and_skills_api_over_http`; 14 more layer grid cells verified. Run `HistoryTest/runs/2026-12-09_060933Z_fourth-mode-caps_f682c46`.
+
 ## 2026-12-09 - Embodied packs and swarm sharing (EMB-14, EMB-15)
 ### Added
 - `nexus-embodb` signed packs (`pack.rs`, format `nexus-embodb-pack-v1`): atlas + skills segments, Ed25519 head,

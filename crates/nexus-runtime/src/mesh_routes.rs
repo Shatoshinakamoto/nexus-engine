@@ -505,3 +505,59 @@ pub async fn handle_skills_import(State(state): State<Arc<RuntimeAppState>>, Jso
     })
     .await
 }
+
+
+/// Body of `POST /v1/nexus/mesh/consult`.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ConsultPost {
+    /// The asking peer's public key (hex); the query signature must verify under it.
+    pub asker: String,
+    /// The signed query.
+    pub query: nexus_mesh::consult::ConsultQuery,
+}
+
+/// `POST /v1/nexus/mesh/consult` (Domain XIV grid): answers a signed, scoped, zero-retention consultation from a
+/// peer with cited claims and a signature, on the same ACL path as sync. Management token required (CWE-306).
+pub async fn handle_consult_post(State(state): State<Arc<RuntimeAppState>>, Json(b): Json<ConsultPost>) -> Response {
+    with_node(state, move |n| {
+        // SECURITY: the asker key is parsed strictly; the engine checks signature, freshness, ACL, revocation.
+        let asker: [u8; 32] = nexus_mesh::parse_hex(&b.asker)?;
+        let a = nexus_mesh::consult::answer(&mut n.store, &asker, &b.query)?;
+        Ok(serde_json::to_value(a).map_err(|_| MeshError("encode"))?)
+    })
+    .await
+}
+
+/// Body of `POST /v1/nexus/mesh/tombstone`.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TombstonePost {
+    /// Peer to revoke (hex); signs a new local tombstone. Ignored when `tombstone` is given.
+    #[serde(default)]
+    pub peer: Option<String>,
+    /// Reason code for a new tombstone.
+    #[serde(default)]
+    pub reason: Option<String>,
+    /// A CA-signed tombstone to apply instead.
+    #[serde(default)]
+    pub tombstone: Option<Tombstone>,
+}
+
+/// `POST /v1/nexus/mesh/tombstone` (Domain XIV grid): revokes a peer and returns the signed tombstone so it can be
+/// handed to other nodes; applying one received out of band uses the `tombstone` field.
+pub async fn handle_tombstone_post(State(state): State<Arc<RuntimeAppState>>, Json(b): Json<TombstonePost>) -> Response {
+    with_node(state, move |n| {
+        let t = match (b.tombstone, b.peer) {
+            (Some(t), _) => t,
+            (None, Some(peer)) => {
+                let pk: [u8; 32] = nexus_mesh::parse_hex(&peer)?;
+                Tombstone::issue(n.store.identity(), &pk, b.reason.as_deref().unwrap_or("revoked"), nexus_mesh::now_ms())
+            }
+            (None, None) => return Err(MeshError("bad_request")),
+        };
+        let items = n.store.apply_tombstone(&t)?;
+        Ok(json!({"items_tombstoned": items, "peer": t.peer, "tombstone": t}))
+    })
+    .await
+}

@@ -2059,6 +2059,27 @@ async fn cap537_538_mesh_and_skills_api_over_http() {
     let (_, v) = call("POST", "/v1/nexus/skills/import", Some(json!({"capsule_b64": cb64, "bench": {"heldout_delta": 0.02, "perplexity_regression": 0.0}})), true).await;
     assert_eq!(v["verdict"]["mounted"].as_bool(), Some(true), "{v}");
 
+    // Consult (Domain XIV grid): a signed query from peer b is answered with verifiable citations; wrong signer, tampered
+    // query and an unknown peer are refused.
+    let node_pub = call("GET", "/v1/nexus/mesh/peers", None, true).await.1["node"].as_str().unwrap().to_string();
+    let q = nexus_mesh::consult::ConsultQuery::new(&MeshIdentity::from_pkcs8(b.pkcs8()).unwrap(), "team", "finding", nexus_mesh::now_ms(), 60_000).unwrap();
+    let (s, v) = call("POST", "/v1/nexus/mesh/consult", Some(json!({"asker": b.public_hex(), "query": q})), true).await;
+    assert_eq!(s, 200, "{v}");
+    let ans: nexus_mesh::consult::ConsultAnswer = serde_json::from_value(v).unwrap();
+    let node_key: [u8; 32] = nexus_mesh::parse_hex(&node_pub).unwrap();
+    nexus_mesh::consult::verify_answer(&ans, &q, &node_key).unwrap();
+    let mut forged = q.clone();
+    forged.needle = "other".into();
+    assert_eq!(call("POST", "/v1/nexus/mesh/consult", Some(json!({"asker": b.public_hex(), "query": forged})), true).await.0, 400);
+    assert_eq!(call("POST", "/v1/nexus/mesh/consult", Some(json!({"asker": ca.public_hex(), "query": q})), true).await.0, 400);
+    assert_eq!(call("POST", "/v1/nexus/mesh/consult", Some(json!({"asker": b.public_hex(), "query": q})), false).await.0, 401);
+    // Tombstone route: bad body refused, signed tombstone returned for peer c, replay of it applies idempotently.
+    assert_eq!(call("POST", "/v1/nexus/mesh/tombstone", Some(json!({})), true).await.0, 400);
+    let (s, tv) = call("POST", "/v1/nexus/mesh/tombstone", Some(json!({"peer": c.public_hex(), "reason": "test"})), true).await;
+    assert_eq!(s, 200, "{tv}");
+    assert_eq!(tv["tombstone"]["peer"], c.public_hex());
+    assert_eq!(call("POST", "/v1/nexus/mesh/tombstone", Some(json!({"peer": c.public_hex()})), false).await.0, 401);
+
     // Peers and revocation.
     let (_, v) = call("GET", "/v1/nexus/mesh/peers", None, true).await;
     assert_eq!(v["peers"].as_array().unwrap().len(), 2);
@@ -6179,4 +6200,64 @@ async fn xiv_grid4_contracts_grammar() {
     let ids: Vec<u64> = g3["allowed_token_ids"].as_array().unwrap().iter().map(|v| v.as_u64().unwrap()).collect();
     assert_eq!(ids, vec![0, 1, 3, 5], "{g3}");
     server.abort();
+}
+
+/// Export-legacy writes an .nxm v2 container's weights back as a plain safetensors file that a standard reader opens, with the
+/// same tensor count as the container; refuses gguf, existing outputs, escapes, junk sources and missing tokens.
+#[tokio::test]
+async fn xiv_grid4_convert_export_legacy() {
+    use serde_json::json;
+    let (base, dir, server) = xiv_server("grid4export", false).await;
+    nexus_ollama::build_synthetic_moe_safetensors(&dir.join("hf-moe")).unwrap();
+    let (s, _) = xiv_sse(format!("{base}/v1/nexus/convert/stream"), json!({"source": "hf-moe", "out": "hf.nxm"}), true).await;
+    assert_eq!(s, 200);
+    let url = format!("{base}/v1/nexus/convert/export-legacy");
+    let want = xiv_nxm_tensors(&dir.join("hf.nxm"), &dir);
+    let (s, v) = xiv_call("POST", url.clone(), Some(json!({"source": "hf.nxm", "out": "back.safetensors"})), true).await;
+    assert_eq!(s, 200, "{v}");
+    let st = nexus_ollama::SafetensorsModel::open(dir.join("back.safetensors")).unwrap();
+    assert_eq!(v["tensors"].as_u64().unwrap() as usize, st.tensors.len());
+    assert!(st.tensors.len() >= want.len() && !want.is_empty());
+    let (name, vals) = want.iter().next().unwrap();
+    let got = st.read_tensor_f32(name.strip_suffix(".f16").unwrap_or(name)).unwrap();
+    assert_eq!(&got, vals);
+    assert_eq!(xiv_call("POST", url.clone(), Some(json!({"source": "hf.nxm", "out": "back.safetensors"})), true).await.0, 409);
+    assert_eq!(xiv_call("POST", url.clone(), Some(json!({"source": "hf.nxm", "out": "x.safetensors", "format": "gguf"})), true).await.0, 400);
+    assert_eq!(xiv_call("POST", url.clone(), Some(json!({"source": "hf.nxm", "out": "../x.safetensors"})), true).await.0, 400);
+    assert_eq!(xiv_call("POST", url.clone(), Some(json!({"source": "missing.nxm", "out": "y.safetensors"})), true).await.0, 404);
+    std::fs::write(dir.join("junk.nxm"), b"not a container").unwrap();
+    assert_eq!(xiv_call("POST", url.clone(), Some(json!({"source": "junk.nxm", "out": "z.safetensors"})), true).await.0, 400);
+    assert_eq!(xiv_call("POST", url, Some(json!({"source": "hf.nxm", "out": "q.safetensors"})), false).await.0, 401);
+    server.abort();
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+/// Multi-teacher: two teacher files that agree on every probe produce verified rows and a student; quorum above the teacher count,
+/// duplicate teachers, escapes and missing tokens are refused; the consensus rule picks only a unique quorum text.
+#[tokio::test]
+async fn xiv_grid4_harvest_multi_teacher() {
+    use serde_json::json;
+    let (base, dir, server) = xiv_server("grid4multi", true).await;
+    std::fs::copy(dir.join("m.nexus"), dir.join("m2.nexus")).unwrap();
+    let url = format!("{base}/v1/nexus/harvest/multi-teacher");
+    let probes: Vec<String> = (0..6).map(|i| format!("probe {i}: hello world number {i}")).collect();
+    let body = json!({"teachers": ["m.nexus", "m2.nexus"], "probes": probes, "max_tokens": 6, "layer": 11, "domain": "multi"});
+    let (s, r) = xiv_call("POST", url.clone(), Some(body.clone()), true).await;
+    assert_eq!(s, 200, "{r}");
+    assert_eq!(r["harvested"], 6, "{r}");
+    assert_eq!(r["disagreed"], 0);
+    assert_eq!(r["student"]["hot_swapped"], true, "{r}");
+    let (_, led) = xiv_call("GET", format!("{base}/v1/nexus/datasets/ledger?domain=multi&limit=100"), None, true).await;
+    assert_eq!(led["matching_rows"], 6, "{led}");
+    assert_eq!(xiv_call("POST", url.clone(), Some(json!({"teachers": ["m.nexus", "m2.nexus"], "probes": ["a"], "quorum": 3})), true).await.0, 400);
+    assert_eq!(xiv_call("POST", url.clone(), Some(json!({"teachers": ["m.nexus", "m.nexus"], "probes": ["a"]})), true).await.0, 400);
+    assert_eq!(xiv_call("POST", url.clone(), Some(json!({"teachers": ["m.nexus", "../m.nexus"], "probes": ["a"]})), true).await.0 / 100, 4);
+    assert_eq!(xiv_call("POST", url, Some(body), false).await.0, 401);
+    let c = |v: &[&str], q| nexus_runtime::xiv_routes4::consensus(&v.iter().map(|s| s.to_string()).collect::<Vec<_>>(), q);
+    assert_eq!(c(&["a", "a", "b"], 2), Some("a".into()));
+    assert_eq!(c(&["a", "b", "c"], 2), None);
+    assert_eq!(c(&["a", "a", "b", "b"], 2), None, "a tie between two quorum texts has no answer");
+    assert_eq!(c(&["", "", "a"], 2), None, "empty outputs never count");
+    server.abort();
+    let _ = std::fs::remove_dir_all(dir);
 }

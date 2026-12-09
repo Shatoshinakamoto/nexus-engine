@@ -1913,4 +1913,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-09_053536Z_embodb_8935e07,2026-12-09T05:35:36Z,embodb,8935e07,,cloud container,pass,51,0,0,nexus-embodb tests incl. signed packs (EMB-14)
 2026-12-09_055114Z_embodb_84f5e61,2026-12-09T05:51:14Z,embodb,84f5e61,,cloud container,pass,172,0,0,"nexus-embodb + nexus-swarm suites after EMB-14/15 (packs, peer tracking, share.skills topic)"
 2026-12-09_055157Z_embodb_84f5e61,2026-12-09T05:51:57Z,embodb,84f5e61,,cloud container,pass,4,0,0,runtime embodb routes + two-node swarm lab (EMB-15) + site-learning swarm lab regression
+2026-12-09_060933Z_fourth-mode-caps_f682c46,2026-12-09T06:09:33Z,fourth-mode-caps,f682c46,,cloud container,pass,7,0,0,Domain XIV batch 4 layer grid
+2026-12-09_061524Z_fourth-mode-caps_53e6aef,2026-12-09T06:15:24Z,fourth-mode-caps,53e6aef,,cloud container,pass,7,0,0,Domain XIV batch 5 layer grid
+2026-12-09_062220Z_fourth-mode-caps_849276a,2026-12-09T06:22:20Z,fourth-mode-caps,849276a,,cloud container,pass,13,0,0,Domain XIV batch 6 proxy layer grid
 2026-12-09_062338Z_embodb_6a6c03d,2026-12-09T06:23:38Z,embodb,6a6c03d,,cloud container,pass,54,0,0,EMB-16 scanner fixes + Windows key ACL + lab port probe (cloud)

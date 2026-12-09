@@ -421,6 +421,8 @@ pub const CHAT_MAX_BODY_BYTES: usize = 24 * 1024 * 1024;
 pub fn build_router(state: AppState) -> Router {
     // Captured before `.with_state(state)` consumes state, for the opt-in ARTEX nest below.
     let artex_http = state.http_client.clone();
+    // Domain XIV quality layer (opt-in per request through headers; untouched pass-through otherwise).
+    let xiv_layer = crate::xiv_layer::LayerState::from_env();
     Router::new()
         // Core diagnostic & state endpoints
         .route("/health", get(health_handler))
@@ -596,6 +598,7 @@ pub fn build_router(state: AppState) -> Router {
         )
         .route("/api/version", get(crate::p2p_profile::api_version_handler))
         .route("/api/pull", post(crate::p2p_profile::api_pull_handler))
+        .merge(xiv_layer_routes(Arc::clone(&xiv_layer)))
         .fallback(not_found_handler)
         .with_state(state)
         // Opt-in 9router port (crates/nexus-router9) under /r9, only when NEXUS_ROUTER9=1 (owner rule: unstable code
@@ -607,9 +610,43 @@ pub fn build_router(state: AppState) -> Router {
         // Opt-in arm's-length ARTEX adapter under /v1/nexus/artex, only when NEXUS_ARTEX=1 (owner rule: opt-in,
         // off by default). It forwards to a developer-run ARTEX; it has its own management gate (Origin + token).
         .nest_service("/v1/nexus/artex", artex_service(artex_http))
+        // Fourth mode Domain XIV quality layer: idempotency keys, dry run, signed receipts, tenant namespaces, budgets and
+        // traces on every route above, only when the caller sends the matching request header (see xiv_layer.rs).
+        .layer(middleware::from_fn_with_state(xiv_layer, crate::xiv_layer::layer_middleware))
+        // SECURITY: the db routes keep their management gate OUTSIDE the quality layer too, so a dry run or a replayed
+        // idempotent answer is never served to a caller without the token (CWE-306); the inner gate still runs.
+        .layer(middleware::from_fn(db_outer_guard))
         // SECURITY: the profile's gate (token, allow-listed routes, fresh sessions, limits); a no-op when it is off.
         .layer(middleware::from_fn(crate::p2p_profile::profile_middleware))
         .layer(middleware::from_fn(localhost_cors_middleware))
+}
+
+/// Applies the SQLite-NX management gate to `/v1/nexus/db/*` before the quality layer sees the request.
+async fn db_outer_guard(req: axum::extract::Request, next: axum::middleware::Next) -> axum::response::Response {
+    if req.uri().path().starts_with("/v1/nexus/db/") && crate::routes::db::sqlite_nx_enabled() {
+        return crate::routes::db::db_guard(req, next).await;
+    }
+    next.run(req).await
+}
+
+/// `GET /v1/nexus/layer/{spans,metrics,stats}` of the Domain XIV quality layer on the proxy.
+/// SECURITY: these describe traffic, so they need `NEXUS_MANAGEMENT_TOKEN` to be set and presented as a bearer token
+/// (constant-time compare, CWE-208); with no token configured they answer 401 (fail closed, CWE-306).
+fn xiv_layer_routes(layer: Arc<crate::xiv_layer::LayerState>) -> Router<AppState> {
+    async fn gate(req: axum::extract::Request, next: axum::middleware::Next) -> axum::response::Response {
+        let want = std::env::var("NEXUS_MANAGEMENT_TOKEN").unwrap_or_default();
+        let got = req.headers().get("authorization").and_then(|v| v.to_str().ok()).and_then(|v| v.strip_prefix("Bearer ")).unwrap_or("");
+        if want.is_empty() || !token_eq(want.as_bytes(), got.as_bytes()) {
+            return (StatusCode::UNAUTHORIZED, Json(serde_json::json!({"error": "management token required"}))).into_response();
+        }
+        next.run(req).await
+    }
+    Router::new()
+        .route("/v1/nexus/layer/spans", get(crate::xiv_layer::handle_spans))
+        .route("/v1/nexus/layer/metrics", get(crate::xiv_layer::handle_metrics))
+        .route("/v1/nexus/layer/stats", get(crate::xiv_layer::handle_stats))
+        .layer(middleware::from_fn(gate))
+        .with_state(layer)
 }
 
 /// The nested 9router service: the real router when `NEXUS_ROUTER9=1`, else a 404 explaining how to turn it on.
