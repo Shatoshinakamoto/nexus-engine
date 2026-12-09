@@ -13,6 +13,9 @@
 //! - [`skills`] (EMB-5): proven atlas routes compiled into one-call skills with per-step screen checks.
 //! - [`voice`] (EMB-7): singing score format `.nxvox` (timeline, pitch contour, guide tone) and a consent-signed
 //!   voice bank that stores pitch statistics, never audio.
+//! - [`episodes`] (EMB-6, EMB-8): surprising visual keyframes (64-bit hashes) and labelled sound fingerprints.
+//! - [`competence`] (EMB-10): measured competence per app/skill/tool with "ask the person" advice.
+//! - [`trails`] (EMB-11): Memex-style associative links and named trails across everything touched.
 //! - [`mcp`] (EMB-4): one MCP server (JSON-RPC 2.0 over stdio) over all three, read-only by default.
 //!
 //! Trust boundaries: every argument may come from a model (untrusted). Nothing in this crate
@@ -25,10 +28,13 @@
 
 pub mod atlas;
 pub mod codegraph;
+pub mod competence;
+pub mod episodes;
 pub mod ledger;
 pub mod mcp;
 pub mod skills;
 pub mod store;
+pub mod trails;
 pub mod voice;
 
 pub use store::EmbError;
