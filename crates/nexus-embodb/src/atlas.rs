@@ -310,6 +310,61 @@ impl PartialOrd for Node {
     }
 }
 
+/// One state in a peer pack's atlas segment (EMB-14). Ids and hashes only; never screen text.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct PackState {
+    pub id: String,
+    pub app: String,
+    /// `tree` or `pixels`.
+    pub source: String,
+    pub dhash: Option<i64>,
+    pub nodes: i64,
+    /// Present only when the publisher chose to share labels.
+    pub label: Option<String>,
+}
+
+/// One edge in a peer pack's atlas segment.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct PackEdge {
+    pub from: String,
+    pub action: String,
+    pub to: String,
+    pub ok: i64,
+    pub fail: i64,
+}
+
+/// The atlas part of a pack.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
+#[serde(deny_unknown_fields)]
+pub struct AtlasSegment {
+    pub states: Vec<PackState>,
+    pub edges: Vec<PackEdge>,
+}
+
+/// What a peer import changed.
+#[derive(Debug, Clone, Serialize, PartialEq, Default)]
+pub struct AtlasImport {
+    pub states_added: usize,
+    pub edges_added: usize,
+    /// Edges this machine already knew: local evidence wins, the peer's counts are ignored.
+    pub edges_kept_local: usize,
+    pub labels_added: usize,
+}
+
+/// Most states and edges one pack may carry (CWE-400).
+pub const MAX_PACK_STATES: usize = 100_000;
+/// See [`MAX_PACK_STATES`].
+pub const MAX_PACK_EDGES: usize = 500_000;
+
+fn is_state_id(id: &str) -> bool {
+    id.len() == 32
+        && id
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+}
+
 impl Atlas {
     /// Opens or creates an atlas file (0600, symlinks refused).
     pub fn open(path: impl AsRef<Path>) -> Result<Self, EmbError> {
@@ -629,5 +684,178 @@ impl Atlas {
                 |r| Ok(AtlasStats { apps: r.get(0)?, states: r.get(1)?, edges: r.get(2)?, labelled: r.get(3)? }),
             )
             .map_err(sq)
+    }
+
+    /// Exports the states and edges of `apps` for a peer pack (EMB-14).
+    ///
+    /// Security: ids, picture hashes, node counts and action selectors only (screen text is never stored, CWE-359).
+    /// Labels are the person's own words, so they go only when `include_labels` is set. Typed text is never in
+    /// the atlas (a `type` action names only the field), so none can leave (CWE-200).
+    ///
+    /// Errors: `bad_app`, `too_large`, `store`.
+    pub fn export_peer(
+        &self,
+        apps: &[String],
+        include_labels: bool,
+    ) -> Result<AtlasSegment, EmbError> {
+        let mut seg = AtlasSegment::default();
+        for app in apps {
+            check_app(app)?;
+            let mut st = self
+                .con
+                .prepare(
+                    "SELECT id, source, dhash, nodes, label FROM states WHERE app=?1 ORDER BY id",
+                )
+                .map_err(sq)?;
+            let rows = st
+                .query_map([app], |r| {
+                    Ok(PackState {
+                        id: r.get(0)?,
+                        app: app.clone(),
+                        source: r.get(1)?,
+                        dhash: r.get(2)?,
+                        nodes: r.get(3)?,
+                        label: r.get(4)?,
+                    })
+                })
+                .map_err(sq)?;
+            for row in rows {
+                let mut ps = row.map_err(sq)?;
+                if !include_labels {
+                    ps.label = None;
+                }
+                seg.states.push(ps);
+            }
+            let mut st = self
+                .con
+                .prepare(
+                    "SELECT e.from_id, e.action, e.to_id, e.ok, e.fail FROM edges e JOIN states s ON s.id=e.from_id
+                     WHERE s.app=?1 ORDER BY e.from_id, e.action, e.to_id",
+                )
+                .map_err(sq)?;
+            let rows = st
+                .query_map([app], |r| {
+                    Ok(PackEdge {
+                        from: r.get(0)?,
+                        action: r.get(1)?,
+                        to: r.get(2)?,
+                        ok: r.get(3)?,
+                        fail: r.get(4)?,
+                    })
+                })
+                .map_err(sq)?;
+            for row in rows {
+                seg.edges.push(row.map_err(sq)?);
+            }
+        }
+        if seg.states.len() > MAX_PACK_STATES || seg.edges.len() > MAX_PACK_EDGES {
+            return Err(EmbError("too_large"));
+        }
+        Ok(seg)
+    }
+
+    /// Merges a verified peer atlas segment (EMB-14/15). Everything is checked before anything is written, and
+    /// the write is one transaction.
+    ///
+    /// Trust rules: a peer's edge counts are capped at `peer_cap` each, so peer evidence alone can never look as
+    /// reliable as this machine's own experience; an edge this machine already knows keeps its local counts; a
+    /// label is added only where the state has none and the name is free in that app.
+    ///
+    /// Errors: `bad_pack` (any malformed row, a state outside `apps`, an edge to an unknown state or across apps),
+    /// `too_large`, `store`.
+    pub fn import_peer(
+        &self,
+        seg: &AtlasSegment,
+        apps: &[String],
+        peer_cap: i64,
+    ) -> Result<AtlasImport, EmbError> {
+        const BAD: EmbError = EmbError("bad_pack");
+        if seg.states.len() > MAX_PACK_STATES || seg.edges.len() > MAX_PACK_EDGES {
+            return Err(EmbError("too_large"));
+        }
+        let mut app_of: HashMap<&str, &str> = HashMap::new();
+        for s in &seg.states {
+            // SECURITY: every field allow-listed before use (CWE-20).
+            check_app(&s.app).map_err(|_| BAD)?;
+            let src_ok = match s.source.as_str() {
+                "tree" => s.dhash.is_none(),
+                "pixels" => s.dhash.is_some(),
+                _ => false,
+            };
+            if !is_state_id(&s.id)
+                || !apps.contains(&s.app)
+                || !src_ok
+                || !(0..=20_000).contains(&s.nodes)
+                || s.label.as_deref().is_some_and(|l| !printable(l, 128))
+                || app_of.insert(&s.id, &s.app).is_some()
+            {
+                return Err(BAD);
+            }
+        }
+        for e in &seg.edges {
+            let a = Action::from_key(&e.action);
+            if a.key().ok().as_deref() != Some(e.action.as_str()) || e.ok < 0 || e.fail < 0 {
+                return Err(BAD);
+            }
+            let (Some(fa), Some(ta)) = (app_of.get(e.from.as_str()), app_of.get(e.to.as_str()))
+            else {
+                return Err(BAD);
+            };
+            if fa != ta && a.kind != "open" {
+                return Err(BAD);
+            }
+        }
+        let cap = peer_cap.max(0);
+        let now = now_ms();
+        let mut out = AtlasImport::default();
+        let tx = self.con.unchecked_transaction().map_err(sq)?;
+        for s in &seg.states {
+            // A state another app already owns locally (same id) is a collision: refuse the whole pack.
+            if let Some(local_app) = tx
+                .query_row("SELECT app FROM states WHERE id=?1", [&s.id], |r| {
+                    r.get::<_, String>(0)
+                })
+                .optional()
+                .map_err(sq)?
+            {
+                if local_app != s.app {
+                    return Err(BAD);
+                }
+                continue;
+            }
+            tx.execute(
+                "INSERT INTO states(id, app, source, dhash, nodes, seen, first_ms, last_ms) VALUES(?1,?2,?3,?4,?5,0,?6,?6)",
+                params![s.id, s.app, s.source, s.dhash, s.nodes, now],
+            )
+            .map_err(sq)?;
+            out.states_added += 1;
+        }
+        for s in &seg.states {
+            if let Some(l) = &s.label {
+                let n = tx
+                    .execute(
+                        "UPDATE states SET label=?2 WHERE id=?1 AND label IS NULL
+                         AND NOT EXISTS(SELECT 1 FROM states WHERE app=?3 AND label=?2)",
+                        params![s.id, l, s.app],
+                    )
+                    .map_err(sq)?;
+                out.labels_added += n;
+            }
+        }
+        for e in &seg.edges {
+            let n = tx
+                .execute(
+                    "INSERT OR IGNORE INTO edges(from_id, action, to_id, ok, fail, last_ms) VALUES(?1,?2,?3,?4,?5,?6)",
+                    params![e.from, e.action, e.to, e.ok.min(cap), e.fail.min(cap), now],
+                )
+                .map_err(sq)?;
+            if n == 1 {
+                out.edges_added += 1;
+            } else {
+                out.edges_kept_local += 1;
+            }
+        }
+        tx.commit().map_err(sq)?;
+        Ok(out)
     }
 }

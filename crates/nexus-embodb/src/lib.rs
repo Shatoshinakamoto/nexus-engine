@@ -32,6 +32,7 @@ pub mod competence;
 pub mod episodes;
 pub mod ledger;
 pub mod mcp;
+pub mod pack;
 pub mod skills;
 pub mod store;
 pub mod trails;

@@ -1,0 +1,428 @@
+//! File: crates/nexus-embodb/tests/pack.rs
+//!
+//! Purpose: EMB-14/15 signed pack tests. Machine A learns an app and compiles a skill; it exports a signed pack;
+//! machine B (empty) imports it, can plan the route and run the skill without exploring; peer counts are capped
+//! and local evidence wins; labels travel only on request; one segment verifies alone against the signed root.
+//!
+//! Security tests: CWE-347 (tampered head, segment, signature, swapped key refused), CWE-345 (untrusted publisher
+//! refused, own key accepted), CWE-20 (state outside the declared apps, edge to an unknown state, bad ids
+//! refused, nothing written), CWE-400 (oversize file refused), CWE-732 (key and pack files 0600), CWE-359
+//! (labels absent unless opted in).
+
+use nexus_embodb::atlas::{Action, Atlas, UiNode};
+use nexus_embodb::pack::{self, Pack, PEER_COUNT_CAP};
+use nexus_embodb::skills::{RunStatus, SkillLibrary};
+use ring::rand::SystemRandom;
+use ring::signature::Ed25519KeyPair;
+
+fn screen(title: &str, buttons: &[&str]) -> UiNode {
+    UiNode {
+        role: "window".into(),
+        name: Some(title.into()),
+        children: buttons
+            .iter()
+            .map(|b| UiNode {
+                role: "button".into(),
+                name: Some((*b).into()),
+                children: vec![],
+            })
+            .collect(),
+    }
+}
+
+fn act(kind: &str, target: &str) -> Action {
+    Action {
+        kind: kind.into(),
+        target: target.into(),
+    }
+}
+
+const SCREENS: [(&str, &[&str]); 4] = [
+    ("Home", &["File"]),
+    ("Home", &["File", "Export"]),
+    ("Export", &["Format", "OK"]),
+    ("Done", &[]),
+];
+
+fn acts() -> [Action; 3] {
+    [
+        act("click", "button:File"),
+        act("click", "button:Export"),
+        act("click", "button:OK"),
+    ]
+}
+
+/// Machine A: learns the app with `times` successful runs, labels two screens, compiles a skill.
+fn machine_a(times: usize) -> (Atlas, SkillLibrary, Vec<String>) {
+    let a = Atlas::memory().unwrap();
+    let ids: Vec<String> = SCREENS
+        .iter()
+        .map(|(t, b)| a.observe_tree("ed", &screen(t, b)).unwrap().id)
+        .collect();
+    for _ in 0..times {
+        for (k, ac) in acts().iter().enumerate() {
+            a.record(&ids[k], ac, &ids[k + 1], true).unwrap();
+        }
+    }
+    a.label(&ids[0], "home").unwrap();
+    a.label(&ids[3], "my private name").unwrap();
+    // Another app that must not travel.
+    a.observe_tree("other", &screen("Secret app", &["X"]))
+        .unwrap();
+    let lib = SkillLibrary::memory().unwrap();
+    lib.compile(&a, "export", &ids[0], &ids[3], 2).unwrap();
+    (a, lib, ids)
+}
+
+fn key() -> Ed25519KeyPair {
+    let pk = Ed25519KeyPair::generate_pkcs8(&SystemRandom::new()).unwrap();
+    Ed25519KeyPair::from_pkcs8(pk.as_ref()).unwrap()
+}
+
+fn apps() -> Vec<String> {
+    vec!["ed".to_string()]
+}
+
+#[test]
+fn peer_uses_pack_without_exploring() {
+    let (a, lib, ids) = machine_a(10);
+    let k = key();
+    let p = pack::export(Some(&a), Some(&lib), &apps(), false, &k).unwrap();
+    let pubk = pack::public_key_hex(&k);
+    let trusted = [pubk.clone()];
+
+    // Machine B: empty databases. Before the import it cannot plan.
+    let b = Atlas::memory().unwrap();
+    let mut bl = SkillLibrary::memory().unwrap();
+    assert!(
+        b.plan(&ids[0], &ids[3], 0.2).is_err() || b.plan(&ids[0], &ids[3], 0.2).unwrap().is_none()
+    );
+    let rep = pack::import(&p, &trusted, None, Some(&b), Some(&bl), None).unwrap();
+    let ai = rep.atlas.clone().unwrap();
+    assert_eq!(ai.states_added, 4, "only the declared app's states");
+    assert_eq!(ai.edges_added, 3);
+    assert_eq!(ai.labels_added, 0, "labels stay home unless asked");
+    assert_eq!(rep.skills_added, vec!["export".to_string()]);
+    assert_eq!(rep.publisher, pubk);
+
+    // B plans the route straight away.
+    let route = b
+        .plan(&ids[0], &ids[3], 0.2)
+        .unwrap()
+        .expect("route from the pack");
+    assert_eq!(route.steps.len(), 3);
+    // Peer counts are capped: 10 successes arrive as PEER_COUNT_CAP.
+    assert_eq!(
+        b.edge_counts(&ids[0], &acts()[0], &ids[1]).unwrap(),
+        (PEER_COUNT_CAP, 0)
+    );
+    // And B runs the imported skill, each step checked against its own screen.
+    let mut step = bl.begin("export", &ids[0], Default::default()).unwrap();
+    for k in 0..3 {
+        match bl.observe(&b, &step.run, &ids[k + 1]).unwrap() {
+            RunStatus::Next(n) => step = n,
+            RunStatus::Done { .. } => assert_eq!(k, 2),
+            other => panic!("unexpected {other:?}"),
+        }
+    }
+    // Nothing from the other app arrived.
+    assert_eq!(b.stats().unwrap().apps, 1);
+}
+
+#[test]
+fn local_evidence_wins_and_labels_only_on_request() {
+    let (a, lib, ids) = machine_a(5);
+    let k = key();
+    let pubk = pack::public_key_hex(&k);
+    // B already knows the first screen pair, with one failure of its own.
+    let b = Atlas::memory().unwrap();
+    for (t, bt) in SCREENS.iter().take(2) {
+        b.observe_tree("ed", &screen(t, bt)).unwrap();
+    }
+    b.record(&ids[0], &acts()[0], &ids[1], false).unwrap();
+    b.label(&ids[0], "start").unwrap();
+    let p = pack::export(Some(&a), Some(&lib), &apps(), true, &k).unwrap();
+    assert!(p.segments["atlas"].contains("my private name"));
+    let rep = pack::import(
+        &p,
+        &[pubk],
+        None,
+        Some(&b),
+        None,
+        Some(&["atlas".to_string()]),
+    )
+    .unwrap();
+    let ai = rep.atlas.unwrap();
+    assert_eq!(
+        (ai.states_added, ai.edges_added, ai.edges_kept_local),
+        (2, 2, 1)
+    );
+    // The local edge kept its own counts (0 ok, 1 fail), not the peer's 5 successes.
+    assert_eq!(b.edge_counts(&ids[0], &acts()[0], &ids[1]).unwrap(), (0, 1));
+    // The local label stays; the free one ("my private name") was added.
+    assert_eq!(ai.labels_added, 1);
+    assert_eq!(
+        b.find_label("ed", "start").unwrap().as_deref(),
+        Some(ids[0].as_str())
+    );
+    assert!(rep.skills_added.is_empty(), "skills were not asked for");
+}
+
+#[test]
+fn signatures_publishers_and_merkle_root() {
+    let (a, lib, _) = machine_a(3);
+    let k = key();
+    let pubk = pack::public_key_hex(&k);
+    let trusted = [pubk.clone()];
+    let p = pack::export(Some(&a), Some(&lib), &apps(), false, &k).unwrap();
+    let b = || Atlas::memory().unwrap();
+    let imp = |p: &Pack, t: &[String], own: Option<&str>| {
+        let bb = b();
+        pack::import(
+            p,
+            t,
+            own,
+            Some(&bb),
+            Some(&SkillLibrary::memory().unwrap()),
+            None,
+        )
+        .map(|_| bb.stats().unwrap().states)
+    };
+    // Untrusted publisher refused; own key accepted.
+    assert_eq!(imp(&p, &[], None).unwrap_err().0, "untrusted_publisher");
+    assert_eq!(imp(&p, &[], Some(&pubk)).unwrap(), 4);
+    // Tampered segment: digest mismatch, nothing written.
+    let mut t = p.clone();
+    t.segments.insert(
+        "atlas".into(),
+        t.segments["atlas"].replace("\"ok\":3", "\"ok\":9"),
+    );
+    assert_eq!(imp(&t, &trusted, None).unwrap_err().0, "bad_pack");
+    // Tampered head (e.g. a new digest for the tampered segment) breaks the signature.
+    let mut t = p.clone();
+    t.head = t
+        .head
+        .replace("\"apps\":[\"ed\"]", "\"apps\":[\"ed\",\"other\"]");
+    assert_eq!(imp(&t, &trusted, None).unwrap_err().0, "bad_pack");
+    // A different key re-signing a changed head is just an untrusted publisher.
+    let k2 = key();
+    let mut t = p.clone();
+    t.public_key = pack::public_key_hex(&k2);
+    t.signature = hex::encode(k2.sign(t.head.as_bytes()).as_ref());
+    assert_eq!(
+        imp(&t, &trusted, None).unwrap_err().0,
+        "untrusted_publisher"
+    );
+    // Bad signature text.
+    let mut t = p.clone();
+    t.signature = "00".repeat(64);
+    assert_eq!(imp(&t, &trusted, None).unwrap_err().0, "bad_pack");
+    // One segment alone verifies against the signed root (a peer fetched only `skills`).
+    let mut only = p.clone();
+    only.segments.remove("atlas");
+    let h = pack::verify_head(&only, &trusted, None).unwrap();
+    pack::verify_segment(&h, "skills", &only.segments["skills"]).unwrap();
+    assert_eq!(
+        pack::verify_segment(&h, "skills", &p.segments["atlas"])
+            .unwrap_err()
+            .0,
+        "bad_pack"
+    );
+    // Merkle root: order and content sensitive.
+    let d = [1u8; 32];
+    let e = [2u8; 32];
+    let r1 = pack::merkle_root(&[("atlas".into(), d), ("skills".into(), e)]);
+    let r2 = pack::merkle_root(&[("atlas".into(), e), ("skills".into(), d)]);
+    assert_ne!(r1, r2);
+    assert_ne!(
+        pack::merkle_root(&[("atlas".into(), d)]),
+        pack::merkle_root(&[("skills".into(), d)])
+    );
+}
+
+/// Builds a correctly signed pack around a hand-made atlas segment (a hostile publisher we trust).
+fn signed_with(seg: &str, apps: &[&str], k: &Ed25519KeyPair) -> Pack {
+    let digest = nexus_embodb::store::sha256_hex(seg.as_bytes());
+    let mut d = [0u8; 32];
+    d.copy_from_slice(&hex::decode(&digest).unwrap());
+    let head = serde_json::json!({"format": pack::FORMAT, "created_at": 1, "apps": apps,
+        "segments": [{"name": "atlas", "bytes": seg.len(), "sha256": digest}], "merkle_scheme": pack::MERKLE_SCHEME,
+        "merkle_root": hex::encode(pack::merkle_root(&[("atlas".into(), d)]))})
+    .to_string();
+    Pack {
+        signature: hex::encode(k.sign(head.as_bytes()).as_ref()),
+        public_key: pack::public_key_hex(k),
+        head,
+        segments: [("atlas".to_string(), seg.to_string())]
+            .into_iter()
+            .collect(),
+    }
+}
+
+#[test]
+fn trusted_but_hostile_content_refused_whole() {
+    let k = key();
+    let t = [pack::public_key_hex(&k)];
+    let id = "0123456789abcdef0123456789abcdef";
+    let id2 = "fedcba9876543210fedcba9876543210";
+    let st = |id: &str, app: &str| {
+        format!(
+            r#"{{"id":"{id}","app":"{app}","source":"tree","dhash":null,"nodes":3,"label":null}}"#
+        )
+    };
+    let cases = [
+        // State outside the declared apps.
+        format!(r#"{{"states":[{}],"edges":[]}}"#, st(id, "other")),
+        // Bad id.
+        format!(r#"{{"states":[{}],"edges":[]}}"#, st("../../x", "ed")),
+        // Edge to a state the pack does not carry.
+        format!(
+            r#"{{"states":[{}],"edges":[{{"from":"{id}","action":"click|button:A","to":"{id2}","ok":1,"fail":0}}]}}"#,
+            st(id, "ed")
+        ),
+        // Unknown action kind.
+        format!(
+            r#"{{"states":[{},{}],"edges":[{{"from":"{id}","action":"shell|rm -rf","to":"{id2}","ok":1,"fail":0}}]}}"#,
+            st(id, "ed"),
+            st(id2, "ed")
+        ),
+        // Negative counts.
+        format!(
+            r#"{{"states":[{},{}],"edges":[{{"from":"{id}","action":"click|b","to":"{id2}","ok":-5,"fail":0}}]}}"#,
+            st(id, "ed"),
+            st(id2, "ed")
+        ),
+        // Unknown field.
+        r#"{"states":[],"edges":[],"sql":"DROP TABLE states"}"#.to_string(),
+        // Pixel state without a hash.
+        format!(
+            r#"{{"states":[{}],"edges":[]}}"#,
+            st(id, "ed").replace("\"tree\"", "\"pixels\"")
+        ),
+    ];
+    for seg in cases.iter() {
+        let b = Atlas::memory().unwrap();
+        let p = signed_with(seg, &["ed"], &k);
+        assert_eq!(
+            pack::import(&p, &t, None, Some(&b), None, None)
+                .unwrap_err()
+                .0,
+            "bad_pack",
+            "{seg}"
+        );
+        assert_eq!(b.stats().unwrap().states, 0, "nothing written: {seg}");
+    }
+    // A future head time is refused.
+    let seg = format!(r#"{{"states":[{}],"edges":[]}}"#, st(id, "ed"));
+    let mut p = signed_with(&seg, &["ed"], &k);
+    p.head = p
+        .head
+        .replace("\"created_at\":1", "\"created_at\":99999999999999");
+    p.signature = hex::encode(k.sign(p.head.as_bytes()).as_ref());
+    assert_eq!(pack::verify_head(&p, &t, None).unwrap_err().0, "bad_pack");
+    // The same valid segment imports.
+    let b = Atlas::memory().unwrap();
+    pack::import(
+        &signed_with(&seg, &["ed"], &k),
+        &t,
+        None,
+        Some(&b),
+        None,
+        None,
+    )
+    .unwrap();
+    assert_eq!(b.stats().unwrap().states, 1);
+}
+
+#[test]
+fn files_keys_and_cli() {
+    let dir = std::env::temp_dir().join(format!("embodb-pack-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let k = pack::load_or_create_key(&dir).unwrap();
+    let k_again = pack::load_or_create_key(&dir).unwrap();
+    assert_eq!(pack::public_key_hex(&k), pack::public_key_hex(&k_again));
+    let (a, lib, _) = machine_a(3);
+    let p = pack::export(Some(&a), Some(&lib), &apps(), false, &k).unwrap();
+    let f = dir.join("ed.nxemb");
+    pack::write_file(&f, &p).unwrap();
+    assert_eq!(
+        pack::write_file(&f, &p).unwrap_err().0,
+        "io",
+        "never overwrites"
+    );
+    assert_eq!(pack::read_file(&f).unwrap(), p);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        for name in [pack::KEY_FILE, "ed.nxemb"] {
+            let mode = std::fs::metadata(dir.join(name))
+                .unwrap()
+                .permissions()
+                .mode()
+                & 0o777;
+            assert_eq!(mode, 0o600, "{name}");
+        }
+        // A link in place of the key is refused.
+        let d2 = dir.join("k2");
+        std::fs::create_dir_all(&d2).unwrap();
+        std::os::unix::fs::symlink(dir.join(pack::KEY_FILE), d2.join(pack::KEY_FILE)).unwrap();
+        assert_eq!(pack::load_or_create_key(&d2).err().unwrap().0, "io");
+    }
+    // Oversize file refused before parsing.
+    let big = dir.join("big.nxemb");
+    let fh = std::fs::File::create(&big).unwrap();
+    fh.set_len(pack::MAX_PACK_BYTES + 1).unwrap();
+    assert_eq!(pack::read_file(&big).unwrap_err().0, "too_large");
+
+    // CLI: verify with the own key folder, then import into fresh files.
+    let exe = env!("CARGO_BIN_EXE_nexus-embodb");
+    let out = std::process::Command::new(exe)
+        .args([
+            "pack-verify",
+            "--in",
+            f.to_str().unwrap(),
+            "--key-dir",
+            dir.to_str().unwrap(),
+        ])
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(v["apps"], serde_json::json!(["ed"]));
+    let out = std::process::Command::new(exe)
+        .args(["pack-verify", "--in", f.to_str().unwrap()])
+        .output()
+        .unwrap();
+    assert!(
+        !out.status.success(),
+        "untrusted without --trust or own key"
+    );
+    let out = std::process::Command::new(exe)
+        .args([
+            "pack-import",
+            "--in",
+            f.to_str().unwrap(),
+            "--trust",
+            &pack::public_key_hex(&k),
+            "--atlas",
+            dir.join("b-atlas.db").to_str().unwrap(),
+            "--skills",
+            dir.join("b-skills.db").to_str().unwrap(),
+        ])
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(v["skills_added"], serde_json::json!(["export"]));
+    assert_eq!(v["atlas"]["states_added"], 4);
+    let _ = std::fs::remove_dir_all(&dir);
+}

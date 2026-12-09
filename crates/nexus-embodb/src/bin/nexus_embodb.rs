@@ -2,7 +2,8 @@
 //!
 //! Purpose: the `nexus-embodb` command line (docs/commands/nexus-embodb.md): the embodied MCP server
 //! (`mcp`), code graph commands (`code-index`, `code-outline`, `code-find`, `code-bench`), task ledger
-//! commands (`task-status`, `task-add`, `task-verify`) and atlas stats.
+//! commands (`task-status`, `task-add`, `task-verify`), atlas stats, voice scores (`vox-info`, `vox-render`)
+//! and signed packs (`pack-key`, `pack-export`, `pack-verify`, `pack-import`, EMB-14).
 //!
 //! Inputs: command-line flags chosen by the owner; MCP messages on stdin (`mcp`, one JSON object per line).
 //! Outputs: JSON on stdout; a fixed error code on stderr. Exit codes: 0 ok, 1 error, 2 usage.
@@ -21,6 +22,7 @@ use nexus_embodb::atlas::Atlas;
 use nexus_embodb::codegraph::CodeGraph;
 use nexus_embodb::ledger::Ledger;
 use nexus_embodb::mcp::{Server, MAX_LINE_BYTES};
+use nexus_embodb::pack;
 use nexus_embodb::skills::SkillLibrary;
 use nexus_embodb::EmbError;
 use serde_json::{json, Value};
@@ -132,6 +134,56 @@ enum Cmd {
         #[arg(long)]
         tasks: PathBuf,
     },
+    /// Print this machine's pack signing public key (creates the key, 0600, on first use) (EMB-14).
+    PackKey {
+        /// Folder that holds `embodb-signing.key`.
+        #[arg(long)]
+        key_dir: PathBuf,
+    },
+    /// Export a signed pack of the atlas and skills of the given apps (EMB-14). Never overwrites.
+    PackExport {
+        #[arg(long)]
+        key_dir: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        /// App id to include (repeat).
+        #[arg(long = "app", required = true)]
+        apps: Vec<String>,
+        #[arg(long)]
+        atlas: Option<PathBuf>,
+        #[arg(long)]
+        skills: Option<PathBuf>,
+        /// Also share the state labels you typed (off by default).
+        #[arg(long)]
+        include_labels: bool,
+    },
+    /// Verify a pack's signature, publisher, segments and Merkle root without importing (EMB-14).
+    PackVerify {
+        #[arg(long = "in")]
+        input: PathBuf,
+        /// Trusted publisher key, 64 hex (repeat).
+        #[arg(long = "trust")]
+        trust: Vec<String>,
+        /// Folder of this machine's key (its own packs are always trusted).
+        #[arg(long)]
+        key_dir: Option<PathBuf>,
+    },
+    /// Verify and import a pack into the local atlas and skills (EMB-14/15).
+    PackImport {
+        #[arg(long = "in")]
+        input: PathBuf,
+        #[arg(long = "trust")]
+        trust: Vec<String>,
+        #[arg(long)]
+        key_dir: Option<PathBuf>,
+        #[arg(long)]
+        atlas: Option<PathBuf>,
+        #[arg(long)]
+        skills: Option<PathBuf>,
+        /// Import only these segments (`atlas`, `skills`; repeat).
+        #[arg(long = "only")]
+        only: Vec<String>,
+    },
 }
 
 fn run(cli: Cli) -> Result<Value, EmbError> {
@@ -232,6 +284,65 @@ fn run(cli: Cli) -> Result<Value, EmbError> {
             json!({"bytes": wav.len()})
         }
         Cmd::TaskVerify { tasks } => json!({"events": Ledger::open(tasks)?.verify_chain()?}),
+        Cmd::PackKey { key_dir } => {
+            json!({"public_key": pack::public_key_hex(&pack::load_or_create_key(&key_dir)?)})
+        }
+        Cmd::PackExport {
+            key_dir,
+            out,
+            apps,
+            atlas,
+            skills,
+            include_labels,
+        } => {
+            let key = pack::load_or_create_key(&key_dir)?;
+            let a = atlas.map(Atlas::open).transpose()?;
+            let l = skills.map(SkillLibrary::open).transpose()?;
+            let p = pack::export(a.as_ref(), l.as_ref(), &apps, include_labels, &key)?;
+            pack::write_file(&out, &p)?;
+            let h: Value = serde_json::from_str(&p.head).unwrap_or(Value::Null);
+            json!({"public_key": p.public_key, "merkle_root": h["merkle_root"], "segments": h["segments"]})
+        }
+        Cmd::PackVerify {
+            input,
+            trust,
+            key_dir,
+        } => {
+            let own = key_dir
+                .map(|d| pack::load_or_create_key(&d).map(|k| pack::public_key_hex(&k)))
+                .transpose()?;
+            let p = pack::read_file(&input)?;
+            let h = pack::verify_head(&p, &trust, own.as_deref())?;
+            for (n, t) in &p.segments {
+                pack::verify_segment(&h, n, t)?;
+            }
+            json!({"publisher": p.public_key, "apps": h.apps, "created_at": h.created_at,
+                   "segments": h.segments, "present": p.segments.keys().collect::<Vec<_>>(), "merkle_root": h.merkle_root})
+        }
+        Cmd::PackImport {
+            input,
+            trust,
+            key_dir,
+            atlas,
+            skills,
+            only,
+        } => {
+            let own = key_dir
+                .map(|d| pack::load_or_create_key(&d).map(|k| pack::public_key_hex(&k)))
+                .transpose()?;
+            let p = pack::read_file(&input)?;
+            let a = atlas.map(Atlas::open).transpose()?;
+            let l = skills.map(SkillLibrary::open).transpose()?;
+            let only = (!only.is_empty()).then_some(only);
+            json!(pack::import(
+                &p,
+                &trust,
+                own.as_deref(),
+                a.as_ref(),
+                l.as_ref(),
+                only.as_deref()
+            )?)
+        }
     })
 }
 
