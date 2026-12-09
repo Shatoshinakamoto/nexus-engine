@@ -1,21 +1,21 @@
 NEXUS MASTER ROADMAP - RECURSIVE NUMERICAL CENSUS
 Source: docs/roadmap/MASTER-UNIFIED-ROADMAP.md; generator: scripts/master-roadmap-inventory.py
-Reachable Markdown documents: 508
+Reachable Markdown documents: 509
 
-SOURCE_ENTRIES_TOTAL = 18254
+SOURCE_ENTRIES_TOTAL = 18255
 SOURCE_CHECKED_CHECKBOXES = 14705
-SOURCE_CLAIMS_DONE_ROWS = 546
+SOURCE_CLAIMS_DONE_ROWS = 552
 SOURCE_PARTIAL_ROWS = 186
-SOURCE_UNCHECKED_CHECKBOXES = 2704
+SOURCE_UNCHECKED_CHECKBOXES = 2699
 SOURCE_UNMARKED_ENTRIES = 113
-SOURCE_CHECKED_OR_CLAIMED_DONE = 15251
-SOURCE_PARTIAL_UNCHECKED_OR_UNMARKED = 3003
-FEATURE_PLAN_TASK_ROWS = 432
-FEATURE_PLAN_ROWS_CLAIMED_DONE = 266
+SOURCE_CHECKED_OR_CLAIMED_DONE = 15257
+SOURCE_PARTIAL_UNCHECKED_OR_UNMARKED = 2998
+FEATURE_PLAN_TASK_ROWS = 433
+FEATURE_PLAN_ROWS_CLAIMED_DONE = 272
 FEATURE_PLAN_ROWS_PARTIAL = 71
-FEATURE_PLAN_ROWS_NOT_STARTED = 95
+FEATURE_PLAN_ROWS_NOT_STARTED = 90
 INDEPENDENTLY_VERIFIED = 3
-NOT_INDEPENDENTLY_VERIFIED = 18251
+NOT_INDEPENDENTLY_VERIFIED = 18252
 
 These numbers count extracted source entries, NOT distinct engineering work.
 Items can overlap, be nested, obsolete, recurring, aspirational or blocked.
@@ -26,7 +26,7 @@ cannot yet be inferred without deduplication and individual acceptance checks.
 
 BY CATEGORY (states sum to the category total)
 Contributor template checkboxes: total=13; checked=0; claims-done=0; partial=0; unchecked=13; unmarked=0; independently-verified=0
-Feature-plan task rows: total=432; checked=0; claims-done=266; partial=71; unchecked=74; unmarked=21; independently-verified=0
+Feature-plan task rows: total=433; checked=0; claims-done=272; partial=71; unchecked=69; unmarked=21; independently-verified=0
 Fourth Mode CAP catalog: total=16860; checked=14353; claims-done=0; partial=0; unchecked=2507; unmarked=0; independently-verified=0
 Historical/deprecated checkboxes: total=27; checked=27; claims-done=0; partial=0; unchecked=0; unmarked=0; independently-verified=0
 Other linked document checkboxes: total=348; checked=253; claims-done=0; partial=0; unchecked=95; unmarked=0; independently-verified=0
@@ -58,7 +58,7 @@ docs/roadmap/DBRT-ARCHITECTURE-PLAN.md: total=17; checked-or-claimed=2; partial-
 docs/roadmap/DESKTOP-UI-PORT-GOALS.md: total=13; checked-or-claimed=13; partial-unchecked-or-unmarked=0
 docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md: total=47; checked-or-claimed=42; partial-unchecked-or-unmarked=5
 docs/roadmap/DOCUMENTER-AND-SUMMARIES-PLAN.md: total=16; checked-or-claimed=15; partial-unchecked-or-unmarked=1
-docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md: total=17; checked-or-claimed=5; partial-unchecked-or-unmarked=12
+docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md: total=18; checked-or-claimed=11; partial-unchecked-or-unmarked=7
 docs/roadmap/LATENCY-PLAN.md: total=23; checked-or-claimed=17; partial-unchecked-or-unmarked=6
 docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md: total=14; checked-or-claimed=14; partial-unchecked-or-unmarked=0
 docs/roadmap/MID-PROMPT-INJECTION-PLAN.md: total=13; checked-or-claimed=11; partial-unchecked-or-unmarked=2

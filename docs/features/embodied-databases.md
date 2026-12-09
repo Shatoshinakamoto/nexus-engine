@@ -14,7 +14,12 @@ crate gives an agent three small databases, each shaped for one faculty, and one
 | Screen atlas (`atlas.rs`, EMB-1) | sense of place in software (eyes + memory) | "Which screen am I on, and what is the most reliable way to Settings?" |
 | Task ledger (`ledger.rs`, EMB-2) | working memory for step-by-step work | "What is the next step I can do, and where was I before the crash?" |
 | Code graph workspace (`codegraph.rs`, EMB-3) | programming craft | "Show me only `parse_header`; replace it safely; undo it" |
-| Embodied MCP server (`mcp.rs`, EMB-4) | one nervous system | the above as MCP tools for any agent |
+| Skill library (`skills.rs`, EMB-5) | motor skills | "Do the whole Save As in one call, checking every screen" |
+| Voice bank + score (`voice.rs`, EMB-7) | voice, singing | "Sing these notes and syllables in a voice whose owner agreed" |
+| Episodes (`episodes.rs`, EMB-6, EMB-8) | visual and sound memory | "Seen this screen before? What is that chime?" |
+| Competence (`competence.rs`, EMB-10) | self-knowledge | "Am I good enough at this app to act alone, or should I ask?" |
+| Trails (`trails.rs`, EMB-11) | associative memory (Memex) | "What else was in play when I last worked on this?" |
+| Embodied MCP server (`mcp.rs`, EMB-4) | one nervous system | atlas, ledger, code and skill tools for any agent |
 
 ## 2. How it works
 
@@ -42,6 +47,11 @@ flowchart LR
   only from the exact written state. References are lines where a defined name appears (definitions excluded;
   capped at 200,000 rows; names added by an edit get references in other files at the next full `index`).
 
+- **Skills, voice, episodes, competence, trails:** see plan sections 5.5 to 5.9. Skills compile only from routes
+  whose every edge succeeded `min_successes` times and check the screen after every step; voice uses need a
+  speaker-signed consent (Ed25519, re-verified each use); perception keeps hashes and band masks only; competence
+  is a Wilson lower bound with decay; trails link items touched together in a session window of 16.
+
 ## 3. How it is secure
 
 | Threat | Control | Standard |
@@ -55,6 +65,10 @@ flowchart LR
 | Prompt injection from screens or code | results are data (`file_content`), the server never executes actions or code | OWASP LLM01 |
 | Another worker finishes my step | lease token from the OS CSPRNG required | CWE-639, CWE-330 |
 | History edited to hide what an agent did | hash-chained events; `task-verify` / `verify_chain` | NIST AU-9, AU-10 |
+| Typed text kept by a skill | parameters live only in the running skill in memory; test scans the file | CWE-359 |
+| A skill clicking on the wrong screen | screen checked after every step; mismatch ends the run and replans | OWASP LLM08 (excessive agency) |
+| Voice cloning without consent | speaker-signed Ed25519 consent per voice, uses + expiry, re-verified on every use, key cannot change; only pitch numbers stored; revoke deletes | NIST AC-3, SI-7, CWE-347 |
+| Pixels or audio at rest | only 64-bit hashes and 32-bit band masks stored; tests scan the files | CWE-359, NIST SC-28 |
 | SQL injection; crafted database files | every value bound; `trusted_schema=OFF`; `meta.kind` checked; files 0600; symlinked files refused | CWE-89, CWE-732, CWE-59 |
 
 Writing code that follows these controls does not by itself make a system compliant with any standard; formal
@@ -78,10 +92,15 @@ Claude Code / any MCP client config: command `nexus-embodb`, args as above. Typi
 the approval-gated executor → `atlas_observe` → `atlas_record`) → `task_finish`. All flags:
 [`commands/nexus-embodb.md`](../commands/nexus-embodb.md).
 
+Score and voice: `nexus-embodb vox-info --score s.nxvox`, `nexus-embodb vox-render --score s.nxvox --out guide.wav`.
+Skills over MCP: add `--skills skills.db` (needs `--atlas`); tools `skill_list`, `skill_suggest`, and with
+`--allow-write` `skill_compile`, `skill_begin`, `skill_observe`, `skill_abort`. Episodes, competence and trails are
+library APIs for now (MCP tools: EMB-4b).
+
 ## 5. Dependencies
 
 No new third-party crate. rusqlite 0.43.0 (bundled SQLite 3.54.1), serde, serde_json, sha2 0.10, hex, clap 4.5 are
-workspace pins. getrandom =0.2.17 was already in `Cargo.lock` (nexus-p2p-core); OSV.dev query 2026-12-09: no
+workspace pins. ring =0.17.14 (workspace pin, Ed25519 verify for voice consent). getrandom =0.2.17 was already in `Cargo.lock` (nexus-p2p-core); OSV.dev query 2026-12-09: no
 advisories for getrandom 0.2.17.
 
 ## 6. Limitations and known risks
@@ -108,6 +127,10 @@ advisories for getrandom 0.2.17.
 | `unknown_tool` | a write tool without `--allow-write`, or a misspelled tool |
 
 ## 8. Test evidence
+
+- [`2026-12-09_045658Z_embodb_1afa883`](../../HistoryTest/runs/2026-12-09_045658Z_embodb_1afa883/RUN.md): 45/45 after
+  EMB-5..11 (adds skills 5, voice 9, perception/competence/trails 5). Guide tone sung back through YIN within 2 % of
+  the written pitches; a labelled chime is recognised inside a noisy recording while other sounds and noise are not.
 
 - [`2026-12-09_044515Z_embodb_2a887d0`](../../HistoryTest/runs/2026-12-09_044515Z_embodb_2a887d0/RUN.md): 26/26
   (atlas 8, code graph 6, ledger 9, MCP 3). Measured: simulated 40-screen app, planned routes 102 actions vs

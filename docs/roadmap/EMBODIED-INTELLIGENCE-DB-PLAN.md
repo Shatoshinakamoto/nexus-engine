@@ -163,6 +163,47 @@ With `--allow-write`: `atlas_observe`, `atlas_record`, `atlas_label`, `task_add`
 remembers and edits text inside the root. Executing actions stays with the approval-gated executors
 (MCP-NX `exec_gate`, the desktop's computer-use permissions).
 
+### 5.5 Skill library (`EMB-5`, `skills.rs`)
+
+A route through the atlas whose every step has succeeded at least `min_successes` times (default 3) becomes a
+named skill (Soar "chunking"). `type` steps become parameters (`text_1`, ...); the typed values live only in the
+running skill in memory, never in the file. A run hands out one action at a time and checks the screen after each
+one; a different screen ends the run as `diverged` with a fresh atlas route from where the agent really is. Runs
+are counted, so a skill that stops working loses reliability. `suggest` lists proven routes between labelled
+screens; export/import carry a SHA-256 digest and only import on a machine whose atlas knows the screens.
+
+### 5.6 Voice bank and singing score (`EMB-7`, `voice.rs`)
+
+- **Score `.nxvox`** (JSON `nexus-vox-score-v1`): tempo; notes with pitch (MIDI or `C#4`, or `rest`), beats,
+  syllable (`-` = melisma), technique (`sing`, `hum`, `whistle`, `breath`, `click`), vibrato, glide, velocity. It
+  gives a timeline, syllable alignment, a 10 ms F0 contour (vibrato 5.5 Hz, 80 ms glides) for a singing/TTS model,
+  and a deterministic guide-tone WAV (`nexus-embodb vox-render`).
+- **Voice bank**: a voice exists only with a consent record signed by the speaker's own Ed25519 key (uses
+  `speech` / `singing` / `measure`, granted-to, expiry); the signature is re-checked on every use, so an edited row
+  cannot widen consent, and another key cannot take over a voice id. Recordings are analysed with YIN and only
+  the pitch range is stored. `fit` transposes a score into the voice's measured range; notes beyond the human
+  singing range ("sounds others can't") are reported for synthetic voices.
+
+### 5.7 Perception memory (`EMB-6`, `EMB-8`, `episodes.rs`)
+
+- **Visual keyframes**: frames become 64-bit dHashes; a frame is kept only when it differs from the last kept
+  frame of its stream by >= 10 bits, with links to an atlas state, a task and a note. `recall` answers "seen this
+  before, and what happened?".
+- **Sound events**: per 64 ms, the 3 strongest of 32 log-spaced bands (Hann + FFT) as a 32-bit mask; a person
+  labels a sound once; later clips match by the best alignment. No pixels or audio are stored.
+
+### 5.8 Competence ledger (`EMB-10`, `competence.rs`)
+
+Outcomes per domain (`app:`, `skill:`, `tool:`, `task:`) with a 30-day half-life; Wilson 95 % lower bound; advice
+`act` (>= 0.8), `act_with_checks` (>= 0.5) or `ask_person`. A new domain always starts at `ask_person`. Seeds from
+atlas edges and skill runs. Advice only: it never grants permissions.
+
+### 5.9 Associative trails (`EMB-11`, `trails.rs`)
+
+Typed items (`symbol:`, `state:`, `task:`, `passage:`, `url:`, `file:`, `skill:`, `sound:`) touched in one
+session are linked to the last 16 items (closer = stronger), links fade with a 14-day half-life, and `recall`
+returns the strongest associates. Named trails are ordered, annotated paths (Memex), searchable by item.
+
 ## 6. Threat model (short)
 
 | Threat | Control |
@@ -195,14 +236,15 @@ remembers and edits text inside the root. Executing actions stays with the appro
 | EMB-1 | Screen atlas: structure/dHash states, privacy-safe names, action edges with reliability, Dijkstra routes, labels | done (2026-12-09) | tests in `crates/nexus-embodb/tests/atlas.rs` pass; evidence in [feature page](../features/embodied-databases.md) |
 | EMB-2 | Task ledger: tree + deps, cycle check, leases, recover, retries, auto-finish parents, hash-chained events, checklist | done (2026-12-09) | tests in `tests/ledger.rs` pass |
 | EMB-3 | Code graph workspace: index, outline/find/read/refs, hash-checked atomic replace, undo journal, root confinement; `code-bench` | done (2026-12-09) | tests in `tests/codegraph.rs` pass; bench archived |
-| EMB-4 | Embodied MCP server over EMB-1..3 (read-only default, `--allow-write`) | done (2026-12-09) | tests in `tests/mcp.rs` pass |
-| EMB-5 | Skill library `.nxskill`: compile repeated successful atlas routes into named, parameterised skills with pre/post state checks (Soar chunking) | not started | a skill replays on the simulated app and refuses when the start state differs |
-| EMB-6 | Visual episode store: keyframes (surprise keyframes CAP-468) keyed by dHash, linked to atlas states and task events | not started | "seen this before?" recall test on a frame set |
-| EMB-7 | Voice bank + score format `.nxvox`: consent record, phoneme/prosody units, lyrics aligned to notes and timing; feeds native TTS | not started | score round-trip test; synthesis check on the PC (EMB-PC-4) |
-| EMB-8 | Sound event memory: audio fingerprints of known events, labelled by the person | not started | fingerprint recall test on generated tones |
+| EMB-4 | Embodied MCP server over EMB-1..3 (read-only default, `--allow-write`); skill tools added with EMB-5 | done (2026-12-09) | tests in `tests/mcp.rs` pass |
+| EMB-4b | MCP tools for episodes, sounds, competence, trails and voice (`competence_assess`, `trail_recall`, ...) | not started | tool tests |
+| EMB-5 | Skill library `.nxskill`: compile repeated successful atlas routes into named, parameterised skills with pre/post state checks (Soar chunking) | done (2026-12-09) | a skill replays on the simulated app and refuses when the start state differs |
+| EMB-6 | Visual episode store: keyframes (surprise keyframes CAP-468) keyed by dHash, linked to atlas states and task events | done (2026-12-09) | "seen this before?" recall test on a frame set |
+| EMB-7 | Voice bank + score format `.nxvox`: consent record, measured range, lyrics aligned to notes and timing, F0 contour, guide tone; feeds native TTS | done in the cloud (2026-12-09); synthesis with a real voice model is EMB-PC-4 | score round-trip test; synthesis check on the PC (EMB-PC-4) |
+| EMB-8 | Sound event memory: audio fingerprints of known events, labelled by the person | done (2026-12-09) | fingerprint recall test on generated tones |
 | EMB-9 | Blackboard tables: specialists post hypotheses with confidence; a controller picks | not started | [study] only if it beats a single-model baseline on a task set |
-| EMB-10 | Competence ledger: per app/tool reliability from atlas, lessons and ledger outcomes; "ask instead" threshold | not started | competence matches measured success on the simulated app |
-| EMB-11 | Associative trails across catdb passages, symbols, screens and tasks | not started | trail recall test |
+| EMB-10 | Competence ledger: per app/tool reliability from atlas, skills and recorded outcomes; "ask instead" threshold (lessons from LRN: later) | done (2026-12-09) | competence matches measured success on the simulated app |
+| EMB-11 | Associative trails across catdb passages, symbols, screens and tasks | done (2026-12-09) | trail recall test |
 | EMB-12 | Cliché library: code patterns with their tests, applied through `code_replace` | not started | [study] measured fewer failed edits than free-form |
 | EMB-13 | Runtime routes + desktop card (opt-in, off by default) over EMB-1..4 | not started | route tests; desktop click-through on the PC |
 | EMB-14 | Pack faculty databases as `.nxm` v2 segments / `.dbrt` partitions (with DBA-8) | not started | one file carries atlas + skills; Merkle root verifies |
@@ -216,4 +258,7 @@ remembers and edits text inside the root. Executing actions stays with the appro
 | EMB-PC-1 | Real app atlas: record Notepad and Windows Settings through UI Automation for 10 minutes, then plan and replay 5 routes; count looks saved vs a screenshot-every-step agent. CPU only. |
 | EMB-PC-2 | Atlas privacy check on the PC: scan the atlas file for any visible window text typed during EMB-PC-1 (must find none). |
 | EMB-PC-3 | `nexus-embodb mcp` used by the NEXUS CLI agent and by Claude Code on the PC over a real repository (A:\nexus-tests\embodb), with `code_replace` + `cargo test` round trip and `code_undo`. |
-| EMB-PC-4 | (after EMB-7) sing a short score with the native TTS, CPU only, archived audio. |
+| EMB-PC-4 | Sing a short `.nxvox` score with the native TTS conditioned on the F0 contour, CPU only, archived audio; compare its YIN pitch track with the score. |
+| EMB-PC-5 | Compile a skill from EMB-PC-1 routes (e.g. Notepad Save As) and replay it 10 times; force one divergence (move a window) and check the replan. |
+| EMB-PC-6 | Sound memory with real sounds: label the Windows notification chime and a build-finished beep from the speakers via the microphone; check recognition and that unrelated speech is not matched. |
+| EMB-PC-7 | Voice consent + measurement with the owner's own voice (only if the owner wants to): sign a consent with a key on the PC, record a 30 s scale, check the measured range. |

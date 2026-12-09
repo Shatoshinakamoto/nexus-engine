@@ -17,7 +17,7 @@ nexus-embodb <COMMAND> [FLAGS]
 
 | Command | Flags and arguments | What it does |
 |---|---|---|
-| `mcp` | `--atlas FILE` (optional), `--tasks FILE` (optional), `--code-root DIR` (optional), `--code-db FILE` (optional; default: index in memory), `--allow-write` (off by default) | MCP server, JSON-RPC 2.0, one message per line on stdin/stdout. Only faculties given a flag are offered. The code root is indexed at start. |
+| `mcp` | `--atlas FILE` (optional), `--tasks FILE` (optional), `--skills FILE` (optional, needs `--atlas`), `--code-root DIR` (optional), `--code-db FILE` (optional; default: index in memory), `--allow-write` (off by default) | MCP server, JSON-RPC 2.0, one message per line on stdin/stdout. Only faculties given a flag are offered. The code root is indexed at start. |
 | `code-index` | `--root DIR` | Indexes and prints counts (`files`, `symbols`, `refs`, `skipped`) |
 | `code-outline` | `--root DIR` `PATH` (relative to the root) | Symbols of one file with kind, lines, handle and SHA-256 |
 | `code-find` | `--root DIR` `NAME` | Symbols with that exact name (max 100) |
@@ -25,6 +25,8 @@ nexus-embodb <COMMAND> [FLAGS]
 | `atlas-stats` | `--atlas FILE` | Apps, states, edges, labelled states |
 | `task-status` | `--tasks FILE` | The plan as a ✓ ✱ ✗ ⊘ ○ checklist plus counts |
 | `task-add` | `--tasks FILE`, `--title TEXT` (1..512 B), `--parent ID`, `--needs ID` (repeatable), `--max-attempts N` (1..20, default 3) | Adds a step; refuses dependency cycles |
+| `vox-info` | `--score FILE` (`.nxvox`, <= 4 MiB) | Validates a score; prints note count, length, syllable timing and the transposition that fits the human singing range |
+| `vox-render` | `--score FILE`, `--out FILE` (must not exist), `--sample-rate HZ` (8000..48000, default 22050) | Writes a guide-tone WAV (mono 16-bit); never overwrites or follows an existing file |
 | `task-verify` | `--tasks FILE` | Checks the event hash chain; prints the event count or `chain_broken` |
 
 ### Flag security notes
@@ -38,7 +40,7 @@ nexus-embodb <COMMAND> [FLAGS]
 ## MCP tools
 
 Read-only: `atlas_plan`, `atlas_affordances`, `atlas_stats`, `task_next`, `task_status`, `code_outline`, `code_find`,
-`code_read`, `code_refs`. With `--allow-write`: `atlas_observe`, `atlas_record`, `atlas_label`, `task_add`,
+`code_read`, `code_refs`, `skill_list`, `skill_suggest`. With `--allow-write`: `skill_compile`, `skill_begin`, `skill_observe`, `skill_abort`, `atlas_observe`, `atlas_record`, `atlas_label`, `task_add`,
 `task_start`, `task_finish`, `code_replace`, `code_undo`. Each tool's JSON schema is returned by `tools/list`;
 unknown arguments are refused with `bad_arguments`; a faculty without its flag answers `not_configured`.
 

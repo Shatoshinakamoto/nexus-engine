@@ -385,7 +385,10 @@ Thread "Design embodied-AI database architectures"; feature page `features/embod
 | EMB-PC-1 | Real app atlas | Record Notepad and Windows Settings through UI Automation for 10 minutes (`atlas_observe` / `atlas_record` from the computer-use executor), then plan and replay 5 routes; count looks saved vs a screenshot-every-step agent |
 | EMB-PC-2 | Atlas privacy | Search the atlas file from EMB-PC-1 for any window text typed or shown during the run (must find none) |
 | EMB-PC-3 | Agent edits a real repository | `nexus-embodb mcp --code-root A:\nexus-tests\embodb\repo --tasks ... --allow-write` used by the NEXUS CLI agent and by Claude Code: `code_find` → `code_read` → `code_replace` → `cargo test` → `code_undo`; check CRLF files and Windows path separators |
-| EMB-PC-4 | (after EMB-7) Sing a short score | native TTS on CPU; archive the audio |
+| EMB-PC-4 | Sing a short `.nxvox` score | native TTS on CPU conditioned on the F0 contour; archive the audio and compare its YIN pitch track with the score |
+| EMB-PC-5 | Real skill replay | compile a skill from EMB-PC-1 routes (Notepad Save As), replay 10 times, force one divergence (move a window), check the replan |
+| EMB-PC-6 | Real sound memory | label the Windows notification chime and a build beep through the microphone; check recognition and that unrelated speech does not match |
+| EMB-PC-7 | Owner's voice (only if the owner wants) | sign a consent with a key on the PC, record a 30 s scale, check the measured range; then revoke |
 
 ## Not part of this pass
 

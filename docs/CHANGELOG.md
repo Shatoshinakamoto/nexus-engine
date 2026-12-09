@@ -1,3 +1,15 @@
+## 2026-12-09 - Embodied databases batch 2 (EMB-5, 6, 7, 8, 10, 11)
+### Added
+- `nexus-embodb` skills (`skills.rs`, EMB-5): proven atlas routes compiled into parameterised one-call skills with a
+  screen check after every step, divergence replanning, export/import digest; MCP `skill_*` tools, `mcp --skills`.
+- Voice (`voice.rs`, EMB-7): `.nxvox` singing score (timeline, melisma, F0 contour, guide tone), consent-signed voice
+  bank (Ed25519), YIN range measurement, score fitting; CLI `vox-info`, `vox-render`.
+- Episodes (`episodes.rs`, EMB-6/8): surprising visual keyframes with links; labelled sound fingerprints.
+- Competence (`competence.rs`, EMB-10) and associative trails (`trails.rs`, EMB-11).
+- PC checks EMB-PC-4..7.
+### Tests
+- [`2026-12-09_045658Z_embodb_1afa883`](../HistoryTest/runs/2026-12-09_045658Z_embodb_1afa883/RUN.md) 45/45.
+
 ## 2026-12-09 - Experience memory batch 2 (LRN-3..6, LRN-8..11)
 ### Added
 - LRN-3: proxy Failure Memory records into catdb lessons when `NEXUS_PROXY_LESSONS_DB` is set; blocked repeat calls

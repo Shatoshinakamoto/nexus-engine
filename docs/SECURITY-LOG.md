@@ -7,6 +7,15 @@
 - **Why it is secure now:** NIST SI-7 / CWE-347 (integrity of shared data), AC-6 / OWASP LLM06 (least privilege for models), SC-12 (key handling), SC-5 (bounded storage), AU-9 (no secrets or contexts leave the node).
 - **Verification:** `cargo test -p nexus-catdb` (42) and the proxy lesson tests (2): HistoryTest/runs/2026-12-09_044404Z_catdb_e7bf6fc; tests cover untrusted key, tampered body, future time, secret in a signed fix, contexts absent from bundles.
 
+## 2026-12-09 — Embodied databases batch 2: skills, voice consent, perception memory
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; controls for CWE-347, CWE-359, CWE-400, CWE-770, CWE-190, CWE-59, CWE-20, CWE-89
+- **Severity:** n/a (new opt-in features)
+- **Affected:** crates/nexus-embodb (`skills.rs`, `voice.rs`, `episodes.rs`, `competence.rs`, `trails.rs`, MCP, CLI)
+- **What changed:** voices need a consent record signed by the speaker's Ed25519 key (ring =0.17.14, workspace pin), re-verified on every use, with uses and expiry, and a voice id cannot move to another key; only pitch statistics, 64-bit frame hashes and band masks are stored (no audio, no pixels); skill parameters (typed text) stay in memory; skills compile only from proven routes and check the screen after each step; WAV sizes use checked arithmetic; `vox-render` never overwrites. No new third-party crate.
+- **Why it is secure now:** NIST AC-3 / SI-7 (consent as a signed, verified authorization), SC-28 / CWE-359 (no raw media at rest), SC-5 (bounds), OWASP LLM08 (bounded agency for skills).
+- **Verification:** `cargo test -p nexus-embodb` 45/45 incl. consent tamper/forgery/expiry/takeover/edited-row, raw-file scans for typed text, audio and pixels (HistoryTest/runs/2026-12-09_045658Z_embodb_1afa883).
+
 ## 2026-12-09 — Embodied intelligence databases (atlas, ledger, code graph, MCP)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; controls for CWE-200, CWE-359, CWE-22, CWE-59, CWE-367, CWE-377, CWE-400, CWE-770, CWE-639, CWE-330, CWE-835, CWE-89, CWE-732, CWE-20

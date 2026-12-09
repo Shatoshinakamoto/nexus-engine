@@ -2,7 +2,7 @@ NEXUS MASTER ROADMAP - COMBINED RECURSIVE CHECKLIST
 Source snapshot: current checkout; run python3 -I scripts/master-roadmap-inventory.py
 
 SCOPE AND COUNTING
-508 reachable local Markdown documents traced recursively from
+509 reachable local Markdown documents traced recursively from
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md; HistoryTest, external URLs and generated/dependency
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
@@ -13,7 +13,7 @@ registered non-checkbox action/milestone sections. See PLAN_SECTIONS in the
 generator for exact section boundaries. Source lines are
 navigation hints; the full source supplies context and acceptance criteria.
 
-TOTAL INVENTORY ENTRIES = 18254. This is a source-entry count, NOT a
+TOTAL INVENTORY ENTRIES = 18255. This is a source-entry count, NOT a
 count of unique engineering tasks or a workload estimate. It deliberately
 includes overlapping plans, hierarchical milestones/subtasks, research
 proposals, recurring release work, historical items and templates. CAP mirror
@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 15251.
+      field: only 3 item(s) are marked independently verified, not 15257.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -456,6 +456,7 @@ docs/research/lowbit-asr-study.md | checkbox-only | total=0 | source-claimed com
 docs/research/lowbit-dit-study.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/lowbit-ffn-tiling-study.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/lowbit-outside-engine-comparison.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/research/lrn-studies.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/mirage-vision-techniques-study.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/n10-feasibility-notebook.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/nt12-diloco.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -476,7 +477,7 @@ docs/roadmap/DESKTOP-UI-PORT-GOALS.md | checkbox-only | total=13 | source-claime
 docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md | checkboxes + feature-plan task rows | total=47 | source-claimed complete=42 | needs review=5 | independently verified=0 | not independently verified=47
 docs/roadmap/DIAGNOSTICS-UPLOAD-DESIGN.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/DOCUMENTER-AND-SUMMARIES-PLAN.md | checkboxes + feature-plan task rows | total=16 | source-claimed complete=15 | needs review=1 | independently verified=0 | not independently verified=16
-docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md | checkboxes + feature-plan task rows | total=17 | source-claimed complete=5 | needs review=12 | independently verified=0 | not independently verified=17
+docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md | checkboxes + feature-plan task rows | total=18 | source-claimed complete=11 | needs review=7 | independently verified=0 | not independently verified=18
 docs/roadmap/LATENCY-IDEAS.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/LATENCY-PLAN.md | checkboxes + feature-plan task rows | total=23 | source-claimed complete=17 | needs review=6 | independently verified=0 | not independently verified=23
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -936,7 +937,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] UNX-RSH-09 | Study: quantisation-aware training or distillation into the Nexus ternary layout, against today's round-to-nearest conversion, on one small public model
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:334 | source-claims-done | independently-verified=no | phase=P7; dependencies=`UNX-RSH-01`; label=Met on 2026-11-26 (Report with a verdict, task-level: [`../../research/qat-ternary-study.md`](../../research/qat-ternary-study.md)):
 
-===== Feature-plan task rows | total=432 | source-claimed complete=266 | needs review=166 | independently verified=0 | not independently verified=432 =====
+===== Feature-plan task rows | total=433 | source-claimed complete=272 | needs review=161 | independently verified=0 | not independently verified=433 =====
 [x] ALR-0 | This plan, index links, changelog (with `MDC-0`).
     source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:129 | source-claims-done | independently-verified=no | status=`[x]` this PR
 [ ] ALR-1 | **Engine protocol v1** spec in `docs/specs/`: OpenAI-compatible `/v1/chat/completions`, `/v1/completions`, `/v1/embeddings`; `/v1/nexus/engine/info` (name, language, version, devices, model formats, capabilities such as streaming, mid-prompt injection, images, audio); `/health`; error shape; JSON Schemas.
@@ -1178,39 +1179,41 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] DOC-15 | Optional extra: changelog drafts from `docs changes` gain an "Areas" list (files per code area: added/changed/removed), so the draft says where the work happened, not only git status.
     source=docs/roadmap/DOCUMENTER-AND-SUMMARIES-PLAN.md:102 | source-claims-done | independently-verified=no | status=done 2026-12-07: `change_areas`, draft test ([run](../../HistoryTest/runs/2026-12-07_073914Z_claude-rust_c8e809d/RUN.md))
 [x] EMB-0 | This brainstorm and plan
-    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:194 | source-claims-done | independently-verified=no | status=done (2026-12-09)
+    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:235 | source-claims-done | independently-verified=no | status=done (2026-12-09)
 [x] EMB-1 | Screen atlas: structure/dHash states, privacy-safe names, action edges with reliability, Dijkstra routes, labels
-    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:195 | source-claims-done | independently-verified=no | status=done (2026-12-09)
+    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:236 | source-claims-done | independently-verified=no | status=done (2026-12-09)
 [x] EMB-2 | Task ledger: tree + deps, cycle check, leases, recover, retries, auto-finish parents, hash-chained events, checklist
-    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:196 | source-claims-done | independently-verified=no | status=done (2026-12-09)
+    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:237 | source-claims-done | independently-verified=no | status=done (2026-12-09)
 [x] EMB-3 | Code graph workspace: index, outline/find/read/refs, hash-checked atomic replace, undo journal, root confinement; `code-bench`
-    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:197 | source-claims-done | independently-verified=no | status=done (2026-12-09)
-[x] EMB-4 | Embodied MCP server over EMB-1..3 (read-only default, `--allow-write`)
-    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:198 | source-claims-done | independently-verified=no | status=done (2026-12-09)
-[ ] EMB-5 | Skill library `.nxskill`: compile repeated successful atlas routes into named, parameterised skills with pre/post state checks (Soar chunking)
-    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:199 | source-unchecked | independently-verified=no | status=not started
-[ ] EMB-6 | Visual episode store: keyframes (surprise keyframes CAP-468) keyed by dHash, linked to atlas states and task events
-    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:200 | source-unchecked | independently-verified=no | status=not started
-[ ] EMB-7 | Voice bank + score format `.nxvox`: consent record, phoneme/prosody units, lyrics aligned to notes and timing; feeds native TTS
-    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:201 | source-unchecked | independently-verified=no | status=not started
-[ ] EMB-8 | Sound event memory: audio fingerprints of known events, labelled by the person
-    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:202 | source-unchecked | independently-verified=no | status=not started
+    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:238 | source-claims-done | independently-verified=no | status=done (2026-12-09)
+[x] EMB-4 | Embodied MCP server over EMB-1..3 (read-only default, `--allow-write`); skill tools added with EMB-5
+    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:239 | source-claims-done | independently-verified=no | status=done (2026-12-09)
+[ ] EMB-4b | MCP tools for episodes, sounds, competence, trails and voice (`competence_assess`, `trail_recall`, ...)
+    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:240 | source-unchecked | independently-verified=no | status=not started
+[x] EMB-5 | Skill library `.nxskill`: compile repeated successful atlas routes into named, parameterised skills with pre/post state checks (Soar chunking)
+    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:241 | source-claims-done | independently-verified=no | status=done (2026-12-09)
+[x] EMB-6 | Visual episode store: keyframes (surprise keyframes CAP-468) keyed by dHash, linked to atlas states and task events
+    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:242 | source-claims-done | independently-verified=no | status=done (2026-12-09)
+[x] EMB-7 | Voice bank + score format `.nxvox`: consent record, measured range, lyrics aligned to notes and timing, F0 contour, guide tone; feeds native TTS
+    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:243 | source-claims-done | independently-verified=no | status=done in the cloud (2026-12-09); synthesis with a real voice model is EMB-PC-4
+[x] EMB-8 | Sound event memory: audio fingerprints of known events, labelled by the person
+    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:244 | source-claims-done | independently-verified=no | status=done (2026-12-09)
 [ ] EMB-9 | Blackboard tables: specialists post hypotheses with confidence; a controller picks
-    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:203 | source-unchecked | independently-verified=no | status=not started
-[ ] EMB-10 | Competence ledger: per app/tool reliability from atlas, lessons and ledger outcomes; "ask instead" threshold
-    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:204 | source-unchecked | independently-verified=no | status=not started
-[ ] EMB-11 | Associative trails across catdb passages, symbols, screens and tasks
-    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:205 | source-unchecked | independently-verified=no | status=not started
+    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:245 | source-unchecked | independently-verified=no | status=not started
+[x] EMB-10 | Competence ledger: per app/tool reliability from atlas, skills and recorded outcomes; "ask instead" threshold (lessons from LRN: later)
+    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:246 | source-claims-done | independently-verified=no | status=done (2026-12-09)
+[x] EMB-11 | Associative trails across catdb passages, symbols, screens and tasks
+    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:247 | source-claims-done | independently-verified=no | status=done (2026-12-09)
 [ ] EMB-12 | Cliché library: code patterns with their tests, applied through `code_replace`
-    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:206 | source-unchecked | independently-verified=no | status=not started
+    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:248 | source-unchecked | independently-verified=no | status=not started
 [ ] EMB-13 | Runtime routes + desktop card (opt-in, off by default) over EMB-1..4
-    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:207 | source-unchecked | independently-verified=no | status=not started
+    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:249 | source-unchecked | independently-verified=no | status=not started
 [ ] EMB-14 | Pack faculty databases as `.nxm` v2 segments / `.dbrt` partitions (with DBA-8)
-    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:208 | source-unchecked | independently-verified=no | status=not started
+    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:250 | source-unchecked | independently-verified=no | status=not started
 [ ] EMB-15 | Share atlas/skills as signed swarm bundles (pattern of site learning SL-7b)
-    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:209 | source-unchecked | independently-verified=no | status=not started
+    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:251 | source-unchecked | independently-verified=no | status=not started
 [ ] EMB-16 | Tree-sitter scanners for the code graph
-    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:210 | source-unchecked | independently-verified=no | status=not started
+    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:252 | source-unchecked | independently-verified=no | status=not started
 [x] LAT-0 | This plan, the [`latency_lab`](../commands/latency-lab.md) harness ([fast paths feature page](../features/latency-fast-paths.md)), registered in the master roadmap.
     source=docs/roadmap/LATENCY-PLAN.md:45 | source-claims-done | independently-verified=no | status=done
 [x] LAT-1 | Attention split by query head over the worker pool for long spans (`gqa_attention_step_paged_heads`).
