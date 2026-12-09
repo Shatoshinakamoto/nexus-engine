@@ -16,7 +16,10 @@
 //! - [`episodes`] (EMB-6, EMB-8): surprising visual keyframes (64-bit hashes) and labelled sound fingerprints.
 //! - [`competence`] (EMB-10): measured competence per app/skill/tool with "ask the person" advice.
 //! - [`trails`] (EMB-11): Memex-style associative links and named trails across everything touched.
-//! - [`mcp`] (EMB-4): one MCP server (JSON-RPC 2.0 over stdio) over all three, read-only by default.
+//! - [`mcp`] (EMB-4): one MCP server (JSON-RPC 2.0 over stdio) across all configured faculties, read-only by default.
+//! - Part 2 faculties (EMB-18..34): [`saga`], [`prospective`], [`affordance`], [`rehearsal`], [`preferences`],
+//!   [`receipts`], [`effector`], [`doctwin`], [`demo_capture`], [`world_atlas`], [`vocal_gestures`],
+//!   [`body_schema`], [`waits`], [`curiosity`], [`done_criteria`], [`turn_taking`], [`explain`].
 //!
 //! Trust boundaries: every argument may come from a model (untrusted). Nothing in this crate
 //! executes actions on a computer, runs code or opens network connections.
@@ -26,18 +29,35 @@
 //!
 //! Dependencies: rusqlite, serde, serde_json, sha2, hex, getrandom (all workspace pins).
 
+pub mod affordance;
 pub mod atlas;
+pub mod body_schema;
 pub mod codegraph;
 pub mod competence;
+pub mod curiosity;
+pub mod demo_capture;
+pub mod doctwin;
+pub mod done_criteria;
+pub mod effector;
 pub mod episodes;
+pub mod explain;
 pub mod ledger;
 pub mod mcp;
 pub mod pack;
+pub mod preferences;
+pub mod prospective;
+pub mod receipts;
+pub mod rehearsal;
+pub mod saga;
 pub mod skills;
 pub mod store;
 pub mod trails;
+pub mod turn_taking;
 pub mod vault;
+pub mod vocal_gestures;
 pub mod voice;
+pub mod waits;
+pub mod world_atlas;
 /// Owner-only file ACLs on Windows (the Unix side uses mode 0600).
 #[cfg(windows)]
 mod winacl;

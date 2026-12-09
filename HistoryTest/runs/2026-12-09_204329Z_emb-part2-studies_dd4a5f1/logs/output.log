@@ -1,0 +1,44 @@
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:69:1
+   |
+69 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:68:1
+   |
+68 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:61:1
+   |
+61 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+   Compiling typenum v1.20.1
+   Compiling libc v0.2.191
+   Compiling generic-array v0.14.7
+   Compiling crypto-common v0.1.7
+   Compiling block-buffer v0.10.4
+   Compiling digest v0.10.7
+   Compiling getrandom v0.2.17
+   Compiling ring v0.17.14
+   Compiling sha2 v0.10.9
+   Compiling nexus-embodb v0.1.0 (/home/[REDACTED:username]/Shatoshinakamoto/nexus-engine/crates/nexus-embodb)
+    Finished `release` profile [optimized] target(s) in 24.59s
+     Running `target/release/examples/emb_part2_studies`
+=== Embodied Intelligence DB Part 2 Pre-Build Studies ===
+[EMB-21 Rehearsal] batches=200 direct_partial_corrupt_batches=48 (partial_items=928) | rehearsal_caught_before_live=48 clean_committed=152 live_partial_corruptions=0
+[EMB-24 Effector Ladder] tasks=300 screenshot_first_avg=2750.0 tok / 3.60s (ok=297/300) | ladder_avg=643.5 tok / 0.75s (ok=300/300) | token_reduction=4.3x time_reduction=4.8x
+[EMB-27 World Atlas] goals=120 blind_probe_steps=2488 (ok=120) | world_atlas_route_steps=494 (ok=120) | step_reduction=5.0x
+[EMB-28 Vocal Gestures] classes=5 pcm_16k=128960 B | param_programs=508 B (compression=253.9x) | acoustic_classes_separable=true | human_listener_eval=untested_needs_PC
+[EMB-30 Learned Waits] steps=400 fixed_150ms=(flaky=400/400, wait=60s) | fixed_500ms=(flaky=0/400, wait=200s) | learned_p95=(flaky=19/400, wait=187.5s)
+[EMB-31 Sandbox Curiosity] states=64 budget=160 random_walk_avg=17.7 (27.7%) | novelty_frontier_avg=64.0 (100.0%)
+[EMB-33 Turn Taking] turns=300 fixed_350ms_interruptions=150/300 (50.0%) fixed_800ms_wait=800.0ms | learned_memory_interruptions=5/300 (1.7%) avg_wait=416.8ms

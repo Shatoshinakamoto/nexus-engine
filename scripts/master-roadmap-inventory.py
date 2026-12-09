@@ -117,6 +117,8 @@ FEATURE_PLANS = {
  'docs/roadmap/ARTEX-INTEGRATION-PLAN.md': r'ARX-\d+[a-z]?',
  # 2026-12-09: embodied intelligence databases (thread "Design embodied-AI database architectures").
  'docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md': r'EMB-\d+[a-z]?',
+ # 2026-12-09: experience memory / self-learning DB.
+ 'docs/roadmap/DB-SELF-LEARNING-PLAN.md': r'LRN-\d+[a-z]?',
 }
 FEATURE_ROW = {path: re.compile(r'^\|\s*`?(' + ident + r')`?(?=[\s|])([^|]*)\|(.*)\|\s*$')
                for path, ident in FEATURE_PLANS.items()}

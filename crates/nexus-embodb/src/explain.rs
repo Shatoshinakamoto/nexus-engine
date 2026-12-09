@@ -17,7 +17,7 @@
 use serde::Serialize;
 
 use crate::affordance::{AffordanceEntry, AffordanceManual};
-use crate::competence::{Advice, Competence};
+use crate::competence::{Assessment, Competence};
 use crate::ledger::{Ledger, Task};
 use crate::preferences::{PreferenceView, Preferences};
 use crate::receipts::{Receipt, ReceiptLog};
@@ -31,7 +31,7 @@ pub struct ExplainReport {
     pub task: Task,
     pub parent_title: Option<String>,
     pub children: Vec<(i64, String, String)>,
-    pub competence_advice: Option<Advice>,
+    pub competence_advice: Option<Assessment>,
     pub matching_skills: Vec<Skill>,
     pub relevant_preferences: Vec<PreferenceView>,
     pub affordances: Vec<AffordanceEntry>,
@@ -73,7 +73,7 @@ pub fn explain_task(
         .map(|t| (t.id, t.title, t.status))
         .collect::<Vec<_>>();
     let competence_advice = match (competence, ctx.app) {
-        (Some(c), Some(app)) => c.assess(app, "execute").ok(),
+        (Some(c), Some(app)) => c.assess(app).ok(),
         _ => None,
     };
     let matching_skills = match (skills, ctx.app) {
@@ -98,11 +98,11 @@ pub fn explain_task(
     };
 
     let summary = format!(
-        "task #{} '{}' ({}, tries {}): {} child step(s), {} preference(s), {} affordance(s), {} saga step(s), {} signed receipt(s)",
+        "task #{} '{}' ({}, attempts {}): {} child step(s), {} preference(s), {} affordance(s), {} saga step(s), {} signed receipt(s)",
         task.id,
         task.title,
         task.status,
-        task.tries,
+        task.attempts,
         children.len(),
         relevant_preferences.len(),
         affordance_entries.len(),

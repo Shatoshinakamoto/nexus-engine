@@ -241,16 +241,13 @@ impl DemoCapture {
         check_id(demo_id, "bad_demo")?;
         let raw: Option<String> = self
             .con
-            .query_row(
-                "SELECT steps_json FROM demos WHERE id=?1",
-                [demo_id],
-                |r| r.get(0),
-            )
+            .query_row("SELECT steps_json FROM demos WHERE id=?1", [demo_id], |r| {
+                r.get(0)
+            })
             .optional()
             .map_err(sq)?;
-        let steps: Vec<SanitizedStep> =
-            serde_json::from_str(&raw.ok_or(EmbError("unknown_demo"))?)
-                .map_err(|_| EmbError("store"))?;
+        let steps: Vec<SanitizedStep> = serde_json::from_str(&raw.ok_or(EmbError("unknown_demo"))?)
+            .map_err(|_| EmbError("store"))?;
         if steps.is_empty() {
             return Err(EmbError("bad_demo"));
         }

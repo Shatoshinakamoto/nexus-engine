@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6f1d24b2c2fd60ce1dc78872b1e614d9eb95e2e96f99d5a0e8820782cbd46f43",
+   "size": 1461
+  },
+  "command.txt": {
+   "sha256": "013ccbd8e7d6ca701a01a50695ab58c65b0427c9a7ce71b1be02c99f7a9850e8",
+   "size": 132
+  },
+  "environment.md": {
+   "sha256": "ac6d053e22f3b8657f61c05af85dbda78332343be5a2cbc171decb70ffbfce89",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "ff042075c64be25e6b4d4b8d56c2c9f49b13252169c3852ca8735a55a69d6995",
+   "size": 2448
+  },
+  "results/summary.txt": {
+   "sha256": "91d1b9d3a11a93749c03c1c2b3a97615542bd2d2eb00cd004070e2d0b8622c19",
+   "size": 298
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5d12568d23e54b027209eaf3c8c252944f9adc98f3f5da2d61bcfe94a831997b",
+  "run_id": "2026-12-09_203453Z_lrn9b-lessons-swarm_25e7a17"
+ },
+ "run": {
+  "area": "emb-part2-studies",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "dd4a5f181645bbc9763049ae02f40872dbd927e6",
+  "count_unit": "",
+  "date_utc": "2026-12-09T20:43:29Z",
+  "dirty": false,
+  "duration_s": 24.7,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-09_204329Z_emb-part2-studies_dd4a5f1",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "username": 1
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "EMB-21,24,27,28,30,31,33 Part 2 pre-build studies",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

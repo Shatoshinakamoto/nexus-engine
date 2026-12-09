@@ -276,8 +276,7 @@ impl AffordanceManual {
         let predicted_reversible = entry.irreversible_count == 0
             || (entry.p_reversible >= 0.75 && entry.network_count == 0);
         let confidence = (entry.uses as f64 / (entry.uses as f64 + 4.0)).clamp(0.0, 1.0);
-        let needs_confirmation =
-            !predicted_reversible || entry.uses < 2 || entry.network_count > 0;
+        let needs_confirmation = !predicted_reversible || entry.uses < 2 || entry.network_count > 0;
         Ok(ReversibilityPrediction {
             app: entry.app,
             control: entry.control,

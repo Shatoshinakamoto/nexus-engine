@@ -1,0 +1,109 @@
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:69:1
+   |
+69 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:68:1
+   |
+68 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:61:1
+   |
+61 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+   Compiling libc v0.2.191
+   Compiling getrandom v0.2.17
+   Compiling ring v0.17.14
+   Compiling nexus-embodb v0.1.0 (/home/[REDACTED:username]/Shatoshinakamoto/nexus-engine/crates/nexus-embodb)
+    Finished `test` profile [unoptimized] target(s) in 17.37s
+     Running unittests src/lib.rs (target/debug/build/nexus-embodb/db7ce7fa9adfa5f4/out/nexus_embodb-db7ce7fa9adfa5f4)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/nexus_embodb.rs (target/debug/build/nexus-embodb/aa66caafb4356325/out/nexus_embodb-aa66caafb4356325)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/atlas.rs (target/debug/build/nexus-embodb/7e1a6df06a084c9f/out/atlas-7e1a6df06a084c9f)
+
+running 8 tests
+test password_names_do_not_change_state ... ok
+test picture_states_match_within_radius ... ok
+test plans_most_reliable_route_and_labels ... ok
+test bounds_and_allow_lists ... ok
+test same_structure_same_state_and_digits_masked ... ok
+test simulated_app_route_vs_exploration ... ok
+test symlinked_atlas_refused ... ok
+test privacy_no_screen_text_in_file ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+
+     Running tests/codegraph.rs (target/debug/build/nexus-embodb/25dffa7c2aef4e85/out/codegraph-25dffa7c2aef4e85)
+
+running 8 tests
+test concurrent_change_refused_and_stale_read_refreshed ... ok
+test js_study_fixes ... ok
+test line_endings_backslashes_and_missing_files ... ok
+test outline_find_read_refs_replace_undo ... ok
+test root_confinement ... ok
+test scans_python_ts_go ... ok
+test scans_rust ... ok
+test bench_on_own_crates ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 51.10s
+
+     Running tests/ledger.rs (target/debug/build/nexus-embodb/a4853777de35dbb9/out/ledger-a4853777de35dbb9)
+
+running 9 tests
+test bounds ... ok
+test cycles_refused ... ok
+test deleted_event_detected ... ok
+test dependency_order_and_parent_finish ... ok
+test inherited_cycles_refused ... ok
+test inherited_dependencies ... ok
+test leases_recovery_retries_and_blocking ... ok
+test retry_then_success ... ok
+test hash_chain_detects_edits ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+
+     Running tests/mcp.rs (target/debug/build/nexus-embodb/95aaf495716ec4a8/out/mcp-95aaf495716ec4a8)
+
+running 4 tests
+test agent_flow_over_all_faculties ... ok
+test competence_trails_vox_tools ... ok
+test deny_by_default ... ok
+test cli_stdio_server ... FAILED
+
+failures:
+
+---- cli_stdio_server stdout ----
+
+thread 'cli_stdio_server' (108536) panicked at crates/nexus-embodb/tests/mcp.rs:249:5:
+assertion `left == right` failed
+  left: ["task_next", "task_status", "vox_check", "explain_task"]
+ right: ["task_next", "task_status", "vox_check"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    cli_stdio_server
+
+test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+
+error: test failed, to rerun pass `-p nexus-embodb --test mcp`

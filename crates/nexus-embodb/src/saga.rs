@@ -129,7 +129,10 @@ fn check_token(s: &str, max: usize, code: &'static str) -> Result<(), EmbError> 
 
 fn check_comp(c: &CompensatingAction) -> Result<(), EmbError> {
     check_token(&c.kind, 64, "bad_compensation")?;
-    if !printable(&c.target, 512) || c.payload_json.len() > MAX_PAYLOAD_BYTES || c.payload_json.contains('\0') {
+    if !printable(&c.target, 512)
+        || c.payload_json.len() > MAX_PAYLOAD_BYTES
+        || c.payload_json.contains('\0')
+    {
         return Err(EmbError("bad_compensation"));
     }
     Ok(())
@@ -226,7 +229,10 @@ impl SagaJournal {
     pub fn rollback_since(&self, session: &str, since_ms: i64) -> Result<RollbackPlan, EmbError> {
         check_token(session, 64, "bad_session")?;
         let all = self.query_entries(Some(session), 500, true)?;
-        let filtered: Vec<_> = all.into_iter().filter(|e| e.created_ms >= since_ms).collect();
+        let filtered: Vec<_> = all
+            .into_iter()
+            .filter(|e| e.created_ms >= since_ms)
+            .collect();
         self.apply_rollback(&filtered)
     }
 

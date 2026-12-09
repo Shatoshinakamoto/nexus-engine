@@ -2,7 +2,7 @@ NEXUS MASTER ROADMAP - COMBINED RECURSIVE CHECKLIST
 Source snapshot: current checkout; run python3 -I scripts/master-roadmap-inventory.py
 
 SCOPE AND COUNTING
-513 reachable local Markdown documents traced recursively from
+517 reachable local Markdown documents traced recursively from
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md; HistoryTest, external URLs and generated/dependency
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
@@ -13,7 +13,7 @@ registered non-checkbox action/milestone sections. See PLAN_SECTIONS in the
 generator for exact section boundaries. Source lines are
 navigation hints; the full source supplies context and acceptance criteria.
 
-TOTAL INVENTORY ENTRIES = 18282. This is a source-entry count, NOT a
+TOTAL INVENTORY ENTRIES = 18295. This is a source-entry count, NOT a
 count of unique engineering tasks or a workload estimate. It deliberately
 includes overlapping plans, hierarchical milestones/subtasks, research
 proposals, recurring release work, historical items and templates. CAP mirror
@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 15585.
+      field: only 3 item(s) are marked independently verified, not 15624.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -197,6 +197,7 @@ docs/features/auto-tuning.md | checkbox-only | total=0 | source-claimed complete
 docs/features/baseline-runner.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/benchmark-archive.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/big-model-slicing.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/branding.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/c2pa-content-credentials.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/catdb-context.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/claude-desktop.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -449,7 +450,10 @@ docs/reports/20261201-rubiks-cube-benchmarks.md | checkbox-only | total=0 | sour
 docs/reports/20261208-project-overview-remaining.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/arena-ideas-catalog.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/arena-suggestions-audit.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/research/dba12-server-runtime-study.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/research/dba3-rust-hot-path-benchmark.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/dbrt-store-benchmark.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/research/emb-part2-studies.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/emb16-treesitter-study.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/emb17-vault-study.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/emb9-emb12-studies.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -475,13 +479,13 @@ docs/research/selective-retrieval-plan.md | checkbox-only | total=0 | source-cla
 docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md | checkboxes + feature-plan task rows | total=13 | source-claimed complete=1 | needs review=12 | independently verified=0 | not independently verified=13
 docs/roadmap/ARTEX-INTEGRATION-PLAN.md | checkboxes + feature-plan task rows | total=9 | source-claimed complete=0 | needs review=9 | independently verified=0 | not independently verified=9
 docs/roadmap/COORDINATOR-WORKFLOWS-PLAN.md | checkboxes + feature-plan task rows | total=18 | source-claimed complete=18 | needs review=0 | independently verified=0 | not independently verified=18
-docs/roadmap/DB-SELF-LEARNING-PLAN.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/roadmap/DBRT-ARCHITECTURE-PLAN.md | checkboxes + feature-plan task rows | total=17 | source-claimed complete=2 | needs review=15 | independently verified=0 | not independently verified=17
+docs/roadmap/DB-SELF-LEARNING-PLAN.md | checkboxes + feature-plan task rows | total=13 | source-claimed complete=12 | needs review=1 | independently verified=0 | not independently verified=13
+docs/roadmap/DBRT-ARCHITECTURE-PLAN.md | checkboxes + feature-plan task rows | total=17 | source-claimed complete=12 | needs review=5 | independently verified=0 | not independently verified=17
 docs/roadmap/DESKTOP-UI-PORT-GOALS.md | checkbox-only | total=13 | source-claimed complete=13 | needs review=0 | independently verified=0 | not independently verified=13
 docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md | checkboxes + feature-plan task rows | total=47 | source-claimed complete=42 | needs review=5 | independently verified=0 | not independently verified=47
 docs/roadmap/DIAGNOSTICS-UPLOAD-DESIGN.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/DOCUMENTER-AND-SUMMARIES-PLAN.md | checkboxes + feature-plan task rows | total=16 | source-claimed complete=15 | needs review=1 | independently verified=0 | not independently verified=16
-docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md | checkboxes + feature-plan task rows | total=45 | source-claimed complete=16 | needs review=29 | independently verified=0 | not independently verified=45
+docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md | checkboxes + feature-plan task rows | total=45 | source-claimed complete=33 | needs review=12 | independently verified=0 | not independently verified=45
 docs/roadmap/LATENCY-IDEAS.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/LATENCY-PLAN.md | checkboxes + feature-plan task rows | total=23 | source-claimed complete=17 | needs review=6 | independently verified=0 | not independently verified=23
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -941,7 +945,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] UNX-RSH-09 | Study: quantisation-aware training or distillation into the Nexus ternary layout, against today's round-to-nearest conversion, on one small public model
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:334 | source-claims-done | independently-verified=no | phase=P7; dependencies=`UNX-RSH-01`; label=Met on 2026-11-26 (Report with a verdict, task-level: [`../../research/qat-ternary-study.md`](../../research/qat-ternary-study.md)):
 
-===== Feature-plan task rows | total=460 | source-claimed complete=277 | needs review=183 | independently verified=0 | not independently verified=460 =====
+===== Feature-plan task rows | total=473 | source-claimed complete=316 | needs review=157 | independently verified=0 | not independently verified=473 =====
 [x] ALR-0 | This plan, index links, changelog (with `MDC-0`).
     source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:129 | source-claims-done | independently-verified=no | status=`[x]` this PR
 [ ] ALR-1 | **Engine protocol v1** spec in `docs/specs/`: OpenAI-compatible `/v1/chat/completions`, `/v1/completions`, `/v1/embeddings`; `/v1/nexus/engine/info` (name, language, version, devices, model formats, capabilities such as streaming, mid-prompt injection, images, audio); `/health`; error shape; JSON Schemas.
@@ -1022,32 +1026,58 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/COORDINATOR-WORKFLOWS-PLAN.md:69 | source-claims-done | independently-verified=no | status=done P2P-AI aa6f9472 (+docs d49d4759): restart, deleted-key, expired-lease and fail-closed tests; run 2026-12-07_075618Z_gateway-coord-file_aa6f947
 [x] CWF-17 | Gateway queues across federation members: a resource on a hub can be joined from member gateways' keys (trusted members only), so one PC is shared across sites.
     source=docs/roadmap/COORDINATOR-WORKFLOWS-PLAN.md:70 | source-claims-done | independently-verified=no | status=done P2P-AI f8bce26a (+docs 905cf08a): `GATEWAY_COORD_QUEUES_FEDERATION`, `/v1/coord/hub/...`; hub + 2 members test; run 2026-12-07_080426Z_gateway-coord-federa
+[x] LRN-0 | This plan
+    source=docs/roadmap/DB-SELF-LEARNING-PLAN.md:143 | source-claims-done | independently-verified=no | status=done 2026-12-09
+[x] LRN-1 | Lessons store in nexus-catdb: capture, normalize, scrub, signature, sample caps, fix, verify, consolidate (raw deleted), regress, decay/evict, lessons taught to catdb `lessons/<tool>`; CLI
+    source=docs/roadmap/DB-SELF-LEARNING-PLAN.md:144 | source-claims-done | independently-verified=no | status=done 2026-12-09
+[x] LRN-2 | MCP stdio server `nexus-catdb mcp` with `lesson_lookup` (+ `catdb_context`), write tools behind `--allow-write`
+    source=docs/roadmap/DB-SELF-LEARNING-PLAN.md:145 | source-claims-done | independently-verified=no | status=done 2026-12-09
+[x] LRN-3 | Proxy Failure Memory records into lessons and returns the fix in the loop refusal
+    source=docs/roadmap/DB-SELF-LEARNING-PLAN.md:146 | source-claims-done | independently-verified=no | status=done 2026-12-09 (`NEXUS_PROXY_LESSONS_DB`)
+[x] LRN-4 | HistoryTest importer (failures + later passes as verification)
+    source=docs/roadmap/DB-SELF-LEARNING-PLAN.md:147 | source-claims-done | independently-verified=no | status=done 2026-12-09 (1,903 runs: 93 lessons, 66 verified)
+[x] LRN-5 | Several fixes per signature with success-count ranking
+    source=docs/roadmap/DB-SELF-LEARNING-PLAN.md:148 | source-claims-done | independently-verified=no | status=done 2026-12-09 (posterior mean 0.62 vs latest 0.50, [study](../research/lrn-studies.md))
+[x] LRN-6 | Family merge + monthly digest
+    source=docs/roadmap/DB-SELF-LEARNING-PLAN.md:149 | source-claims-done | independently-verified=no | status=done 2026-12-09
+[ ] LRN-7 | Optional model-written summaries
+    source=docs/roadmap/DB-SELF-LEARNING-PLAN.md:150 | source-unchecked | independently-verified=no | status=not started (PC, needs a local model)
+[x] LRN-8 | Answer feedback adjusts routing
+    source=docs/roadmap/DB-SELF-LEARNING-PLAN.md:151 | source-claims-done | independently-verified=no | status=done 2026-12-09 (person-only CLI; synthetic held-out 0.23 to 1.00; real check LRN-PC-3)
+[x] LRN-9 | Signed lesson bundles over the swarm
+    source=docs/roadmap/DB-SELF-LEARNING-PLAN.md:152 | source-claims-done | independently-verified=no | status=done 2026-12-09 (bundles, two-DB test, and automatic swarm capability in LRN-9b)
+[x] LRN-10 | Near-duplicate error clustering
+    source=docs/roadmap/DB-SELF-LEARNING-PLAN.md:153 | source-claims-done | independently-verified=no | status=done 2026-12-09 as hints (one_slot recall 0.94, precision 1.0 on synthetic set); real logs LRN-PC-2
+[x] LRN-11 | Time travel log + routing explanations + read-only SQL views
+    source=docs/roadmap/DB-SELF-LEARNING-PLAN.md:154 | source-claims-done | independently-verified=no | status=done 2026-12-09
+[x] LRN-9b | Swarm capability `share.lessons` (like `share.sites`)
+    source=docs/roadmap/DB-SELF-LEARNING-PLAN.md:158 | source-claims-done | independently-verified=no | status=done 2026-12-09
 [x] DBA-0 | Design page, ten-engine store benchmark, project overview
     source=docs/roadmap/DBRT-ARCHITECTURE-PLAN.md:210 | source-claims-done | independently-verified=no | status=done
-[ ] DBA-1 | Confidence gate in nexus-catdb routing (calibrated margin; search all below it) and top-2 routing option
-    source=docs/roadmap/DBRT-ARCHITECTURE-PLAN.md:211 | source-unchecked | independently-verified=no | status=not started
-[ ] DBA-2 | Per-category partition files in nexus-catdb with hot/warm/archive tiers, use-based demotion
-    source=docs/roadmap/DBRT-ARCHITECTURE-PLAN.md:212 | source-unchecked | independently-verified=no | status=not started
-[ ] DBA-3 | Rust hot read path: aligned extents (postings + vectors) next to the SQLite catalog; re-measure against LMDB and Tantivy in Rust
-    source=docs/roadmap/DBRT-ARCHITECTURE-PLAN.md:213 | source-unchecked | independently-verified=no | status=not started
-[ ] DBA-4 | Sealed archives: per-extent SHA-256, manifest chained to the previous seal, verify on attach
-    source=docs/roadmap/DBRT-ARCHITECTURE-PLAN.md:214 | source-unchecked | independently-verified=no | status=not started
-[ ] DBA-5 | Partition split by sub-category on size cap
-    source=docs/roadmap/DBRT-ARCHITECTURE-PLAN.md:215 | source-unchecked | independently-verified=no | status=not started
-[ ] DBA-6 | Rust executor for `dbrt-cnb-tree-v1` + export catdb to that kind
-    source=docs/roadmap/DBRT-ARCHITECTURE-PLAN.md:216 | source-unchecked | independently-verified=no | status=not started
-[ ] DBA-7 | MoE expert extents executed from `.dbrt` (arena stage B)
-    source=docs/roadmap/DBRT-ARCHITECTURE-PLAN.md:217 | source-unchecked | independently-verified=no | status=not started
-[ ] DBA-8 | Partitions and catalog as `.nxm` v2 segments
-    source=docs/roadmap/DBRT-ARCHITECTURE-PLAN.md:218 | source-unchecked | independently-verified=no | status=not started
+[x] DBA-1 | Confidence gate in nexus-catdb routing (calibrated margin; search all below it) and top-2 routing option
+    source=docs/roadmap/DBRT-ARCHITECTURE-PLAN.md:211 | source-claims-done | independently-verified=no | status=done 2026-12-09
+[x] DBA-2 | Per-category partition files in nexus-catdb with hot/warm/archive tiers, use-based demotion
+    source=docs/roadmap/DBRT-ARCHITECTURE-PLAN.md:212 | source-claims-done | independently-verified=no | status=done 2026-12-09
+[x] DBA-3 | Rust hot read path: aligned extents (postings + vectors) next to the SQLite catalog; re-measure against LMDB and Tantivy in Rust
+    source=docs/roadmap/DBRT-ARCHITECTURE-PLAN.md:213 | source-claims-done | independently-verified=no | status=done 2026-12-09
+[x] DBA-4 | Sealed archives: per-extent SHA-256, manifest chained to the previous seal, verify on attach
+    source=docs/roadmap/DBRT-ARCHITECTURE-PLAN.md:214 | source-claims-done | independently-verified=no | status=done 2026-12-09
+[x] DBA-5 | Partition split by sub-category on size cap
+    source=docs/roadmap/DBRT-ARCHITECTURE-PLAN.md:215 | source-claims-done | independently-verified=no | status=done 2026-12-09
+[x] DBA-6 | Rust executor for `dbrt-cnb-tree-v1` + export catdb to that kind
+    source=docs/roadmap/DBRT-ARCHITECTURE-PLAN.md:216 | source-claims-done | independently-verified=no | status=done 2026-12-09
+[x] DBA-7 | MoE expert extents executed from `.dbrt` (arena stage B)
+    source=docs/roadmap/DBRT-ARCHITECTURE-PLAN.md:217 | source-claims-done | independently-verified=no | status=done 2026-12-09
+[x] DBA-8 | Partitions and catalog as `.nxm` v2 segments
+    source=docs/roadmap/DBRT-ARCHITECTURE-PLAN.md:218 | source-claims-done | independently-verified=no | status=done 2026-12-09
 [ ] DBA-9 | Category adapters (LoRA per category)
     source=docs/roadmap/DBRT-ARCHITECTURE-PLAN.md:219 | source-unchecked | independently-verified=no | status=not started
 [ ] DBA-10 | Research-cache learning as signed `.nxu` deltas
     source=docs/roadmap/DBRT-ARCHITECTURE-PLAN.md:220 | source-unchecked | independently-verified=no | status=not started
-[ ] DBA-11 | Read-only public snapshot endpoint + remote partitions
-    source=docs/roadmap/DBRT-ARCHITECTURE-PLAN.md:221 | source-unchecked | independently-verified=no | status=not started
-[ ] DBA-12 | Database-server model runtime study
-    source=docs/roadmap/DBRT-ARCHITECTURE-PLAN.md:222 | source-unchecked | independently-verified=no | status=not started
+[x] DBA-11 | Read-only public snapshot endpoint + remote partitions
+    source=docs/roadmap/DBRT-ARCHITECTURE-PLAN.md:221 | source-claims-done | independently-verified=no | status=done 2026-12-09
+[x] DBA-12 | Database-server model runtime study
+    source=docs/roadmap/DBRT-ARCHITECTURE-PLAN.md:222 | source-claims-done | independently-verified=no | status=done 2026-12-09
 [ ] DBA-13 | Chat-quality eval of routed context on a real model (PC)
     source=docs/roadmap/DBRT-ARCHITECTURE-PLAN.md:223 | source-unchecked | independently-verified=no | status=not started
 [x] DBA-14 | Site learning: "learn this site" into a catdb with per-site refresh windows, polite background crawl, provenance ([feature](../features/site-learning.md); follow-ups SL-1..10 there)
@@ -1222,40 +1252,40 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:253 | source-partial | independently-verified=no | status=study done 2026-12-09: not needed
 [x] EMB-17 | Fact vault + blind form filling: encrypted fields with disclosure policies; the model writes vault handles, the executor resolves them
     source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:254 | source-claims-done | independently-verified=no | status=done 2026-12-09 (vault.rs; 0 values in model output vs 31, forms 11/12 vs 10/12, [study](../research/emb17-vault-study.md))
-[ ] EMB-18 | Saga journal for real actions: compensating action + reversibility class per effector call; irreversible steps gated by the journal
-    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:255 | source-unchecked | independently-verified=no | status=not started
-[ ] EMB-19 | Prospective memory: signed, rate-limited event-condition triggers that create tasks
-    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:256 | source-unchecked | independently-verified=no | status=not started
-[ ] EMB-20 | Affordance manual: per-control observed effects, reversibility and settle time from atlas outcomes
-    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:257 | source-unchecked | independently-verified=no | status=not started
-[ ] EMB-21 | Rehearsal on an overlay/snapshot before risky batches; diff shown to the person
-    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:258 | source-unchecked | independently-verified=no | status=not started
-[ ] EMB-22 | Preference ledger from corrections, with evidence and decay
-    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:259 | source-unchecked | independently-verified=no | status=not started
-[ ] EMB-23 | Signed action receipts + daily digest
-    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:260 | source-unchecked | independently-verified=no | status=not started
-[ ] EMB-24 | Effector ladder: CLI -> API -> MCP -> accessibility -> pixels, with recorded cost and success
-    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:261 | source-unchecked | independently-verified=no | status=not started
-[ ] EMB-25 | Document twin: cells, ranges, form fields, slide placeholders as hashed handles with replace + undo
-    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:262 | source-unchecked | independently-verified=no | status=not started
-[ ] EMB-26 | Demonstration capture -> skill (consent; typed values become vault handles)
-    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:263 | source-unchecked | independently-verified=no | status=not started
-[ ] EMB-27 | World atlas over devices (Home Assistant entities, robot poses, phone screens)
-    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:264 | source-unchecked | independently-verified=no | status=not started
-[ ] EMB-28 | Vocal gesture bank (laugh, hum, sigh, whistle, click) as parametric sound programs
-    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:265 | source-unchecked | independently-verified=no | status=not started
-[ ] EMB-29 | Body schema: this machine's screens, inputs, sensors, measured click accuracy and latency
-    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:266 | source-unchecked | independently-verified=no | status=not started
-[ ] EMB-30 | Learned waits per atlas edge (settle-time histogram) instead of fixed sleeps
-    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:267 | source-unchecked | independently-verified=no | status=not started
-[ ] EMB-31 | Curiosity in a sandbox: budgeted exploration of unknown apps in a VM/overlay
-    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:268 | source-unchecked | independently-verified=no | status=not started
-[ ] EMB-32 | Done-criteria library required by `task_finish`
-    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:269 | source-unchecked | independently-verified=no | status=not started
-[ ] EMB-33 | Turn-taking memory for realtime voice
-    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:270 | source-unchecked | independently-verified=no | status=not started
-[ ] EMB-34 | Explain-yourself trace from task to evidence
-    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:271 | source-unchecked | independently-verified=no | status=not started
+[x] EMB-18 | Saga journal for real actions: compensating action + reversibility class per effector call; irreversible steps gated by the journal
+    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:255 | source-claims-done | independently-verified=no | status=done 2026-12-09
+[x] EMB-19 | Prospective memory: signed, rate-limited event-condition triggers that create tasks
+    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:256 | source-claims-done | independently-verified=no | status=done 2026-12-09
+[x] EMB-20 | Affordance manual: per-control observed effects, reversibility and settle time from atlas outcomes
+    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:257 | source-claims-done | independently-verified=no | status=done 2026-12-09
+[x] EMB-21 | Rehearsal on an overlay/snapshot before risky batches; diff shown to the person
+    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:258 | source-claims-done | independently-verified=no | status=done 2026-12-09
+[x] EMB-22 | Preference ledger from corrections, with evidence and decay
+    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:259 | source-claims-done | independently-verified=no | status=done 2026-12-09
+[x] EMB-23 | Signed action receipts + daily digest
+    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:260 | source-claims-done | independently-verified=no | status=done 2026-12-09
+[x] EMB-24 | Effector ladder: CLI -> API -> MCP -> accessibility -> pixels, with recorded cost and success
+    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:261 | source-claims-done | independently-verified=no | status=done 2026-12-09
+[x] EMB-25 | Document twin: cells, ranges, form fields, slide placeholders as hashed handles with replace + undo
+    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:262 | source-claims-done | independently-verified=no | status=done 2026-12-09
+[x] EMB-26 | Demonstration capture -> skill (consent; typed values become vault handles)
+    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:263 | source-claims-done | independently-verified=no | status=done 2026-12-09
+[x] EMB-27 | World atlas over devices (Home Assistant entities, robot poses, phone screens)
+    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:264 | source-claims-done | independently-verified=no | status=done 2026-12-09
+[x] EMB-28 | Vocal gesture bank (laugh, hum, sigh, whistle, click) as parametric sound programs
+    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:265 | source-claims-done | independently-verified=no | status=done 2026-12-09 (parametric synth + archive; listener tests EMB-PC-10)
+[x] EMB-29 | Body schema: this machine's screens, inputs, sensors, measured click accuracy and latency
+    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:266 | source-claims-done | independently-verified=no | status=done 2026-12-09
+[x] EMB-30 | Learned waits per atlas edge (settle-time histogram) instead of fixed sleeps
+    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:267 | source-claims-done | independently-verified=no | status=done 2026-12-09
+[x] EMB-31 | Curiosity in a sandbox: budgeted exploration of unknown apps in a VM/overlay
+    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:268 | source-claims-done | independently-verified=no | status=done 2026-12-09
+[x] EMB-32 | Done-criteria library required by `task_finish`
+    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:269 | source-claims-done | independently-verified=no | status=done 2026-12-09
+[x] EMB-33 | Turn-taking memory for realtime voice
+    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:270 | source-claims-done | independently-verified=no | status=done 2026-12-09
+[x] EMB-34 | Explain-yourself trace from task to evidence
+    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:271 | source-claims-done | independently-verified=no | status=done 2026-12-09
 [ ] EMB-40 | Skill/atlas commons through P2P-AI gateways and federation
     source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:272 | source-unchecked | independently-verified=no | status=not started
 [ ] EMB-41 | Reputation by replay counts

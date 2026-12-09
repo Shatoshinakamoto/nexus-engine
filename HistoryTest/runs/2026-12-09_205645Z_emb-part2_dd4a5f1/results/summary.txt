@@ -1,0 +1,11 @@
+id: 2026-12-09_205645Z_emb-part2_dd4a5f1
+verdict: fail
+verdict_reason: The command ended with exit code 101.
+passed: 28
+failed: 1
+skipped: 0
+count_unit: tests
+exit_code: 101
+duration_s: 69.2
+commit: dd4a5f181645bbc9763049ae02f40872dbd927e6
+machine: cloud

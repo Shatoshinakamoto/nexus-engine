@@ -1,3 +1,8 @@
+## 2026-12-09 — Embodied DB Part 2 (`EMB-18..34`) enforcement gates & HTTP exposure boundary
+
+- **Human gates & sandbox isolation (`EMB-18/19/21/26/31/32`, CWE-862 / OWASP LLM06)**: `SagaJournal` refuses `Irreversible` actions without `approved_by_person=true`; `ProspectiveMemory` verifies Ed25519 trigger signatures and rate limits; `RehearsalStore` blocks commits on conflict or missing approval; `DemoCapture` requires consent and scrubs literal vault values via `{vault:...}`; `CuriosityExplorer` fails closed without `in_sandbox=true`; `DoneCriteria` blocks `task_finish` until registered proof passes.
+- **Root-confined Document Twin (`EMB-25`, CWE-22 / CWE-59 / CWE-367) & signed receipts (`EMB-23`, CWE-345)**: `DocTwin` rejects traversal/symlinks and validates live SHA-256 twice; both `codegraph` and `doctwin` (plus `vault`) remain `None` on localhost runtime HTTP (`embodb_routes.rs`). `ReceiptLog` chains SHA-256 digests and signs RFC 6962 daily Merkle roots with Ed25519 ([`2026-12-09_205840Z_emb-part2_dd4a5f1`](../HistoryTest/runs/2026-12-09_205840Z_emb-part2_dd4a5f1/RUN.md)).
+
 ## 2026-12-09 — `.dbrt` archive verification, public snapshot redaction & `share.lessons` egress guard (`DBA-4/11`, `LRN-9b`)
 
 - **Sealed archive & extent verification (`DBA-4`, CWE-345 / NIST SI-7)**: Every `.dbar` extent carries SHA-256 hashes inside a chained manifest verified on attach; tampered extents or manifests fail closed.

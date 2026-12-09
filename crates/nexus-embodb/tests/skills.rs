@@ -241,14 +241,9 @@ fn mcp_skill_tools() {
     let (a, ids) = app(3);
     let mut s = Server {
         atlas: Some(a),
-        ledger: None,
-        code: None,
         skills: Some(SkillLibrary::memory().unwrap()),
-        competence: None,
-        trails: None,
-        voices: None,
-        vault: None,
         allow_write: false,
+        ..Default::default()
     };
     let list = s
         .handle(&json!({"jsonrpc": "2.0", "id": 1, "method": "tools/list"}))

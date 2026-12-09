@@ -17,7 +17,7 @@ nexus-embodb <COMMAND> [FLAGS]
 
 | Command | Flags and arguments | What it does |
 |---|---|---|
-| `mcp` | `--vault FILE` + `--vault-key-dir DIR` (optional, both or neither; offers `vault_list` / `vault_check`, never values), `--atlas FILE` (optional), `--tasks FILE` (optional), `--skills FILE` (optional, needs `--atlas`), `--competence FILE`, `--trails FILE`, `--voices FILE` (all optional), `--code-root DIR` (optional), `--code-db FILE` (optional; default: index in memory), `--allow-write` (off by default) | MCP server, JSON-RPC 2.0, one message per line on stdin/stdout. Only faculties given a flag are offered. The code root is indexed at start. |
+| `mcp` | `--vault FILE` + `--vault-key-dir DIR` (optional, both or neither; offers `vault_list` / `vault_check`, never values), `--atlas FILE` (optional), `--tasks FILE` (optional), `--skills FILE` (optional, needs `--atlas`), `--competence FILE`, `--trails FILE`, `--voices FILE`, `--saga FILE`, `--prospective FILE`, `--affordance FILE`, `--rehearsal FILE`, `--preferences FILE`, `--receipts FILE`, `--effector FILE`, `--doctwin-root DIR` + `--doctwin-db FILE`, `--demo-capture FILE`, `--world-atlas FILE`, `--vocal-gestures FILE`, `--body-schema FILE`, `--waits FILE`, `--curiosity FILE`, `--done-criteria FILE`, `--turn-taking FILE` (all optional), `--code-root DIR` (optional), `--code-db FILE` (optional; default: index in memory), `--allow-write` (off by default) | MCP server, JSON-RPC 2.0, one message per line on stdin/stdout. Only faculties given a flag are offered. Code/document roots stay outside HTTP endpoints. |
 | `code-index` | `--root DIR` | Indexes and prints counts (`files`, `symbols`, `refs`, `skipped`) |
 | `code-outline` | `--root DIR` `PATH` (relative to the root) | Symbols of one file with kind, lines, handle and SHA-256 |
 | `code-find` | `--root DIR` `NAME` | Symbols with that exact name (max 100) |
@@ -28,6 +28,12 @@ nexus-embodb <COMMAND> [FLAGS]
 | `vox-info` | `--score FILE` (`.nxvox`, <= 4 MiB) | Validates a score; prints note count, length, syllable timing and the transposition that fits the human singing range |
 | `vox-render` | `--score FILE`, `--out FILE` (must not exist), `--sample-rate HZ` (8000..48000, default 22050) | Writes a guide-tone WAV (mono 16-bit); never overwrites or follows an existing file |
 | `task-verify` | `--tasks FILE` | Checks the event hash chain; prints the event count or `chain_broken` |
+| `explain` | `--tasks FILE`, `--task-id N`, optional `--competence`, `--skills`, `--preferences`, `--affordance`, `--saga`, `--receipts`, `--app`, `--session`, `--pref-scope` | EMB-34 single-query trace joining a task to competence, preferences, affordances, saga steps and receipts |
+| `doc-outline` | `--root DIR` `PATH` (relative to `--root`) | EMB-25 document twin handles (CSV/TSV cells, JSON/INI keys, Markdown headings/slides) |
+| `doc-read` | `--root DIR` `HANDLE` | Reads one hashed cell/key/section/slide handle instead of the whole file |
+| `saga-list` | `--saga FILE`, optional `--session`, `--limit N` | Lists recorded real-world actions, reversibility classes, and revert status |
+| `effector-recommend` | `--effector FILE`, `--family NAME` | Recommends cheapest-first effector ladder order (`cli -> api -> mcp -> a11y -> pixels`) |
+| `vocal-list` | `--vocal-gestures FILE` | Lists compact parametric vocal gesture programs (`laugh`, `hum`, `sigh`, `whistle`, `click`) |
 | `vault-put` | `--vault FILE`, `--key-dir DIR`, `--name NAME` (lower-case dotted, <= 96 B), `--allow TARGET` (repeatable, required: `app:<id>`, `site:<host>` or `site:*.<domain>`, <= 32), `--ask-first` (off), `--max-per-day N` (1..1000, default 20) | Stores or replaces a fact (EMB-17). The VALUE is read from the first line of stdin (<= 4 KiB), never from an argument. Encrypted with AES-256-GCM; key `embodb-vault.key` in `--key-dir` (created on first use, 0600 / owner-only ACL) |
 | `vault-list` | `--vault FILE`, `--key-dir DIR` | Names, policies and uses in the last 24 h; never values |
 | `vault-forget` | `--vault FILE`, `--key-dir DIR`, `--name NAME` | Deletes a fact |
@@ -55,10 +61,7 @@ nexus-embodb <COMMAND> [FLAGS]
 
 ## MCP tools
 
-Read-only: `vault_list`, `vault_check` (with `--vault`; there is no fill tool), `atlas_plan`, `atlas_affordances`, `atlas_stats`, `task_next`, `task_status`, `code_outline`, `code_find`,
-`code_read`, `code_refs`, `skill_list`, `skill_suggest`, `competence_assess`, `competence_report`, `trail_recall`, `trail_get`, `vox_check` (always offered). With `--allow-write`: `competence_record`, `trail_touch`, `trail_save`, `skill_compile`, `skill_begin`, `skill_observe`, `skill_abort`, `atlas_observe`, `atlas_record`, `atlas_label`, `task_add`,
-`task_start`, `task_finish`, `code_replace`, `code_undo`. Each tool's JSON schema is returned by `tools/list`;
-unknown arguments are refused with `bad_arguments`; a faculty without its flag answers `not_configured`.
+Read-only: `vault_list`, `vault_check` (with `--vault`; there is no fill tool), `atlas_plan`, `atlas_affordances`, `atlas_stats`, `task_next`, `task_status`, `explain_task`, `code_outline`, `code_find`, `code_read`, `code_refs`, `skill_list`, `skill_suggest`, `competence_assess`, `competence_report`, `trail_recall`, `trail_get`, `vox_check` (always offered), plus Part 2 read tools when configured (`saga_list`, `prospective_list`, `affordance_predict`, `rehearsal_list`, `rehearsal_get`, `pref_get`, `pref_list`, `receipts_list`, `receipts_verify`, `effector_recommend`, `doctwin_outline`, `doctwin_read`, `world_states`, `world_route`, `vocal_list`, `body_profile`, `body_adapt`, `wait_recommend`, `curiosity_stats`, `curiosity_next`, `done_check`, `turn_classify`). With `--allow-write`: `competence_record`, `trail_touch`, `trail_save`, `skill_compile`, `skill_begin`, `skill_observe`, `skill_abort`, `atlas_observe`, `atlas_record`, `atlas_label`, `task_add`, `task_start`, `task_finish`, `code_replace`, `code_undo`, `saga_record`, `saga_rollback`, `affordance_observe`, `pref_learn`, `effector_record`, `doctwin_replace`, `doctwin_undo`, `wait_observe`, `turn_record`. Each tool's JSON schema is returned by `tools/list`; unknown arguments are refused with `bad_arguments`; a faculty without its flag answers `not_configured`.
 
 ## Environment variables
 

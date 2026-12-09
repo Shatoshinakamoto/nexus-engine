@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8205738df307dc7a4045c26ee54caaf1d3f6f936bbc5e00fc84f1a283f2f755e",
+   "size": 1487
+  },
+  "command.txt": {
+   "sha256": "aa6e8f5e01c3ac79c7479d8a7f9654647909647da900e6d86ac89661527ce342",
+   "size": 243
+  },
+  "environment.md": {
+   "sha256": "6eb0f25e2e994ac2d215744bd34e5b662db60daec2e320b36281288ac29d0492",
+   "size": 189
+  },
+  "logs/output.log": {
+   "sha256": "7a1f30e8aa86c0df47b98042d19131a131e3df10fbe0818442f8afafc18e4aaf",
+   "size": 4036
+  },
+  "results/summary.txt": {
+   "sha256": "3aad761191fa0cb87947323c1833fa403c0f81ff8c9f4abc52e0b117af9bcf7d",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "324c1a364347da028a4501a1ca4d2ee6c7a3d4dea689d294aa134d52bb155529",
+  "run_id": "2026-12-09_204329Z_emb-part2-studies_dd4a5f1"
+ },
+ "run": {
+  "area": "emb-part2",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "dd4a5f181645bbc9763049ae02f40872dbd927e6",
+  "count_unit": "tests",
+  "date_utc": "2026-12-09T20:56:45Z",
+  "dirty": true,
+  "duration_s": 69.2,
+  "exit_code": 101,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-09_205645Z_emb-part2_dd4a5f1",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 28,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "username": 1
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "EMB-18..34 Part 2 faculties, MCP and runtime HTTP tests",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}

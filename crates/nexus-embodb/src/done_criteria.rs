@@ -109,7 +109,9 @@ fn check_rule(rule: &CriterionRule, proof: &Value) -> bool {
                 .as_deref()
                 .is_none_or(|exp| exp.eq_ignore_ascii_case(got))
         }
-        CriterionRule::CommandExitZero => proof.get("exit_code").and_then(|v| v.as_i64()) == Some(0),
+        CriterionRule::CommandExitZero => {
+            proof.get("exit_code").and_then(|v| v.as_i64()) == Some(0)
+        }
         CriterionRule::SettingReadback {
             key,
             expected_value,
@@ -132,11 +134,13 @@ fn check_rule(rule: &CriterionRule, proof: &Value) -> bool {
             .get("receipt_seq")
             .and_then(|v| v.as_i64())
             .is_some_and(|n| n > 0),
-        CriterionRule::CustomBool { field } => proof
-            .get("checks")
-            .and_then(|c| c.get(field))
-            .and_then(|v| v.as_bool())
-            == Some(true),
+        CriterionRule::CustomBool { field } => {
+            proof
+                .get("checks")
+                .and_then(|c| c.get(field))
+                .and_then(|v| v.as_bool())
+                == Some(true)
+        }
     }
 }
 

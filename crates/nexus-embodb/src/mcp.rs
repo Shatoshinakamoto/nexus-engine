@@ -17,14 +17,31 @@
 
 use serde_json::{json, Map, Value};
 
+use crate::affordance::{AffordanceManual, Observation as AffordanceObs};
 use crate::atlas::{Action, Atlas, UiNode, DEFAULT_MIN_RELIABILITY};
+use crate::body_schema::BodySchema;
 use crate::codegraph::CodeGraph;
 use crate::competence::Competence;
+use crate::curiosity::CuriosityExplorer;
+use crate::demo_capture::DemoCapture;
+use crate::doctwin::DocTwin;
+use crate::done_criteria::DoneCriteria;
+use crate::effector::{EffectorLadder, EffectorTier, DEFAULT_MIN_SUCCESS};
+use crate::explain::{explain_task, ExplainContext};
 use crate::ledger::Ledger;
+use crate::preferences::Preferences;
+use crate::prospective::ProspectiveMemory;
+use crate::receipts::ReceiptLog;
+use crate::rehearsal::RehearsalStore;
+use crate::saga::{CompensatingAction, Reversibility, SagaJournal};
 use crate::skills::SkillLibrary;
-use crate::store::EmbError;
+use crate::store::{now_ms, EmbError};
 use crate::trails::{TrailStep, Trails};
+use crate::turn_taking::TurnTakingMemory;
+use crate::vocal_gestures::VocalGestureBank;
 use crate::voice::{Score, VoiceBank};
+use crate::waits::WaitBook;
+use crate::world_atlas::WorldAtlas;
 
 /// MCP protocol version spoken.
 pub const PROTOCOL: &str = "2025-06-18";
@@ -32,6 +49,7 @@ pub const PROTOCOL: &str = "2025-06-18";
 pub const MAX_LINE_BYTES: usize = 4 << 20;
 
 /// The faculties served and the owner's options.
+#[derive(Default)]
 pub struct Server {
     pub atlas: Option<Atlas>,
     pub ledger: Option<Ledger>,
@@ -47,6 +65,38 @@ pub struct Server {
     /// Fact vault (EMB-17). Only `vault_list` and `vault_check` are offered: no tool ever returns a value; the
     /// executor fills handles through the library (`Vault::fill`), outside the model's reach.
     pub vault: Option<crate::vault::Vault>,
+    /// Saga journal (EMB-18).
+    pub saga: Option<SagaJournal>,
+    /// Prospective memory triggers (EMB-19).
+    pub prospective: Option<ProspectiveMemory>,
+    /// Per-control affordance manual (EMB-20).
+    pub affordance: Option<AffordanceManual>,
+    /// Overlay rehearsal store (EMB-21).
+    pub rehearsal: Option<RehearsalStore>,
+    /// Scoped preference ledger (EMB-22).
+    pub preferences: Option<Preferences>,
+    /// Signed action receipt ledger (EMB-23).
+    pub receipts: Option<ReceiptLog>,
+    /// Empirical effector ladder (EMB-24).
+    pub effector: Option<EffectorLadder>,
+    /// Root-confined document twin (EMB-25).
+    pub doctwin: Option<DocTwin>,
+    /// Demonstration trace store (EMB-26).
+    pub demo_capture: Option<DemoCapture>,
+    /// Multi-device world state graph (EMB-27).
+    pub world_atlas: Option<WorldAtlas>,
+    /// Parametric vocal gesture bank (EMB-28).
+    pub vocal_gestures: Option<VocalGestureBank>,
+    /// Machine body schema (EMB-29).
+    pub body_schema: Option<BodySchema>,
+    /// Per-edge settle waits (EMB-30).
+    pub waits: Option<WaitBook>,
+    /// Sandboxed curiosity explorer (EMB-31).
+    pub curiosity: Option<CuriosityExplorer>,
+    /// Task completion proof gates (EMB-32).
+    pub done_criteria: Option<DoneCriteria>,
+    /// Adaptive voice turn-taking cadence (EMB-33).
+    pub turn_taking: Option<TurnTakingMemory>,
     /// Offer and accept the write tools.
     pub allow_write: bool,
 }
@@ -167,6 +217,107 @@ fn defs() -> Vec<ToolDef> {
         ToolDef { name: "vox_check", write: false, faculty: "always",
             description: "Validate a .nxvox singing score and return its length, syllable timing and best transposition (for a voice id when given, else the human singing range).",
             input: schema(json!({"score": {"type": "object"}, "voice": {"type": "string", "maxLength": 64}}), &["score"]) },
+        ToolDef { name: "explain_task", write: false, faculty: "explain",
+            description: "Single-query trace joining a ledger task, children, skill competence, preferences, affordances, saga steps and signed receipts.",
+            input: schema(json!({"task_id": id, "app": app, "session": {"type": "string", "maxLength": 64}, "pref_scope": {"type": "string", "maxLength": 64}}), &["task_id"]) },
+        ToolDef { name: "saga_list", write: false, faculty: "saga",
+            description: "List recorded real-world actions and their reversibility classes.",
+            input: schema(json!({"session": {"type": "string", "maxLength": 64}, "limit": {"type": "integer", "minimum": 1, "maximum": 200}}), &[]) },
+        ToolDef { name: "saga_record", write: true, faculty: "saga",
+            description: "Record an effector action and compensating inverse; irreversible actions fail closed without approved_by_person=true.",
+            input: schema(json!({"session": {"type": "string", "maxLength": 64}, "action_kind": {"type": "string", "maxLength": 64}, "target": {"type": "string", "maxLength": 512},
+                "reversibility": {"type": "string", "enum": ["undoable", "compensable", "irreversible"]},
+                "comp_kind": {"type": "string", "maxLength": 64}, "comp_target": {"type": "string", "maxLength": 512}, "comp_payload": {"type": "string", "maxLength": 16384},
+                "approved_by_person": {"type": "boolean"}}), &["session", "action_kind", "target", "reversibility"]) },
+        ToolDef { name: "saga_rollback", write: true, faculty: "saga",
+            description: "Reverse up to limit un-reverted steps in a session, emitting compensating actions and stopping cleanly at any irreversible barrier.",
+            input: schema(json!({"session": {"type": "string", "maxLength": 64}, "limit": {"type": "integer", "minimum": 1, "maximum": 200}}), &["session"]) },
+        ToolDef { name: "prospective_list", write: false, faculty: "prospective",
+            description: "List registered Ed25519-signed event triggers and cooldowns.",
+            input: schema(json!({}), &[]) },
+        ToolDef { name: "affordance_predict", write: false, faculty: "affordance",
+            description: "Predict whether acting on (app, control) is reversible and recommend settle wait from historical atlas runs.",
+            input: schema(json!({"app": app, "control": {"type": "string", "maxLength": 256}}), &["app", "control"]) },
+        ToolDef { name: "affordance_observe", write: true, faculty: "affordance",
+            description: "Record observed UI control side effects, settle latency and reversibility outcome.",
+            input: schema(json!({"app": app, "control": {"type": "string", "maxLength": 256}, "state_changed": {"type": "boolean"},
+                "files_touched": {"type": "integer", "minimum": 0}, "network_seen": {"type": "boolean"}, "reversible": {"type": "boolean"},
+                "settle_ms": {"type": "integer", "minimum": 0}, "effect_summary": {"type": "string", "maxLength": 256}}), &["app", "control", "state_changed", "reversible", "settle_ms"]) },
+        ToolDef { name: "rehearsal_list", write: false, faculty: "rehearsal",
+            description: "List overlay dry-run batch rehearsals and conflict status.",
+            input: schema(json!({"session": {"type": "string", "maxLength": 128}, "limit": {"type": "integer", "minimum": 1, "maximum": 200}}), &[]) },
+        ToolDef { name: "rehearsal_get", write: false, faculty: "rehearsal",
+            description: "Read a full overlay rehearsal report including diff entries and conflicts.",
+            input: schema(json!({"run_id": id}), &["run_id"]) },
+        ToolDef { name: "pref_get", write: false, faculty: "preferences",
+            description: "Return the strongest active preference and supporting evidence for (scope, key).",
+            input: schema(json!({"scope": {"type": "string", "maxLength": 64}, "key": {"type": "string", "maxLength": 64}}), &["scope", "key"]) },
+        ToolDef { name: "pref_list", write: false, faculty: "preferences",
+            description: "List active preferences ordered by decayed score.",
+            input: schema(json!({"scope": {"type": "string", "maxLength": 64}}), &[]) },
+        ToolDef { name: "pref_learn", write: true, faculty: "preferences",
+            description: "Record a user correction with supporting evidence and optional half-life.",
+            input: schema(json!({"scope": {"type": "string", "maxLength": 64}, "key": {"type": "string", "maxLength": 64}, "value": {"type": "string", "maxLength": 256}, "evidence": {"type": "string", "maxLength": 512}, "half_life_days": {"type": "number", "minimum": 0.01, "maximum": 3650}}), &["scope", "key", "value", "evidence"]) },
+        ToolDef { name: "receipts_list", write: false, faculty: "receipts",
+            description: "List Ed25519-signed action receipts for a date (YYYY-MM-DD) or task_id.",
+            input: schema(json!({"day": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"}, "task_id": id}), &[]) },
+        ToolDef { name: "receipts_verify", write: false, faculty: "receipts",
+            description: "Verify both the SHA-256 hash chain and every Ed25519 signature in the receipt log.",
+            input: schema(json!({}), &[]) },
+        ToolDef { name: "effector_recommend", write: false, faculty: "effector",
+            description: "Recommend cheapest-first effector ladder order (cli -> api -> mcp -> a11y -> pixels) for a task family.",
+            input: schema(json!({"family": {"type": "string", "maxLength": 128}, "min_success": {"type": "number", "minimum": 0, "maximum": 1}}), &["family"]) },
+        ToolDef { name: "effector_record", write: true, faculty: "effector",
+            description: "Record outcome, token count and latency for one effector rung execution.",
+            input: schema(json!({"family": {"type": "string", "maxLength": 128}, "tier": {"type": "string", "enum": ["cli", "api", "mcp", "a11y", "pixels"]}, "ok": {"type": "boolean"}, "tokens": {"type": "integer", "minimum": 0}, "elapsed_ms": {"type": "integer", "minimum": 0}}), &["family", "tier", "ok", "tokens", "elapsed_ms"]) },
+        ToolDef { name: "doctwin_outline", write: false, faculty: "doctwin",
+            description: "List hashed structural handles (CSV cells, JSON keys, INI keys, Markdown headings/slides) for one confined relative path.",
+            input: schema(json!({"path": {"type": "string", "maxLength": 512}}), &["path"]) },
+        ToolDef { name: "doctwin_read", write: false, faculty: "doctwin",
+            description: "Read one document cell, config key or slide section by hashed handle instead of reading the whole file.",
+            input: schema(json!({"handle": handle}), &["handle"]) },
+        ToolDef { name: "doctwin_replace", write: true, faculty: "doctwin",
+            description: "Replace one document handle atomically when its live SHA-256 matches expected_sha256.",
+            input: schema(json!({"handle": handle, "expected_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "new_text": {"type": "string", "maxLength": 1048576}}), &["handle", "expected_sha256", "new_text"]) },
+        ToolDef { name: "doctwin_undo", write: true, faculty: "doctwin",
+            description: "Undo a previous document twin edit by edit_id if the file on disk still matches after_sha.",
+            input: schema(json!({"edit_id": id}), &["edit_id"]) },
+        ToolDef { name: "world_states", write: false, faculty: "world",
+            description: "List known external device states from the world atlas.",
+            input: schema(json!({"device_id": {"type": "string", "maxLength": 128}}), &[]) },
+        ToolDef { name: "world_route", write: false, faculty: "world",
+            description: "Plan the shortest action path across device states via Dijkstra on world_atlas.",
+            input: schema(json!({"device_id": {"type": "string", "maxLength": 128}, "from_state": {"type": "string", "maxLength": 128}, "to_state": {"type": "string", "maxLength": 128}}), &["device_id", "from_state", "to_state"]) },
+        ToolDef { name: "vocal_list", write: false, faculty: "vocal",
+            description: "List compact parametric vocal gesture programs (laugh, hum, sigh, whistle, click).",
+            input: schema(json!({}), &[]) },
+        ToolDef { name: "body_profile", write: false, faculty: "body",
+            description: "Read stored machine screen, input, sensor and display-GPU profile by name.",
+            input: schema(json!({"name": {"type": "string", "maxLength": 64}}), &["name"]) },
+        ToolDef { name: "body_adapt", write: false, faculty: "body",
+            description: "Adapt coordinates and wait budget from one machine profile to another.",
+            input: schema(json!({"from_profile": {"type": "string", "maxLength": 64}, "to_profile": {"type": "string", "maxLength": 64}, "app": app, "x": {"type": "integer", "minimum": 0}, "y": {"type": "integer", "minimum": 0}}), &["from_profile", "to_profile", "app", "x", "y"]) },
+        ToolDef { name: "wait_recommend", write: false, faculty: "waits",
+            description: "Recommend learned p95 + margin settle wait budget for an atlas edge.",
+            input: schema(json!({"app": app, "edge_key": {"type": "string", "maxLength": 256}}), &["app", "edge_key"]) },
+        ToolDef { name: "wait_observe", write: true, faculty: "waits",
+            description: "Record observed settle latency for an atlas edge.",
+            input: schema(json!({"app": app, "edge_key": {"type": "string", "maxLength": 256}, "settle_ms": {"type": "integer", "minimum": 1, "maximum": 10000}}), &["app", "edge_key", "settle_ms"]) },
+        ToolDef { name: "curiosity_stats", write: false, faculty: "curiosity",
+            description: "Inspect sandboxed exploration visit count and remaining step budget.",
+            input: schema(json!({"sandbox_id": {"type": "string", "maxLength": 128}}), &["sandbox_id"]) },
+        ToolDef { name: "curiosity_next", write: false, faculty: "curiosity",
+            description: "Select least-visited frontier transition from current_state inside a sandbox session.",
+            input: schema(json!({"sandbox_id": {"type": "string", "maxLength": 128}, "current_state": {"type": "string", "maxLength": 128}}), &["sandbox_id", "current_state"]) },
+        ToolDef { name: "done_check", write: false, faculty: "done",
+            description: "Evaluate completion proof against registered done criteria for a task_type.",
+            input: schema(json!({"task_type": {"type": "string", "maxLength": 64}, "proof": {"type": "object"}}), &["task_type", "proof"]) },
+        ToolDef { name: "turn_classify", write: false, faculty: "turn_taking",
+            description: "Classify an ongoing voice silence against the speaker's learned mid-utterance hesitation ceiling.",
+            input: schema(json!({"speaker_id": {"type": "string", "maxLength": 128}, "pause_ms": {"type": "integer", "minimum": 0}}), &["speaker_id", "pause_ms"]) },
+        ToolDef { name: "turn_record", write: true, faculty: "turn_taking",
+            description: "Record an observed speaker pause (mid_utterance vs yield) to adapt VAD endpoint wait.",
+            input: schema(json!({"speaker_id": {"type": "string", "maxLength": 128}, "pause_ms": {"type": "integer", "minimum": 20, "maximum": 4000}, "mid_utterance": {"type": "boolean"}}), &["speaker_id", "pause_ms", "mid_utterance"]) },
     ]
 }
 
@@ -175,10 +326,35 @@ impl Server {
         match faculty {
             "atlas" => self.atlas.is_some(),
             "ledger" => self.ledger.is_some(),
+            "explain" => {
+                self.ledger.is_some()
+                    && (self.competence.is_some()
+                        || self.skills.is_some()
+                        || self.preferences.is_some()
+                        || self.affordance.is_some()
+                        || self.saga.is_some()
+                        || self.receipts.is_some())
+            }
             "skills" => self.skills.is_some() && self.atlas.is_some(),
             "competence" => self.competence.is_some(),
             "trails" => self.trails.is_some(),
             "vault" => self.vault.is_some(),
+            "saga" => self.saga.is_some(),
+            "prospective" => self.prospective.is_some(),
+            "affordance" => self.affordance.is_some(),
+            "rehearsal" => self.rehearsal.is_some(),
+            "preferences" => self.preferences.is_some(),
+            "receipts" => self.receipts.is_some(),
+            "effector" => self.effector.is_some(),
+            "doctwin" => self.doctwin.is_some(),
+            "demo" => self.demo_capture.is_some(),
+            "world" => self.world_atlas.is_some(),
+            "vocal" => self.vocal_gestures.is_some(),
+            "body" => self.body_schema.is_some(),
+            "waits" => self.waits.is_some(),
+            "curiosity" => self.curiosity.is_some(),
+            "done" => self.done_criteria.is_some(),
+            "turn_taking" => self.turn_taking.is_some(),
             "always" => true,
             _ => self.code.is_some(),
         }
@@ -577,6 +753,287 @@ impl Server {
                 Ok(
                     json!({"notes": notes.len(), "seconds": notes.last().map_or(0.0, |n| n.start_s + n.dur_s), "syllables": syl, "fit": fit}),
                 )
+            }
+            "explain_task" => {
+                let l = self.ledger.as_ref().ok_or(EmbError("not_configured"))?;
+                let ctx = ExplainContext {
+                    app: s("app"),
+                    session: s("session"),
+                    pref_scope: s("pref_scope"),
+                };
+                let rep = explain_task(
+                    l,
+                    req_i("task_id")?,
+                    ctx,
+                    self.competence.as_ref(),
+                    self.skills.as_ref(),
+                    self.preferences.as_ref(),
+                    self.affordance.as_ref(),
+                    self.saga.as_ref(),
+                    self.receipts.as_ref(),
+                )?;
+                Ok(serde_json::to_value(rep).unwrap_or(Value::Null))
+            }
+            "saga_list" => {
+                let sg = self.saga.as_ref().ok_or(EmbError("not_configured"))?;
+                let lim = i("limit").unwrap_or(50).clamp(1, 200) as usize;
+                Ok(json!({"steps": sg.list(s("session"), lim)?}))
+            }
+            "saga_record" => {
+                let sg = self.saga.as_ref().ok_or(EmbError("not_configured"))?;
+                let rev = match req_s("reversibility")? {
+                    "undoable" => Reversibility::Undoable,
+                    "compensable" => Reversibility::Compensable,
+                    "irreversible" => Reversibility::Irreversible,
+                    _ => return Err(EmbError("bad_arguments")),
+                };
+                let comp = s("comp_kind").map(|ck| CompensatingAction {
+                    kind: ck.to_string(),
+                    target: s("comp_target").unwrap_or("").to_string(),
+                    payload_json: s("comp_payload").unwrap_or("{}").to_string(),
+                });
+                let seq = sg.record(
+                    req_s("session")?,
+                    req_s("action_kind")?,
+                    req_s("target")?,
+                    rev,
+                    comp.as_ref(),
+                    b("approved_by_person").unwrap_or(false),
+                )?;
+                Ok(json!({"seq": seq}))
+            }
+            "saga_rollback" => {
+                let sg = self.saga.as_ref().ok_or(EmbError("not_configured"))?;
+                let lim = i("limit").unwrap_or(20).clamp(1, 200) as usize;
+                Ok(
+                    serde_json::to_value(sg.rollback_last(req_s("session")?, lim)?)
+                        .unwrap_or(Value::Null),
+                )
+            }
+            "prospective_list" => {
+                let pm = self
+                    .prospective
+                    .as_ref()
+                    .ok_or(EmbError("not_configured"))?;
+                Ok(json!({"triggers": pm.list()?}))
+            }
+            "affordance_predict" => {
+                let af = self.affordance.as_ref().ok_or(EmbError("not_configured"))?;
+                Ok(
+                    serde_json::to_value(af.predict_reversible(req_s("app")?, req_s("control")?)?)
+                        .unwrap_or(Value::Null),
+                )
+            }
+            "affordance_observe" => {
+                let af = self.affordance.as_ref().ok_or(EmbError("not_configured"))?;
+                af.observe(AffordanceObs {
+                    app: req_s("app")?,
+                    control: req_s("control")?,
+                    state_changed: b("state_changed").ok_or(EmbError("bad_arguments"))?,
+                    files_touched: i("files_touched").unwrap_or(0).clamp(0, 100_000) as u32,
+                    network_seen: b("network_seen").unwrap_or(false),
+                    reversible: b("reversible").ok_or(EmbError("bad_arguments"))?,
+                    settle_ms: i("settle_ms").unwrap_or(100).clamp(0, 120_000) as u32,
+                    effect_summary: s("effect_summary"),
+                })?;
+                Ok(json!({"recorded": true}))
+            }
+            "rehearsal_list" => {
+                let rh = self.rehearsal.as_ref().ok_or(EmbError("not_configured"))?;
+                let lim = i("limit").unwrap_or(20).clamp(1, 200) as usize;
+                Ok(json!({"runs": rh.list(s("session"), lim)?}))
+            }
+            "rehearsal_get" => {
+                let rh = self.rehearsal.as_ref().ok_or(EmbError("not_configured"))?;
+                Ok(serde_json::to_value(rh.get(req_i("run_id")?)?).unwrap_or(Value::Null))
+            }
+            "pref_get" => {
+                let pr = self
+                    .preferences
+                    .as_ref()
+                    .ok_or(EmbError("not_configured"))?;
+                Ok(json!({"preferred": pr.preferred(req_s("scope")?, req_s("key")?)?}))
+            }
+            "pref_list" => {
+                let pr = self
+                    .preferences
+                    .as_ref()
+                    .ok_or(EmbError("not_configured"))?;
+                Ok(json!({"preferences": pr.list(s("scope"), now_ms())?}))
+            }
+            "pref_learn" => {
+                let pr = self
+                    .preferences
+                    .as_ref()
+                    .ok_or(EmbError("not_configured"))?;
+                let hl = args.get("half_life_days").and_then(Value::as_f64);
+                pr.learn(
+                    req_s("scope")?,
+                    req_s("key")?,
+                    req_s("value")?,
+                    req_s("evidence")?,
+                    hl,
+                )?;
+                Ok(json!({"learned": true}))
+            }
+            "receipts_list" => {
+                let rc = self.receipts.as_ref().ok_or(EmbError("not_configured"))?;
+                let rows = match (s("day"), i("task_id")) {
+                    (Some(d), _) => rc.list_day(d)?,
+                    (None, Some(tid)) => rc.list_for_task(tid)?,
+                    _ => return Err(EmbError("bad_arguments")),
+                };
+                Ok(json!({"receipts": rows}))
+            }
+            "receipts_verify" => {
+                let rc = self.receipts.as_ref().ok_or(EmbError("not_configured"))?;
+                Ok(json!({"verified_count": rc.verify_all()?}))
+            }
+            "effector_recommend" => {
+                let ef = self.effector.as_ref().ok_or(EmbError("not_configured"))?;
+                let ms = args
+                    .get("min_success")
+                    .and_then(Value::as_f64)
+                    .unwrap_or(DEFAULT_MIN_SUCCESS);
+                Ok(
+                    serde_json::to_value(ef.recommend(req_s("family")?, ms)?)
+                        .unwrap_or(Value::Null),
+                )
+            }
+            "effector_record" => {
+                let ef = self.effector.as_ref().ok_or(EmbError("not_configured"))?;
+                let tier = EffectorTier::parse(req_s("tier")?)?;
+                ef.record(
+                    req_s("family")?,
+                    tier,
+                    b("ok").ok_or(EmbError("bad_arguments"))?,
+                    i("tokens").unwrap_or(0).clamp(0, 1_000_000) as u32,
+                    i("elapsed_ms").unwrap_or(0).clamp(0, 600_000) as u32,
+                )?;
+                Ok(json!({"recorded": true}))
+            }
+            "doctwin_outline" => {
+                let dt = self.doctwin.as_ref().ok_or(EmbError("not_configured"))?;
+                Ok(json!({"units": dt.outline(req_s("path")?)?}))
+            }
+            "doctwin_read" => {
+                let dt = self.doctwin.as_ref().ok_or(EmbError("not_configured"))?;
+                Ok(serde_json::to_value(dt.read_handle(req_s("handle")?)?).unwrap_or(Value::Null))
+            }
+            "doctwin_replace" => {
+                let dt = self.doctwin.as_ref().ok_or(EmbError("not_configured"))?;
+                let res = dt.replace(
+                    req_s("handle")?,
+                    req_s("expected_sha256")?,
+                    req_s("new_text")?,
+                )?;
+                Ok(serde_json::to_value(res).unwrap_or(Value::Null))
+            }
+            "doctwin_undo" => {
+                let dt = self.doctwin.as_ref().ok_or(EmbError("not_configured"))?;
+                Ok(json!({"path": dt.undo(req_i("edit_id")?)?}))
+            }
+            "world_states" => {
+                let wa = self
+                    .world_atlas
+                    .as_ref()
+                    .ok_or(EmbError("not_configured"))?;
+                Ok(json!({"states": wa.list_states(s("device_id"))?}))
+            }
+            "world_route" => {
+                let wa = self
+                    .world_atlas
+                    .as_ref()
+                    .ok_or(EmbError("not_configured"))?;
+                Ok(
+                    json!({"route": wa.find_route(req_s("device_id")?, req_s("from_state")?, req_s("to_state")?)?}),
+                )
+            }
+            "vocal_list" => {
+                let vg = self
+                    .vocal_gestures
+                    .as_ref()
+                    .ok_or(EmbError("not_configured"))?;
+                Ok(json!({"gestures": vg.list()?}))
+            }
+            "body_profile" => {
+                let bs = self
+                    .body_schema
+                    .as_ref()
+                    .ok_or(EmbError("not_configured"))?;
+                Ok(json!({"profile": bs.get_profile(req_s("name")?)?}))
+            }
+            "body_adapt" => {
+                let bs = self
+                    .body_schema
+                    .as_ref()
+                    .ok_or(EmbError("not_configured"))?;
+                let pt = bs.adapt_point(
+                    req_s("from_profile")?,
+                    req_s("to_profile")?,
+                    req_s("app")?,
+                    req_i("x")?.clamp(0, 65_535) as u32,
+                    req_i("y")?.clamp(0, 65_535) as u32,
+                )?;
+                Ok(serde_json::to_value(pt).unwrap_or(Value::Null))
+            }
+            "wait_recommend" => {
+                let wb = self.waits.as_ref().ok_or(EmbError("not_configured"))?;
+                Ok(
+                    serde_json::to_value(wb.recommend(req_s("app")?, req_s("edge_key")?)?)
+                        .unwrap_or(Value::Null),
+                )
+            }
+            "wait_observe" => {
+                let wb = self.waits.as_ref().ok_or(EmbError("not_configured"))?;
+                wb.observe(
+                    req_s("app")?,
+                    req_s("edge_key")?,
+                    req_i("settle_ms")?.clamp(1, 10_000) as u32,
+                )?;
+                Ok(json!({"recorded": true}))
+            }
+            "curiosity_stats" => {
+                let cx = self.curiosity.as_ref().ok_or(EmbError("not_configured"))?;
+                Ok(serde_json::to_value(cx.stats(req_s("sandbox_id")?)?).unwrap_or(Value::Null))
+            }
+            "curiosity_next" => {
+                let cx = self.curiosity.as_ref().ok_or(EmbError("not_configured"))?;
+                Ok(json!({"next": cx.next_step(req_s("sandbox_id")?, req_s("current_state")?)?}))
+            }
+            "done_check" => {
+                let dc = self
+                    .done_criteria
+                    .as_ref()
+                    .ok_or(EmbError("not_configured"))?;
+                let proof = args.get("proof").ok_or(EmbError("bad_arguments"))?;
+                Ok(
+                    serde_json::to_value(dc.evaluate(req_s("task_type")?, proof)?)
+                        .unwrap_or(Value::Null),
+                )
+            }
+            "turn_classify" => {
+                let tt = self
+                    .turn_taking
+                    .as_ref()
+                    .ok_or(EmbError("not_configured"))?;
+                Ok(serde_json::to_value(tt.classify_pause(
+                    req_s("speaker_id")?,
+                    req_i("pause_ms")?.clamp(0, 60_000) as u32,
+                )?)
+                .unwrap_or(Value::Null))
+            }
+            "turn_record" => {
+                let tt = self
+                    .turn_taking
+                    .as_ref()
+                    .ok_or(EmbError("not_configured"))?;
+                let cad = tt.record_pause(
+                    req_s("speaker_id")?,
+                    req_i("pause_ms")?.clamp(20, 4_000) as u32,
+                    b("mid_utterance").ok_or(EmbError("bad_arguments"))?,
+                )?;
+                Ok(serde_json::to_value(cad).unwrap_or(Value::Null))
             }
             _ => Err(EmbError("unknown_tool")),
         }

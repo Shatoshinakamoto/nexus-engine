@@ -347,7 +347,9 @@ impl Preferences {
             let decayed_score = (eff_ok - 0.75 * eff_cw).max(0.0);
             let mut ev_st = self
                 .con
-                .prepare("SELECT kind, summary, at_ms FROM evidence WHERE pref_id=?1 ORDER BY id DESC")
+                .prepare(
+                    "SELECT kind, summary, at_ms FROM evidence WHERE pref_id=?1 ORDER BY id DESC",
+                )
                 .map_err(sq)?;
             let ev: Vec<EvidenceItem> = ev_st
                 .query_map([id], |r| {

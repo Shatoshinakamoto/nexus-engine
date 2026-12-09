@@ -291,11 +291,7 @@ fn scan_ini(path: &str, src: &[u8]) -> Vec<DocUnit> {
                     };
                     let n = seen.entry(base.clone()).or_insert(0);
                     *n += 1;
-                    let name = if *n == 1 {
-                        base
-                    } else {
-                        format!("{base}#{n}")
-                    };
+                    let name = if *n == 1 { base } else { format!("{base}#{n}") };
                     let end = pos + line_bytes.len();
                     let lno = line_of(&starts, pos);
                     out.push(DocUnit {
@@ -498,11 +494,7 @@ fn scan_markdown(path: &str, src: &[u8]) -> Vec<DocUnit> {
         let base = format!("sec:{title}");
         let n = seen.entry(base.clone()).or_insert(0);
         *n += 1;
-        let name = if *n == 1 {
-            base
-        } else {
-            format!("{base}#{n}")
-        };
+        let name = if *n == 1 { base } else { format!("{base}#{n}") };
         out.push(DocUnit {
             handle: format!("{path}:{name}"),
             path: path.into(),
@@ -635,7 +627,10 @@ impl DocTwin {
                     {
                         stack.push((e.path(), r, depth + 1));
                     }
-                } else if ft.is_file() && DocKind::from_path(&name).is_some() && paths.len() < MAX_FILES {
+                } else if ft.is_file()
+                    && DocKind::from_path(&name).is_some()
+                    && paths.len() < MAX_FILES
+                {
                     paths.push(r);
                 }
             }

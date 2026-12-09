@@ -1,0 +1,11 @@
+id: 2026-12-09_204329Z_emb-part2-studies_dd4a5f1
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 24.7
+commit: dd4a5f181645bbc9763049ae02f40872dbd927e6
+machine: cloud

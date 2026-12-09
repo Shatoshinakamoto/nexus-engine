@@ -190,6 +190,46 @@ fn open_server(dir: &Path, allow_write: bool) -> Result<Server, EmbError> {
         trails: Some(nexus_embodb::trails::Trails::open(f("trails.db"))?),
         voices: Some(nexus_embodb::voice::VoiceBank::open(f("voices.db"))?),
         vault: None,
+        doctwin: None,
+        saga: Some(nexus_embodb::saga::SagaJournal::open(f("saga.db"))?),
+        prospective: Some(nexus_embodb::prospective::ProspectiveMemory::open(f(
+            "prospective.db",
+        ))?),
+        affordance: Some(nexus_embodb::affordance::AffordanceManual::open(f(
+            "affordance.db",
+        ))?),
+        rehearsal: Some(nexus_embodb::rehearsal::RehearsalStore::open(f(
+            "rehearsal.db",
+        ))?),
+        preferences: Some(nexus_embodb::preferences::Preferences::open(f(
+            "preferences.db",
+        ))?),
+        receipts: Some(nexus_embodb::receipts::ReceiptLog::open(f("receipts.db"))?),
+        effector: Some(nexus_embodb::effector::EffectorLadder::open(f(
+            "effector.db",
+        ))?),
+        demo_capture: Some(nexus_embodb::demo_capture::DemoCapture::open(f(
+            "demo_capture.db",
+        ))?),
+        world_atlas: Some(nexus_embodb::world_atlas::WorldAtlas::open(f(
+            "world_atlas.db",
+        ))?),
+        vocal_gestures: Some(nexus_embodb::vocal_gestures::VocalGestureBank::open(f(
+            "vocal_gestures.db",
+        ))?),
+        body_schema: Some(nexus_embodb::body_schema::BodySchema::open(f(
+            "body_schema.db",
+        ))?),
+        waits: Some(nexus_embodb::waits::WaitBook::open(f("waits.db"))?),
+        curiosity: Some(nexus_embodb::curiosity::CuriosityExplorer::open(f(
+            "curiosity.db",
+        ))?),
+        done_criteria: Some(nexus_embodb::done_criteria::DoneCriteria::open(f(
+            "done_criteria.db",
+        ))?),
+        turn_taking: Some(nexus_embodb::turn_taking::TurnTakingMemory::open(f(
+            "turn_taking.db",
+        ))?),
         allow_write,
     })
 }

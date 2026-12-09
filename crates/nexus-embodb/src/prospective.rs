@@ -122,7 +122,11 @@ fn validate_spec(spec: &TriggerSpec) -> Result<(), EmbError> {
     if !printable(&spec.match_pattern, 256) || !printable(&spec.task_title, 256) {
         return Err(EmbError("bad_trigger"));
     }
-    if spec.task_check.as_deref().is_some_and(|c| !printable(c, 512)) {
+    if spec
+        .task_check
+        .as_deref()
+        .is_some_and(|c| !printable(c, 512))
+    {
         return Err(EmbError("bad_trigger"));
     }
     if !(1..=20).contains(&spec.task_max_tries) || spec.min_interval_ms < MIN_INTERVAL_MS {
@@ -135,10 +139,7 @@ fn validate_spec(spec: &TriggerSpec) -> Result<(), EmbError> {
 }
 
 /// Signs a [`TriggerSpec`] with an Ed25519 key pair.
-pub fn sign_trigger(
-    key: &Ed25519KeyPair,
-    spec: &TriggerSpec,
-) -> Result<SignedTrigger, EmbError> {
+pub fn sign_trigger(key: &Ed25519KeyPair, spec: &TriggerSpec) -> Result<SignedTrigger, EmbError> {
     validate_spec(spec)?;
     let body_json = serde_json::to_string(spec).map_err(|_| EmbError("store"))?;
     let sig = hex::encode(key.sign(body_json.as_bytes()).as_ref());
@@ -156,7 +157,9 @@ fn verify_signed(
 ) -> Result<TriggerSpec, EmbError> {
     let pub_low = t.public_key.to_ascii_lowercase();
     let trusted = own_key.is_some_and(|o| o.eq_ignore_ascii_case(&pub_low))
-        || trusted_keys.iter().any(|k| k.eq_ignore_ascii_case(&pub_low));
+        || trusted_keys
+            .iter()
+            .any(|k| k.eq_ignore_ascii_case(&pub_low));
     if !trusted {
         return Err(EmbError("untrusted_publisher"));
     }
@@ -278,8 +281,7 @@ impl ProspectiveMemory {
         let mut out = Vec::new();
         for row in rows {
             let (body, enabled, last, fires, pk) = row.map_err(sq)?;
-            let spec: TriggerSpec =
-                serde_json::from_str(&body).map_err(|_| EmbError("store"))?;
+            let spec: TriggerSpec = serde_json::from_str(&body).map_err(|_| EmbError("store"))?;
             out.push(TriggerRecord {
                 spec,
                 enabled,

@@ -43,13 +43,8 @@ fn deny_by_default() {
     let mut s = Server {
         atlas: Some(Atlas::memory().unwrap()),
         ledger: Some(Ledger::memory().unwrap()),
-        code: None,
-        skills: None,
-        competence: None,
-        trails: None,
-        voices: None,
-        vault: None,
         allow_write: false,
+        ..Default::default()
     };
     let n = names(&mut s);
     assert!(n.contains(&"atlas_plan".to_string()) && n.contains(&"task_next".to_string()));
@@ -96,12 +91,8 @@ fn agent_flow_over_all_faculties() {
         atlas: Some(Atlas::memory().unwrap()),
         ledger: Some(Ledger::memory().unwrap()),
         code: Some(code),
-        skills: None,
-        competence: None,
-        trails: None,
-        voices: None,
-        vault: None,
         allow_write: true,
+        ..Default::default()
     };
 
     // Hands + eyes: observe two screens, record the action, plan by label.
@@ -264,15 +255,10 @@ fn competence_trails_vox_tools() {
     use nexus_embodb::competence::Competence;
     use nexus_embodb::trails::Trails;
     let mut s = Server {
-        atlas: None,
-        ledger: None,
-        code: None,
-        skills: None,
         competence: Some(Competence::memory().unwrap()),
         trails: Some(Trails::memory().unwrap()),
-        voices: None,
-        vault: None,
         allow_write: false,
+        ..Default::default()
     };
     assert!(!names(&mut s).contains(&"trail_touch".to_string()));
     assert_eq!(

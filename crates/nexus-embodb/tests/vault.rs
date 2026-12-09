@@ -269,15 +269,9 @@ fn mcp_never_returns_values_and_cli_reads_value_from_stdin() {
     )
     .unwrap();
     let mut s = Server {
-        atlas: None,
-        ledger: None,
-        code: None,
-        skills: None,
-        competence: None,
-        trails: None,
-        voices: None,
         vault: Some(v),
         allow_write: true,
+        ..Default::default()
     };
     let tools = serde_json::to_string(&s.tools()).unwrap();
     assert!(tools.contains("vault_list") && tools.contains("vault_check"));

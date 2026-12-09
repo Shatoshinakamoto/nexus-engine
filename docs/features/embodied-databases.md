@@ -199,6 +199,7 @@ advisories for getrandom 0.2.17.
 
 ## 8. Test evidence
 
+- [`2026-12-09_205840Z_emb-part2_dd4a5f1`](../../HistoryTest/runs/2026-12-09_205840Z_emb-part2_dd4a5f1/RUN.md) 65/65 (`nexus-embodb` 63/63 + `nexus-runtime --test embodb_http` 2/2) and pre-build study archive [`2026-12-09_204329Z_emb-part2-studies_dd4a5f1`](../../HistoryTest/runs/2026-12-09_204329Z_emb-part2-studies_dd4a5f1/RUN.md) ([report](../research/emb-part2-studies.md)): EMB-18..34 Part 2 faculties, MCP read/write gating, CLI subcommands, and HTTP routes (`codegraph`, `doctwin`, and `vault` kept disabled on HTTP).
 - [`2026-12-09_083712Z_embodb_5821669`](../../HistoryTest/runs/2026-12-09_083712Z_embodb_5821669/RUN.md) 57/57 and study [`2026-12-09_083536Z_embodb-study_5821669`](../../HistoryTest/runs/2026-12-09_083536Z_embodb-study_5821669/RUN.md): EMB-17 fact vault.
 - [`2026-12-09_055114Z_embodb_84f5e61`](../../HistoryTest/runs/2026-12-09_055114Z_embodb_84f5e61/RUN.md) 172/172 (nexus-embodb + nexus-swarm) and [`2026-12-09_055157Z_embodb_84f5e61`](../../HistoryTest/runs/2026-12-09_055157Z_embodb_84f5e61/RUN.md) 4/4 (runtime routes, two-node swarm lab, site-learning swarm regression): EMB-15.
 - [`2026-12-09_053536Z_embodb_8935e07`](../../HistoryTest/runs/2026-12-09_053536Z_embodb_8935e07/RUN.md) 51/51: EMB-14 packs (peer reuses a route without exploring, capped counts, tamper/untrusted/hostile refused with nothing written).

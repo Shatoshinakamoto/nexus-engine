@@ -71,6 +71,57 @@ enum Cmd {
         /// Folder of the vault key (`embodb-vault.key`); required with --vault.
         #[arg(long)]
         vault_key_dir: Option<PathBuf>,
+        /// Saga journal file (EMB-18).
+        #[arg(long)]
+        saga: Option<PathBuf>,
+        /// Prospective memory triggers file (EMB-19).
+        #[arg(long)]
+        prospective: Option<PathBuf>,
+        /// Per-control affordance manual file (EMB-20).
+        #[arg(long)]
+        affordance: Option<PathBuf>,
+        /// Overlay rehearsal database (EMB-21).
+        #[arg(long)]
+        rehearsal: Option<PathBuf>,
+        /// Scoped preference ledger file (EMB-22).
+        #[arg(long)]
+        preferences: Option<PathBuf>,
+        /// Signed action receipt log file (EMB-23).
+        #[arg(long)]
+        receipts: Option<PathBuf>,
+        /// Effector ladder metrics file (EMB-24).
+        #[arg(long)]
+        effector: Option<PathBuf>,
+        /// Confined root folder for Document Twin (EMB-25).
+        #[arg(long)]
+        doctwin_root: Option<PathBuf>,
+        /// Keep Document Twin index in this file instead of memory.
+        #[arg(long)]
+        doctwin_db: Option<PathBuf>,
+        /// Demonstration capture database (EMB-26).
+        #[arg(long)]
+        demo_capture: Option<PathBuf>,
+        /// World device atlas file (EMB-27).
+        #[arg(long)]
+        world_atlas: Option<PathBuf>,
+        /// Parametric vocal gesture bank file (EMB-28).
+        #[arg(long)]
+        vocal_gestures: Option<PathBuf>,
+        /// Machine body schema file (EMB-29).
+        #[arg(long)]
+        body_schema: Option<PathBuf>,
+        /// Learned per-edge settle waits file (EMB-30).
+        #[arg(long)]
+        waits: Option<PathBuf>,
+        /// Sandboxed curiosity explorer file (EMB-31).
+        #[arg(long)]
+        curiosity: Option<PathBuf>,
+        /// Done-criteria proof rules file (EMB-32).
+        #[arg(long)]
+        done_criteria: Option<PathBuf>,
+        /// Turn-taking pause cadence file (EMB-33).
+        #[arg(long)]
+        turn_taking: Option<PathBuf>,
         /// Offer the write tools (observe/record/label, task add/start/finish, code replace/undo).
         #[arg(long)]
         allow_write: bool,
@@ -263,6 +314,64 @@ enum Cmd {
         #[arg(long = "only")]
         only: Vec<String>,
     },
+    /// Explain a ledger task in one query (EMB-34).
+    Explain {
+        #[arg(long)]
+        tasks: PathBuf,
+        #[arg(long)]
+        task_id: i64,
+        #[arg(long)]
+        competence: Option<PathBuf>,
+        #[arg(long)]
+        skills: Option<PathBuf>,
+        #[arg(long)]
+        preferences: Option<PathBuf>,
+        #[arg(long)]
+        affordance: Option<PathBuf>,
+        #[arg(long)]
+        saga: Option<PathBuf>,
+        #[arg(long)]
+        receipts: Option<PathBuf>,
+        #[arg(long)]
+        app: Option<String>,
+        #[arg(long)]
+        session: Option<String>,
+        #[arg(long)]
+        pref_scope: Option<String>,
+    },
+    /// Outline structural handles of a CSV/TSV/JSON/INI/Markdown document (EMB-25).
+    DocOutline {
+        #[arg(long)]
+        root: PathBuf,
+        path: String,
+    },
+    /// Read one document handle by ID (EMB-25).
+    DocRead {
+        #[arg(long)]
+        root: PathBuf,
+        handle: String,
+    },
+    /// List recorded saga journal actions (EMB-18).
+    SagaList {
+        #[arg(long)]
+        saga: PathBuf,
+        #[arg(long)]
+        session: Option<String>,
+        #[arg(long, default_value_t = 50)]
+        limit: usize,
+    },
+    /// Recommend effector ladder order for a task family (EMB-24).
+    EffectorRecommend {
+        #[arg(long)]
+        effector: PathBuf,
+        #[arg(long)]
+        family: String,
+    },
+    /// List parametric vocal gesture programs (EMB-28).
+    VocalList {
+        #[arg(long)]
+        vocal_gestures: PathBuf,
+    },
 }
 
 /// Opens the vault database with the key from `key_dir` (created owner-only on first use).
@@ -295,6 +404,23 @@ fn run(cli: Cli) -> Result<Value, EmbError> {
             code_db,
             vault,
             vault_key_dir,
+            saga,
+            prospective,
+            affordance,
+            rehearsal,
+            preferences,
+            receipts,
+            effector,
+            doctwin_root,
+            doctwin_db,
+            demo_capture,
+            world_atlas,
+            vocal_gestures,
+            body_schema,
+            waits,
+            curiosity,
+            done_criteria,
+            turn_taking,
             allow_write,
         } => {
             let vault = match (vault, vault_key_dir) {
@@ -313,6 +439,19 @@ fn run(cli: Cli) -> Result<Value, EmbError> {
                 }
                 None => None,
             };
+            let doctwin = match (doctwin_root, doctwin_db) {
+                (Some(r), Some(db)) => {
+                    let dt = nexus_embodb::doctwin::DocTwin::open(db, r)?;
+                    dt.index()?;
+                    Some(dt)
+                }
+                (Some(r), None) => {
+                    let dt = nexus_embodb::doctwin::DocTwin::memory(r)?;
+                    dt.index()?;
+                    Some(dt)
+                }
+                (None, _) => None,
+            };
             let mut srv = Server {
                 atlas: atlas.map(Atlas::open).transpose()?,
                 ledger: tasks.map(Ledger::open).transpose()?,
@@ -326,6 +465,50 @@ fn run(cli: Cli) -> Result<Value, EmbError> {
                     .map(nexus_embodb::voice::VoiceBank::open)
                     .transpose()?,
                 vault,
+                saga: saga
+                    .map(nexus_embodb::saga::SagaJournal::open)
+                    .transpose()?,
+                prospective: prospective
+                    .map(nexus_embodb::prospective::ProspectiveMemory::open)
+                    .transpose()?,
+                affordance: affordance
+                    .map(nexus_embodb::affordance::AffordanceManual::open)
+                    .transpose()?,
+                rehearsal: rehearsal
+                    .map(nexus_embodb::rehearsal::RehearsalStore::open)
+                    .transpose()?,
+                preferences: preferences
+                    .map(nexus_embodb::preferences::Preferences::open)
+                    .transpose()?,
+                receipts: receipts
+                    .map(nexus_embodb::receipts::ReceiptLog::open)
+                    .transpose()?,
+                effector: effector
+                    .map(nexus_embodb::effector::EffectorLadder::open)
+                    .transpose()?,
+                doctwin,
+                demo_capture: demo_capture
+                    .map(nexus_embodb::demo_capture::DemoCapture::open)
+                    .transpose()?,
+                world_atlas: world_atlas
+                    .map(nexus_embodb::world_atlas::WorldAtlas::open)
+                    .transpose()?,
+                vocal_gestures: vocal_gestures
+                    .map(nexus_embodb::vocal_gestures::VocalGestureBank::open)
+                    .transpose()?,
+                body_schema: body_schema
+                    .map(nexus_embodb::body_schema::BodySchema::open)
+                    .transpose()?,
+                waits: waits.map(nexus_embodb::waits::WaitBook::open).transpose()?,
+                curiosity: curiosity
+                    .map(nexus_embodb::curiosity::CuriosityExplorer::open)
+                    .transpose()?,
+                done_criteria: done_criteria
+                    .map(nexus_embodb::done_criteria::DoneCriteria::open)
+                    .transpose()?,
+                turn_taking: turn_taking
+                    .map(nexus_embodb::turn_taking::TurnTakingMemory::open)
+                    .transpose()?,
                 allow_write,
             };
             serve(&mut srv)?;
@@ -512,6 +695,79 @@ fn run(cli: Cli) -> Result<Value, EmbError> {
                 l.as_ref(),
                 only.as_deref()
             )?)
+        }
+        Cmd::Explain {
+            tasks,
+            task_id,
+            competence,
+            skills,
+            preferences,
+            affordance,
+            saga,
+            receipts,
+            app,
+            session,
+            pref_scope,
+        } => {
+            let l = Ledger::open(tasks)?;
+            let comp = competence
+                .map(nexus_embodb::competence::Competence::open)
+                .transpose()?;
+            let sk = skills.map(SkillLibrary::open).transpose()?;
+            let pref = preferences
+                .map(nexus_embodb::preferences::Preferences::open)
+                .transpose()?;
+            let aff = affordance
+                .map(nexus_embodb::affordance::AffordanceManual::open)
+                .transpose()?;
+            let sg = saga
+                .map(nexus_embodb::saga::SagaJournal::open)
+                .transpose()?;
+            let rc = receipts
+                .map(nexus_embodb::receipts::ReceiptLog::open)
+                .transpose()?;
+            let ctx = nexus_embodb::explain::ExplainContext {
+                app: app.as_deref(),
+                session: session.as_deref(),
+                pref_scope: pref_scope.as_deref(),
+            };
+            json!(nexus_embodb::explain::explain_task(
+                &l,
+                task_id,
+                ctx,
+                comp.as_ref(),
+                sk.as_ref(),
+                pref.as_ref(),
+                aff.as_ref(),
+                sg.as_ref(),
+                rc.as_ref()
+            )?)
+        }
+        Cmd::DocOutline { root, path } => {
+            let dt = nexus_embodb::doctwin::DocTwin::memory(root)?;
+            dt.index()?;
+            json!(dt.outline(&path)?)
+        }
+        Cmd::DocRead { root, handle } => {
+            let dt = nexus_embodb::doctwin::DocTwin::memory(root)?;
+            dt.index()?;
+            json!(dt.read_handle(&handle)?)
+        }
+        Cmd::SagaList {
+            saga,
+            session,
+            limit,
+        } => {
+            let sg = nexus_embodb::saga::SagaJournal::open(saga)?;
+            json!({"steps": sg.list(session.as_deref(), limit)?})
+        }
+        Cmd::EffectorRecommend { effector, family } => {
+            let ef = nexus_embodb::effector::EffectorLadder::open(effector)?;
+            json!(ef.recommend(&family, nexus_embodb::effector::DEFAULT_MIN_SUCCESS)?)
+        }
+        Cmd::VocalList { vocal_gestures } => {
+            let vg = nexus_embodb::vocal_gestures::VocalGestureBank::open(vocal_gestures)?;
+            json!({"gestures": vg.list()?})
         }
     })
 }
