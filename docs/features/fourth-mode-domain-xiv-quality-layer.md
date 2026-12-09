@@ -71,3 +71,7 @@ are per process (the key changes on restart). Replay cache and budgets are in me
 through the same per-quality loop (62 endpoints). The grammar matcher handles compact JSON for `type`, `enum`, `const`,
 `minLength`/`maxLength`, `items`/`minItems`/`maxItems`, `properties` (sorted key order) and `required`; no whitespace,
 `pattern`, `anyOf` or `$ref` yet. Test evidence: `HistoryTest/runs/2026-12-08_105703Z_fourth-mode-caps_89b36ce`.
+
+## Quality 15: error envelope (2026-12-09)
+Header `x-nexus-error-envelope: 1`. The layer runs inside the management guard, so a guard refusal (401) is not rewritten; handler
+and extractor errors are. Routes without a deterministic error trigger in the test (for example `state/suspend-idle`) are not ticked.
