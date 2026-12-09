@@ -1,3 +1,12 @@
+## 2026-12-09 - Fourth mode Domain XIV batch 6: quality layer on nexus-proxy (CAP ids 549 / 2,116 verified)
+### Added
+- The Domain XIV quality layer (idempotency, dry run, signed receipts, tenant namespaces, budgets, traces) is now also mounted on
+  `nexus-proxy` (`xiv_layer.rs` compiled from the runtime source; `GET /v1/nexus/layer/{spans,metrics,stats}` need the management token).
+  The db routes keep their management gate outside the layer so a dry run or replay never reaches a caller without the token.
+  New `tests/fourth_mode_xiv_proxy_layer.rs` runs the six quality loops over db twin/index, twin/impact, query, airlock/ingest and
+  artifacts/{id}/slice: 29 more grid cells verified. Run `HistoryTest/runs/2026-12-09_062220Z_fourth-mode-caps_849276a`.
+- The runtime's three layer handlers now take the layer state directly (same routes and answers).
+
 ## 2026-12-09 - Fourth mode Domain XIV batch 5: multi-teacher harvest and legacy export (CAP ids 520 / 2,116 verified)
 ### Added
 - `POST /v1/nexus/harvest/multi-teacher` (2-4 teacher models answer each probe greedily; only answers with a unique quorum of byte-identical
