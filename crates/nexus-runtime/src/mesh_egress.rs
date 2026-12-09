@@ -14,6 +14,7 @@
 //   - LatentPacket: slice and provenance ids in a latent thought packet sent over P2PG (`p2pg_latent`) -> refuse.
 //   - ToolShareResult: a local tool's result sent to another member's agent run (`tool_share_connector`) -> refuse.
 //   - SiteBundle: a signed site-learning bundle shared on the swarm sites topic (`sitelearn_share`, SL-7b) -> refuse.
+//   - EmbodiedPack: a signed embodied pack (atlas + skills) on the swarm skills topic (`embodb_share`, EMB-15) -> refuse.
 //   Not text, so not here: swarm stage traffic (residual activations, SWM-D7), slice pieces (weights),
 //   `.nxu` / `.nxn` blobs (signed tensors; their manifests carry hashes, tensor names and keys only).
 // Security controls:
@@ -72,17 +73,20 @@ pub enum EgressPath {
     ToolShareResult,
     /// A signed site-learning bundle on the swarm sites topic (SL-7b, `sitelearn_share`).
     SiteBundle,
+    /// A signed embodied pack on the swarm skills topic (EMB-15, `embodb_share`).
+    EmbodiedPack,
 }
 
 impl EgressPath {
     /// All outbound text paths, in a fixed order.
-    pub const ALL: [EgressPath; 6] = [
+    pub const ALL: [EgressPath; 7] = [
         EgressPath::MeshDelta,
         EgressPath::LedgerExport,
         EgressPath::PublicDiagnostics,
         EgressPath::LatentPacket,
         EgressPath::ToolShareResult,
         EgressPath::SiteBundle,
+        EgressPath::EmbodiedPack,
     ];
 
     /// Fixed name used in refusals and logs.
@@ -94,6 +98,7 @@ impl EgressPath {
             EgressPath::LatentPacket => "latent_packet",
             EgressPath::ToolShareResult => "tool_share_result",
             EgressPath::SiteBundle => "site_bundle",
+            EgressPath::EmbodiedPack => "embodied_pack",
         }
     }
 
@@ -108,7 +113,9 @@ impl EgressPath {
             | EgressPath::LatentPacket
             | EgressPath::ToolShareResult
             // SECURITY: a bundle is signed as built; a hit means the crawl's scrubber missed a secret: share nothing.
-            | EgressPath::SiteBundle => EgressAction::Refuse,
+            | EgressPath::SiteBundle
+            // SECURITY: a pack is signed as built; a hit means a label or selector carried a secret: share nothing.
+            | EgressPath::EmbodiedPack => EgressAction::Refuse,
         }
     }
 }

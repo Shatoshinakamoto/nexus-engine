@@ -73,6 +73,10 @@ pub enum Capability {
     /// Serve signed site-learning bundles (SL-7b, docs/features/site-learning.md): one node's polite crawl of a
     /// public site, so other nodes need not crawl it again. Receivers import only bundles signed by keys they trust.
     ShareSites,
+    /// Serve signed embodied packs (EMB-15, docs/features/embodied-databases.md): how one node's agent learned an
+    /// app's screens and skills, so other nodes need not explore it again. Receivers import only packs signed by
+    /// keys they trust, with capped evidence.
+    ShareSkills,
     /// Run layer stages with a native per-architecture engine; the suffix is the architecture (`[a-z0-9]{1,24}`).
     RunEngine(String),
     /// Run layer stages with direct GGUF / safetensors loading.
@@ -106,6 +110,7 @@ impl Capability {
             Capability::ShareNxu => "share.nxu".into(),
             Capability::ShareDiag => "share.diag".into(),
             Capability::ShareSites => "share.sites".into(),
+            Capability::ShareSkills => "share.skills".into(),
             Capability::RunEngine(a) => format!("run.engine.{a}"),
             Capability::RunDirect => "run.direct".into(),
             Capability::RunCubeStage => "run.cube.stage".into(),
@@ -124,6 +129,7 @@ impl Capability {
             "share.nxu" => Capability::ShareNxu,
             "share.diag" => Capability::ShareDiag,
             "share.sites" => Capability::ShareSites,
+            "share.skills" => Capability::ShareSkills,
             "run.direct" => Capability::RunDirect,
             "run.cube.stage" => Capability::RunCubeStage,
             "run.nnsr.stage" => Capability::RunNnsrStage,
@@ -153,7 +159,8 @@ impl Capability {
             | Capability::ShareNxn
             | Capability::ShareNxu
             | Capability::ShareDiag
-            | Capability::ShareSites => {
+            | Capability::ShareSites
+            | Capability::ShareSkills => {
                 Group::Share
             }
             Capability::TrainLoraSlice | Capability::TrainAggregate => Group::Training,
@@ -186,6 +193,8 @@ pub struct CapabilitySwitches {
     pub share_diag: bool,
     /// Share (and collect) signed site-learning bundles (`share.sites`, SL-7b).
     pub share_sites: bool,
+    /// Share (and collect) signed embodied packs (`share.skills`, EMB-15).
+    pub share_skills: bool,
     /// Distributed inference and its peer scope (`swarm.inference.enabled` / `swarm.inference.peers`).
     pub inference: Option<PeerScope>,
     /// Swarmed training and its peer scope.
@@ -237,6 +246,7 @@ impl CapabilitySwitches {
                     // SECURITY: each share kind names its own switch; nothing falls through to another (NIST AC-3).
                     Capability::ShareDiag => self.share_diag,
                     Capability::ShareSites => self.share_sites,
+                    Capability::ShareSkills => self.share_skills,
                     _ => self.share_nxu,
                 };
                 return if on { Ok(()) } else { Err(Denied::SwitchedOff) };
@@ -268,6 +278,7 @@ mod tests {
             Capability::ShareNxu,
             Capability::ShareDiag,
             Capability::ShareSites,
+            Capability::ShareSkills,
             Capability::RunEngine("deepseek2".into()),
             Capability::RunDirect,
             Capability::RunCubeStage,

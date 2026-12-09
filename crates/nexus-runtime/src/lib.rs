@@ -384,6 +384,7 @@ pub mod convert_repack;
 pub mod catdb_routes;
 /// EMB-13: opt-in routes over the embodied intelligence databases (docs/features/embodied-databases.md).
 pub mod embodb_routes;
+pub mod embodb_share;
 /// Opt-in site learning routes (`/v1/nexus/catdb/sites*`) and background updater (crate nexus-sitelearn).
 pub mod sitelearn_routes;
 pub mod sitelearn_share;

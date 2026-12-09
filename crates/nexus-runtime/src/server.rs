@@ -3067,6 +3067,9 @@ pub async fn serve_runtime(config: ServerConfig) -> Result<()> {
     // Site learning: background crawl + refresh of user-requested sites (does nothing until catdb.json AND
     // sitelearn.json are enabled and offline mode is off; NEXUS_SITELEARN_LOOP=0 turns it off).
     tokio::spawn(crate::sitelearn_routes::run_loop(Arc::clone(&state)));
+    // EMB-15: shares this node's embodied pack / imports trusted peers' packs (does nothing until embodb.json is on,
+    // apps are listed in share_apps and the swarm switch share_skills is on; NEXUS_EMBODB_SHARE_LOOP=0 turns it off).
+    tokio::spawn(crate::embodb_share::run_loop(Arc::clone(&state)));
     // DIAG-6: shares the redacted public diagnostics report only while `share_diag` and the local log are on.
     tokio::spawn(crate::diagnostics_public::run_loop(Arc::clone(&state)));
     // CAP-421: hands idle models' weight pages back to the OS (NEXUS_IDLE_SUSPEND_SECS, default 60, 0 = off).

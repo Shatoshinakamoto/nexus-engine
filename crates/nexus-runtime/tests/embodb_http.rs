@@ -91,7 +91,10 @@ async fn off_by_default_and_token_required() {
     let (s, v) = call(&base, "GET", "/v1/nexus/embodb/config", None, true).await;
     assert_eq!(
         (s, v),
-        (200, json!({"enabled": false, "allow_write": false}))
+        (
+            200,
+            json!({"enabled": false, "allow_write": false, "share_apps": [], "swarm_import": false, "trusted_pack_keys": []})
+        )
     );
     let (s, v) = call(&base, "GET", "/v1/nexus/embodb/status", None, true).await;
     assert_eq!(s, 200);
@@ -118,6 +121,40 @@ async fn off_by_default_and_token_required() {
     )
     .await;
     assert!(s == 400 || s == 422, "unknown config keys refused: {s}");
+    // EMB-15 keys: validated; a POST changes only the keys it sends (the desktop's two switches keep sharing).
+    let k = "ab".repeat(32);
+    for bad in [
+        json!({"share_apps": ["../x"]}),
+        json!({"trusted_pack_keys": ["zz"]}),
+        json!({"share_apps": (0..33).map(|i| format!("a{i}")).collect::<Vec<_>>()}),
+    ] {
+        let (s, v) = call(
+            &base,
+            "POST",
+            "/v1/nexus/embodb/config",
+            Some(bad.clone()),
+            true,
+        )
+        .await;
+        assert_eq!((s, v["error"].clone()), (400, json!("bad_config")), "{bad}");
+    }
+    let (s, _) = call(&base, "POST", "/v1/nexus/embodb/config",
+        Some(json!({"share_apps": ["ed"], "swarm_import": true, "trusted_pack_keys": [k.to_uppercase()]})), true).await;
+    assert_eq!(s, 200);
+    let (_, v) = call(
+        &base,
+        "POST",
+        "/v1/nexus/embodb/config",
+        Some(json!({"enabled": false, "allow_write": false})),
+        true,
+    )
+    .await;
+    assert_eq!(
+        v["share_apps"],
+        json!(["ed"]),
+        "switches alone keep the sharing keys"
+    );
+    assert_eq!(v["trusted_pack_keys"], json!([k]), "keys stored lower-case");
     let _ = std::fs::remove_dir_all(&dir);
 }
 

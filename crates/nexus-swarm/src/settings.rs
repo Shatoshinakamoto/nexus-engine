@@ -103,6 +103,9 @@ pub struct SwarmSettings {
     /// Share this node's learned-site bundles and collect others' (SL-7b). Off by default. Bundles hold text of
     /// public web pages; receivers import only bundles from publisher keys they listed in `sitelearn.json`.
     pub share_sites: bool,
+    /// Share this node's embodied packs (screen atlas + skills of the apps listed in `embodb.json` `share_apps`)
+    /// and collect others' (EMB-15). Off by default; receivers import only packs from keys they listed.
+    pub share_skills: bool,
     /// Distributed inference.
     pub inference: ComputeSharing,
     /// Swarmed training.
@@ -144,6 +147,7 @@ impl Default for SwarmSettings {
             share_nxu: false,
             share_diag: false,
             share_sites: false,
+            share_skills: false,
             inference: ComputeSharing::default(),
             training: ComputeSharing::default(),
             stun_servers: DEFAULT_STUN_SERVERS.iter().map(|s| s.to_string()).collect(),
@@ -279,6 +283,7 @@ impl SwarmSettings {
             share_nxu: on && self.share_nxu,
             share_diag: on && self.share_diag,
             share_sites: on && self.share_sites,
+            share_skills: on && self.share_skills,
             inference: if on { scope(&self.inference) } else { None },
             training: if on { scope(&self.training) } else { None },
             ogec_gate_ready,

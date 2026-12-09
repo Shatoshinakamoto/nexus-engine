@@ -6,7 +6,8 @@
 //! `nexus-embodb mcp`. Feature page: docs/features/embodied-databases.md.
 //!
 //! Routes (all need the management token, GET included):
-//! - `GET  /v1/nexus/embodb/config` / `POST /v1/nexus/embodb/config` `{enabled, allow_write}`
+//! - `GET  /v1/nexus/embodb/config` / `POST /v1/nexus/embodb/config` (merge of `enabled`, `allow_write`,
+//!   `share_apps`, `swarm_import`, `trusted_pack_keys`)
 //! - `GET  /v1/nexus/embodb/status`: counts per faculty and the task checklist (works while off: nothing is
 //!   created; missing files show as absent)
 //! - `GET  /v1/nexus/embodb/tools`: the MCP tool list the runtime offers now
@@ -56,6 +57,57 @@ pub struct EmbodbConfig {
     /// Offer write tools (record screens, change the plan, compile and run skills, record outcomes, trails).
     #[serde(default)]
     pub allow_write: bool,
+    /// EMB-15: apps whose screen atlas and skills this node shares as a signed pack on the swarm `share.skills`
+    /// topic (needs the swarm switch `share_skills` too). Empty = share nothing (deny by default: which apps a
+    /// person uses is private).
+    #[serde(default)]
+    pub share_apps: Vec<String>,
+    /// EMB-15: import packs received over the swarm (only from `trusted_pack_keys`).
+    #[serde(default)]
+    pub swarm_import: bool,
+    /// EMB-15: publisher keys (Ed25519, 64 hex) whose packs may be imported.
+    #[serde(default)]
+    pub trusted_pack_keys: Vec<String>,
+}
+
+/// Most apps shared and most trusted publisher keys (CWE-400).
+pub const MAX_SHARE_APPS: usize = 32;
+/// See [`MAX_SHARE_APPS`].
+pub const MAX_TRUSTED_KEYS: usize = 32;
+
+impl EmbodbConfig {
+    /// Checks every key: app ids allow-listed, keys 64 hex, list caps (CWE-20).
+    ///
+    /// Errors: `bad_config`.
+    pub fn validate(&self) -> Result<(), EmbError> {
+        let app_ok = |a: &String| {
+            !a.is_empty()
+                && a.len() <= 64
+                && a.chars()
+                    .all(|c| c.is_ascii_alphanumeric() || "._-:".contains(c))
+        };
+        let key_ok = |k: &String| k.len() == 64 && k.bytes().all(|b| b.is_ascii_hexdigit());
+        if self.share_apps.len() > MAX_SHARE_APPS
+            || self.trusted_pack_keys.len() > MAX_TRUSTED_KEYS
+            || !self.share_apps.iter().all(app_ok)
+            || !self.trusted_pack_keys.iter().all(key_ok)
+        {
+            return Err(EmbError("bad_config"));
+        }
+        Ok(())
+    }
+}
+
+/// `POST /v1/nexus/embodb/config` body: only the keys sent change (the desktop sends the two switches and must
+/// not wipe the sharing keys).
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ConfigPatch {
+    pub enabled: Option<bool>,
+    pub allow_write: Option<bool>,
+    pub share_apps: Option<Vec<String>>,
+    pub swarm_import: Option<bool>,
+    pub trusted_pack_keys: Option<Vec<String>>,
 }
 
 /// The open faculties, kept between requests so skill runs and trail sessions survive (keyed by folder and
@@ -98,7 +150,11 @@ fn ensure_dir(dir: &Path) -> Result<(), EmbError> {
 pub fn load_config(models_dir: &Path) -> Result<EmbodbConfig, EmbError> {
     let p = embodb_dir(models_dir).join(CONFIG_FILE);
     match std::fs::read(&p) {
-        Ok(b) if b.len() <= 4096 => serde_json::from_slice(&b).map_err(|_| EmbError("bad_config")),
+        Ok(b) if b.len() <= 16 * 1024 => {
+            let c: EmbodbConfig = serde_json::from_slice(&b).map_err(|_| EmbError("bad_config"))?;
+            c.validate()?;
+            Ok(c)
+        }
         Ok(_) => Err(EmbError("bad_config")),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(EmbodbConfig::default()),
         Err(_) => Err(EmbError("io")),
@@ -150,7 +206,7 @@ fn with_server<T>(
     let mut g = SERVER.lock().map_err(|_| EmbError("internal"))?;
     let stale = g
         .as_ref()
-        .map_or(true, |c| c.dir != dir || c.allow_write != cfg.allow_write);
+        .is_none_or(|c| c.dir != dir || c.allow_write != cfg.allow_write);
     if stale {
         *g = Some(Cached {
             dir: dir.clone(),
@@ -191,19 +247,46 @@ pub async fn handle_config_get(State(state): State<Arc<RuntimeAppState>>) -> Res
     }
 }
 
-/// `POST /v1/nexus/embodb/config` body: the whole config.
+/// `POST /v1/nexus/embodb/config`: merges the keys sent into the saved config, validates, writes atomically.
 pub async fn handle_config_post(
     State(state): State<Arc<RuntimeAppState>>,
-    Json(cfg): Json<EmbodbConfig>,
+    Json(patch): Json<ConfigPatch>,
 ) -> Response {
     let md = state.models_dir.clone();
-    let c2 = cfg.clone();
-    match blocking(move || save_config(&md, &c2)).await {
-        Ok(()) => {
-            // NIST AU-2: switching the feature or write access is a security-relevant change.
+    match blocking(move || {
+        let mut cfg = load_config(&md)?;
+        if let Some(v) = patch.enabled {
+            cfg.enabled = v;
+        }
+        if let Some(v) = patch.allow_write {
+            cfg.allow_write = v;
+        }
+        if let Some(v) = patch.share_apps {
+            cfg.share_apps = v;
+        }
+        if let Some(v) = patch.swarm_import {
+            cfg.swarm_import = v;
+        }
+        if let Some(v) = patch.trusted_pack_keys {
+            cfg.trusted_pack_keys = v.into_iter().map(|k| k.to_ascii_lowercase()).collect();
+        }
+        // SECURITY: validate before writing (CWE-20).
+        cfg.validate()?;
+        save_config(&md, &cfg)?;
+        Ok(cfg)
+    })
+    .await
+    {
+        Ok(cfg) => {
+            // NIST AU-2: switching the feature, write access or sharing is a security-relevant change (counts
+            // only; app names and keys stay out of the log).
             eprintln!(
-                "[nexus-runtime] embodb config changed: enabled={} allow_write={}",
-                cfg.enabled, cfg.allow_write
+                "[nexus-runtime] embodb config changed: enabled={} allow_write={} share_apps={} swarm_import={} trusted_keys={}",
+                cfg.enabled,
+                cfg.allow_write,
+                cfg.share_apps.len(),
+                cfg.swarm_import,
+                cfg.trusted_pack_keys.len()
             );
             Json(json!(cfg)).into_response()
         }
