@@ -1,0 +1,905 @@
+//! File: crates/nexus-catdb/src/lessons.rs
+//!
+//! Purpose: LRN-1 (docs/roadmap/DB-SELF-LEARNING-PLAN.md). An **experience memory** inside a catdb file: failures
+//! of tools, tests or queries are grouped by the *shape* of their error, a fix is recorded and verified, and then the
+//! lesson is consolidated into a short summary while the stored raw errors are **deleted** (owner rule: clear the
+//! errors once the lesson is learned, so error storage stays small). Consolidated lessons are also taught to the
+//! category tree under `lessons/<tool>`, so routed context can bring them into a prompt.
+//!
+//! Lifecycle: `open` (failures seen, no fix) -> `learned` (fix recorded, not yet proven) -> `verified` (the same kind
+//! of call later succeeded; samples cleared) -> `regressed` (failed again after a fix) ... and `unresolved` (open
+//! too long: summarized, samples cleared). See the plan page for the diagram.
+//!
+//! Inputs and trust boundaries: tool names, error text, context and fix text come from agents, tools and test
+//! output: UNTRUSTED (they may hold secrets or prompt-injection text). They are length-capped, scrubbed of
+//! secrets before storage, stored as data and only ever shown as reference text; nothing here executes a fix.
+//!
+//! Security controls: CWE-532 / CWE-200 (secret scrubbing before storage), CWE-400 / CWE-770 (per-lesson and global
+//! sample caps, lesson cap with eviction, text caps), CWE-89 (bound parameters only), CWE-20 (tool label and
+//! signature allow-lists), OWASP LLM01 / LLM06 (fixes are data with confidence, never run; agent fixes start
+//! unverified). Following these controls does not by itself make a system compliant; that needs assessment.
+//!
+//! Dependencies: rusqlite, sha2, hex, serde (workspace pins); the catdb store for teach/forget.
+
+use rusqlite::{params, OptionalExtension};
+use serde::Serialize;
+use sha2::{Digest, Sha256};
+
+use crate::db::CatDb;
+use crate::CatDbError;
+
+/// Longest stored error text (bytes, after scrubbing).
+pub const MAX_ERROR_BYTES: usize = 2048;
+/// Longest stored context text.
+pub const MAX_CONTEXT_BYTES: usize = 2048;
+/// Longest fix text.
+pub const MAX_FIX_BYTES: usize = 4096;
+/// Longest error shape kept in a lesson.
+pub const MAX_SHAPE_CHARS: usize = 300;
+
+const SCHEMA: &str = "
+CREATE TABLE IF NOT EXISTS lesson(
+  signature TEXT PRIMARY KEY,
+  tool TEXT NOT NULL,
+  shape TEXT NOT NULL,
+  status TEXT NOT NULL,
+  occurrences INTEGER NOT NULL DEFAULT 0,
+  regressions INTEGER NOT NULL DEFAULT 0,
+  successes INTEGER NOT NULL DEFAULT 0,
+  first_seen INTEGER NOT NULL,
+  last_seen INTEGER NOT NULL,
+  fix TEXT,
+  fix_source TEXT,
+  fixed_at INTEGER,
+  verified_at INTEGER,
+  confidence REAL NOT NULL DEFAULT 0,
+  summary TEXT,
+  example TEXT,
+  passage_id INTEGER,
+  consolidated_at INTEGER);
+CREATE INDEX IF NOT EXISTS lesson_tool ON lesson(tool, last_seen);
+CREATE TABLE IF NOT EXISTS lesson_sample(
+  id INTEGER PRIMARY KEY,
+  signature TEXT NOT NULL,
+  error TEXT NOT NULL,
+  context TEXT NOT NULL,
+  at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS lesson_sample_sig ON lesson_sample(signature, id);
+";
+
+/// Limits of the experience memory.
+#[derive(Debug, Clone)]
+pub struct LessonLimits {
+    /// Newest raw samples kept per open lesson.
+    pub samples_per_lesson: i64,
+    /// Raw samples kept in total (oldest dropped first).
+    pub max_samples: i64,
+    /// Lessons kept (lowest value evicted first).
+    pub max_lessons: i64,
+    /// Days after which an open lesson without a fix, or a fix that was never verified, is consolidated anyway.
+    pub settle_after_days: i64,
+}
+
+impl Default for LessonLimits {
+    fn default() -> Self {
+        Self {
+            samples_per_lesson: 4,
+            max_samples: 5000,
+            max_lessons: 10_000,
+            settle_after_days: 30,
+        }
+    }
+}
+
+/// One lesson as shown to agents and people.
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct Lesson {
+    pub signature: String,
+    pub tool: String,
+    pub shape: String,
+    /// `open`, `learned`, `verified`, `regressed`, `unresolved`.
+    pub status: String,
+    pub occurrences: i64,
+    pub regressions: i64,
+    pub successes: i64,
+    pub first_seen: i64,
+    pub last_seen: i64,
+    pub fix: Option<String>,
+    pub fix_source: Option<String>,
+    /// 0..1: how much the fix is trusted (verified successes raise it, regressions halve it).
+    pub confidence: f64,
+    /// Consolidated summary (set once samples were cleared).
+    pub summary: Option<String>,
+    /// Raw samples still stored for this lesson.
+    pub samples: i64,
+}
+
+/// Result of recording a failure.
+#[derive(Debug, Clone, Serialize)]
+pub struct FailureOutcome {
+    pub signature: String,
+    pub status: String,
+    pub occurrences: i64,
+    /// The failure came back after a fix (the fix did not hold).
+    pub regressed: bool,
+    /// What fixed it before, if anything (reference text, never executed).
+    pub known_fix: Option<String>,
+    pub confidence: f64,
+}
+
+/// Result of a compaction pass.
+#[derive(Debug, Clone, Serialize, Default)]
+pub struct CompactReport {
+    pub consolidated: usize,
+    pub unresolved: usize,
+    pub samples_deleted: i64,
+    pub lessons_evicted: usize,
+}
+
+/// Storage figures.
+#[derive(Debug, Clone, Serialize)]
+pub struct LessonStats {
+    pub lessons: i64,
+    pub by_status: Vec<(String, i64)>,
+    pub samples: i64,
+    pub sample_bytes: i64,
+}
+
+fn sq(_: rusqlite::Error) -> CatDbError {
+    CatDbError("store")
+}
+
+fn cut(s: &str, max: usize) -> String {
+    if s.len() <= max {
+        return s.to_string();
+    }
+    let mut end = max;
+    while !s.is_char_boundary(end) {
+        end -= 1;
+    }
+    format!("{}…", &s[..end])
+}
+
+/// Tool labels: `[A-Za-z0-9_.:/-]{1,64}` (CWE-20), e.g. `filesystem.read_text_file`, `cargo:test`.
+pub fn check_tool(tool: &str) -> Result<&str, CatDbError> {
+    let t = tool.trim();
+    if t.is_empty()
+        || t.len() > 64
+        || !t
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'.' | b':' | b'/' | b'-'))
+    {
+        return Err(CatDbError("bad_tool"));
+    }
+    Ok(t)
+}
+
+fn check_signature(sig: &str) -> Result<&str, CatDbError> {
+    if sig.len() != 32
+        || !sig
+            .bytes()
+            .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
+    {
+        return Err(CatDbError("bad_signature"));
+    }
+    Ok(sig)
+}
+
+const SECRET_PREFIXES: &[&str] = &[
+    "sk-",
+    "sk_",
+    "ghp_",
+    "gho_",
+    "ghs_",
+    "ghu_",
+    "github_pat_",
+    "xoxb-",
+    "xoxp-",
+    "akia",
+    "aiza",
+    "hf_",
+    "glpat-",
+    "npm_",
+    "pypi-",
+];
+const SECRET_KEYS: &[&str] = &[
+    "password",
+    "passwd",
+    "pwd",
+    "secret",
+    "token",
+    "apikey",
+    "api_key",
+    "api-key",
+    "auth",
+    "credential",
+    "key",
+];
+
+fn looks_secret(word: &str) -> bool {
+    let w = word.trim_matches(|c: char| !c.is_ascii_alphanumeric() && !matches!(c, '-' | '_'));
+    let lw = w.to_ascii_lowercase();
+    if SECRET_PREFIXES
+        .iter()
+        .any(|p| lw.starts_with(p) && w.len() >= p.len() + 8)
+    {
+        return true;
+    }
+    // Long high-entropy-looking runs (keys, tokens, signed URLs): letters AND digits, 32+ base64/hex-ish chars.
+    w.len() >= 32
+        && w.bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'+' | b'/' | b'=' | b'_' | b'-'))
+        && w.bytes().any(|b| b.is_ascii_digit())
+        && w.bytes().any(|b| b.is_ascii_alphabetic())
+}
+
+/// Removes secrets from untrusted text before it is stored (CWE-532, CWE-200).
+///
+/// Redacts: PEM blocks (everything after `-----BEGIN`), the word after `Bearer` / `Basic`, values of `key=value` /
+/// `key: value` pairs whose key names a secret, `user:password@` in links, known token prefixes and long
+/// high-entropy strings. Best effort: an unknown token format may still pass; keep catdb files owner-only.
+pub fn scrub(text: &str) -> String {
+    let text = match text.find("-----BEGIN") {
+        Some(i) => format!("{}<redacted pem>", &text[..i]),
+        None => text.to_string(),
+    };
+    let mut out = String::with_capacity(text.len());
+    let mut redact_next = false;
+    for part in text.split_inclusive(char::is_whitespace) {
+        let word = part.trim_end();
+        let ws = &part[word.len()..];
+        let lw = word.to_ascii_lowercase();
+        let mut w = word.to_string();
+        if redact_next && !word.is_empty() {
+            w = "<redacted>".into();
+            redact_next = false;
+        } else if lw == "bearer" || lw == "basic" || lw.ends_with("bearer") {
+            redact_next = true;
+        } else if let Some(pos) = word.find("://") {
+            // SECURITY: credentials in links (scheme://user:pass@host) are cut out (CWE-522).
+            let rest = &word[pos + 3..];
+            if let Some(at) = rest.find('@') {
+                if !rest[..at].contains('/') {
+                    w = format!("{}<redacted>@{}", &word[..pos + 3], &rest[at + 1..]);
+                }
+            }
+            if looks_secret(rest) {
+                w = format!("{}<redacted>", &word[..pos + 3]);
+            }
+        } else if let Some(sep) = word.find(['=', ':']) {
+            let key = lw[..sep]
+                .trim_matches(|c: char| !c.is_ascii_alphanumeric() && c != '_' && c != '-');
+            let val = &word[sep + 1..];
+            if SECRET_KEYS.iter().any(|k| key.ends_with(k)) {
+                if val.is_empty() {
+                    redact_next = true; // `password: hunter2` spelled with a space
+                } else {
+                    w = format!("{}<redacted>", &word[..=sep]);
+                }
+            } else if looks_secret(val) {
+                w = format!("{}<redacted>", &word[..=sep]);
+            }
+        }
+        if w == word && looks_secret(word) {
+            w = "<redacted>".into();
+        }
+        out.push_str(&w);
+        out.push_str(ws);
+    }
+    out
+}
+
+/// The error's *shape*: scrubbed, lower case, with values replaced by placeholders, so the same failure with other
+/// paths, numbers, ids or quoted names gives the same shape.
+pub fn normalize(error: &str) -> String {
+    let s = scrub(error).to_lowercase();
+    // Quoted values first: '…', "…", `…` -> <q>.
+    let mut q = String::with_capacity(s.len());
+    let mut open: Option<char> = None;
+    for c in s.chars() {
+        match open {
+            Some(o) if c == o => {
+                q.push_str("<q>");
+                open = None;
+            }
+            Some(_) => {}
+            None if matches!(c, '\'' | '"' | '`') => open = Some(c),
+            None => q.push(c),
+        }
+    }
+    if open.is_some() {
+        q.push_str("<q>");
+    }
+    let mut words = Vec::new();
+    for w in q.split_whitespace() {
+        let core =
+            w.trim_matches(|c: char| matches!(c, ',' | ';' | '(' | ')' | '[' | ']' | '{' | '}'));
+        let token = if core.contains('/') || core.contains('\\') {
+            "<path>".to_string()
+        } else if core.starts_with("0x") && core.len() > 2 {
+            "<hex>".to_string()
+        } else if core.len() >= 8
+            && core.bytes().all(|b| b.is_ascii_hexdigit() || b == b'-')
+            && core.bytes().any(|b| b.is_ascii_digit())
+        {
+            "<id>".to_string()
+        } else {
+            // Digit runs -> '#', so `line 12` and `line 40` match.
+            let mut t = String::new();
+            let mut prev_digit = false;
+            for c in core.chars() {
+                if c.is_ascii_digit() {
+                    if !prev_digit {
+                        t.push('#');
+                    }
+                    prev_digit = true;
+                } else {
+                    t.push(c);
+                    prev_digit = false;
+                }
+            }
+            t
+        };
+        if !token.is_empty() {
+            words.push(token);
+        }
+    }
+    let joined = words.join(" ");
+    match joined.char_indices().nth(MAX_SHAPE_CHARS) {
+        Some((i, _)) => joined[..i].to_string(),
+        None => joined,
+    }
+}
+
+/// Lesson id: SHA-256 over tool + shape, first 16 bytes as lower-case hex.
+pub fn signature(tool: &str, shape: &str) -> String {
+    let mut h = Sha256::new();
+    h.update(b"NEXUS-LESSON-V1\n");
+    h.update(tool.as_bytes());
+    h.update(b"\n");
+    h.update(shape.as_bytes());
+    hex::encode(&h.finalize()[..16])
+}
+
+/// Days since 1970-01-01 -> `YYYY-MM-DD` (civil calendar, H. Hinnant's algorithm).
+fn ymd(secs: i64) -> String {
+    let z = secs.div_euclid(86_400) + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = yoe + era * 400 + i64::from(m <= 2);
+    format!("{y:04}-{m:02}-{d:02}")
+}
+
+/// Category slug of a tool label: `lessons/<slug>` (catdb allow-list `[a-z0-9_-]{1,48}`).
+fn tool_category(tool: &str) -> String {
+    let mut s: String = tool
+        .to_ascii_lowercase()
+        .chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || c == '-' || c == '_' {
+                c
+            } else {
+                '_'
+            }
+        })
+        .collect();
+    s.truncate(48);
+    format!("lessons/{s}")
+}
+
+const LESSON_COLS: &str = "signature, tool, shape, status, occurrences, regressions, successes, first_seen, last_seen, \
+     fix, fix_source, confidence, summary, (SELECT COUNT(*) FROM lesson_sample s WHERE s.signature = lesson.signature)";
+
+fn row_to_lesson(r: &rusqlite::Row<'_>) -> rusqlite::Result<Lesson> {
+    Ok(Lesson {
+        signature: r.get(0)?,
+        tool: r.get(1)?,
+        shape: r.get(2)?,
+        status: r.get(3)?,
+        occurrences: r.get(4)?,
+        regressions: r.get(5)?,
+        successes: r.get(6)?,
+        first_seen: r.get(7)?,
+        last_seen: r.get(8)?,
+        fix: r.get(9)?,
+        fix_source: r.get(10)?,
+        confidence: r.get(11)?,
+        summary: r.get(12)?,
+        samples: r.get(13)?,
+    })
+}
+
+impl CatDb {
+    fn lessons_schema(&self) -> Result<(), CatDbError> {
+        self.conn().execute_batch(SCHEMA).map_err(sq)
+    }
+
+    /// Records one failure of `tool` with `error` text and a short `context` (what was being tried).
+    ///
+    /// * `now`: unix seconds (passed in so tests and replays are exact).
+    ///
+    /// Errors: `bad_tool`, `empty_text`, `store`. Error/context longer than the caps are cut, not refused.
+    ///
+    /// Security: text is scrubbed before storage (CWE-532); samples are capped per lesson and in total, and a new
+    /// lesson beyond `max_lessons` evicts the lowest-value one (CWE-400/CWE-770).
+    pub fn lesson_record_failure(
+        &mut self,
+        tool: &str,
+        error: &str,
+        context: &str,
+        now: i64,
+        lim: &LessonLimits,
+    ) -> Result<FailureOutcome, CatDbError> {
+        self.lessons_schema()?;
+        let tool = check_tool(tool)?.to_string();
+        if error.trim().is_empty() {
+            return Err(CatDbError("empty_text"));
+        }
+        let shape = normalize(&cut(error, 16 * 1024));
+        let sig = signature(&tool, &shape);
+        let err = cut(&scrub(error), MAX_ERROR_BYTES);
+        let ctx = cut(&scrub(context), MAX_CONTEXT_BYTES);
+        let prev: Option<(String, Option<String>, f64)> = self
+            .conn()
+            .query_row(
+                "SELECT status, fix, confidence FROM lesson WHERE signature = ?1",
+                params![sig],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+            )
+            .optional()
+            .map_err(sq)?;
+        let mut regressed = false;
+        match &prev {
+            None => {
+                self.lessons_evict_for_room(lim)?;
+                self.conn()
+                    .execute(
+                        "INSERT INTO lesson(signature, tool, shape, status, occurrences, first_seen, last_seen, example) \
+                         VALUES (?1, ?2, ?3, 'open', 1, ?4, ?4, ?5)",
+                        params![sig, tool, shape, now, cut(&err, 300)],
+                    )
+                    .map_err(sq)?;
+            }
+            Some((status, _, _)) => {
+                // A failure after a fix means the fix did not hold: halve trust, keep evidence again.
+                regressed = matches!(status.as_str(), "learned" | "verified");
+                let new_status = if regressed {
+                    "regressed"
+                } else if status == "unresolved" {
+                    "open"
+                } else {
+                    status
+                };
+                self.conn()
+                    .execute(
+                        "UPDATE lesson SET occurrences = occurrences + 1, last_seen = ?2, status = ?3, \
+                         regressions = regressions + ?4, confidence = confidence * ?5 WHERE signature = ?1",
+                        params![sig, now, new_status, i64::from(regressed), if regressed { 0.5 } else { 1.0 }],
+                    )
+                    .map_err(sq)?;
+            }
+        }
+        self.conn()
+            .execute(
+                "INSERT INTO lesson_sample(signature, error, context, at) VALUES (?1, ?2, ?3, ?4)",
+                params![sig, err, ctx, now],
+            )
+            .map_err(sq)?;
+        // SECURITY: keep only the newest samples per lesson and in total (CWE-400).
+        self.conn()
+            .execute(
+                "DELETE FROM lesson_sample WHERE signature = ?1 AND id NOT IN \
+                 (SELECT id FROM lesson_sample WHERE signature = ?1 ORDER BY id DESC LIMIT ?2)",
+                params![sig, lim.samples_per_lesson.max(1)],
+            )
+            .map_err(sq)?;
+        self.conn()
+            .execute(
+                "DELETE FROM lesson_sample WHERE id NOT IN (SELECT id FROM lesson_sample ORDER BY id DESC LIMIT ?1)",
+                params![lim.max_samples.max(1)],
+            )
+            .map_err(sq)?;
+        let l = self.lesson_get(&sig)?.ok_or(CatDbError("store"))?;
+        Ok(FailureOutcome {
+            signature: sig,
+            status: l.status,
+            occurrences: l.occurrences,
+            regressed,
+            known_fix: l.fix,
+            confidence: l.confidence,
+        })
+    }
+
+    /// Evicts the lowest-value lesson when the lesson cap is reached (value = confidence, then oldest last_seen).
+    fn lessons_evict_for_room(&mut self, lim: &LessonLimits) -> Result<usize, CatDbError> {
+        let n: i64 = self
+            .conn()
+            .query_row("SELECT COUNT(*) FROM lesson", [], |r| r.get(0))
+            .map_err(sq)?;
+        let mut evicted = 0;
+        if n >= lim.max_lessons.max(1) {
+            let victims: Vec<(String, Option<i64>)> = {
+                let mut st = self
+                    .conn()
+                    .prepare(
+                        "SELECT signature, passage_id FROM lesson ORDER BY confidence ASC, occurrences ASC, last_seen ASC \
+                         LIMIT ?1",
+                    )
+                    .map_err(sq)?;
+                let rows = st
+                    .query_map(params![n - lim.max_lessons.max(1) + 1], |r| {
+                        Ok((r.get(0)?, r.get(1)?))
+                    })
+                    .map_err(sq)?
+                    .collect::<Result<Vec<_>, _>>()
+                    .map_err(sq)?;
+                rows
+            };
+            for (sig, pid) in victims {
+                self.lesson_delete_inner(&sig, pid)?;
+                evicted += 1;
+            }
+        }
+        Ok(evicted)
+    }
+
+    fn lesson_delete_inner(&mut self, sig: &str, pid: Option<i64>) -> Result<(), CatDbError> {
+        if let Some(p) = pid {
+            let _ = self.forget(p); // the passage may already be gone; the lesson row is the source of truth
+        }
+        self.conn()
+            .execute(
+                "DELETE FROM lesson_sample WHERE signature = ?1",
+                params![sig],
+            )
+            .map_err(sq)?;
+        self.conn()
+            .execute("DELETE FROM lesson WHERE signature = ?1", params![sig])
+            .map_err(sq)?;
+        Ok(())
+    }
+
+    /// Records what fixed a lesson. The lesson becomes `learned` (not yet proven); samples stay until verified, so
+    /// a wrong fix still has its evidence.
+    ///
+    /// * `source`: who said so (`agent`, `person`, `test`), `[a-z]{1,16}`.
+    ///
+    /// Security: the fix is stored as reference text and never executed (OWASP LLM06). Agent fixes start at
+    /// confidence 0.3; a person's at 0.6 (the owner's word counts more, still not proof).
+    pub fn lesson_record_fix(
+        &mut self,
+        sig: &str,
+        fix: &str,
+        source: &str,
+        now: i64,
+    ) -> Result<Lesson, CatDbError> {
+        self.lessons_schema()?;
+        let sig = check_signature(sig)?;
+        if fix.trim().is_empty() {
+            return Err(CatDbError("empty_text"));
+        }
+        if source.is_empty() || source.len() > 16 || !source.bytes().all(|b| b.is_ascii_lowercase())
+        {
+            return Err(CatDbError("bad_label"));
+        }
+        let conf = if source == "person" { 0.6 } else { 0.3 };
+        let n = self
+            .conn()
+            .execute(
+                "UPDATE lesson SET fix = ?2, fix_source = ?3, fixed_at = ?4, status = 'learned', \
+                 confidence = MAX(confidence, ?5) WHERE signature = ?1",
+                params![sig, cut(&scrub(fix), MAX_FIX_BYTES), source, now, conf],
+            )
+            .map_err(sq)?;
+        if n == 0 {
+            return Err(CatDbError("not_found"));
+        }
+        self.lesson_get(sig)?.ok_or(CatDbError("store"))
+    }
+
+    /// Marks a learned lesson verified (the same kind of call succeeded after the fix), then consolidates it:
+    /// summary written, taught to `lessons/<tool>`, **raw samples deleted**.
+    ///
+    /// Errors: `not_found`, `no_fix` (nothing to verify yet).
+    pub fn lesson_verify(&mut self, sig: &str, now: i64) -> Result<Lesson, CatDbError> {
+        self.lessons_schema()?;
+        let sig = check_signature(sig)?;
+        let l = self.lesson_get(sig)?.ok_or(CatDbError("not_found"))?;
+        if l.fix.is_none() {
+            return Err(CatDbError("no_fix"));
+        }
+        // Each verified success closes half of the remaining doubt: 0.3 -> 0.65 -> 0.83 ...
+        let conf = l.confidence + (1.0 - l.confidence) * 0.5;
+        self.conn()
+            .execute(
+                "UPDATE lesson SET successes = successes + 1, verified_at = ?2, status = 'verified', confidence = ?3 \
+                 WHERE signature = ?1",
+                params![sig, now, conf],
+            )
+            .map_err(sq)?;
+        self.lesson_consolidate(sig, now)?;
+        self.lesson_get(sig)?.ok_or(CatDbError("store"))
+    }
+
+    /// Writes the summary, (re)teaches it to the category tree and deletes the lesson's raw samples.
+    /// Returns the number of samples deleted.
+    fn lesson_consolidate(&mut self, sig: &str, now: i64) -> Result<i64, CatDbError> {
+        let l = self.lesson_get(sig)?.ok_or(CatDbError("not_found"))?;
+        let (example, pid): (Option<String>, Option<i64>) = self
+            .conn()
+            .query_row(
+                "SELECT example, passage_id FROM lesson WHERE signature = ?1",
+                params![sig],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .map_err(sq)?;
+        let ctx: Option<String> = self
+            .conn()
+            .query_row(
+                "SELECT context FROM lesson_sample WHERE signature = ?1 AND context != '' ORDER BY id DESC LIMIT 1",
+                params![sig],
+                |r| r.get(0),
+            )
+            .optional()
+            .map_err(sq)?;
+        let mut summary = format!(
+            "Lesson {} for tool {} ({}). Error shape: {}. Seen {} time(s) from {} to {}",
+            &sig[..8],
+            l.tool,
+            l.status,
+            l.shape,
+            l.occurrences,
+            ymd(l.first_seen),
+            ymd(l.last_seen),
+        );
+        if l.regressions > 0 {
+            summary.push_str(&format!(
+                "; came back {} time(s) after a fix",
+                l.regressions
+            ));
+        }
+        summary.push('.');
+        if let Some(e) = example {
+            summary.push_str(&format!(" Example: {}.", cut(&e, 300)));
+        }
+        if let Some(c) = ctx {
+            summary.push_str(&format!(" While: {}.", cut(&c, 200)));
+        }
+        match &l.fix {
+            Some(f) => summary.push_str(&format!(
+                " Fix ({}, confidence {:.2}, verified {} time(s)): {}",
+                l.fix_source.as_deref().unwrap_or("unknown"),
+                l.confidence,
+                l.successes,
+                f
+            )),
+            None => summary.push_str(" No fix is known yet."),
+        }
+        if let Some(p) = pid {
+            let _ = self.forget(p);
+        }
+        let new_pid = match self.teach(
+            &tool_category(&l.tool),
+            &cut(&summary, 16 * 1024),
+            &format!("lesson:{sig}"),
+        ) {
+            Ok(t) => Some(t.passage_id),
+            Err(CatDbError("no_tokens")) => None,
+            Err(e) => return Err(e),
+        };
+        let deleted = self
+            .conn()
+            .execute(
+                "DELETE FROM lesson_sample WHERE signature = ?1",
+                params![sig],
+            )
+            .map_err(sq)? as i64;
+        self.conn()
+            .execute(
+                "UPDATE lesson SET summary = ?2, passage_id = ?3, consolidated_at = ?4 WHERE signature = ?1",
+                params![sig, summary, new_pid, now],
+            )
+            .map_err(sq)?;
+        Ok(deleted)
+    }
+
+    /// Settles old lessons: open ones with no failure for `settle_after_days` become `unresolved`, learned ones
+    /// whose fix was never verified in that time are consolidated as they are. Both lose their raw samples.
+    pub fn lessons_compact(
+        &mut self,
+        now: i64,
+        lim: &LessonLimits,
+    ) -> Result<CompactReport, CatDbError> {
+        self.lessons_schema()?;
+        let cutoff = now - lim.settle_after_days.max(0) * 86_400;
+        let mut rep = CompactReport::default();
+        let stale: Vec<(String, String)> = {
+            let mut st = self
+                .conn()
+                .prepare(
+                    "SELECT signature, status FROM lesson WHERE status IN ('open','learned','regressed') \
+                     AND last_seen <= ?1 AND (consolidated_at IS NULL OR consolidated_at < last_seen) \
+                     ORDER BY last_seen LIMIT 1000",
+                )
+                .map_err(sq)?;
+            let rows = st
+                .query_map(params![cutoff], |r| Ok((r.get(0)?, r.get(1)?)))
+                .map_err(sq)?
+                .collect::<Result<Vec<_>, _>>()
+                .map_err(sq)?;
+            rows
+        };
+        for (sig, status) in stale {
+            if status == "open" {
+                self.conn()
+                    .execute(
+                        "UPDATE lesson SET status = 'unresolved' WHERE signature = ?1",
+                        params![sig],
+                    )
+                    .map_err(sq)?;
+                rep.unresolved += 1;
+            } else {
+                rep.consolidated += 1;
+            }
+            rep.samples_deleted += self.lesson_consolidate(&sig, now)?;
+        }
+        rep.lessons_evicted = self.lessons_evict_for_room(&LessonLimits {
+            max_lessons: lim.max_lessons + 1,
+            ..lim.clone()
+        })?;
+        Ok(rep)
+    }
+
+    /// One lesson by signature.
+    pub fn lesson_get(&self, sig: &str) -> Result<Option<Lesson>, CatDbError> {
+        self.lessons_schema()?;
+        let sig = check_signature(sig)?;
+        self.conn()
+            .query_row(
+                &format!("SELECT {LESSON_COLS} FROM lesson WHERE signature = ?1"),
+                params![sig],
+                row_to_lesson,
+            )
+            .optional()
+            .map_err(sq)
+    }
+
+    /// Exact lookup: the lesson for this tool + error shape, without recording anything.
+    pub fn lesson_lookup(&self, tool: &str, error: &str) -> Result<Option<Lesson>, CatDbError> {
+        let tool = check_tool(tool)?;
+        self.lesson_get(&signature(tool, &normalize(&cut(error, 16 * 1024))))
+    }
+
+    /// Lessons, newest first; optional `tool` and `status` filters; `limit` 1..=500.
+    pub fn lessons_list(
+        &self,
+        tool: Option<&str>,
+        status: Option<&str>,
+        limit: usize,
+    ) -> Result<Vec<Lesson>, CatDbError> {
+        self.lessons_schema()?;
+        let tool = tool.map(check_tool).transpose()?;
+        if let Some(s) = status {
+            if !matches!(
+                s,
+                "open" | "learned" | "verified" | "regressed" | "unresolved"
+            ) {
+                return Err(CatDbError("bad_status"));
+            }
+        }
+        let mut st = self
+            .conn()
+            .prepare(&format!(
+                "SELECT {LESSON_COLS} FROM lesson WHERE (?1 IS NULL OR tool = ?1) AND (?2 IS NULL OR status = ?2) \
+                 ORDER BY last_seen DESC LIMIT ?3"
+            ))
+            .map_err(sq)?;
+        let rows = st
+            .query_map(
+                params![tool, status, limit.clamp(1, 500) as i64],
+                row_to_lesson,
+            )
+            .map_err(sq)?
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(sq);
+        rows
+    }
+
+    /// Deletes a lesson, its samples and its taught passage.
+    pub fn lesson_delete(&mut self, sig: &str) -> Result<(), CatDbError> {
+        self.lessons_schema()?;
+        let sig = check_signature(sig)?.to_string();
+        let pid: Option<Option<i64>> = self
+            .conn()
+            .query_row(
+                "SELECT passage_id FROM lesson WHERE signature = ?1",
+                params![sig],
+                |r| r.get(0),
+            )
+            .optional()
+            .map_err(sq)?;
+        match pid {
+            None => Err(CatDbError("not_found")),
+            Some(p) => self.lesson_delete_inner(&sig, p),
+        }
+    }
+
+    /// Counts and stored bytes.
+    pub fn lessons_stats(&self) -> Result<LessonStats, CatDbError> {
+        self.lessons_schema()?;
+        let c = self.conn();
+        let lessons = c
+            .query_row("SELECT COUNT(*) FROM lesson", [], |r| r.get(0))
+            .map_err(sq)?;
+        let (samples, sample_bytes) = c
+            .query_row(
+                "SELECT COUNT(*), COALESCE(SUM(LENGTH(error) + LENGTH(context)), 0) FROM lesson_sample",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .map_err(sq)?;
+        let mut st = c
+            .prepare("SELECT status, COUNT(*) FROM lesson GROUP BY status ORDER BY status")
+            .map_err(sq)?;
+        let by_status = st
+            .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))
+            .map_err(sq)?
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(sq)?;
+        Ok(LessonStats {
+            lessons,
+            by_status,
+            samples,
+            sample_bytes,
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn normalize_groups_value_variants() {
+        let a = normalize("file /tmp/a1/x.rs:12 not found (os error 2) id 9f3c2a1b7d");
+        let b = normalize("File /tmp/b7/y.rs:40 not found (os error 2) id 0a1b2c3d4e");
+        assert_eq!(a, b);
+        assert_eq!(
+            normalize("unknown column 'foo' at line 3"),
+            normalize("unknown column \"bar_baz\" at line 99")
+        );
+        assert_ne!(normalize("permission denied"), normalize("not found"));
+    }
+
+    #[test]
+    fn scrub_removes_common_secrets() {
+        let s = scrub(
+            "auth failed: Authorization: Bearer abcDEF123456 for https://bob:hunter2@db.example.org/x \
+             password=hunter2 key: sk-ABCDEF0123456789 token ghp_0123456789abcdefABCDEF0123456789 ok",
+        );
+        for leaked in [
+            "abcDEF123456",
+            "hunter2",
+            "sk-ABCDEF0123456789",
+            "ghp_0123456789abcdefABCDEF0123456789",
+        ] {
+            assert!(!s.contains(leaked), "{leaked} leaked: {s}");
+        }
+        assert!(s.contains("db.example.org") && s.ends_with("ok"), "{s}");
+        assert_eq!(
+            scrub("x -----BEGIN PRIVATE KEY----- abc"),
+            "x <redacted pem>"
+        );
+    }
+
+    #[test]
+    fn ymd_is_correct() {
+        assert_eq!(ymd(0), "1970-01-01");
+        assert_eq!(ymd(1_765_238_400), "2025-12-09");
+    }
+}

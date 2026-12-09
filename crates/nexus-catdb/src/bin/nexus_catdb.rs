@@ -103,12 +103,128 @@ enum Cmd {
         #[arg(long)]
         f32: bool,
     },
+    /// Experience memory: lessons learned from failures (LRN-1).
+    #[command(subcommand)]
+    Lessons(LessonCmd),
+    /// Serve lesson and context tools over MCP (stdio). Write tools only with --allow-write.
+    Mcp {
+        /// Let agents record failures, fixes and verifications.
+        #[arg(long)]
+        allow_write: bool,
+    },
     /// Bind the database to a model name (its chats get this context), or clear with --clear.
     Bind {
         model: Option<String>,
         #[arg(long)]
         clear: bool,
     },
+}
+
+#[derive(Subcommand)]
+enum LessonCmd {
+    /// Record a failure (error text from --file, `-` = stdin).
+    Fail {
+        #[arg(long)]
+        tool: String,
+        #[arg(long)]
+        file: String,
+        #[arg(long, default_value = "")]
+        context: String,
+    },
+    /// Record what fixed a lesson (text from --file).
+    Fix {
+        signature: String,
+        #[arg(long)]
+        file: String,
+        /// Who says so: person, agent or test.
+        #[arg(long, default_value = "person")]
+        source: String,
+    },
+    /// Mark a lesson verified: summarized, taught, raw errors cleared.
+    Verify { signature: String },
+    /// Look up the lesson for a tool + error (from --file) without recording.
+    Lookup {
+        #[arg(long)]
+        tool: String,
+        #[arg(long)]
+        file: String,
+    },
+    /// List lessons, newest first.
+    List {
+        #[arg(long)]
+        tool: Option<String>,
+        #[arg(long)]
+        status: Option<String>,
+        #[arg(long, default_value_t = 50)]
+        limit: usize,
+    },
+    /// Settle old lessons (unresolved / unverified) and clear their raw errors.
+    Compact {
+        #[arg(long, default_value_t = 30)]
+        days: i64,
+    },
+    /// Delete one lesson with its samples and taught passage.
+    Delete { signature: String },
+    /// Counts and stored bytes.
+    Stats,
+}
+
+fn now_secs() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0)
+}
+
+/// Serves MCP over stdio, one JSON message per line, at most 1 MiB per line (CWE-400).
+fn serve_mcp(db: &mut CatDb, o: &nexus_catdb::mcp::McpOptions) -> Result<(), CatDbError> {
+    use std::io::{BufRead, Write};
+    let max = nexus_catdb::mcp::MAX_LINE_BYTES;
+    let stdin = std::io::stdin();
+    let mut reader = stdin.lock();
+    let mut out = std::io::stdout().lock();
+    loop {
+        let mut buf = Vec::new();
+        // SECURITY: bounded read per message (CWE-400).
+        let n = (&mut reader)
+            .take(max as u64 + 1)
+            .read_until(b'\n', &mut buf)
+            .map_err(|_| CatDbError("io"))?;
+        if n == 0 {
+            return Ok(());
+        }
+        let answer = if buf.len() > max {
+            loop {
+                let mut skip = Vec::new();
+                let m = (&mut reader)
+                    .take(64 * 1024)
+                    .read_until(b'\n', &mut skip)
+                    .map_err(|_| CatDbError("io"))?;
+                if m == 0 || skip.ends_with(b"\n") {
+                    break;
+                }
+            }
+            Some(
+                serde_json::json!({"jsonrpc": "2.0", "id": null, "error": {"code": -32700, "message": "message too large"}}),
+            )
+        } else if buf.iter().all(|b| b.is_ascii_whitespace()) {
+            None
+        } else {
+            match serde_json::from_slice::<serde_json::Value>(&buf) {
+                Ok(msg) => nexus_catdb::mcp::handle(db, o, &msg),
+                Err(_) => Some(
+                    serde_json::json!({"jsonrpc": "2.0", "id": null, "error": {"code": -32700, "message": "parse error"}}),
+                ),
+            }
+        };
+        if let Some(a) = answer {
+            let mut line = serde_json::to_vec(&a).map_err(|_| CatDbError("encode"))?;
+            line.push(b'\n');
+            out.write_all(&line)
+                .and_then(|_| out.flush())
+                .map_err(|_| CatDbError("io"))?;
+        }
+    }
 }
 
 /// Reads text from a file or stdin with a size cap (CWE-400).
@@ -181,6 +297,74 @@ fn run(cli: Cli) -> Result<serde_json::Value, CatDbError> {
             &out,
             &nexus_catdb::dbrt_export::DbrtExportOptions { category, f32 },
         )?)),
+        Cmd::Lessons(c) => {
+            let lim = nexus_catdb::lessons::LessonLimits::default();
+            match c {
+                LessonCmd::Fail {
+                    tool,
+                    file,
+                    context,
+                } => {
+                    let err = read_text(&file)?;
+                    enc(serde_json::to_value(db.lesson_record_failure(
+                        &tool,
+                        &err,
+                        &context,
+                        now_secs(),
+                        &lim,
+                    )?))
+                }
+                LessonCmd::Fix {
+                    signature,
+                    file,
+                    source,
+                } => {
+                    let fix = read_text(&file)?;
+                    enc(serde_json::to_value(db.lesson_record_fix(
+                        &signature,
+                        &fix,
+                        &source,
+                        now_secs(),
+                    )?))
+                }
+                LessonCmd::Verify { signature } => enc(serde_json::to_value(
+                    db.lesson_verify(&signature, now_secs())?,
+                )),
+                LessonCmd::Lookup { tool, file } => {
+                    let err = read_text(&file)?;
+                    enc(serde_json::to_value(db.lesson_lookup(&tool, &err)?))
+                }
+                LessonCmd::List {
+                    tool,
+                    status,
+                    limit,
+                } => enc(serde_json::to_value(db.lessons_list(
+                    tool.as_deref(),
+                    status.as_deref(),
+                    limit,
+                )?)),
+                LessonCmd::Compact { days } => {
+                    let l = nexus_catdb::lessons::LessonLimits {
+                        settle_after_days: days.clamp(0, 3650),
+                        ..lim
+                    };
+                    enc(serde_json::to_value(db.lessons_compact(now_secs(), &l)?))
+                }
+                LessonCmd::Delete { signature } => {
+                    db.lesson_delete(&signature)?;
+                    Ok(serde_json::json!({"deleted": signature}))
+                }
+                LessonCmd::Stats => enc(serde_json::to_value(db.lessons_stats()?)),
+            }
+        }
+        Cmd::Mcp { allow_write } => {
+            let o = nexus_catdb::mcp::McpOptions {
+                allow_write,
+                ..Default::default()
+            };
+            serve_mcp(&mut db, &o)?;
+            Ok(serde_json::Value::Null)
+        }
         Cmd::Bind { model, clear } => {
             if clear {
                 db.set_bound_model(None)?;
@@ -201,6 +385,7 @@ fn main() -> ExitCode {
         }
     };
     match run(cli) {
+        Ok(serde_json::Value::Null) => ExitCode::SUCCESS, // `mcp` ended: stdout belongs to the protocol
         Ok(v) => {
             println!("{}", serde_json::to_string_pretty(&v).unwrap_or_default());
             ExitCode::SUCCESS

@@ -8,6 +8,9 @@
 //!   context search, exact teach / forget without retraining, the research cache.
 //! - [`research`]: link normalisation, so one page has one cache key and is read once.
 //! - [`text`]: the tokenizer (allow-listed alphanumeric tokens).
+//! - [`lessons`]: experience memory: failures grouped by error shape, fixes, verification, consolidation
+//!   (raw errors cleared once learned) (LRN-1).
+//! - [`mcp`]: MCP stdio server with lesson and context tools for agents (LRN-2).
 //! - [`dbrt_export`]: compiles the tree into an arena `.dbrt` file (kind `dbrt-from-catdb-v1`, SL-9).
 //!
 //! It is the native Rust counterpart of the CatDB and dbrt prototypes in arena-nexus-engine
@@ -30,6 +33,8 @@
 
 pub mod db;
 pub mod dbrt_export;
+pub mod lessons;
+pub mod mcp;
 pub mod research;
 pub mod text;
 
