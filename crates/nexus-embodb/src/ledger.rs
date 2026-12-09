@@ -236,20 +236,35 @@ impl Ledger {
             }
             a = self.parent_of(p)?;
         }
-        // Cycle check: would `needs` (transitively, through deps or children) wait on `task`?
+        // Cycle check (CWE-835). After this edge every task in `task`'s subtree waits on `needs` (children
+        // inherit their ancestors' dependencies). It is a cycle when `needs` already waits, transitively, on
+        // any task in that subtree. "x waits on y" = y is a dependency of x or of an ancestor of x, or y is a
+        // child of x (a parent finishes only after its children).
+        let mut subtree = HashSet::from([task]);
+        let mut q = VecDeque::from([task]);
+        while let Some(t) = q.pop_front() {
+            for c in self.children_of(t)? {
+                if subtree.insert(c) {
+                    q.push_back(c);
+                }
+            }
+        }
         let mut seen = HashSet::new();
         let mut q = VecDeque::from([needs]);
         while let Some(t) = q.pop_front() {
-            if t == task {
+            if subtree.contains(&t) {
                 return Err(EmbError("cycle"));
             }
             if !seen.insert(t) || seen.len() > MAX_TASKS as usize {
                 continue;
             }
-            for d in self.deps_of(t)? {
-                q.push_back(d);
+            let mut cur = Some(t);
+            while let Some(x) = cur {
+                for d in self.deps_of(x)? {
+                    q.push_back(d);
+                }
+                cur = self.parent_of(x)?;
             }
-            // A parent waits on its children too.
             for c in self.children_of(t)? {
                 q.push_back(c);
             }

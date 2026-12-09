@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b3d4405c1fa54eb1bad600c596e1b93bcd79ccf02cbb788f06995990cc0b09aa",
+   "size": 1419
+  },
+  "command.txt": {
+   "sha256": "42606e204b6428c8775a9653f05c8cbe28baef8647efac4af7c143eee01aca16",
+   "size": 105
+  },
+  "environment.md": {
+   "sha256": "c83ad4a50180b02a17ae685cd282704f329839b43685d757d61ee46de1a605c0",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "70020c77fc4294c9dfa839db6537a492b04de5ad862f9d1a15c953911935677e",
+   "size": 2850
+  },
+  "results/summary.txt": {
+   "sha256": "81d76ca894b0e46c80a7bafa05ee4df5fce9c645f5a68fe6326eaa196a30100d",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f0f1b9cd2b911808f27c969521c0abac8410fc7de277d247e9c28f62f88281fa",
+  "run_id": "2026-12-09_041349Z_catdb_ee6d939"
+ },
+ "run": {
+  "area": "embodb",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "f4ec6d88eb7aee8654971e219f36d90e6d432c35",
+  "count_unit": "tests",
+  "date_utc": "2026-12-09T04:44:16Z",
+  "dirty": false,
+  "duration_s": 19.7,
+  "exit_code": 101,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-09_044416Z_embodb_f4ec6d8",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": 21,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-embodb EMB-1..4: atlas, ledger, code graph, MCP (incl. simulated-app and own-crates benchmarks)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}

@@ -193,3 +193,17 @@ fn bounds() {
         "unknown_task"
     );
 }
+
+#[test]
+fn inherited_cycles_refused() {
+    let l = Ledger::memory().unwrap();
+    let a = l.add(None, "A", None, 1).unwrap();
+    let a1 = l.add(Some(a), "A1", None, 1).unwrap();
+    let b = l.add(None, "B", None, 1).unwrap();
+    // B waits for A's child; then A waiting for B would deadlock A1 (it inherits A's dependency).
+    l.add_dep(b, a1).unwrap();
+    assert_eq!(l.add_dep(a, b).err().unwrap().0, "cycle");
+    // A sibling waiting on B is fine.
+    let c = l.add(None, "C", None, 1).unwrap();
+    l.add_dep(c, b).unwrap();
+}

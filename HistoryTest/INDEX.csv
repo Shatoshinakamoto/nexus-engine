@@ -1900,3 +1900,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-08_225308Z_sitelearn_8b539a4,2026-12-08T22:53:08Z,sitelearn,8b539a4,,cloud container,pass,2,0,0,"Runtime HTTP + two-node swarm lab for site learning (SL-7b, SL-9 op)"
 2026-12-08_225352Z_sitelearn_8b539a4,2026-12-08T22:53:52Z,sitelearn,8b539a4,,cloud container,pass,,,,SL-9 .dbrt parity: Rust exporter vs arena Python builder and Runtime
 2026-12-09_041349Z_catdb_ee6d939,2026-12-09T04:13:49Z,catdb,ee6d939,,cloud container,pass,28,0,0,"LRN-1/LRN-2 experience memory + MCP tools, with catdb and .dbrt regression"
+2026-12-09_044416Z_embodb_f4ec6d8,2026-12-09T04:44:16Z,embodb,f4ec6d8,,cloud container,fail,21,1,0,"nexus-embodb EMB-1..4: atlas, ledger, code graph, MCP (incl. simulated-app and own-crates benchmarks)"
