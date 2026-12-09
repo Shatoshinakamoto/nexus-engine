@@ -3,7 +3,7 @@
 // Security: NIST SP 800-53 IA-5 / SC-7, CWE-20, CWE-78, CWE-347, CWE-918.
 // Purpose: Differential protocol test suite for `nexus_p2p_profile::node_core`
 //          against the signed Ed25519 discovery vectors from upstream
-//          `Shatoshinakamoto/P2P-AI-IDE` (`core/tests/vectors/discovery-vectors.json`),
+//          `Shatoshinakamoto/nexus-p2p-ide` (`core/tests/vectors/discovery-vectors.json`),
 //          `.p2pjoin` enrollment rules, `options.json` argv generation,
 //          `ollama-guard`, and `P2PGPU-PLAN-V1` binary ExecutionPlan encoding.
 // =============================================================================

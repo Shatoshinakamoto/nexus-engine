@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EMB-16 study: hand scanners vs tree-sitter for the code graph · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="EMB-16 study: hand scanners vs tree-sitter for the code graph">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (150)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (17)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (83)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (42)</a>
+<details class="side-group" open><summary>Research <span class="count">29</span></summary><ul><li><a href="../../reference/research/index.html">Research: overview</a></li><li><a href="../../reference/research/dbrt-store-benchmark.html">.dbrt store benchmark</a></li><li><a href="../../reference/research/arena-ideas-catalog.html">Arena ideas catalogue</a></li><li><a href="../../reference/research/arena-suggestions-audit.html">Arena research suggestions</a></li><li><a href="../../reference/research/dba12-server-runtime-study.html">DBA-12 Study</a></li><li><a href="../../reference/research/dba3-rust-hot-path-benchmark.html">DBA-3 Study</a></li><li><a href="../../reference/research/emb16-treesitter-study.html" aria-current="page">EMB-16 study</a></li><li><a href="../../reference/research/emb17-vault-study.html">EMB-17 study: blind form filling from a fact vault</a></li><li><a href="../../reference/research/emb9-emb12-studies.html">EMB-9 (blackboard) and EMB-12 (cliché library) studies</a></li><li><a href="../../reference/research/emb-part2-studies.html">Embodied Intelligence DB Part 2 — Pre-Build Studies</a></li><li><a href="../../reference/research/runtime-methods-brainstorm.html">Faster, more parallel runtimes with no hardware or model changes</a></li><li><a href="../../reference/research/go-no-go-by-component-kind.html">Go or no-go, per component kind</a></li><li><a href="../../reference/research/latency-candidates.html">Latency candidates (round 2 list, LAT-16b)</a></li><li><a href="../../reference/research/lrn-studies.html">LRN studies: fix ranking (LRN-5) and near-duplicate errors</a></li><li><a href="../../reference/research/mirage-vision-techniques-study.html">Mirage vision model</a></li><li><a href="../../reference/research/n10-feasibility-notebook.html">N10 / M10 Living Feasibility Notebook</a></li><li><a href="../../reference/research/nt12-diloco.html">NT-12 research</a></li><li><a href="../../reference/research/nt12-secure-aggregation.html">NT-12 research</a></li><li><a href="../../reference/research/nt12-verifiable-training.html">NT-12 research</a></li><li><a href="../../reference/research/nt12-vision-audio-adapters.html">NT-12 research</a></li><li><a href="../../reference/research/nxllm-n1-fidelity-report.html">NXLLM N1 fidelity report</a></li><li><a href="../../reference/research/nxllm-n5-structural-studies.html">NXLLM N5 report</a></li><li><a href="../../reference/research/selective-retrieval-plan.html">Research plan</a></li><li><a href="../../reference/research/lowbit-ffn-tiling-study.html">Study: cell tiling and sliced execution on feed-forward blocks …</a></li><li><a href="../../reference/research/lowbit-outside-engine-comparison.html">Study: comparison with an outside low-bit engine on the same model</a></li><li><a href="../../reference/research/lowbit-asr-study.html">Study: low-bit quantisation of a speech recogniser</a></li><li><a href="../../reference/research/lowbit-dit-study.html">Study: low-bit quantisation of diffusion transformer blocks</a></li><li><a href="../../reference/research/qat-ternary-study.html">Study: quantisation-aware training and distillation into the Ne…</a></li><li><a href="../../reference/research/ggml-ternary-bridge-study.html">Study: the lossless bridge between the GGML ternary types and t…</a></li></ul></details>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/research/index.html">Research</a><span class="sep">/</span><span>EMB-16 study: hand scanners vs tree-sitter for the code graph</span></p>
+<article class="content prose">
+<h1 id="emb-16-study-hand-scanners-vs-tree-sitter-for-the-code-graph">EMB-16 study: hand scanners vs tree-sitter for the code graph</h1>
+<p>Date: 2026-12-09. Plan row: EMB-16 in <a href="../roadmap/embodied-intelligence-db-plan.html">EMBODIED-INTELLIGENCE-DB-PLAN.md</a>.
+Script: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/scripts/research/emb16_treesitter_study.py" rel="noopener noreferrer" class="src-link"><code>scripts/research/emb16_treesitter_study.py</code></a>.
+Evidence: the HistoryTest run linked from the plan row (report JSON under <code>artifacts/</code>).</p>
+<h2 id="question">Question</h2>
+<p>The code graph (<code>crates/nexus-embodb/src/codegraph.rs</code>) finds symbols with small line-based scanners for Rust,
+Python, JS/TS and Go. The owner rule for study rows: switch to a real parser (tree-sitter) only if a measurement
+shows the scanners miss symbols. A missed symbol cannot be read or replaced by handle, so recall is what matters;
+a wrong symbol is noise, so precision matters too.</p>
+<h2 id="method">Method</h2>
+<ul>
+<li>Corpus: 3,594 source files in six roots: <code>crates</code>, <code>claude-ui/src</code>, <code>claude-rust</code>, <code>scripts</code>, <code>site</code> of
+nexus-engine and the whole P2P-AI repository (Rust, Python, JS/TS, Go).</li>
+<li>Reference: tree-sitter 0.25.2 with the official grammars (rust 0.24.2, python 0.25.0, javascript 0.25.0,
+typescript 0.23.2, go 0.25.0) in a throwaway virtualenv. Only top-level and class/impl-level definitions count
+(functions, methods, classes, structs, enums, traits, interfaces, type aliases, consts and statics, modules).</li>
+<li>A reference definition is found when the scanner has a symbol with the same file and name whose line span
+contains the definition line. Precision = scanner symbols backed by a reference definition.</li>
+</ul>
+<h2 id="results">Results</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Language</th>
+<th class="ta-right">Reference defs</th>
+<th>Before: recall / precision</th>
+<th>After fixes: recall / precision</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Rust</td>
+<td class="ta-right">34,490</td>
+<td>1.000 / 0.999</td>
+<td>1.000 / 0.999</td>
+</tr>
+<tr>
+<td>Python</td>
+<td class="ta-right">6,147</td>
+<td>1.000 / 0.9997</td>
+<td>1.000 / 0.9997</td>
+</tr>
+<tr>
+<td>Go</td>
+<td class="ta-right">9,358</td>
+<td>0.994 / 0.9994</td>
+<td>0.994 / 0.9994</td>
+</tr>
+<tr>
+<td>JS/TS</td>
+<td class="ta-right">6,434</td>
+<td><strong>0.893 / 0.755</strong></td>
+<td><strong>0.987 / 0.997</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>JS/TS by kind after the fixes: class 1.0, interface 1.0, type 1.0, function 0.999, method 0.904 (was 0.51).</p>
+<p>What was wrong in the JS/TS scanner, and what changed:</p>
+<ol>
+<li><strong>Regex literals</strong> such as <code>/[{]+/</code> were read as code, so their braces shifted every later symbol's end.
+Now a <code>/</code> after an operator, <code>(</code>, <code>,</code>, <code>=</code>, <code>:</code>, <code>[</code>, <code>!</code>, <code>&amp;</code>, <code>|</code>, <code>?</code>, <code>{</code>, <code>}</code>, <code>;</code> or a keyword like
+<code>return</code> starts a regex literal (character classes and escapes handled; ends at a newline at the latest).</li>
+<li><strong>Nested template literals</strong> (<code>`a ${`b ${x}`}`</code>) are walked with a depth cap of 32.</li>
+<li><strong>JS <code>'</code> and <code>&quot;</code> strings end at the line</strong> (an unclosed quote no longer swallows the file).</li>
+<li><strong>&quot;Is a function&quot; was too loose</strong>: any <code>const x = ...</code> containing <code>=&gt;</code> counted (<code>lazy(() =&gt; ..)</code>). Now only a
+value that starts as a function (<code>function</code>, <code>async</code>, or an arrow head) counts. This was most of the bad
+precision.</li>
+<li><strong>Methods</strong>: object-literal shorthand (<code>async start(id) {</code>), one-line bodies (<code>pause() { .. }</code>), constructors
+with parameter properties and the <code>override</code> modifier. Calls that open a block on the same line
+(<code>describe(&quot;x&quot;, () =&gt; {</code>, <code>useEffect(() =&gt; {</code>) are refused: the parameter list must close on the line and
+hold no arrow.</li>
+</ol>
+<p>Remaining misses (small): JS private <code>#name</code> and computed <code>[key]</code> method names, methods named <code>get</code>/<code>set</code>/<code>enum</code>;
+Go <code>type</code> declarations inside function bodies (the scanner only reads top-level ones, by design).</p>
+<p>Speed: indexing (scan + hashing + SQLite writes) took 23 s for 961 files in <code>crates</code>; tree-sitter parsing alone
+took 4.3 s. These are not the same work, so this is not a speed comparison; the index runs once and then updates
+changed files only.</p>
+<h2 id="decision">Decision</h2>
+<p><strong>No tree-sitter.</strong> With the fixes, every language is at 98.7% recall or better and 99.7% precision or better.
+Tree-sitter would add a C toolchain and five grammar crates (supply-chain surface, NIST SP 800-161) for about
+1% more symbols. Revisit only if a new language is added or a measured corpus drops below 97% recall.</p>
+<h2 id="reproduce">Reproduce</h2>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">python3 -m venv /tmp/tsvenv
+/tmp/tsvenv/bin/pip install tree-sitter==0.25.2 tree-sitter-rust==0.24.2 tree-sitter-python==0.25.0 \
+  tree-sitter-javascript==0.25.0 tree-sitter-typescript==0.23.2 tree-sitter-go==0.25.0
+cargo build -p nexus-embodb
+/tmp/tsvenv/bin/python3 scripts/research/emb16_treesitter_study.py --bin target/debug/nexus-embodb \
+  crates claude-ui/src claude-rust scripts site ../P2P-AI &gt; report.json</code></pre></div>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/research/emb16-treesitter-study.md"><code>docs/research/emb16-treesitter-study.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/research/dba3-rust-hot-path-benchmark.html"><span>Previous</span>DBA-3 Study</a><a class="pager-next" href="../../reference/research/emb17-vault-study.html"><span>Next</span>EMB-17 study: blind form filling from a fact vault</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#question">Question</a></li><li class="toc-l2"><a href="#method">Method</a></li><li class="toc-l2"><a href="#results">Results</a></li><li class="toc-l2"><a href="#decision">Decision</a></li><li class="toc-l2"><a href="#reproduce">Reproduce</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

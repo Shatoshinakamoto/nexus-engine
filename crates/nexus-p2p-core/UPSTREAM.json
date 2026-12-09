@@ -10,7 +10,7 @@
     "crates/nexus-p2p-core/src/issue.rs": "b1dc95fc0752a6da5a96572ed98c489733360b2444d629fc0c479cd2bd0e1e9a",
     "crates/nexus-p2p-core/src/join.rs": "b7521b937f2f70791d7bce4d773c0b5cb61f4b83bc8596357892c959637309d9",
     "crates/nexus-p2p-core/src/keys.rs": "6617eb5d010bbfc8d15362a37cac31fce9250a4445ff59d76c0b2cc03e988a12",
-    "crates/nexus-p2p-core/src/lib.rs": "cc37e0e9a44ba3c3174e9f1cca91a86be33213e5cf2c19384dd3a76b76764366",
+    "crates/nexus-p2p-core/src/lib.rs": "4a520e3fb29a5b03afaf1b89ff697fcb0ded300895897e6fa883b5e02c945082",
     "crates/nexus-p2p-core/src/master_list.rs": "e121ead57ef05c2c6589e4a12976fb60bee76d743e333beb6a88729459b59558",
     "crates/nexus-p2p-core/src/network.rs": "8b52ca956fd3950a57d26afbb5baabbd9db2ed7970391a985b8cc2c58767eb05",
     "crates/nexus-p2p-core/src/observe.rs": "3451f20f925490afd0494434202a1d2f344c9c70e957658b25e3251aa905c95c",
@@ -53,7 +53,7 @@
     "security"
   ],
   "upstream_commit": "7fe9c038a1dae29ff90cf8faf4dc835345b79518",
-  "upstream_repo": "Shatoshinakamoto/P2P-AI",
+  "upstream_repo": "Shatoshinakamoto/nexus-p2p-network",
   "upstream_sha256": {
     "P2P-AI-Desktop/core/src/account.rs": "255266827ff24e134b9db3993d062a3f38b2aa5e4a1b111d362526d90c4d528e",
     "P2P-AI-Desktop/core/src/admin.rs": "017b41d774a5b0f0c1eb3d1bfccfe7c713b86b2c161e6212a3904727db4c11fb",

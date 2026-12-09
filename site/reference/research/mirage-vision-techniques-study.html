@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mirage vision model: what NEXUS can reuse (study, 2026-12-08) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Mirage vision model: what NEXUS can reuse (study, 2026-12-08)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (150)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (17)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (83)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (42)</a>
+<details class="side-group" open><summary>Research <span class="count">29</span></summary><ul><li><a href="../../reference/research/index.html">Research: overview</a></li><li><a href="../../reference/research/dbrt-store-benchmark.html">.dbrt store benchmark</a></li><li><a href="../../reference/research/arena-ideas-catalog.html">Arena ideas catalogue</a></li><li><a href="../../reference/research/arena-suggestions-audit.html">Arena research suggestions</a></li><li><a href="../../reference/research/dba12-server-runtime-study.html">DBA-12 Study</a></li><li><a href="../../reference/research/dba3-rust-hot-path-benchmark.html">DBA-3 Study</a></li><li><a href="../../reference/research/emb16-treesitter-study.html">EMB-16 study</a></li><li><a href="../../reference/research/emb17-vault-study.html">EMB-17 study: blind form filling from a fact vault</a></li><li><a href="../../reference/research/emb9-emb12-studies.html">EMB-9 (blackboard) and EMB-12 (cliché library) studies</a></li><li><a href="../../reference/research/emb-part2-studies.html">Embodied Intelligence DB Part 2 — Pre-Build Studies</a></li><li><a href="../../reference/research/runtime-methods-brainstorm.html">Faster, more parallel runtimes with no hardware or model changes</a></li><li><a href="../../reference/research/go-no-go-by-component-kind.html">Go or no-go, per component kind</a></li><li><a href="../../reference/research/latency-candidates.html">Latency candidates (round 2 list, LAT-16b)</a></li><li><a href="../../reference/research/lrn-studies.html">LRN studies: fix ranking (LRN-5) and near-duplicate errors</a></li><li><a href="../../reference/research/mirage-vision-techniques-study.html" aria-current="page">Mirage vision model</a></li><li><a href="../../reference/research/n10-feasibility-notebook.html">N10 / M10 Living Feasibility Notebook</a></li><li><a href="../../reference/research/nt12-diloco.html">NT-12 research</a></li><li><a href="../../reference/research/nt12-secure-aggregation.html">NT-12 research</a></li><li><a href="../../reference/research/nt12-verifiable-training.html">NT-12 research</a></li><li><a href="../../reference/research/nt12-vision-audio-adapters.html">NT-12 research</a></li><li><a href="../../reference/research/nxllm-n1-fidelity-report.html">NXLLM N1 fidelity report</a></li><li><a href="../../reference/research/nxllm-n5-structural-studies.html">NXLLM N5 report</a></li><li><a href="../../reference/research/selective-retrieval-plan.html">Research plan</a></li><li><a href="../../reference/research/lowbit-ffn-tiling-study.html">Study: cell tiling and sliced execution on feed-forward blocks …</a></li><li><a href="../../reference/research/lowbit-outside-engine-comparison.html">Study: comparison with an outside low-bit engine on the same model</a></li><li><a href="../../reference/research/lowbit-asr-study.html">Study: low-bit quantisation of a speech recogniser</a></li><li><a href="../../reference/research/lowbit-dit-study.html">Study: low-bit quantisation of diffusion transformer blocks</a></li><li><a href="../../reference/research/qat-ternary-study.html">Study: quantisation-aware training and distillation into the Ne…</a></li><li><a href="../../reference/research/ggml-ternary-bridge-study.html">Study: the lossless bridge between the GGML ternary types and t…</a></li></ul></details>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/research/index.html">Research</a><span class="sep">/</span><span>Mirage vision model: what NEXUS can reuse (study, 2026-12-08)</span></p>
+<article class="content prose">
+<h1 id="mirage-vision-model-what-nexus-can-reuse-study-2026-12-08">Mirage vision model: what NEXUS can reuse (study, 2026-12-08)</h1>
+<p>Owner request (2026-12-08): study Cactus Compute's <strong>Mirage</strong> (51.3 M parameters, 21.6 MB at 2 bits, Apache-2.0,
+released 2026-11-06) for NEXUS's own vision and compression path, and support the model itself, side by side with
+Cactus's official engine. The support part is documented in <a href="../features/mirage-vision.html"><code>docs/features/mirage-vision.md</code></a>.
+This page is the study: what Mirage does differently, what we measured, and what is worth reusing.</p>
+<p>Sources: the Hugging Face model card and <code>config.json</code> (revision <code>3d03cee8</code>), the release post and its companion
+articles on cactuscompute.com (forward-pass maths, HConvGLU, OCR decoding, instance masks, structured perception),
+the Apache-2.0 <code>cactus-compute</code> repository (the <code>.cact</code> format and the CQ quantiser are documented there), and
+NEXUS's own reimplementation (<code>crates/nexus-runtime/src/vision_mirage*.rs</code>) checked against Cactus's engine.</p>
+<h2 id="1-findings-in-one-table">1. Findings in one table</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Technique</th>
+<th>What it buys in Mirage</th>
+<th>Measured here</th>
+<th>Reuse in NEXUS</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>F1</td>
+<td><strong>HConvGLU</strong> channel mixer: fixed sequency-ordered Walsh transform, three learned 65-tap bands, GELU gate, transform back</td>
+<td>100,352 params per mixer instead of 2,097,152 for a 4d FFN (20.9x fewer; 28 mixers = 2.8 M vs 58.7 M)</td>
+<td>Reimplemented in Rust (<code>walsh_sequency</code>, <code>band</code>); CPU cost per 512-vector: 96,672 MACs + 9,216 adds</td>
+<td>Candidate FFN replacement for small NEXUS-trained encoders (OGEC audio/vision front-ends, <code>.nxn</code> probes). Needs training from scratch; cannot be retro-fitted to a dense checkpoint.</td>
+</tr>
+<tr>
+<td>F2</td>
+<td><strong>One encoder pass, many heads</strong>: detector (2 centre heatmaps), shared-prototype masks, CTC reader on crops, decoder only for words</td>
+<td>Boxes, OCR strings and masks never go through the language decoder, so the decoder emits only short references and names</td>
+<td>Detection + OCR run without the decoder at all (encoder + heads 1.5-3 s on 4 cloud vCPUs, unoptimised)</td>
+<td>Pattern for the omnimodal cortex: let small task heads answer geometry/text and keep the LLM for semantics.</td>
+</tr>
+<tr>
+<td>F3</td>
+<td><strong>CQ 2-bit weights</strong> (&quot;Cactus Quants&quot;): 128-weight groups rotated by a Hadamard matrix, FP16 L2 norm, Lloyd-Max Gaussian codebook</td>
+<td>2.125 bits per weight; 21.6 MB file</td>
+<td>Codec reproduced <strong>bit-exact</strong> on all 60 encoder attention matrices of <code>mirage.cact</code></td>
+<td>Strong candidate for NEXUS's cold-expert copies (see section 3).</td>
+</tr>
+<tr>
+<td>F4</td>
+<td><strong>Quantisation-aware training</strong></td>
+<td>The released 2-bit model is the calibrated one</td>
+<td>Running the f32 source scores objects lower (red disc 0.737) than the 2-bit arithmetic (0.808, same as Cactus's engine)</td>
+<td>Any NEXUS port of a QAT model must run the deployed arithmetic, not the float master.</td>
+</tr>
+<tr>
+<td>F5</td>
+<td><strong>Gated level memory</strong>: 12 attention depths blended into one 256-cell memory with per-channel gates</td>
+<td>Multi-depth features without longer sequences</td>
+<td>Dropping it lowers object scores sharply (0.32 -&gt; 0.19 on the stop sign in our ablation)</td>
+<td>Cheap trick for any NEXUS encoder that feeds a cross-attention decoder.</td>
+</tr>
+<tr>
+<td>F6</td>
+<td><strong>Windowed CTC OCR</strong>: crop at 48 px height, 320 px windows every 224 px, keep central frames, collapse once across seams</td>
+<td>Unlimited line length with bounded activations</td>
+<td>Our reader reads rendered and photographed text exactly like Cactus's engine (&quot;ARRET&quot;, &quot;OPEN 24HOURS&quot;, &quot;Exit&quot;)</td>
+<td>Could replace the TrOCR line reader in <code>ocr.rs</code> for Latin text: about 2 M reader params vs ~330 M for TrOCR-base.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="2-hconvglu-in-detail-f1">2. HConvGLU in detail (F1)</h2>
+<p><code>y = W Bo [ GELU(Bg W x + b) * Bv W x ]</code>, with <code>W</code> the 512-point Walsh-Hadamard matrix in <strong>sequency order</strong> (rows
+sorted by sign changes; symmetric and self-inverse) and <code>B*</code> banded matrices (output channel j mixes transformed
+coefficients j-32..j+32, zero-padded at the edges, independent weights per output channel). Two points that a port
+must get right, both confirmed by our tests:</p>
+<ul>
+<li>the sequency order is part of the operator (a natural-order Hadamard is a different function);</li>
+<li>the published <code>mirage.safetensors</code> bands are the <em>unscaled</em> ones; the engine folds 1/sqrt(512) into the bands only
+when it uses the unnormalised butterfly. Using both scales shrinks the mixer by 512x (we tried; detection collapses).</li>
+</ul>
+<p>Why it matters for NEXUS: our small native models (OGEC TTS front-ends, <code>.nxn</code> probes, the planned native vision
+encoder) spend most parameters in channel mixing. A band in a fixed orthogonal basis gives a full-rank channel map
+for ~5% of the weights. It is a <em>training-time</em> choice: it is not a compression of an existing dense layer.</p>
+<h2 id="3-cq-vs-nexus-q2a-f3---measured">3. CQ vs NEXUS Q2A (F3) - measured</h2>
+<p>NEXUS's elastic-precision path stores cold MoE experts as <strong>Q2A</strong> (32-weight blocks, affine 2-bit codes with
+least-squares refined f16 scale and minimum, 3.0 bits per weight; <code>neuro_elastic.rs</code>). CQ rotates each 128-group
+with a Hadamard matrix first, which spreads outliers across the group so a fixed Gaussian codebook fits.</p>
+<p>Relative Frobenius reconstruction error (lower is better), <code>scripts/research/mirage_cq_vs_q2a.py</code>:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Weights</th>
+<th>CQ2 (2.125 bpw)</th>
+<th>Q2A (3.0 bpw)</th>
+<th>CQ3 (3.125 bpw)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Mirage encoder attention, 60 matrices</td>
+<td>0.425</td>
+<td>0.324</td>
+<td><strong>0.231</strong></td>
+</tr>
+<tr>
+<td>Gaussian 512x512</td>
+<td>0.341</td>
+<td>0.311</td>
+<td><strong>0.185</strong></td>
+</tr>
+<tr>
+<td>Heavy-tailed 512x512 (Laplace + 8x outlier columns)</td>
+<td>0.325</td>
+<td>0.355</td>
+<td><strong>0.177</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>At the <strong>same storage</strong> as Q2A, CQ3 roughly halves the error; at <strong>30% less storage</strong> CQ2 is already better than Q2A
+on heavy-tailed weights (the shape of LLM expert weights). Recommendation <strong>MRG-R1</strong>: prototype a CQ3 cold-expert copy
+kind next to <code>Q2A</code> in <code>neuro_elastic.rs</code> and measure perplexity on Granite 4 Tiny (the existing NNS-9 harness), with
+a Hadamard-128 matvec kernel. This is a measurement task first (owner rule 2026-12-06: build only what benchmarks
+show improves).</p>
+<h2 id="4-single-pass-multi-task-design-f2-f5-f6">4. Single-pass multi-task design (F2, F5, F6)</h2>
+<p>Mirage splits the work: a CenterNet-style detector proposes object and text boxes for the whole grid in one head
+pass; a mask head combines 32 shared prototypes per box; a 2 M-parameter CTC reader reads text crops from the
+original pixels; only then does an 8-layer decoder (Needle's Simple Attention family: Hadamard MLP, engram lookups,
+4 mHC lanes) name objects and write references to box slots. The decoder therefore never spells coordinates or OCR
+strings. Lessons for NEXUS:</p>
+<ul>
+<li><strong>MRG-R2</strong> (omnimodal cortex): when NEXUS composes a vision model with an LLM, pass a structured record (boxes,
+strings, scores) rather than pixels or long captions. Cactus measured Qwen3-0.6B reading Mirage's JSON at 31.3
+VQA points vs 22.2 with a mismatched record; we have not re-measured this.</li>
+<li><strong>MRG-R3</strong> (OCR): the windowed CTC reader is a light alternative to TrOCR for Latin-script lines; port it as an
+<code>ocr.rs</code> engine option once the decoder-free path is in the desktop.</li>
+<li>Precision limits are real (independent review: flickering labels, hallucinated OCR, weak forms). Treat Mirage as a
+compact on-device option, not a flagship.</li>
+</ul>
+<h2 id="5-what-we-did-not-reuse">5. What we did not reuse</h2>
+<ul>
+<li><strong>Engram n-gram tables</strong> and <strong>mHC lanes</strong> in the decoder: they belong to Cactus's Needle text family, need their
+hashing constants and tokenizer, and only matter once the decoder is ported (open item MRG-5 in the feature page).</li>
+<li><strong>Gabor initialisation</strong>: a training-time initialiser; useful only if NEXUS trains its own conv encoders.</li>
+</ul>
+<h2 id="6-test-evidence">6. Test evidence</h2>
+<ul>
+<li>Reference comparison against Cactus's engine and the CQ bit-exact check: see the HistoryTest runs linked from
+<a href="../features/mirage-vision.html#8-test-evidence"><code>docs/features/mirage-vision.md</code></a>.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/research/mirage-vision-techniques-study.md"><code>docs/research/mirage-vision-techniques-study.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/research/lrn-studies.html"><span>Previous</span>LRN studies: fix ranking (LRN-5) and near-duplicate errors</a><a class="pager-next" href="../../reference/research/n10-feasibility-notebook.html"><span>Next</span>N10 / M10 Living Feasibility Notebook</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-findings-in-one-table">1. Findings in one table</a></li><li class="toc-l2"><a href="#2-hconvglu-in-detail-f1">2. HConvGLU in detail (F1)</a></li><li class="toc-l2"><a href="#3-cq-vs-nexus-q2a-f3---measured">3. CQ vs NEXUS Q2A (F3) - measured</a></li><li class="toc-l2"><a href="#4-single-pass-multi-task-design-f2-f5-f6">4. Single-pass multi-task design (F2, F5, F6)</a></li><li class="toc-l2"><a href="#5-what-we-did-not-reuse">5. What we did not reuse</a></li><li class="toc-l2"><a href="#6-test-evidence">6. Test evidence</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

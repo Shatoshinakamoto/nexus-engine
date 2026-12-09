@@ -41,9 +41,9 @@ change settings with a review step. It is made of two folders:
 | `claude-ui/` | The interface: views, the typed bridge, shared logic (settings validation, endpoint table, launch plans, CSP, redaction, audit chain, catalog rules, plus ported Studio/Command Center panels `UIP-01`..`UIP-12`) | Built, `165/165` unit tests, `check:i18n` (`74` keys), `contrast` WCAG 2.2 AA, live Chromium verification at `1312×816` across all views + ported controls (`0` console/CSP errors) |
 | `claude-rust/` | Tauri 2 shell: serves the interface from Tauri's own origin; `45` runtime actions (`15` confirmed sensitive), supervisor and stores, ported to Rust (`core/`) and checked against the TypeScript rules; native confirmations; WebKit's page sandbox on Linux; the MCP gateway bundle run with the system Node.js 22.13+ | Built: `147` core, `13` parity, and `12` app unit tests (`172/172` total) + Windows release binary (`cargo build --release`) verified on 2026-11-28 |
 
-### Live Screenshots (`1312×816` viewport, refreshed 2026-11-28)
+### Live Screenshots (`1440×900` Tauri 2 window)
 
-Captured from the live built `claude-ui` bundle (`vite preview`, zero console errors, zero failed requests):
+Captured from the live compiled `claude-rust` Tauri 2 desktop binary running against real local `nexus-proxy` (`127.0.0.1:11435`) and `nexus-runtime` (`127.0.0.1:11436`) processes with `mockUpstream: false`:
 
 | View | Screenshot |
 |---|---|
@@ -632,4 +632,4 @@ the `claude-rust-core` cargo tests passed (155 and 12 tests in its two test grou
 
 ## Screenshots
 
-**Note (2026-11-26):** the public site's product tour now uses design-accurate mock-up captures of NEXUS Desktop's real views (`site/screenshots/nexus_desktop_01_home.png` … `nexus_desktop_06_settings.png`), rendered in the app's actual tokens. They depict the interface; the data shown is illustrative. Legacy Studio and Electron captures live in `docs/features/desktop-app.md`.
+All ten desktop views (`site/screenshots/nexus_desktop_01_home.png` … `nexus_desktop_10_first_run.png`, mirrored under `docs/screenshots/`) are real `1440×900` captures of the live `claude-rust` Tauri 2 window running against supervised `nexus-proxy` and `nexus-runtime` services on loopback with `mockUpstream: false`. Legacy Studio and Electron captures remain in `docs/features/desktop-app.md`.

@@ -86,5 +86,5 @@ const answer = (await r.json()).choices[0].message.content;
 :::honest About the numbers on this site
 Every count above is computed from the repository when the site is built (commit `{{build.commit}}`, {{build.date}}).
 Every "recorded from a real run" block came from a real engine and says which model, when and at which commit.
-Demo screenshots in the gallery do not establish model size, speed or GPU execution.
+Gallery screenshots are captured from live local desktop and runtime runs with mock mode off; throughput, model size and GPU numbers come from archived benchmark runs.
 :::

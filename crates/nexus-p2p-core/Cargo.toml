@@ -1,5 +1,5 @@
 # crates/nexus-p2p-core/Cargo.toml -- the P2P-AI desktop core shared with NEXUS (p2p porting plan, Phase A).
-# The source is a recorded copy of Shatoshinakamoto/P2P-AI P2P-AI-Desktop/core (see UPSTREAM.json); refresh it
+# The source is a recorded copy of Shatoshinakamoto/nexus-p2p-network P2P-AI-Desktop/core (see UPSTREAM.json); refresh it
 # with `python3 -I scripts/sync-p2p-core.py --p2p-ai <checkout>`, never by hand (the verify step fails on drift).
 # SECURITY: every dependency below is already locked in this workspace's Cargo.lock at the version P2P-AI uses,
 # so this crate adds no new third-party code (NIST SP 800-161, SSDF PW.4). GUI-free; no unsafe code upstream.

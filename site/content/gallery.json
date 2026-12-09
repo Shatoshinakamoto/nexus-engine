@@ -1,230 +1,62 @@
 [
  {
   "file": "nexus_desktop_01_home.png",
-  "title": "NEXUS Desktop \u00b7 Home",
-  "caption": "Service status cards, cache-hit savings and the getting-started checklist.",
+  "title": "NEXUS Desktop · Home",
+  "caption": "Live Tauri 2 window with native nexus-proxy (:11435) and nexus-runtime (:11436) running on loopback, getting-started status, and real audit entries.",
   "group": "nexus"
  },
  {
   "file": "nexus_desktop_02_chat.png",
-  "title": "NEXUS Desktop \u00b7 Chat",
-  "caption": "Live streamed turn and composer, with the local-model chip and conversation persistence.",
+  "title": "NEXUS Desktop · Chat",
+  "caption": "Live chat composer wired to the local NEXUS proxy with mode/tier selectors, Direct loading toggle, and discovered local models.",
   "group": "nexus"
  },
  {
   "file": "nexus_desktop_03_models.png",
-  "title": "NEXUS Desktop \u00b7 Models",
-  "caption": "Installed and linked models, verified downloads, and the convert panel.",
+  "title": "NEXUS Desktop · Models",
+  "caption": "Local model inventory, Offline Mode indicator, verification pipeline, Model Workshop, and storage backends.",
   "group": "nexus"
  },
  {
   "file": "nexus_desktop_04_tools.png",
-  "title": "NEXUS Desktop \u00b7 Tools & approvals",
-  "caption": "Allow-once tools, MCP gateway status and the approvals inbox (DR-48\u2013DR-52).",
+  "title": "NEXUS Desktop · Tools & approvals",
+  "caption": "MCP ToolCards catalog, routing explorer, toolkits, and MCP gateway policy controls (DR-48–DR-52).",
   "group": "nexus"
  },
  {
   "file": "nexus_desktop_05_runtime.png",
-  "title": "NEXUS Desktop \u00b7 Runtime",
-  "caption": "Native runtime controls, the memory arbiter and the event log.",
+  "title": "NEXUS Desktop · Runtime",
+  "caption": "Live native runtime diagnostics reading real CPU/memory telemetry, current execution settings, and format self-tests.",
   "group": "nexus"
  },
  {
   "file": "nexus_desktop_06_settings.png",
-  "title": "NEXUS Desktop \u00b7 Settings",
-  "caption": "Theme, density and accent; the management token guards management routes (UNX-API-06).",
+  "title": "NEXUS Desktop · Settings",
+  "caption": "Supervised service configuration, port bindings on 127.0.0.1, offline demo switch off, and draft confirmation controls.",
   "group": "nexus"
  },
  {
   "file": "nexus_desktop_07_api.png",
-  "title": "NEXUS Desktop \u00b7 API playground",
-  "caption": "Filterable developer API catalog executing requests against the loopback runtime.",
+  "title": "NEXUS Desktop · API playground",
+  "caption": "Allow-listed developer API catalog with live loopback execution and ready-to-run curl snippets.",
   "group": "nexus"
  },
  {
   "file": "nexus_desktop_08_swarm_graph.png",
-  "title": "NEXUS Desktop \u00b7 Swarm & graph",
-  "caption": "The editable swarm topology editor with validation and cycle rejection.",
+  "title": "NEXUS Desktop · Swarm & graph",
+  "caption": "Peer swarm consent toggles, kill switch, and sliced-swarm graph controls (off by default).",
   "group": "nexus"
  },
  {
   "file": "nexus_desktop_09_activity.png",
-  "title": "NEXUS Desktop \u00b7 Activity",
-  "caption": "The hash-chained audit log recording every sensitive action and service event.",
+  "title": "NEXUS Desktop · Activity",
+  "caption": "Hash-chained audit log recording live service lifecycle events and consent decisions.",
   "group": "nexus"
  },
  {
   "file": "nexus_desktop_10_first_run.png",
-  "title": "NEXUS Desktop \u00b7 First-run wizard",
-  "caption": "The setup wizard: import, find NEXUS, Ollama, models and privacy.",
+  "title": "NEXUS Desktop · First-run wizard",
+  "caption": "Live first-run setup wizard guiding local binary detection, model setup, and privacy-first defaults.",
   "group": "nexus"
- },
- {
-  "file": "studio_00_simple_mode.png",
-  "title": "Studio \u00b7 Simple mode",
-  "caption": "Consumer Simple Mode boot: Material 3 topbar, clean nav and the Ask AI quick selector.",
-  "group": "studio"
- },
- {
-  "file": "studio_00b_layout_customizer.png",
-  "title": "Studio \u00b7 Layout customizer",
-  "caption": "Drag-and-drop workspace customizer with the hidden-widget restore tray.",
-  "group": "studio"
- },
- {
-  "file": "studio_01_chat_xray.png",
-  "title": "Studio \u00b7 Chat & X-Ray",
-  "caption": "Mode ribbon, 4-Mode \u00d7 Low\u2013Ultra auto-run bar, live SSE turn, pipeline SVG and X-Ray.",
-  "group": "studio"
- },
- {
-  "file": "studio_02_models_converter.png",
-  "title": "Studio \u00b7 Models & converter",
-  "caption": "Unified model collection with format badges and the converter and verifier.",
-  "group": "studio"
- },
- {
-  "file": "studio_03_mcp_airlock.png",
-  "title": "Studio \u00b7 MCP toolkit & airlock",
-  "caption": "Airlock concept-map ingestion, tool sandbox and task graph.",
-  "group": "studio"
- },
- {
-  "file": "studio_03b_mcp_public_toolkits.png",
-  "title": "Studio \u00b7 Public MCP registry",
-  "caption": "Multi-runtime public registry, .nxmcp.json import, publisher and custom builder.",
-  "group": "studio"
- },
- {
-  "file": "studio_04_benchmarks.png",
-  "title": "Studio \u00b7 Hardware & benchmarks",
-  "caption": "CPU/SIMD/RAM/Storage/GPU grid and the 16-cell 4-Mode \u00d7 Low\u2013Ultra auto-configurator matrix.",
-  "group": "studio"
- },
- {
-  "file": "studio_04b_device_tuner_scaling.png",
-  "title": "Studio \u00b7 Device tuner",
-  "caption": "N9/M9 preflight: an honest NOT_FEASIBLE_ON_THIS_PROFILE verdict and roofline SVG.",
-  "group": "studio"
- },
- {
-  "file": "studio_05a_fourth_mode_swarm.png",
-  "title": "Studio \u00b7 Fourth mode swarm",
-  "caption": "Sliced-execution 5.00T swarm gauge, cortical heatmap and the nxcert_ receipt.",
-  "group": "studio"
- },
- {
-  "file": "studio_05b_safeguards.png",
-  "title": "Studio \u00b7 Safeguards",
-  "caption": "Configurable safeguard profiles with plain-English descriptions and scopes.",
-  "group": "studio"
- },
- {
-  "file": "studio_05c_safeguards_eval.png",
-  "title": "Studio \u00b7 Safeguards eval",
-  "caption": "Locked immutable core and a live nxguard_ policy receipt.",
-  "group": "studio"
- },
- {
-  "file": "studio_05d_quorum_designer.png",
-  "title": "Studio \u00b7 Quorum designer",
-  "caption": "Community Quorums Hub with filters, host-RAM fit badges and an SVG topology designer.",
-  "group": "studio"
- },
- {
-  "file": "studio_05e_community_publish.png",
-  "title": "Studio \u00b7 Publish quorums",
-  "caption": "Publish-readiness checklist, gh detection and a SHA-256 verified bundle.",
-  "group": "studio"
- },
- {
-  "file": "studio_05f_governor_1b_p2p.png",
-  "title": "Studio \u00b7 1B-token governor",
-  "caption": "Autonomous 1B-token governor with policy pool and overload re-slice.",
-  "group": "studio"
- },
- {
-  "file": "studio_05g_p2p_audit_sweep.png",
-  "title": "Studio \u00b7 P2P audit sweep",
-  "caption": "SSRF-guarded multi-user P2P audit-sweep connector scheduling parallel waves.",
-  "group": "studio"
- },
- {
-  "file": "studio_06_wiki_tutorials.png",
-  "title": "Studio \u00b7 Wiki & tutorials",
-  "caption": "Dual-mode offline wiki (17 topics) and tutorials (13 guides).",
-  "group": "studio"
- },
- {
-  "file": "studio_07_api_docs.png",
-  "title": "Studio \u00b7 API docs",
-  "caption": "Filterable v2.9.0 developer API catalog (13 families) executing against loopback.",
-  "group": "studio"
- },
- {
-  "file": "studio_08_settings_control.png",
-  "title": "Studio \u00b7 Settings",
-  "caption": "Six themes, five accents, UI scale and the universal auto-tuner.",
-  "group": "studio"
- },
- {
-  "file": "studio_08b_dev_control_midnight.png",
-  "title": "Studio \u00b7 Dev control plane",
-  "caption": "Midnight-theme developer control plane with live sync dials and config diff.",
-  "group": "studio"
- },
- {
-  "file": "electron_00_simple_mode.png",
-  "title": "Command Center \u00b7 Simple mode",
-  "caption": "Consumer Simple Mode home and quick-start surface.",
-  "group": "electron"
- },
- {
-  "file": "electron_00b_custom_layout.png",
-  "title": "Command Center \u00b7 Custom layout",
-  "caption": "Drag-and-drop layout customizer with the restore tray.",
-  "group": "electron"
- },
- {
-  "file": "electron_01_overview.png",
-  "title": "Command Center \u00b7 Overview",
-  "caption": "/health, state summary and proxy logs.",
-  "group": "electron"
- },
- {
-  "file": "electron_02_graph.png",
-  "title": "Command Center \u00b7 Swarm graph",
-  "caption": "Editable swarm topology editor (16 GB, kv q8).",
-  "group": "electron"
- },
- {
-  "file": "electron_02b_chat_quick_auto.png",
-  "title": "Command Center \u00b7 Chat",
-  "caption": "Persistent 4-Mode \u00d7 Low\u2013Ultra quick auto-run bar in chat.",
-  "group": "electron"
- },
- {
-  "file": "electron_03_docs.png",
-  "title": "Command Center \u00b7 Wiki & API",
-  "caption": "Offline dual-mode wiki and API reference tab.",
-  "group": "electron"
- },
- {
-  "file": "electron_04_settings_auto.png",
-  "title": "Command Center \u00b7 Settings",
-  "caption": "Emerald Matrix theme, auto-tuner and /nexus/config reset.",
-  "group": "electron"
- },
- {
-  "file": "electron_05_toolkits_quorums.png",
-  "title": "Command Center \u00b7 Toolkits & quorums",
-  "caption": "Multi-runtime MCP toolkits and custom quorums.",
-  "group": "electron"
- },
- {
-  "file": "electron_05b_governor_p2p.png",
-  "title": "Command Center \u00b7 Governor & P2P",
-  "caption": "Autonomous 1B-token governor and P2P audit-sweep planner.",
-  "group": "electron"
  }
 ]

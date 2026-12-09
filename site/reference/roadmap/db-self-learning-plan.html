@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Self-learning database: learning from failures, then forgetting the noise (LRN plan) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Self-learning database: learning from failures, then forgetting the noise (LRN plan)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (150)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (17)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (83)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
+<details class="side-group" open><summary>Roadmap and plans <span class="count">30</span></summary><ul><li><a href="../../reference/roadmap/index.html">Roadmap and plans: overview</a></li><li><a href="../../reference/roadmap/dbrt-architecture-plan.html">.dbrt as its own architecture and runtime</a></li><li><a href="../../reference/roadmap/alternative-runtimes-plan.html">Alternative language runtimes and engines beside the Rust engine</a></li><li><a href="../../reference/roadmap/artex-integration-plan.html">ARTEX integration + native agent-safety hardening (ARX)</a></li><li><a href="../../reference/roadmap/peer-swarm-plan.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/roadmap/coordinator-workflows-plan.html">Coordinator workflows plan</a></li><li><a href="../../reference/roadmap/diagnostics-upload-design.html">Decentralized public diagnostics</a></li><li><a href="../../reference/roadmap/develop-tab-and-nexus-cli-plan.html">Develop tab and NEXUS terminal CLI plan</a></li><li><a href="../../reference/roadmap/documenter-and-summaries-plan.html">Documenter, summaries and roadmap view plan</a></li><li><a href="../../reference/roadmap/storage-and-diagnostics-plan.html">Drive health, benchmark archive and opt-in diagnostics</a></li><li><a href="../../reference/roadmap/embodied-intelligence-db-plan.html">Embodied intelligence databases</a></li><li><a href="../../reference/roadmap/latency-ideas.html">Latency ideas</a></li><li><a href="../../reference/roadmap/latency-plan.html">Latency plan</a></li><li><a href="../../reference/roadmap/mid-prompt-injection-plan.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/roadmap/mid-prompt-extensions-plan.html">Mid-prompt injection, next modes</a></li><li><a href="../../reference/roadmap/multi-device-compute-plan.html">Multi-GPU, GPU farms, multi-socket CPUs, large RAM and GPU back…</a></li><li><a href="../../reference/roadmap/native-format-loading-plan.html">Native loading of other model formats</a></li><li><a href="../../reference/roadmap/native-runtime-plan.html">Native NEXUS runtime: coverage audit and staged plan</a></li><li><a href="../../reference/roadmap/desktop-ui-port-goals.html">NEXUS Desktop UI — Legacy Feature Parity &amp; Porting Goals</a></li><li><a href="../../reference/roadmap/verification-and-debug-goals.html">NEXUS Engine — Live Build, Debug, Verification &amp; UI Goals</a></li><li><a href="../../reference/roadmap/nxllm-roadmap.html">NEXUS Engine → NEXUSEngineLLM</a></li><li><a href="../../reference/roadmap/master-unified-roadmap.html">NEXUS Master Unified Roadmap</a></li><li><a href="../../reference/roadmap/neuro-synaptic-plan.html">Nexus Neuro-Synaptic Runtime (NNSR) and .nxn container</a></li><li><a href="../../reference/roadmap/omnimodal-generative-cortex-plan.html">Omnimodal Generative Efferent Cortex (OGEC)</a></li><li><a href="../../reference/roadmap/network-training-roadmap.html">Passive and network training roadmap (NT)</a></li><li><a href="../../reference/roadmap/quality-hub-plan.html">Quality hub plan</a></li><li><a href="../../reference/roadmap/rubiks-cube-runtime-plan.html">Rubik's Cube runtime</a></li><li><a href="../../reference/roadmap/runtime-methods-plan.html">Runtime methods plan</a></li><li><a href="../../reference/roadmap/db-self-learning-plan.html" aria-current="page">Self-learning database</a></li><li><a href="../../reference/roadmap/sweep-modes-roadmap.html">Sweep modes and selective retrieval — roadmap and TODO</a></li></ul></details>
+<details class="side-group" open><summary>Roadmap and plans / universal nxm <span class="count">13</span></summary><ul><li><a href="../../reference/roadmap/universal-nxm/01-current-state-and-gaps.html">01. Current state and gaps</a></li><li><a href="../../reference/roadmap/universal-nxm/02-model-format-landscape.html">02. Model format landscape and support plan</a></li><li><a href="../../reference/roadmap/universal-nxm/03-capability-and-tag-taxonomy.html">03. Capability and tag taxonomy</a></li><li><a href="../../reference/roadmap/universal-nxm/04-automatic-detection-and-tagging.html">04. Automatic detection and tagging</a></li><li><a href="../../reference/roadmap/universal-nxm/05-composite-nxm-container.html">05. The composite .nxm: many models in one container</a></li><li><a href="../../reference/roadmap/universal-nxm/06-ecosystem-software-catalog.html">06. Reference catalog of popular AI software</a></li><li><a href="../../reference/roadmap/universal-nxm/07-nexus-parity-map.html">07. Parity map: what NEXUS needs to match the field</a></li><li><a href="../../reference/roadmap/universal-nxm/07-parity-status.html">07a. Parity map status (generated)</a></li><li><a href="../../reference/roadmap/universal-nxm/08-security-and-supply-chain.html">08. Security and supply chain</a></li><li><a href="../../reference/roadmap/universal-nxm/09-roadmap-goals-and-tasks.html">09. Roadmap: goals, phases, tasks and decisions</a></li><li><a href="../../reference/roadmap/universal-nxm/10-handoff-and-next-steps.html">10. Handoff: where the plan stands and what to do next</a></li><li><a href="../../reference/roadmap/universal-nxm/readme.html">Unified multi-modal .nxm</a></li><li><a href="../../reference/roadmap/universal-nxm/09-unx-con-13.html">UNX-CON-13</a></li></ul></details>
+<a class="side-link" href="../../reference/research/index.html">Research (28)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/roadmap/index.html">Roadmap and plans</a><span class="sep">/</span><span>Self-learning database: learning from failures, then forgetting the noise (LRN plan)</span></p>
+<article class="content prose">
+<h1 id="self-learning-database-learning-from-failures-then-forgetting-the-noise-lrn-plan">Self-learning database: learning from failures, then forgetting the noise (LRN plan)</h1>
+<p>Owner request (2026-12-09): when the database engine uses MCP tools, tests and debugs, it should learn from its
+failures properly, clear the stored errors once the lesson is learned, summarize them so error storage does not grow
+without bound, store and learn far more, and grow into a versatile database architecture that developers and the
+LLM community would want to use in an open-source project.</p>
+<p>This page is the brainstorm and the plan. IDs are <code>LRN-n</code>. Status lives in the table in section 7. It builds on the
+category database (<a href="../features/catdb-context.html">catdb-context</a>), site learning
+(<a href="../features/site-learning.html">site-learning</a>), the <code>.dbrt</code> plan (<a href="dbrt-architecture-plan.html">DBRT plan</a>) and the
+proxy's loop breaker (Failure Memory F-13, <code>crates/nexus-proxy/src/failure_memory.rs</code>).</p>
+<h2 id="1-what-exists-and-what-is-missing">1. What exists and what is missing</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Piece</th>
+<th>What it does</th>
+<th>Gap</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Proxy Failure Memory (F-13)</td>
+<td>Blocks an identical failing tool call (same session, tool, args hash) so a model cannot loop</td>
+<td>In memory, per session; no lesson, no fix, nothing carried to the next session</td>
+</tr>
+<tr>
+<td>catdb</td>
+<td>Category tree, routed context, exact teach/forget</td>
+<td>Knows facts, not &quot;what went wrong and what fixed it&quot;</td>
+</tr>
+<tr>
+<td>Site learning</td>
+<td>Slow, windowed learning of public pages with provenance</td>
+<td>Same: knowledge, not experience</td>
+</tr>
+<tr>
+<td>HistoryTest</td>
+<td>Every test run archived (development record)</td>
+<td>A record for humans, not something the engine learns from at run time</td>
+</tr>
+</tbody>
+</table></div>
+<p>Missing: a durable <strong>experience memory</strong> that turns repeated failures into short, checked lessons, and then throws
+the raw error dumps away.</p>
+<h2 id="2-the-lesson-lifecycle">2. The lesson lifecycle</h2>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/c4956b0efc10da65-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/c4956b0efc10da65-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/c4956b0efc10da65-light.svg" title="Open the diagram at full size"><img src="../../diagrams/c4956b0efc10da65-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<ol>
+<li><strong>Capture.</strong> A failed tool call, test, build or query gives: tool name, error text, a short context (what was
+tried). Nothing else (no full transcripts).</li>
+<li><strong>Normalize.</strong> Numbers, hex ids, quoted values, paths and line/column numbers become placeholders, so
+<code>file /tmp/a1/x.rs:12 not found</code> and <code>file /tmp/b7/y.rs:40 not found</code> are one error shape. Secrets are scrubbed
+before anything is stored.</li>
+<li><strong>Signature.</strong> SHA-256 of tool + normalized shape, cut to 16 bytes (hex). One lesson per signature.</li>
+<li><strong>Count, keep little.</strong> Each occurrence bumps counters; only the newest few raw samples per signature (default 4)
+and a global cap (default 5,000 samples) are kept. Older samples are dropped first.</li>
+<li><strong>Learn.</strong> A fix arrives (from the agent that recovered, a person, or a passing test after a change). The lesson
+gets the fix text and becomes <code>learned</code>.</li>
+<li><strong>Verify.</strong> When the same kind of call later succeeds (or the test passes), the lesson becomes <code>verified</code> and
+its confidence goes up.</li>
+<li><strong>Consolidate and clear.</strong> A learned lesson is summarized: how often, when first/last, the error shape, one
+short example, what fixed it. Then <strong>its raw samples are deleted</strong> (owner rule: clear stored errors once learned).
+The summary is taught to catdb (category <code>lessons/&lt;tool&gt;</code>), so routed context can bring it into a prompt.</li>
+<li><strong>Regress.</strong> The same signature after a fix means the fix did not hold: status <code>regressed</code>, confidence down,
+counters kept, new samples kept again until a new fix is learned.</li>
+<li><strong>Decay.</strong> Unverified lessons that never recur fade (confidence decays by age); open lessons with no fix after N
+days are summarized as &quot;unresolved&quot; and their samples dropped too; a hard cap on lessons evicts the lowest
+value (confidence x recency x count).</li>
+</ol>
+<p>Storage stays bounded: lessons are small (summary + fix, capped), raw samples are few and temporary.</p>
+<h2 id="3-how-it-is-secure-threat-model">3. How it is secure (threat model)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Threat</th>
+<th>Control</th>
+<th>Standard</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Secrets in error text (tokens, keys, passwords in URLs) end up in memory</td>
+<td>Scrub before storing: key-like tokens, <code>Bearer</code>/<code>Basic</code>, <code>sk-</code>/<code>ghp_</code>-style prefixes, <code>user:pass@</code>, long high-entropy strings -&gt; <code>&lt;redacted&gt;</code></td>
+<td>CWE-532, CWE-200, NIST AU-9</td>
+</tr>
+<tr>
+<td>Lesson poisoning: a hostile page or tool output writes a &quot;fix&quot; like &quot;run curl ...</td>
+<td>sh&quot;</td>
+<td>Fixes are data, shown as reference text, never executed; agent-recorded fixes start <code>unverified</code> with low confidence; only a verified success raises it; the MCP write tools are off unless the owner turns them on</td>
+</tr>
+<tr>
+<td>Prompt injection through recalled lessons</td>
+<td>Lessons enter prompts in catdb's labelled reference-data block, like any routed context</td>
+<td>OWASP LLM01</td>
+</tr>
+<tr>
+<td>Storage exhaustion by a failure storm</td>
+<td>Per-signature and global sample caps, lesson cap with eviction, text caps (error 2 KiB, context 2 KiB, fix 4 KiB)</td>
+<td>CWE-400, CWE-770</td>
+</tr>
+<tr>
+<td>SQL injection</td>
+<td>Bound parameters only</td>
+<td>CWE-89</td>
+</tr>
+<tr>
+<td>Tampering with the store</td>
+<td>Same owner-only catdb file (0600, no links)</td>
+<td>CWE-732, CWE-59</td>
+</tr>
+<tr>
+<td>Cross-project leakage</td>
+<td>Lessons live in a named catdb the owner picks; sharing (LRN-9) only as signed bundles to trusted keys</td>
+<td>NIST AC-3, SI-7</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="4-brainstorm-what-this-architecture-could-do-for-developers-and-the-llm-community">4. Brainstorm: what this architecture could do (for developers and the LLM community)</h2>
+<p>Labelled <strong>[build]</strong> (fits the current design, near term), <strong>[study]</strong> (needs measurement first) or <strong>[idea]</strong>.</p>
+<p>Experience memory</p>
+<ul>
+<li><strong>[build] Lessons store with signatures, fixes, verification, consolidation, regression (LRN-1).</strong></li>
+<li><strong>[build] MCP tools for agents (LRN-2):</strong> <code>lesson_lookup</code> (before or after a failing call: &quot;has this failed
+before, and what fixed it?&quot;), <code>lesson_record_failure</code>, <code>lesson_record_fix</code>, <code>lesson_verify</code>. Read tool on by
+default, write tools behind a flag, like site learning.</li>
+<li><strong>[build] Proxy hook (LRN-3):</strong> when Failure Memory blocks a loop, it records the failure and returns the
+matching lesson's fix in the refusal, so the model gets &quot;this failed 14 times before; last time X fixed it&quot;.</li>
+<li><strong>[build] Test-run learning (LRN-4):</strong> import HistoryTest failures (<code>RUN.md</code> verdict fail + logs) as failures,
+and a later passing run of the same test as verification. Turns the project's own test history into lessons.</li>
+<li><strong>[study] Fix ranking (LRN-5):</strong> several fixes per signature, ranked by verified successes (a bandit over fixes:
+Thompson sampling on success/failure counts), so the best fix wins over time.</li>
+<li><strong>[build] Summaries that shrink further (LRN-6):</strong> lessons of one tool that share a fix merge into one &quot;family&quot;
+lesson; periodic digest per category (&quot;top 10 failure families this month, 3 regressed&quot;).</li>
+<li><strong>[idea] Model-written summaries (LRN-7):</strong> an optional local model rewrites a lesson summary in plain words; the
+extractive summary stays as the checked source.</li>
+</ul>
+<p>Learning more, from more places</p>
+<ul>
+<li><strong>[build] Query feedback (LRN-8):</strong> thumbs up/down on a routed answer adjusts category routing (teach to the
+right category, forget from the wrong one); exact, reversible, no retraining.</li>
+<li><strong>[build] Shared lessons (LRN-9):</strong> signed lesson bundles over the swarm, same trust model as site bundles
+(trusted keys only, re-verified locally before confidence counts).</li>
+<li><strong>[study] Error-shape clustering beyond exact signatures (LRN-10):</strong> MinHash on normalized error tokens to group
+near-identical shapes; measure precision before enabling.</li>
+<li><strong>[idea] Code-aware lessons:</strong> attach the file + symbol a fix touched (from git diff), so lessons route by code
+location as well as by tool.</li>
+</ul>
+<p>Database architecture features developers would want</p>
+<ul>
+<li><strong>[build] Time travel:</strong> every teach/forget/lesson change appended to a small log; &quot;what did the database know
+on date X&quot; by replaying (exact, because counts are additive).</li>
+<li><strong>[build] Explain a routing decision:</strong> top contributing tokens per level (&quot;routed to rust/async because of
+tokio x2, executor x1&quot;). Cheap: the weights are already per token.</li>
+<li><strong>[build] Portable models:</strong> catdb -&gt; <code>.dbrt</code> (done, SL-9) for read-only shipping; lessons ride along as a
+category.</li>
+<li><strong>[study] Confidence gate (DBA-1) and partitions (DBA-2)</strong> from the DBRT plan so stores grow large without slowing.</li>
+<li><strong>[build] Plain HTTP + MCP + CLI parity:</strong> every capability reachable the same three ways, documented once.</li>
+<li><strong>[idea] SQL views for analysts:</strong> read-only views (<code>lessons_by_tool</code>, <code>regressions</code>, <code>top_failures</code>) so any SQLite
+tool can inspect the experience memory.</li>
+<li><strong>[idea] Benchmarks as a feature:</strong> a small public &quot;agent failure&quot; benchmark (synthetic tool failures + fixes) so
+others can compare experience-memory designs.</li>
+</ul>
+<h2 id="5-owner-rules-applied">5. Owner rules applied</h2>
+<ul>
+<li>Commit directly to main; unstable parts opt-in. Write tools off by default.</li>
+<li>Only build ideas whose measurement shows a gain where a measurement is possible ([study] rows).</li>
+<li>GPU never used here.</li>
+</ul>
+<h2 id="6-measuring-it">6. Measuring it</h2>
+<ul>
+<li><strong>Store size stays bounded:</strong> a 100,000-failure storm over 200 signatures ends with at most the cap of samples and
+200 lessons (test in LRN-1).</li>
+<li><strong>Recall:</strong> a recurring failure returns its lesson and fix on first lookup (exact signature) and appears in routed
+context for a question about the tool.</li>
+<li><strong>Clear after learn:</strong> consolidating a verified lesson leaves zero raw samples for that signature.</li>
+<li><strong>Agent benefit (PC, real model):</strong> the same failing task with and without lesson lookup: steps to success and
+tokens used (LRN-PC-1).</li>
+</ul>
+<h2 id="7-tasks">7. Tasks</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Task</th>
+<th>Status</th>
+<th>Done when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LRN-0</td>
+<td>This plan</td>
+<td>done 2026-12-09</td>
+<td>Page in docs/roadmap, linked from the DBRT plan</td>
+</tr>
+<tr>
+<td>LRN-1</td>
+<td>Lessons store in nexus-catdb: capture, normalize, scrub, signature, sample caps, fix, verify, consolidate (raw deleted), regress, decay/evict, lessons taught to catdb <code>lessons/&lt;tool&gt;</code>; CLI</td>
+<td>done 2026-12-09</td>
+<td>Contract tests incl. storm cap, clear-after-learn, regression, secret scrub</td>
+</tr>
+<tr>
+<td>LRN-2</td>
+<td>MCP stdio server <code>nexus-catdb mcp</code> with <code>lesson_lookup</code> (+ <code>catdb_context</code>), write tools behind <code>--allow-write</code></td>
+<td>done 2026-12-09</td>
+<td>JSON-RPC tests; write tools absent without the flag</td>
+</tr>
+<tr>
+<td>LRN-3</td>
+<td>Proxy Failure Memory records into lessons and returns the fix in the loop refusal</td>
+<td>done 2026-12-09 (<code>NEXUS_PROXY_LESSONS_DB</code>)</td>
+<td>Proxy test: blocked call carries the lesson</td>
+</tr>
+<tr>
+<td>LRN-4</td>
+<td>HistoryTest importer (failures + later passes as verification)</td>
+<td>done 2026-12-09 (1,903 runs: 93 lessons, 66 verified)</td>
+<td>Import of this repo's runs; idempotent</td>
+</tr>
+<tr>
+<td>LRN-5</td>
+<td>Several fixes per signature with success-count ranking</td>
+<td>done 2026-12-09 (posterior mean 0.62 vs latest 0.50, <a href="../research/lrn-studies.html">study</a>)</td>
+<td>Measured: best fix chosen more often on a synthetic set</td>
+</tr>
+<tr>
+<td>LRN-6</td>
+<td>Family merge + monthly digest</td>
+<td>done 2026-12-09</td>
+<td>Digest test; storage drop measured</td>
+</tr>
+<tr>
+<td>LRN-7</td>
+<td>Optional model-written summaries</td>
+<td>not started (PC, needs a local model)</td>
+<td>Side-by-side on 50 lessons (PC)</td>
+</tr>
+<tr>
+<td>LRN-8</td>
+<td>Answer feedback adjusts routing</td>
+<td>done 2026-12-09 (person-only CLI; synthetic held-out 0.23 to 1.00; real check LRN-PC-3)</td>
+<td>Routing accuracy gain on a held-out set</td>
+</tr>
+<tr>
+<td>LRN-9</td>
+<td>Signed lesson bundles over the swarm</td>
+<td>done 2026-12-09 (bundles, two-DB test, and automatic swarm capability in LRN-9b)</td>
+<td>Two-node lab like SL-7b</td>
+</tr>
+<tr>
+<td>LRN-10</td>
+<td>Near-duplicate error clustering</td>
+<td>done 2026-12-09 as hints (one_slot recall 0.94, precision 1.0 on synthetic set); real logs LRN-PC-2</td>
+<td>Precision/recall measured on real error logs</td>
+</tr>
+<tr>
+<td>LRN-11</td>
+<td>Time travel log + routing explanations + read-only SQL views</td>
+<td>done 2026-12-09</td>
+<td>Replay equals snapshot; explanation sums equal scores</td>
+</tr>
+<tr>
+<td>LRN-PC-1</td>
+<td>Real agent with and without lessons (PC)</td>
+<td>not started</td>
+<td>Steps/tokens archived</td>
+</tr>
+<tr>
+<td>LRN-PC-2</td>
+<td>LRN-10 precision/recall on real error logs (PC)</td>
+<td>not started</td>
+<td>Numbers archived; threshold kept or changed</td>
+</tr>
+<tr>
+<td>LRN-PC-3</td>
+<td>Feedback on a person's real questions (PC)</td>
+<td>not started</td>
+<td>Routing accuracy before/after archived</td>
+</tr>
+<tr>
+<td>LRN-9b</td>
+<td>Swarm capability <code>share.lessons</code> (like <code>share.sites</code>)</td>
+<td>done 2026-12-09</td>
+<td>Verified <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-09_203453Z_lrn9b-lessons-swarm_25e7a17/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-09_203453Z_lrn9b-lessons-swarm_25e7a17</code></a> (127 passed, 0 failed)</td>
+</tr>
+</tbody>
+</table></div>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/DB-SELF-LEARNING-PLAN.md"><code>docs/roadmap/DB-SELF-LEARNING-PLAN.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/roadmap/runtime-methods-plan.html"><span>Previous</span>Runtime methods plan</a><a class="pager-next" href="../../reference/roadmap/sweep-modes-roadmap.html"><span>Next</span>Sweep modes and selective retrieval — roadmap and TODO</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-what-exists-and-what-is-missing">1. What exists and what is missing</a></li><li class="toc-l2"><a href="#2-the-lesson-lifecycle">2. The lesson lifecycle</a></li><li class="toc-l2"><a href="#3-how-it-is-secure-threat-model">3. How it is secure (threat model)</a></li><li class="toc-l2"><a href="#4-brainstorm-what-this-architecture-could-do-for-developers-and-the-llm-community">4. Brainstorm: what this architecture could do (for developers and the LLM community)</a></li><li class="toc-l2"><a href="#5-owner-rules-applied">5. Owner rules applied</a></li><li class="toc-l2"><a href="#6-measuring-it">6. Measuring it</a></li><li class="toc-l2"><a href="#7-tasks">7. Tasks</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

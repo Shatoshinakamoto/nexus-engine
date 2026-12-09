@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DBA-3 Study: Rust Hot Read Path — Single SQLite vs Partitioned SQLite vs mmap Binary Extents · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="DBA-3 Study: Rust Hot Read Path — Single SQLite vs Partitioned SQLite vs mmap Binary Extents">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (150)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (17)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (83)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (42)</a>
+<details class="side-group" open><summary>Research <span class="count">29</span></summary><ul><li><a href="../../reference/research/index.html">Research: overview</a></li><li><a href="../../reference/research/dbrt-store-benchmark.html">.dbrt store benchmark</a></li><li><a href="../../reference/research/arena-ideas-catalog.html">Arena ideas catalogue</a></li><li><a href="../../reference/research/arena-suggestions-audit.html">Arena research suggestions</a></li><li><a href="../../reference/research/dba12-server-runtime-study.html">DBA-12 Study</a></li><li><a href="../../reference/research/dba3-rust-hot-path-benchmark.html" aria-current="page">DBA-3 Study</a></li><li><a href="../../reference/research/emb16-treesitter-study.html">EMB-16 study</a></li><li><a href="../../reference/research/emb17-vault-study.html">EMB-17 study: blind form filling from a fact vault</a></li><li><a href="../../reference/research/emb9-emb12-studies.html">EMB-9 (blackboard) and EMB-12 (cliché library) studies</a></li><li><a href="../../reference/research/emb-part2-studies.html">Embodied Intelligence DB Part 2 — Pre-Build Studies</a></li><li><a href="../../reference/research/runtime-methods-brainstorm.html">Faster, more parallel runtimes with no hardware or model changes</a></li><li><a href="../../reference/research/go-no-go-by-component-kind.html">Go or no-go, per component kind</a></li><li><a href="../../reference/research/latency-candidates.html">Latency candidates (round 2 list, LAT-16b)</a></li><li><a href="../../reference/research/lrn-studies.html">LRN studies: fix ranking (LRN-5) and near-duplicate errors</a></li><li><a href="../../reference/research/mirage-vision-techniques-study.html">Mirage vision model</a></li><li><a href="../../reference/research/n10-feasibility-notebook.html">N10 / M10 Living Feasibility Notebook</a></li><li><a href="../../reference/research/nt12-diloco.html">NT-12 research</a></li><li><a href="../../reference/research/nt12-secure-aggregation.html">NT-12 research</a></li><li><a href="../../reference/research/nt12-verifiable-training.html">NT-12 research</a></li><li><a href="../../reference/research/nt12-vision-audio-adapters.html">NT-12 research</a></li><li><a href="../../reference/research/nxllm-n1-fidelity-report.html">NXLLM N1 fidelity report</a></li><li><a href="../../reference/research/nxllm-n5-structural-studies.html">NXLLM N5 report</a></li><li><a href="../../reference/research/selective-retrieval-plan.html">Research plan</a></li><li><a href="../../reference/research/lowbit-ffn-tiling-study.html">Study: cell tiling and sliced execution on feed-forward blocks …</a></li><li><a href="../../reference/research/lowbit-outside-engine-comparison.html">Study: comparison with an outside low-bit engine on the same model</a></li><li><a href="../../reference/research/lowbit-asr-study.html">Study: low-bit quantisation of a speech recogniser</a></li><li><a href="../../reference/research/lowbit-dit-study.html">Study: low-bit quantisation of diffusion transformer blocks</a></li><li><a href="../../reference/research/qat-ternary-study.html">Study: quantisation-aware training and distillation into the Ne…</a></li><li><a href="../../reference/research/ggml-ternary-bridge-study.html">Study: the lossless bridge between the GGML ternary types and t…</a></li></ul></details>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/research/index.html">Research</a><span class="sep">/</span><span>DBA-3 Study: Rust Hot Read Path — Single SQLite vs Partitioned SQLite vs mmap Binary Extents</span></p>
+<article class="content prose">
+<h1 id="dba-3-study-rust-hot-read-path--single-sqlite-vs-partitioned-sqlite-vs-mmap-binary-extents">DBA-3 Study: Rust Hot Read Path — Single SQLite vs Partitioned SQLite vs mmap Binary Extents</h1>
+<p>Measured 2026-12-09 on release build (<code>cargo run --release -j 2 -p nexus-catdb --example dba3_bench</code>).
+Evidence run: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-09_104446Z_dba3-rust-hot-path_bc70582/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-09_104446Z_dba3-rust-hot-path_bc70582</code></a>.</p>
+<h2 id="setup">Setup</h2>
+<ul>
+<li>Synthetic corpus: <strong>4,000 passages</strong> partitioned across <strong>20 hierarchical categories</strong>, <strong>100 benchmark queries</strong> per mode.</li>
+<li>Engines compared:
+<ul>
+<li><code>sqlite-one-file</code>: standard <code>.catdb</code> SQLite FTS5 store (baseline, 2.51 MB on disk).</li>
+<li><code>sqlite-partition</code>: one SQLite database file per category partition (20 files, 3.33 MB total).</li>
+<li><code>mmap-extents-bm25</code>: memory-mapped binary BM25 extent pack (<code>nexus-catdb/src/extents.rs</code>, 2.76 MB on disk).</li>
+<li><code>mmap-vec-f32</code> and <code>mmap-vec-q8</code>: memory-mapped dense vector slices (f32 vs symmetric int8 quantized).</li>
+</ul>
+</li>
+<li>Modes: <code>full</code> (all 20 categories), <code>route1</code> (CNB router picks top category), <code>gated</code> (CNB confidence-gated top-1/top-3).</li>
+</ul>
+<h2 id="results">Results</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Engine</th>
+<th>Mode</th>
+<th class="ta-right">p50 latency</th>
+<th class="ta-right">p95 latency</th>
+<th class="ta-right">Recall@5</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sqlite-one-file</code></td>
+<td><code>full</code></td>
+<td class="ta-right">7,537.2 us</td>
+<td class="ta-right">9,286.5 us</td>
+<td class="ta-right">0.87</td>
+</tr>
+<tr>
+<td><code>sqlite-partition</code></td>
+<td><code>full</code></td>
+<td class="ta-right">347,492.8 us</td>
+<td class="ta-right">375,490.1 us</td>
+<td class="ta-right">0.76</td>
+</tr>
+<tr>
+<td><strong><code>mmap-extents-bm25</code></strong></td>
+<td><strong><code>full</code></strong></td>
+<td class="ta-right"><strong>777.8 us</strong></td>
+<td class="ta-right"><strong>1,811.3 us</strong></td>
+<td class="ta-right"><strong>1.00</strong></td>
+</tr>
+<tr>
+<td><code>sqlite-one-file</code></td>
+<td><code>route1</code></td>
+<td class="ta-right">4,161.4 us</td>
+<td class="ta-right">5,632.7 us</td>
+<td class="ta-right">1.00</td>
+</tr>
+<tr>
+<td><code>sqlite-partition</code></td>
+<td><code>route1</code></td>
+<td class="ta-right">33,717.1 us</td>
+<td class="ta-right">36,140.2 us</td>
+<td class="ta-right">1.00</td>
+</tr>
+<tr>
+<td><strong><code>mmap-extents-bm25</code></strong></td>
+<td><strong><code>route1</code></strong></td>
+<td class="ta-right"><strong>501.4 us</strong></td>
+<td class="ta-right"><strong>602.2 us</strong></td>
+<td class="ta-right"><strong>1.00</strong></td>
+</tr>
+<tr>
+<td><code>sqlite-one-file</code></td>
+<td><code>gated</code></td>
+<td class="ta-right">4,178.1 us</td>
+<td class="ta-right">5,236.6 us</td>
+<td class="ta-right">1.00</td>
+</tr>
+<tr>
+<td><code>sqlite-partition</code></td>
+<td><code>gated</code></td>
+<td class="ta-right">50,498.8 us</td>
+<td class="ta-right">56,353.5 us</td>
+<td class="ta-right">0.87</td>
+</tr>
+<tr>
+<td><strong><code>mmap-extents-bm25</code></strong></td>
+<td><strong><code>gated</code></strong></td>
+<td class="ta-right"><strong>504.3 us</strong></td>
+<td class="ta-right"><strong>668.4 us</strong></td>
+<td class="ta-right"><strong>1.00</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>Dense vector scan (<code>route1</code> top-1 partition routing vs full linear scan):</p>
+<ul>
+<li><code>mmap-vec-f32</code>: full <code>426.2 us</code> vs <code>route1</code> <code>22.2 us</code> (<strong>19.2x speedup</strong>)</li>
+<li><code>mmap-vec-q8</code>: full <code>446.1 us</code> vs <code>route1</code> <code>22.2 us</code> (<strong>20.1x speedup</strong>)</li>
+</ul>
+<h2 id="conclusion--decision">Conclusion &amp; Decision</h2>
+<ol>
+<li><strong>Multi-file partitioned SQLite (<code>sqlite-partition</code>) loses badly</strong> on full/gated fan-out due to opening and querying 20 separate SQLite files (347 ms full p50 vs 7.5 ms in a single SQLite file).</li>
+<li><strong><code>mmap-extents-bm25</code> wins decisively</strong>: 9.7x faster full-corpus p50 (<code>777.8 us</code> vs <code>7,537.2 us</code>) and 8.3x faster <code>route1</code> p50 (<code>501.4 us</code> vs <code>4,161.4 us</code>) at identical <code>1.00</code> recall@5, with only a 10% disk overhead (2.76 MB vs 2.51 MB).</li>
+<li>Routed dense vector search cuts query cost by <strong>19.2x–20.1x</strong> (<code>22.2 us</code> p50), confirming hierarchical CNB routing + <code>mmap</code> extent packs as the production Rust hot read path (<strong>built</strong> in <code>crates/nexus-catdb/src/extents.rs</code>).</li>
+</ol>
+<h2 id="limits">Limits</h2>
+<ul>
+<li>Measured on 4,000 synthetic passages across 20 categories on the cloud VM; multi-million-passage cold-page behaviour on NVMe/HDD targets remains a PC validation item (<code>DBA-13..16</code>).</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/research/dba3-rust-hot-path-benchmark.md"><code>docs/research/dba3-rust-hot-path-benchmark.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/research/dba12-server-runtime-study.html"><span>Previous</span>DBA-12 Study</a><a class="pager-next" href="../../reference/research/emb16-treesitter-study.html"><span>Next</span>EMB-16 study</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#setup">Setup</a></li><li class="toc-l2"><a href="#results">Results</a></li><li class="toc-l2"><a href="#conclusion--decision">Conclusion &amp; Decision</a></li><li class="toc-l2"><a href="#limits">Limits</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

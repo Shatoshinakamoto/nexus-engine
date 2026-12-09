@@ -35,7 +35,8 @@ const ICON = {
   search: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
   theme: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>',
   menu: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
-const LOGO_IMG = (root) => `<img src="${root}assets/logo.png" alt="" class="logo-mark" width="28" height="28">`;
+};
+const LOGO_IMG = (root) => `<img src="${escAttr(root)}assets/logo.png" alt="" class="logo-mark" width="28" height="28">`;
 
 /**
  * Sidebar HTML.

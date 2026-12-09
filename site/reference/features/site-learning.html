@@ -1,0 +1,768 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Site learning: "learn this site" into the category database · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Site learning: &quot;learn this site&quot; into the category database">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<details class="side-group" open><summary>Features <span class="count">151</span></summary><ul><li><a href="../../reference/features/index.html">Features: overview</a></li><li><a href="../../reference/features/dbrt-container.html">.dbrt model container in the native engine</a></li><li><a href="../../reference/features/nxm-segment-encryption.html">.nxm v2 per-segment encryption (fourth mode CAP-028)</a></li><li><a href="../../reference/features/unx-composite-and-production.html">.nxm v2.1 Composite Containers, Isolated Helper Backends &amp; Mode…</a></li><li><a href="../../reference/features/nxrepro-capsule.html">.nxrepro replay capsule (fourth mode CAP-426, HTTP route CAP-553)</a></li><li><a href="../../reference/features/nxu-updates.html">.nxu model updates: signed, data-only LoRA deltas</a></li><li><a href="../../reference/features/router9.html">9router routing in NEXUS</a></li><li><a href="../../reference/features/adapter-generations.html">Adapter generations</a></li><li><a href="../../reference/features/agent-guardrail.html">Agent guardrail (mcpnx::guardrail) and the ARTEX adapter</a></li><li><a href="../../reference/features/answer-confidence.html">Answer confidence</a></li><li><a href="../../reference/features/peer-swarm.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/features/benchmark-archive.html">Benchmark archive (HistoryTest/benchmarks/)</a></li><li><a href="../../reference/features/big-model-slicing.html">Big-model slicing, dynamic slicing and sliced fusing</a></li><li><a href="../../reference/features/c2pa-content-credentials.html">C2PA Content Credentials on generated media</a></li><li><a href="../../reference/features/branding.html">Canonical Branding &amp; Multi-App Badge Hierarchy</a></li><li><a href="../../reference/features/catdb-context.html">Category database (catdb) for .dbrt and NEXUS models</a></li><li><a href="../../reference/features/nexus-cogentic.html">Cogentic-Style Proof-Discovery Harness</a></li><li><a href="../../reference/features/cognitive-workspace.html">Cognitive workspace</a></li><li><a href="../../reference/features/baseline-runner.html">Comparative Benchmark Runner</a></li><li><a href="../../reference/features/compressed-updates.html">Compressed .nxu transport and round deltas</a></li><li><a href="../../reference/features/kv-store.html">Compressed KV pages: FP16 and int8 with centered keys</a></li><li><a href="../../reference/features/nexus-packer.html">Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber</a></li><li><a href="../../reference/features/coordinator-workflows.html">Coordinator workflows (Experimental)</a></li><li><a href="../../reference/features/cpu-kernel-modes.html">CPU kernel modes</a></li><li><a href="../../reference/features/cpu-topology-and-bandwidth.html">CPU topology and measured memory bandwidth in the hardware profile</a></li><li><a href="../../reference/features/divergence-scoring.html">Cross-slice uncertainty and divergence scoring (fourth mode "di…</a></li><li><a href="../../reference/features/nexus-airlock.html">Data Airlock Interceptor &amp; Query Engine</a></li><li><a href="../../reference/features/desktop-app.html">Desktop Command Center (deprecated/)</a></li><li><a href="../../reference/features/develop-tab.html">Develop tab</a></li><li><a href="../../reference/features/nexus-cli.html">Developer CLI</a></li><li><a href="../../reference/features/differential-privacy.html">Differential privacy for training</a></li><li><a href="../../reference/features/direct-model-loading.html">Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a></li><li><a href="../../reference/features/document-embedding.html">Document embedding and re-index</a></li><li><a href="../../reference/features/documenter.html">Documenter and project summaries (Experimental)</a></li><li><a href="../../reference/features/draft-model-speculation.html">Draft-model speculative decoding</a></li><li><a href="../../reference/features/drive-safeguards.html">Drive safeguards for sliced and larger-than-RAM models</a></li><li><a href="../../reference/features/neuro-synaptic-elastic.html">Elastic precision for MoE experts</a></li><li><a href="../../reference/features/embodied-databases.html">Embodied intelligence databases</a></li><li><a href="../../reference/features/experience-memory.html">Experience memory: the database learns from failures</a></li><li><a href="../../reference/features/nexus-agent-cli.html">Feature: nexus terminal coding agent</a></li><li><a href="../../reference/features/federation.html">Federated virtual tables and Arrow/DuckDB analytics</a></li><li><a href="../../reference/features/fit-predictor.html">Fit predictor, recommender and Q8 kernel lab (experimental, RTM…</a></li><li><a href="../../reference/features/fourth-mode-swarm-sweeps.html">Fourth mode</a></li><li><a href="../../reference/features/fourth-mode-verification.html">Fourth mode capability verification</a></li><li><a href="../../reference/features/fourth-mode-deep-i-ii.html">Fourth mode deep grids, Domains 1-2</a></li><li><a href="../../reference/features/fourth-mode-deep-grid-harness.html">Fourth mode deep-grid harness</a></li><li><a href="../../reference/features/fourth-mode-domain-xi-base.html">Fourth mode Domain XI base capabilities (2026-12-08 batches)</a></li><li><a href="../../reference/features/fourth-mode-xi-deep.html">Fourth mode Domain XI deep grid</a></li><li><a href="../../reference/features/fourth-mode-domain-xi-profiles.html">Fourth mode Domain XI profile rows</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-quality-layer.html">Fourth mode Domain XIV</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-api.html">Fourth mode Domain XIV developer API services (2026-12-08)</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-endpoints.html">Fourth mode Domain XIV endpoints</a></li><li><a href="../../reference/features/fourth-mode-backbones-growth-assimilation.html">Fourth mode Domains III–V</a></li><li><a href="../../reference/features/fourth-mode-typed-output-provenance.html">Fourth mode Domains IX–X</a></li><li><a href="../../reference/features/fourth-mode-world-state-and-software-agents.html">Fourth mode Domains XII–XIII</a></li><li><a href="../../reference/features/fourth-mode-hw-primitives.html">Fourth mode hardware primitives and remaining Domain I-II rows</a></li><li><a href="../../reference/features/gpu-safety.html">GPU safety</a></li><li><a href="../../reference/features/growth-limits.html">Growth limits (maximum model size)</a></li><li><a href="../../reference/features/proprioception-vector.html">Hardware proprioception vector phw (fourth mode CAP-407)</a></li><li><a href="../../reference/features/idle-suspension.html">Idle suspension of model weights (fourth mode CAP-421)</a></li><li><a href="../../reference/features/kernel-mount-probe.html">Kernel mount probe (fourth mode CAP-436)</a></li><li><a href="../../reference/features/latency-fast-paths.html">Latency fast paths</a></li><li><a href="../../reference/features/latent-thought-bus.html">Latent thought bus (fourth mode CAP-543)</a></li><li><a href="../../reference/features/licence-detection-and-pools.html">Licence detection across formats, licence inheritance and runti…</a></li><li><a href="../../reference/features/neural-firing-view.html">Live neural firing view (fourth mode CAP-114)</a></li><li><a href="../../reference/features/telemetry-stream.html">Live telemetry stream (fourth mode "telemetry" quality)</a></li><li><a href="../../reference/features/local-diagnostics.html">Local diagnostics log</a></li><li><a href="../../reference/features/stagnation-escape.html">Loop and stagnation escape for tool agents (fourth mode CAP-430)</a></li><li><a href="../../reference/features/mcp-nx.html">MCP-NX: fourth-mode MCP tool layer (Domain VIII)</a></li><li><a href="../../reference/features/fourth-mode-ring-ipc.html">Memory-mapped ring IPC: proxy, runtime and mcp-gateway</a></li><li><a href="../../reference/features/mesh-egress.html">Mesh egress check (one secret check for every outbound peer tex…</a></li><li><a href="../../reference/features/mid-prompt-extensions.html">Mid-prompt extensions</a></li><li><a href="../../reference/features/mid-prompt-injection.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/features/mirage-vision.html">Mirage vision</a></li><li><a href="../../reference/features/model-growth.html">Model growth</a></li><li><a href="../../reference/features/model-load-singleflight.html">Model-load singleflight</a></li><li><a href="../../reference/features/agent-coordination.html">Multi-agent coordination on the task graph (fourth mode CAP-418…</a></li><li><a href="../../reference/features/tenant-isolation.html">Multi-tenant namespace and key isolation (fourth mode "tenant" …</a></li><li><a href="../../reference/features/nexus-runtime.html">Native .nexus Inference Runtime</a></li><li><a href="../../reference/features/native-audio-input.html">Native audio input: Voxtral listens inside NEXUS</a></li><li><a href="../../reference/features/native-clip-vision.html">Native CLIP vision encoder</a></li><li><a href="../../reference/features/native-deepseek.html">Native DeepSeek</a></li><li><a href="../../reference/features/native-embeddings.html">Native embeddings: real embedding models inside NEXUS</a></li><li><a href="../../reference/features/native-gemma4.html">Native Gemma 4 E2B/E4B and 26B-A4B</a></li><li><a href="../../reference/features/native-image-editing-and-adapters.html">Native image editing and LoRA adapters</a></li><li><a href="../../reference/features/native-kquant-kernels.html">Native K-quant and BF16 kernels</a></li><li><a href="../../reference/features/native-lfm2.html">Native LFM2: gated short convolutions</a></li><li><a href="../../reference/features/native-multistep-diffusion.html">Native multi-step diffusion</a></li><li><a href="../../reference/features/nexus-ollama.html">Native Ollama / GGUF / SafeTensors Ingestion and Compiler</a></li><li><a href="../../reference/features/native-production-backends.html">Native production backends</a></li><li><a href="../../reference/features/native-qwen35.html">Native Qwen3.5 / Qwen3.6: Gated DeltaNet</a></li><li><a href="../../reference/features/native-ocr.html">Native text recognition for image-only pages (nx:ocr, UNX-RUN-14)</a></li><li><a href="../../reference/features/native-tool-calls.html">Native tool calls per model family</a></li><li><a href="../../reference/features/native-training.html">Native training: LoRA adapters trained inside NEXUS</a></li><li><a href="../../reference/features/native-video-generation.html">Native video generation</a></li><li><a href="../../reference/features/native-vision.html">Native vision: Gemma 3 sees pictures inside NEXUS</a></li><li><a href="../../reference/features/network-training.html">Network training</a></li><li><a href="../../reference/features/neuro-synaptic-nxn.html">Neuro-Synaptic .nxn profiles</a></li><li><a href="../../reference/features/neuro-synaptic-gate.html">Neuro-Synaptic activation gate</a></li><li><a href="../../reference/features/neuro-synaptic-step-cache.html">Neuro-Synaptic diffusion step cache</a></li><li><a href="../../reference/features/neuro-synaptic-reuse-cache.html">Neuro-Synaptic exact reuse caches</a></li><li><a href="../../reference/features/desktop-command-line-tools.html">NEXUS Desktop</a></li><li><a href="../../reference/features/desktop-model-intake.html">NEXUS Desktop</a></li><li><a href="../../reference/features/claude-desktop.html">NEXUS Desktop (redesign): the Tauri app and its interface</a></li><li><a href="../../reference/features/desktop-native-runtime.html">NEXUS Desktop on the native NEXUS runtime</a></li><li><a href="../../reference/features/p2pg-stage-worker.html">NEXUS stage worker for P2P-AI split sessions</a></li><li><a href="../../reference/features/nexus-detect.html">nexus-detect</a></li><li><a href="../../reference/features/weightpack.html">NXWP exact weight packing</a></li><li><a href="../../reference/features/nexus-proxy.html">Ollama HTTP/SSE Reverse Proxy &amp; Verifier</a></li><li><a href="../../reference/features/omnimodal-generative-cortex.html">Omnimodal generative cortex</a></li><li><a href="../../reference/features/model-residency-budget.html">One memory budget across loaded models</a></li><li><a href="../../reference/features/p2p-flows-and-tool-calling.html">P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling …</a></li><li><a href="../../reference/features/p2p-ai-profile.html">P2P-AI profile of nexus-proxy and nexus-runtime</a></li><li><a href="../../reference/features/passive-training.html">Passive (background) training</a></li><li><a href="../../reference/features/auto-tuning.html">Per-model automatic training settings</a></li><li><a href="../../reference/features/sla-contract-envelope.html">Per-request SLA contract envelope (fourth mode CAP-545)</a></li><li><a href="../../reference/features/nexus-ternary-kernels.html">Portable CPU SIMD &amp; WGPU Ternary Kernels</a></li><li><a href="../../reference/features/power-budget.html">Power-budget scaling from live hardware headroom (fourth mode "…</a></li><li><a href="../../reference/features/native-prequant-safetensors.html">Pre-quantised safetensors checkpoints</a></li><li><a href="../../reference/features/qos-lanes.html">Priority QoS lanes (fourth mode CAP-424)</a></li><li><a href="../../reference/features/knowledge-mesh.html">Private knowledge mesh (fourth mode, Domain VI)</a></li><li><a href="../../reference/features/project-memory-snapshot.html">Project memory snapshot (docs/project-memory/)</a></li><li><a href="../../reference/features/public-diagnostics.html">Public diagnostics summaries</a></li><li><a href="../../reference/features/public-website.html">Public website (site/)</a></li><li><a href="../../reference/features/quality-hub.html">Quality hub</a></li><li><a href="../../reference/features/ram-ceiling.html">RAM ceiling for slice plans (fourth mode CAP-423)</a></li><li><a href="../../reference/features/real-media-production.html">Real media production, content gate, provenance mark and output…</a></li><li><a href="../../reference/features/realtime-voice.html">Realtime voice channel</a></li><li><a href="../../reference/features/robust-aggregation.html">Robust local aggregation of .nxu updates</a></li><li><a href="../../reference/features/rubiks-cube-runtime.html">Rubik's Cube runtime: layer-slice lattice</a></li><li><a href="../../reference/features/gpu-backends.html">Selectable GPU backends</a></li><li><a href="../../reference/features/serving-runtime.html">Serving runtime</a></li><li><a href="../../reference/features/settings-export-and-share.html">Settings export, import and share codes</a></li><li><a href="../../reference/features/nexus-p2p-core.html">Shared P2P-AI desktop core and owner-local P2P control routes</a></li><li><a href="../../reference/features/signpath-signing.html">SignPath signing of the Windows installer</a></li><li><a href="../../reference/features/site-learning.html" aria-current="page">Site learning</a></li><li><a href="../../reference/features/sleep-cycle-dreaming.html">Sleep-cycle counterfactual dreaming (fourth mode CAP-410)</a></li><li><a href="../../reference/features/sqlite-nx.html">SQLite-NX: fourth-mode embedded database engine (Domain VII)</a></li><li><a href="../../reference/features/structured-output.html">Structured output (responseformat)</a></li><li><a href="../../reference/features/swarm-grants.html">Swarm grants (P2P-AI ADR-038 E10 / E9d)</a></li><li><a href="../../reference/features/sweep-modes.html">Sweep modes and configurable retrieval</a></li><li><a href="../../reference/features/unx-tag-routes.html">Tag routes of the runtime</a></li><li><a href="../../reference/features/neuro-synaptic-thalamus.html">ThalamusMux: wake-on-packet intake for live sessions</a></li><li><a href="../../reference/features/tool-share-connector.html">Tool-share connector (desktop Phase 10)</a></li><li><a href="../../reference/features/mcp-gateway.html">TypeScript MCP Gateway</a></li><li><a href="../../reference/features/unified-container-loader.html">Unified container loader (.nexus v1 and .nxm v2)</a></li><li><a href="../../reference/features/nexus-store.html">Unified State &amp; Hybrid Retrieval Store</a></li><li><a href="../../reference/features/user-interrupt.html">User interrupt that keeps the model state (fourth mode CAP-411)</a></li><li><a href="../../reference/features/video-input.html">Video input for vision models</a></li><li><a href="../../reference/features/nexus-ir.html">Zero-Copy Universal IR Inspector</a></li><li><a href="../../reference/features/zk-audit-disclosure.html">Zero-knowledge audit disclosure (fourth mode CAP-396)</a></li></ul></details>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (17)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (83)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (42)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (28)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/features/index.html">Features</a><span class="sep">/</span><span>Site learning: "learn this site" into the category database</span></p>
+<article class="content prose">
+<h1 id="site-learning-learn-this-site-into-the-category-database">Site learning: &quot;learn this site&quot; into the category database</h1>
+<p>Status: <strong>opt-in first version, 2026-12-08</strong> (thread &quot;Build website learning into database model&quot;). Off by default.
+Code: <code>crates/nexus-sitelearn/</code> (engine + CLI), <code>crates/nexus-runtime/src/sitelearn_routes.rs</code> (routes + background
+updater). Command: <a href="../commands/nexus-sitelearn.html"><code>commands/nexus-sitelearn.md</code></a>. Config:
+<a href="../configuration/sitelearn-json.html"><code>configuration/sitelearn-json.md</code></a>. Builds on the category database
+(<a href="catdb-context.html"><code>catdb-context.md</code></a>) that sits next to a <code>.dbrt</code> model.</p>
+<h2 id="1-overview">1. Overview</h2>
+<p>A user can ask NEXUS to learn a whole site, for example &quot;look at https://github.com/owner/repo&quot;, or a documentation
+folder. NEXUS then reads that site <strong>slowly, in the background</strong>, and teaches every page into a category database, so
+later chats get routed context from it without reading the web again.</p>
+<p>The owner asked for four rules, and the engine enforces each one:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Owner rule</th>
+<th>How it works</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Don't re-learn a site that was already learned</td>
+<td>Every site has a <strong>refresh window</strong> (default <strong>30 days</strong>). A request inside the window answers <code>already_learned</code> with the next allowed time and fetches nothing. The window applies to every user, not only the one who asked first. A request for a page inside an already-learned site counts as the same site.</td>
+</tr>
+<tr>
+<td>Don't go full throttle</td>
+<td>Pages are fetched <strong>a few per tick</strong> (default 6 per minute), never faster than <strong>one request per host every 5 s</strong> (or the site's robots.txt <code>Crawl-delay</code>, if longer), and never past a <strong>global hourly budget</strong> (default 240 pages, 100 MiB). A 300-page site takes about an hour; a 20,000-page site takes days.</td>
+</tr>
+<tr>
+<td>Retain and categorise what was learned</td>
+<td>Pages land in a catdb database under <code>web/&lt;host&gt;/&lt;scope&gt;/&lt;section&gt;</code> (GitHub: <code>web/github-com/&lt;owner&gt;-&lt;repo&gt;/&lt;folder&gt;</code>), each with <strong>provenance</strong>: link, final link after redirects, fetch time, HTTP status, content hash, ETag/Last-Modified, passage id, redactions, who asked, refresh generation.</td>
+</tr>
+<tr>
+<td>Keep it updated in the background, at a set frequency</td>
+<td>A <strong>background updater</strong> refreshes each site when its window ends. The frequency is configurable per site (<code>refresh_days</code>), per category prefix (<code>category_refresh_days</code>), or globally. Unchanged pages cost one conditional request (HTTP 304) and are not re-taught.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="2-how-it-works">2. How it works</h2>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/564b9813ba251066-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/564b9813ba251066-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/564b9813ba251066-light.svg" title="Open the diagram at full size"><img src="../../diagrams/564b9813ba251066-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<p>Parts:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>File</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Config</td>
+<td><code>src/config.rs</code></td>
+<td><code>sitelearn.json</code>, safe defaults, hard ceilings a file cannot raise</td>
+</tr>
+<tr>
+<td>Scope + URL guard</td>
+<td><code>src/scope.rs</code></td>
+<td>Scheme/port/host allow and deny lists, built-in internal-name deny list, site scope (same host, under the seed folder; GitHub = the repository), paths never fetched (binaries; GitHub commits, blame, archives, issues...)</td>
+</tr>
+<tr>
+<td>Address guard</td>
+<td><code>src/net.rs</code></td>
+<td>Resolves DNS itself; every answer must be a public address</td>
+</tr>
+<tr>
+<td>robots.txt</td>
+<td><code>src/robots.rs</code></td>
+<td>RFC 9309 groups, Allow/Disallow longest match with <code>*</code> and <code>$</code>, Crawl-delay, Sitemap</td>
+</tr>
+<tr>
+<td>Extractor</td>
+<td><code>src/extract.rs</code></td>
+<td>HTML to text (main content preferred, scripts/styles/navigation left out), title, links, <code>noindex</code> / <code>nofollow</code></td>
+</tr>
+<tr>
+<td>Scrubber</td>
+<td><code>src/scrub.rs</code></td>
+<td>Removes credential-looking strings before anything is stored</td>
+</tr>
+<tr>
+<td>Ledger</td>
+<td><code>src/ledger.rs</code></td>
+<td><code>sitelearn.ledger</code> (SQLite): sites, frontier, pages, hosts, requests, usage</td>
+</tr>
+<tr>
+<td>Fetcher</td>
+<td><code>src/fetch.rs</code></td>
+<td>The only network code: pinned address, manual redirects, timeouts, size cap, media-type allow-list, conditional GET</td>
+</tr>
+<tr>
+<td>Sitemaps (SL-3)</td>
+<td><code>src/sitemap.rs</code></td>
+<td>sitemaps.org XML (<code>urlset</code>, <code>sitemapindex</code>) and text sitemaps, <code>&lt;lastmod&gt;</code> dates; no DTD/entity handling</td>
+</tr>
+<tr>
+<td>Chunker (SL-5)</td>
+<td><code>src/chunk.rs</code></td>
+<td>Heading-aware passages (<code>chunk_chars</code>, ≤ 64 per page), each with a <code>Title › Section</code> line and a <code>Source:</code> line</td>
+</tr>
+<tr>
+<td>Bundles (SL-7)</td>
+<td><code>src/bundle.rs</code></td>
+<td>Signed export/import of a learned site (Ed25519), so one crawl serves many nodes</td>
+</tr>
+<tr>
+<td>Chat intent (SL-2)</td>
+<td><code>src/intent.rs</code></td>
+<td>Finds learnable links in the person's own message and offers a button; fetches nothing</td>
+</tr>
+<tr>
+<td>Engine</td>
+<td><code>src/learner.rs</code></td>
+<td>Requests, ticks, refreshes, change summaries, forget</td>
+</tr>
+<tr>
+<td>Runtime</td>
+<td><code>nexus-runtime/src/sitelearn_routes.rs</code></td>
+<td><code>/v1/nexus/catdb/sites*</code> routes and the background loop</td>
+</tr>
+</tbody>
+</table></div>
+<p>Site states: <code>crawling</code> → <code>idle</code> (learned; next refresh scheduled) or <code>failed</code> (finished with nothing learned: a
+new request restarts it at once, the updater retries after one day, at most 3 tries). <code>paused</code> (by the owner) and
+<code>blocked</code> (robots.txt Crawl-delay longer than one hour) also exist.</p>
+<p>The crawl is breadth first, sitemaps first: the seed, then the links it lists in page order, then their links, up to <code>max_depth</code>
+(default 3) and <code>max_pages</code> (default 300). Each link is fetched at most once per generation; a link that fails for
+network reasons is retried up to 3 times with back-off.</p>
+<h3 id="21-second-batch-2026-12-08-sitemaps-passages-changes-quotas-sharing-chat">2.1 Second batch (2026-12-08): sitemaps, passages, changes, quotas, sharing, chat</h3>
+<ul>
+<li><strong>Sitemaps (SL-3).</strong> After robots.txt, the crawler reads the site's sitemaps (the robots.txt <code>Sitemap:</code> lines, else
+<code>/sitemap.xml</code>), at most <code>max_sitemaps_per_site</code> files, same scheme/host/port only. In-scope <code>&lt;loc&gt;</code> links are
+queued with their <code>&lt;lastmod&gt;</code>. On a refresh, a page whose <code>&lt;lastmod&gt;</code> is not newer than our copy is <strong>not requested
+at all</strong> (<code>skipped_by_lastmod</code>); the rest use conditional GET (<code>304</code> = unchanged).</li>
+<li><strong>Passages (SL-5).</strong> A page is split at its headings into passages of about <code>chunk_chars</code> characters. Each passage
+starts with <code>Title › Section</code> and <code>Source: &lt;url&gt;</code>, so routed context shows where a passage came from and two pages
+never share one passage.</li>
+<li><strong>Change summaries (SL-8).</strong> Each refresh records per page <code>new</code>, <code>changed</code> or <code>removed</code>. A page the site deleted
+(404/410) or marked <code>noindex</code> is forgotten from the catdb. <code>op: &quot;changes&quot;</code> (or <code>nexus-sitelearn changes</code>) lists
+them; the background loop logs one line per finished crawl (<code>new=… changed=… removed=…</code>).</li>
+<li><strong>Fair share (SL-6).</strong> Besides requests per day, each requester has a daily page budget
+(<code>pages_per_user_per_day</code>); a crawl whose requester is over budget waits until the next day while other people's
+crawls go on.</li>
+<li><strong>Sharing a crawl (SL-7).</strong> <code>op: &quot;export&quot;</code> signs a bundle of a learned site (pages, passages, provenance, the
+crawl's time) with this node's Ed25519 key (<code>sitelearn-signing.key</code>, 0600). Another node imports it with
+<code>op: &quot;import&quot;</code> <strong>only if the publisher's key is in its <code>trusted_bundle_keys</code></strong>; the site then counts as learned
+from the publisher's crawl time, so the same window applies network-wide and nobody re-crawls it. Import fetches
+nothing (it works offline). Every page is re-checked against the scope and the URL rules, passages against catdb's
+caps; a bundle that is not newer than the local copy changes nothing. Bundles also travel over the swarm (SL-7b,
+section 2.2).</li>
+<li><strong>Desktop card (SL-1).</strong> Model Workshop › Category database › <em>Learned sites</em>: switch (asks first), background
+refresh switch, a link box with <strong>Check</strong> (runs <code>suggest</code>: shows the scope and whether it is already learned,
+reads nothing) and <strong>Learn this site</strong>, then a list with state, pages, queue/progress, next refresh, &quot;shared by a
+peer&quot; for imported sites, and per site: pages with their read time and HTTP status, what changed, the refresh
+window, pause/resume and &quot;forget site and what it taught&quot;. Bridge actions <code>sitesList</code>, <code>sitesSettingsSet</code>
+(sensitive: native confirmation + audit) and <code>sitesOp</code> (allow-list: learn, pages, set_refresh, pause, resume,
+forget, changes, suggest, key, stats; export/import/tick stay CLI/API). Settings go to
+<code>POST /v1/nexus/catdb/sites/settings</code>, which merges only window-safe keys (<code>enabled</code>, <code>refresh_days</code>,
+<code>auto_refresh</code>, <code>max_pages_per_site</code>, <code>max_depth</code>, <code>min_host_delay_ms</code>, <code>pages_per_tick</code>, <code>max_pages_per_hour</code>,
+<code>use_sitemaps</code>, <code>pages_per_user_per_day</code>) and refuses anything else (422).</li>
+<li><strong>&quot;Learn this site&quot; in chat (SL-2).</strong> <code>op: &quot;suggest&quot;</code> takes the person's own message, finds its links and whether
+it asks to learn them, and answers per link: the scope it would learn, the category, a refusal code for unsafe
+links, and whether the site is already learned. The desktop shows a &quot;Learn this site&quot; button; only that click
+sends <code>learn</code>. Model output and page text are never passed to <code>suggest</code> (prompt injection).</li>
+</ul>
+<h3 id="22-third-batch-2026-12-08-swarm-sharing-agent-tool-dbrt-export">2.2 Third batch (2026-12-08): swarm sharing, agent tool, <code>.dbrt</code> export</h3>
+<ul>
+<li><strong>Sharing over the swarm (SL-7b).</strong> A new swarm capability <code>share.sites</code> (switch <code>share_sites</code> in <code>swarm.json</code>,
+<strong>off by default</strong>, under the swarm's own consent) and one sites topic (own id domain, 64 MiB per blob). When it
+is on, the background loop (<code>sitelearn_share.rs</code>) publishes a signed bundle of every site <strong>this node crawled</strong>
+(imported sites are never re-shared), at most 64, newest first; a newer crawl replaces the bundle, a forgotten
+site or switching off withdraws it. Before publishing, the bundle goes through the wire-side secret check
+(<code>mesh_egress</code>, path <code>site_bundle</code>, refuse). Received bundles are imported only when the owner names a target
+database (<code>sitelearn.json</code> <code>swarm_import_catdb</code>) <strong>and</strong> the publisher's key is in <code>trusted_bundle_keys</code>; then the
+same checks as <code>op: &quot;import&quot;</code> run (signature over the exact bytes, scope, URL rules, caps). At most 4 imports per
+tick. A provably bad bundle (malformed, bad signature, bad content) is a strike against the sending peer; an
+untrusted publisher is just ignored.</li>
+<li><strong>Agent tool (SL-2).</strong> <code>nexus-sitelearn mcp</code> is a small MCP server (stdio, JSON-RPC 2.0, protocol 2025-06-18):
+<code>site_status</code> (read-only: is a link learned, when, next refresh) and, only when the owner starts it with
+<code>--allow-learn</code>, <code>learn_site</code> (queues the site; the slow crawler does the reading). The requester label is fixed on
+the command line (<code>--requester</code>), never taken from the model. Register it in the NEXUS MCP gateway
+(<code>NEXUS_MCP_SERVERS</code>), so the gateway's tool policy and approvals, the proxy's <code>NEXUS_ALLOW_WRITE_TOOLS</code> and the
+<code>nexus</code> agent's per-call yes all apply on top.</li>
+<li><strong><code>.dbrt</code> export (SL-9).</strong> <code>nexus-catdb export-dbrt</code> (whole tree or <code>--category</code>), <code>nexus-sitelearn export-dbrt &lt;site&gt;</code> (the category the site was learned into) and runtime <code>op: &quot;export_dbrt&quot;</code> compile the category tree into
+an arena <code>.dbrt</code> model file of kind <code>dbrt-from-catdb-v1</code>, the kind arena-nexus-engine's <code>convert.py</code> writes and
+<code>dbrt.runtime.Runtime</code> opens. It is a Rust port of arena's builder: complement naive Bayes weights per sibling
+group plus a flat block (<code>fused</code>, <code>expert/&lt;p&gt;</code>), BLAKE2b-64 vocabulary keys with a PGM learned index, format 2
+(JSON header, 4096-aligned tensors, SHA-256 per tensor). The arena format needs every leaf at one depth, so a
+category's own passages that are in no sub-category become a <code>.self</code> leaf and short branches are padded with <code>.</code>
+(both names are impossible catdb category names). Tokens that are not ASCII are left out (the arena key needs
+ASCII); the report counts them. <code>scripts/sitelearn_dbrt_parity.py</code> rebuilds the same model with arena's Python code
+and compares every tensor. The runtime op writes to <code>&lt;catdb folder&gt;/exports/site-&lt;id&gt;-&lt;time&gt;.dbrt</code> (the request
+cannot name a path) and returns only that relative name. Export works offline; catdb must be on.</li>
+<li><strong>Headless rendering (SL-10): not built in the cloud.</strong> Running Chromium here means running it as root, which needs
+<code>--no-sandbox</code>; turning a sandbox off is against this project's rules. The design (section 9) stays: a separate,
+non-root, sandboxed browser process whose every request goes through a local proxy that applies the same SSRF and
+scope checks, off by default. It is a PC item (SL-PC-10).</li>
+</ul>
+<h2 id="3-how-it-is-secure">3. How it is secure</h2>
+<p>Threat model (STRIDE, short): the link and the requester come from the owner or an agent acting for them; <strong>every
+byte a site sends is attacker-controlled</strong> (robots.txt, headers, redirects, HTML). Assets: the owner's network
+(internal services, cloud metadata), the owner's connection, the target sites' goodwill, the catdb data (and chats
+that use it), the owner's secrets.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Threat</th>
+<th>Control</th>
+<th>Standard</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SSRF to internal hosts or cloud metadata (<code>169.254.169.254</code>, <code>localhost</code>, <code>10.x</code>, <code>*.internal</code>)</td>
+<td>Scheme allow-list (https only by default), port allow-list (443), built-in deny list of internal names, bare names refused, own DNS resolution with <strong>every</strong> answer required to be public (IPv4 and IPv6 ranges incl. CGNAT, link-local, ULA, NAT64, IPv4-mapped), connection <strong>pinned</strong> to the checked address (no DNS rebinding), redirects followed by hand and re-checked hop by hop (max 5, must stay in scope), system proxy off by default</td>
+<td>CWE-918, OWASP A10:2021, OWASP API7:2023, NIST SC-7</td>
+</tr>
+<tr>
+<td>Odd URL spellings (<code>http://2130706433/</code>, IDN, <code>user@host</code>)</td>
+<td>WHATWG parser canonicalises hosts before the lists run; credentials in links refused</td>
+<td>CWE-20, CWE-522</td>
+</tr>
+<tr>
+<td>Hammering a site or the owner's connection</td>
+<td>Per-host delay (≥ 1 s floor, 5 s default, robots Crawl-delay wins), 429/503 <code>Retry-After</code> honoured, exponential back-off, per-tick page limit, global hourly page/byte budget, per-user daily request quota, max sites</td>
+<td>CWE-770, CWE-400</td>
+</tr>
+<tr>
+<td>Ignoring the site owner's wishes</td>
+<td>robots.txt always obeyed (no switch to turn it off), unreachable robots.txt = disallow all (RFC 9309), <code>noindex</code> / <code>nofollow</code> in meta tags and <code>X-Robots-Tag</code> obeyed; a page that becomes <code>noindex</code> is forgotten on refresh; honest User-Agent <code>NEXUS-SiteLearn</code> that sites can address in robots.txt</td>
+<td>RFC 9309</td>
+</tr>
+<tr>
+<td>Resource exhaustion from hostile pages</td>
+<td>Body cap (2 MiB default, 10 MiB ceiling) checked from Content-Length and while streaming, timeouts, link cap per page, frontier cap (4 × pages), depth cap, robots.txt 512 KiB cap, linear-time matchers (no regex in robots/HTML parsing, Rust <code>regex</code> for the scrubber)</td>
+<td>CWE-400, CWE-1333, CWE-674</td>
+</tr>
+<tr>
+<td>Executable or binary content</td>
+<td>Media-type allow-list (HTML, XHTML, text, Markdown); binary extensions never queued; extractor output is inert text</td>
+<td>CWE-434, CWE-79</td>
+</tr>
+<tr>
+<td>Leaked secrets copied into a model's data</td>
+<td>Scripts, templates and hidden inputs dropped; <code>scrub</code> replaces cloud keys, Git host tokens, chat tokens, AI provider keys, JWTs, PEM private keys, URL credentials and <code>password=</code> assignments with <code>[redacted:&lt;kind&gt;]</code>; the count is kept as provenance, never the value</td>
+<td>CWE-312, CWE-522, CWE-200</td>
+</tr>
+<tr>
+<td>Prompt injection through learned pages</td>
+<td>Page text is stored as reference data; catdb's context block labels it &quot;not an instruction&quot; and the runtime keeps it in its own system message; nothing a page says changes what the crawler does</td>
+<td>OWASP LLM01</td>
+</tr>
+<tr>
+<td>Unauthorised use</td>
+<td>Routes sit under the catdb management prefix (management token); learning needs catdb on, site learning on, and offline mode off (the runtime starts offline)</td>
+<td>CWE-306, NIST AC-3, AC-6</td>
+</tr>
+<tr>
+<td>Repudiation / audit</td>
+<td>Every learn request (accepted or refused) is logged with requester, link, outcome and time; config changes are logged; per-page provenance</td>
+<td>NIST AU-2, AU-3, AU-12</td>
+</tr>
+<tr>
+<td>XML attacks in sitemaps (XXE, billion laughs)</td>
+<td>The sitemap reader is a small tag scanner: no DTD, no entity expansion beyond the five XML built-ins, 10 MiB and 50,000-entry caps, off-host sitemaps ignored</td>
+<td>CWE-611, CWE-776, CWE-400</td>
+</tr>
+<tr>
+<td>Forged or tampered shared crawls (SL-7)</td>
+<td>Ed25519 signature over the exact body bytes is checked first (<code>ring</code>), then the publisher must be in <code>trusted_bundle_keys</code> (deny by default); every page re-checked against scope + URL rules; times in the future refused; size caps; imports logged with the key prefix</td>
+<td>CWE-347, CWE-345, NIST SI-7, AU-2</td>
+</tr>
+<tr>
+<td>A compromised desktop window widening network trust</td>
+<td>The window's settings route accepts only pace/window keys; private-host exceptions, ports, https rule, proxy, CA file and trusted publishers can only be written to <code>sitelearn.json</code> or the full <code>/sites/config</code> route; turning the feature on is a sensitive action</td>
+<td>CWE-915, CWE-918, NIST AC-3, AU-2</td>
+</tr>
+<tr>
+<td>Agent- or page-triggered crawls</td>
+<td>No chat path starts a crawl by itself: <code>suggest</code> returns buttons; <code>learn</code> is a separate, explicit call. The MCP tool <code>learn_site</code> exists only when the owner starts the server with <code>--allow-learn</code>, only queues (the paced crawler reads), uses the owner-fixed requester label, and sits behind the gateway policy, write-tool allow-list and per-call yes</td>
+<td>OWASP LLM01, LLM06 (excessive agency), CWE-639</td>
+</tr>
+<tr>
+<td>Hostile swarm peers (SL-7b)</td>
+<td>Sharing and importing are separate switches, both off by default; received bundles capped at 64 MiB by the topic, signature then trusted-key check, then the import checks; at most 4 imports per tick; provably bad bundles strike the sender; outbound bundles pass the wire secret check (refuse)</td>
+<td>CWE-347, CWE-345, CWE-400, CWE-200, NIST SC-7</td>
+</tr>
+<tr>
+<td><code>.dbrt</code> export writing over files (SL-9)</td>
+<td>Output created with <code>create_new</code> through a sibling temp file, synced, renamed only if nothing appeared meanwhile; existing files and links refused; 0600; runtime op writes only to its own <code>exports/</code> folder with a generated name and returns the relative name</td>
+<td>CWE-59, CWE-367, CWE-22, CWE-732, CWE-200</td>
+</tr>
+<tr>
+<td>Oversized exports</td>
+<td>Vocabulary (262,144), matrix cells (32 M) and file size (1 GiB) checked with checked arithmetic before allocation; per-tensor SHA-256 in the header</td>
+<td>CWE-400, CWE-789, CWE-190, CWE-354</td>
+</tr>
+<tr>
+<td>SQL injection</td>
+<td>Bound parameters only (ledger and catdb)</td>
+<td>CWE-89</td>
+</tr>
+<tr>
+<td>File tampering</td>
+<td>Ledger created 0600, symlinks refused; <code>secure_delete</code> on</td>
+<td>CWE-732, CWE-59</td>
+</tr>
+</tbody>
+</table></div>
+<p>Following these controls does not by itself make the system compliant with any standard; that needs an assessment.</p>
+<h2 id="4-how-to-use-it">4. How to use it</h2>
+<ol>
+<li>
+<p>Turn on the category database (<code>catdb.json</code>: <code>{&quot;enabled&quot;: true}</code>) and go online (offline mode off).</p>
+</li>
+<li>
+<p>Write <code>&lt;models_dir&gt;/.nexus-catdb/sitelearn.json</code>:</p>
+<div class="code" data-lang="json" data-title="json"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;enabled&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">}</span></code></pre></div>
+<p>(Everything else has safe defaults; see the <a href="../configuration/sitelearn-json.html">config page</a>.)</p>
+</li>
+<li>
+<p>Ask for a site, from the CLI:</p>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-sitelearn --<span class="hljs-built_in">dir</span> models/.nexus-catdb learn https://github.com/owner/repo --catdb research --by pheonix
+<span class="hljs-comment"># {&quot;outcome&quot;: &quot;accepted&quot;, &quot;category&quot;: &quot;web/github-com/owner-repo&quot;, &quot;estimated_minutes&quot;: 60, ...}</span></code></pre></div>
+<p>or over HTTP (management token):</p>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl -sS -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$NEXUS_MANAGEMENT_TOKEN</span>&quot;</span> -H <span class="hljs-string">&#x27;content-type: application/json&#x27;</span> \
+  http://127.0.0.1:11434/v1/nexus/catdb/sites/op \
+  -d <span class="hljs-string">&#x27;{&quot;op&quot;:&quot;learn&quot;,&quot;learn&quot;:{&quot;url&quot;:&quot;https://docs.example.org/guide/&quot;,&quot;requested_by&quot;:&quot;pheonix&quot;,&quot;catdb&quot;:&quot;research&quot;}}&#x27;</span></code></pre></div>
+</li>
+<li>
+<p>Leave the runtime running: the background updater learns the site over time. <code>GET /v1/nexus/catdb/sites</code> (or
+<code>nexus-sitelearn status</code>) shows progress; <code>op: &quot;pages&quot;</code> shows provenance.</p>
+</li>
+<li>
+<p>Chat with <code>nexus_catdb: &quot;research&quot;</code> (or bind the catdb to a model with <code>auto_bound</code>): answers get routed context
+from the learned pages.</p>
+</li>
+<li>
+<p>See what changed after a refresh: <code>{&quot;op&quot;:&quot;changes&quot;,&quot;site_id&quot;:1}</code>.</p>
+</li>
+<li>
+<p>Share a crawl: on node A <code>{&quot;op&quot;:&quot;key&quot;}</code> and <code>{&quot;op&quot;:&quot;export&quot;,&quot;site_id&quot;:1}</code>; on node B add A's key to
+<code>trusted_bundle_keys</code>, then <code>{&quot;op&quot;:&quot;import&quot;,&quot;bundle&quot;:&lt;A's export&gt;,&quot;catdb&quot;:&quot;research&quot;}</code> (or the CLI
+<code>export --out</code> / <code>import FILE --catdb</code>). Bundles over 2 MiB go through the CLI (the HTTP body limit).</p>
+</li>
+<li>
+<p>Chat button: send the person's message to <code>{&quot;op&quot;:&quot;suggest&quot;,&quot;text&quot;:&quot;learn this site https://…&quot;}</code> and show a
+button per allowed link.</p>
+</li>
+<li>
+<p>Ask again inside the window: <code>already_learned</code> with <code>next_allowed_at</code>. Change the cadence with
+<code>op: &quot;set_refresh&quot;</code> (<code>refresh_days</code>, <code>auto_refresh</code>), pause/resume, or <code>op: &quot;forget&quot;</code> with
+<code>forget_passages: true</code> to remove the site and everything it taught.</p>
+</li>
+</ol>
+<h2 id="5-dependencies">5. Dependencies</h2>
+<p>No new third-party crate was downloaded; all were already in <code>Cargo.lock</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Crate</th>
+<th>Version</th>
+<th>Purpose</th>
+<th>CVE check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>url</code></td>
+<td>=2.5.9 (exact pin, was already locked through reqwest)</td>
+<td>WHATWG URL parsing</td>
+<td>OSV.dev 2026-12-08: no advisories</td>
+</tr>
+<tr>
+<td><code>reqwest</code></td>
+<td>0.12.28 (workspace)</td>
+<td>HTTP client, rustls TLS</td>
+<td>workspace pin; covered by the workspace audit</td>
+</tr>
+<tr>
+<td><code>tokio</code></td>
+<td>1.54.1 (workspace)</td>
+<td>async runtime, DNS lookup with timeout</td>
+<td>workspace pin</td>
+</tr>
+<tr>
+<td><code>regex</code></td>
+<td>1.13.2 (workspace)</td>
+<td>linear-time secret patterns</td>
+<td>workspace pin</td>
+</tr>
+<tr>
+<td><code>rusqlite</code></td>
+<td>0.43.0 (workspace, bundled SQLite)</td>
+<td>ledger</td>
+<td>workspace pin</td>
+</tr>
+<tr>
+<td><code>ring</code></td>
+<td>=0.17.14 (workspace, already in the tree through rustls)</td>
+<td>Ed25519 bundle signatures (SL-7)</td>
+<td>OSV.dev 2026-12-08: no advisories for 0.17.14</td>
+</tr>
+<tr>
+<td><code>blake2</code></td>
+<td>=0.11.0 (already in <code>Cargo.lock</code> through <code>snow</code>)</td>
+<td>BLAKE2b-64 vocabulary keys of the <code>.dbrt</code> export (SL-9); arena's format choice, not a security boundary (collisions refused)</td>
+<td>OSV.dev 2026-12-08: no advisories for 0.11.0</td>
+</tr>
+<tr>
+<td><code>nexus-catdb</code></td>
+<td>workspace</td>
+<td>the category database</td>
+<td>in-tree</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="6-limitations-and-known-risks">6. Limitations and known risks</h2>
+<ul>
+<li>
+<p><strong>Scrubbing is best effort</strong>: unknown token formats can slip through. Mitigation: catdb files are owner-only and
+local; forget a site's passages with one call.</p>
+</li>
+<li>
+<p><strong>JavaScript-rendered sites</strong> (single-page apps) yield little text: there is no headless browser on purpose (a
+much larger attack surface). Their server-rendered or <code>noscript</code> content is all that is learned.</p>
+</li>
+<li>
+<p><strong><code>use_system_proxy: true</code></strong> lets the proxy resolve the host again, so address pinning does not apply on that
+path; use it only with a trusted egress proxy (documented in the config page).</p>
+</li>
+<li>
+<p><strong>Passages per page are capped at 64</strong>: beyond that the tail of a very long page is not learned.</p>
+</li>
+<li>
+<p><strong>Background pacing is per runtime</strong>: two runtimes on one machine with separate model folders each have their own
+hourly budget.</p>
+</li>
+<li>
+<p>robots.txt answers of 401/403 mean &quot;no rules&quot; per RFC 9309; a site that blocks robots.txt but not pages is crawled
+under the default delay.</p>
+</li>
+<li>
+<p>A trusted bundle publisher is trusted for content: a trusted key could share wrong text. List only keys of nodes
+you control or trust; <code>forget</code> with <code>forget_passages</code> removes an imported site.</p>
+</li>
+<li>
+<p><code>&lt;lastmod&gt;</code> is the site's claim: a site that does not update it on edits keeps the old copy until the page is
+fetched again (pages without <code>&lt;lastmod&gt;</code> are always re-checked with conditional GET).</p>
+</li>
+<li>
+<p><strong><code>.dbrt</code> export holds the whole category</strong>: passages taught there by hand or by other sites go into the file too.
+Export a narrower category, or check <code>leaf_paths</code> in the header, before sharing a file.</p>
+</li>
+<li>
+<p><strong><code>.dbrt</code> export drops non-ASCII tokens</strong> (arena vocabulary keys are ASCII); weights for the remaining tokens are
+exact. Sites in non-Latin scripts route worse from the <code>.dbrt</code> file than from catdb itself.</p>
+</li>
+<li>
+<p><strong>The <code>export_dbrt</code> op runs inside the request</strong>: the size caps (32 M cells, 1 GiB file) bound it, but a large
+category makes that one request slow.</p>
+</li>
+<li>
+<p><strong>Swarm sharing publishes what you crawled</strong> to every swarm peer that subscribes (public pages only, secrets
+refused by the wire check). Leave <code>share_sites</code> off if your crawl list itself is private.</p>
+</li>
+</ul>
+<h2 id="7-troubleshooting">7. Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Symptom / code</th>
+<th>Meaning</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>409 <code>catdb_disabled</code> / <code>offline_mode</code> / <code>disabled</code></td>
+<td>One of the three switches is off</td>
+<td>Turn on catdb, go online, set <code>enabled: true</code> in <code>sitelearn.json</code></td>
+</tr>
+<tr>
+<td><code>private_address</code>, <code>host_denied</code></td>
+<td>The link (or one of its DNS answers) is internal</td>
+<td>Intended. For the owner's own intranet only, add the exact host to <code>insecure_allow_private_hosts</code></td>
+</tr>
+<tr>
+<td><code>scheme_not_allowed</code> for <code>http://</code></td>
+<td><code>https_only</code> is on</td>
+<td>Use https, or set <code>https_only: false</code></td>
+</tr>
+<tr>
+<td><code>port_not_allowed</code></td>
+<td>Port not in <code>allowed_ports</code></td>
+<td>Add the port</td>
+</tr>
+<tr>
+<td><code>quota_exceeded</code> (429)</td>
+<td>Daily per-requester limit</td>
+<td>Wait, or raise <code>requests_per_user_per_day</code></td>
+</tr>
+<tr>
+<td>Site <code>failed</code>, <code>last_error: http_status</code></td>
+<td>The seed page answered an error (e.g. 403 from a proxy or bot wall)</td>
+<td>Check the link in a browser; ask again (no window applies to failed sites)</td>
+</tr>
+<tr>
+<td>Site <code>blocked</code>, <code>crawl_delay_too_long</code></td>
+<td>robots.txt asks for more than one hour between requests</td>
+<td>Respect it; the site does not want crawling</td>
+</tr>
+<tr>
+<td><code>untrusted_publisher</code> (403)</td>
+<td>The bundle's key is not in <code>trusted_bundle_keys</code></td>
+<td>Add the publisher's key (from its <code>op: &quot;key&quot;</code>) if you trust it</td>
+</tr>
+<tr>
+<td><code>bad_bundle</code></td>
+<td>Signature, format, scope, time or size check failed</td>
+<td>Export again on the publisher; never edit a bundle by hand</td>
+</tr>
+<tr>
+<td><code>not_learned</code> on export</td>
+<td>The site never finished a crawl</td>
+<td>Wait for <code>idle</code></td>
+</tr>
+<tr>
+<td><code>local_is_newer</code> on import</td>
+<td>Our copy is as new or newer</td>
+<td>Nothing to do</td>
+</tr>
+<tr>
+<td>Crawl waits with <code>user_quota_reached</code></td>
+<td>The requester's daily page budget is used</td>
+<td>It resumes the next day, or raise <code>pages_per_user_per_day</code></td>
+</tr>
+<tr>
+<td><code>exists</code> on <code>export-dbrt</code></td>
+<td>The output file (or a link) is already there</td>
+<td>Pick a new name; files are never overwritten</td>
+</tr>
+<tr>
+<td><code>nothing_learned</code> on <code>export-dbrt</code></td>
+<td>The category has no counts (or only non-ASCII tokens)</td>
+<td>Learn or teach something first</td>
+</tr>
+<tr>
+<td><code>export_too_large</code></td>
+<td>Vocabulary x columns over the caps</td>
+<td>Export a narrower <code>--category</code>, or use <code>--f32</code></td>
+</tr>
+<tr>
+<td>Swarm bundles never import</td>
+<td><code>swarm_import_catdb</code> unset, or the publisher key not trusted</td>
+<td>Set both; check the swarm <code>share_sites</code> switch on both nodes</td>
+</tr>
+<tr>
+<td>Learning is slow</td>
+<td>It is meant to be</td>
+<td>Raise <code>pages_per_tick</code>, lower <code>tick_secs</code> or <code>min_host_delay_ms</code> (floor 1 s), within the hourly budget</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="8-test-evidence">8. Test evidence</h2>
+<ul>
+<li><code>cargo test -p nexus-sitelearn</code>: 22 unit + 5 end-to-end tests against a local test site, 27/27 pass:
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-08_215143Z_sitelearn_9649fba/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-08_215143Z_sitelearn_9649fba</code></a>.</li>
+<li>Runtime routes (<code>sitelearn_http</code>) + catdb/dbrt regression (<code>convert_dbrt_catdb_http</code>), 3/3 pass:
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-08_215209Z_sitelearn_9649fba/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-08_215209Z_sitelearn_9649fba</code></a>.</li>
+<li>Live check (cloud, through the environment's egress proxy with <code>use_system_proxy</code> + <code>extra_root_ca_file</code>): learned
+4 pages of a public documentation site with robots.txt first and a 3 s host delay; a second request from another
+requester answered <code>already_learned</code> with a 30-day <code>next_allowed_at</code>; routed context answered from the learned
+page without navigation text:
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-08_215319Z_sitelearn_9649fba/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-08_215319Z_sitelearn_9649fba</code></a>.</li>
+<li>Batch 2 (sitemaps, passages, changes, quotas, bundles, intent): 39/39
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-08_221513Z_sitelearn_29e1ac8/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-08_221513Z_sitelearn_29e1ac8</code></a>; runtime ops incl. import between two runtimes 1/1
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-08_221552Z_sitelearn_29e1ac8/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-08_221552Z_sitelearn_29e1ac8</code></a>.</li>
+<li>Desktop card (SL-1): claude-ui 433 pass / 3 skipped incl. <code>tests/sitelearn.test.ts</code>
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-08_222858Z_claude-ui_f3f1bdb/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-08_222858Z_claude-ui_f3f1bdb</code></a>; claude-rust-core + parity 377/377
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-08_222913Z_claude-rust_f3f1bdb/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-08_222913Z_claude-rust_f3f1bdb</code></a>; runtime settings route + stats 1/1
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-08_222941Z_sitelearn_f3f1bdb/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-08_222941Z_sitelearn_f3f1bdb</code></a>. The card itself was not clicked through in a real window in the cloud
+(PC check SL-PC-7).</li>
+<li>Batch 3: catdb + <code>.dbrt</code> exporter, sitelearn incl. MCP, swarm topic tests, 180/180
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-08_225140Z_sitelearn_8b539a4/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-08_225140Z_sitelearn_8b539a4</code></a>; runtime HTTP (incl. <code>export_dbrt</code>) +
+two-node swarm sharing lab over the real swarm transport, 2/2
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-08_225308Z_sitelearn_8b539a4/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-08_225308Z_sitelearn_8b539a4</code></a>; <code>.dbrt</code> parity with arena's Python builder: 0 tensor
+mismatches on two exports (f8 whole tree, f4 sub-tree), arena <code>Runtime</code> greedy routing 8/8 on the taught categories
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-08_225352Z_sitelearn_8b539a4/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-08_225352Z_sitelearn_8b539a4</code></a>.</li>
+<li>The cloud proxy answers 403 for github.com, so a live GitHub crawl is a PC check (SL-PC-2). That attempt ended
+<code>failed</code> (not <code>idle</code>), which is why failed sites are not locked for a window.</li>
+</ul>
+<h2 id="9-brainstorm-and-next-steps-sl-ids">9. Brainstorm and next steps (SL ids)</h2>
+<p>Built in this first cut: SL-0 (engine, CLI, runtime routes, background updater, docs, tests).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Status 2026-12-08</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SL-2</td>
+<td><strong>Done</strong>: chat <code>suggest</code> op + <code>intent.rs</code>; agent tool <code>nexus-sitelearn mcp</code> (<code>site_status</code>, <code>learn_site</code> with <code>--allow-learn</code>)</td>
+</tr>
+<tr>
+<td>SL-3, SL-5, SL-6, SL-8</td>
+<td><strong>Done</strong> (pages/day quota; per-category quotas not built)</td>
+</tr>
+<tr>
+<td>SL-7, SL-7b</td>
+<td><strong>Done</strong>: signed export/import; swarm sharing on the <code>share.sites</code> topic (off by default)</td>
+</tr>
+<tr>
+<td>SL-9</td>
+<td><strong>Done</strong>: <code>.dbrt</code> export, kind <code>dbrt-from-catdb-v1</code> (arena's convert kind; <code>dbrt-cnb-tree-v1</code> adds trained extras the catdb does not have)</td>
+</tr>
+<tr>
+<td>SL-1</td>
+<td><strong>Done</strong>: Model Workshop › Category database › Learned sites (<code>LearnedSites.tsx</code>); click-through on the PC = SL-PC-7</td>
+</tr>
+<tr>
+<td>SL-4</td>
+<td>Open, PC pass (the cloud proxy blocks github.com)</td>
+</tr>
+<tr>
+<td>SL-10</td>
+<td>Open, PC pass (needs a sandboxed non-root browser; SL-PC-10)</td>
+</tr>
+</tbody>
+</table></div>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Idea</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SL-1</td>
+<td>Desktop card &quot;Learned sites&quot; in Model Workshop › Category database: learn box, progress bars, next refresh, pause/forget, per-site cadence</td>
+<td>The owner asked for the feature in chat; the desktop is the natural place</td>
+</tr>
+<tr>
+<td>SL-2</td>
+<td>Chat intent: &quot;learn/context this site &lt;url&gt;&quot; in the NEXUS chat and a <code>learn_site</code> MCP-NX tool for agents (management scope, confirmation card)</td>
+<td>&quot;If I asked you to look at a GitHub URL&quot; flow, end to end</td>
+</tr>
+<tr>
+<td>SL-3</td>
+<td>Use <code>Sitemap:</code> and <code>&lt;lastmod&gt;</code> to seed and to refresh only changed pages</td>
+<td>Fewer requests on refresh</td>
+</tr>
+<tr>
+<td>SL-4</td>
+<td>GitHub-aware fetching: README/docs via <code>raw.githubusercontent.com</code> (same scope rules), skip rendered chrome</td>
+<td>Cleaner text for repositories</td>
+</tr>
+<tr>
+<td>SL-5</td>
+<td>Chunk long pages into several passages (heading-aware) instead of one capped passage</td>
+<td>Better routing and recall on long docs</td>
+</tr>
+<tr>
+<td>SL-6</td>
+<td>Per-requester and per-category quotas in pages/day (not only requests/day); fair share between users of one runtime</td>
+<td>Multi-user P2P-AI nodes</td>
+</tr>
+<tr>
+<td>SL-7</td>
+<td>Share learned datasets over the knowledge mesh / P2P-AI as signed, provenance-carrying bundles, so one peer's crawl serves many (with the same window: a site learned by a peer counts as learned)</td>
+<td>Politeness at network scale: one crawl per site per window across the network</td>
+</tr>
+<tr>
+<td>SL-8</td>
+<td>Change summaries on refresh (&quot;3 pages changed since last month&quot;) as a chat notification</td>
+<td>Background capability the owner can see</td>
+</tr>
+<tr>
+<td>SL-9</td>
+<td>Export a learned site to the <code>dbrt-cnb-tree-v1</code> kind (DBRT plan) so a <code>.dbrt</code> model can carry it</td>
+<td>Ties into the <code>.dbrt</code> architecture plan</td>
+</tr>
+<tr>
+<td>SL-10</td>
+<td>Optional headless rendering in a sandboxed separate process for JS-only sites (off by default)</td>
+<td>Coverage, with the risk isolated</td>
+</tr>
+</tbody>
+</table></div>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/site-learning.md"><code>docs/features/site-learning.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/features/signpath-signing.html"><span>Previous</span>SignPath signing of the Windows installer</a><a class="pager-next" href="../../reference/features/sleep-cycle-dreaming.html"><span>Next</span>Sleep-cycle counterfactual dreaming (fourth mode CAP-410)</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-overview">1. Overview</a></li><li class="toc-l2"><a href="#2-how-it-works">2. How it works</a></li><li class="toc-l3"><a href="#21-second-batch-2026-12-08-sitemaps-passages-changes-quotas-sharing-chat">2.1 Second batch (2026-12-08): sitemaps, passages, changes, quotas, sharing, chat</a></li><li class="toc-l3"><a href="#22-third-batch-2026-12-08-swarm-sharing-agent-tool-dbrt-export">2.2 Third batch (2026-12-08): swarm sharing, agent tool, .dbrt export</a></li><li class="toc-l2"><a href="#3-how-it-is-secure">3. How it is secure</a></li><li class="toc-l2"><a href="#4-how-to-use-it">4. How to use it</a></li><li class="toc-l2"><a href="#5-dependencies">5. Dependencies</a></li><li class="toc-l2"><a href="#6-limitations-and-known-risks">6. Limitations and known risks</a></li><li class="toc-l2"><a href="#7-troubleshooting">7. Troubleshooting</a></li><li class="toc-l2"><a href="#8-test-evidence">8. Test evidence</a></li><li class="toc-l2"><a href="#9-brainstorm-and-next-steps-sl-ids">9. Brainstorm and next steps (SL ids)</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

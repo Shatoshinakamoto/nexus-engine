@@ -10,7 +10,8 @@
 <meta property="og:title" content="NEXUS file formats">
 <meta property="og:description" content="Byte-level tour of .nexus, .nxm v2, the .nxm v2.1 composite, .nxu, .nxz, .nxn, the swarm manifest, .nexus-ir and .umf, with the checks each reader makes.">
 <meta property="og:type" content="website">
-<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../favicon.png" type="image/png">
+<link rel="icon" href="../favicon.ico" sizes="any">
 <link rel="stylesheet" href="../assets/site.css">
 <script src="../assets/theme.js"></script>
 </head>
@@ -18,7 +19,7 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <div class="top-in">
-    <a class="brand" href="../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <a class="brand" href="../index.html"><img src="../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
     <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html">Learn</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html" aria-current="true">Visual Lab</a><a href="../api/index.html">API</a><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a><a href="../gallery/index.html">Gallery</a></nav>
     <div class="top-tools">
@@ -149,6 +150,51 @@ accepting an update.</p>
 <p><code>.nexus-ir</code> routing decisions are labelled simulations (<code>runtime_verified: false</code>), and <code>.umf</code> is detected but not
 read or written. Region widths in the picture are schematic.</p>
 </div></aside>
+<h2 id="database--carrier-formats-dbrt-dbex-dbar-nxm-v2-seg-45">Database &amp; carrier formats (<code>.dbrt</code>, <code>.dbex</code>, <code>.dbar</code>, <code>.nxm</code> v2 SEG 4/5)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Format</th>
+<th>Magic</th>
+<th>Alignment</th>
+<th>Integrity &amp; Privacy Controls</th>
+<th>Source Crate</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.dbrt</code> (<code>dbrt-nexus-v1</code>, <code>dbrt-cnb-tree-v1</code>, <code>dbrt-moe-v1</code>)</td>
+<td><code>DBRT\0\x01\0\0</code></td>
+<td><code>4096</code> B page boundary</td>
+<td>Header <code>&lt;= 16 MiB</code>, <code>&lt;= 100,000</code> tensors, per-tensor SHA-256, extension check refuses <code>.nexus</code>/<code>.nxm</code></td>
+<td><code>crates/nexus-ollama/src/{dbrt,dbrt_moe}.rs</code>, <code>crates/nexus-catdb/src/cnb_tree.rs</code></td>
+</tr>
+<tr>
+<td><code>.dbex</code> (hot mmap extents)</td>
+<td><code>DBEX\0\x01\0\0</code></td>
+<td><code>4096</code> B page boundary</td>
+<td>Header <code>&lt;= 8 MiB</code>, BLAKE2b-64 + exact token verification, per-extent SHA-256, F32/Q8_0 vectors</td>
+<td><code>crates/nexus-catdb/src/extents.rs</code></td>
+</tr>
+<tr>
+<td><code>.dbar</code> (sealed partition archive)</td>
+<td><code>DBAR\0\x01\0\0</code></td>
+<td><code>4096</code> B page boundary</td>
+<td>Header <code>&lt;= 4 MiB</code>, <code>prev_seal_sha256</code> chain, Ed25519 verified before JSON parse, refuses private partitions on <code>for_sharing</code></td>
+<td><code>crates/nexus-catdb/src/archive.rs</code></td>
+</tr>
+<tr>
+<td><code>.nxm</code> v2 SEG 4 / SEG 5 carriers</td>
+<td><code>NXM\0\x02\0\0\0</code></td>
+<td><code>4096</code> B page boundary</td>
+<td>Carries <code>.dbrt</code> (SEG 4, <code>DBA-8</code>) + optional <code>nexus-embodb-pack-v1</code> (SEG 5, <code>EMB-14</code>) verified against Page 0 <code>global_merkle_root</code></td>
+<td><code>crates/nexus-ollama/src/nxm_dbrt_segments.rs</code></td>
+</tr>
+</tbody>
+</table></div>
+<div class="table-wrap"><table class="fields"><thead><tr><th>Constant</th><th>Value in the code</th><th>Meaning (from the source comment)</th><th>File</th></tr></thead><tbody><tr><td><code>DBRT_ALIGN</code></td><td><code>4096</code></td><td>Extent alignment: one 4 KiB page, so every tensor can be mapped and paged on its own.</td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-ollama/src/dbrt.rs#L64"><code>nexus-ollama/src/dbrt.rs</code></a></td></tr><tr><td><code>MAX_DBRT_HEADER</code></td><td><code>16 * 1024 * 1024</code></td><td>Largest JSON header accepted (same cap as the Python reader, CWE-400).</td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-ollama/src/dbrt.rs#L66"><code>nexus-ollama/src/dbrt.rs</code></a></td></tr><tr><td><code>MAX_DBRT_TENSORS</code></td><td><code>100_000</code></td><td>Largest number of tensors accepted (same cap as the Python reader, CWE-400).</td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-ollama/src/dbrt.rs#L68"><code>nexus-ollama/src/dbrt.rs</code></a></td></tr><tr><td><code>DBRT_NEXUS_KIND</code></td><td><code>"dbrt-nexus-v1"</code></td><td><code>meta.kind</code> of a <code>.dbrt</code> file that carries a NEXUS model.</td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-ollama/src/dbrt.rs#L74"><code>nexus-ollama/src/dbrt.rs</code></a></td></tr></tbody></table></div>
+<div class="table-wrap"><table class="fields"><thead><tr><th>Constant</th><th>Value in the code</th><th>Meaning (from the source comment)</th><th>File</th></tr></thead><tbody><tr><td><code>DBEX_ALIGN</code></td><td><code>4096</code></td><td></td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-catdb/src/extents.rs#L39"><code>nexus-catdb/src/extents.rs</code></a></td></tr><tr><td><code>MAX_DBEX_HEADER</code></td><td><code>8 * 1024 * 1024</code></td><td></td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-catdb/src/extents.rs#L41"><code>nexus-catdb/src/extents.rs</code></a></td></tr><tr><td><code>MAX_DBEX_DOCS</code></td><td><code>500_000</code></td><td></td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-catdb/src/extents.rs#L42"><code>nexus-catdb/src/extents.rs</code></a></td></tr><tr><td><code>MAX_DBEX_TERMS</code></td><td><code>1_000_000</code></td><td></td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-catdb/src/extents.rs#L43"><code>nexus-catdb/src/extents.rs</code></a></td></tr></tbody></table></div>
+<div class="table-wrap"><table class="fields"><thead><tr><th>Constant</th><th>Value in the code</th><th>Meaning (from the source comment)</th><th>File</th></tr></thead><tbody><tr><td><code>DBAR_ALIGN</code></td><td><code>4096</code></td><td>Page alignment for extent offsets inside the archive file.</td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-catdb/src/archive.rs#L46"><code>nexus-catdb/src/archive.rs</code></a></td></tr><tr><td><code>MAX_ARCHIVE_HEADER</code></td><td><code>4 * 1024 * 1024</code></td><td>Maximum JSON envelope length (4 MiB, CWE-400).</td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-catdb/src/archive.rs#L50"><code>nexus-catdb/src/archive.rs</code></a></td></tr><tr><td><code>MAX_ARCHIVE_BYTES</code></td><td><code>1 &lt;&lt; 30</code></td><td>Maximum single archive file size (1 GiB, CWE-400).</td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-catdb/src/archive.rs#L54"><code>nexus-catdb/src/archive.rs</code></a></td></tr></tbody></table></div>
 <h2 id="related-scenes">Related scenes</h2>
 <div class="cards lab-cards"></div>
 </article>
@@ -159,7 +205,7 @@ read or written. Region widths in the picture are schematic.</p>
 </div>
 <footer class="foot">
   <div class="foot-in">
-    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+    <div class="foot-col"><p class="foot-brand"><img src="../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
       <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
       <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../roadmap/index.html#build">Build details</a>.</p></div>
     <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Example apps</a><a href="../lab/index.html">Visual lab</a></div>

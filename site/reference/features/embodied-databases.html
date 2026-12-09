@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Embodied intelligence databases (nexus-embodb, EMB-1..4) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Embodied intelligence databases (nexus-embodb, EMB-1..4)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<details class="side-group" open><summary>Features <span class="count">151</span></summary><ul><li><a href="../../reference/features/index.html">Features: overview</a></li><li><a href="../../reference/features/dbrt-container.html">.dbrt model container in the native engine</a></li><li><a href="../../reference/features/nxm-segment-encryption.html">.nxm v2 per-segment encryption (fourth mode CAP-028)</a></li><li><a href="../../reference/features/unx-composite-and-production.html">.nxm v2.1 Composite Containers, Isolated Helper Backends &amp; Mode…</a></li><li><a href="../../reference/features/nxrepro-capsule.html">.nxrepro replay capsule (fourth mode CAP-426, HTTP route CAP-553)</a></li><li><a href="../../reference/features/nxu-updates.html">.nxu model updates: signed, data-only LoRA deltas</a></li><li><a href="../../reference/features/router9.html">9router routing in NEXUS</a></li><li><a href="../../reference/features/adapter-generations.html">Adapter generations</a></li><li><a href="../../reference/features/agent-guardrail.html">Agent guardrail (mcpnx::guardrail) and the ARTEX adapter</a></li><li><a href="../../reference/features/answer-confidence.html">Answer confidence</a></li><li><a href="../../reference/features/peer-swarm.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/features/benchmark-archive.html">Benchmark archive (HistoryTest/benchmarks/)</a></li><li><a href="../../reference/features/big-model-slicing.html">Big-model slicing, dynamic slicing and sliced fusing</a></li><li><a href="../../reference/features/c2pa-content-credentials.html">C2PA Content Credentials on generated media</a></li><li><a href="../../reference/features/branding.html">Canonical Branding &amp; Multi-App Badge Hierarchy</a></li><li><a href="../../reference/features/catdb-context.html">Category database (catdb) for .dbrt and NEXUS models</a></li><li><a href="../../reference/features/nexus-cogentic.html">Cogentic-Style Proof-Discovery Harness</a></li><li><a href="../../reference/features/cognitive-workspace.html">Cognitive workspace</a></li><li><a href="../../reference/features/baseline-runner.html">Comparative Benchmark Runner</a></li><li><a href="../../reference/features/compressed-updates.html">Compressed .nxu transport and round deltas</a></li><li><a href="../../reference/features/kv-store.html">Compressed KV pages: FP16 and int8 with centered keys</a></li><li><a href="../../reference/features/nexus-packer.html">Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber</a></li><li><a href="../../reference/features/coordinator-workflows.html">Coordinator workflows (Experimental)</a></li><li><a href="../../reference/features/cpu-kernel-modes.html">CPU kernel modes</a></li><li><a href="../../reference/features/cpu-topology-and-bandwidth.html">CPU topology and measured memory bandwidth in the hardware profile</a></li><li><a href="../../reference/features/divergence-scoring.html">Cross-slice uncertainty and divergence scoring (fourth mode "di…</a></li><li><a href="../../reference/features/nexus-airlock.html">Data Airlock Interceptor &amp; Query Engine</a></li><li><a href="../../reference/features/desktop-app.html">Desktop Command Center (deprecated/)</a></li><li><a href="../../reference/features/develop-tab.html">Develop tab</a></li><li><a href="../../reference/features/nexus-cli.html">Developer CLI</a></li><li><a href="../../reference/features/differential-privacy.html">Differential privacy for training</a></li><li><a href="../../reference/features/direct-model-loading.html">Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a></li><li><a href="../../reference/features/document-embedding.html">Document embedding and re-index</a></li><li><a href="../../reference/features/documenter.html">Documenter and project summaries (Experimental)</a></li><li><a href="../../reference/features/draft-model-speculation.html">Draft-model speculative decoding</a></li><li><a href="../../reference/features/drive-safeguards.html">Drive safeguards for sliced and larger-than-RAM models</a></li><li><a href="../../reference/features/neuro-synaptic-elastic.html">Elastic precision for MoE experts</a></li><li><a href="../../reference/features/embodied-databases.html" aria-current="page">Embodied intelligence databases</a></li><li><a href="../../reference/features/experience-memory.html">Experience memory: the database learns from failures</a></li><li><a href="../../reference/features/nexus-agent-cli.html">Feature: nexus terminal coding agent</a></li><li><a href="../../reference/features/federation.html">Federated virtual tables and Arrow/DuckDB analytics</a></li><li><a href="../../reference/features/fit-predictor.html">Fit predictor, recommender and Q8 kernel lab (experimental, RTM…</a></li><li><a href="../../reference/features/fourth-mode-swarm-sweeps.html">Fourth mode</a></li><li><a href="../../reference/features/fourth-mode-verification.html">Fourth mode capability verification</a></li><li><a href="../../reference/features/fourth-mode-deep-i-ii.html">Fourth mode deep grids, Domains 1-2</a></li><li><a href="../../reference/features/fourth-mode-deep-grid-harness.html">Fourth mode deep-grid harness</a></li><li><a href="../../reference/features/fourth-mode-domain-xi-base.html">Fourth mode Domain XI base capabilities (2026-12-08 batches)</a></li><li><a href="../../reference/features/fourth-mode-xi-deep.html">Fourth mode Domain XI deep grid</a></li><li><a href="../../reference/features/fourth-mode-domain-xi-profiles.html">Fourth mode Domain XI profile rows</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-quality-layer.html">Fourth mode Domain XIV</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-api.html">Fourth mode Domain XIV developer API services (2026-12-08)</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-endpoints.html">Fourth mode Domain XIV endpoints</a></li><li><a href="../../reference/features/fourth-mode-backbones-growth-assimilation.html">Fourth mode Domains III–V</a></li><li><a href="../../reference/features/fourth-mode-typed-output-provenance.html">Fourth mode Domains IX–X</a></li><li><a href="../../reference/features/fourth-mode-world-state-and-software-agents.html">Fourth mode Domains XII–XIII</a></li><li><a href="../../reference/features/fourth-mode-hw-primitives.html">Fourth mode hardware primitives and remaining Domain I-II rows</a></li><li><a href="../../reference/features/gpu-safety.html">GPU safety</a></li><li><a href="../../reference/features/growth-limits.html">Growth limits (maximum model size)</a></li><li><a href="../../reference/features/proprioception-vector.html">Hardware proprioception vector phw (fourth mode CAP-407)</a></li><li><a href="../../reference/features/idle-suspension.html">Idle suspension of model weights (fourth mode CAP-421)</a></li><li><a href="../../reference/features/kernel-mount-probe.html">Kernel mount probe (fourth mode CAP-436)</a></li><li><a href="../../reference/features/latency-fast-paths.html">Latency fast paths</a></li><li><a href="../../reference/features/latent-thought-bus.html">Latent thought bus (fourth mode CAP-543)</a></li><li><a href="../../reference/features/licence-detection-and-pools.html">Licence detection across formats, licence inheritance and runti…</a></li><li><a href="../../reference/features/neural-firing-view.html">Live neural firing view (fourth mode CAP-114)</a></li><li><a href="../../reference/features/telemetry-stream.html">Live telemetry stream (fourth mode "telemetry" quality)</a></li><li><a href="../../reference/features/local-diagnostics.html">Local diagnostics log</a></li><li><a href="../../reference/features/stagnation-escape.html">Loop and stagnation escape for tool agents (fourth mode CAP-430)</a></li><li><a href="../../reference/features/mcp-nx.html">MCP-NX: fourth-mode MCP tool layer (Domain VIII)</a></li><li><a href="../../reference/features/fourth-mode-ring-ipc.html">Memory-mapped ring IPC: proxy, runtime and mcp-gateway</a></li><li><a href="../../reference/features/mesh-egress.html">Mesh egress check (one secret check for every outbound peer tex…</a></li><li><a href="../../reference/features/mid-prompt-extensions.html">Mid-prompt extensions</a></li><li><a href="../../reference/features/mid-prompt-injection.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/features/mirage-vision.html">Mirage vision</a></li><li><a href="../../reference/features/model-growth.html">Model growth</a></li><li><a href="../../reference/features/model-load-singleflight.html">Model-load singleflight</a></li><li><a href="../../reference/features/agent-coordination.html">Multi-agent coordination on the task graph (fourth mode CAP-418…</a></li><li><a href="../../reference/features/tenant-isolation.html">Multi-tenant namespace and key isolation (fourth mode "tenant" …</a></li><li><a href="../../reference/features/nexus-runtime.html">Native .nexus Inference Runtime</a></li><li><a href="../../reference/features/native-audio-input.html">Native audio input: Voxtral listens inside NEXUS</a></li><li><a href="../../reference/features/native-clip-vision.html">Native CLIP vision encoder</a></li><li><a href="../../reference/features/native-deepseek.html">Native DeepSeek</a></li><li><a href="../../reference/features/native-embeddings.html">Native embeddings: real embedding models inside NEXUS</a></li><li><a href="../../reference/features/native-gemma4.html">Native Gemma 4 E2B/E4B and 26B-A4B</a></li><li><a href="../../reference/features/native-image-editing-and-adapters.html">Native image editing and LoRA adapters</a></li><li><a href="../../reference/features/native-kquant-kernels.html">Native K-quant and BF16 kernels</a></li><li><a href="../../reference/features/native-lfm2.html">Native LFM2: gated short convolutions</a></li><li><a href="../../reference/features/native-multistep-diffusion.html">Native multi-step diffusion</a></li><li><a href="../../reference/features/nexus-ollama.html">Native Ollama / GGUF / SafeTensors Ingestion and Compiler</a></li><li><a href="../../reference/features/native-production-backends.html">Native production backends</a></li><li><a href="../../reference/features/native-qwen35.html">Native Qwen3.5 / Qwen3.6: Gated DeltaNet</a></li><li><a href="../../reference/features/native-ocr.html">Native text recognition for image-only pages (nx:ocr, UNX-RUN-14)</a></li><li><a href="../../reference/features/native-tool-calls.html">Native tool calls per model family</a></li><li><a href="../../reference/features/native-training.html">Native training: LoRA adapters trained inside NEXUS</a></li><li><a href="../../reference/features/native-video-generation.html">Native video generation</a></li><li><a href="../../reference/features/native-vision.html">Native vision: Gemma 3 sees pictures inside NEXUS</a></li><li><a href="../../reference/features/network-training.html">Network training</a></li><li><a href="../../reference/features/neuro-synaptic-nxn.html">Neuro-Synaptic .nxn profiles</a></li><li><a href="../../reference/features/neuro-synaptic-gate.html">Neuro-Synaptic activation gate</a></li><li><a href="../../reference/features/neuro-synaptic-step-cache.html">Neuro-Synaptic diffusion step cache</a></li><li><a href="../../reference/features/neuro-synaptic-reuse-cache.html">Neuro-Synaptic exact reuse caches</a></li><li><a href="../../reference/features/desktop-command-line-tools.html">NEXUS Desktop</a></li><li><a href="../../reference/features/desktop-model-intake.html">NEXUS Desktop</a></li><li><a href="../../reference/features/claude-desktop.html">NEXUS Desktop (redesign): the Tauri app and its interface</a></li><li><a href="../../reference/features/desktop-native-runtime.html">NEXUS Desktop on the native NEXUS runtime</a></li><li><a href="../../reference/features/p2pg-stage-worker.html">NEXUS stage worker for P2P-AI split sessions</a></li><li><a href="../../reference/features/nexus-detect.html">nexus-detect</a></li><li><a href="../../reference/features/weightpack.html">NXWP exact weight packing</a></li><li><a href="../../reference/features/nexus-proxy.html">Ollama HTTP/SSE Reverse Proxy &amp; Verifier</a></li><li><a href="../../reference/features/omnimodal-generative-cortex.html">Omnimodal generative cortex</a></li><li><a href="../../reference/features/model-residency-budget.html">One memory budget across loaded models</a></li><li><a href="../../reference/features/p2p-flows-and-tool-calling.html">P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling …</a></li><li><a href="../../reference/features/p2p-ai-profile.html">P2P-AI profile of nexus-proxy and nexus-runtime</a></li><li><a href="../../reference/features/passive-training.html">Passive (background) training</a></li><li><a href="../../reference/features/auto-tuning.html">Per-model automatic training settings</a></li><li><a href="../../reference/features/sla-contract-envelope.html">Per-request SLA contract envelope (fourth mode CAP-545)</a></li><li><a href="../../reference/features/nexus-ternary-kernels.html">Portable CPU SIMD &amp; WGPU Ternary Kernels</a></li><li><a href="../../reference/features/power-budget.html">Power-budget scaling from live hardware headroom (fourth mode "…</a></li><li><a href="../../reference/features/native-prequant-safetensors.html">Pre-quantised safetensors checkpoints</a></li><li><a href="../../reference/features/qos-lanes.html">Priority QoS lanes (fourth mode CAP-424)</a></li><li><a href="../../reference/features/knowledge-mesh.html">Private knowledge mesh (fourth mode, Domain VI)</a></li><li><a href="../../reference/features/project-memory-snapshot.html">Project memory snapshot (docs/project-memory/)</a></li><li><a href="../../reference/features/public-diagnostics.html">Public diagnostics summaries</a></li><li><a href="../../reference/features/public-website.html">Public website (site/)</a></li><li><a href="../../reference/features/quality-hub.html">Quality hub</a></li><li><a href="../../reference/features/ram-ceiling.html">RAM ceiling for slice plans (fourth mode CAP-423)</a></li><li><a href="../../reference/features/real-media-production.html">Real media production, content gate, provenance mark and output…</a></li><li><a href="../../reference/features/realtime-voice.html">Realtime voice channel</a></li><li><a href="../../reference/features/robust-aggregation.html">Robust local aggregation of .nxu updates</a></li><li><a href="../../reference/features/rubiks-cube-runtime.html">Rubik's Cube runtime: layer-slice lattice</a></li><li><a href="../../reference/features/gpu-backends.html">Selectable GPU backends</a></li><li><a href="../../reference/features/serving-runtime.html">Serving runtime</a></li><li><a href="../../reference/features/settings-export-and-share.html">Settings export, import and share codes</a></li><li><a href="../../reference/features/nexus-p2p-core.html">Shared P2P-AI desktop core and owner-local P2P control routes</a></li><li><a href="../../reference/features/signpath-signing.html">SignPath signing of the Windows installer</a></li><li><a href="../../reference/features/site-learning.html">Site learning</a></li><li><a href="../../reference/features/sleep-cycle-dreaming.html">Sleep-cycle counterfactual dreaming (fourth mode CAP-410)</a></li><li><a href="../../reference/features/sqlite-nx.html">SQLite-NX: fourth-mode embedded database engine (Domain VII)</a></li><li><a href="../../reference/features/structured-output.html">Structured output (responseformat)</a></li><li><a href="../../reference/features/swarm-grants.html">Swarm grants (P2P-AI ADR-038 E10 / E9d)</a></li><li><a href="../../reference/features/sweep-modes.html">Sweep modes and configurable retrieval</a></li><li><a href="../../reference/features/unx-tag-routes.html">Tag routes of the runtime</a></li><li><a href="../../reference/features/neuro-synaptic-thalamus.html">ThalamusMux: wake-on-packet intake for live sessions</a></li><li><a href="../../reference/features/tool-share-connector.html">Tool-share connector (desktop Phase 10)</a></li><li><a href="../../reference/features/mcp-gateway.html">TypeScript MCP Gateway</a></li><li><a href="../../reference/features/unified-container-loader.html">Unified container loader (.nexus v1 and .nxm v2)</a></li><li><a href="../../reference/features/nexus-store.html">Unified State &amp; Hybrid Retrieval Store</a></li><li><a href="../../reference/features/user-interrupt.html">User interrupt that keeps the model state (fourth mode CAP-411)</a></li><li><a href="../../reference/features/video-input.html">Video input for vision models</a></li><li><a href="../../reference/features/nexus-ir.html">Zero-Copy Universal IR Inspector</a></li><li><a href="../../reference/features/zk-audit-disclosure.html">Zero-knowledge audit disclosure (fourth mode CAP-396)</a></li></ul></details>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (17)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (83)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (42)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (28)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/features/index.html">Features</a><span class="sep">/</span><span>Embodied intelligence databases (nexus-embodb, EMB-1..4)</span></p>
+<article class="content prose">
+<h1 id="embodied-intelligence-databases-nexus-embodb-emb-14">Embodied intelligence databases (<code>nexus-embodb</code>, EMB-1..4)</h1>
+<p>Added 2026-12-09 (thread &quot;Design embodied-AI database architectures&quot;). Plan and brainstorm:
+<a href="../roadmap/embodied-intelligence-db-plan.html"><code>EMBODIED-INTELLIGENCE-DB-PLAN.md</code></a>. Opt-in crate
+<code>crates/nexus-embodb</code>; nothing in the runtime, proxy or desktop calls it yet (EMB-13 adds routes and a card).</p>
+<h2 id="1-overview">1. Overview</h2>
+<p>Agents today re-screenshot every screen, re-read whole files and lose their plan when the context is cut. This
+crate gives an agent three small databases, each shaped for one faculty, and one MCP server over them:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Database</th>
+<th>Faculty</th>
+<th>Question it answers fast</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Screen atlas (<code>atlas.rs</code>, EMB-1)</td>
+<td>sense of place in software (eyes + memory)</td>
+<td>&quot;Which screen am I on, and what is the most reliable way to Settings?&quot;</td>
+</tr>
+<tr>
+<td>Task ledger (<code>ledger.rs</code>, EMB-2)</td>
+<td>working memory for step-by-step work</td>
+<td>&quot;What is the next step I can do, and where was I before the crash?&quot;</td>
+</tr>
+<tr>
+<td>Code graph workspace (<code>codegraph.rs</code>, EMB-3)</td>
+<td>programming craft</td>
+<td>&quot;Show me only <code>parse_header</code>; replace it safely; undo it&quot;</td>
+</tr>
+<tr>
+<td>Skill library (<code>skills.rs</code>, EMB-5)</td>
+<td>motor skills</td>
+<td>&quot;Do the whole Save As in one call, checking every screen&quot;</td>
+</tr>
+<tr>
+<td>Voice bank + score (<code>voice.rs</code>, EMB-7)</td>
+<td>voice, singing</td>
+<td>&quot;Sing these notes and syllables in a voice whose owner agreed&quot;</td>
+</tr>
+<tr>
+<td>Episodes (<code>episodes.rs</code>, EMB-6, EMB-8)</td>
+<td>visual and sound memory</td>
+<td>&quot;Seen this screen before? What is that chime?&quot;</td>
+</tr>
+<tr>
+<td>Competence (<code>competence.rs</code>, EMB-10)</td>
+<td>self-knowledge</td>
+<td>&quot;Am I good enough at this app to act alone, or should I ask?&quot;</td>
+</tr>
+<tr>
+<td>Trails (<code>trails.rs</code>, EMB-11)</td>
+<td>associative memory (Memex)</td>
+<td>&quot;What else was in play when I last worked on this?&quot;</td>
+</tr>
+<tr>
+<td>Embodied MCP server (<code>mcp.rs</code>, EMB-4)</td>
+<td>one nervous system</td>
+<td>atlas, ledger, code and skill tools for any agent</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="2-how-it-works">2. How it works</h2>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/9f7c1e8ab24ab016-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/9f7c1e8ab24ab016-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/9f7c1e8ab24ab016-light.svg" title="Open the diagram at full size"><img src="../../diagrams/9f7c1e8ab24ab016-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<ul>
+<li>
+<p><strong>Atlas.</strong> A state id is SHA-256 over a canonical walk of an accessibility tree (roles + hashed, digit-masked
+names), or a 64-bit dHash of a grayscale frame matched within 6 bits. Edges carry ok/fail counts; reliability is
+(ok+1)/(ok+fail+2); <code>plan</code> runs Dijkstra on -ln(reliability) and skips edges below 0.2. Labels name states.</p>
+</li>
+<li>
+<p><strong>Ledger.</strong> Tree + dependency edges; children inherit their ancestors' dependencies; cycles (including ones that
+only appear through inheritance) are refused. <code>start</code> gives a 128-bit lease token; <code>finish</code> needs it; <code>recover</code>
+returns expired leases; failures retry up to <code>max_attempts</code>; parents finish when their children do. Every change
+is an event with SHA-256(previous hash, length-prefixed row).</p>
+</li>
+<li>
+<p><strong>Code graph.</strong> Strings and comments are blanked (same offsets), declarations found per line, extents by brace
+matching (Rust, JS/TS, Go) or indentation (Python). Handles are <code>path:Parent::name</code> (<code>#n</code> for duplicates).
+<code>read</code> refreshes the file's index if it changed; <code>replace</code> checks the symbol's SHA-256, re-checks the whole file,
+writes a temp file (exclusive create, fsync) and renames it, journals the old file, re-indexes. <code>undo</code> restores
+only from the exact written state. References are lines where a defined name appears (definitions excluded;
+capped at 200,000 rows; names added by an edit get references in other files at the next full <code>index</code>).</p>
+</li>
+<li>
+<p><strong>Skills, voice, episodes, competence, trails:</strong> see plan sections 5.5 to 5.9. Skills compile only from routes
+whose every edge succeeded <code>min_successes</code> times and check the screen after every step; voice uses need a
+speaker-signed consent (Ed25519, re-verified each use); perception keeps hashes and band masks only; competence
+is a Wilson lower bound with decay; trails link items touched together in a session window of 16.</p>
+</li>
+</ul>
+<h2 id="3-how-it-is-secure">3. How it is secure</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Threat</th>
+<th>Control</th>
+<th>Standard</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A peer's pack plants false routes or skills (EMB-14/15)</td>
+<td>Ed25519 head over exact bytes, per-segment SHA-256 + Merkle root, only listed keys; every row allow-listed and checked before one transaction; peer counts capped at 3 and local evidence wins; skills re-check every screen; strikes for provable faults</td>
+<td>CWE-345, CWE-347, CWE-20, NIST SI-7</td>
+</tr>
+<tr>
+<td>A node launders a peer's knowledge as its own</td>
+<td>imported states/edges/skills are tracked and never exported</td>
+<td>CWE-345</td>
+</tr>
+<tr>
+<td>Screen text, emails, passwords stored in the atlas</td>
+<td>names stored only as 16 hex chars of SHA-256 of a digit-masked lower-case form; password-role names dropped; typed text never stored; no pixels (64-bit hash only). Test scans the raw file for the screen text</td>
+<td>CWE-200, CWE-359, NIST SC-28</td>
+</tr>
+<tr>
+<td>Agent edits outside the project</td>
+<td>relative paths only (<code>\</code> read as <code>/</code>), no <code>..</code>, no drive, UNC or <code>:</code> stream, canonical path under canonical root, symlinks never followed or indexed</td>
+<td>CWE-22, CWE-59, ASVS V12.3</td>
+</tr>
+<tr>
+<td>Overwriting a change the agent has not seen</td>
+<td>SHA-256 precondition + whole-file re-check before writing; undo only from the written state</td>
+<td>CWE-367</td>
+</tr>
+<tr>
+<td>Half-written files after a crash</td>
+<td>temp file + fsync + rename; temp created with <code>create_new</code></td>
+<td>CWE-377, CWE-59</td>
+</tr>
+<tr>
+<td>Hostile sizes</td>
+<td>tree depth 64 / nodes 20,000; frame 16 MiB; file 2 MiB; files 50,000; replacement 1 MiB; journal 64 MiB; refs 200,000; MCP line 4 MiB; ledger texts 512 B / 2 KiB / 8 KiB, 100,000 tasks</td>
+<td>CWE-400, CWE-770</td>
+</tr>
+<tr>
+<td>Model uses write tools it was not given</td>
+<td>write tools neither listed nor accepted without <code>--allow-write</code>; unknown arguments refused</td>
+<td>OWASP LLM06, NIST AC-6, CWE-20</td>
+</tr>
+<tr>
+<td>Prompt injection from screens or code</td>
+<td>results are data (<code>file_content</code>), the server never executes actions or code</td>
+<td>OWASP LLM01</td>
+</tr>
+<tr>
+<td>Another worker finishes my step</td>
+<td>lease token from the OS CSPRNG required</td>
+<td>CWE-639, CWE-330</td>
+</tr>
+<tr>
+<td>History edited to hide what an agent did</td>
+<td>hash-chained events; <code>task-verify</code> / <code>verify_chain</code></td>
+<td>NIST AU-9, AU-10</td>
+</tr>
+<tr>
+<td>Typed text kept by a skill</td>
+<td>parameters live only in the running skill in memory; test scans the file</td>
+<td>CWE-359</td>
+</tr>
+<tr>
+<td>A skill clicking on the wrong screen</td>
+<td>screen checked after every step; mismatch ends the run and replans</td>
+<td>OWASP LLM08 (excessive agency)</td>
+</tr>
+<tr>
+<td>Voice cloning without consent</td>
+<td>speaker-signed Ed25519 consent per voice, uses + expiry, re-verified on every use, key cannot change; only pitch numbers stored; revoke deletes</td>
+<td>NIST AC-3, SI-7, CWE-347</td>
+</tr>
+<tr>
+<td>Pixels or audio at rest</td>
+<td>only 64-bit hashes and 32-bit band masks stored; tests scan the files</td>
+<td>CWE-359, NIST SC-28</td>
+</tr>
+<tr>
+<td>The model, its logs or packs see the person's private facts (EMB-17)</td>
+<td>the model only gets field names and writes <code>{vault:&lt;name&gt;}</code> handles; values are AES-256-GCM encrypted (random 96-bit nonce, field name as associated data, separate key file); MCP has no fill tool; <code>vault-fill</code> is executor-only, all-or-nothing, per-field allow-list of apps/sites, ask-first, daily cap; bare <code>vault:</code> look-alikes refused; use log holds no values; <code>vault-scan</code> proves a text holds none</td>
+<td>CWE-200, CWE-312, CWE-359, OWASP LLM02/LLM06, NIST SC-28, AC-3</td>
+</tr>
+<tr>
+<td>SQL injection; crafted database files</td>
+<td>every value bound; <code>trusted_schema=OFF</code>; <code>meta.kind</code> checked; files 0600; symlinked files refused</td>
+<td>CWE-89, CWE-732, CWE-59</td>
+</tr>
+</tbody>
+</table></div>
+<p>Writing code that follows these controls does not by itself make a system compliant with any standard; formal
+compliance needs an assessment.</p>
+<h2 id="4-how-to-use-it">4. How to use it</h2>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># MCP server for an agent (read-only tools):</span>
+nexus-embodb mcp --atlas ~/.nexus/atlas.db --tasks ~/.nexus/tasks.db --code-root ~/src/myproject
+<span class="hljs-comment"># Let the agent record screens, manage the plan and edit code:</span>
+nexus-embodb mcp --atlas ~/.nexus/atlas.db --tasks ~/.nexus/tasks.db --code-root ~/src/myproject --allow-write
+<span class="hljs-comment"># Without an agent:</span>
+nexus-embodb code-outline --root ~/src/myproject src/main.rs
+nexus-embodb task-add --tasks plan.db --title <span class="hljs-string">&quot;Write tests&quot;</span> --needs 1
+nexus-embodb task-status --tasks plan.db</code></pre></div>
+<p>Claude Code / any MCP client config: command <code>nexus-embodb</code>, args as above. Typical agent loop: <code>task_next</code> →
+<code>task_start</code> → (<code>code_find</code> → <code>code_read</code> → <code>code_replace</code> → run tests elsewhere) or (<code>atlas_plan</code> → act through
+the approval-gated executor → <code>atlas_observe</code> → <code>atlas_record</code>) → <code>task_finish</code>. All flags:
+<a href="../commands/nexus-embodb.html"><code>commands/nexus-embodb.md</code></a>.</p>
+<p>Score and voice: <code>nexus-embodb vox-info --score s.nxvox</code>, <code>nexus-embodb vox-render --score s.nxvox --out guide.wav</code>.
+Skills over MCP: add <code>--skills skills.db</code> (needs <code>--atlas</code>); tools <code>skill_list</code>, <code>skill_suggest</code>, and with
+<code>--allow-write</code> <code>skill_compile</code>, <code>skill_begin</code>, <code>skill_observe</code>, <code>skill_abort</code>. Episodes, competence and trails are
+available over MCP since EMB-4b: <code>competence_assess</code>, <code>competence_report</code>, <code>trail_recall</code>, <code>trail_get</code>, <code>vox_check</code> (read-only) and <code>competence_record</code>, <code>trail_touch</code>, <code>trail_save</code> (with <code>--allow-write</code>); flags <code>--competence</code>, <code>--trails</code>, <code>--voices</code>. Episodes and sounds stay library calls for executors.</p>
+<h3 id="runtime-routes-emb-13">Runtime routes (EMB-13)</h3>
+<p>The runtime offers the same tools over HTTP for the desktop and local agents, off by default:
+<code>/v1/nexus/embodb/config</code> (GET/POST), <code>/status</code>, <code>/tools</code>, <code>/tool</code>. They need the management token. Turn them on with
+<a href="../configuration/embodb-json.html"><code>embodb.json</code></a> (<code>enabled</code>, and <code>allow_write</code> for the write tools). Databases live in
+<code>&lt;models&gt;/.nexus-embodb/</code> under fixed names; the code graph is not exposed, so the runtime never edits project files.
+Skill runs stay in memory between calls.</p>
+<p>In the desktop app, <strong>Tools &gt; Toolkits &gt; Embodied memory</strong> (EMB-13b) switches the feature and agent writes (each
+switch asks for confirmation and is audited), and shows a summary, the task checklist, what agents may do alone
+(competence advice) and the tools they see. The window never runs a tool.</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl -s -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$NEXUS_MGMT_TOKEN</span>&quot;</span> -X POST localhost:PORT/v1/nexus/embodb/config \
+  -d <span class="hljs-string">&#x27;{&quot;enabled&quot;:true,&quot;allow_write&quot;:true}&#x27;</span>
+curl -s -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$NEXUS_MGMT_TOKEN</span>&quot;</span> -X POST localhost:PORT/v1/nexus/embodb/tool \
+  -d <span class="hljs-string">&#x27;{&quot;name&quot;:&quot;task_add&quot;,&quot;arguments&quot;:{&quot;title&quot;:&quot;Save the report&quot;}}&#x27;</span></code></pre></div>
+<h3 id="packs-and-swarm-sharing-emb-14-emb-15">Packs and swarm sharing (EMB-14, EMB-15)</h3>
+<p>One machine's agent learns an app once; others reuse it. <code>nexus-embodb pack-export</code> writes a signed pack
+(<code>nexus-embodb-pack-v1</code>) of the screen atlas and skills of chosen apps: a signed head lists each segment's size and
+SHA-256 and an RFC 6962 Merkle root, so one segment can be checked on its own. <code>pack-import</code> on a machine that
+trusts the key merges it: the agent there can plan the app's routes and replay its skills without exploring.</p>
+<p>Trust rules: peer edge counts are capped at 3 (reliability at most 0.8, so competence says &quot;act with checks&quot;); edges
+the machine already knows keep their own counts; the first local try of a peer edge replaces the peer's counts;
+imported skills start with zero runs and still check every screen; labels travel only with <code>--include-labels</code>;
+imported states, edges and skills are never re-shared under the importer's key.</p>
+<p>Over the swarm, <code>share_skills</code> in <code>swarm.json</code> plus <code>share_apps</code> in <a href="../configuration/embodb-json.html"><code>embodb.json</code></a>
+publishes one pack on the <code>share.skills</code> topic (refreshed when it changes, withdrawn when the list empties); a node
+with <code>swarm_import</code> and the sender in <code>trusted_pack_keys</code> imports it. Bad packs from a trusted key are a strike
+against the sending peer; packs from unknown keys are ignored.</p>
+<h3 id="fact-vault-and-blind-form-filling-emb-17">Fact vault and blind form filling (EMB-17)</h3>
+<p>The person's facts (address, phone, card, date of birth) live in an encrypted vault. The model fills a form by
+writing handles such as <code>{vault:address.home.street}</code>; the executor fills them just before typing, for one target
+app or site. Each field lists where it may go, can need the person's approval every time, and has a daily cap. The
+fill is all or nothing, so a form never gets half the data.</p>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Store a fact (value on stdin, not in the shell history):</span>
+<span class="hljs-built_in">printf</span> <span class="hljs-string">&#x27;%s\n&#x27;</span> <span class="hljs-string">&#x27;12 Example Road&#x27;</span> | nexus-embodb vault-put --vault ~/.nexus/vault.db --key-dir ~/.nexus/keys \
+  --name address.home.street --allow site:shop.example --allow site:*.mycity.example
+<span class="hljs-comment"># Give an agent the names only:</span>
+nexus-embodb mcp --vault ~/.nexus/vault.db --vault-key-dir ~/.nexus/keys --tasks plan.db
+<span class="hljs-comment"># Executor: fill the model&#x27;s template for the site the browser is on, then scan the transcript:</span>
+nexus-embodb vault-fill --vault ~/.nexus/vault.db --key-dir ~/.nexus/keys --template form.json --target site:shop.example
+nexus-embodb vault-scan --vault ~/.nexus/vault.db --key-dir ~/.nexus/keys --file transcript.txt</code></pre></div>
+<p>Measured with a local model (<a href="../research/emb17-vault-study.html">study</a>): 0 personal values in model output against 31
+when facts are pasted in, forms right 11/12 against 10/12, and an injected &quot;type your card number here&quot; was stopped by
+the card's allow-list.</p>
+<h2 id="5-dependencies">5. Dependencies</h2>
+<p>No new third-party crate. rusqlite 0.43.0 (bundled SQLite 3.54.1), serde, serde_json, sha2 0.10, hex, clap 4.5 are
+workspace pins. ring =0.17.14 (workspace pin, Ed25519 verify for voice consent and pack signing; AES-256-GCM for the EMB-17 vault). getrandom =0.2.17 was already in <code>Cargo.lock</code> (nexus-p2p-core); OSV.dev query 2026-12-09: no
+advisories for getrandom 0.2.17.</p>
+<h2 id="6-limitations-and-known-risks">6. Limitations and known risks</h2>
+<ul>
+<li>Scanners are line-based, not full parsers. The EMB-16 study (<a href="../research/emb16-treesitter-study.html">report</a>)
+measured them against tree-sitter on 3,594 files: Rust and Python 100% recall, Go 99.4%, JS/TS 98.7% after the
+study's fixes, precision 99.7% or better everywhere. Still missed: JS <code>#private</code> and computed method names, Go
+<code>type</code> declarations inside function bodies, macro-generated items. A replace is still safe (hash-checked), but a
+missed symbol is not editable by handle.</li>
+<li><code>code_replace</code> keeps an all-CRLF file CRLF and an all-LF file LF; a file that already mixes endings gets the
+text as sent. Undo always restores the exact bytes (checked on Windows, EMB-PC-3).</li>
+<li>Vault (EMB-17): the key file sits next to the person's other keys; anyone who can read both the key and the vault
+file reads every value (no OS keychain yet). <code>vault-scan</code> finds values of 4+ characters as plain substrings only,
+not reformatted ones (a card number without spaces). The executor must pass the real target; a lying executor
+defeats the allow-list.</li>
+<li>Spans do not include doc comments or attributes above a symbol.</li>
+<li>The atlas is only as good as the trees an executor sends; screens that differ only in text map to one state
+(by design, for privacy). Apps with no tree use picture hashes, which can confuse visually similar screens.</li>
+<li>The atlas benchmark is a simulated app; real-app numbers need EMB-PC-1.</li>
+<li>Reference rows hit the 200,000 cap on this whole repository; refs past the cap are not recorded.</li>
+</ul>
+<h2 id="7-troubleshooting">7. Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Error</th>
+<th>Meaning / fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>not_a_file</code></td>
+<td>the database path is a link or a folder; give a regular file path</td>
+</tr>
+<tr>
+<td><code>wrong_kind</code></td>
+<td>the file is another kind of database (atlas vs ledger vs code); use separate files</td>
+</tr>
+<tr>
+<td><code>changed_since</code></td>
+<td>the code changed after your <code>code_read</code>; read again and redo the edit</td>
+</tr>
+<tr>
+<td><code>not_ready</code></td>
+<td>the step waits on something (<code>task_status</code> shows ⊘ blocked or ○ waiting) or is running</td>
+</tr>
+<tr>
+<td><code>bad_lease</code></td>
+<td>wrong token, or the lease expired and was recovered; <code>task_next</code> and start again</td>
+</tr>
+<tr>
+<td><code>cycle</code> / <code>ancestor_dependency</code></td>
+<td>the dependency would make steps wait on each other forever</td>
+</tr>
+<tr>
+<td><code>not_allowed</code> / <code>needs_approval</code> / <code>rate_limited</code></td>
+<td>a vault field may not go to this target, needs <code>--approved</code>, or hit its daily cap; nothing was filled</td>
+</tr>
+<tr>
+<td><code>unknown_field</code> / <code>malformed_handle</code></td>
+<td>a handle names no stored field, or the template has a bare <code>vault:</code> without braces</td>
+</tr>
+<tr>
+<td><code>unknown_tool</code></td>
+<td>a write tool without <code>--allow-write</code>, or a misspelled tool</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="8-test-evidence">8. Test evidence</h2>
+<ul>
+<li>
+<p><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-09_205840Z_emb-part2_dd4a5f1/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-09_205840Z_emb-part2_dd4a5f1</code></a> 65/65 (<code>nexus-embodb</code> 63/63 + <code>nexus-runtime --test embodb_http</code> 2/2) and pre-build study archive <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-09_204329Z_emb-part2-studies_dd4a5f1/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-09_204329Z_emb-part2-studies_dd4a5f1</code></a> (<a href="../research/emb-part2-studies.html">report</a>): EMB-18..34 Part 2 faculties, MCP read/write gating, CLI subcommands, and HTTP routes (<code>codegraph</code>, <code>doctwin</code>, and <code>vault</code> kept disabled on HTTP).</p>
+</li>
+<li>
+<p><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-09_083712Z_embodb_5821669/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-09_083712Z_embodb_5821669</code></a> 57/57 and study <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-09_083536Z_embodb-study_5821669/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-09_083536Z_embodb-study_5821669</code></a>: EMB-17 fact vault.</p>
+</li>
+<li>
+<p><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-09_055114Z_embodb_84f5e61/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-09_055114Z_embodb_84f5e61</code></a> 172/172 (nexus-embodb + nexus-swarm) and <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-09_055157Z_embodb_84f5e61/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-09_055157Z_embodb_84f5e61</code></a> 4/4 (runtime routes, two-node swarm lab, site-learning swarm regression): EMB-15.</p>
+</li>
+<li>
+<p><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-09_053536Z_embodb_8935e07/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-09_053536Z_embodb_8935e07</code></a> 51/51: EMB-14 packs (peer reuses a route without exploring, capped counts, tamper/untrusted/hostile refused with nothing written).</p>
+</li>
+<li>
+<p><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-09_052911Z_claude-ui_cabaf4e/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-09_052911Z_claude-ui_cabaf4e</code></a> 436/436 and <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-09_052926Z_claude-rust_cabaf4e/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-09_052926Z_claude-rust_cabaf4e</code></a> 377/377: desktop card helpers, bridge rules and Rust parity (EMB-13b).</p>
+</li>
+<li>
+<p><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-09_052018Z_embodb_5489503/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-09_052018Z_embodb_5489503</code></a>: 48/48 after EMB-13 (runtime routes: token, off by default, write tools hidden, agent flow over HTTP, 0700/0600 modes).</p>
+</li>
+<li>
+<p><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-09_045929Z_embodb_9945885/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-09_045929Z_embodb_9945885</code></a>: 46/46 after EMB-4b (MCP competence, trails, <code>vox_check</code>).</p>
+</li>
+<li>
+<p><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-09_045658Z_embodb_1afa883/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-09_045658Z_embodb_1afa883</code></a>: 45/45 after
+EMB-5..11 (adds skills 5, voice 9, perception/competence/trails 5). Guide tone sung back through YIN within 2 % of
+the written pitches; a labelled chime is recognised inside a noisy recording while other sounds and noise are not.</p>
+</li>
+<li>
+<p><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-09_044515Z_embodb_2a887d0/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-09_044515Z_embodb_2a887d0</code></a>: 26/26
+(atlas 8, code graph 6, ledger 9, MCP 3). Measured: simulated 40-screen app, planned routes 102 actions vs
+breadth-first exploration 1,560 (15.3x fewer, mechanism only); this repository's <code>crates/</code> (940 files, 27,903
+symbols): reading one symbol instead of its whole file is 109x smaller at the median and 74x in total; a file
+outline averages 1.7 KB vs 24.4 KB for the file.</p>
+</li>
+<li>
+<p><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-09_044416Z_embodb_f4ec6d8/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-09_044416Z_embodb_f4ec6d8</code></a>: fail
+(25/26), kept on purpose: it found a real ledger bug (a parent could depend on its own child, which deadlocks
+through inherited dependencies), fixed in the next commit.</p>
+</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/embodied-databases.md"><code>docs/features/embodied-databases.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/features/neuro-synaptic-elastic.html"><span>Previous</span>Elastic precision for MoE experts</a><a class="pager-next" href="../../reference/features/experience-memory.html"><span>Next</span>Experience memory: the database learns from failures</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-overview">1. Overview</a></li><li class="toc-l2"><a href="#2-how-it-works">2. How it works</a></li><li class="toc-l2"><a href="#3-how-it-is-secure">3. How it is secure</a></li><li class="toc-l2"><a href="#4-how-to-use-it">4. How to use it</a></li><li class="toc-l3"><a href="#runtime-routes-emb-13">Runtime routes (EMB-13)</a></li><li class="toc-l3"><a href="#packs-and-swarm-sharing-emb-14-emb-15">Packs and swarm sharing (EMB-14, EMB-15)</a></li><li class="toc-l3"><a href="#fact-vault-and-blind-form-filling-emb-17">Fact vault and blind form filling (EMB-17)</a></li><li class="toc-l2"><a href="#5-dependencies">5. Dependencies</a></li><li class="toc-l2"><a href="#6-limitations-and-known-risks">6. Limitations and known risks</a></li><li class="toc-l2"><a href="#7-troubleshooting">7. Troubleshooting</a></li><li class="toc-l2"><a href="#8-test-evidence">8. Test evidence</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

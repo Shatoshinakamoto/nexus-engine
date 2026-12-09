@@ -1,14 +1,14 @@
 # P2P-AI Porting, Bundling & Unified Desktop Orchestration Plan
 
 **Status:** Architecture & Integration Plan (`nexus-engine` v2.9+, refreshed 2026-11-25 for `P2P-AI` ADR-031 & ADR-034 — `NX-P11`)
-**Source Repository Inspected:** [Shatoshinakamoto/P2P-AI](https://github.com/Shatoshinakamoto/nexus-engine) — upstream [`Shatoshinakamoto/P2P-AI`](https://github.com/Shatoshinakamoto/P2P-AI) (checked via `gh api` against `main`)
+**Source Repository Inspected:** [Shatoshinakamoto/nexus-p2p-network](https://github.com/Shatoshinakamoto/nexus-p2p-network) — upstream [`Shatoshinakamoto/nexus-p2p-network`](https://github.com/Shatoshinakamoto/nexus-p2p-network) (checked via `gh api` against `main`)
 **Target Desktop Surfaces:** **NEXUS Desktop** (`claude-rust` Tauri backend + `claude-ui` interface; legacy shells in `deprecated/`), `crates/nexus-proxy`, `crates/nexus-runtime`
 
 ---
 
 ## 1. Inventory of Inspected `P2P-AI` Components to Port & Orchestrate
 
-Direct inspection of `Shatoshinakamoto/P2P-AI` (updated for **ADR-031**, which consolidated P2P-AI onto the **Go gateway only** and retired secondary/TypeScript gateways, and **ADR-034**, which standardized volunteer and desktop setups on **Go nodes only** rather than five separate node languages) maps cleanly onto NEXUS's Sliced Execution & P2P Audit Swarm goals:
+Direct inspection of `Shatoshinakamoto/nexus-p2p-network` (updated for **ADR-031**, which consolidated P2P-AI onto the **Go gateway only** and retired secondary/TypeScript gateways, and **ADR-034**, which standardized volunteer and desktop setups on **Go nodes only** rather than five separate node languages) maps cleanly onto NEXUS's Sliced Execution & P2P Audit Swarm goals:
 
 | `P2P-AI` Component | Stack & Inspected Paths | Security & Runtime Guarantees | How It Integrates into NEXUS |
 | :--- | :--- | :--- | :--- |

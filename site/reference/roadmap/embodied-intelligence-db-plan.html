@@ -1,0 +1,1011 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Embodied intelligence databases: eyes, hands, voice and a working brain (EMB-) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Embodied intelligence databases: eyes, hands, voice and a working brain (EMB-)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (150)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (17)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (83)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
+<details class="side-group" open><summary>Roadmap and plans <span class="count">30</span></summary><ul><li><a href="../../reference/roadmap/index.html">Roadmap and plans: overview</a></li><li><a href="../../reference/roadmap/dbrt-architecture-plan.html">.dbrt as its own architecture and runtime</a></li><li><a href="../../reference/roadmap/alternative-runtimes-plan.html">Alternative language runtimes and engines beside the Rust engine</a></li><li><a href="../../reference/roadmap/artex-integration-plan.html">ARTEX integration + native agent-safety hardening (ARX)</a></li><li><a href="../../reference/roadmap/peer-swarm-plan.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/roadmap/coordinator-workflows-plan.html">Coordinator workflows plan</a></li><li><a href="../../reference/roadmap/diagnostics-upload-design.html">Decentralized public diagnostics</a></li><li><a href="../../reference/roadmap/develop-tab-and-nexus-cli-plan.html">Develop tab and NEXUS terminal CLI plan</a></li><li><a href="../../reference/roadmap/documenter-and-summaries-plan.html">Documenter, summaries and roadmap view plan</a></li><li><a href="../../reference/roadmap/storage-and-diagnostics-plan.html">Drive health, benchmark archive and opt-in diagnostics</a></li><li><a href="../../reference/roadmap/embodied-intelligence-db-plan.html" aria-current="page">Embodied intelligence databases</a></li><li><a href="../../reference/roadmap/latency-ideas.html">Latency ideas</a></li><li><a href="../../reference/roadmap/latency-plan.html">Latency plan</a></li><li><a href="../../reference/roadmap/mid-prompt-injection-plan.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/roadmap/mid-prompt-extensions-plan.html">Mid-prompt injection, next modes</a></li><li><a href="../../reference/roadmap/multi-device-compute-plan.html">Multi-GPU, GPU farms, multi-socket CPUs, large RAM and GPU back…</a></li><li><a href="../../reference/roadmap/native-format-loading-plan.html">Native loading of other model formats</a></li><li><a href="../../reference/roadmap/native-runtime-plan.html">Native NEXUS runtime: coverage audit and staged plan</a></li><li><a href="../../reference/roadmap/desktop-ui-port-goals.html">NEXUS Desktop UI — Legacy Feature Parity &amp; Porting Goals</a></li><li><a href="../../reference/roadmap/verification-and-debug-goals.html">NEXUS Engine — Live Build, Debug, Verification &amp; UI Goals</a></li><li><a href="../../reference/roadmap/nxllm-roadmap.html">NEXUS Engine → NEXUSEngineLLM</a></li><li><a href="../../reference/roadmap/master-unified-roadmap.html">NEXUS Master Unified Roadmap</a></li><li><a href="../../reference/roadmap/neuro-synaptic-plan.html">Nexus Neuro-Synaptic Runtime (NNSR) and .nxn container</a></li><li><a href="../../reference/roadmap/omnimodal-generative-cortex-plan.html">Omnimodal Generative Efferent Cortex (OGEC)</a></li><li><a href="../../reference/roadmap/network-training-roadmap.html">Passive and network training roadmap (NT)</a></li><li><a href="../../reference/roadmap/quality-hub-plan.html">Quality hub plan</a></li><li><a href="../../reference/roadmap/rubiks-cube-runtime-plan.html">Rubik's Cube runtime</a></li><li><a href="../../reference/roadmap/runtime-methods-plan.html">Runtime methods plan</a></li><li><a href="../../reference/roadmap/db-self-learning-plan.html">Self-learning database</a></li><li><a href="../../reference/roadmap/sweep-modes-roadmap.html">Sweep modes and selective retrieval — roadmap and TODO</a></li></ul></details>
+<details class="side-group" open><summary>Roadmap and plans / universal nxm <span class="count">13</span></summary><ul><li><a href="../../reference/roadmap/universal-nxm/01-current-state-and-gaps.html">01. Current state and gaps</a></li><li><a href="../../reference/roadmap/universal-nxm/02-model-format-landscape.html">02. Model format landscape and support plan</a></li><li><a href="../../reference/roadmap/universal-nxm/03-capability-and-tag-taxonomy.html">03. Capability and tag taxonomy</a></li><li><a href="../../reference/roadmap/universal-nxm/04-automatic-detection-and-tagging.html">04. Automatic detection and tagging</a></li><li><a href="../../reference/roadmap/universal-nxm/05-composite-nxm-container.html">05. The composite .nxm: many models in one container</a></li><li><a href="../../reference/roadmap/universal-nxm/06-ecosystem-software-catalog.html">06. Reference catalog of popular AI software</a></li><li><a href="../../reference/roadmap/universal-nxm/07-nexus-parity-map.html">07. Parity map: what NEXUS needs to match the field</a></li><li><a href="../../reference/roadmap/universal-nxm/07-parity-status.html">07a. Parity map status (generated)</a></li><li><a href="../../reference/roadmap/universal-nxm/08-security-and-supply-chain.html">08. Security and supply chain</a></li><li><a href="../../reference/roadmap/universal-nxm/09-roadmap-goals-and-tasks.html">09. Roadmap: goals, phases, tasks and decisions</a></li><li><a href="../../reference/roadmap/universal-nxm/10-handoff-and-next-steps.html">10. Handoff: where the plan stands and what to do next</a></li><li><a href="../../reference/roadmap/universal-nxm/readme.html">Unified multi-modal .nxm</a></li><li><a href="../../reference/roadmap/universal-nxm/09-unx-con-13.html">UNX-CON-13</a></li></ul></details>
+<a class="side-link" href="../../reference/research/index.html">Research (28)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/roadmap/index.html">Roadmap and plans</a><span class="sep">/</span><span>Embodied intelligence databases: eyes, hands, voice and a working brain (EMB-)</span></p>
+<article class="content prose">
+<h1 id="embodied-intelligence-databases-eyes-hands-voice-and-a-working-brain-emb-">Embodied intelligence databases: eyes, hands, voice and a working brain (<code>EMB-*</code>)</h1>
+<p>Owner request (2026-12-09, thread &quot;Design embodied-AI database architectures&quot;): brainstorm the NEXUS database engine
+with creative freedom, add alternative database format architectures where they unlock new capabilities, and think
+about what people need from an AI that the original idea of artificial intelligence promised: something that sees,
+speaks (even sings and makes sounds others cannot), uses its hands on a real computer, programs in better ways than
+driving editor windows, and works through tasks step by step, intelligently. Also: restrictive limits of today's
+LLMs and old AI ideas that were never finished but are now possible.</p>
+<p>This page is the brainstorm and the plan. IDs are <code>EMB-n</code>. Status lives in the table in section 8. It builds on, and
+does not repeat: the category database (<a href="../features/catdb-context.html">catdb</a>), <code>.dbrt</code>
+(<a href="dbrt-architecture-plan.html">DBRT plan</a>), site learning (<a href="../features/site-learning.html">site-learning</a>), experience
+memory (<a href="db-self-learning-plan.html">LRN plan</a>, owned by the thread &quot;Build self-learning database architecture&quot;),
+SQLite-NX and federation (<a href="../features/sqlite-nx.html">sqlite-nx</a>, <a href="../features/federation.html">federation</a>), MCP-NX
+(<a href="../features/mcp-nx.html">mcp-nx</a>), the knowledge mesh (<a href="../features/knowledge-mesh.html">knowledge-mesh</a>), the fourth
+mode world-state and software-agent modules
+(<a href="../features/fourth-mode-world-state-and-software-agents.html">world state</a>), the cognitive workspace
+(<a href="../features/cognitive-workspace.html">cognitive-workspace</a>), realtime voice (<a href="../features/realtime-voice.html">realtime-voice</a>)
+and sleep-cycle consolidation (<a href="../features/sleep-cycle-dreaming.html">sleep-cycle-dreaming</a>).</p>
+<p>Labels used below: <strong>Built</strong> (code + tests on main), <strong>Plan</strong> (designed, not built), <strong>Study</strong> (only worth building if
+a measurement shows a gain; owner rule 2026-12-06), <strong>Speculative</strong> (an idea, no design yet).</p>
+<h2 id="1-the-core-idea-memory-shaped-like-the-body-that-uses-it">1. The core idea: memory shaped like the body that uses it</h2>
+<p>Today an LLM agent is a brain in a jar with a very short memory. Every turn it re-reads whole files, re-screenshots
+whole screens, re-derives the plan it lost when the context was cut, and forgets what worked last time. NEXUS
+already has strong pieces of a body (vision, OCR, audio input, realtime voice, world-state frames, tool calling,
+code auditors), but each one keeps its knowledge either nowhere or as flat text in catdb.</p>
+<p>A person does not store &quot;how to open the settings page&quot;, &quot;what my voice sounds like&quot;, &quot;where <code>parse_header</code> is&quot; and
+&quot;what I was halfway through&quot; in one kind of memory. They have a sense of place, motor skills, a voice, a craft and a
+working memory, each organised for the way it is used. The proposal is the same for NEXUS: <strong>one small database
+format per faculty</strong>, each organised for its own query, all joined by one shared spine (time, episode ids,
+content-addressed blobs), all opt-in, all local, all able to be packed into <code>.nxm</code> / <code>.dbrt</code> segments later.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Faculty</th>
+<th>Body analogy</th>
+<th>What the agent must answer fast</th>
+<th>Database format (this plan)</th>
+<th>Builds on</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Sense of place in software</td>
+<td>eyes + hippocampus</td>
+<td>&quot;Which screen am I on, and what gets me to Settings?&quot;</td>
+<td><strong>Screen atlas</strong> (<code>EMB-1</code>, Built)</td>
+<td>world-state frames, OCR, vision</td>
+</tr>
+<tr>
+<td>Working through tasks</td>
+<td>prefrontal cortex</td>
+<td>&quot;What is the next thing I can do, and where was I before the crash?&quot;</td>
+<td><strong>Task ledger</strong> (<code>EMB-2</code>, Built)</td>
+<td>coordinator workflows, checklists</td>
+</tr>
+<tr>
+<td>Programming craft</td>
+<td>a programmer's hands and head</td>
+<td>&quot;Show me <code>parse_header</code> only, replace it safely, undo it&quot;</td>
+<td><strong>Code graph workspace</strong> (<code>EMB-3</code>, Built)</td>
+<td>SWE auditors (CAP-481..520), cognitive workspace</td>
+</tr>
+<tr>
+<td>Tool use as one body</td>
+<td>nervous system</td>
+<td>one MCP surface over all of the above</td>
+<td><strong>Embodied MCP server</strong> (<code>EMB-4</code>, Built)</td>
+<td>MCP-NX, catdb MCP</td>
+</tr>
+<tr>
+<td>Motor skills</td>
+<td>cerebellum</td>
+<td>&quot;Do the whole 'export as PDF' skill in one call, with checks&quot;</td>
+<td>Skill library <code>.nxskill</code> (<code>EMB-5</code>, Plan)</td>
+<td>atlas paths, MCP-NX macro recorder (CAP-320)</td>
+</tr>
+<tr>
+<td>Visual episodes</td>
+<td>visual memory</td>
+<td>&quot;Have I seen this screen/picture before? what happened then?&quot;</td>
+<td>Keyframe episode store (<code>EMB-6</code>, Plan)</td>
+<td>CAP-468 surprise keyframes, dHash in atlas</td>
+</tr>
+<tr>
+<td>Voice and singing</td>
+<td>mouth, larynx</td>
+<td>&quot;Sing this lyric on these notes in my own consented voice&quot;</td>
+<td>Voice bank + score <code>.nxvox</code> (<code>EMB-7</code>, Plan)</td>
+<td>realtime voice, native TTS</td>
+</tr>
+<tr>
+<td>Hearing</td>
+<td>ears</td>
+<td>&quot;That's the build-finished chime / the user's voice&quot;</td>
+<td>Sound event memory (<code>EMB-8</code>, Plan)</td>
+<td>native audio input, barge-in CAP-449</td>
+</tr>
+<tr>
+<td>Shared thinking space</td>
+<td>blackboard / global workspace</td>
+<td>several specialists post partial results to one board</td>
+<td>Blackboard tables (<code>EMB-9</code>, Plan)</td>
+<td>latent thought bus, coordinator</td>
+</tr>
+<tr>
+<td>Self-knowledge</td>
+<td>proprioception</td>
+<td>&quot;Am I any good at this app/tool? should I ask instead?&quot;</td>
+<td>Competence ledger (<code>EMB-10</code>, Plan)</td>
+<td>MCP-NX competence CAP-310, proprioception vector</td>
+</tr>
+<tr>
+<td>Associative recall</td>
+<td>Memex trails</td>
+<td>&quot;What else was open/used when I last solved this?&quot;</td>
+<td>Associative trails (<code>EMB-11</code>, Plan)</td>
+<td>catdb, lessons</td>
+</tr>
+<tr>
+<td>Know-how of programming</td>
+<td>programmer's apprentice</td>
+<td>reusable &quot;clichés&quot; (patterns + their tests)</td>
+<td>Cliché library (<code>EMB-12</code>, Plan)</td>
+<td>code graph, lessons</td>
+</tr>
+</tbody>
+</table></div>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/8caa457376651f69-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/8caa457376651f69-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/8caa457376651f69-light.svg" title="Open the diagram at full size"><img src="../../diagrams/8caa457376651f69-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<h2 id="2-restrictive-limits-of-todays-llm-agents-and-the-database-answer">2. Restrictive limits of today's LLM agents, and the database answer</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Limit people hit today</th>
+<th>Why it happens</th>
+<th>Database answer</th>
+<th>Id</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Computer-use agents screenshot every step and still get lost</td>
+<td>no memory of the app's layout; every screen is new</td>
+<td>Screen atlas: screens become remembered states, actions become edges with measured success; plan the route first, look only to confirm</td>
+<td>EMB-1</td>
+</tr>
+<tr>
+<td>Agents redo the same exploration each session</td>
+<td>nothing persistent between sessions</td>
+<td>atlas + skills persist per app; shared optionally as signed bundles (as site learning does)</td>
+<td>EMB-1, EMB-5, EMB-15</td>
+</tr>
+<tr>
+<td>&quot;Programming&quot; by opening an editor or re-reading whole files</td>
+<td>text is the only interface</td>
+<td>Code graph: read and replace one symbol by name with a hash precondition; outline a file in a few lines; find references without opening files</td>
+<td>EMB-3</td>
+</tr>
+<tr>
+<td>Long tasks fall apart when the context is cut or the process crashes</td>
+<td>the plan lives only in the prompt</td>
+<td>Task ledger: plan, dependencies, leases and a hash-chained event log on disk; <code>next</code> tells the agent exactly where it was</td>
+<td>EMB-2</td>
+</tr>
+<tr>
+<td>Agents cannot tell what they are good at</td>
+<td>no self-model</td>
+<td>competence ledger from atlas edge reliability, lesson counts and task outcomes; low competence means &quot;ask the person&quot;</td>
+<td>EMB-10</td>
+</tr>
+<tr>
+<td>Voice is one fixed preset; no singing, no expressive sounds</td>
+<td>TTS models have no persistent voice identity or musical score input</td>
+<td>voice bank with consent records + a score format that aligns lyrics, notes and timing</td>
+<td>EMB-7</td>
+</tr>
+<tr>
+<td>Tools are a flat list the model must guess between</td>
+<td>MCP has no memory of which tool worked for what</td>
+<td>MCP surface backed by the databases: plans, outlines and lessons are tool results, not guesses</td>
+<td>EMB-4</td>
+</tr>
+<tr>
+<td>Mistakes repeat</td>
+<td>errors are not remembered</td>
+<td>experience memory (LRN, other thread) + failed atlas edges lower route reliability</td>
+<td>LRN, EMB-1</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="3-old-and-unfinished-ai-ideas-that-are-now-possible">3. Old and unfinished AI ideas that are now possible</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Idea (era)</th>
+<th>What it wanted</th>
+<th>What was missing then</th>
+<th>What is possible now</th>
+<th>Where it lands</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Memex, Vannevar Bush (1945)</td>
+<td>associative &quot;trails&quot; through everything a person read</td>
+<td>storage, search, a way to follow links automatically</td>
+<td>trails as rows over catdb passages, symbols, screens and tasks; an LLM writes the trail labels</td>
+<td>EMB-11 (Plan)</td>
+</tr>
+<tr>
+<td>SHRDLU, Winograd (1970)</td>
+<td>language grounded in a world the program can see and change</td>
+<td>the world was a toy blocks table</td>
+<td>the &quot;world&quot; is a real desktop; the atlas is the grounded model of it</td>
+<td>EMB-1 (Built)</td>
+</tr>
+<tr>
+<td>STRIPS / HTN planning (1971, 1990s)</td>
+<td>plans as operators with preconditions and effects</td>
+<td>brittle hand-written domains</td>
+<td>atlas edges are learned operators; the task ledger is the HTN; the LLM proposes, the database checks</td>
+<td>EMB-1, EMB-2 (Built)</td>
+</tr>
+<tr>
+<td>Hearsay-II blackboard (1976)</td>
+<td>many specialists cooperate on one shared board (it was a <em>speech</em> system)</td>
+<td>compute; brittle specialists</td>
+<td>specialists are models (vision, OCR, ASR, code) posting to one SQLite board</td>
+<td>EMB-9 (Plan)</td>
+</tr>
+<tr>
+<td>Minsky frames (1974), Schank scripts</td>
+<td>stereotyped situations with slots and defaults</td>
+<td>knowledge entry by hand</td>
+<td>screen states, skills and clichés are frames learned from use</td>
+<td>EMB-1, EMB-5, EMB-12</td>
+</tr>
+<tr>
+<td>Programmer's Apprentice, MIT (1980s)</td>
+<td>a partner that knows programming &quot;clichés&quot; and edits at the level of plans, not characters</td>
+<td>no robust parsing, no model to fill gaps</td>
+<td>code graph gives structure-level edits; an LLM supplies the cliché; tests check it</td>
+<td>EMB-3 (Built), EMB-12 (Plan)</td>
+</tr>
+<tr>
+<td>Soar chunking / ACT-R (1980s)</td>
+<td>turn a solved sub-problem into a new rule so it is never solved slowly again</td>
+<td>rules had to be symbolic</td>
+<td>a successful atlas path becomes a skill; a verified fix becomes a lesson</td>
+<td>EMB-5 (Plan), LRN</td>
+</tr>
+<tr>
+<td>Case-based reasoning (1980s-90s)</td>
+<td>solve new problems by adapting stored cases</td>
+<td>case retrieval was weak</td>
+<td>catdb routing + lessons + task ledger history are the case base</td>
+<td>LRN, EMB-2</td>
+</tr>
+<tr>
+<td>Cyc (1984-)</td>
+<td>common sense as a huge hand-written KB</td>
+<td>hand entry never finished</td>
+<td>common sense comes from the model; the database keeps only <em>this person's</em> world (their apps, code, voice)</td>
+<td>whole plan</td>
+</tr>
+<tr>
+<td>Gibson's affordances (1979), Brooks' subsumption (1986)</td>
+<td>perceive what an object lets you do; layered reflexes under deliberation</td>
+<td>robots; slow perception</td>
+<td>atlas stores affordances per state (which actions work there); reflex skills run below the LLM</td>
+<td>EMB-1, EMB-5</td>
+</tr>
+<tr>
+<td>Engelbart's augmentation, Smalltalk's live image (1960s-80s)</td>
+<td>the computer as a living, inspectable, changeable environment</td>
+<td>everything else was files</td>
+<td>the code graph + cognitive workspace make a project a live, queryable, branchable image</td>
+<td>EMB-3, cognitive workspace</td>
+</tr>
+<tr>
+<td>Vocaloid / concatenative singing (2000s)</td>
+<td>sing from notes + lyrics</td>
+<td>robotic sound, licensed voice banks</td>
+<td>neural TTS conditioned on a score; voice banks with recorded consent</td>
+<td>EMB-7 (Plan)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="4-how-the-databases-change-mcp-toolkits-and-developer-environments">4. How the databases change MCP toolkits and developer environments</h2>
+<ol>
+<li><strong>Plan before acting.</strong> <code>atlas_plan</code> turns &quot;go to the export dialog&quot; into a route with a success probability.
+The agent acts, confirms with one cheap look (structure hash or 64-bit picture hash), and records the edge. A
+computer-use agent stops being a screenshot loop.</li>
+<li><strong>Read symbols, not files.</strong> <code>code_outline</code>, <code>code_find</code>, <code>code_read</code>, <code>code_refs</code> return a few hundred bytes
+instead of whole files (measured on this repository, section 7). <code>code_replace</code> edits one symbol with a SHA-256
+precondition, an atomic write and an undo journal. No editor window, no whole-file rewrite, no lost concurrent
+change.</li>
+<li><strong>Resume, don't restart.</strong> <code>task_next</code> after a crash, a context cut or a new session returns the exact next
+leaf, with the plan's history. Leases stop two agents doing the same step; expired leases come back.</li>
+<li><strong>Learn from outcomes.</strong> Every atlas edge, code edit and task finish is an outcome row; experience memory (LRN)
+and the competence ledger (EMB-10) read them.</li>
+<li><strong>One body, many clients.</strong> The same MCP server serves the NEXUS CLI agent, the desktop Develop tab, P2P-AI-IDE
+and any external MCP client. Read-only by default; write tools only with <code>--allow-write</code>.</li>
+<li><strong>Package and share.</strong> Each faculty database is one SQLite file, so it can be a <code>.nxm</code> v2 segment or a <code>.dbrt</code>
+partition (DBA-8) and shared as signed bundles over the swarm, as site learning already does (EMB-15).</li>
+</ol>
+<h2 id="5-the-three-formats-built-now">5. The three formats built now</h2>
+<h3 id="51-screen-atlas-emb-1-cratesnexus-embodbsrcatlasrs">5.1 Screen atlas (<code>EMB-1</code>, <code>crates/nexus-embodb/src/atlas.rs</code>)</h3>
+<ul>
+<li><strong>State</strong> = one screen of one app. Its id is SHA-256 over a canonical walk of the accessibility tree: roles and
+<em>hashed, number-masked</em> names (so &quot;Inbox (12)&quot; and &quot;Inbox (13)&quot; are the same screen). Password fields' names are
+dropped. No raw screen text and no pixels are stored. For apps with no accessibility tree (games, canvases,
+remote desktops) the state can come from a 64-bit difference hash (dHash) of a grayscale frame; a new frame
+within a Hamming radius (default 6 bits) of a known state <em>is</em> that state.</li>
+<li><strong>Action</strong> = an allow-listed kind (<code>click</code>, <code>double_click</code>, <code>right_click</code>, <code>type</code>, <code>key</code>, <code>scroll</code>, <code>open</code>,
+<code>wait</code>) on a target selector. Typed text is <strong>never</strong> stored, only that something was typed into the target.</li>
+<li><strong>Edge</strong> = (state, action, next state) with success and failure counts. Reliability is the Laplace estimate
+(ok+1)/(ok+fail+2); routes are found with Dijkstra on cost -ln(reliability), so the most reliable route wins and
+edges under a floor are ignored.</li>
+<li><strong>Labels</strong> let a person or agent name a state (&quot;export dialog&quot;) and plan to the name.</li>
+</ul>
+<h3 id="52-task-ledger-emb-2-cratesnexus-embodbsrcledgerrs">5.2 Task ledger (<code>EMB-2</code>, <code>crates/nexus-embodb/src/ledger.rs</code>)</h3>
+<ul>
+<li>Tasks form a tree (parent/children) plus dependency edges (<code>needs</code>), with a cycle check on insert.</li>
+<li><code>next_ready</code> returns runnable leaves: pending, every dependency done, every ancestor's dependencies done.</li>
+<li><code>start</code> takes a lease (random 128-bit token, expiry); <code>finish</code> needs the token. <code>recover</code> returns expired leases
+to pending, so a crash loses nothing. Failures retry up to <code>max_attempts</code>, then the task is <code>failed</code> and its
+dependents report <code>blocked</code>.</li>
+<li>A parent finishes by itself when all its children are done.</li>
+<li>Every change appends to an event log where each row carries SHA-256(previous hash, row), so <code>verify_chain</code>
+detects edits (NIST AU-9, AU-10).</li>
+<li><code>render_checklist</code> prints the same ✓ / ✱ / ○ checklist the project threads use.</li>
+</ul>
+<h3 id="53-code-graph-workspace-emb-3-cratesnexus-embodbsrccodegraphrs">5.3 Code graph workspace (<code>EMB-3</code>, <code>crates/nexus-embodb/src/codegraph.rs</code>)</h3>
+<ul>
+<li>Indexes a root folder (Rust, Python, JavaScript/TypeScript, Go) into files, symbols (name, kind, line and byte
+span, SHA-256 of the symbol text, parent) and references (lines where a defined name appears). Hand-written
+scanners, no regex backtracking, no new parser dependency; strings and comments are skipped when matching braces.</li>
+<li><code>outline</code>, <code>find</code>, <code>read</code>, <code>refs</code> answer from the index; <code>read</code> re-checks the file hash so stale results are
+refused, not served.</li>
+<li><code>replace_symbol(id, expected_sha256, new_text)</code> checks the symbol's current bytes match the expected hash
+(optimistic concurrency, CWE-367), writes a temp file and renames it (atomic), keeps the old file in a bounded
+journal and re-indexes the file. <code>undo(edit)</code> only works when the file is still exactly what the edit wrote.</li>
+<li>Root confinement: every path is relative, has no <code>..</code>, and its canonical form stays under the canonical root;
+symlinks are not followed; <code>.git</code>, <code>target</code>, <code>node_modules</code> and hidden folders are skipped; file and count caps.</li>
+</ul>
+<h3 id="54-embodied-mcp-server-emb-4-cratesnexus-embodbsrcmcprs">5.4 Embodied MCP server (<code>EMB-4</code>, <code>crates/nexus-embodb/src/mcp.rs</code>)</h3>
+<p><code>nexus-embodb mcp --atlas A.db --tasks T.db --code-root DIR</code> speaks MCP (JSON-RPC 2.0 over stdio). Read-only tools:
+<code>atlas_plan</code>, <code>atlas_stats</code>, <code>task_next</code>, <code>task_status</code>, <code>code_outline</code>, <code>code_find</code>, <code>code_read</code>, <code>code_refs</code>.
+With <code>--allow-write</code>: <code>atlas_observe</code>, <code>atlas_record</code>, <code>atlas_label</code>, <code>task_add</code>, <code>task_start</code>, <code>task_finish</code>,
+<code>code_replace</code>, <code>code_undo</code>. The server never executes an action on the computer and never runs code; it plans,
+remembers and edits text inside the root. Executing actions stays with the approval-gated executors
+(MCP-NX <code>exec_gate</code>, the desktop's computer-use permissions).</p>
+<h3 id="55-skill-library-emb-5-skillsrs">5.5 Skill library (<code>EMB-5</code>, <code>skills.rs</code>)</h3>
+<p>A route through the atlas whose every step has succeeded at least <code>min_successes</code> times (default 3) becomes a
+named skill (Soar &quot;chunking&quot;). <code>type</code> steps become parameters (<code>text_1</code>, ...); the typed values live only in the
+running skill in memory, never in the file. A run hands out one action at a time and checks the screen after each
+one; a different screen ends the run as <code>diverged</code> with a fresh atlas route from where the agent really is. Runs
+are counted, so a skill that stops working loses reliability. <code>suggest</code> lists proven routes between labelled
+screens; export/import carry a SHA-256 digest and only import on a machine whose atlas knows the screens.</p>
+<h3 id="56-voice-bank-and-singing-score-emb-7-voicers">5.6 Voice bank and singing score (<code>EMB-7</code>, <code>voice.rs</code>)</h3>
+<ul>
+<li><strong>Score <code>.nxvox</code></strong> (JSON <code>nexus-vox-score-v1</code>): tempo; notes with pitch (MIDI or <code>C#4</code>, or <code>rest</code>), beats,
+syllable (<code>-</code> = melisma), technique (<code>sing</code>, <code>hum</code>, <code>whistle</code>, <code>breath</code>, <code>click</code>), vibrato, glide, velocity. It
+gives a timeline, syllable alignment, a 10 ms F0 contour (vibrato 5.5 Hz, 80 ms glides) for a singing/TTS model,
+and a deterministic guide-tone WAV (<code>nexus-embodb vox-render</code>).</li>
+<li><strong>Voice bank</strong>: a voice exists only with a consent record signed by the speaker's own Ed25519 key (uses
+<code>speech</code> / <code>singing</code> / <code>measure</code>, granted-to, expiry); the signature is re-checked on every use, so an edited row
+cannot widen consent, and another key cannot take over a voice id. Recordings are analysed with YIN and only
+the pitch range is stored. <code>fit</code> transposes a score into the voice's measured range; notes beyond the human
+singing range (&quot;sounds others can't&quot;) are reported for synthetic voices.</li>
+</ul>
+<h3 id="57-perception-memory-emb-6-emb-8-episodesrs">5.7 Perception memory (<code>EMB-6</code>, <code>EMB-8</code>, <code>episodes.rs</code>)</h3>
+<ul>
+<li><strong>Visual keyframes</strong>: frames become 64-bit dHashes; a frame is kept only when it differs from the last kept
+frame of its stream by &gt;= 10 bits, with links to an atlas state, a task and a note. <code>recall</code> answers &quot;seen this
+before, and what happened?&quot;.</li>
+<li><strong>Sound events</strong>: per 64 ms, the 3 strongest of 32 log-spaced bands (Hann + FFT) as a 32-bit mask; a person
+labels a sound once; later clips match by the best alignment. No pixels or audio are stored.</li>
+</ul>
+<h3 id="58-competence-ledger-emb-10-competencers">5.8 Competence ledger (<code>EMB-10</code>, <code>competence.rs</code>)</h3>
+<p>Outcomes per domain (<code>app:</code>, <code>skill:</code>, <code>tool:</code>, <code>task:</code>) with a 30-day half-life; Wilson 95 % lower bound; advice
+<code>act</code> (&gt;= 0.8), <code>act_with_checks</code> (&gt;= 0.5) or <code>ask_person</code>. A new domain always starts at <code>ask_person</code>. Seeds from
+atlas edges and skill runs. Advice only: it never grants permissions.</p>
+<h3 id="59-associative-trails-emb-11-trailsrs">5.9 Associative trails (<code>EMB-11</code>, <code>trails.rs</code>)</h3>
+<p>Typed items (<code>symbol:</code>, <code>state:</code>, <code>task:</code>, <code>passage:</code>, <code>url:</code>, <code>file:</code>, <code>skill:</code>, <code>sound:</code>) touched in one
+session are linked to the last 16 items (closer = stronger), links fade with a 14-day half-life, and <code>recall</code>
+returns the strongest associates. Named trails are ordered, annotated paths (Memex), searchable by item.</p>
+<h2 id="6-threat-model-short">6. Threat model (short)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Threat</th>
+<th>Control</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Screen contents (emails, passwords, chats) leak into a stored atlas</td>
+<td>names stored only as SHA-256 of a number-masked lower-case form; password roles dropped; typed text never stored; no pixels stored (only a 64-bit hash) (CWE-200, CWE-359, NIST SC-28)</td>
+</tr>
+<tr>
+<td>Prompt injection in screen text or code steers the agent</td>
+<td>the databases return data, not instructions; MCP results label code as file content; the server never executes (OWASP LLM01, LLM06)</td>
+</tr>
+<tr>
+<td>Agent edits outside the project</td>
+<td>root confinement, canonical path check, no symlink following (CWE-22, CWE-59)</td>
+</tr>
+<tr>
+<td>Agent overwrites a newer change</td>
+<td>SHA-256 precondition on every replace; undo only from the exact written state (CWE-367)</td>
+</tr>
+<tr>
+<td>Hostile or huge input (deep trees, giant files)</td>
+<td>depth, node, file-size, file-count, journal and argument caps (CWE-400, CWE-770)</td>
+</tr>
+<tr>
+<td>Task history edited to hide what an agent did</td>
+<td>hash-chained events + <code>verify_chain</code> (NIST AU-9, AU-10)</td>
+</tr>
+<tr>
+<td>SQL injection via names or labels</td>
+<td>every value bound as a parameter (CWE-89)</td>
+</tr>
+<tr>
+<td>Voice cloning of a real person (EMB-7)</td>
+<td>consent record signed by the voice owner required before a voice bank can be used; no import from arbitrary audio (plan)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="7-measured-so-far">7. Measured so far</h2>
+<ul>
+<li><strong>Symbol reads vs whole-file reads (EMB-3).</strong> <code>nexus-embodb code-bench --root crates</code> indexes this repository's
+own crates and compares, for every symbol, the bytes an agent reads with <code>code_read</code> against reading the whole
+file. Result over 940 files / 27,903 symbols: one symbol is 109x smaller than its file at the median and 74x in
+total; a file outline averages 1.7 KB vs 24.4 KB for the file
+(<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-09_044515Z_embodb_2a887d0/RUN.md" rel="noopener noreferrer" class="src-link">run</a>).</li>
+<li><strong>Atlas routes vs blind exploration (EMB-1).</strong> A deterministic simulated app (a test fixture, not a real app)
+compares steps to reach a target screen with a learned atlas against breadth-first exploration: 102 vs 1,560
+actions over 39 goals (15.3x fewer). This shows the mechanism; real-app numbers need the PC pass (EMB-PC-1).</li>
+</ul>
+<h2 id="8-tasks">8. Tasks</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Task</th>
+<th>Status</th>
+<th>Done when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>EMB-0</td>
+<td>This brainstorm and plan</td>
+<td>done (2026-12-09)</td>
+<td>page merged on main</td>
+</tr>
+<tr>
+<td>EMB-1</td>
+<td>Screen atlas: structure/dHash states, privacy-safe names, action edges with reliability, Dijkstra routes, labels</td>
+<td>done (2026-12-09)</td>
+<td>tests in <code>crates/nexus-embodb/tests/atlas.rs</code> pass; evidence in <a href="../features/embodied-databases.html">feature page</a></td>
+</tr>
+<tr>
+<td>EMB-2</td>
+<td>Task ledger: tree + deps, cycle check, leases, recover, retries, auto-finish parents, hash-chained events, checklist</td>
+<td>done (2026-12-09)</td>
+<td>tests in <code>tests/ledger.rs</code> pass</td>
+</tr>
+<tr>
+<td>EMB-3</td>
+<td>Code graph workspace: index, outline/find/read/refs, hash-checked atomic replace, undo journal, root confinement; <code>code-bench</code></td>
+<td>done (2026-12-09)</td>
+<td>tests in <code>tests/codegraph.rs</code> pass; bench archived</td>
+</tr>
+<tr>
+<td>EMB-4</td>
+<td>Embodied MCP server over EMB-1..3 (read-only default, <code>--allow-write</code>); skill tools added with EMB-5</td>
+<td>done (2026-12-09)</td>
+<td>tests in <code>tests/mcp.rs</code> pass</td>
+</tr>
+<tr>
+<td>EMB-4b</td>
+<td>MCP tools for competence, trails and scores (<code>competence_*</code>, <code>trail_*</code>, <code>vox_check</code>); episodes/sounds stay library calls for executors (raw frames/audio do not belong in JSON-RPC)</td>
+<td>done (2026-12-09)</td>
+<td><code>tests/mcp.rs</code> (HistoryTest <code>2026-12-09_045929Z_embodb_9945885</code>)</td>
+</tr>
+<tr>
+<td>EMB-5</td>
+<td>Skill library <code>.nxskill</code>: compile repeated successful atlas routes into named, parameterised skills with pre/post state checks (Soar chunking)</td>
+<td>done (2026-12-09)</td>
+<td>a skill replays on the simulated app and refuses when the start state differs</td>
+</tr>
+<tr>
+<td>EMB-6</td>
+<td>Visual episode store: keyframes (surprise keyframes CAP-468) keyed by dHash, linked to atlas states and task events</td>
+<td>done (2026-12-09)</td>
+<td>&quot;seen this before?&quot; recall test on a frame set</td>
+</tr>
+<tr>
+<td>EMB-7</td>
+<td>Voice bank + score format <code>.nxvox</code>: consent record, measured range, lyrics aligned to notes and timing, F0 contour, guide tone; feeds native TTS</td>
+<td>done in the cloud (2026-12-09); synthesis with a real voice model is EMB-PC-4</td>
+<td>score round-trip test; synthesis check on the PC (EMB-PC-4)</td>
+</tr>
+<tr>
+<td>EMB-8</td>
+<td>Sound event memory: audio fingerprints of known events, labelled by the person</td>
+<td>done (2026-12-09)</td>
+<td>fingerprint recall test on generated tones</td>
+</tr>
+<tr>
+<td>EMB-9</td>
+<td>Blackboard tables: specialists post hypotheses with confidence; a controller picks</td>
+<td>study done 2026-12-09: not built</td>
+<td>[study] 24 tasks, Qwen2.5-Coder 1.5B native: board3 24/24 vs compute-matched best-of-3 23/24 (noise), free 22/24; confidence uninformative (70/72 &gt;= 0.9) (<a href="../research/emb9-emb12-studies.html">report</a>, run <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-09_071955Z_embodb-study_cc7a909/RUN.md" rel="noopener noreferrer" class="src-link">2026-12-09_071955Z_embodb-study_cc7a909</a>)</td>
+</tr>
+<tr>
+<td>EMB-10</td>
+<td>Competence ledger: per app/tool reliability from atlas, skills and recorded outcomes; &quot;ask instead&quot; threshold (lessons from LRN: later)</td>
+<td>done (2026-12-09)</td>
+<td>competence matches measured success on the simulated app</td>
+</tr>
+<tr>
+<td>EMB-11</td>
+<td>Associative trails across catdb passages, symbols, screens and tasks</td>
+<td>done (2026-12-09)</td>
+<td>trail recall test</td>
+</tr>
+<tr>
+<td>EMB-12</td>
+<td>Cliché library: code patterns with their tests, applied through <code>code_replace</code></td>
+<td>study done 2026-12-09: not built</td>
+<td>[study] 15/16 vs free 14/16 on fitting tasks, 0/8 vs 8/8 on others (the model forced a pattern) (<a href="../research/emb9-emb12-studies.html">report</a>, run <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-09_071955Z_embodb-study_cc7a909/RUN.md" rel="noopener noreferrer" class="src-link">2026-12-09_071955Z_embodb-study_cc7a909</a>)</td>
+</tr>
+<tr>
+<td>EMB-13</td>
+<td>Runtime routes (opt-in, off by default) over the faculty databases: <code>/v1/nexus/embodb/{config,status,tools,tool}</code>, config <a href="../configuration/embodb-json.html"><code>embodb.json</code></a></td>
+<td>done 2026-12-09</td>
+<td><code>nexus-runtime</code> tests/embodb_http.rs (2), run 2026-12-09_052018Z_embodb_5489503</td>
+</tr>
+<tr>
+<td>EMB-13b</td>
+<td>Desktop card (Tools &gt; Toolkits &gt; Embodied memory): on/off, agent-write switch (sensitive), summary, task checklist, competence advice, tool list; the window never runs a tool</td>
+<td>done 2026-12-09</td>
+<td>claude-ui tests/embodb.test.ts + Rust bridge parity (runs 2026-12-09_052911Z_claude-ui_cabaf4e 436/436, 2026-12-09_052926Z_claude-rust_cabaf4e 377/377); click-through on the PC (EMB-PC-8)</td>
+</tr>
+<tr>
+<td>EMB-14</td>
+<td>Pack faculty databases into one signed file: <code>nexus-embodb-pack-v1</code> (atlas + skills segments, Ed25519 head, per-segment SHA-256, RFC 6962 Merkle root; one segment verifies alone). Carrying the pack inside an <code>.nxm</code> v2 / <code>.dbrt</code> file waits for DBA-8</td>
+<td>done 2026-12-09 (own pack format; <code>.nxm</code>/<code>.dbrt</code> carrier open with DBA-8)</td>
+<td>one file carries atlas + skills; Merkle root verifies</td>
+</tr>
+<tr>
+<td>EMB-15</td>
+<td>Share atlas/skills as signed swarm packs: swarm capability <code>share.skills</code> (switch <code>share_skills</code>, off), runtime <code>embodb_share.rs</code> publishes one pack of <code>embodb.json</code> <code>share_apps</code>, imports only from <code>trusted_pack_keys</code> with <code>swarm_import</code>; peer counts capped at 3, imported data never re-shared</td>
+<td>done 2026-12-09</td>
+<td>two-node lab: trusted import works, untrusted refused</td>
+</tr>
+<tr>
+<td>EMB-16</td>
+<td>Tree-sitter scanners for the code graph</td>
+<td>study done 2026-12-09: not needed</td>
+<td>[study] measured 3,594 files vs tree-sitter (<a href="../research/emb16-treesitter-study.html">report</a>): JS/TS scanner fixed (recall 0.893 -&gt; 0.987, precision 0.755 -&gt; 0.997); Rust/Python 1.0, Go 0.994; tree-sitter not adopted. Run <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-09_062338Z_embodb_6a6c03d/RUN.md" rel="noopener noreferrer" class="src-link">2026-12-09_062338Z_embodb_6a6c03d</a> 54/54</td>
+</tr>
+<tr>
+<td>EMB-17</td>
+<td>Fact vault + blind form filling: encrypted fields with disclosure policies; the model writes vault handles, the executor resolves them</td>
+<td>done 2026-12-09 (vault.rs; 0 values in model output vs 31, forms 11/12 vs 10/12, <a href="../research/emb17-vault-study.html">study</a>)</td>
+<td>measure: values never in model context, logs or packs (leak scan) on a form-filling task set</td>
+</tr>
+<tr>
+<td>EMB-18</td>
+<td>Saga journal for real actions: compensating action + reversibility class per effector call; irreversible steps gated by the journal</td>
+<td>done 2026-12-09</td>
+<td>Verified <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-09_205840Z_emb-part2_dd4a5f1/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-09_205840Z_emb-part2_dd4a5f1</code></a> (<code>saga.rs</code>, reverse rollback &amp; <code>needs_approval</code> tests)</td>
+</tr>
+<tr>
+<td>EMB-19</td>
+<td>Prospective memory: signed, rate-limited event-condition triggers that create tasks</td>
+<td>done 2026-12-09</td>
+<td>Verified <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-09_205840Z_emb-part2_dd4a5f1/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-09_205840Z_emb-part2_dd4a5f1</code></a> (<code>prospective.rs</code>, Ed25519 + cooldown tests)</td>
+</tr>
+<tr>
+<td>EMB-20</td>
+<td>Affordance manual: per-control observed effects, reversibility and settle time from atlas outcomes</td>
+<td>done 2026-12-09</td>
+<td>Verified <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-09_205840Z_emb-part2_dd4a5f1/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-09_205840Z_emb-part2_dd4a5f1</code></a> (<code>affordance.rs</code>)</td>
+</tr>
+<tr>
+<td>EMB-21</td>
+<td>Rehearsal on an overlay/snapshot before risky batches; diff shown to the person</td>
+<td>done 2026-12-09</td>
+<td><a href="../research/emb-part2-studies.html">Part 2 studies</a> (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-09_204329Z_emb-part2-studies_dd4a5f1/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-09_204329Z_emb-part2-studies_dd4a5f1</code></a>: 48/48 faults caught, 0 live partial corruptions vs 928) + <code>rehearsal.rs</code> (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-09_205840Z_emb-part2_dd4a5f1/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-09_205840Z_emb-part2_dd4a5f1</code></a>)</td>
+</tr>
+<tr>
+<td>EMB-22</td>
+<td>Preference ledger from corrections, with evidence and decay</td>
+<td>done 2026-12-09</td>
+<td>Verified <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-09_205840Z_emb-part2_dd4a5f1/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-09_205840Z_emb-part2_dd4a5f1</code></a> (<code>preferences.rs</code>, half-life decay &amp; <code>forget</code>)</td>
+</tr>
+<tr>
+<td>EMB-23</td>
+<td>Signed action receipts + daily digest</td>
+<td>done 2026-12-09</td>
+<td>Verified <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-09_205840Z_emb-part2_dd4a5f1/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-09_205840Z_emb-part2_dd4a5f1</code></a> (<code>receipts.rs</code>, chain &amp; RFC 6962 daily digest tests)</td>
+</tr>
+<tr>
+<td>EMB-24</td>
+<td>Effector ladder: CLI -&gt; API -&gt; MCP -&gt; accessibility -&gt; pixels, with recorded cost and success</td>
+<td>done 2026-12-09</td>
+<td><a href="../research/emb-part2-studies.html">Part 2 studies</a> (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-09_204329Z_emb-part2-studies_dd4a5f1/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-09_204329Z_emb-part2-studies_dd4a5f1</code></a>: 4.3x fewer tokens, 4.8x faster) + <code>effector.rs</code> (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-09_205840Z_emb-part2_dd4a5f1/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-09_205840Z_emb-part2_dd4a5f1</code></a>)</td>
+</tr>
+<tr>
+<td>EMB-25</td>
+<td>Document twin: cells, ranges, form fields, slide placeholders as hashed handles with replace + undo</td>
+<td>done 2026-12-09</td>
+<td>Verified <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-09_205840Z_emb-part2_dd4a5f1/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-09_205840Z_emb-part2_dd4a5f1</code></a> (<code>doctwin.rs</code>, CSV/JSON/INI/MD handle tests)</td>
+</tr>
+<tr>
+<td>EMB-26</td>
+<td>Demonstration capture -&gt; skill (consent; typed values become vault handles)</td>
+<td>done 2026-12-09</td>
+<td>Verified <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-09_205840Z_emb-part2_dd4a5f1/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-09_205840Z_emb-part2_dd4a5f1</code></a> (<code>demo_capture.rs</code>, consent + vault scrub + skill compile)</td>
+</tr>
+<tr>
+<td>EMB-27</td>
+<td>World atlas over devices (Home Assistant entities, robot poses, phone screens)</td>
+<td>done 2026-12-09</td>
+<td><a href="../research/emb-part2-studies.html">Part 2 studies</a> (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-09_204329Z_emb-part2-studies_dd4a5f1/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-09_204329Z_emb-part2-studies_dd4a5f1</code></a>: 5.0x fewer steps) + <code>world_atlas.rs</code> (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-09_205840Z_emb-part2_dd4a5f1/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-09_205840Z_emb-part2_dd4a5f1</code></a>)</td>
+</tr>
+<tr>
+<td>EMB-28</td>
+<td>Vocal gesture bank (laugh, hum, sigh, whistle, click) as parametric sound programs</td>
+<td>done 2026-12-09 (parametric synth + archive; listener tests EMB-PC-10)</td>
+<td><a href="../research/emb-part2-studies.html">Part 2 studies</a> (253.9x compact storage, acoustic separation verified; listener tests EMB-PC-10) + <code>vocal_gestures.rs</code> (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-09_205840Z_emb-part2_dd4a5f1/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-09_205840Z_emb-part2_dd4a5f1</code></a>)</td>
+</tr>
+<tr>
+<td>EMB-29</td>
+<td>Body schema: this machine's screens, inputs, sensors, measured click accuracy and latency</td>
+<td>done 2026-12-09</td>
+<td>Verified <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-09_205840Z_emb-part2_dd4a5f1/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-09_205840Z_emb-part2_dd4a5f1</code></a> (<code>body_schema.rs</code>, cross-profile adaptation test)</td>
+</tr>
+<tr>
+<td>EMB-30</td>
+<td>Learned waits per atlas edge (settle-time histogram) instead of fixed sleeps</td>
+<td>done 2026-12-09</td>
+<td><a href="../research/emb-part2-studies.html">Part 2 studies</a> (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-09_204329Z_emb-part2-studies_dd4a5f1/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-09_204329Z_emb-part2-studies_dd4a5f1</code></a>: 19/400 flaky vs 400/400 at 150ms) + <code>waits.rs</code> (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-09_205840Z_emb-part2_dd4a5f1/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-09_205840Z_emb-part2_dd4a5f1</code></a>)</td>
+</tr>
+<tr>
+<td>EMB-31</td>
+<td>Curiosity in a sandbox: budgeted exploration of unknown apps in a VM/overlay</td>
+<td>done 2026-12-09</td>
+<td><a href="../research/emb-part2-studies.html">Part 2 studies</a> (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-09_204329Z_emb-part2-studies_dd4a5f1/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-09_204329Z_emb-part2-studies_dd4a5f1</code></a>: 100.0% vs 27.7% coverage) + <code>curiosity.rs</code> (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-09_205840Z_emb-part2_dd4a5f1/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-09_205840Z_emb-part2_dd4a5f1</code></a>)</td>
+</tr>
+<tr>
+<td>EMB-32</td>
+<td>Done-criteria library required by <code>task_finish</code></td>
+<td>done 2026-12-09</td>
+<td>Verified <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-09_205840Z_emb-part2_dd4a5f1/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-09_205840Z_emb-part2_dd4a5f1</code></a> (<code>done_criteria.rs</code>, unmet-proof blocking test)</td>
+</tr>
+<tr>
+<td>EMB-33</td>
+<td>Turn-taking memory for realtime voice</td>
+<td>done 2026-12-09</td>
+<td><a href="../research/emb-part2-studies.html">Part 2 studies</a> (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-09_204329Z_emb-part2-studies_dd4a5f1/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-09_204329Z_emb-part2-studies_dd4a5f1</code></a>: 1.7% vs 50.0% interruptions) + <code>turn_taking.rs</code> (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-09_205840Z_emb-part2_dd4a5f1/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-09_205840Z_emb-part2_dd4a5f1</code></a>)</td>
+</tr>
+<tr>
+<td>EMB-34</td>
+<td>Explain-yourself trace from task to evidence</td>
+<td>done 2026-12-09</td>
+<td>Verified <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-09_205840Z_emb-part2_dd4a5f1/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-09_205840Z_emb-part2_dd4a5f1</code></a> (<code>explain.rs</code> + <code>explain_task</code> MCP &amp; CLI)</td>
+</tr>
+<tr>
+<td>EMB-40</td>
+<td>Skill/atlas commons through P2P-AI gateways and federation</td>
+<td>not started</td>
+<td>needs P2P-AI side (NR)</td>
+</tr>
+<tr>
+<td>EMB-41</td>
+<td>Reputation by replay counts</td>
+<td>not started</td>
+<td>needs EMB-40</td>
+</tr>
+<tr>
+<td>EMB-42</td>
+<td>App-update early warning from federated competence</td>
+<td>not started</td>
+<td>needs EMB-40</td>
+</tr>
+<tr>
+<td>EMB-43</td>
+<td>Remote hands: scoped sandboxed tasks with signed receipts</td>
+<td>not started</td>
+<td>needs EMB-18, EMB-23, P2P-AI identity</td>
+</tr>
+<tr>
+<td>EMB-44</td>
+<td>Rehearsal service on spare nodes</td>
+<td>not started</td>
+<td>needs EMB-21</td>
+</tr>
+<tr>
+<td>EMB-45</td>
+<td>Errand recipe commons (k-anonymity)</td>
+<td>not started</td>
+<td>needs EMB-40</td>
+</tr>
+<tr>
+<td>EMB-46</td>
+<td>Receipt transparency log on P2P-AI-Private</td>
+<td>not started</td>
+<td>needs EMB-23</td>
+</tr>
+<tr>
+<td>EMB-47</td>
+<td>Consent and identity across the network</td>
+<td>not started</td>
+<td>needs P2P-AI universal identity</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="pc-only-checks-single-pc-pass-a-drive-no-gpu-work">PC-only checks (single PC pass, A: drive; no GPU work)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>EMB-PC-1</td>
+<td>Real app atlas: record Notepad and Windows Settings through UI Automation for 10 minutes, then plan and replay 5 routes; count looks saved vs a screenshot-every-step agent. CPU only.</td>
+</tr>
+<tr>
+<td>EMB-PC-2</td>
+<td>Atlas privacy check on the PC: scan the atlas file for any visible window text typed during EMB-PC-1 (must find none).</td>
+</tr>
+<tr>
+<td>EMB-PC-3</td>
+<td><code>nexus-embodb mcp</code> used by the NEXUS CLI agent and by Claude Code on the PC over a real repository (A:\nexus-tests\embodb), with <code>code_replace</code> + <code>cargo test</code> round trip and <code>code_undo</code>.</td>
+</tr>
+<tr>
+<td>EMB-PC-4</td>
+<td>Sing a short <code>.nxvox</code> score with the native TTS conditioned on the F0 contour, CPU only, archived audio; compare its YIN pitch track with the score.</td>
+</tr>
+<tr>
+<td>EMB-PC-5</td>
+<td>Compile a skill from EMB-PC-1 routes (e.g. Notepad Save As) and replay it 10 times; force one divergence (move a window) and check the replan.</td>
+</tr>
+<tr>
+<td>EMB-PC-6</td>
+<td>Sound memory with real sounds: label the Windows notification chime and a build-finished beep from the speakers via the microphone; check recognition and that unrelated speech is not matched.</td>
+</tr>
+<tr>
+<td>EMB-PC-7</td>
+<td>Voice consent + measurement with the owner's own voice (only if the owner wants to): sign a consent with a key on the PC, record a 30 s scale, check the measured range.</td>
+</tr>
+<tr>
+<td>EMB-PC-8</td>
+<td>Runtime routes + desktop card on Windows</td>
+</tr>
+<tr>
+<td>EMB-PC-9</td>
+<td>Pack and swarm share between the PC and a cloud/LAN node</td>
+</tr>
+<tr>
+<td>EMB-PC-10</td>
+<td><code>EMB-28</code> vocal gesture listener evaluation (<code>laugh</code>, <code>hum</code>, <code>sigh</code>, <code>whistle</code>, <code>click</code> rendered PCM naturalness and preference over real PC speakers)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="9-part-2-brainstorm-2026-12-09-what-people-actually-ask-an-ai-to-do-and-what-the-databases-make-possible">9. Part 2 brainstorm (2026-12-09): what people actually ask an AI to do, and what the databases make possible</h2>
+<p>Owner follow-up (2026-12-09 08:21Z): keep brainstorming on the original request, on top of what is built, and focus on
+the ordinary tasks people want done; what has never been done but is now possible; and a decentralised, open
+embodied network in P2P-AI and P2P-AI-Private. Rows EMB-17..EMB-34 (one machine) and EMB-40..EMB-47 (the network)
+are in the table in section 8. None is built yet; each lists the measurement that decides it.</p>
+<h3 id="91-what-an-average-person-asks-for-and-what-is-missing-today">9.1 What an average person asks for, and what is missing today</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Everyday ask</th>
+<th>What today's agents do</th>
+<th>What is missing</th>
+<th>New piece</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>&quot;Fill in this form / renew this / sign me up&quot;</td>
+<td>read the page, guess, type the person's data into the model's context</td>
+<td>the model sees every private value; no record of what was sent where</td>
+<td>blind form filling from a fact vault (EMB-17) + action receipts (EMB-23)</td>
+</tr>
+<tr>
+<td>&quot;Do this every month&quot; (bills, reports, backups)</td>
+<td>nothing between sessions</td>
+<td>a memory of <em>when</em> and <em>on what event</em> to act</td>
+<td>prospective memory: event-condition triggers (EMB-19)</td>
+</tr>
+<tr>
+<td>&quot;Undo what you just did&quot;</td>
+<td>can't, except in one editor</td>
+<td>a cross-app undo for real actions</td>
+<td>saga journal with compensating actions (EMB-18)</td>
+</tr>
+<tr>
+<td>&quot;Is this safe to click?&quot;</td>
+<td>guesses</td>
+<td>per-control knowledge of side effects and reversibility</td>
+<td>affordance manual (EMB-20)</td>
+</tr>
+<tr>
+<td>&quot;Organise my files / photos / downloads&quot;</td>
+<td>moves files one by one, can't explain or reverse</td>
+<td>a plan, a dry run, and a reversible batch</td>
+<td>dry-run rehearsal on an overlay (EMB-21) + saga journal (EMB-18)</td>
+</tr>
+<tr>
+<td>&quot;Do it the way I like&quot;</td>
+<td>asks again every time</td>
+<td>preferences learned from the person's corrections, with evidence</td>
+<td>preference ledger (EMB-22)</td>
+</tr>
+<tr>
+<td>&quot;Book / buy / compare&quot;</td>
+<td>one long screenshot session</td>
+<td>a cheaper effector (API, CLI, MCP) when one exists</td>
+<td>effector ladder (EMB-24)</td>
+</tr>
+<tr>
+<td>&quot;Fix this spreadsheet / PDF / slide&quot;</td>
+<td>pixels or a whole-file rewrite</td>
+<td>field-level structure, like the code graph for documents</td>
+<td>document twin (EMB-25)</td>
+</tr>
+<tr>
+<td>&quot;Watch how I do it, then do it&quot;</td>
+<td>not done</td>
+<td>programming by demonstration that turns into a checked skill</td>
+<td>demonstration capture (EMB-26)</td>
+</tr>
+<tr>
+<td>&quot;What did you do today?&quot;</td>
+<td>chat history</td>
+<td>a signed diary of real-world actions</td>
+<td>action receipts + daily digest (EMB-23)</td>
+</tr>
+<tr>
+<td>&quot;Turn off the lights when the build finishes&quot;</td>
+<td>separate apps</td>
+<td>one state/action model over apps, devices and sounds</td>
+<td>world atlas over devices (EMB-27)</td>
+</tr>
+<tr>
+<td>&quot;Talk to me like a person&quot; (laugh, hum, sigh, whistle)</td>
+<td>one TTS voice</td>
+<td>a bank of non-speech vocal gestures as small sound programs</td>
+<td>vocal gesture bank (EMB-28)</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="92-things-never-done-before-that-the-databases-now-make-possible">9.2 Things never done before that the databases now make possible</h3>
+<ol>
+<li><strong>The model never sees the secret it uses (EMB-17).</strong> Facts (address, card expiry, sizes, account numbers) live
+in an encrypted vault. Each field has a disclosure policy: which sites/apps, how often, whether to ask first.
+The model writes <code>fill {vault:address.home.street}</code>; the <em>executor</em> resolves the handle at the last moment and
+types it. The model's context, logs and any swarm pack carry only handles. Form filling becomes safe to delegate.</li>
+<li><strong>Undo for the real world (EMB-18).</strong> Every effector call records a compensating action when one exists (file
+move -&gt; move back, setting change -&gt; previous value, draft created -&gt; delete draft) and a <em>reversibility class</em>
+(<code>undoable</code>, <code>compensable</code>, <code>irreversible</code>). &quot;Undo the last ten minutes&quot; walks the saga backwards. Irreversible
+steps (send, pay, delete without trash) always need the person's yes, enforced by the journal, not the prompt.</li>
+<li><strong>Prospective memory (EMB-19).</strong> &quot;When X happens, do Y&quot; as stored triggers over events NEXUS already sees:
+atlas states, sound events (EMB-8), file changes, task finishes, time. Psychology calls this prospective memory;
+no agent has it. Triggers are signed, rate-limited and listed for the person; firing creates a task (EMB-2), it
+never acts silently.</li>
+<li><strong>An operator's manual learned from use (EMB-20).</strong> For each control in the atlas: what it did the times it was
+used (state change, files touched, network seen), whether it could be undone, and how long the app took to
+settle. The agent asks &quot;is this reversible?&quot; before acting and gets evidence, not a guess.</li>
+<li><strong>Rehearse before doing (EMB-21).</strong> Risky batches (rename 2,000 photos, change 40 settings) run first on a copy:
+a file-system overlay or a snapshot. The person sees the diff, then the real run replays the same plan.</li>
+<li><strong>Learn the person, with receipts (EMB-22).</strong> Each correction (&quot;no, put invoices in Finance&quot;) becomes a
+preference row with the evidence that created it and a decay. The agent explains why it chose something and the
+person can delete the reason.</li>
+<li><strong>The cheapest hand that works (EMB-24).</strong> For each intent, a ladder of effectors: CLI -&gt; local API -&gt; MCP tool
+-&gt; accessibility tree -&gt; pixels. Every success and cost is recorded; the agent climbs down only when the cheaper
+hand fails. Screenshots become the last resort, not the default.</li>
+<li><strong>Documents as structures (EMB-25).</strong> Spreadsheets, PDFs with forms, slide decks indexed like the code graph:
+cells, named ranges, form fields, slide placeholders as handles with hashes; <code>doc_replace</code> with the same
+precondition + undo. Office work without driving Office.</li>
+<li><strong>Watch once, do safely (EMB-26).</strong> With consent, capture a demonstration as atlas edges + typed-field handles
+(values replaced by vault handles), generalise into a skill (EMB-5) with checks, and replay it in rehearsal
+first. Programming by demonstration (Cypher, Eager, early 1990s) failed on brittle screen matching; the atlas and
+skills fix that.</li>
+<li><strong>One body for apps and rooms (EMB-27).</strong> The atlas model (states, actions, reliability) over Home Assistant
+entities, a robot arm's poses or a phone's screens. Same planner, same competence ledger, same undo classes.</li>
+<li><strong>Body schema (EMB-29).</strong> What this machine can physically do: screens and DPI, input devices, microphone,
+camera, speakers, GPU (with the display-safety rule), measured click accuracy and app latency. Plans fit the
+body they run on; a skill learned on a 4K screen adapts to a laptop.</li>
+<li><strong>Waits that learn (EMB-30).</strong> Per atlas edge, the measured time until the next state is stable, as a small
+histogram. Replaces fixed sleeps (the top cause of flaky automation) with &quot;wait for p95 or the expected state&quot;.</li>
+<li><strong>Curiosity in a sandbox (EMB-31).</strong> While idle (with sleep-cycle consolidation), explore an unknown app inside a
+throwaway VM or overlay to map its atlas: novelty-seeking with a budget, never on the real desktop.</li>
+<li><strong>Done means checked (EMB-32).</strong> A library of done-criteria per task type (file exists with hash, email in Sent,
+setting reads back, test passes) that the ledger requires before <code>task_finish</code>. Ends &quot;I did it&quot; without proof.</li>
+<li><strong>Turn-taking memory for voice (EMB-33).</strong> How this person talks: pause length before they're done, barge-in
+habits, words that mean &quot;stop&quot;. Realtime voice stops cutting people off.</li>
+<li><strong>Explain-yourself trace (EMB-34).</strong> For each action, the chain: task -&gt; plan step -&gt; route/skill -&gt; evidence
+(competence, preference, manual entry). One query answers &quot;why did you do that?&quot;.</li>
+</ol>
+<h3 id="93-a-decentralised-embodied-network-p2p-ai-p2p-ai-private">9.3 A decentralised embodied network (P2P-AI, P2P-AI-Private)</h3>
+<p>The same faculties, shared across the open P2P-AI network so every node gets more capable without sharing private
+data. Coordinated with the P2P-AI restructure work (NR ids) and P2P-AI-Private as the master/federation.</p>
+<ul>
+<li><strong>Skill and atlas commons</strong>: signed packs (EMB-14) per app <em>version</em>, published through P2P-AI gateways and federation, not only the NEXUS swarm (row EMB-40). <em>Safety:</em> no text or screen content in packs; per-publisher keys; peer counts capped; never re-shared.</li>
+<li><strong>Reputation by replay</strong>: a pack's score is how often other nodes replayed it successfully (counts only), so good skills rise and broken ones fall after an app update (row EMB-41). <em>Safety:</em> counts are signed per node; Sybil limits from P2P-AI identity.</li>
+<li><strong>App-update early warning</strong>: federated competence (EMB-10) shows a route breaking on many nodes right after an update; nodes switch to fallbacks before failing (row EMB-42). <em>Safety:</em> aggregate counts, k-anonymity threshold before publishing.</li>
+<li><strong>Remote hands</strong>: nodes advertise embodied capabilities (Windows + Excel, a phone, a robot arm, a GPU) and run scoped tasks for others in a sandbox, returning signed action receipts (row EMB-43). <em>Safety:</em> explicit per-task scope, sandbox only, irreversible steps refused, owner opt-in per capability.</li>
+<li><strong>Rehearsal service</strong>: a node with spare capacity runs EMB-21 dry runs in throwaway VMs for weaker nodes (row EMB-44). <em>Safety:</em> no personal data in rehearsal inputs (vault handles only).</li>
+<li><strong>Errand recipe commons</strong>: step lists for common errands (renew a licence, file a claim) with required documents and checkpoints, learned from many runs (row EMB-45). <em>Safety:</em> recipes carry no values; published only above a k-anonymity count.</li>
+<li><strong>Receipt transparency log</strong>: P2P-AI-Private keeps an append-only Merkle log of hashed action receipts so a person can prove what their agent did (and did not) do (row EMB-46). <em>Safety:</em> hashes only; the receipt body stays with the person.</li>
+<li><strong>Consent and identity across the network</strong>: voice consents (EMB-7), vault policies and remote-hands scopes signed with the P2P-AI universal identity, revocable everywhere (row EMB-47). <em>Safety:</em> revocation list on the Private master; signature checked on every use.</li>
+</ul>
+<h3 id="94-what-to-build-first-recommended-order">9.4 What to build first (recommended order)</h3>
+<ol>
+<li>EMB-17 fact vault with blind form filling: largest safety gain for the most common delegated task.</li>
+<li>EMB-18 saga journal with reversibility classes: makes every other effector safer; pairs with EMB-20.</li>
+<li>EMB-24 effector ladder: measurable cost saving (tokens, seconds) on the same tasks.</li>
+<li>EMB-30 learned waits: measurable flakiness drop in the swarm/atlas labs.</li>
+<li>EMB-19 prospective memory, then EMB-25 document twin.
+Network rows start with EMB-40/41 (reuse EMB-14/15 packs through P2P-AI federation) once the P2P-AI side agrees.</li>
+</ol>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md"><code>docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/roadmap/storage-and-diagnostics-plan.html"><span>Previous</span>Drive health, benchmark archive and opt-in diagnostics</a><a class="pager-next" href="../../reference/roadmap/latency-ideas.html"><span>Next</span>Latency ideas</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-the-core-idea-memory-shaped-like-the-body-that-uses-it">1. The core idea: memory shaped like the body that uses it</a></li><li class="toc-l2"><a href="#2-restrictive-limits-of-todays-llm-agents-and-the-database-answer">2. Restrictive limits of today's LLM agents, and the database answer</a></li><li class="toc-l2"><a href="#3-old-and-unfinished-ai-ideas-that-are-now-possible">3. Old and unfinished AI ideas that are now possible</a></li><li class="toc-l2"><a href="#4-how-the-databases-change-mcp-toolkits-and-developer-environments">4. How the databases change MCP toolkits and developer environments</a></li><li class="toc-l2"><a href="#5-the-three-formats-built-now">5. The three formats built now</a></li><li class="toc-l3"><a href="#51-screen-atlas-emb-1-cratesnexus-embodbsrcatlasrs">5.1 Screen atlas (EMB-1, crates/nexus-embodb/src/atlas.rs)</a></li><li class="toc-l3"><a href="#52-task-ledger-emb-2-cratesnexus-embodbsrcledgerrs">5.2 Task ledger (EMB-2, crates/nexus-embodb/src/ledger.rs)</a></li><li class="toc-l3"><a href="#53-code-graph-workspace-emb-3-cratesnexus-embodbsrccodegraphrs">5.3 Code graph workspace (EMB-3, crates/nexus-embodb/src/codegraph.rs)</a></li><li class="toc-l3"><a href="#54-embodied-mcp-server-emb-4-cratesnexus-embodbsrcmcprs">5.4 Embodied MCP server (EMB-4, crates/nexus-embodb/src/mcp.rs)</a></li><li class="toc-l3"><a href="#55-skill-library-emb-5-skillsrs">5.5 Skill library (EMB-5, skills.rs)</a></li><li class="toc-l3"><a href="#56-voice-bank-and-singing-score-emb-7-voicers">5.6 Voice bank and singing score (EMB-7, voice.rs)</a></li><li class="toc-l3"><a href="#57-perception-memory-emb-6-emb-8-episodesrs">5.7 Perception memory (EMB-6, EMB-8, episodes.rs)</a></li><li class="toc-l3"><a href="#58-competence-ledger-emb-10-competencers">5.8 Competence ledger (EMB-10, competence.rs)</a></li><li class="toc-l3"><a href="#59-associative-trails-emb-11-trailsrs">5.9 Associative trails (EMB-11, trails.rs)</a></li><li class="toc-l2"><a href="#6-threat-model-short">6. Threat model (short)</a></li><li class="toc-l2"><a href="#7-measured-so-far">7. Measured so far</a></li><li class="toc-l2"><a href="#8-tasks">8. Tasks</a></li><li class="toc-l3"><a href="#pc-only-checks-single-pc-pass-a-drive-no-gpu-work">PC-only checks (single PC pass, A: drive; no GPU work)</a></li><li class="toc-l2"><a href="#9-part-2-brainstorm-2026-12-09-what-people-actually-ask-an-ai-to-do-and-what-the-databases-make-possible">9. Part 2 brainstorm (2026-12-09): what people actually ask an AI to do, and what the databases make possible</a></li><li class="toc-l3"><a href="#91-what-an-average-person-asks-for-and-what-is-missing-today">9.1 What an average person asks for, and what is missing today</a></li><li class="toc-l3"><a href="#92-things-never-done-before-that-the-databases-now-make-possible">9.2 Things never done before that the databases now make possible</a></li><li class="toc-l3"><a href="#93-a-decentralised-embodied-network-p2p-ai-p2p-ai-private">9.3 A decentralised embodied network (P2P-AI, P2P-AI-Private)</a></li><li class="toc-l3"><a href="#94-what-to-build-first-recommended-order">9.4 What to build first (recommended order)</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

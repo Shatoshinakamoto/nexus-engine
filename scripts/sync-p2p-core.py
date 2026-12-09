@@ -82,7 +82,7 @@ def lib_rs(mods: list[str], commit: str) -> str:
         '// Purpose: P2P-AI desktop core modules shared with NEXUS (p2p porting plan, Phase A): the options list and',
         '//          argument builder, join files, API keys, node approval, federation, network checks, the signed',
         '//          master list and the security summary. GUI-free, so `cargo test --workspace` covers it.',
-        f'// Upstream: Shatoshinakamoto/P2P-AI P2P-AI-Desktop/core at {commit} (hashes in UPSTREAM.json).',
+        f'// Upstream: Shatoshinakamoto/nexus-p2p-network P2P-AI-Desktop/core at {commit} (hashes in UPSTREAM.json).',
         '// Security controls: see each module header (CWE-20, CWE-22, CWE-78/88, CWE-295, CWE-347, CWE-532,',
         '//          CWE-1333). Changes go to P2P-AI first, then this copy is refreshed; --check fails on drift.',
         '// Dependencies: serde, serde_json, regex, sha2, base64, ureq (rustls), getrandom, ring; all already',
@@ -141,7 +141,7 @@ def plan(p2p: Path) -> tuple[dict[str, bytes], dict]:
         out[d] = raw
     out['crates/nexus-p2p-core/src/lib.rs'] = lib_rs(mods, commit).encode()
     record = {
-        'upstream_repo': 'Shatoshinakamoto/P2P-AI',
+        'upstream_repo': 'Shatoshinakamoto/nexus-p2p-network',
         'upstream_commit': commit,
         'modules': mods,
         'upstream_sha256': upstream,

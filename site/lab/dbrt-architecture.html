@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="wide">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>.dbrt Architecture, Partitions &amp; Sparse MoE · NEXUS Engine</title>
+<meta name="description" content="Interactive 3D &amp; Structural visualizer for the NEXUS .dbrt container family (DBA-1..12): calibrated confidence gate routing, Hot/Warm/Archive SQLite partitions, mmap .dbex extents, sparse k/E MoE paging, .nxm v2 SEG 4/5 packs, and Ed25519-signed public snapshots.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content=".dbrt Architecture, Partitions &amp; Sparse MoE">
+<meta property="og:description" content="Interactive 3D &amp; Structural visualizer for the NEXUS .dbrt container family (DBA-1..12): calibrated confidence gate routing, Hot/Warm/Archive SQLite partitions, mmap .dbex extents, sparse k/E MoE paging, .nxm v2 SEG 4/5 packs, and Ed25519-signed public snapshots.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.png" type="image/png">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="lab" data-noside data-notoc>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><img src="../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html">Learn</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html" aria-current="true">Visual Lab</a><a href="../api/index.html">API</a><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a><a href="../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+
+<main id="main" class="main">
+
+<p class="crumbs"><a href="../lab/index.html">Visual Lab</a><span class="sep">/</span><span>Database architectures</span><span class="sep">/</span><span>.dbrt Architecture, Partitions &amp; Sparse MoE</span></p>
+<article class="content prose">
+<h1 id="dbrt-architecture-partitions--sparse-moe">.dbrt Architecture, Partitions &amp; Sparse MoE</h1>
+<div class="page-meta"><p class="meta-status"> <span class="meta-note">Calibrated confidence routing (routing.rs), partitioned LRU tiers (partitions.rs), sealed .dbar chains (archive.rs), mmap .dbex stores (extents.rs), zero-copy CNB trees (cnb_tree.rs), sparse k/E MoE (dbrt_moe.rs), .nxm v2 SEG 4/5 carrier (nxm_dbrt_segments.rs), and signed public snapshots (catdb_snapshot_routes.rs) are built and tested.</span></p><p class="meta-links"><a class="pill pill-lab" href="../lab/catdb-and-site-learning.html">See it move: Category DB &amp; Background Site Learning</a><a class="pill pill-lab" href="../lab/file-formats.html">See it move: NEXUS file formats</a><a class="pill" href="../reference/roadmap/dbrt-architecture-plan.html">Full reference: .dbrt as its own architecture and runtime</a><a class="pill" href="../reference/features/dbrt-container.html">Full reference: .dbrt model container in the native engine</a><a class="pill" href="../reference/features/catdb-context.html">Full reference: Category database (catdb) for .dbrt and NEXUS models</a></p></div>
+
+<div class="lab-embed" data-lab-scene="dbrt-architecture"><noscript><p class="muted">This interactive 3D scene needs JavaScript and WebGL.</p></noscript></div>
+<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
+<p>A <code>.dbrt</code> (&quot;database runtime&quot;) model stores tensors and catalog structures in <strong>4 KiB-aligned, per-extent SHA-256 verified spans</strong> instead of one giant opaque blob. Queries use a calibrated confidence margin (<code>p1 - p2</code>) so uncertain prompts fall back cleanly to the whole store instead of missing facts, while confident prompts touch only a single hot partition or the exact <code>top-k</code> of <code>E</code> sparse MoE experts. Unused partitions demote automatically (<code>Hot</code> → <code>Warm</code> → Ed25519-sealed <code>Archive</code>), and opt-in public snapshots exclude <code>lessons/*</code> and sign every manifest and extent before serving.</p>
+</div></aside>
+<h2 id="core-components">Core Components</h2>
+<ul>
+<li><strong>Confidence-gated routing (<code>DBA-1</code>)</strong>: calibrated probability margin <code>p1 - p2</code> avoids losing known-item recall while boosting precision@k.</li>
+<li><strong>Tiered Partitions &amp; Atomic Split (<code>DBA-2/5</code>)</strong>: bounded LRU handle pool (<code>Hot</code>), disk SQLite (<code>Warm</code>), and signed <code>DBAR</code> archives (<code>Archive</code>).</li>
+<li><strong>mmap Extents &amp; Sparse MoE (<code>DBA-3/6/7/8</code>)</strong>: zero-copy <code>memmap2</code> <code>.dbex</code> BM25/vector extents, <code>dbrt-cnb-tree-v1</code> parity, sparse <code>k/E</code> MoE paging, and <code>.nxm</code> v2 SEG 4/5 carriers.</li>
+<li><strong>Public Signed Snapshots (<code>DBA-11</code>)</strong>: opt-in read-only endpoints with per-IP RPM limits, bounded HTTP <code>Range</code>, and automatic exclusion of <code>lessons/*</code> and raw <code>research</code> notes.</li>
+</ul>
+
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../lab/model-growth-fusion-dp.html"><span>Previous</span>Model Growth (Net2Net/MoE), SLERP/TIES Fusion, DP-SGD &amp; Multi-Krum</a><a class="pager-next" href="../lab/catdb-and-site-learning.html"><span>Next</span>Category DB &amp; Background Site Learning</a></nav>
+</main>
+
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Example apps</a><a href="../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../api/index.html">HTTP API</a><a href="../reference/index.html">Documentation</a><a href="../reference/configuration/environment-variables.html">Environment variables</a><a href="../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory archive</a><a href="../roadmap/index.html">Roadmap and status</a><a href="../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+<script type="module" src="../assets/lab/boot.js"></script>
+</body>
+</html>

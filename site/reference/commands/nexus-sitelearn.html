@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>nexus-sitelearn — learn sites into a catdb database · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="nexus-sitelearn — learn sites into a catdb database">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (150)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (17)</a>
+<details class="side-group" open><summary>Commands <span class="count">84</span></summary><ul><li><a href="../../reference/commands/index.html">Commands: overview</a></li><li><a href="../../reference/commands/advisory-scan.html">advisory-scan.py — lockfile advisory, KEV and secret scan</a></li><li><a href="../../reference/commands/build-gateway-bundle.html">build-gateway-bundle - bundle the MCP gateway for the desktop apps</a></li><li><a href="../../reference/commands/claude-rust.html">claude-rust - build, test and start NEXUS Desktop (Rust and Tau…</a></li><li><a href="../../reference/commands/fido-signing-key.html">claude-rust/scripts/fido-signing-key.py</a></li><li><a href="../../reference/commands/claude-rust-package.html">claude-rust/scripts/package.mjs - make the Tauri variant's inst…</a></li><li><a href="../../reference/commands/claude-ui.html">claude-ui - build and test the shared NEXUS Desktop interface</a></li><li><a href="../../reference/commands/p2p-runtime-parity-gate.html">Command Reference</a></li><li><a href="../../reference/commands/benchmark-http.html">Command reference: local HTTP inference measurements</a></li><li><a href="../../reference/commands/benchmark-native.html">Command reference: native CPU measurements</a></li><li><a href="../../reference/commands/nexus.html">Command reference: nexus (terminal coding agent)</a></li><li><a href="../../reference/commands/baseline-runner.html">Command Reference: nexus-benchmark (baseline-runner)</a></li><li><a href="../../reference/commands/nexus-cli.html">Command Reference: nexus-cli</a></li><li><a href="../../reference/commands/nexus-develop.html">Command reference: nexus-develop</a></li><li><a href="../../reference/commands/nexus-ir.html">Command Reference: nexus-ir</a></li><li><a href="../../reference/commands/nexus-proxy.html">Command Reference: nexus-proxy</a></li><li><a href="../../reference/commands/nexus-ternary.html">Command Reference: nexus-ternary</a></li><li><a href="../../reference/commands/cube-bench-report.html">Command reference: Rubik's Cube benchmark matrix</a></li><li><a href="../../reference/commands/conformance-suite.html">conformance-suite.py</a></li><li><a href="../../reference/commands/external-signing.html">external-signing.mjs - check installers signed by SignPath</a></li><li><a href="../../reference/commands/latency-lab.html">latencylab (test tooling)</a></li><li><a href="../../reference/commands/nexus-artex.html">nexus-artex</a></li><li><a href="../../reference/commands/nexus-catdb.html">nexus-catdb</a></li><li><a href="../../reference/commands/nexus-embodb.html">nexus-embodb</a></li><li><a href="../../reference/commands/nexus-fit.html">nexus-fit (experimental)</a></li><li><a href="../../reference/commands/nexus-gpu-bench.html">nexus-gpu-bench</a></li><li><a href="../../reference/commands/nexus-mesh.html">nexus-mesh command</a></li><li><a href="../../reference/commands/nexus-mirage.html">nexus-mirage</a></li><li><a href="../../reference/commands/nexus-ollama-compile.html">nexus-ollama compile</a></li><li><a href="../../reference/commands/nexus-ollama-dbrt.html">nexus-ollama dbrt-pack, dbrt-unpack, dbrt-verify</a></li><li><a href="../../reference/commands/nexus-ollama-big-model.html">nexus-ollama slice-plan, slice-run, slice-fuse and --root</a></li><li><a href="../../reference/commands/nexus-router9.html">nexus-router9 (Experimental)</a></li><li><a href="../../reference/commands/diag-collect.html">nexus-runtime diag-collect</a></li><li><a href="../../reference/commands/elastic.html">nexus-runtime elastic</a></li><li><a href="../../reference/commands/generations.html">nexus-runtime generations: stored adapter generations</a></li><li><a href="../../reference/commands/grow.html">nexus-runtime grow and nexus-runtime grow-scan</a></li><li><a href="../../reference/commands/growth-limits.html">nexus-runtime growth-limits</a></li><li><a href="../../reference/commands/licence-detect.html">nexus-runtime licence-detect</a></li><li><a href="../../reference/commands/licence-pool.html">nexus-runtime licence-pool</a></li><li><a href="../../reference/commands/network-training.html">nexus-runtime network-training</a></li><li><a href="../../reference/commands/nxn.html">nexus-runtime nxn</a></li><li><a href="../../reference/commands/passive.html">nexus-runtime passive: passive (background) training</a></li><li><a href="../../reference/commands/retrieval-defaults.html">nexus-runtime retrieval-defaults</a></li><li><a href="../../reference/commands/retrieval-settings.html">nexus-runtime retrieval-settings</a></li><li><a href="../../reference/commands/stage.html">nexus-runtime stage (worker, head, print-public-key)</a></li><li><a href="../../reference/commands/swarm.html">nexus-runtime swarm</a></li><li><a href="../../reference/commands/sweep.html">nexus-runtime sweep</a></li><li><a href="../../reference/commands/telemetry-tail.html">nexus-runtime telemetry tail</a></li><li><a href="../../reference/commands/train-lora.html">nexus-runtime train-lora and run --adapter</a></li><li><a href="../../reference/commands/update.html">nexus-runtime update</a></li><li><a href="../../reference/commands/nexus-settings.html">nexus-settings</a></li><li><a href="../../reference/commands/nexus-sitelearn.html" aria-current="page">nexus-sitelearn — learn sites into a catdb database</a></li><li><a href="../../reference/commands/nexus-stuns.html">nexus-stuns</a></li><li><a href="../../reference/commands/nexus-weightpack.html">nexus-weightpack</a></li><li><a href="../../reference/commands/real-measurement-scripts.html">Real measurement scripts (2026-12-07)</a></li><li><a href="../../reference/commands/desktop-scripts.html">Root desktop commands - npm run desktop:test, make desktop and …</a></li><li><a href="../../reference/commands/bench-archive.html">scripts/bencharchive.py: the benchmark archive</a></li><li><a href="../../reference/commands/build-all.html">scripts/build-all.py - build every binary and the desktop insta…</a></li><li><a href="../../reference/commands/dbrt-store-bench.html">scripts/dbrtstorebench.py</a></li><li><a href="../../reference/commands/desktop-sbom.html">scripts/desktop-sbom.mjs - SBOM for a NEXUS Desktop installer</a></li><li><a href="../../reference/commands/docs-tests.html">scripts/docs-tests.py - run the documentation tests directly</a></li><li><a href="../../reference/commands/gen-container-token.html">scripts/gen-container-token.sh</a></li><li><a href="../../reference/commands/gen-provider-catalog.html">scripts/gen-provider-catalog.py</a></li><li><a href="../../reference/commands/history-test.html">scripts/historytest.py - record and check test runs in HistoryT…</a></li><li><a href="../../reference/commands/p2p-desktop-gateway-e2e.html">scripts/p2p-desktop-gateway-e2e.py</a></li><li><a href="../../reference/commands/fetch-models.html">scripts/real/fetchmodels.py</a></li><li><a href="../../reference/commands/fetch-wikitext-eval.html">scripts/real/fetchwikitexteval.py</a></li><li><a href="../../reference/commands/ogec-sd-decode-check.html">scripts/real/ogecsddecodecheck.sh</a></li><li><a href="../../reference/commands/script-sweep.html">scripts/script-sweep.py - run every offline-safe script and che…</a></li><li><a href="../../reference/commands/sync-p2p-core.html">scripts/sync-p2p-core.py</a></li><li><a href="../../reference/commands/sync-project-memory.html">scripts/syncprojectmemory.py</a></li><li><a href="../../reference/commands/unx-fetch-headers.html">scripts/unx-fetch-headers.py - header-only fixtures for the str…</a></li><li><a href="../../reference/commands/unx-plan-check.html">scripts/unx-plan-check.py - consistency check for the unified .…</a></li><li><a href="../../reference/commands/unx-qa02-evaluate.html">scripts/unx-qa02-evaluate.py - tagger accuracy report over the …</a></li><li><a href="../../reference/commands/verify-registry-attestations.html">scripts/verify-registry-attestations.py - cryptographic attesta…</a></li><li><a href="../../reference/commands/win-real-run.html">scripts/win/: Windows real-run test commands</a></li><li><a href="../../reference/commands/site-tools.html">Site tools</a></li><li><a href="../../reference/commands/tensor-dedup.html">tensordedup (example tool, RTM-12)</a></li><li><a href="../../reference/commands/real-run-production-tests.html">tests/real/production/.py - real-run checks for production, med…</a></li><li><a href="../../reference/commands/verify-api15-decision.html">verify-api15-decision.py</a></li><li><a href="../../reference/commands/verify-con08-matrix.html">verify-con08-matrix.py</a></li><li><a href="../../reference/commands/verify-dsk08-requirements.html">verify-dsk08-requirements</a></li><li><a href="../../reference/commands/verify-qa01-corpus.html">verify-qa01-corpus.py</a></li><li><a href="../../reference/commands/voice-clone-worker.html">Voice-cloning worker scripts (scripts/workers/voiceclone/)</a></li></ul></details>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (42)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (28)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/commands/index.html">Commands</a><span class="sep">/</span><span>nexus-sitelearn — learn sites into a catdb database</span></p>
+<article class="content prose">
+<h1 id="nexus-sitelearn--learn-sites-into-a-catdb-database"><code>nexus-sitelearn</code> — learn sites into a catdb database</h1>
+<p>Feature: <a href="../features/site-learning.html"><code>features/site-learning.md</code></a>. Config:
+<a href="../configuration/sitelearn-json.html"><code>configuration/sitelearn-json.md</code></a>. Code:
+<code>crates/nexus-sitelearn/src/bin/nexus_sitelearn.rs</code>.</p>
+<h2 id="synopsis">Synopsis</h2>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-sitelearn --dir &lt;catdb folder&gt; [--config &lt;sitelearn.json&gt;] &lt;command&gt; [options]</code></pre></div>
+<p>Privileges: the normal user (never root). It reads and writes only <code>&lt;dir&gt;</code> (the <code>.catdb</code> files and
+<code>sitelearn.ledger</code>, created 0600) and makes outbound HTTPS requests within the config's limits.</p>
+<p>Output: JSON on stdout. Errors: one fixed code on stderr (<code>sitelearn: &lt;code&gt;</code>). Exit codes: <code>0</code> ok, <code>1</code> error, <code>2</code>
+usage error. Environment variables: none of its own (<code>HTTPS_PROXY</code> is used only with <code>use_system_proxy: true</code>).</p>
+<h2 id="global-options">Global options</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--dir &lt;path&gt;</code></td>
+<td>path</td>
+<td>required</td>
+<td>Catdb folder, e.g. <code>models/.nexus-catdb</code> (created if missing)</td>
+</tr>
+<tr>
+<td><code>--config &lt;path&gt;</code></td>
+<td>path</td>
+<td><code>&lt;dir&gt;/sitelearn.json</code></td>
+<td>Config file; missing = defaults with learning <strong>off</strong></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="commands">Commands</h2>
+<h3 id="learn-url"><code>learn &lt;url&gt;</code></h3>
+<p>Asks to learn a site. Inside the site's refresh window it answers <code>already_learned</code> and fetches nothing; nothing is
+fetched by <code>learn</code> itself apart from a DNS lookup (the crawl happens in <code>run</code> / the runtime's background updater).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>&lt;url&gt;</code></td>
+<td>URL</td>
+<td>required</td>
+<td>Any page of the site; its folder is the scope (GitHub links: the repository)</td>
+</tr>
+<tr>
+<td><code>--catdb &lt;name&gt;</code></td>
+<td><code>[a-z0-9_-]{1,48}</code></td>
+<td>required</td>
+<td>Target catdb database (created if missing)</td>
+</tr>
+<tr>
+<td><code>--by &lt;label&gt;</code></td>
+<td><code>[A-Za-z0-9_.@-]{1,64}</code></td>
+<td><code>cli</code></td>
+<td>Requester (provenance + daily quota)</td>
+</tr>
+<tr>
+<td><code>--category &lt;path&gt;</code></td>
+<td>category path</td>
+<td><code>web/&lt;host&gt;/&lt;scope&gt;</code></td>
+<td>Where pages are taught</td>
+</tr>
+<tr>
+<td><code>--whole-host</code></td>
+<td>flag</td>
+<td>off</td>
+<td>Scope = the whole host instead of the link's folder</td>
+</tr>
+<tr>
+<td><code>--max-pages &lt;n&gt;</code></td>
+<td>int</td>
+<td>config</td>
+<td>Lower page cap for this site</td>
+</tr>
+<tr>
+<td><code>--max-depth &lt;n&gt;</code></td>
+<td>int</td>
+<td>config</td>
+<td>Lower depth cap</td>
+</tr>
+<tr>
+<td><code>--refresh-days &lt;n&gt;</code></td>
+<td>1..=365</td>
+<td>config / category</td>
+<td>This site's window</td>
+</tr>
+<tr>
+<td><code>--no-auto-refresh</code></td>
+<td>flag</td>
+<td>off</td>
+<td>No background refresh for this site</td>
+</tr>
+</tbody>
+</table></div>
+<p>Outcomes: <code>accepted</code>, <code>already_learned</code> (with <code>next_allowed_at</code>), <code>in_progress</code>, <code>refresh_started</code>.</p>
+<h3 id="status"><code>status</code></h3>
+<p>Lists sites: scope, catdb, category, requester, status (<code>crawling</code>, <code>idle</code>, <code>failed</code>, <code>paused</code>, <code>blocked</code>), pages
+learned, queued links, last/next refresh, last error code.</p>
+<h3 id="pages-site---limit-n"><code>pages &lt;site&gt; [--limit N]</code></h3>
+<p>Provenance rows of a site's pages (link, final link, title, fetch time, HTTP status, ETag/Last-Modified, content
+SHA-256, passage id, number of redacted secrets, requester, generation). Default limit 50.</p>
+<h3 id="run---forever"><code>run [--forever]</code></h3>
+<p>One background tick (default): start due refreshes, then fetch up to <code>pages_per_tick</code> pages at each host's pace,
+waiting at most 80% of <code>tick_secs</code> for a host delay. <code>--forever</code> runs the updater loop until killed.</p>
+<h3 id="set-refresh-site---days-n---no-auto-refresh"><code>set-refresh &lt;site&gt; --days &lt;n&gt; [--no-auto-refresh]</code></h3>
+<p>Changes a site's window and background refresh.</p>
+<h3 id="pause-site--resume-site"><code>pause &lt;site&gt;</code> / <code>resume &lt;site&gt;</code></h3>
+<p>Stops or restarts a site's crawl.</p>
+<h3 id="forget-site---forget-passages"><code>forget &lt;site&gt; [--forget-passages]</code></h3>
+<p>Removes the site from the ledger; with <code>--forget-passages</code>, also forgets every passage it taught (exact catdb forget,
+text overwritten on disk).</p>
+<h3 id="changes-site---generation-n---limit-n"><code>changes &lt;site&gt; [--generation N] [--limit N]</code></h3>
+<p>What each refresh found: <code>{&quot;summary&quot;: {generation, new, changed, removed}, &quot;changes&quot;: [{generation, at, url, kind, title}]}</code>. Without <code>--generation</code>, the summary is for the current generation and the list covers all (newest first,
+<code>--limit</code> default 100, at most 10,000).</p>
+<h3 id="key"><code>key</code></h3>
+<p>Prints this node's bundle signing public key (<code>{&quot;public_key&quot;: &quot;&lt;64 hex&gt;&quot;}</code>); creates <code>sitelearn-signing.key</code> (0600)
+on first use. Give this key to nodes that should trust your bundles.</p>
+<h3 id="export-site---out-file"><code>export &lt;site&gt; --out &lt;file&gt;</code></h3>
+<p>Signs a bundle of a learned site (<code>nexus-site-bundle-v1</code>: pages, passages, provenance, crawl time) and writes it to
+<code>&lt;file&gt;</code>, which must not exist yet (no overwrite, no symlink following). Error <code>not_learned</code> if the site never
+finished a crawl.</p>
+<h3 id="import-file---catdb-name---category-path"><code>import &lt;file&gt; --catdb &lt;name&gt; [--category &lt;path&gt;]</code></h3>
+<p>Verifies and imports a peer's bundle: signature first, then the publisher must be in <code>trusted_bundle_keys</code> (or be
+this node). Every page is re-checked against the scope and URL rules. Fetches nothing. Output <code>imported</code> (site id,
+pages, passages, publisher, next refresh) or <code>local_is_newer</code>. Errors: <code>bad_bundle</code>, <code>untrusted_publisher</code>,
+<code>disabled</code>.</p>
+<h3 id="export-dbrt-site---out-file---f32"><code>export-dbrt &lt;site&gt; --out &lt;file&gt; [--f32]</code></h3>
+<p>SL-9. Compiles the category the site was learned into as an arena <code>.dbrt</code> model file (kind <code>dbrt-from-catdb-v1</code>).
+<code>--out</code> must not exist (files and links are never overwritten; created 0600). <code>--f32</code> stores 32-bit weights (half
+the size). Prints the report (<code>sha256</code>, <code>bytes</code>, <code>vocab</code>, <code>leaves</code>, <code>depth</code>, <code>skipped_non_ascii</code>). Errors:
+<code>not_found</code>, <code>not_learned</code>, <code>exists</code>, <code>nothing_learned</code>, <code>export_too_large</code>. The file holds the whole category,
+including passages taught there by hand or by other sites.</p>
+<h3 id="mcp---allow-learn---requester-label---catdb-name"><code>mcp [--allow-learn] [--requester &lt;label&gt;] [--catdb &lt;name&gt;]</code></h3>
+<p>SL-2 agent tool: an MCP server on stdio (JSON-RPC 2.0, protocol <code>2025-06-18</code>, one message per line, 1 MiB cap).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Type</th>
+<th>Default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--allow-learn</code></td>
+<td>switch</td>
+<td>off</td>
+<td>Also list and accept <code>learn_site</code> (queues a site). <strong>Gives agents a way to start network reads</strong>: keep it off unless the gateway asks you before each call</td>
+</tr>
+<tr>
+<td><code>--requester</code></td>
+<td><code>[A-Za-z0-9_.@-]{1,64}</code></td>
+<td><code>agent</code></td>
+<td>Requester label for quotas and provenance; the model cannot change it</td>
+</tr>
+<tr>
+<td><code>--catdb</code></td>
+<td>catdb name</td>
+<td>none</td>
+<td>Default target database when a call names none</td>
+</tr>
+</tbody>
+</table></div>
+<p>Tools: <code>site_status {url}</code> (read-only) and <code>learn_site {url, catdb?, category?}</code> (only with <code>--allow-learn</code>).
+Register it in the gateway (format in docs/MCP-GATEWAY.md), for example
+<code>NEXUS_MCP_SERVERS='[{&quot;name&quot;:&quot;sitelearn&quot;,&quot;options&quot;:{&quot;type&quot;:&quot;stdio&quot;,&quot;command&quot;:&quot;nexus-sitelearn&quot;,&quot;args&quot;:[&quot;--dir&quot;,&quot;&lt;models&gt;/.nexus-catdb&quot;,&quot;mcp&quot;],&quot;env&quot;:{}}}]'</code>,
+and list <code>learn_site</code> in <code>NEXUS_MCP_APPROVAL_TOOLS</code> and
+<code>NEXUS_ALLOW_WRITE_TOOLS</code> only if agents should queue sites.</p>
+<h2 id="security-implications">Security implications</h2>
+<ul>
+<li>Nothing here can turn robots.txt off or exceed the config ceilings.</li>
+<li><code>insecure_allow_private_hosts</code> in the config (not a flag) is the only way to reach a private address; it is
+<strong>INSECURE — DEV ONLY</strong>.</li>
+<li><code>import</code> trusts the listed publisher for content; <code>trusted_bundle_keys</code> is the control. <code>export</code> output contains the
+learned text of public pages (already scrubbed of credential-looking strings) and is safe to share.</li>
+<li><code>sitelearn-signing.key</code> is a private key (0600); <code>key</code> prints only the public half.</li>
+<li><code>forget --forget-passages</code> is irreversible for the taught text (by design: secure delete).</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<p>Basic:</p>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-sitelearn --<span class="hljs-built_in">dir</span> models/.nexus-catdb learn https://docs.example.org/guide/ --catdb research --by pheonix
+nexus-sitelearn --<span class="hljs-built_in">dir</span> models/.nexus-catdb run</code></pre></div>
+<p>Common (repository, weekly refresh, small):</p>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-sitelearn --<span class="hljs-built_in">dir</span> models/.nexus-catdb learn https://github.com/owner/repo \
+  --catdb code --by pheonix --refresh-days 7 --max-pages 100
+nexus-sitelearn --<span class="hljs-built_in">dir</span> models/.nexus-catdb status
+nexus-sitelearn --<span class="hljs-built_in">dir</span> models/.nexus-catdb pages 1 --<span class="hljs-built_in">limit</span> 10</code></pre></div>
+<p>Advanced (background loop, then clean up):</p>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-sitelearn --<span class="hljs-built_in">dir</span> models/.nexus-catdb run --forever &amp;
+nexus-sitelearn --<span class="hljs-built_in">dir</span> models/.nexus-catdb pause 3
+nexus-sitelearn --<span class="hljs-built_in">dir</span> models/.nexus-catdb forget 3 --forget-passages</code></pre></div>
+<p>Sharing a crawl between two machines:</p>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># node A</span>
+nexus-sitelearn --<span class="hljs-built_in">dir</span> models/.nexus-catdb key          <span class="hljs-comment"># give this key to node B</span>
+nexus-sitelearn --<span class="hljs-built_in">dir</span> models/.nexus-catdb <span class="hljs-built_in">export</span> 1 --out repo.bundle.json
+<span class="hljs-comment"># node B (A&#x27;s key listed in trusted_bundle_keys)</span>
+nexus-sitelearn --<span class="hljs-built_in">dir</span> models/.nexus-catdb import repo.bundle.json --catdb code
+nexus-sitelearn --<span class="hljs-built_in">dir</span> models/.nexus-catdb changes 1</code></pre></div>
+<h2 id="runtime-api-equivalent">Runtime API equivalent</h2>
+<p><code>op: &quot;export_dbrt&quot;</code> (<code>site_id</code>, optional <code>f32</code>) writes <code>&lt;catdb folder&gt;/exports/site-&lt;id&gt;-&lt;time&gt;.dbrt</code> and returns
+<code>{file, sha256, bytes, kind, vocab, leaves, depth, category, skipped_non_ascii}</code>; the request cannot choose a path.
+Works offline; needs catdb on. Not in the desktop's <code>sitesOp</code> allow-list.</p>
+<p><code>GET /v1/nexus/catdb/sites</code>, <code>POST /v1/nexus/catdb/sites/config</code>, <code>POST /v1/nexus/catdb/sites/op</code> with <code>op</code> one of
+<code>learn</code> (<code>{&quot;learn&quot;: {url, requested_by, catdb, ...}}</code>), <code>pages</code>, <code>set_refresh</code>, <code>pause</code>, <code>resume</code>, <code>forget</code>, <code>tick</code>,
+<code>changes</code> (<code>site_id</code>, <code>generation</code>, <code>limit</code>), <code>key</code>, <code>export</code> (<code>site_id</code>; answers the bundle), <code>import</code> (<code>bundle</code>,
+<code>catdb</code>, <code>category</code>; needs catdb on, works offline; 403 <code>untrusted_publisher</code>), <code>suggest</code> (<code>text</code> = the person's own
+chat message; answers links, scopes, refusals and known sites; fetches nothing) (all need the management token).</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/commands/nexus-sitelearn.md"><code>docs/commands/nexus-sitelearn.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/commands/nexus-settings.html"><span>Previous</span>nexus-settings</a><a class="pager-next" href="../../reference/commands/nexus-stuns.html"><span>Next</span>nexus-stuns</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#synopsis">Synopsis</a></li><li class="toc-l2"><a href="#global-options">Global options</a></li><li class="toc-l2"><a href="#commands">Commands</a></li><li class="toc-l3"><a href="#learn-url">learn &lt;url&gt;</a></li><li class="toc-l3"><a href="#status">status</a></li><li class="toc-l3"><a href="#pages-site---limit-n">pages &lt;site&gt; [--limit N]</a></li><li class="toc-l3"><a href="#run---forever">run [--forever]</a></li><li class="toc-l3"><a href="#set-refresh-site---days-n---no-auto-refresh">set-refresh &lt;site&gt; --days &lt;n&gt; [--no-auto-refresh]</a></li><li class="toc-l3"><a href="#pause-site--resume-site">pause &lt;site&gt; / resume &lt;site&gt;</a></li><li class="toc-l3"><a href="#forget-site---forget-passages">forget &lt;site&gt; [--forget-passages]</a></li><li class="toc-l3"><a href="#changes-site---generation-n---limit-n">changes &lt;site&gt; [--generation N] [--limit N]</a></li><li class="toc-l3"><a href="#key">key</a></li><li class="toc-l3"><a href="#export-site---out-file">export &lt;site&gt; --out &lt;file&gt;</a></li><li class="toc-l3"><a href="#import-file---catdb-name---category-path">import &lt;file&gt; --catdb &lt;name&gt; [--category &lt;path&gt;]</a></li><li class="toc-l3"><a href="#export-dbrt-site---out-file---f32">export-dbrt &lt;site&gt; --out &lt;file&gt; [--f32]</a></li><li class="toc-l3"><a href="#mcp---allow-learn---requester-label---catdb-name">mcp [--allow-learn] [--requester &lt;label&gt;] [--catdb &lt;name&gt;]</a></li><li class="toc-l2"><a href="#security-implications">Security implications</a></li><li class="toc-l2"><a href="#examples">Examples</a></li><li class="toc-l2"><a href="#runtime-api-equivalent">Runtime API equivalent</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

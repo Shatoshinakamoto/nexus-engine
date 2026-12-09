@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>nexus-embodb · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="nexus-embodb">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (150)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (17)</a>
+<details class="side-group" open><summary>Commands <span class="count">84</span></summary><ul><li><a href="../../reference/commands/index.html">Commands: overview</a></li><li><a href="../../reference/commands/advisory-scan.html">advisory-scan.py — lockfile advisory, KEV and secret scan</a></li><li><a href="../../reference/commands/build-gateway-bundle.html">build-gateway-bundle - bundle the MCP gateway for the desktop apps</a></li><li><a href="../../reference/commands/claude-rust.html">claude-rust - build, test and start NEXUS Desktop (Rust and Tau…</a></li><li><a href="../../reference/commands/fido-signing-key.html">claude-rust/scripts/fido-signing-key.py</a></li><li><a href="../../reference/commands/claude-rust-package.html">claude-rust/scripts/package.mjs - make the Tauri variant's inst…</a></li><li><a href="../../reference/commands/claude-ui.html">claude-ui - build and test the shared NEXUS Desktop interface</a></li><li><a href="../../reference/commands/p2p-runtime-parity-gate.html">Command Reference</a></li><li><a href="../../reference/commands/benchmark-http.html">Command reference: local HTTP inference measurements</a></li><li><a href="../../reference/commands/benchmark-native.html">Command reference: native CPU measurements</a></li><li><a href="../../reference/commands/nexus.html">Command reference: nexus (terminal coding agent)</a></li><li><a href="../../reference/commands/baseline-runner.html">Command Reference: nexus-benchmark (baseline-runner)</a></li><li><a href="../../reference/commands/nexus-cli.html">Command Reference: nexus-cli</a></li><li><a href="../../reference/commands/nexus-develop.html">Command reference: nexus-develop</a></li><li><a href="../../reference/commands/nexus-ir.html">Command Reference: nexus-ir</a></li><li><a href="../../reference/commands/nexus-proxy.html">Command Reference: nexus-proxy</a></li><li><a href="../../reference/commands/nexus-ternary.html">Command Reference: nexus-ternary</a></li><li><a href="../../reference/commands/cube-bench-report.html">Command reference: Rubik's Cube benchmark matrix</a></li><li><a href="../../reference/commands/conformance-suite.html">conformance-suite.py</a></li><li><a href="../../reference/commands/external-signing.html">external-signing.mjs - check installers signed by SignPath</a></li><li><a href="../../reference/commands/latency-lab.html">latencylab (test tooling)</a></li><li><a href="../../reference/commands/nexus-artex.html">nexus-artex</a></li><li><a href="../../reference/commands/nexus-catdb.html">nexus-catdb</a></li><li><a href="../../reference/commands/nexus-embodb.html" aria-current="page">nexus-embodb</a></li><li><a href="../../reference/commands/nexus-fit.html">nexus-fit (experimental)</a></li><li><a href="../../reference/commands/nexus-gpu-bench.html">nexus-gpu-bench</a></li><li><a href="../../reference/commands/nexus-mesh.html">nexus-mesh command</a></li><li><a href="../../reference/commands/nexus-mirage.html">nexus-mirage</a></li><li><a href="../../reference/commands/nexus-ollama-compile.html">nexus-ollama compile</a></li><li><a href="../../reference/commands/nexus-ollama-dbrt.html">nexus-ollama dbrt-pack, dbrt-unpack, dbrt-verify</a></li><li><a href="../../reference/commands/nexus-ollama-big-model.html">nexus-ollama slice-plan, slice-run, slice-fuse and --root</a></li><li><a href="../../reference/commands/nexus-router9.html">nexus-router9 (Experimental)</a></li><li><a href="../../reference/commands/diag-collect.html">nexus-runtime diag-collect</a></li><li><a href="../../reference/commands/elastic.html">nexus-runtime elastic</a></li><li><a href="../../reference/commands/generations.html">nexus-runtime generations: stored adapter generations</a></li><li><a href="../../reference/commands/grow.html">nexus-runtime grow and nexus-runtime grow-scan</a></li><li><a href="../../reference/commands/growth-limits.html">nexus-runtime growth-limits</a></li><li><a href="../../reference/commands/licence-detect.html">nexus-runtime licence-detect</a></li><li><a href="../../reference/commands/licence-pool.html">nexus-runtime licence-pool</a></li><li><a href="../../reference/commands/network-training.html">nexus-runtime network-training</a></li><li><a href="../../reference/commands/nxn.html">nexus-runtime nxn</a></li><li><a href="../../reference/commands/passive.html">nexus-runtime passive: passive (background) training</a></li><li><a href="../../reference/commands/retrieval-defaults.html">nexus-runtime retrieval-defaults</a></li><li><a href="../../reference/commands/retrieval-settings.html">nexus-runtime retrieval-settings</a></li><li><a href="../../reference/commands/stage.html">nexus-runtime stage (worker, head, print-public-key)</a></li><li><a href="../../reference/commands/swarm.html">nexus-runtime swarm</a></li><li><a href="../../reference/commands/sweep.html">nexus-runtime sweep</a></li><li><a href="../../reference/commands/telemetry-tail.html">nexus-runtime telemetry tail</a></li><li><a href="../../reference/commands/train-lora.html">nexus-runtime train-lora and run --adapter</a></li><li><a href="../../reference/commands/update.html">nexus-runtime update</a></li><li><a href="../../reference/commands/nexus-settings.html">nexus-settings</a></li><li><a href="../../reference/commands/nexus-sitelearn.html">nexus-sitelearn — learn sites into a catdb database</a></li><li><a href="../../reference/commands/nexus-stuns.html">nexus-stuns</a></li><li><a href="../../reference/commands/nexus-weightpack.html">nexus-weightpack</a></li><li><a href="../../reference/commands/real-measurement-scripts.html">Real measurement scripts (2026-12-07)</a></li><li><a href="../../reference/commands/desktop-scripts.html">Root desktop commands - npm run desktop:test, make desktop and …</a></li><li><a href="../../reference/commands/bench-archive.html">scripts/bencharchive.py: the benchmark archive</a></li><li><a href="../../reference/commands/build-all.html">scripts/build-all.py - build every binary and the desktop insta…</a></li><li><a href="../../reference/commands/dbrt-store-bench.html">scripts/dbrtstorebench.py</a></li><li><a href="../../reference/commands/desktop-sbom.html">scripts/desktop-sbom.mjs - SBOM for a NEXUS Desktop installer</a></li><li><a href="../../reference/commands/docs-tests.html">scripts/docs-tests.py - run the documentation tests directly</a></li><li><a href="../../reference/commands/gen-container-token.html">scripts/gen-container-token.sh</a></li><li><a href="../../reference/commands/gen-provider-catalog.html">scripts/gen-provider-catalog.py</a></li><li><a href="../../reference/commands/history-test.html">scripts/historytest.py - record and check test runs in HistoryT…</a></li><li><a href="../../reference/commands/p2p-desktop-gateway-e2e.html">scripts/p2p-desktop-gateway-e2e.py</a></li><li><a href="../../reference/commands/fetch-models.html">scripts/real/fetchmodels.py</a></li><li><a href="../../reference/commands/fetch-wikitext-eval.html">scripts/real/fetchwikitexteval.py</a></li><li><a href="../../reference/commands/ogec-sd-decode-check.html">scripts/real/ogecsddecodecheck.sh</a></li><li><a href="../../reference/commands/script-sweep.html">scripts/script-sweep.py - run every offline-safe script and che…</a></li><li><a href="../../reference/commands/sync-p2p-core.html">scripts/sync-p2p-core.py</a></li><li><a href="../../reference/commands/sync-project-memory.html">scripts/syncprojectmemory.py</a></li><li><a href="../../reference/commands/unx-fetch-headers.html">scripts/unx-fetch-headers.py - header-only fixtures for the str…</a></li><li><a href="../../reference/commands/unx-plan-check.html">scripts/unx-plan-check.py - consistency check for the unified .…</a></li><li><a href="../../reference/commands/unx-qa02-evaluate.html">scripts/unx-qa02-evaluate.py - tagger accuracy report over the …</a></li><li><a href="../../reference/commands/verify-registry-attestations.html">scripts/verify-registry-attestations.py - cryptographic attesta…</a></li><li><a href="../../reference/commands/win-real-run.html">scripts/win/: Windows real-run test commands</a></li><li><a href="../../reference/commands/site-tools.html">Site tools</a></li><li><a href="../../reference/commands/tensor-dedup.html">tensordedup (example tool, RTM-12)</a></li><li><a href="../../reference/commands/real-run-production-tests.html">tests/real/production/.py - real-run checks for production, med…</a></li><li><a href="../../reference/commands/verify-api15-decision.html">verify-api15-decision.py</a></li><li><a href="../../reference/commands/verify-con08-matrix.html">verify-con08-matrix.py</a></li><li><a href="../../reference/commands/verify-dsk08-requirements.html">verify-dsk08-requirements</a></li><li><a href="../../reference/commands/verify-qa01-corpus.html">verify-qa01-corpus.py</a></li><li><a href="../../reference/commands/voice-clone-worker.html">Voice-cloning worker scripts (scripts/workers/voiceclone/)</a></li></ul></details>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (42)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (28)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/commands/index.html">Commands</a><span class="sep">/</span><span>nexus-embodb</span></p>
+<article class="content prose">
+<h1 id="nexus-embodb"><code>nexus-embodb</code></h1>
+<p>Command line and MCP server for the embodied intelligence databases
+(<a href="../features/embodied-databases.html"><code>features/embodied-databases.md</code></a>): screen atlas, task ledger and code graph.</p>
+<p><strong>Privileges:</strong> an ordinary user; never root, no GPU, no network. Database files are created mode 0600 on Unix; a
+path that is a link is refused. <code>mcp --allow-write</code> lets the connected agent edit files under <code>--code-root</code>, so give
+it the narrowest root that covers the task.</p>
+<p><strong>Synopsis</strong></p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-embodb &lt;COMMAND&gt; [FLAGS]</code></pre></div>
+<h2 id="commands">Commands</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Flags and arguments</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>mcp</code></td>
+<td><code>--vault FILE</code> + <code>--vault-key-dir DIR</code> (optional, both or neither; offers <code>vault_list</code> / <code>vault_check</code>, never values), <code>--atlas FILE</code> (optional), <code>--tasks FILE</code> (optional), <code>--skills FILE</code> (optional, needs <code>--atlas</code>), <code>--competence FILE</code>, <code>--trails FILE</code>, <code>--voices FILE</code>, <code>--saga FILE</code>, <code>--prospective FILE</code>, <code>--affordance FILE</code>, <code>--rehearsal FILE</code>, <code>--preferences FILE</code>, <code>--receipts FILE</code>, <code>--effector FILE</code>, <code>--doctwin-root DIR</code> + <code>--doctwin-db FILE</code>, <code>--demo-capture FILE</code>, <code>--world-atlas FILE</code>, <code>--vocal-gestures FILE</code>, <code>--body-schema FILE</code>, <code>--waits FILE</code>, <code>--curiosity FILE</code>, <code>--done-criteria FILE</code>, <code>--turn-taking FILE</code> (all optional), <code>--code-root DIR</code> (optional), <code>--code-db FILE</code> (optional; default: index in memory), <code>--allow-write</code> (off by default)</td>
+<td>MCP server, JSON-RPC 2.0, one message per line on stdin/stdout. Only faculties given a flag are offered. Code/document roots stay outside HTTP endpoints.</td>
+</tr>
+<tr>
+<td><code>code-index</code></td>
+<td><code>--root DIR</code></td>
+<td>Indexes and prints counts (<code>files</code>, <code>symbols</code>, <code>refs</code>, <code>skipped</code>)</td>
+</tr>
+<tr>
+<td><code>code-outline</code></td>
+<td><code>--root DIR</code> <code>PATH</code> (relative to the root)</td>
+<td>Symbols of one file with kind, lines, handle and SHA-256</td>
+</tr>
+<tr>
+<td><code>code-find</code></td>
+<td><code>--root DIR</code> <code>NAME</code></td>
+<td>Symbols with that exact name (max 100)</td>
+</tr>
+<tr>
+<td><code>code-bench</code></td>
+<td><code>--root DIR</code></td>
+<td>EMB-3 measurement: index time, bytes per symbol read vs whole-file read, outline size</td>
+</tr>
+<tr>
+<td><code>atlas-stats</code></td>
+<td><code>--atlas FILE</code></td>
+<td>Apps, states, edges, labelled states</td>
+</tr>
+<tr>
+<td><code>task-status</code></td>
+<td><code>--tasks FILE</code></td>
+<td>The plan as a ✓ ✱ ✗ ⊘ ○ checklist plus counts</td>
+</tr>
+<tr>
+<td><code>task-add</code></td>
+<td><code>--tasks FILE</code>, <code>--title TEXT</code> (1..512 B), <code>--parent ID</code>, <code>--needs ID</code> (repeatable), <code>--max-attempts N</code> (1..20, default 3)</td>
+<td>Adds a step; refuses dependency cycles</td>
+</tr>
+<tr>
+<td><code>vox-info</code></td>
+<td><code>--score FILE</code> (<code>.nxvox</code>, &lt;= 4 MiB)</td>
+<td>Validates a score; prints note count, length, syllable timing and the transposition that fits the human singing range</td>
+</tr>
+<tr>
+<td><code>vox-render</code></td>
+<td><code>--score FILE</code>, <code>--out FILE</code> (must not exist), <code>--sample-rate HZ</code> (8000..48000, default 22050)</td>
+<td>Writes a guide-tone WAV (mono 16-bit); never overwrites or follows an existing file</td>
+</tr>
+<tr>
+<td><code>task-verify</code></td>
+<td><code>--tasks FILE</code></td>
+<td>Checks the event hash chain; prints the event count or <code>chain_broken</code></td>
+</tr>
+<tr>
+<td><code>explain</code></td>
+<td><code>--tasks FILE</code>, <code>--task-id N</code>, optional <code>--competence</code>, <code>--skills</code>, <code>--preferences</code>, <code>--affordance</code>, <code>--saga</code>, <code>--receipts</code>, <code>--app</code>, <code>--session</code>, <code>--pref-scope</code></td>
+<td>EMB-34 single-query trace joining a task to competence, preferences, affordances, saga steps and receipts</td>
+</tr>
+<tr>
+<td><code>doc-outline</code></td>
+<td><code>--root DIR</code> <code>PATH</code> (relative to <code>--root</code>)</td>
+<td>EMB-25 document twin handles (CSV/TSV cells, JSON/INI keys, Markdown headings/slides)</td>
+</tr>
+<tr>
+<td><code>doc-read</code></td>
+<td><code>--root DIR</code> <code>HANDLE</code></td>
+<td>Reads one hashed cell/key/section/slide handle instead of the whole file</td>
+</tr>
+<tr>
+<td><code>saga-list</code></td>
+<td><code>--saga FILE</code>, optional <code>--session</code>, <code>--limit N</code></td>
+<td>Lists recorded real-world actions, reversibility classes, and revert status</td>
+</tr>
+<tr>
+<td><code>effector-recommend</code></td>
+<td><code>--effector FILE</code>, <code>--family NAME</code></td>
+<td>Recommends cheapest-first effector ladder order (<code>cli -&gt; api -&gt; mcp -&gt; a11y -&gt; pixels</code>)</td>
+</tr>
+<tr>
+<td><code>vocal-list</code></td>
+<td><code>--vocal-gestures FILE</code></td>
+<td>Lists compact parametric vocal gesture programs (<code>laugh</code>, <code>hum</code>, <code>sigh</code>, <code>whistle</code>, <code>click</code>)</td>
+</tr>
+<tr>
+<td><code>vault-put</code></td>
+<td><code>--vault FILE</code>, <code>--key-dir DIR</code>, <code>--name NAME</code> (lower-case dotted, &lt;= 96 B), <code>--allow TARGET</code> (repeatable, required: <code>app:&lt;id&gt;</code>, <code>site:&lt;host&gt;</code> or <code>site:*.&lt;domain&gt;</code>, &lt;= 32), <code>--ask-first</code> (off), <code>--max-per-day N</code> (1..1000, default 20)</td>
+<td>Stores or replaces a fact (EMB-17). The VALUE is read from the first line of stdin (&lt;= 4 KiB), never from an argument. Encrypted with AES-256-GCM; key <code>embodb-vault.key</code> in <code>--key-dir</code> (created on first use, 0600 / owner-only ACL)</td>
+</tr>
+<tr>
+<td><code>vault-list</code></td>
+<td><code>--vault FILE</code>, <code>--key-dir DIR</code></td>
+<td>Names, policies and uses in the last 24 h; never values</td>
+</tr>
+<tr>
+<td><code>vault-forget</code></td>
+<td><code>--vault FILE</code>, <code>--key-dir DIR</code>, <code>--name NAME</code></td>
+<td>Deletes a fact</td>
+</tr>
+<tr>
+<td><code>vault-check</code></td>
+<td><code>--vault FILE</code>, <code>--key-dir DIR</code>, <code>--template FILE</code> (&lt;= 64 KiB), <code>--target TARGET</code></td>
+<td>Which <code>{vault:&lt;name&gt;}</code> handles are ready, need approval, or are refused for that target; no values</td>
+</tr>
+<tr>
+<td><code>vault-scan</code></td>
+<td><code>--vault FILE</code>, <code>--key-dir DIR</code>, <code>--file FILE</code> (&lt;= 64 KiB)</td>
+<td>Leak check: names of fields whose value appears in the file (transcript, log, pack); never the values</td>
+</tr>
+<tr>
+<td><code>vault-fill</code></td>
+<td><code>--vault FILE</code>, <code>--key-dir DIR</code>, <code>--template FILE</code>, <code>--target TARGET</code>, <code>--approved</code> (off)</td>
+<td>Executor side: fills every handle or none and PRINTS THE VALUES. For the person's own scripts or an executor, never for a model's tool loop. Each use is logged (name, target, time, outcome; no value)</td>
+</tr>
+<tr>
+<td><code>pack-key</code></td>
+<td><code>--key-dir DIR</code></td>
+<td>Prints this machine's pack public key (creates the folder and <code>embodb-signing.key</code> on first use: 0600 on Unix, an owner-only ACL with inheritance off on Windows, re-applied on every load; a new key folder is owner-only too, and a key owned by another account is refused with <code>bad_key</code>) (EMB-14)</td>
+</tr>
+<tr>
+<td><code>pack-export</code></td>
+<td><code>--key-dir DIR</code>, <code>--out FILE</code> (must not exist), <code>--app ID</code> (repeatable, 1..64), <code>--atlas FILE</code>, <code>--skills FILE</code>, <code>--include-labels</code> (off)</td>
+<td>Writes a signed pack of what THIS machine learned about those apps (imported data is left out); prints the key, Merkle root and segments</td>
+</tr>
+<tr>
+<td><code>pack-verify</code></td>
+<td><code>--in FILE</code> (&lt;= 64 MiB), <code>--trust HEX</code> (repeatable), <code>--key-dir DIR</code> (own key is trusted)</td>
+<td>Checks signature, publisher, segment digests and Merkle root; imports nothing</td>
+</tr>
+<tr>
+<td><code>pack-import</code></td>
+<td><code>--in FILE</code>, <code>--trust HEX</code> (repeatable), <code>--key-dir DIR</code>, <code>--atlas FILE</code>, <code>--skills FILE</code>, `--only atlas</td>
+<td>skills` (repeatable)</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="flag-security-notes">Flag security notes</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Risk</th>
+<th>Recommendation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--allow-write</code></td>
+<td>the agent can record screens, change the plan and replace code under <code>--code-root</code> (hash-checked, undoable)</td>
+<td>leave off for read-only help; use a dedicated root; keep the project under version control</td>
+</tr>
+<tr>
+<td><code>--code-root</code></td>
+<td>everything under it is readable by the agent (links and hidden folders are skipped)</td>
+<td>do not point it at a home folder or a folder with secrets</td>
+</tr>
+<tr>
+<td><code>--trust</code></td>
+<td>packs from that key are imported (signature proves the publisher, not that the routes are right)</td>
+<td>list only keys you got from the publisher in person or over a channel you trust; peer evidence is capped anyway</td>
+</tr>
+<tr>
+<td><code>vault-fill</code></td>
+<td>prints secret values to stdout</td>
+<td>pipe straight into the executor; never run it from a model's tool loop or log its output</td>
+</tr>
+<tr>
+<td><code>--approved</code></td>
+<td>releases <code>ask_first</code> fields</td>
+<td>pass it only after the person said yes for this fill</td>
+</tr>
+<tr>
+<td><code>--allow site:*.&lt;domain&gt;</code></td>
+<td>any subdomain may receive the value</td>
+<td>prefer exact hosts; wildcards only for your own domains</td>
+</tr>
+<tr>
+<td><code>--vault-key-dir</code> / <code>--key-dir</code> (vault)</td>
+<td>the key decrypts every stored value</td>
+<td>keep it in a private folder apart from backups of the vault file</td>
+</tr>
+<tr>
+<td><code>--include-labels</code></td>
+<td>your own screen labels leave the machine</td>
+<td>leave off unless the labels are meant to be shared</td>
+</tr>
+<tr>
+<td><code>--atlas</code> / <code>--tasks</code> / <code>--code-db</code></td>
+<td>files hold hashed screen structure, plan text, and old file contents (undo journal, ≤ 64 MiB)</td>
+<td>keep them in a private folder (they are 0600)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="mcp-tools">MCP tools</h2>
+<p>Read-only: <code>vault_list</code>, <code>vault_check</code> (with <code>--vault</code>; there is no fill tool), <code>atlas_plan</code>, <code>atlas_affordances</code>, <code>atlas_stats</code>, <code>task_next</code>, <code>task_status</code>, <code>explain_task</code>, <code>code_outline</code>, <code>code_find</code>, <code>code_read</code>, <code>code_refs</code>, <code>skill_list</code>, <code>skill_suggest</code>, <code>competence_assess</code>, <code>competence_report</code>, <code>trail_recall</code>, <code>trail_get</code>, <code>vox_check</code> (always offered), plus Part 2 read tools when configured (<code>saga_list</code>, <code>prospective_list</code>, <code>affordance_predict</code>, <code>rehearsal_list</code>, <code>rehearsal_get</code>, <code>pref_get</code>, <code>pref_list</code>, <code>receipts_list</code>, <code>receipts_verify</code>, <code>effector_recommend</code>, <code>doctwin_outline</code>, <code>doctwin_read</code>, <code>world_states</code>, <code>world_route</code>, <code>vocal_list</code>, <code>body_profile</code>, <code>body_adapt</code>, <code>wait_recommend</code>, <code>curiosity_stats</code>, <code>curiosity_next</code>, <code>done_check</code>, <code>turn_classify</code>). With <code>--allow-write</code>: <code>competence_record</code>, <code>trail_touch</code>, <code>trail_save</code>, <code>skill_compile</code>, <code>skill_begin</code>, <code>skill_observe</code>, <code>skill_abort</code>, <code>atlas_observe</code>, <code>atlas_record</code>, <code>atlas_label</code>, <code>task_add</code>, <code>task_start</code>, <code>task_finish</code>, <code>code_replace</code>, <code>code_undo</code>, <code>saga_record</code>, <code>saga_rollback</code>, <code>affordance_observe</code>, <code>pref_learn</code>, <code>effector_record</code>, <code>doctwin_replace</code>, <code>doctwin_undo</code>, <code>wait_observe</code>, <code>turn_record</code>. Each tool's JSON schema is returned by <code>tools/list</code>; unknown arguments are refused with <code>bad_arguments</code>; a faculty without its flag answers <code>not_configured</code>.</p>
+<h2 id="environment-variables">Environment variables</h2>
+<p>None.</p>
+<h2 id="exit-codes-and-output">Exit codes and output</h2>
+<p>0 ok, 1 error (a fixed code such as <code>not_a_file</code>, <code>wrong_kind</code>, <code>bad_root</code>, <code>cycle</code> on stderr), 2 usage. Output is
+JSON (pretty) on stdout; <code>mcp</code> writes one JSON-RPC reply per line.</p>
+<h2 id="examples">Examples</h2>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Basic: what does this file contain?</span>
+nexus-embodb code-outline --root . crates/nexus-embodb/src/atlas.rs
+<span class="hljs-comment"># Common: a resumable plan</span>
+nexus-embodb task-add --tasks plan.db --title <span class="hljs-string">&quot;Refactor parser&quot;</span>
+nexus-embodb task-add --tasks plan.db --title <span class="hljs-string">&quot;Update docs&quot;</span> --needs 1
+nexus-embodb task-status --tasks plan.db
+<span class="hljs-comment"># Advanced: full embodied MCP server for an agent that may edit</span>
+nexus-embodb mcp --atlas atlas.db --tasks plan.db --code-root ./myproject --code-db code.db --allow-write</code></pre></div>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Packs (EMB-14): share how your agent learned an app with a second machine.</span>
+nexus-embodb pack-key --key-dir ~/.nexus-embodb                       <span class="hljs-comment"># give this key to the other machine</span>
+nexus-embodb pack-export --key-dir ~/.nexus-embodb --app notepad --atlas atlas.db --skills skills.db --out notepad.nxemb
+nexus-embodb pack-verify --<span class="hljs-keyword">in</span> notepad.nxemb --trust &lt;publisher-key&gt;    <span class="hljs-comment"># on the other machine</span>
+nexus-embodb pack-import --<span class="hljs-keyword">in</span> notepad.nxemb --trust &lt;publisher-key&gt; --atlas atlas.db --skills skills.db</code></pre></div>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/commands/nexus-embodb.md"><code>docs/commands/nexus-embodb.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/commands/nexus-catdb.html"><span>Previous</span>nexus-catdb</a><a class="pager-next" href="../../reference/commands/nexus-fit.html"><span>Next</span>nexus-fit (experimental)</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#commands">Commands</a></li><li class="toc-l3"><a href="#flag-security-notes">Flag security notes</a></li><li class="toc-l2"><a href="#mcp-tools">MCP tools</a></li><li class="toc-l2"><a href="#environment-variables">Environment variables</a></li><li class="toc-l2"><a href="#exit-codes-and-output">Exit codes and output</a></li><li class="toc-l2"><a href="#examples">Examples</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

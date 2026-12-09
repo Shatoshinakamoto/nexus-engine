@@ -10,7 +10,8 @@
 <meta property="og:title" content="Single full PC pass: index of every thread&#39;s PC checks (December 2026)">
 <meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
 <meta property="og:type" content="website">
-<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
 <link rel="stylesheet" href="../../assets/site.css">
 <script src="../../assets/theme.js"></script>
 </head>
@@ -18,7 +19,7 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <div class="top-in">
-    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
     <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
     <div class="top-tools">
@@ -30,14 +31,14 @@
 </header>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (143)</a>
-<a class="side-link" href="../../reference/configuration/index.html">Configuration (15)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (79)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (150)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (17)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (83)</a>
 <a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
 <a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
-<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (40)</a>
-<a class="side-link" href="../../reference/research/index.html">Research (20)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (42)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (28)</a>
 <a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
 <details class="side-group" open><summary>Real-run evidence <span class="count">7</span></summary><ul><li><a href="../../reference/qa/index.html">Real-run evidence: overview</a></li><li><a href="../../reference/qa/advisory-scan-log.html">advisory-scan-log</a></li><li><a href="../../reference/qa/unx-sec03-escape-review.html">Converter sandbox escape review</a></li><li><a href="../../reference/qa/pc-pass-desktop-p2p-release.html">PC pass list</a></li><li><a href="../../reference/qa/single-pc-pass-2026-12.html" aria-current="page">Single full PC pass</a></li><li><a href="../../reference/qa/unx-det03-table-confirmations.html">Table confirmations for the four remaining fingerprint families</a></li><li><a href="../../reference/qa/unx-tagger-accuracy.html">Tagger accuracy on the pinned corpus (page 04 section 12, UNX-Q…</a></li></ul></details>
 <details class="side-group" open><summary>Real-run evidence / real run <span class="count">10</span></summary><ul><li><a href="../../reference/qa/real-run/w8-600b.html">Real run W8</a></li><li><a href="../../reference/qa/real-run/readme.html">Real-run verification</a></li><li><a href="../../reference/qa/real-run/w1-runtime.html">W1 results: runtime with real models</a></li><li><a href="../../reference/qa/real-run/w2-formats.html">W2 results: formats, detection and conversion (real runs)</a></li><li><a href="../../reference/qa/real-run/w3-merge.html">W3 real-run results: merge, fuse, quantize, train</a></li><li><a href="../../reference/qa/real-run/w4-middleware.html">W4 real-run results: proxy, MCP gateway, CLI, end-to-end</a></li><li><a href="../../reference/qa/real-run/w5-production.html">W5 real-run results</a></li><li><a href="../../reference/qa/real-run/w6-desktop-chat.html">W6 — Desktop chat with a real model (2026-11-28)</a></li><li><a href="../../reference/qa/real-run/w6-desktop.html">W6 — Desktop real-desktop and safeguard-friction results (2026-…</a></li><li><a href="../../reference/qa/real-run/w7-windows.html">W7: Windows and hardware results (2026-11-28)</a></li></ul></details>
@@ -152,7 +153,7 @@ plan row it closes.</li>
 </tr>
 <tr>
 <td class="ta-right">16</td>
-<td>P2P-AI restructure (NR-7/8, 14, 15, 18)</td>
+<td>P2P-AI restructure (NR-7/8, 14, 15, 18, 21)</td>
 <td>the section &quot;P2P-AI restructure (NR) checks&quot; below</td>
 </tr>
 </tbody>
@@ -440,6 +441,16 @@ with catdb off, routed and gated; archive answers and scores (<code>DBA-13</code
 <td><code>cd P2P-AI-Desktop/app/src-tauri &amp;&amp; cargo check --locked</code> (the cloud lacks the GTK/WebKit libraries; added 2026-12-08 after the RUSTSEC-2026-0649/0650 update)</td>
 </tr>
 <tr>
+<td>NR-21a</td>
+<td>Desktop tool share end to end (N6)</td>
+<td>gateway <code>GATEWAY_TOOL_SHARES=on</code>; NEXUS Desktop Phase 10 shares one real local MCP tool (readonly) and one write tool into a project; a second key's agent run with <code>tool_shares</code> calls both; the write call waits for the run owner, then for the sharer; Stop ends the share and the run gets <code>share_ended</code> (P2P-AI <code>docs/features/tool-shares.md</code>)</td>
+</tr>
+<tr>
+<td>NR-21b</td>
+<td>Two-machine <code>.nxm</code> slice plan</td>
+<td>two machines (PC + a second box or a Linux VM) each with a stage worker on the same <code>.nxm</code> and node <code>nxm_slices</code>; gateway <code>GATEWAY_PLAN_KEY_FILE</code> + <code>GATEWAY_NXM_PLANS=on</code>; <code>POST /v1/admin/plans/auto</code> names both; hand <code>plan_b64</code> to the head worker and generate (P2P-AI <code>docs/features/nxm-auto-plans.md</code>)</td>
+</tr>
+<tr>
 <td>NR-19</td>
 <td>Not on the PC</td>
 <td>first real Cloudflare failover run is on the owner's Linux server (P2P-AI-Private <code>docs/master-failsafe.md</code> section 4 step 6)</td>
@@ -494,6 +505,216 @@ is <code>404 artex_off</code> without <code>NEXUS_ARTEX=1</code>. Authorized tar
 No GPU. Keep the token out of any screenshot/log.</p>
 </li>
 </ul>
+<h2 id="mirage-vision-mrg-added-2026-12-08">Mirage vision (MRG, added 2026-12-08)</h2>
+<p>Feature page <code>docs/features/mirage-vision.md</code>. CPU only, no GPU. Model folder: <code>Cactus-Compute/mirage</code> at revision
+<code>3d03cee88c0acbe4e71b94b567ab14e6e55f40c9</code> on A: (config.json, mirage.safetensors, mirage.cact).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Check</th>
+<th>How</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PC-MRG-1</td>
+<td>Official engine side by side</td>
+<td>in a fresh venv on A: <code>pip install cactus-compute==4.3.1</code> (pip-audit it first); <code>NEXUS_MIRAGE_PYTHON=&lt;venv python&gt; nexus-mirage describe --model &lt;dir&gt; --image &lt;pic&gt; --engine both</code> on synth1.png, gray.png and COCO 231049; then <code>scripts/research/mirage/compare_native.py</code> on the native and official parts. Archive both answers (this replaces the browser-sandbox reference)</td>
+</tr>
+<tr>
+<td>PC-MRG-2</td>
+<td>Windows build + timing</td>
+<td><code>cargo build --release -p nexus-runtime --bin nexus-mirage</code>; <code>describe</code> timing (encode_ms/read_ms) and <code>verify-cact</code> (expect match_fraction &gt;= 0.9999)</td>
+</tr>
+<tr>
+<td>PC-MRG-3</td>
+<td>Real camera pictures</td>
+<td>5 own photos with signs/labels (no faces or private documents); native vs official; note misses</td>
+</tr>
+<tr>
+<td>PC-MRG-4</td>
+<td>MRG-6 pole/tree gap</td>
+<td>if PC-MRG-1 shows the same gap on COCO 231049, dump the official package's intermediate tensors if it exposes them; otherwise record the gap</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="site-learning-sl-added-2026-12-08">Site learning (SL, added 2026-12-08)</h2>
+<p>Feature page <code>docs/features/site-learning.md</code>. CPU and network only, no GPU. Outputs under <code>A:\nexus-tests\sitelearn\</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Check</th>
+<th>How</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SL-PC-1</td>
+<td>Windows build + tests</td>
+<td><code>cargo test -p nexus-sitelearn</code> and <code>cargo test -p nexus-runtime --test sitelearn_http</code>; archive. Checks the 0600 code path being skipped cleanly and SQLite WAL on NTFS</td>
+</tr>
+<tr>
+<td>SL-PC-2</td>
+<td>Live GitHub repository (cloud proxy blocks github.com)</td>
+<td><code>nexus-sitelearn --dir A:\nexus-tests\sitelearn learn https://github.com/&lt;public repo&gt; --catdb code --by pc-pass --max-pages 30</code> with <code>sitelearn.json</code> <code>{&quot;enabled&quot;: true}</code> (no proxy keys); <code>run</code> until <code>idle</code>; check categories <code>web/github-com/&lt;owner&gt;-&lt;repo&gt;/&lt;folder&gt;</code>, that no <code>/commits</code>, <code>/blame</code>, <code>/issues</code> pages were fetched, and that a second <code>learn</code> answers <code>already_learned</code>. Archive the status and pages output</td>
+</tr>
+<tr>
+<td>SL-PC-3</td>
+<td>Background updater in the runtime</td>
+<td>runtime online + catdb on + sitelearn on with <code>tick_secs: 30</code>; learn a small docs folder; leave it 15 minutes; confirm in the runtime log that requests are spread (no burst) and that the hourly usage in <code>GET /v1/nexus/catdb/sites</code> matches</td>
+</tr>
+<tr>
+<td>SL-PC-4</td>
+<td>Own-network SSRF refusal</td>
+<td><code>learn http://&lt;router LAN address&gt;/</code> and <code>https://localhost/</code> must answer <code>private_address</code> / <code>host_denied</code> with no request in the router log</td>
+</tr>
+<tr>
+<td>SL-PC-5</td>
+<td>Bundle exchange PC ↔ cloud (SL-7)</td>
+<td>On the PC after SL-PC-2: <code>nexus-sitelearn --dir A:\nexus-tests\sitelearn key</code> and <code>export &lt;site&gt; --out A:\nexus-tests\sitelearn\repo.bundle.json</code>; hand the file to a cloud thread, which lists the PC key in <code>trusted_bundle_keys</code>, imports it and checks <code>already_learned</code> with zero requests. Also check the key file ACL on NTFS (owner only)</td>
+</tr>
+<tr>
+<td>SL-PC-6</td>
+<td>Live sitemap site on the owner's network (SL-3)</td>
+<td>Learn a public docs site that has a sitemap; on a forced refresh (<code>set-refresh &lt;site&gt; --days 1</code> and next day) check <code>skipped_by_lastmod</code> &gt; 0 in the tick output and <code>changes &lt;site&gt;</code></td>
+</tr>
+<tr>
+<td>SL-PC-7</td>
+<td>Desktop Learned sites card click-through (SL-1)</td>
+<td>NEXUS Desktop with the runtime: Model Workshop › Category database on, create <code>research</code>; in Learned sites turn on (native confirmation appears), paste a docs link, <strong>Check</strong> (scope shown, nothing read), <strong>Learn this site</strong>; watch progress and next refresh; open details (pages, changes), save a 7-day window, pause/resume, forget. Screenshot each state; confirm page titles render as plain text</td>
+</tr>
+<tr>
+<td>SL-PC-8</td>
+<td>Swarm site sharing PC &lt;-&gt; cloud (SL-7b)</td>
+<td>Both nodes: swarm consent + <code>share_sites: true</code>; node B lists node A's key (<code>nexus-sitelearn key</code>) in <code>trusted_bundle_keys</code> and sets <code>swarm_import_catdb</code>. Learn a docs site on A; within a few ticks B shows it with &quot;shared by a peer&quot; and answers <code>already_learned</code> for the same link. Forget on A, check the bundle is withdrawn</td>
+</tr>
+<tr>
+<td>SL-PC-9</td>
+<td>Agent tool through the MCP gateway (SL-2)</td>
+<td>Register <code>nexus-sitelearn mcp --allow-learn --requester agent</code> in <code>NEXUS_MCP_SERVERS</code>, <code>learn_site</code> in <code>NEXUS_MCP_APPROVAL_TOOLS</code> and <code>NEXUS_ALLOW_WRITE_TOOLS</code>; run the <code>nexus</code> agent with <code>--tools</code> and ask it to learn a docs link; approve once, refuse once; check the site queues only after the yes and <code>site_status</code> reports it</td>
+</tr>
+<tr>
+<td>SL-PC-10</td>
+<td>Headless rendering design check (SL-10)</td>
+<td>On the PC only: confirm a non-root, sandboxed Chromium can run behind a local filtering proxy before any code is written; record whether the sandbox starts without <code>--no-sandbox</code></td>
+</tr>
+<tr>
+<td>SL-PC-11</td>
+<td><code>.dbrt</code> export of a real learned site (SL-9)</td>
+<td>After SL-PC-2/6, <code>nexus-sitelearn export-dbrt &lt;site&gt; --out A:\nexus-tests\sitelearn\site.dbrt</code>; open it with arena <code>python -m dbrt</code> / <code>Runtime</code> and classify a few questions about the site</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="experience-memory-lrn-added-2026-12-09">Experience memory (LRN, added 2026-12-09)</h2>
+<p>Feature page: <a href="../features/experience-memory.html">experience-memory</a>. All cloud tests pass (run
+<code>2026-12-09_044404Z_catdb_e7bf6fc</code>); these need a real model, real logs or the person.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Check</th>
+<th>How</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LRN-PC-1</td>
+<td>Real agent with and without lessons</td>
+<td>Same failing task (e.g. a build with a missing linker) twice with a real local model through the MCP gateway: once without, once with <code>nexus-catdb --db A:\nexus-tests\lrn\dev.catdb mcp --allow-write</code>; archive steps to success and tokens</td>
+</tr>
+<tr>
+<td>LRN-PC-2</td>
+<td>LRN-10 on real error logs</td>
+<td>Collect ~300 real tool/test errors (cargo, npm, pip logs under A:), label groups by hand, run <code>lessons similar</code> per error; archive precision/recall and keep or change the 0.5 threshold</td>
+</tr>
+<tr>
+<td>LRN-PC-3</td>
+<td>Feedback on real questions</td>
+<td>Teach a few real categories, route 50 of the person's own questions, vote with <code>nexus-catdb feedback</code>, re-route a held-out 50; archive accuracy before/after</td>
+</tr>
+<tr>
+<td>LRN-PC-4</td>
+<td>Proxy loop blocker learns</td>
+<td>Start <code>nexus-proxy</code> with <code>NEXUS_PROXY_LESSONS_DB=A:\nexus-tests\lrn\proxy.catdb</code>, make a tool fail twice (blocked call shows the known fix), then succeed; <code>nexus-catdb lessons list</code> shows it verified with 0 samples</td>
+</tr>
+<tr>
+<td>LRN-PC-5</td>
+<td>Two-node lesson bundle</td>
+<td>Export on the PC, import on a second machine with <code>--trust</code>; check <code>untrusted_publisher</code> without it, and that the peer fix arrives <code>learned</code> at 0.2</td>
+</tr>
+<tr>
+<td>LRN-PC-6</td>
+<td>LRN-7 model summaries (not built)</td>
+<td>Side-by-side of extractive vs local-model summaries on 50 lessons, only if the owner wants LRN-7</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="embodied-intelligence-databases-emb-added-2026-12-09">Embodied intelligence databases (EMB, added 2026-12-09)</h2>
+<p>Thread &quot;Design embodied-AI database architectures&quot;; feature page <code>features/embodied-databases.md</code>, plan
+<code>roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md</code>. CPU only, no GPU work. Work folder <code>A:\nexus-tests\embodb</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Check</th>
+<th>How</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>EMB-PC-0</td>
+<td>Windows build and tests</td>
+<td><code>cargo test -p nexus-embodb</code> on Windows (symlink tests are Unix-only; the atomic rename over an existing file and 0600 creation differ on NTFS); archive the run; <strong>DONE 2026-12-09:</strong> 52/52 on Windows (HistoryTest runs <code>..._embodb_8dbb9e1</code>, <code>_7ce0c49</code>, <code>_3ccb02b</code>, <code>_d25dbf1</code>).</td>
+</tr>
+<tr>
+<td>EMB-PC-1</td>
+<td>Real app atlas</td>
+<td>Record Notepad and Windows Settings through UI Automation for 10 minutes (<code>atlas_observe</code> / <code>atlas_record</code> from the computer-use executor), then plan and replay 5 routes; count looks saved vs a screenshot-every-step agent</td>
+</tr>
+<tr>
+<td>EMB-PC-2</td>
+<td>Atlas privacy</td>
+<td>Search the atlas file from EMB-PC-1 for any window text typed or shown during the run (must find none)</td>
+</tr>
+<tr>
+<td>EMB-PC-3</td>
+<td>Agent edits a real repository</td>
+<td><code>nexus-embodb mcp --code-root A:\nexus-tests\embodb\repo --tasks ... --allow-write</code> used by the NEXUS CLI agent and by Claude Code: <code>code_find</code> → <code>code_read</code> → <code>code_replace</code> → <code>cargo test</code> → <code>code_undo</code>; check CRLF files and Windows path separators; <strong>DONE 2026-12-09:</strong> 23/23 MCP checks after the CRLF and backslash fixes (runs <code>..._embodb_cc7a909</code> partial, <code>_d25dbf1</code> pass).</td>
+</tr>
+<tr>
+<td>EMB-PC-4</td>
+<td>Sing a short <code>.nxvox</code> score</td>
+<td>native TTS on CPU conditioned on the F0 contour; archive the audio and compare its YIN pitch track with the score</td>
+</tr>
+<tr>
+<td>EMB-PC-5</td>
+<td>Real skill replay</td>
+<td>compile a skill from EMB-PC-1 routes (Notepad Save As), replay 10 times, force one divergence (move a window), check the replan</td>
+</tr>
+<tr>
+<td>EMB-PC-6</td>
+<td>Real sound memory</td>
+<td>label the Windows notification chime and a build beep through the microphone; check recognition and that unrelated speech does not match</td>
+</tr>
+<tr>
+<td>EMB-PC-7</td>
+<td>Owner's voice (only if the owner wants)</td>
+<td>sign a consent with a key on the PC, record a 30 s scale, check the measured range; then revoke</td>
+</tr>
+<tr>
+<td>EMB-PC-8</td>
+<td>Runtime routes + desktop card on Windows</td>
+<td>in Tools &gt; Toolkits &gt; Embodied memory, switch it on (confirmation appears), then allow writes; run the agent flow from <code>crates/nexus-runtime/tests/embodb_http.rs</code> against the real runtime; files land in <code>&lt;models&gt;/.nexus-embodb</code> with owner-only ACLs</td>
+</tr>
+<tr>
+<td>EMB-PC-9</td>
+<td>Pack and swarm share between the PC and a second node</td>
+<td><code>nexus-embodb pack-export --app notepad</code> from the EMB-PC-1 atlas, <code>pack-import --trust &lt;key&gt;</code> on a second machine, replay the skill there; then turn on swarm <code>share_skills</code> + <code>embodb.json</code> <code>share_apps</code> on the PC and <code>swarm_import</code> + <code>trusted_pack_keys</code> on the other node; the pack arrives, imports, and is never re-shared</td>
+</tr>
+</tbody>
+</table></div>
 <h2 id="not-part-of-this-pass">Not part of this pass</h2>
 <p>ALR-1..12 (alternative runtimes, deferred 2026-12-02) and GPU MDC-5..19 stay parked until the owner reopens them.</p>
 
@@ -501,11 +722,11 @@ No GPU. Keep the token out of any screenshot/log.</p>
 <p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/qa/single-pc-pass-2026-12.md"><code>docs/qa/single-pc-pass-2026-12.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
 <nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/qa/pc-pass-desktop-p2p-release.html"><span>Previous</span>PC pass list</a><a class="pager-next" href="../../reference/qa/unx-det03-table-confirmations.html"><span>Next</span>Table confirmations for the four remaining fingerprint families</a></nav>
 </main>
-<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#how-to-run-the-pass">How to run the pass</a></li><li class="toc-l2"><a href="#checks-by-thread-coordinator-queue-order">Checks by thread (coordinator queue order)</a></li><li class="toc-l2"><a href="#fourth-mode-checks-fm-v-added-2026-12-07">Fourth mode checks (FM-V, added 2026-12-07)</a></li><li class="toc-l2"><a href="#fourth-mode-domain-vii-sqlite-nx-added-2026-12-07">Fourth mode Domain VII: SQLite-NX (added 2026-12-07)</a></li><li class="toc-l2"><a href="#fourth-mode-domains-i-ii-slice-swarms-and-sweeps-added-2026-12-07">Fourth mode Domains I-II: slice swarms and sweeps (added 2026-12-07)</a></li><li class="toc-l2"><a href="#fourth-mode-hardware-primitives-added-2026-12-08-docsfeaturesfourth-mode-hw-primitivesmd">Fourth mode hardware primitives (added 2026-12-08, docs/features/fourth-mode-hw-primitives.md)</a></li><li class="toc-l2"><a href="#fourth-mode-domain-vi-private-knowledge-mesh-added-2026-12-07">Fourth mode Domain VI: private knowledge mesh (added 2026-12-07)</a></li><li class="toc-l2"><a href="#fourth-mode-domains-ixx-added-2026-12-07">Fourth mode Domains IX–X (added 2026-12-07)</a></li><li class="toc-l2"><a href="#fourth-mode-domains-iiiv-backbones-self-growth-assimilation-added-2026-12-07">Fourth mode Domains III–V: backbones, self-growth, assimilation (added 2026-12-07)</a></li><li class="toc-l2"><a href="#fourth-mode-domains-xiixiii-world-state-and-software-agents-added-2026-12-07">Fourth mode Domains XII–XIII: world state and software agents (added 2026-12-07)</a></li><li class="toc-l2"><a href="#desktop-dbrt-conversion-and-category-database-added-2026-12-07">Desktop .dbrt conversion and category database (added 2026-12-07)</a></li><li class="toc-l2"><a href="#dbrt-store-and-architecture-added-2026-12-08">.dbrt store and architecture (added 2026-12-08)</a></li><li class="toc-l2"><a href="#p2p-ai-restructure-nr-checks-added-2026-12-07">P2P-AI restructure (NR) checks (added 2026-12-07)</a></li><li class="toc-l2"><a href="#fourth-mode-domain-viii-mcp-nx-added-2026-12-07">Fourth mode Domain VIII MCP-NX (added 2026-12-07)</a></li><li class="toc-l2"><a href="#not-part-of-this-pass">Not part of this pass</a></li></ul></nav>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#how-to-run-the-pass">How to run the pass</a></li><li class="toc-l2"><a href="#checks-by-thread-coordinator-queue-order">Checks by thread (coordinator queue order)</a></li><li class="toc-l2"><a href="#fourth-mode-checks-fm-v-added-2026-12-07">Fourth mode checks (FM-V, added 2026-12-07)</a></li><li class="toc-l2"><a href="#fourth-mode-domain-vii-sqlite-nx-added-2026-12-07">Fourth mode Domain VII: SQLite-NX (added 2026-12-07)</a></li><li class="toc-l2"><a href="#fourth-mode-domains-i-ii-slice-swarms-and-sweeps-added-2026-12-07">Fourth mode Domains I-II: slice swarms and sweeps (added 2026-12-07)</a></li><li class="toc-l2"><a href="#fourth-mode-hardware-primitives-added-2026-12-08-docsfeaturesfourth-mode-hw-primitivesmd">Fourth mode hardware primitives (added 2026-12-08, docs/features/fourth-mode-hw-primitives.md)</a></li><li class="toc-l2"><a href="#fourth-mode-domain-vi-private-knowledge-mesh-added-2026-12-07">Fourth mode Domain VI: private knowledge mesh (added 2026-12-07)</a></li><li class="toc-l2"><a href="#fourth-mode-domains-ixx-added-2026-12-07">Fourth mode Domains IX–X (added 2026-12-07)</a></li><li class="toc-l2"><a href="#fourth-mode-domains-iiiv-backbones-self-growth-assimilation-added-2026-12-07">Fourth mode Domains III–V: backbones, self-growth, assimilation (added 2026-12-07)</a></li><li class="toc-l2"><a href="#fourth-mode-domains-xiixiii-world-state-and-software-agents-added-2026-12-07">Fourth mode Domains XII–XIII: world state and software agents (added 2026-12-07)</a></li><li class="toc-l2"><a href="#desktop-dbrt-conversion-and-category-database-added-2026-12-07">Desktop .dbrt conversion and category database (added 2026-12-07)</a></li><li class="toc-l2"><a href="#dbrt-store-and-architecture-added-2026-12-08">.dbrt store and architecture (added 2026-12-08)</a></li><li class="toc-l2"><a href="#p2p-ai-restructure-nr-checks-added-2026-12-07">P2P-AI restructure (NR) checks (added 2026-12-07)</a></li><li class="toc-l2"><a href="#fourth-mode-domain-viii-mcp-nx-added-2026-12-07">Fourth mode Domain VIII MCP-NX (added 2026-12-07)</a></li><li class="toc-l2"><a href="#mirage-vision-mrg-added-2026-12-08">Mirage vision (MRG, added 2026-12-08)</a></li><li class="toc-l2"><a href="#site-learning-sl-added-2026-12-08">Site learning (SL, added 2026-12-08)</a></li><li class="toc-l2"><a href="#experience-memory-lrn-added-2026-12-09">Experience memory (LRN, added 2026-12-09)</a></li><li class="toc-l2"><a href="#embodied-intelligence-databases-emb-added-2026-12-09">Embodied intelligence databases (EMB, added 2026-12-09)</a></li><li class="toc-l2"><a href="#not-part-of-this-pass">Not part of this pass</a></li></ul></nav>
 </div>
 <footer class="foot">
   <div class="foot-in">
-    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
       <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
       <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
     <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>

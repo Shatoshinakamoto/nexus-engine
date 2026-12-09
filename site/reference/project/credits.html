@@ -10,7 +10,8 @@
 <meta property="og:title" content="Credits and Acknowledgments">
 <meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
 <meta property="og:type" content="website">
-<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
 <link rel="stylesheet" href="../../assets/site.css">
 <script src="../../assets/theme.js"></script>
 </head>
@@ -18,7 +19,7 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <div class="top-in">
-    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
     <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
     <div class="top-tools">
@@ -30,14 +31,14 @@
 </header>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (143)</a>
-<a class="side-link" href="../../reference/configuration/index.html">Configuration (15)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (79)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (150)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (17)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (83)</a>
 <a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
 <a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
-<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (40)</a>
-<a class="side-link" href="../../reference/research/index.html">Research (20)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (42)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (28)</a>
 <a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
 <a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
 <a class="side-link" href="../../reference/security/index.html">Security (3)</a>
@@ -461,7 +462,7 @@ from the project is included; NEXUS reads its files or calls its program.</p>
 <td><strong>P2P-AI</strong> (sister project)</td>
 <td>Apache-2.0, Copyright 2026 Johnathan Edward Brown</td>
 <td>The P2P-AI profile (<code>crates/nexus-p2p-profile</code>) speaks its node, advert, join-file and <code>P2PG</code> plan formats. Test data copied unchanged: <code>crates/nexus-p2p-profile/tests/vectors/p2p-ai-advert-fields.json</code>, a subset of <code>decentralized/protocol/vectors/vectors.json</code> (main <code>e655253f</code>, 2026-12-01), the signed <code>offers</code> and <code>tls_pin_sha256</code> vectors</td>
-<td><a href="https://github.com/Shatoshinakamoto/P2P-AI" rel="noopener noreferrer" class="ext">https://github.com/Shatoshinakamoto/P2P-AI</a></td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-p2p-network" rel="noopener noreferrer" class="ext">https://github.com/Shatoshinakamoto/nexus-p2p-network</a></td>
 </tr>
 </tbody>
 </table></div>
@@ -506,16 +507,42 @@ included in the P2P-AI network. See
 </tr>
 </tbody>
 </table></div>
+<h3 id="mirage-vision-model-cactus-compute-native-reimplementation--arms-length-official-engine-2026-12-08">Mirage vision model (Cactus Compute; native reimplementation + arm's-length official engine, 2026-12-08)</h3>
+<p>NEXUS runs the <strong>Mirage</strong> vision model (object detection + OCR in one pass) two ways
+(<a href="../features/mirage-vision.html"><code>docs/features/mirage-vision.md</code></a>): its own clean Rust implementation
+(<code>crates/nexus-runtime/src/vision_mirage*.rs</code>), written from the architecture maths that Cactus Compute published, and
+an optional adapter that drives Cactus's <strong>own, separately installed</strong> engine (<code>cactus-compute</code> on PyPI) as an
+external program. No Cactus source code is copied, translated or linked into NEXUS. The weights are not stored in the
+repository; operators download them under Apache-2.0, and every result names the engine and the licence. Licence note:
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/third_party/licenses/cactus-mirage-Apache-2.0.txt" rel="noopener noreferrer" class="src-link"><code>third_party/licenses/cactus-mirage-Apache-2.0.txt</code></a>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Project</th>
+<th>Licence (as stated by the source, 2026-12-08)</th>
+<th>What NEXUS uses</th>
+<th>Link</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Mirage</strong> (Cactus Compute; Ndubuaku, Mosoyan, Mroz, Sandhu, Lee, Kumar, Shemet)</td>
+<td>Apache-2.0</td>
+<td>The published architecture (HConvGLU Walsh-band layers, gated level memory, single-pass detector, windowed CTC reader) and the CQ 2-bit weight scheme, reimplemented natively; the public weights, used unchanged; the official engine, run at arm's length.</td>
+<td><a href="https://huggingface.co/Cactus-Compute/mirage" rel="noopener noreferrer" class="ext">https://huggingface.co/Cactus-Compute/mirage</a>, <a href="https://github.com/cactus-compute/cactus" rel="noopener noreferrer" class="ext">https://github.com/cactus-compute/cactus</a>, <a href="https://cactuscompute.com/blog/mirage" rel="noopener noreferrer" class="ext">https://cactuscompute.com/blog/mirage</a></td>
+</tr>
+</tbody>
+</table></div>
 
 </article>
 <p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/CREDITS.md"><code>CREDITS.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
 <nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/project/coverage.html"><span>Previous</span>Coverage matrix</a><a class="pager-next" href="../../reference/project/documentation-index.html"><span>Next</span>Documentation index</a></nav>
 </main>
-<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-ai-development-tools">1. AI development tools</a></li><li class="toc-l2"><a href="#2-research-and-designs-followed">2. Research and designs followed</a></li><li class="toc-l3"><a href="#cogentic-google-research">Cogentic (Google Research)</a></li><li class="toc-l3"><a href="#sandbox-design-openai-codex-and-opencode">Sandbox design: OpenAI Codex and OpenCode</a></li><li class="toc-l3"><a href="#develop-tab-and-nexus-cli-plan-designs-followed-2026-12-05">Develop tab and NEXUS CLI plan (designs followed, 2026-12-05)</a></li><li class="toc-l2"><a href="#3-algorithms-reimplemented-from-other-code">3. Algorithms reimplemented from other code</a></li><li class="toc-l2"><a href="#4-formats-runtimes-and-ecosystems-nexus-works-with">4. Formats, runtimes and ecosystems NEXUS works with</a></li><li class="toc-l2"><a href="#5-software-dependencies">5. Software dependencies</a></li><li class="toc-l3"><a href="#artex-safety-pattern-inspiration-arms-length-runtime-dependency-2026-12-08">ARTEX (safety-pattern inspiration; arm's-length runtime dependency, 2026-12-08)</a></li></ul></nav>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-ai-development-tools">1. AI development tools</a></li><li class="toc-l2"><a href="#2-research-and-designs-followed">2. Research and designs followed</a></li><li class="toc-l3"><a href="#cogentic-google-research">Cogentic (Google Research)</a></li><li class="toc-l3"><a href="#sandbox-design-openai-codex-and-opencode">Sandbox design: OpenAI Codex and OpenCode</a></li><li class="toc-l3"><a href="#develop-tab-and-nexus-cli-plan-designs-followed-2026-12-05">Develop tab and NEXUS CLI plan (designs followed, 2026-12-05)</a></li><li class="toc-l2"><a href="#3-algorithms-reimplemented-from-other-code">3. Algorithms reimplemented from other code</a></li><li class="toc-l2"><a href="#4-formats-runtimes-and-ecosystems-nexus-works-with">4. Formats, runtimes and ecosystems NEXUS works with</a></li><li class="toc-l2"><a href="#5-software-dependencies">5. Software dependencies</a></li><li class="toc-l3"><a href="#artex-safety-pattern-inspiration-arms-length-runtime-dependency-2026-12-08">ARTEX (safety-pattern inspiration; arm's-length runtime dependency, 2026-12-08)</a></li><li class="toc-l3"><a href="#mirage-vision-model-cactus-compute-native-reimplementation--arms-length-official-engine-2026-12-08">Mirage vision model (Cactus Compute; native reimplementation + arm's-length official engine, 2026-12-08)</a></li></ul></nav>
 </div>
 <footer class="foot">
   <div class="foot-in">
-    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
       <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
       <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
     <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>

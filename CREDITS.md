@@ -136,7 +136,7 @@ from the project is included; NEXUS reads its files or calls its program.
 | Tauri | Apache-2.0 OR MIT | Desktop shell (`claude-rust`) | <https://github.com/tauri-apps/tauri> |
 | Electron | MIT | Desktop shell of the retired variant (`deprecated/desktop-electron`) | <https://github.com/electron/electron> |
 | C2PA | Specification by the C2PA | Content-credential profile used in generation records | <https://c2pa.org/> |
-| **P2P-AI** (sister project) | Apache-2.0, Copyright 2026 Johnathan Edward Brown | The P2P-AI profile (`crates/nexus-p2p-profile`) speaks its node, advert, join-file and `P2PG` plan formats. Test data copied unchanged: `crates/nexus-p2p-profile/tests/vectors/p2p-ai-advert-fields.json`, a subset of `decentralized/protocol/vectors/vectors.json` (main `e655253f`, 2026-12-01), the signed `offers` and `tls_pin_sha256` vectors | <https://github.com/Shatoshinakamoto/P2P-AI> |
+| **P2P-AI** (sister project) | Apache-2.0, Copyright 2026 Johnathan Edward Brown | The P2P-AI profile (`crates/nexus-p2p-profile`) speaks its node, advert, join-file and `P2PG` plan formats. Test data copied unchanged: `crates/nexus-p2p-profile/tests/vectors/p2p-ai-advert-fields.json`, a subset of `decentralized/protocol/vectors/vectors.json` (main `e655253f`, 2026-12-01), the signed `offers` and `tls_pin_sha256` vectors | <https://github.com/Shatoshinakamoto/nexus-p2p-network> |
 
 Model weights are licensed by their publishers and are not part of this
 project. NEXUS records each model's declared licence (see

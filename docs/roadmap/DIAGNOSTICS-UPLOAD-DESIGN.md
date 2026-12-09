@@ -103,4 +103,4 @@ from the last workspace `cargo audit` recorded in [SECURITY-LOG.md](../SECURITY-
 
 ## 7. Troubleshooting
 
-See [public-diagnostics.md](../features/public-diagnostics.md#troubleshooting).
+See [public-diagnostics.md](../features/public-diagnostics.md#7-troubleshooting).

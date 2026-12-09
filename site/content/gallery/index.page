@@ -1,9 +1,13 @@
 ---
 title: Gallery
-description: Screenshots of the desktop applications.
+description: Live Tauri 2 captures of NEXUS Desktop running against local nexus-proxy and nexus-runtime.
 layout: wide
 ---
-# Gallery
+# Gallery ({{screenshots.count}} live desktop captures)
 
-```gen gallery
+:::plain About these captures
+Every screenshot below was captured at 1440×900 from the live Tauri 2 desktop binary (`claude-rust`) running against real local `nexus-proxy` (`:11435`) and `nexus-runtime` (`:11436`) processes with `mockUpstream` disabled. Historical legacy prototypes remain linked in [the legacy desktop doc](../reference/features/desktop-app.html).
+:::
+
+```gen gallery group=nexus
 ```

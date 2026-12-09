@@ -10,7 +10,8 @@
 <meta property="og:title" content="PC pass list: desktop, P2P porting, remediation and release rows">
 <meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
 <meta property="og:type" content="website">
-<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
 <link rel="stylesheet" href="../../assets/site.css">
 <script src="../../assets/theme.js"></script>
 </head>
@@ -18,7 +19,7 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <div class="top-in">
-    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
     <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
     <div class="top-tools">
@@ -30,14 +31,14 @@
 </header>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (143)</a>
-<a class="side-link" href="../../reference/configuration/index.html">Configuration (15)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (79)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (150)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (17)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (83)</a>
 <a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
 <a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
-<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (40)</a>
-<a class="side-link" href="../../reference/research/index.html">Research (20)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (42)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (28)</a>
 <a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
 <details class="side-group" open><summary>Real-run evidence <span class="count">7</span></summary><ul><li><a href="../../reference/qa/index.html">Real-run evidence: overview</a></li><li><a href="../../reference/qa/advisory-scan-log.html">advisory-scan-log</a></li><li><a href="../../reference/qa/unx-sec03-escape-review.html">Converter sandbox escape review</a></li><li><a href="../../reference/qa/pc-pass-desktop-p2p-release.html" aria-current="page">PC pass list</a></li><li><a href="../../reference/qa/single-pc-pass-2026-12.html">Single full PC pass</a></li><li><a href="../../reference/qa/unx-det03-table-confirmations.html">Table confirmations for the four remaining fingerprint families</a></li><li><a href="../../reference/qa/unx-tagger-accuracy.html">Tagger accuracy on the pinned corpus (page 04 section 12, UNX-Q…</a></li></ul></details>
 <details class="side-group" open><summary>Real-run evidence / real run <span class="count">10</span></summary><ul><li><a href="../../reference/qa/real-run/w8-600b.html">Real run W8</a></li><li><a href="../../reference/qa/real-run/readme.html">Real-run verification</a></li><li><a href="../../reference/qa/real-run/w1-runtime.html">W1 results: runtime with real models</a></li><li><a href="../../reference/qa/real-run/w2-formats.html">W2 results: formats, detection and conversion (real runs)</a></li><li><a href="../../reference/qa/real-run/w3-merge.html">W3 real-run results: merge, fuse, quantize, train</a></li><li><a href="../../reference/qa/real-run/w4-middleware.html">W4 real-run results: proxy, MCP gateway, CLI, end-to-end</a></li><li><a href="../../reference/qa/real-run/w5-production.html">W5 real-run results</a></li><li><a href="../../reference/qa/real-run/w6-desktop-chat.html">W6 — Desktop chat with a real model (2026-11-28)</a></li><li><a href="../../reference/qa/real-run/w6-desktop.html">W6 — Desktop real-desktop and safeguard-friction results (2026-…</a></li><li><a href="../../reference/qa/real-run/w7-windows.html">W7: Windows and hardware results (2026-11-28)</a></li></ul></details>
@@ -134,7 +135,11 @@ join tokens and keys used for the P2P checks are throwaway and deleted afterward
 </tbody>
 </table></div>
 <p>| 12 | CI workflows locally (optional) | run <code>.github/workflows/ci.yml</code>, <code>claude-desktop.yml</code> and <code>release.yml</code> jobs on the PC with a local runner (<code>act</code>, or each job's steps as a script); archive each job as its own HistoryTest run | release checklist CI boxes |
-| 13 | P2P node under the supervisor on Windows | <code>NEXUS_P2P_NODE_GO_BIN=&lt;p2p-node.exe&gt; cargo test -p nexus-runtime --lib p2p_node_setup -- --include-ignored</code> and <code>--test p2p_node_routes -- --include-ignored</code>; then join a real test gateway from the Share compute card with a 24-hour join file and check the folder ACL is owner-only | p2p plan B2 (Windows) |</p>
+| 13 | P2P node under the supervisor on Windows | <code>NEXUS_P2P_NODE_GO_BIN=&lt;p2p-node.exe&gt; cargo test -p nexus-runtime --lib p2p_node_setup -- --include-ignored</code> and <code>--test p2p_node_routes -- --include-ignored</code>; then join a real test gateway from the Share compute card with a 24-hour join file and check the folder ACL is owner-only | p2p plan B2 (Windows) |
+| 14 | Desktop gateway admin on Windows | <code>python -I scripts/p2p-desktop-gateway-e2e.py --p2p-ai &lt;P2P-AI&gt; --runtime target\debug\nexus-runtime.exe --work A:\nexus-tests\p2pe2e</code>; then in NEXUS Desktop: Host › Your gateway › Show nodes, Approve with a trust level, create a key (check the handout file is owner-only in its ACL), issue a join file, and see the certificate banner on a short-lived test certificate | p2p plan A3, Phase D |
+| 15 | Real NAT join | a gateway on another network (relay or rendezvous join file), join from the Share compute card with Advanced › STUN; check the node attaches and serves one prompt through the NEXUS proxy backend (<code>--profile p2p-ai</code>) and one through the native lane (a model on the parity pass list) | p2p plan B2 host-first, NAT/relay join |
+| 16 | Measured multi-user sweep speedup | two or more machines (the PC plus a second computer) join one test gateway; run the same full-audit sweep alone and across the peers, record wall time for each and compare with the planned speedup shown in Swarm › Launch sliced swarm | p2p plan Phase D speedup monitor |
+| 17 | Tool share click-through (NR-21a) | start the local MCP gateway with one readonly and one write tool; in NEXUS Desktop Tools › Share start a share into a test project on a real gateway (<code>GATEWAY_TOOL_SHARES=on</code>); from a second machine start an agent run with <code>tool_shares:[shr_...]</code> and a real model; check the readonly call runs unasked, the write call shows under Waiting for you, Approve runs it and Decline answers denied; Stop removes the share; archive both machines' runs | desktop plan Phase 10, P2P-AI NR-21a |</p>
 <p><strong>Owner decisions:</strong> GitHub Actions is ignored for now (owner, 2026-12-07); check 12 is the optional local stand-in.
 The <code>v0.1.0</code> tag is the owner's decision.</p>
 
@@ -146,7 +151,7 @@ The <code>v0.1.0</code> tag is the owner's decision.</p>
 </div>
 <footer class="foot">
   <div class="foot-in">
-    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
       <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
       <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
     <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>

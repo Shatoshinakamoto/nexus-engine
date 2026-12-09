@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>sitelearn.json — site learning configuration · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="sitelearn.json — site learning configuration">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (150)</a>
+<details class="side-group" open><summary>Configuration <span class="count">18</span></summary><ul><li><a href="../../reference/configuration/index.html">Configuration: overview</a></li><li><a href="../../reference/configuration/ci-workflow.html">.github/workflows/ci.yml - continuous integration for the engin…</a></li><li><a href="../../reference/configuration/claude-desktop-workflow.html">.github/workflows/claude-desktop.yml - installer builds of the …</a></li><li><a href="../../reference/configuration/catdb-json.html">catdb.json (category database switch)</a></li><li><a href="../../reference/configuration/claude-desktop-json.html">claude-desktop.json: NEXUS Desktop (redesign) settings</a></li><li><a href="../../reference/configuration/mcp-servers.html">Configuration Reference</a></li><li><a href="../../reference/configuration/environment-variables.html">Configuration Reference: Environment Variables</a></li><li><a href="../../reference/configuration/direct-load-json.html">direct-load.json (direct model loading setting)</a></li><li><a href="../../reference/configuration/embodb-json.html">embodb.json — embodied databases runtime configuration</a></li><li><a href="../../reference/configuration/growth-limits.html">growth-limits.json</a></li><li><a href="../../reference/configuration/network-training.html">network-training.json: network training policy</a></li><li><a href="../../reference/configuration/nexus-mesh-toml.html">nexus-mesh.toml (private knowledge mesh)</a></li><li><a href="../../reference/configuration/passive-training.html">passive-training.json</a></li><li><a href="../../reference/configuration/retrieval-settings.html">retrieval-settings.json</a></li><li><a href="../../reference/configuration/router9-json.html">router9.json — 9router routing configuration</a></li><li><a href="../../reference/configuration/sitelearn-json.html" aria-current="page">sitelearn.json — site learning configuration</a></li><li><a href="../../reference/configuration/swarm-json.html">swarm.json</a></li><li><a href="../../reference/configuration/claude-rust-tauri-conf.html">tauri.conf.json: claude-rust window and security settings</a></li></ul></details>
+<a class="side-link" href="../../reference/commands/index.html">Commands (83)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (42)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (28)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/configuration/index.html">Configuration</a><span class="sep">/</span><span>sitelearn.json — site learning configuration</span></p>
+<article class="content prose">
+<h1 id="sitelearnjson--site-learning-configuration"><code>sitelearn.json</code> — site learning configuration</h1>
+<p>Feature: <a href="../features/site-learning.html"><code>features/site-learning.md</code></a>. Code: <code>crates/nexus-sitelearn/src/config.rs</code>.</p>
+<h2 id="location-format-precedence-reload">Location, format, precedence, reload</h2>
+<ul>
+<li>Location: <code>&lt;models_dir&gt;/.nexus-catdb/sitelearn.json</code> (next to the catdb databases and <code>sitelearn.ledger</code>). The CLI
+reads <code>--config &lt;file&gt;</code> or <code>&lt;dir&gt;/sitelearn.json</code>.</li>
+<li>Format: JSON object. Unknown keys are <strong>refused</strong> (<code>bad_config</code>), so a typo cannot silently weaken a limit, and there
+is deliberately no key to turn robots.txt off.</li>
+<li>A missing file means the defaults below, with <code>enabled: false</code>.</li>
+<li>Precedence for a site's refresh window: the request's <code>refresh_days</code> &gt; the longest matching
+<code>category_refresh_days</code> prefix &gt; <code>refresh_days</code>. Page and depth caps from a request can only be <strong>lower</strong> than the
+config.</li>
+<li>Reload: read on every route call and every background tick; no restart needed. <code>POST /v1/nexus/catdb/sites/config</code>
+writes the whole file atomically after validation.</li>
+<li>Size cap: 64 KiB.</li>
+<li>Also required: <code>catdb.json</code> <code>enabled: true</code> and runtime offline mode off.</li>
+</ul>
+<p>Reload: the file is read on every request and tick; no restart needed. Two routes write it: <code>POST /v1/nexus/catdb/sites/config</code> (the whole file, management token) and <code>POST /v1/nexus/catdb/sites/settings</code> (the desktop
+card: merges only <code>enabled</code>, <code>refresh_days</code>, <code>auto_refresh</code>, <code>max_pages_per_site</code>, <code>max_depth</code>, <code>min_host_delay_ms</code>,
+<code>pages_per_tick</code>, <code>max_pages_per_hour</code>, <code>use_sitemaps</code>, <code>pages_per_user_per_day</code>; any other key is refused with 422).</p>
+<h2 id="keys">Keys</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Default</th>
+<th>Allowed</th>
+<th>Required</th>
+<th>Description</th>
+<th>Security impact (recommended)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>enabled</code></td>
+<td>bool</td>
+<td><code>false</code></td>
+<td></td>
+<td>no</td>
+<td>Master switch</td>
+<td>Deny by default (NIST AC-3). Keep off unless used</td>
+</tr>
+<tr>
+<td><code>refresh_days</code></td>
+<td>int</td>
+<td><code>30</code></td>
+<td>1..=365</td>
+<td>no</td>
+<td>Window: no re-learn on request inside it; background refresh after it</td>
+<td>Longer = fewer requests to sites</td>
+</tr>
+<tr>
+<td><code>category_refresh_days</code></td>
+<td>map string→int</td>
+<td><code>{}</code></td>
+<td>≤256 entries, valid category paths, 1..=365</td>
+<td>no</td>
+<td>Per-category windows, e.g. <code>{&quot;web/github-com&quot;: 7}</code></td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>auto_refresh</code></td>
+<td>bool</td>
+<td><code>true</code></td>
+<td></td>
+<td>no</td>
+<td>Background refresh when a window ends (per-site override exists)</td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>max_pages_per_site</code></td>
+<td>int</td>
+<td><code>300</code></td>
+<td>1..=20000</td>
+<td>no</td>
+<td>Page cap per site per generation</td>
+<td>CWE-400</td>
+</tr>
+<tr>
+<td><code>max_depth</code></td>
+<td>int</td>
+<td><code>3</code></td>
+<td>0..=10</td>
+<td>no</td>
+<td>Link depth from the seed</td>
+<td>CWE-400</td>
+</tr>
+<tr>
+<td><code>max_page_bytes</code></td>
+<td>int</td>
+<td><code>2097152</code></td>
+<td>1024..=10485760</td>
+<td>no</td>
+<td>Body cap per page</td>
+<td>CWE-400</td>
+</tr>
+<tr>
+<td><code>min_host_delay_ms</code></td>
+<td>int</td>
+<td><code>5000</code></td>
+<td>1000..=3600000</td>
+<td>no</td>
+<td>Minimum gap between two requests to one host; robots Crawl-delay wins when longer</td>
+<td>Politeness; never below 1 s (CWE-770)</td>
+</tr>
+<tr>
+<td><code>pages_per_tick</code></td>
+<td>int</td>
+<td><code>6</code></td>
+<td>1..=100</td>
+<td>no</td>
+<td>Requests per background tick (all sites)</td>
+<td>Spreads load over time</td>
+</tr>
+<tr>
+<td><code>tick_secs</code></td>
+<td>int</td>
+<td><code>60</code></td>
+<td>5..=3600</td>
+<td>no</td>
+<td>Seconds between ticks</td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>max_pages_per_hour</code></td>
+<td>int</td>
+<td><code>240</code></td>
+<td>1..=3600</td>
+<td>no</td>
+<td>Global page budget per hour</td>
+<td>Protects the owner's connection (CWE-770)</td>
+</tr>
+<tr>
+<td><code>max_bytes_per_hour</code></td>
+<td>int</td>
+<td><code>104857600</code></td>
+<td>1 MiB..=2 GiB</td>
+<td>no</td>
+<td>Global byte budget per hour</td>
+<td>Same</td>
+</tr>
+<tr>
+<td><code>requests_per_user_per_day</code></td>
+<td>int</td>
+<td><code>20</code></td>
+<td>1..=1000</td>
+<td>no</td>
+<td>Learn requests per requester label per 24 h</td>
+<td>Abuse limit (CWE-770)</td>
+</tr>
+<tr>
+<td><code>max_sites</code></td>
+<td>int</td>
+<td><code>100</code></td>
+<td>1..=1000</td>
+<td>no</td>
+<td>Sites kept in the ledger</td>
+<td>CWE-400</td>
+</tr>
+<tr>
+<td><code>timeout_secs</code></td>
+<td>int</td>
+<td><code>20</code></td>
+<td>1..=120</td>
+<td>no</td>
+<td>Request timeout (connect ≤ 10 s)</td>
+<td>CWE-400</td>
+</tr>
+<tr>
+<td><code>https_only</code></td>
+<td>bool</td>
+<td><code>true</code></td>
+<td></td>
+<td>no</td>
+<td>Only <code>https://</code> links and redirects</td>
+<td>Keep <code>true</code> (SC-8, TLS)</td>
+</tr>
+<tr>
+<td><code>allowed_ports</code></td>
+<td>int list</td>
+<td><code>[]</code> (= <code>[443]</code>, or <code>[80,443]</code> with <code>https_only: false</code>)</td>
+<td>≤16 ports, no 0</td>
+<td>no</td>
+<td>Ports a link may use</td>
+<td>Keep narrow (CWE-918)</td>
+</tr>
+<tr>
+<td><code>allow_hosts</code></td>
+<td>string list</td>
+<td><code>[]</code></td>
+<td>≤512, <code>host</code> or <code>.domain</code></td>
+<td>no</td>
+<td>If non-empty, only these hosts</td>
+<td>Tightest setting for shared runtimes</td>
+</tr>
+<tr>
+<td><code>deny_hosts</code></td>
+<td>string list</td>
+<td><code>[]</code></td>
+<td>≤512, same syntax</td>
+<td>no</td>
+<td>Hosts never fetched (added to the built-in list)</td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>insecure_allow_private_hosts</code></td>
+<td>string list</td>
+<td><code>[]</code></td>
+<td>≤512, <strong>exact</strong> names only (no <code>.domain</code>)</td>
+<td>no</td>
+<td><strong>INSECURE — DEV ONLY</strong>: hosts that may resolve to private/loopback addresses (tests, the owner's own intranet)</td>
+<td>Each entry opens an SSRF path to that host; keep empty in production (CWE-918)</td>
+</tr>
+<tr>
+<td><code>extra_root_ca_file</code></td>
+<td>string or null</td>
+<td><code>null</code></td>
+<td>path ≤1024 chars, PEM ≤1 MiB</td>
+<td>no</td>
+<td>Extra trusted root CA (company proxy)</td>
+<td>Adds trust; never disables certificate checks. Only add CAs you control</td>
+</tr>
+<tr>
+<td><code>use_system_proxy</code></td>
+<td>bool</td>
+<td><code>false</code></td>
+<td></td>
+<td>no</td>
+<td>Send requests through <code>HTTPS_PROXY</code></td>
+<td>The proxy re-resolves the host, so address pinning does not apply; use only with a trusted egress proxy</td>
+</tr>
+<tr>
+<td><code>use_sitemaps</code></td>
+<td>bool</td>
+<td><code>true</code></td>
+<td></td>
+<td>no</td>
+<td>Read the site's sitemaps (robots.txt <code>Sitemap:</code> lines, else <code>/sitemap.xml</code>) to seed the crawl and skip unchanged pages by <code>&lt;lastmod&gt;</code> on refresh (SL-3)</td>
+<td>Fewer requests to the site; sitemaps on other hosts are never read (CWE-918)</td>
+</tr>
+<tr>
+<td><code>max_sitemaps_per_site</code></td>
+<td>int</td>
+<td><code>10</code></td>
+<td>0..=50</td>
+<td>no</td>
+<td>Sitemap files read per site per generation (index files count)</td>
+<td>CWE-400</td>
+</tr>
+<tr>
+<td><code>chunk_chars</code></td>
+<td>int</td>
+<td><code>4000</code></td>
+<td>500..=64000</td>
+<td>no</td>
+<td>Target passage size when a page is split at headings (SL-5); at most 64 passages per page</td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>pages_per_user_per_day</code></td>
+<td>int</td>
+<td><code>2000</code></td>
+<td>1..=100000</td>
+<td>no</td>
+<td>Pages fetched per requester label per 24 h, across their sites (SL-6)</td>
+<td>Fair share between users of one runtime (CWE-770)</td>
+</tr>
+<tr>
+<td><code>trusted_bundle_keys</code></td>
+<td>string list</td>
+<td><code>[]</code></td>
+<td>≤256, each 64 hex chars (Ed25519 public key)</td>
+<td>no</td>
+<td>Publishers whose signed site bundles may be imported (SL-7). Empty = import nothing (this node's own key is always accepted)</td>
+<td>Deny by default (NIST SI-7, CWE-345). A listed key is trusted for content: list only nodes you control or trust. Public keys are not secrets</td>
+</tr>
+<tr>
+<td><code>swarm_import_catdb</code></td>
+<td>string or null</td>
+<td><code>null</code></td>
+<td>catdb name <code>[a-z0-9_-]{1,48}</code></td>
+<td>no</td>
+<td>Database that site bundles received over the swarm (<code>share_sites</code>, SL-7b) are imported into. <code>null</code> = received bundles are not imported</td>
+<td>Deny by default: only bundles signed by <code>trusted_bundle_keys</code> are ever imported, after the same checks as <code>op: &quot;import&quot;</code>. A plain name, never a path (CWE-22)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Built-in deny list (cannot be removed): <code>localhost</code>, <code>*.localhost</code>, <code>*.local</code>, <code>*.internal</code>, <code>*.intranet</code>, <code>*.lan</code>,
+<code>*.home.arpa</code>, <code>*.corp</code>, <code>metadata</code>, <code>metadata.google.internal</code>, <code>instance-data</code>, <code>*.in-addr.arpa</code>, <code>*.ip6.arpa</code>, and
+any bare name without a dot. Every resolved address must be public regardless of names.</p>
+<p>No value in this file is a secret; nothing here needs a secrets manager. The bundle signing <strong>private</strong> key is not in
+this file: it is <code>sitelearn-signing.key</code> (PKCS#8, created 0600 on first use) next to the ledger; back it up like any
+key and never share it.</p>
+<h2 id="complete-annotated-example">Complete annotated example</h2>
+<p>JSON has no comments; each line is explained in the table above.</p>
+<div class="code" data-lang="json" data-title="json"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;enabled&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;refresh_days&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">30</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;category_refresh_days&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;web/github-com&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">7</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;web/docs-example-org&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">90</span><span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;auto_refresh&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;max_pages_per_site&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">300</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;max_depth&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">3</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;max_page_bytes&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">2097152</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;min_host_delay_ms&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">5000</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;pages_per_tick&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">6</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;tick_secs&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">60</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;max_pages_per_hour&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">240</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;max_bytes_per_hour&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">104857600</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;requests_per_user_per_day&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">20</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;max_sites&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">100</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;timeout_secs&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">20</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;https_only&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;allowed_ports&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;allow_hosts&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;deny_hosts&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;tracker.example.net&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;insecure_allow_private_hosts&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;extra_root_ca_file&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">null</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;use_system_proxy&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;use_sitemaps&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;max_sitemaps_per_site&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">10</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;chunk_chars&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">4000</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;pages_per_user_per_day&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">2000</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;trusted_bundle_keys&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;0000000000000000000000000000000000000000000000000000000000000000&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;swarm_import_catdb&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">null</span></span>
+<span class="hljs-punctuation">}</span></code></pre></div>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/configuration/sitelearn-json.md"><code>docs/configuration/sitelearn-json.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/configuration/router9-json.html"><span>Previous</span>router9.json — 9router routing configuration</a><a class="pager-next" href="../../reference/configuration/swarm-json.html"><span>Next</span>swarm.json</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#location-format-precedence-reload">Location, format, precedence, reload</a></li><li class="toc-l2"><a href="#keys">Keys</a></li><li class="toc-l2"><a href="#complete-annotated-example">Complete annotated example</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

@@ -2,7 +2,7 @@
 
 **Status:** plan (docs only), 2026-11-23. Nothing in this repository changes behaviour with this page.
 **Counterpart in P2P-AI:** ADR-033 (accepted) and ADR-035 (accepted 2026-11-23) in
-[`Shatoshinakamoto/P2P-AI` `docs/DECISIONS.md`](https://github.com/Shatoshinakamoto/P2P-AI/blob/main/docs/DECISIONS.md),
+[`Shatoshinakamoto/nexus-p2p-network` `docs/DECISIONS.md`](https://github.com/Shatoshinakamoto/nexus-p2p-network/blob/main/docs/DECISIONS.md),
 designs `docs/features/nexus-engine-integration-design.md` and `docs/features/universal-sandbox-and-flows-design.md`
 (P2P-AI pull request 636).
 **Related here:** [`p2p-ai-porting-and-orchestration-plan.md`](./p2p-ai-porting-and-orchestration-plan.md),

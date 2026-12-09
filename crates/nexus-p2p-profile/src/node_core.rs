@@ -7,7 +7,7 @@
 //          1. Pure-Rust RFC 8032 Ed25519 signature verifier (`verify_ed25519`)
 //             over `sha2::Sha512` (zero external C/asm dependencies) and full
 //             `P2PAD-V1` / `P2PPROBE-V1` gateway advertisement & probe verifier
-//             compatible with `Shatoshinakamoto/P2P-AI-IDE`.
+//             compatible with `Shatoshinakamoto/nexus-p2p-ide`.
 //          2. `.p2pjoin` enrollment file parser and SSRF-safe endpoint validator.
 //          3. `options.json` validator and shell-free `argv` vector builder.
 //          4. `ollama-guard` request method/path/body policy filter.

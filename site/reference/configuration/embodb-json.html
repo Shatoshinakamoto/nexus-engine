@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>embodb.json — embodied databases runtime configuration · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="embodb.json — embodied databases runtime configuration">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (150)</a>
+<details class="side-group" open><summary>Configuration <span class="count">18</span></summary><ul><li><a href="../../reference/configuration/index.html">Configuration: overview</a></li><li><a href="../../reference/configuration/ci-workflow.html">.github/workflows/ci.yml - continuous integration for the engin…</a></li><li><a href="../../reference/configuration/claude-desktop-workflow.html">.github/workflows/claude-desktop.yml - installer builds of the …</a></li><li><a href="../../reference/configuration/catdb-json.html">catdb.json (category database switch)</a></li><li><a href="../../reference/configuration/claude-desktop-json.html">claude-desktop.json: NEXUS Desktop (redesign) settings</a></li><li><a href="../../reference/configuration/mcp-servers.html">Configuration Reference</a></li><li><a href="../../reference/configuration/environment-variables.html">Configuration Reference: Environment Variables</a></li><li><a href="../../reference/configuration/direct-load-json.html">direct-load.json (direct model loading setting)</a></li><li><a href="../../reference/configuration/embodb-json.html" aria-current="page">embodb.json — embodied databases runtime configuration</a></li><li><a href="../../reference/configuration/growth-limits.html">growth-limits.json</a></li><li><a href="../../reference/configuration/network-training.html">network-training.json: network training policy</a></li><li><a href="../../reference/configuration/nexus-mesh-toml.html">nexus-mesh.toml (private knowledge mesh)</a></li><li><a href="../../reference/configuration/passive-training.html">passive-training.json</a></li><li><a href="../../reference/configuration/retrieval-settings.html">retrieval-settings.json</a></li><li><a href="../../reference/configuration/router9-json.html">router9.json — 9router routing configuration</a></li><li><a href="../../reference/configuration/sitelearn-json.html">sitelearn.json — site learning configuration</a></li><li><a href="../../reference/configuration/swarm-json.html">swarm.json</a></li><li><a href="../../reference/configuration/claude-rust-tauri-conf.html">tauri.conf.json: claude-rust window and security settings</a></li></ul></details>
+<a class="side-link" href="../../reference/commands/index.html">Commands (83)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (30)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (9)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (42)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (28)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (16)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/configuration/index.html">Configuration</a><span class="sep">/</span><span>embodb.json — embodied databases runtime configuration</span></p>
+<article class="content prose">
+<h1 id="embodbjson--embodied-databases-runtime-configuration"><code>embodb.json</code> — embodied databases runtime configuration</h1>
+<p>Feature: <a href="../features/embodied-databases.html"><code>features/embodied-databases.md</code></a>. Code:
+<code>crates/nexus-runtime/src/embodb_routes.rs</code>. Plan row EMB-13 in
+<a href="../roadmap/embodied-intelligence-db-plan.html"><code>EMBODIED-INTELLIGENCE-DB-PLAN.md</code></a>.</p>
+<h2 id="location-format-precedence-reload">Location, format, precedence, reload</h2>
+<ul>
+<li>Location: <code>&lt;models_dir&gt;/.nexus-embodb/embodb.json</code>. The folder is created <code>0700</code> and every database in it <code>0600</code>
+(Unix). The database files have fixed names: <code>atlas.db</code>, <code>tasks.db</code>, <code>skills.db</code>, <code>competence.db</code>, <code>trails.db</code>,
+<code>voices.db</code>. A request can never name a path.</li>
+<li>Format: JSON object. Unknown keys are <strong>refused</strong> (400), so a typo cannot silently turn something on. Size cap
+16 KiB; every key is validated on load and on save.</li>
+<li>A missing file means both keys <code>false</code>: the routes answer, but every tool call returns <code>409 embodb_disabled</code> and no
+database file is created.</li>
+<li>Reload: read on every request. The runtime keeps one open server (with in-memory skill runs) and reopens it when the
+folder or <code>allow_write</code> changes. Writing the file through <code>POST /v1/nexus/embodb/config</code> takes effect on the next
+call; no restart.</li>
+<li>Precedence: there is no environment variable or CLI flag for these keys; the file is the only source. The CLI
+(<code>nexus-embodb mcp</code>) has its own flags and does not read this file.</li>
+</ul>
+<h2 id="keys">Keys</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Default</th>
+<th>Allowed</th>
+<th>Required</th>
+<th>Description</th>
+<th>Security impact (recommended)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>enabled</code></td>
+<td>bool</td>
+<td><code>false</code></td>
+<td><code>true</code>/<code>false</code></td>
+<td>no</td>
+<td>Master switch for <code>/v1/nexus/embodb/tool</code> and the status detail</td>
+<td>Deny by default (NIST AC-3). Keep off unless an agent uses it</td>
+</tr>
+<tr>
+<td><code>share_apps</code></td>
+<td>array of app ids</td>
+<td><code>[]</code></td>
+<td>≤ 32 ids, <code>[A-Za-z0-9._:-]{1,64}</code></td>
+<td>no</td>
+<td>EMB-15: apps whose atlas and skills this node shares as one signed pack on the swarm <code>share.skills</code> topic (also needs swarm <code>share_skills</code>)</td>
+<td>Empty shares nothing; which apps you use is private, so list only apps you mean to share. Labels are never shared over the swarm</td>
+</tr>
+<tr>
+<td><code>swarm_import</code></td>
+<td>bool</td>
+<td><code>false</code></td>
+<td></td>
+<td>no</td>
+<td>EMB-15: import packs received over the swarm</td>
+<td>Deny by default (NIST AC-3); imports only from <code>trusted_pack_keys</code></td>
+</tr>
+<tr>
+<td><code>trusted_pack_keys</code></td>
+<td>array of hex keys</td>
+<td><code>[]</code></td>
+<td>≤ 32 keys, 64 hex each (stored lower-case)</td>
+<td>no</td>
+<td>EMB-15: publisher keys (Ed25519) whose packs may be imported</td>
+<td>Integrity of shared data (NIST SI-7, CWE-345). A key is a public key, not a secret; get it from the publisher directly</td>
+</tr>
+<tr>
+<td><code>allow_write</code></td>
+<td>bool</td>
+<td><code>false</code></td>
+<td><code>true</code>/<code>false</code></td>
+<td>no</td>
+<td>Lists and runs the write tools (<code>atlas_observe</code>, <code>atlas_record</code>, <code>task_add</code>, <code>skill_compile</code>, <code>competence_record</code>, <code>trail_touch</code>, ...). While false they are absent from <code>/tools</code> and refused with 404</td>
+<td>Least privilege (NIST AC-6, OWASP LLM06). Turn on only for an agent you trust to change the owner's records</td>
+</tr>
+</tbody>
+</table></div>
+<p>No key holds a secret. The routes need the runtime management token like every other <code>/v1/nexus/*</code> management route.</p>
+<h2 id="routes-that-read-or-write-it">Routes that read or write it</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Route</th>
+<th>Method</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/v1/nexus/embodb/config</code></td>
+<td>GET</td>
+<td>Returns the current file (or defaults)</td>
+</tr>
+<tr>
+<td><code>/v1/nexus/embodb/config</code></td>
+<td>POST</td>
+<td>Merges the keys sent into the saved file (absent keys keep their value), validates, writes atomically; logs counts only</td>
+</tr>
+<tr>
+<td><code>/v1/nexus/embodb/status</code></td>
+<td>GET</td>
+<td>Which files exist; when enabled, atlas stats, task status, skill count, competence report</td>
+</tr>
+<tr>
+<td><code>/v1/nexus/embodb/tools</code></td>
+<td>GET</td>
+<td>MCP-style tool list (empty while off, read-only tools unless <code>allow_write</code>)</td>
+</tr>
+<tr>
+<td><code>/v1/nexus/embodb/tool</code></td>
+<td>POST</td>
+<td><code>{&quot;name&quot;: &quot;...&quot;, &quot;arguments&quot;: {...}}</code> runs one tool</td>
+</tr>
+</tbody>
+</table></div>
+<p>The code graph tools are not exposed by the runtime, so the runtime never edits project files.</p>
+<h2 id="desktop">Desktop</h2>
+<p>Tools &gt; Toolkits &gt; Embodied memory writes this file through <code>embodbConfigSet</code> (sensitive: native confirmation and
+audit). The card can only send the two switches, and &quot;agents may write&quot; is sent as false whenever the feature is off.</p>
+<h2 id="example">Example</h2>
+<div class="code" data-lang="json" data-title="json"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;enabled&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;allow_write&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;share_apps&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;swarm_import&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;trusted_pack_keys&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">]</span>
+<span class="hljs-punctuation">}</span></code></pre></div>
+<p>This turns on read-only use: an agent can plan routes, read tasks and ask for competence advice, but cannot record
+anything. Set <code>allow_write</code> to <code>true</code> only when the agent should build its own atlas, ledger and skills.</p>
+<p>To share an app with other NEXUS nodes (EMB-15), list it and turn on the swarm switch <code>share_skills</code> in
+<a href="swarm-json.html"><code>swarm.json</code></a>; a receiving node sets <code>swarm_import: true</code> and lists the sender's key (<code>nexus-embodb pack-key</code>) in <code>trusted_pack_keys</code>:</p>
+<div class="code" data-lang="json" data-title="json"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;enabled&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;share_apps&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;notepad&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;swarm_import&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;trusted_pack_keys&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">]</span> <span class="hljs-punctuation">}</span></code></pre></div>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<ul>
+<li><code>409 embodb_disabled</code>: <code>enabled</code> is false or the file is missing.</li>
+<li><code>404 unknown_tool</code> for a tool you can see in the crate docs: it is a write tool and <code>allow_write</code> is false.</li>
+<li><code>400</code> on POST config: an unknown key or a non-boolean value.</li>
+<li><code>401</code>: missing or wrong management token.</li>
+<li>A shared app never arrives on the other node: check <code>share_skills</code> on both nodes, <code>share_apps</code> on the sender,
+<code>swarm_import</code> + the sender's key on the receiver; the runtime log says <code>ignored (untrusted_publisher)</code> or
+<code>import_off</code>.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/configuration/embodb-json.md"><code>docs/configuration/embodb-json.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/configuration/direct-load-json.html"><span>Previous</span>direct-load.json (direct model loading setting)</a><a class="pager-next" href="../../reference/configuration/growth-limits.html"><span>Next</span>growth-limits.json</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#location-format-precedence-reload">Location, format, precedence, reload</a></li><li class="toc-l2"><a href="#keys">Keys</a></li><li class="toc-l2"><a href="#routes-that-read-or-write-it">Routes that read or write it</a></li><li class="toc-l2"><a href="#desktop">Desktop</a></li><li class="toc-l2"><a href="#example">Example</a></li><li class="toc-l2"><a href="#troubleshooting">Troubleshooting</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>
