@@ -244,6 +244,9 @@ fn mcp_skill_tools() {
         ledger: None,
         code: None,
         skills: Some(SkillLibrary::memory().unwrap()),
+        competence: None,
+        trails: None,
+        voices: None,
         allow_write: false,
     };
     let list = s

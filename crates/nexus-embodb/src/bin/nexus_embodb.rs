@@ -45,6 +45,15 @@ enum Cmd {
         /// Task ledger file (created 0600 when missing).
         #[arg(long)]
         tasks: Option<PathBuf>,
+        /// Competence ledger file (EMB-10).
+        #[arg(long)]
+        competence: Option<PathBuf>,
+        /// Associative trails file (EMB-11).
+        #[arg(long)]
+        trails: Option<PathBuf>,
+        /// Voice bank file (EMB-7), for vox_check against a voice.
+        #[arg(long)]
+        voices: Option<PathBuf>,
         /// Skill library file (EMB-5; needs --atlas).
         #[arg(long)]
         skills: Option<PathBuf>,
@@ -131,6 +140,9 @@ fn run(cli: Cli) -> Result<Value, EmbError> {
             atlas,
             tasks,
             skills,
+            competence,
+            trails,
+            voices,
             code_root,
             code_db,
             allow_write,
@@ -148,6 +160,13 @@ fn run(cli: Cli) -> Result<Value, EmbError> {
                 ledger: tasks.map(Ledger::open).transpose()?,
                 code,
                 skills: skills.map(SkillLibrary::open).transpose()?,
+                competence: competence
+                    .map(nexus_embodb::competence::Competence::open)
+                    .transpose()?,
+                trails: trails.map(nexus_embodb::trails::Trails::open).transpose()?,
+                voices: voices
+                    .map(nexus_embodb::voice::VoiceBank::open)
+                    .transpose()?,
                 allow_write,
             };
             serve(&mut srv)?;

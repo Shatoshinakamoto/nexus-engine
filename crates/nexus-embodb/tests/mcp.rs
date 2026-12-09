@@ -45,6 +45,9 @@ fn deny_by_default() {
         ledger: Some(Ledger::memory().unwrap()),
         code: None,
         skills: None,
+        competence: None,
+        trails: None,
+        voices: None,
         allow_write: false,
     };
     let n = names(&mut s);
@@ -93,6 +96,9 @@ fn agent_flow_over_all_faculties() {
         ledger: Some(Ledger::memory().unwrap()),
         code: Some(code),
         skills: None,
+        competence: None,
+        trails: None,
+        voices: None,
         allow_write: true,
     };
 
@@ -247,6 +253,95 @@ fn cli_stdio_server() {
         .iter()
         .map(|t| t["name"].as_str().unwrap())
         .collect();
-    assert_eq!(tools, vec!["task_next", "task_status"]);
+    assert_eq!(tools, vec!["task_next", "task_status", "vox_check"]);
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn competence_trails_vox_tools() {
+    use nexus_embodb::competence::Competence;
+    use nexus_embodb::trails::Trails;
+    let mut s = Server {
+        atlas: None,
+        ledger: None,
+        code: None,
+        skills: None,
+        competence: Some(Competence::memory().unwrap()),
+        trails: Some(Trails::memory().unwrap()),
+        voices: None,
+        allow_write: false,
+    };
+    assert!(!names(&mut s).contains(&"trail_touch".to_string()));
+    assert_eq!(
+        call(&mut s, "competence_assess", json!({"domain": "app:mail"}))["advice"],
+        json!("ask_person")
+    );
+    s.allow_write = true;
+    for _ in 0..40 {
+        call(
+            &mut s,
+            "competence_record",
+            json!({"domain": "tool:cargo", "ok": true}),
+        );
+    }
+    assert_eq!(
+        call(&mut s, "competence_assess", json!({"domain": "tool:cargo"}))["advice"],
+        json!("act")
+    );
+    assert_eq!(
+        call(&mut s, "competence_report", json!({}))["domains"][0]["domain"],
+        json!("tool:cargo")
+    );
+    call(
+        &mut s,
+        "trail_touch",
+        json!({"session": "s1", "item": "symbol:src/a.rs:f"}),
+    );
+    call(
+        &mut s,
+        "trail_touch",
+        json!({"session": "s1", "item": "file:tests/a.rs"}),
+    );
+    call(
+        &mut s,
+        "trail_save",
+        json!({"name": "fix-f", "title": "Fixing f", "steps": [{"item": "symbol:src/a.rs:f", "note": "bug here"}]}),
+    );
+    let r = call(&mut s, "trail_recall", json!({"item": "symbol:src/a.rs:f"}));
+    assert_eq!(r["associates"][0]["item"], json!("file:tests/a.rs"));
+    assert_eq!(r["trails"][0]["name"], json!("fix-f"));
+    assert_eq!(
+        call(&mut s, "trail_get", json!({"name": "fix-f"}))["steps"][0]["note"],
+        json!("bug here")
+    );
+    assert_eq!(
+        call(
+            &mut s,
+            "trail_save",
+            json!({"name": "x", "title": "t", "steps": [{"item": "file:a", "evil": 1}]})
+        )["error"],
+        json!("bad_arguments")
+    );
+    let v = call(
+        &mut s,
+        "vox_check",
+        json!({"score": {"kind": "nexus-vox-score-v1", "tempo_bpm": 60, "notes": [{"pitch": "C8", "beats": 2, "lyric": "hi"}]}}),
+    );
+    assert_eq!(v["seconds"], json!(2.0));
+    assert!(
+        v["fit"]["transpose"].as_i64().unwrap() < 0,
+        "C8 is above any singer: moved down"
+    );
+    assert_eq!(
+        call(&mut s, "vox_check", json!({"score": {"kind": "x"}}))["error"],
+        json!("bad_score")
+    );
+    assert_eq!(
+        call(
+            &mut s,
+            "vox_check",
+            json!({"score": {"kind": "nexus-vox-score-v1", "tempo_bpm": 60, "notes": [{"pitch": 60, "beats": 1}]}, "voice": "ada"})
+        )["error"],
+        json!("not_configured")
+    );
 }

@@ -19,9 +19,12 @@ use serde_json::{json, Map, Value};
 
 use crate::atlas::{Action, Atlas, UiNode, DEFAULT_MIN_RELIABILITY};
 use crate::codegraph::CodeGraph;
+use crate::competence::Competence;
 use crate::ledger::Ledger;
 use crate::skills::SkillLibrary;
 use crate::store::EmbError;
+use crate::trails::{TrailStep, Trails};
+use crate::voice::{Score, VoiceBank};
 
 /// MCP protocol version spoken.
 pub const PROTOCOL: &str = "2025-06-18";
@@ -35,6 +38,12 @@ pub struct Server {
     pub code: Option<CodeGraph>,
     /// Skill library (EMB-5); needs `atlas` too.
     pub skills: Option<SkillLibrary>,
+    /// Competence ledger (EMB-10).
+    pub competence: Option<Competence>,
+    /// Associative trails (EMB-11).
+    pub trails: Option<Trails>,
+    /// Voice bank (EMB-7); scores can be checked without it.
+    pub voices: Option<VoiceBank>,
     /// Offer and accept the write tools.
     pub allow_write: bool,
 }
@@ -125,6 +134,30 @@ fn defs() -> Vec<ToolDef> {
         ToolDef { name: "skill_abort", write: true, faculty: "skills",
             description: "Abandon a skill run (counted as a failure).",
             input: schema(json!({"run": {"type": "string", "pattern": "^[0-9a-f]{32}$"}}), &["run"]) },
+        ToolDef { name: "competence_assess", write: false, faculty: "competence",
+            description: "How reliably have I done this before? Conservative estimate for a domain such as app:mail, skill:save-as, tool:cargo, with advice: act, act_with_checks or ask_person.",
+            input: schema(json!({"domain": {"type": "string", "maxLength": 128}}), &["domain"]) },
+        ToolDef { name: "competence_report", write: false, faculty: "competence",
+            description: "Every known domain, weakest first.", input: schema(json!({}), &[]) },
+        ToolDef { name: "competence_record", write: true, faculty: "competence",
+            description: "Record the outcome of one attempt in a domain.",
+            input: schema(json!({"domain": {"type": "string", "maxLength": 128}, "ok": {"type": "boolean"}}), &["domain", "ok"]) },
+        ToolDef { name: "trail_recall", write: false, faculty: "trails",
+            description: "What else was in play when this item (symbol:, state:, task:, passage:, url:, file:, skill:, sound:) was last worked on? Strongest associates first, plus named trails through it.",
+            input: schema(json!({"item": {"type": "string", "maxLength": 1024}, "kind": {"type": "string", "enum": crate::trails::REF_KINDS}, "limit": {"type": "integer", "minimum": 1, "maximum": 100}}), &["item"]) },
+        ToolDef { name: "trail_get", write: false, faculty: "trails",
+            description: "Read a named trail (title and annotated steps).",
+            input: schema(json!({"name": {"type": "string", "pattern": "^[A-Za-z0-9._-]{1,64}$"}}), &["name"]) },
+        ToolDef { name: "trail_touch", write: true, faculty: "trails",
+            description: "Note that an item is being worked on in this session (links it to the session's recent items).",
+            input: schema(json!({"session": {"type": "string", "pattern": "^[A-Za-z0-9._-]{1,64}$"}, "item": {"type": "string", "maxLength": 1024}}), &["session", "item"]) },
+        ToolDef { name: "trail_save", write: true, faculty: "trails",
+            description: "Save a named, annotated trail of items (for example how a bug was tracked down).",
+            input: schema(json!({"name": {"type": "string", "pattern": "^[A-Za-z0-9._-]{1,64}$"}, "title": {"type": "string", "maxLength": 256},
+                "steps": {"type": "array", "maxItems": 200, "items": {"type": "object", "properties": {"item": {"type": "string", "maxLength": 1024}, "note": {"type": "string", "maxLength": 1024}}, "required": ["item"], "additionalProperties": false}}}), &["name", "title", "steps"]) },
+        ToolDef { name: "vox_check", write: false, faculty: "always",
+            description: "Validate a .nxvox singing score and return its length, syllable timing and best transposition (for a voice id when given, else the human singing range).",
+            input: schema(json!({"score": {"type": "object"}, "voice": {"type": "string", "maxLength": 64}}), &["score"]) },
     ]
 }
 
@@ -134,6 +167,9 @@ impl Server {
             "atlas" => self.atlas.is_some(),
             "ledger" => self.ledger.is_some(),
             "skills" => self.skills.is_some() && self.atlas.is_some(),
+            "competence" => self.competence.is_some(),
+            "trails" => self.trails.is_some(),
+            "always" => true,
             _ => self.code.is_some(),
         }
     }
@@ -427,6 +463,100 @@ impl Server {
                     .ok_or(EmbError("not_configured"))?
                     .abort(req_s("run")?)?;
                 Ok(json!({"aborted": true}))
+            }
+            "competence_assess" => Ok(serde_json::to_value(
+                self.competence
+                    .as_ref()
+                    .ok_or(EmbError("not_configured"))?
+                    .assess(req_s("domain")?)?,
+            )
+            .unwrap_or(Value::Null)),
+            "competence_report" => Ok(
+                json!({"domains": self.competence.as_ref().ok_or(EmbError("not_configured"))?.report()?}),
+            ),
+            "competence_record" => {
+                self.competence
+                    .as_ref()
+                    .ok_or(EmbError("not_configured"))?
+                    .record(req_s("domain")?, b("ok").ok_or(EmbError("bad_arguments"))?)?;
+                Ok(json!({"recorded": true}))
+            }
+            "trail_recall" => {
+                let t = self.trails.as_ref().ok_or(EmbError("not_configured"))?;
+                let item = req_s("item")?;
+                Ok(
+                    json!({"associates": t.recall(item, s("kind"), i("limit").unwrap_or(10).clamp(1, 100) as usize)?,
+                          "trails": t.trails_through(item)?.into_iter().map(|(n, ti)| json!({"name": n, "title": ti})).collect::<Vec<_>>()}),
+                )
+            }
+            "trail_get" => {
+                let (title, steps) = self
+                    .trails
+                    .as_ref()
+                    .ok_or(EmbError("not_configured"))?
+                    .trail(req_s("name")?)?;
+                Ok(json!({"title": title, "steps": steps}))
+            }
+            "trail_touch" => {
+                self.trails
+                    .as_mut()
+                    .ok_or(EmbError("not_configured"))?
+                    .touch(req_s("session")?, req_s("item")?)?;
+                Ok(json!({"touched": true}))
+            }
+            "trail_save" => {
+                let mut steps = Vec::new();
+                for st in args
+                    .get("steps")
+                    .and_then(Value::as_array)
+                    .into_iter()
+                    .flatten()
+                    .take(200)
+                {
+                    let item = st
+                        .get("item")
+                        .and_then(Value::as_str)
+                        .ok_or(EmbError("bad_arguments"))?;
+                    let note = st.get("note").and_then(Value::as_str).map(str::to_string);
+                    if st
+                        .as_object()
+                        .is_some_and(|o| o.keys().any(|k| k != "item" && k != "note"))
+                    {
+                        return Err(EmbError("bad_arguments"));
+                    }
+                    steps.push(TrailStep {
+                        item: item.to_string(),
+                        note,
+                    });
+                }
+                self.trails
+                    .as_ref()
+                    .ok_or(EmbError("not_configured"))?
+                    .save_trail(req_s("name")?, req_s("title")?, &steps)?;
+                Ok(json!({"saved": true}))
+            }
+            "vox_check" => {
+                let text = args
+                    .get("score")
+                    .map(Value::to_string)
+                    .ok_or(EmbError("bad_arguments"))?;
+                let sc = Score::parse(&text)?;
+                let (notes, syl) = sc.timeline()?;
+                let fit = match s("voice") {
+                    Some(v) => self
+                        .voices
+                        .as_ref()
+                        .ok_or(EmbError("not_configured"))?
+                        .fit(v, &sc)?,
+                    None => crate::voice::fit_range(
+                        &sc,
+                        crate::voice::HUMAN_LOW_HZ,
+                        crate::voice::HUMAN_HIGH_HZ,
+                    )?,
+                };
+                Ok(
+                    json!({"notes": notes.len(), "seconds": notes.last().map_or(0.0, |n| n.start_s + n.dur_s), "syllables": syl, "fit": fit}),
+                )
             }
             _ => Err(EmbError("unknown_tool")),
         }
