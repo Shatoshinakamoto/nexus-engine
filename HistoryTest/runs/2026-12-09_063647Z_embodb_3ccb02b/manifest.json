@@ -1,0 +1,54 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8dff3c60494bc2c80bd7f7a6cca0c0b7424ee9d9f43130951a61411a9070034c",
+   "size": 2202
+  },
+  "command.txt": {
+   "sha256": "aed4e62e4f48107a864aede6c6311e8934d3c88ac19e1db9bac8c094998da34f",
+   "size": 112
+  },
+  "environment.md": {
+   "sha256": "e065e36a8030f122915b64094d22fa6a0669b02719740fd2583c87a23b473dcd",
+   "size": 127
+  },
+  "results/summary.txt": {
+   "sha256": "a2030a91f3e594a492865c814bf7c717d972f8af8091994d855958f26064c982",
+   "size": 292
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1b8cc8ffd870718280814150836fd4f79124bf92c8649f26a40debbe0cb4daf5",
+  "run_id": "2026-12-09_063340Z_embodb_7ce0c49"
+ },
+ "run": {
+  "area": "embodb",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-09T06:36:47Z",
+  "commit": "3ccb02b95b23f1ab39ee65763b306f277c63819c",
+  "count_unit": "",
+  "date_utc": "2026-12-09T06:36:47Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-09_063647Z_embodb_3ccb02b",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 51,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "Design embodied-AI database architectures",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Embodied databases on Windows PC, key folder lock + foreign-key refusal check",
+  "verdict": "pass",
+  "verdict_reason": "all tests pass; folder and key are owner-only"
+ },
+ "schema": 1
+}

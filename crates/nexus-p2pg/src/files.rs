@@ -34,6 +34,9 @@ enum Rule {
     NotWritableByOthers,
 }
 
+// Off Unix the permission block below always returns its fail-closed error, so the read after it is unreachable
+// there; silence only those two Windows-only lints instead of reshaping the Unix path.
+#[cfg_attr(not(unix), allow(unreachable_code, unused_mut))]
 fn read_checked(path: &Path, max: u64, rule: Rule, what: &'static str) -> Result<Vec<u8>> {
     let mut f =
         std::fs::File::open(path).map_err(|_| P2pgError::new(ErrorCode::InvalidArgument, what))?;
