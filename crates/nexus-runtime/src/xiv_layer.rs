@@ -111,6 +111,8 @@ pub struct LayerState {
     client_keys: Vec<Vec<u8>>,
     /// Signatures already accepted inside the freshness window (replay defence), bounded.
     seen_client_sigs: Mutex<HashMap<String, Instant>>,
+    /// Quality 24: audit chain store + HMAC key (opt-in; `NEXUS_XIV_AUDIT_DB` + `NEXUS_XIV_AUDIT_KEY`, or `set_audit`).
+    audit: Mutex<Option<(Arc<nexus_store::NexusStore>, ring::hmac::Key)>>,
 }
 
 /// Freshness window of a signed client request (milliseconds either side of the server clock).
@@ -121,7 +123,9 @@ impl LayerState {
     pub fn from_env() -> Arc<Self> {
         let cap = std::env::var("NEXUS_XIV_BUDGET_CAP").ok().and_then(|v| v.parse::<f64>().ok()).filter(|v| (1.0..=1e6).contains(v)).unwrap_or(600.0);
         let refill = std::env::var("NEXUS_XIV_BUDGET_REFILL_PER_S").ok().and_then(|v| v.parse::<f64>().ok()).filter(|v| (0.0..=1e6).contains(v)).unwrap_or(10.0);
-        Self::new(cap, refill)
+        let st = Self::new(cap, refill);
+        st.audit_from_env();
+        st
     }
 
     /// Builds the state with explicit budget parameters.
@@ -145,7 +149,62 @@ impl LayerState {
                 .map(|v| v.split(',').filter_map(|k| hex::decode(k.trim()).ok()).filter(|k| k.len() == 32).take(16).collect())
                 .unwrap_or_default(),
             seen_client_sigs: Mutex::new(HashMap::new()),
+            audit: Mutex::new(None),
         })
+    }
+
+    /// Turns the audit chain on with a store and a MAC key (at least 16 bytes). Returns false for a short key.
+    ///
+    /// SECURITY: the key is kept in memory only; the chain MAC is HMAC-SHA256 (NIST SP 800-107, FIPS 198-1).
+    pub fn set_audit(&self, store: Arc<nexus_store::NexusStore>, key: &[u8]) -> bool {
+        if key.len() < 16 {
+            return false;
+        }
+        *self.audit.lock().unwrap() = Some((store, ring::hmac::Key::new(ring::hmac::HMAC_SHA256, key)));
+        true
+    }
+
+    /// Reads `NEXUS_XIV_AUDIT_DB` (path) and `NEXUS_XIV_AUDIT_KEY` (hex, 16..64 bytes); both needed, else audit stays off.
+    pub fn audit_from_env(&self) {
+        let (Ok(db), Ok(k)) = (std::env::var("NEXUS_XIV_AUDIT_DB"), std::env::var("NEXUS_XIV_AUDIT_KEY")) else { return };
+        let Ok(key) = hex::decode(k.trim()) else { return };
+        if key.len() > 64 {
+            return;
+        }
+        if let Ok(store) = nexus_store::NexusStore::open(db) {
+            self.set_audit(Arc::new(store), &key);
+        }
+    }
+
+    fn audit_ready(&self) -> bool {
+        self.audit.lock().unwrap().is_some()
+    }
+
+    /// Appends one audited call; returns `(seq, mac)`.
+    fn audit_append(&self, tenant: &str, method: &str, path: &str, status: u16, req_sha: &[u8; 32], resp: &[u8]) -> Option<(i64, String)> {
+        let g = self.audit.lock().unwrap();
+        let (store, key) = g.as_ref()?;
+        let e = nexus_store::audit_chain::AuditEntry {
+            ts_ms: SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as i64).unwrap_or(0),
+            tenant: tenant.to_string(),
+            method: method.to_string(),
+            path: path.chars().take(512).collect(),
+            status,
+            req_sha: hex::encode(req_sha),
+            resp_sha: hex::encode(Sha256::digest(resp)),
+        };
+        store.append_audit(&e, &|b| { let t = ring::hmac::sign(key, b); let mut o = [0u8; 32]; o.copy_from_slice(t.as_ref()); o }).ok()
+    }
+
+    /// Chain check for `GET /v1/nexus/layer/audit/verify`.
+    pub fn audit_verify_json(&self) -> serde_json::Value {
+        let g = self.audit.lock().unwrap();
+        let Some((store, key)) = g.as_ref() else { return serde_json::json!({"enabled": false}) };
+        let mac = |b: &[u8]| { let t = ring::hmac::sign(key, b); let mut o = [0u8; 32]; o.copy_from_slice(t.as_ref()); o };
+        match (store.verify_audit_chain(&mac), store.audit_head()) {
+            (Ok(r), Ok((n, head))) => serde_json::json!({"enabled": true, "ok": r.ok(), "rows": r.rows, "broken": r.broken, "head_rows": n, "head_mac": head}),
+            _ => serde_json::json!({"enabled": true, "ok": false, "error": "audit_store_unavailable"}),
+        }
     }
 
     /// Hex of the receipt public key.
@@ -340,6 +399,7 @@ fn wants_layer(req: &Request) -> bool {
         || h.contains_key("x-nexus-trace")
         || h.contains_key("x-nexus-error-envelope")
         || h.contains_key("x-nexus-client-sig")
+        || h.contains_key("x-nexus-audit")
         || is_dry_run(req)
 }
 
@@ -379,6 +439,13 @@ pub async fn layer_middleware(State(st): State<Arc<LayerState>>, request: Reques
     };
     let want_receipt = hdr(request.headers(), "x-nexus-receipt-request") == Some("1");
     let want_envelope = hdr(request.headers(), "x-nexus-error-envelope") == Some("1");
+    // Quality 24: `x-nexus-audit: 1` records this call in the NexusStore hash chain; fail closed if audit is not configured.
+    let want_audit = match hdr(request.headers(), "x-nexus-audit") {
+        None => false,
+        Some("1") if st.audit_ready() => true,
+        Some("1") => return refuse(StatusCode::NOT_IMPLEMENTED, "audit_not_configured", "the audit chain is not enabled on this server"),
+        Some(_) => return refuse(StatusCode::BAD_REQUEST, "audit_header_invalid", "x-nexus-audit must be 1"),
+    };
     let trace = match hdr(request.headers(), "traceparent") {
         Some(v) => match parse_traceparent(v) {
             Some((t, p)) => Some((t, Some(p))),
@@ -450,6 +517,12 @@ pub async fn layer_middleware(State(st): State<Arc<LayerState>>, request: Reques
                 start_unix_nanos,
                 duration_nanos: started.elapsed().as_nanos(),
             });
+        }
+        if want_audit {
+            if let Some((seq, mac)) = st.audit_append(&namespace, &method, &path, status, &req_sha, resp_bytes) {
+                set(&mut resp, "x-nexus-audit-seq", &seq.to_string());
+                set(&mut resp, "x-nexus-audit-mac", &mac);
+            }
         }
         if want_receipt {
             let resp_sha: [u8; 32] = Sha256::digest(resp_bytes).into();
@@ -626,4 +699,9 @@ pub async fn handle_metrics(State(st): State<Arc<LayerState>>) -> Response {
 pub async fn handle_stats(State(st): State<Arc<LayerState>>) -> Response {
     let j = serde_json::json!({"handler_runs": st.handler_runs(), "receipt_public_key": st.public_key_hex()});
     (StatusCode::OK, [(header::CONTENT_TYPE, "application/json")], j.to_string()).into_response()
+}
+
+/// `GET /v1/nexus/layer/audit/verify` (management): re-verifies the audit chain stored in NexusStore.
+pub async fn handle_audit_verify(State(st): State<Arc<LayerState>>) -> Response {
+    (StatusCode::OK, [(header::CONTENT_TYPE, "application/json")], st.audit_verify_json().to_string()).into_response()
 }

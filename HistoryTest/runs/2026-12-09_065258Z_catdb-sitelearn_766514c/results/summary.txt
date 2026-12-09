@@ -1,0 +1,11 @@
+id: 2026-12-09_065258Z_catdb-sitelearn_766514c
+verdict: pass
+verdict_reason: all tests pass, icacls checks pass on Windows
+passed: 83
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 766514c550563ae66ea53de252b5be5c65f4855e
+machine: pc

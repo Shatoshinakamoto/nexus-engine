@@ -75,3 +75,10 @@ through the same per-quality loop (62 endpoints). The grammar matcher handles co
 ## Quality 15: error envelope (2026-12-09)
 Header `x-nexus-error-envelope: 1`. The layer runs inside the management guard, so a guard refusal (401) is not rewritten; handler
 and extractor errors are. Routes without a deterministic error trigger in the test (for example `state/suspend-idle`) are not ticked.
+
+## Quality 24: audit hash-chain in NexusStore (2026-12-09)
+Send `x-nexus-audit: 1`. With `NEXUS_XIV_AUDIT_DB` (path) and `NEXUS_XIV_AUDIT_KEY` (hex, 16..64 bytes) set, the call is appended to the
+`nx_audit_chain` table of a NexusStore database (HMAC-SHA256 chain, see `crates/nexus-store/src/audit_chain.rs`) and the answer carries
+`x-nexus-audit-seq` and `x-nexus-audit-mac`. `GET /v1/nexus/layer/audit/verify` returns `{ok, rows, broken, head_rows, head_mac}`.
+Not configured: 501 `audit_not_configured`. Streaming answers are not audited. Keep `head_mac` outside the database to detect tail truncation.
+Evidence: HistoryTest/runs/2026-12-09_065053Z_fourth-mode-caps_b70368a.

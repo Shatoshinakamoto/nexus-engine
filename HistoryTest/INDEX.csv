@@ -1924,4 +1924,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-09_063647Z_embodb_3ccb02b,2026-12-09T06:36:47Z,embodb,3ccb02b,,user PC (Windows),pass,51,0,,"Embodied databases on Windows PC, key folder lock + foreign-key refusal check"
 2026-12-09_064002Z_catdb-sitelearn_45cb7f0,2026-12-09T06:40:02Z,catdb-sitelearn,45cb7f0,,cloud container,pass,84,0,0,"Bundle signing key permissions (catdb lessons, sitelearn) cloud"
 2026-12-09_064238Z_fourth-mode-caps_108d5e6,2026-12-09T06:42:38Z,fourth-mode-caps,108d5e6,,cloud container,pass,17,0,0,Domain XIV batch 9 mutual Ed25519
+2026-12-09_065053Z_fourth-mode-caps_b70368a,2026-12-09T06:50:53Z,fourth-mode-caps,b70368a,,cloud container,pass,19,0,0,fourth-mode-caps
+2026-12-09_065258Z_catdb-sitelearn_766514c,2026-12-09T06:52:58Z,catdb-sitelearn,766514c,,user PC (Windows),pass,83,0,,"Bundle signing key permissions on Windows PC (catdb, sitelearn)"
 2026-12-09_065403Z_drive-safeguards_565e6d2,2026-12-09T06:54:03Z,drive-safeguards,565e6d2,,cloud container,pass,36,0,0,DRV-13 report shows the throttle values in force (not raw 0 = default)

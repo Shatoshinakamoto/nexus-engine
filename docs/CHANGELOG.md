@@ -4,6 +4,15 @@
 - `slice-run.json` and write reports showed `storage.config.auto_throttle` with `enabled: true` and every level `0`.
   `0` means "use the default", and the throttle always used the defaults (80/50 %, 300 s, 120 s, 30 s); only the echo
   was raw. Reports now show the values in force (`AutoThrottleConfig::resolved`). Evidence: `HistoryTest/runs/2026-12-09_065403Z_drive-safeguards_565e6d2`.
+## 2026-12-09 - Fourth mode Domain XIV batch 10: audit hash-chain in NexusStore, quality 24 (CAP ids 815 / 2,116 verified)
+### Added
+- `nexus-store` `audit_chain.rs`: append-only `nx_audit_chain` table in NexusStore; each row carries HMAC-SHA256(key, seq, time, tenant, method, path, status,
+  request and response SHA-256, previous MAC) computed by the caller, `append_audit` in one `BEGIN IMMEDIATE` transaction, `verify_audit_chain`, `audit_head`.
+- Quality layer (runtime and nexus-proxy): opt-in header `x-nexus-audit: 1` records the call and returns `x-nexus-audit-seq` / `x-nexus-audit-mac`;
+  `GET /v1/nexus/layer/audit/verify` (management) re-verifies the chain. Enabled only with `NEXUS_XIV_AUDIT_DB` + `NEXUS_XIV_AUDIT_KEY` (hex, 16..64 bytes);
+  without them the header is refused with 501 before the handler runs. Edited and deleted rows are reported broken. 78 grid cells (66 runtime, 12 proxy).
+  Limitations: streaming answers are not audited (excluded like receipts); deleting the tail is detectable only against an externally kept head (`audit_head`).
+  Run `HistoryTest/runs/2026-12-09_065053Z_fourth-mode-caps_b70368a`.
 
 ## 2026-12-09 - Fourth mode Domain XIV batch 9: mutual Ed25519 client authentication, quality 2 (CAP ids 737 / 2,116 verified)
 ### Added
