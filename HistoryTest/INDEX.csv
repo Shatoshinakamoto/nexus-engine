@@ -1906,3 +1906,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-09_044416Z_embodb_f4ec6d8,2026-12-09T04:44:16Z,embodb,f4ec6d8,,cloud container,fail,21,1,0,"nexus-embodb EMB-1..4: atlas, ledger, code graph, MCP (incl. simulated-app and own-crates benchmarks)"
 2026-12-09_044515Z_embodb_2a887d0,2026-12-09T04:45:15Z,embodb,2a887d0,,cloud container,pass,26,0,0,"nexus-embodb EMB-1..4 re-run after ledger cycle fix (atlas, ledger, code graph, MCP, benchmarks)"
 2026-12-09_045658Z_embodb_1afa883,2026-12-09T04:56:58Z,embodb,1afa883,,cloud container,pass,45,0,0,"nexus-embodb EMB-1..11: atlas, ledger, code graph, MCP, skills, voice, episodes, sounds, competence, trails"
+2026-12-09_045929Z_embodb_9945885,2026-12-09T04:59:29Z,embodb,9945885,,cloud container,pass,46,0,0,"nexus-embodb full suite after EMB-4b MCP tools (competence, trails, vox_check)"

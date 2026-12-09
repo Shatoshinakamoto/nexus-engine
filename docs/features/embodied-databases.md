@@ -95,7 +95,7 @@ the approval-gated executor → `atlas_observe` → `atlas_record`) → `task_fi
 Score and voice: `nexus-embodb vox-info --score s.nxvox`, `nexus-embodb vox-render --score s.nxvox --out guide.wav`.
 Skills over MCP: add `--skills skills.db` (needs `--atlas`); tools `skill_list`, `skill_suggest`, and with
 `--allow-write` `skill_compile`, `skill_begin`, `skill_observe`, `skill_abort`. Episodes, competence and trails are
-library APIs for now (MCP tools: EMB-4b).
+available over MCP since EMB-4b: `competence_assess`, `competence_report`, `trail_recall`, `trail_get`, `vox_check` (read-only) and `competence_record`, `trail_touch`, `trail_save` (with `--allow-write`); flags `--competence`, `--trails`, `--voices`. Episodes and sounds stay library calls for executors.
 
 ## 5. Dependencies
 
@@ -128,6 +128,7 @@ advisories for getrandom 0.2.17.
 
 ## 8. Test evidence
 
+- [`2026-12-09_045929Z_embodb_9945885`](../../HistoryTest/runs/2026-12-09_045929Z_embodb_9945885/RUN.md): 46/46 after EMB-4b (MCP competence, trails, `vox_check`).
 - [`2026-12-09_045658Z_embodb_1afa883`](../../HistoryTest/runs/2026-12-09_045658Z_embodb_1afa883/RUN.md): 45/45 after
   EMB-5..11 (adds skills 5, voice 9, perception/competence/trails 5). Guide tone sung back through YIN within 2 % of
   the written pitches; a labelled chime is recognised inside a noisy recording while other sounds and noise are not.

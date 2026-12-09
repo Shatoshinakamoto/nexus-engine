@@ -7,6 +7,7 @@
 - Episodes (`episodes.rs`, EMB-6/8): surprising visual keyframes with links; labelled sound fingerprints.
 - Competence (`competence.rs`, EMB-10) and associative trails (`trails.rs`, EMB-11).
 - PC checks EMB-PC-4..7.
+- EMB-4b MCP tools: `competence_*`, `trail_*`, `vox_check`; `mcp --competence/--trails/--voices` ([run](../HistoryTest/runs/2026-12-09_045929Z_embodb_9945885/RUN.md) 46/46).
 ### Tests
 - [`2026-12-09_045658Z_embodb_1afa883`](../HistoryTest/runs/2026-12-09_045658Z_embodb_1afa883/RUN.md) 45/45.
 

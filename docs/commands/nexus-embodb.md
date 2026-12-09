@@ -17,7 +17,7 @@ nexus-embodb <COMMAND> [FLAGS]
 
 | Command | Flags and arguments | What it does |
 |---|---|---|
-| `mcp` | `--atlas FILE` (optional), `--tasks FILE` (optional), `--skills FILE` (optional, needs `--atlas`), `--code-root DIR` (optional), `--code-db FILE` (optional; default: index in memory), `--allow-write` (off by default) | MCP server, JSON-RPC 2.0, one message per line on stdin/stdout. Only faculties given a flag are offered. The code root is indexed at start. |
+| `mcp` | `--atlas FILE` (optional), `--tasks FILE` (optional), `--skills FILE` (optional, needs `--atlas`), `--competence FILE`, `--trails FILE`, `--voices FILE` (all optional), `--code-root DIR` (optional), `--code-db FILE` (optional; default: index in memory), `--allow-write` (off by default) | MCP server, JSON-RPC 2.0, one message per line on stdin/stdout. Only faculties given a flag are offered. The code root is indexed at start. |
 | `code-index` | `--root DIR` | Indexes and prints counts (`files`, `symbols`, `refs`, `skipped`) |
 | `code-outline` | `--root DIR` `PATH` (relative to the root) | Symbols of one file with kind, lines, handle and SHA-256 |
 | `code-find` | `--root DIR` `NAME` | Symbols with that exact name (max 100) |
@@ -40,7 +40,7 @@ nexus-embodb <COMMAND> [FLAGS]
 ## MCP tools
 
 Read-only: `atlas_plan`, `atlas_affordances`, `atlas_stats`, `task_next`, `task_status`, `code_outline`, `code_find`,
-`code_read`, `code_refs`, `skill_list`, `skill_suggest`. With `--allow-write`: `skill_compile`, `skill_begin`, `skill_observe`, `skill_abort`, `atlas_observe`, `atlas_record`, `atlas_label`, `task_add`,
+`code_read`, `code_refs`, `skill_list`, `skill_suggest`, `competence_assess`, `competence_report`, `trail_recall`, `trail_get`, `vox_check` (always offered). With `--allow-write`: `competence_record`, `trail_touch`, `trail_save`, `skill_compile`, `skill_begin`, `skill_observe`, `skill_abort`, `atlas_observe`, `atlas_record`, `atlas_label`, `task_add`,
 `task_start`, `task_finish`, `code_replace`, `code_undo`. Each tool's JSON schema is returned by `tools/list`;
 unknown arguments are refused with `bad_arguments`; a faculty without its flag answers `not_configured`.
 

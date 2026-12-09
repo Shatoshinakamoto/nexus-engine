@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 15257.
+      field: only 3 item(s) are marked independently verified, not 15258.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -477,7 +477,7 @@ docs/roadmap/DESKTOP-UI-PORT-GOALS.md | checkbox-only | total=13 | source-claime
 docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md | checkboxes + feature-plan task rows | total=47 | source-claimed complete=42 | needs review=5 | independently verified=0 | not independently verified=47
 docs/roadmap/DIAGNOSTICS-UPLOAD-DESIGN.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/DOCUMENTER-AND-SUMMARIES-PLAN.md | checkboxes + feature-plan task rows | total=16 | source-claimed complete=15 | needs review=1 | independently verified=0 | not independently verified=16
-docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md | checkboxes + feature-plan task rows | total=18 | source-claimed complete=11 | needs review=7 | independently verified=0 | not independently verified=18
+docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md | checkboxes + feature-plan task rows | total=18 | source-claimed complete=12 | needs review=6 | independently verified=0 | not independently verified=18
 docs/roadmap/LATENCY-IDEAS.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/LATENCY-PLAN.md | checkboxes + feature-plan task rows | total=23 | source-claimed complete=17 | needs review=6 | independently verified=0 | not independently verified=23
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -937,7 +937,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] UNX-RSH-09 | Study: quantisation-aware training or distillation into the Nexus ternary layout, against today's round-to-nearest conversion, on one small public model
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:334 | source-claims-done | independently-verified=no | phase=P7; dependencies=`UNX-RSH-01`; label=Met on 2026-11-26 (Report with a verdict, task-level: [`../../research/qat-ternary-study.md`](../../research/qat-ternary-study.md)):
 
-===== Feature-plan task rows | total=433 | source-claimed complete=272 | needs review=161 | independently verified=0 | not independently verified=433 =====
+===== Feature-plan task rows | total=433 | source-claimed complete=273 | needs review=160 | independently verified=0 | not independently verified=433 =====
 [x] ALR-0 | This plan, index links, changelog (with `MDC-0`).
     source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:129 | source-claims-done | independently-verified=no | status=`[x]` this PR
 [ ] ALR-1 | **Engine protocol v1** spec in `docs/specs/`: OpenAI-compatible `/v1/chat/completions`, `/v1/completions`, `/v1/embeddings`; `/v1/nexus/engine/info` (name, language, version, devices, model formats, capabilities such as streaming, mid-prompt injection, images, audio); `/health`; error shape; JSON Schemas.
@@ -1188,8 +1188,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:238 | source-claims-done | independently-verified=no | status=done (2026-12-09)
 [x] EMB-4 | Embodied MCP server over EMB-1..3 (read-only default, `--allow-write`); skill tools added with EMB-5
     source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:239 | source-claims-done | independently-verified=no | status=done (2026-12-09)
-[ ] EMB-4b | MCP tools for episodes, sounds, competence, trails and voice (`competence_assess`, `trail_recall`, ...)
-    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:240 | source-unchecked | independently-verified=no | status=not started
+[x] EMB-4b | MCP tools for competence, trails and scores (`competence_*`, `trail_*`, `vox_check`); episodes/sounds stay library calls for executors (raw frames/audio do not belong in JSON-RPC)
+    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:240 | source-claims-done | independently-verified=no | status=done (2026-12-09)
 [x] EMB-5 | Skill library `.nxskill`: compile repeated successful atlas routes into named, parameterised skills with pre/post state checks (Soar chunking)
     source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:241 | source-claims-done | independently-verified=no | status=done (2026-12-09)
 [x] EMB-6 | Visual episode store: keyframes (surprise keyframes CAP-468) keyed by dHash, linked to atlas states and task events
