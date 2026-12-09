@@ -996,14 +996,23 @@ fn idents(c: &[u8]) -> Vec<(String, usize)> {
 // The workspace.
 // ---------------------------------------------------------------------------------------------------------
 
-/// Checks a model-supplied relative path: no absolute path, no `..`, no empty or odd components.
+/// Writes a model-supplied path or handle with `/` separators. Agents on Windows often send `src\lib.rs`; the index
+/// always stores `/` (PC check EMB-PC-3, 2026-12-09). `safe_rel` still refuses `..`, roots and drive prefixes after this.
+pub fn norm_sep(rel: &str) -> String {
+    rel.replace('\\', "/")
+}
+
+/// Checks a model-supplied relative path: no absolute path, no `..`, no drive or UNC prefix, no empty or odd
+/// components. Backslashes are read as `/` first (see [`norm_sep`]).
 ///
-/// Security: first half of root confinement (CWE-22); the canonical check in `resolve` is the second.
+/// Security: first half of root confinement (CWE-22); the canonical check in `resolve` is the second. The `:`
+/// refusal keeps `C:/x` (a relative-looking path on Unix, a drive on Windows) and NTFS streams (`a.rs:x`) out.
 pub fn safe_rel(rel: &str) -> Result<PathBuf, EmbError> {
-    if rel.is_empty() || rel.len() > 1024 || rel.contains('\\') || rel.contains('\0') {
+    let rel = norm_sep(rel);
+    if rel.is_empty() || rel.len() > 1024 || rel.contains('\0') || rel.contains(':') {
         return Err(EmbError("bad_path"));
     }
-    let p = Path::new(rel);
+    let p = Path::new(&rel);
     let mut out = PathBuf::new();
     for c in p.components() {
         match c {
@@ -1237,6 +1246,8 @@ impl CodeGraph {
     /// Symbols of one file in order (the file's outline).
     pub fn outline(&self, rel: &str) -> Result<Vec<Symbol>, EmbError> {
         safe_rel(rel)?;
+        let rel = norm_sep(rel);
+        let rel = rel.as_str();
         let mut st = self
             .con
             .prepare(&format!(
@@ -1249,6 +1260,10 @@ impl CodeGraph {
             .map_err(sq)?
             .collect::<Result<Vec<_>, _>>()
             .map_err(sq)?;
+        if v.is_empty() {
+            // A file that does not exist is an error, not an empty outline (PC check EMB-PC-3).
+            self.read_file(rel)?;
+        }
         Ok(v)
     }
 
@@ -1273,6 +1288,9 @@ impl CodeGraph {
     }
 
     fn get(&self, handle: &str) -> Result<Option<Symbol>, EmbError> {
+        // Symbol names never hold `\\`, so normalising the whole handle only touches its path part.
+        let handle = norm_sep(handle);
+        let handle = handle.as_str();
         self.con
             .query_row(
                 &format!("SELECT {} FROM symbols WHERE handle=?1", Self::COLS),
@@ -1378,6 +1396,18 @@ impl CodeGraph {
         if sha256_hex(&src[s.start_byte..s.end_byte]) != expected_sha256 {
             return Err(EmbError("changed_since"));
         }
+        // Keep the file's line endings: an all-CRLF file stays CRLF, an all-LF file stays LF; a file that already
+        // mixes them gets the text as sent (PC check EMB-PC-3: LF text into a CRLF file left it mixed).
+        let crlf = src.windows(2).filter(|w| w == b"\r\n").count();
+        let lf = src.iter().filter(|&&b| b == b'\n').count();
+        let unix = new_text.replace("\r\n", "\n");
+        let new_text = if crlf > 0 && crlf == lf {
+            unix.replace('\n', "\r\n")
+        } else if crlf == 0 && lf > 0 {
+            unix
+        } else {
+            new_text.to_string()
+        };
         let mut out = Vec::with_capacity(src.len() + new_text.len());
         out.extend_from_slice(&src[..s.start_byte]);
         out.extend_from_slice(new_text.as_bytes());
@@ -1393,7 +1423,7 @@ impl CodeGraph {
         self.con
             .execute(
                 "INSERT INTO edits(path, before, before_sha, after_sha, handle, at_ms) VALUES(?1,?2,?3,?4,?5,?6)",
-                params![s.path, src, sha256_hex(&src), sha256_hex(&out), handle, now_ms()],
+                params![s.path, src, sha256_hex(&src), sha256_hex(&out), s.handle, now_ms()],
             )
             .map_err(sq)?;
         let edit = self.con.last_insert_rowid();

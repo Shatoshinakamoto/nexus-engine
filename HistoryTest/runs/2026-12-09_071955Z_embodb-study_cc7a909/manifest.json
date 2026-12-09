@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "762273fecc68e6d972ee651d2a7473562ad15f4ba1db8a7294afb2afe18cee0f",
+   "size": 2219
+  },
+  "artifacts/emb9-emb12-report.json": {
+   "sha256": "7b623df576250f88be59d604f0d428aba5bf3a41aa56a031dc4d2e9f6d490504",
+   "size": 10549
+  },
+  "command.txt": {
+   "sha256": "70e6451310f7fad8d709df1b85c4d09fb0e2e4875fc5a2afbfda6c3294ae6a0c",
+   "size": 82
+  },
+  "environment.md": {
+   "sha256": "03bd112c71dfb61a029182a2de22b4bf932a08cdb926618fd539bffaddcf863a",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "00d46688200eb308fc2d842f1e07b39600df20325ded0d4aab9dc4bdb9977757",
+   "size": 7145
+  },
+  "results/summary.txt": {
+   "sha256": "b7f2d898e2ce8ee561d29cbe4b889557477b6cbc61bef728b276ddae5a310ad7",
+   "size": 272
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6eadefd21ca6ff937593796055fca142cd1f130b4762f575bd170684aa1b4615",
+  "run_id": "2026-12-09_065403Z_drive-safeguards_565e6d2"
+ },
+ "run": {
+  "area": "embodb-study",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "cc7a90994425547b2eb068360ff4ac01ad462b79",
+  "count_unit": "",
+  "date_utc": "2026-12-09T07:19:55Z",
+  "dirty": false,
+  "duration_s": 10.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-09_071955Z_embodb-study_cc7a909",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 24,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Design embodied-AI database architectures",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "EMB-9 blackboard + EMB-12 cliche study (Qwen2.5-Coder 1.5B, native runtime)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1927,3 +1927,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-09_065053Z_fourth-mode-caps_b70368a,2026-12-09T06:50:53Z,fourth-mode-caps,b70368a,,cloud container,pass,19,0,0,fourth-mode-caps
 2026-12-09_065258Z_catdb-sitelearn_766514c,2026-12-09T06:52:58Z,catdb-sitelearn,766514c,,user PC (Windows),pass,83,0,,"Bundle signing key permissions on Windows PC (catdb, sitelearn)"
 2026-12-09_065403Z_drive-safeguards_565e6d2,2026-12-09T06:54:03Z,drive-safeguards,565e6d2,,cloud container,pass,36,0,0,DRV-13 report shows the throttle values in force (not raw 0 = default)
+2026-12-09_071955Z_embodb-study_cc7a909,2026-12-09T07:19:55Z,embodb-study,cc7a909,,cloud container,pass,24,0,,"EMB-9 blackboard + EMB-12 cliche study (Qwen2.5-Coder 1.5B, native runtime)"

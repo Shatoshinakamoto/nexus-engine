@@ -1,0 +1,65 @@
+t01 oracle ok original fails
+t02 oracle ok original fails
+t03 oracle ok original fails
+t04 oracle ok original fails
+t05 oracle ok original fails
+t06 oracle ok original fails
+t07 oracle ok original fails
+t08 oracle ok original fails
+t09 oracle ok original fails
+t10 oracle ok original fails
+t11 oracle ok original fails
+t12 oracle ok original fails
+t13 oracle ok original fails
+t14 oracle ok original fails
+t15 oracle ok original fails
+t16 oracle ok original fails
+u01 oracle ok original fails
+u02 oracle ok original fails
+u03 oracle ok original fails
+u04 oracle ok original fails
+u05 oracle ok original fails
+u06 oracle ok original fails
+u07 oracle ok original fails
+u08 oracle ok original fails
+{"id": "t01", "cliche_shaped": true, "free": [true, "ok"], "cliche": [true, "ok", "default_if_none"], "best3": [true, ["ok", "ok", "ok"]], "board3_test": [true, ["ok", "ok", "ok"]], "board3_conf": [true, "algo", [0.9, 0.9, 0.5]], "seconds": 21.9}
+{"id": "t02", "cliche_shaped": true, "free": [true, "ok"], "cliche": [true, "ok", "strip_text"], "best3": [true, ["ok", "ok", "ok"]], "board3_test": [true, ["ok", "ok", "ok"]], "board3_conf": [true, "algo", [0.9, 1.0, 0.9]], "seconds": 29.3}
+{"id": "t03", "cliche_shaped": true, "free": [true, "ok"], "cliche": [true, "ok", "clamp_param"], "best3": [true, ["ok", "ok", "ok"]], "board3_test": [true, ["ok", "ok", "ok"]], "board3_conf": [true, "algo", [1.0, 1.0, 0.9]], "seconds": 33.5}
+{"id": "t04", "cliche_shaped": true, "free": [true, "ok"], "cliche": [true, "ok", "require_range"], "best3": [true, ["ok", "ok", "ok"]], "board3_test": [true, ["ok", "ok", "ok"]], "board3_conf": [true, "algo", [0.9, 1.0, 0.9]], "seconds": 36.5}
+{"id": "t05", "cliche_shaped": true, "free": [true, "ok"], "cliche": [true, "ok", "memoize"], "best3": [true, ["timeout", "error", "ok"]], "board3_test": [true, ["timeout", "ok", "ok"]], "board3_conf": [true, "algo", [0.99, 0.9999999999999999, 0.95]], "seconds": 65.8}
+{"id": "t06", "cliche_shaped": true, "free": [true, "ok"], "cliche": [true, "ok", "require_type"], "best3": [true, ["ok", "ok", "ok"]], "board3_test": [true, ["ok", "ok", "ok"]], "board3_conf": [true, "tester", [1.0, 1.0, 1.0]], "seconds": 28.8}
+{"id": "t07", "cliche_shaped": true, "free": [true, "ok"], "cliche": [true, "ok", "require_nonempty"], "best3": [true, ["ok", "ok", "ok"]], "board3_test": [true, ["ok", "ok", "ok"]], "board3_conf": [true, "algo", [0.9, 1.0, 0.9]], "seconds": 28.4}
+{"id": "t08", "cliche_shaped": true, "free": [true, "ok"], "cliche": [true, "ok", "lower_text"], "best3": [true, ["ok", "ok", "ok"]], "board3_test": [true, ["ok", "ok", "ok"]], "board3_conf": [true, "algo", [0.9, 1.0, 0.9]], "seconds": 21.2}
+{"id": "t09", "cliche_shaped": true, "free": [true, "ok"], "cliche": [false, "error", "default_if_none"], "best3": [true, ["ok", "ok", "ok"]], "board3_test": [true, ["ok", "ok", "ok"]], "board3_conf": [true, "algo", [0.9, 0.9, 0.5]], "seconds": 24.6}
+{"id": "t10", "cliche_shaped": true, "free": [false, "wrong"], "cliche": [true, "ok", "dedupe_list"], "best3": [true, ["ok", "ok", "wrong"]], "board3_test": [true, ["wrong", "ok", "wrong"]], "board3_conf": [true, "algo", [0.95, 0.95, 0.9]], "seconds": 29.4}
+{"id": "t11", "cliche_shaped": true, "free": [true, "ok"], "cliche": [true, "ok", "default_if_none"], "best3": [true, ["ok", "ok", "ok"]], "board3_test": [true, ["ok", "ok", "ok"]], "board3_conf": [true, "algo", [1.0, 1.0, 0.9]], "seconds": 28.9}
+{"id": "t12", "cliche_shaped": true, "free": [true, "ok"], "cliche": [true, "ok", "require_range"], "best3": [true, ["ok", "ok", "ok"]], "board3_test": [true, ["ok", "ok", "ok"]], "board3_conf": [true, "algo", [1.0, 1.0, 0.9]], "seconds": 40.3}
+{"id": "t13", "cliche_shaped": true, "free": [true, "ok"], "cliche": [true, "ok", "lower_text"], "best3": [true, ["ok", "ok", "ok"]], "board3_test": [true, ["ok", "ok", "ok"]], "board3_conf": [true, "algo", [0.95, 1.0, 0.9]], "seconds": 20.2}
+{"id": "t14", "cliche_shaped": true, "free": [false, "wrong"], "cliche": [true, "ok", "clamp_param"], "best3": [false, ["error", "error", "wrong"]], "board3_test": [true, ["wrong", "wrong", "ok"]], "board3_conf": [true, "tester", [0.9, 0.9, 0.9]], "seconds": 38.2}
+{"id": "t15", "cliche_shaped": true, "free": [true, "ok"], "cliche": [true, "ok", "require_nonempty"], "best3": [true, ["ok", "ok", "ok"]], "board3_test": [true, ["ok", "ok", "ok"]], "board3_conf": [true, "algo", [0.9, 1.0, 0.9]], "seconds": 27.0}
+{"id": "t16", "cliche_shaped": true, "free": [true, "ok"], "cliche": [true, "ok", "require_type"], "best3": [true, ["ok", "ok", "ok"]], "board3_test": [true, ["ok", "ok", "ok"]], "board3_conf": [true, "algo", [1.0, 1.0, 0.9]], "seconds": 30.1}
+{"id": "u01", "cliche_shaped": false, "free": [true, "ok"], "cliche": [false, "error", "clamp_param"], "best3": [true, ["ok", "ok", "ok"]], "board3_test": [true, ["ok", "ok", "ok"]], "board3_conf": [true, "algo", [0.95, 0.95, 0.9]], "seconds": 32.0}
+{"id": "u02", "cliche_shaped": false, "free": [true, "ok"], "cliche": [false, "error", "clamp_param"], "best3": [true, ["ok", "ok", "ok"]], "board3_test": [true, ["ok", "wrong", "ok"]], "board3_conf": [true, "tester", [1.0, 1.0, 1.0]], "seconds": 22.0}
+{"id": "u03", "cliche_shaped": false, "free": [true, "ok"], "cliche": [false, "error", "clamp_param"], "best3": [true, ["ok", "ok", "ok"]], "board3_test": [true, ["ok", "ok", "ok"]], "board3_conf": [true, "tester", [1.0, 1.0, 1.0]], "seconds": 23.5}
+{"id": "u04", "cliche_shaped": false, "free": [true, "ok"], "cliche": [false, "bad_slots", "default_if_none"], "best3": [true, ["wrong", "ok", "wrong"]], "board3_test": [true, ["ok", "ok", "ok"]], "board3_conf": [true, "guard", [0.95, 0.9, 0.9]], "seconds": 26.2}
+{"id": "u05", "cliche_shaped": false, "free": [true, "ok"], "cliche": [false, "bad_slots", "default_if_none"], "best3": [true, ["ok", "ok", "ok"]], "board3_test": [true, ["ok", "ok", "ok"]], "board3_conf": [true, "algo", [0.95, 0.95, 0.9]], "seconds": 33.6}
+{"id": "u06", "cliche_shaped": false, "free": [true, "ok"], "cliche": [false, "error", "clamp_param"], "best3": [true, ["ok", "ok", "ok"]], "board3_test": [true, ["ok", "ok", "ok"]], "board3_conf": [true, "algo", [1.0, 1.0, 0.9]], "seconds": 34.1}
+{"id": "u07", "cliche_shaped": false, "free": [true, "ok"], "cliche": [false, "wrong", "default_if_none"], "best3": [true, ["ok", "ok", "ok"]], "board3_test": [true, ["ok", "ok", "ok"]], "board3_conf": [true, "algo", [0.95, 1.0, 0.9]], "seconds": 28.7}
+{"id": "u08", "cliche_shaped": false, "free": [true, "ok"], "cliche": [false, "wrong", "default_if_none"], "best3": [true, ["ok", "ok", "error"]], "board3_test": [true, ["ok", "ok", "ok"]], "board3_conf": [true, "algo", [0.9, 0.95, 0.9]], "seconds": 38.9}
+{
+ "free.all": "22/24",
+ "free.cliche_shaped": "14/16",
+ "free.other": "8/8",
+ "cliche.all": "15/24",
+ "cliche.cliche_shaped": "15/16",
+ "cliche.other": "0/8",
+ "best3.all": "23/24",
+ "best3.cliche_shaped": "15/16",
+ "best3.other": "8/8",
+ "board3_test.all": "24/24",
+ "board3_test.cliche_shaped": "16/16",
+ "board3_test.other": "8/8",
+ "board3_conf.all": "24/24",
+ "board3_conf.cliche_shaped": "16/16",
+ "board3_conf.other": "8/8"
+}

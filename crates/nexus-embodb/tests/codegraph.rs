@@ -268,6 +268,53 @@ fn js_study_fixes() {
         .ends_with("2;\n}"));
 }
 
+/// EMB-PC-3 (Windows PC, 2026-12-09): replace keeps a CRLF file CRLF and an LF file LF; handles and paths with
+/// backslashes work; outline of a missing file is an error; undo restores the exact bytes.
+#[test]
+fn line_endings_backslashes_and_missing_files() {
+    let root = tmp("crlf");
+    let crlf = "pub fn double(x: i32) -> i32 {\r\n    x * 2\r\n}\r\n\r\npub fn keep() {}\r\n";
+    write(&root, "src/util.rs", crlf);
+    write(&root, "src/lf.rs", "fn one() -> i32 {\n    1\n}\n");
+    let g = CodeGraph::open(&root, None).unwrap();
+    g.index().unwrap();
+    // Backslash handle and path are accepted.
+    let r = g.read("src\\util.rs:double").unwrap();
+    assert!(r.text.contains("\r\n"));
+    assert_eq!(g.outline("src\\util.rs").unwrap().len(), 2);
+    // LF text into a CRLF file: the file stays all CRLF.
+    let e = g
+        .replace(
+            "src\\util.rs:double",
+            &r.symbol.sha256,
+            "pub fn double(x: i32) -> i32 {\n    x + x\n}",
+        )
+        .unwrap();
+    let after = std::fs::read(root.join("src/util.rs")).unwrap();
+    let n_crlf = after.windows(2).filter(|w| w == b"\r\n").count();
+    let n_lf = after.iter().filter(|&&b| b == b'\n').count();
+    assert_eq!(n_crlf, n_lf, "no bare LF in a CRLF file");
+    assert!(String::from_utf8_lossy(&after).contains("x + x"));
+    g.undo(e.edit).unwrap();
+    assert_eq!(
+        std::fs::read(root.join("src/util.rs")).unwrap(),
+        crlf.as_bytes()
+    );
+    // CRLF text into an LF file: the file stays LF.
+    let r = g.read("src/lf.rs:one").unwrap();
+    g.replace(
+        "src/lf.rs:one",
+        &r.symbol.sha256,
+        "fn one() -> i32 {\r\n    2\r\n}",
+    )
+    .unwrap();
+    let after = std::fs::read(root.join("src/lf.rs")).unwrap();
+    assert!(!after.contains(&b'\r'));
+    // A missing file is an error, not an empty outline.
+    assert!(g.outline("src/nope.rs").is_err());
+    let _ = std::fs::remove_dir_all(&root);
+}
+
 #[test]
 fn outline_find_read_refs_replace_undo() {
     let root = tmp("edit");
@@ -374,12 +421,22 @@ fn root_confinement() {
         "/etc/passwd",
         "a/../../x.rs",
         "",
-        "a\\b.rs",
         "./a.rs",
+        "..\\x.rs",
+        "src\\..\\..\\x.rs",
+        "C:\\Windows\\win.ini",
+        "C:/Windows/win.ini",
+        "\\\\?\\C:\\x.rs",
+        "a.rs:stream",
     ] {
         assert!(safe_rel(bad).is_err(), "{bad} must be refused");
     }
     assert!(safe_rel("src/a.rs").is_ok());
+    // Windows separators are read as `/` (EMB-PC-3).
+    assert_eq!(
+        safe_rel("src\\a.rs").unwrap(),
+        safe_rel("src/a.rs").unwrap()
+    );
     let root = tmp("confine");
     write(&root, "ok.rs", "fn ok() {}\n");
     #[cfg(unix)]

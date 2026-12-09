@@ -59,7 +59,7 @@ flowchart LR
 | A peer's pack plants false routes or skills (EMB-14/15) | Ed25519 head over exact bytes, per-segment SHA-256 + Merkle root, only listed keys; every row allow-listed and checked before one transaction; peer counts capped at 3 and local evidence wins; skills re-check every screen; strikes for provable faults | CWE-345, CWE-347, CWE-20, NIST SI-7 |
 | A node launders a peer's knowledge as its own | imported states/edges/skills are tracked and never exported | CWE-345 |
 | Screen text, emails, passwords stored in the atlas | names stored only as 16 hex chars of SHA-256 of a digit-masked lower-case form; password-role names dropped; typed text never stored; no pixels (64-bit hash only). Test scans the raw file for the screen text | CWE-200, CWE-359, NIST SC-28 |
-| Agent edits outside the project | relative paths only, no `..`, canonical path under canonical root, symlinks never followed or indexed | CWE-22, CWE-59, ASVS V12.3 |
+| Agent edits outside the project | relative paths only (`\` read as `/`), no `..`, no drive, UNC or `:` stream, canonical path under canonical root, symlinks never followed or indexed | CWE-22, CWE-59, ASVS V12.3 |
 | Overwriting a change the agent has not seen | SHA-256 precondition + whole-file re-check before writing; undo only from the written state | CWE-367 |
 | Half-written files after a crash | temp file + fsync + rename; temp created with `create_new` | CWE-377, CWE-59 |
 | Hostile sizes | tree depth 64 / nodes 20,000; frame 16 MiB; file 2 MiB; files 50,000; replacement 1 MiB; journal 64 MiB; refs 200,000; MCP line 4 MiB; ledger texts 512 B / 2 KiB / 8 KiB, 100,000 tasks | CWE-400, CWE-770 |
@@ -148,6 +148,8 @@ advisories for getrandom 0.2.17.
   study's fixes, precision 99.7% or better everywhere. Still missed: JS `#private` and computed method names, Go
   `type` declarations inside function bodies, macro-generated items. A replace is still safe (hash-checked), but a
   missed symbol is not editable by handle.
+- `code_replace` keeps an all-CRLF file CRLF and an all-LF file LF; a file that already mixes endings gets the
+  text as sent. Undo always restores the exact bytes (checked on Windows, EMB-PC-3).
 - Spans do not include doc comments or attributes above a symbol.
 - The atlas is only as good as the trees an executor sends; screens that differ only in text map to one state
   (by design, for privacy). Apps with no tree use picture hashes, which can confuse visually similar screens.
