@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8ce190871e7d50abb400db4001355239451ec50a33249af5dd333d0005a8414e",
+   "size": 1440
+  },
+  "command.txt": {
+   "sha256": "ed226c8f041cc0371fa348a867d7a3f3dfaf730eac9148036c6343833c2dc776",
+   "size": 161
+  },
+  "environment.md": {
+   "sha256": "e26d881a9ada25baa2c3b65efb5076e0c1d68ed368eb401618bf4072874b1d6d",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "d9bd69079cdde8992f659070ee2cc14322d65147e7dcc49acce07ae81f64450c",
+   "size": 859
+  },
+  "results/summary.txt": {
+   "sha256": "f0c11d5221fd08cdbacaaf158c368b00aae8cb78105be658e9aba31059f432c4",
+   "size": 256
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3492adc2953fc367b1a4faa457032141cd723b43258d53041dc079a8b9aa8507",
+  "run_id": "2026-12-09_062220Z_fourth-mode-caps_849276a"
+ },
+ "run": {
+  "area": "fourth-mode-caps",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "126076e98b7671743e0186bbdf64651c48bc93b0",
+  "count_unit": "tests",
+  "date_utc": "2026-12-09T06:29:23Z",
+  "dirty": false,
+  "duration_s": 1.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-09_062923Z_fourth-mode-caps_126076e",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 7,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Domain XIV batch 7 proxy layer grid",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
