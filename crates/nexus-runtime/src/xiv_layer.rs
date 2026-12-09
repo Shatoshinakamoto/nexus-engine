@@ -291,6 +291,7 @@ fn wants_layer(req: &Request) -> bool {
         || h.contains_key("x-nexus-receipt-request")
         || h.contains_key("traceparent")
         || h.contains_key("x-nexus-trace")
+        || h.contains_key("x-nexus-error-envelope")
         || is_dry_run(req)
 }
 
@@ -329,6 +330,7 @@ pub async fn layer_middleware(State(st): State<Arc<LayerState>>, request: Reques
         Some(_) => return refuse(StatusCode::BAD_REQUEST, "budget_name_invalid", "x-nexus-budget must be 1..128 chars of [A-Za-z0-9._:-]"),
     };
     let want_receipt = hdr(request.headers(), "x-nexus-receipt-request") == Some("1");
+    let want_envelope = hdr(request.headers(), "x-nexus-error-envelope") == Some("1");
     let trace = match hdr(request.headers(), "traceparent") {
         Some(v) => match parse_traceparent(v) {
             Some((t, p)) => Some((t, Some(p))),
@@ -468,6 +470,15 @@ pub async fn layer_middleware(State(st): State<Arc<LayerState>>, request: Reques
             return refuse(StatusCode::BAD_GATEWAY, "layer_response_too_large", "the answer exceeds 16 MiB");
         }
     };
+    let mut rparts = rparts;
+    let mut rbytes = rbytes;
+    // Quality 15 (opt-in `x-nexus-error-envelope: 1`): every 4xx/5xx answer leaves as one fixed, sanitised envelope.
+    if want_envelope && (rparts.status.is_client_error() || rparts.status.is_server_error()) {
+        rbytes = error_envelope(rparts.status, &rbytes, &span_id).into();
+        rparts.headers.remove(header::CONTENT_LENGTH);
+        rparts.headers.insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
+        rparts.headers.insert(HeaderName::from_static("x-nexus-error-envelope"), HeaderValue::from_static("sanitized"));
+    }
     let status = rparts.status;
     if let Some(ck) = cache_key {
         if status.is_server_error() || rbytes.len() > MAX_CACHED_ANSWER_BYTES {
@@ -513,6 +524,31 @@ fn finish_no_receipt(
         st.record(Span { trace_id: tid.clone(), span_id: span_id.to_string(), parent_span_id: parent.clone(), method: method.to_string(), path: path.to_string(), status, start_unix_nanos, duration_nanos: started.elapsed().as_nanos() });
     }
     resp
+}
+
+/// Builds the sanitised error envelope for an error answer.
+///
+/// SECURITY: the original body is never copied. Only a short machine code from an allow-list pattern
+/// (`[a-z0-9_]{1,48}`, taken from `error.code` or `code` when the body is JSON) survives; the message is fixed per
+/// status, so stack traces, paths, SQL text and secrets cannot leak through an error (OWASP ASVS V7.4, CWE-209).
+fn error_envelope(status: StatusCode, original: &[u8], request_id: &str) -> Vec<u8> {
+    let code_ok = |s: &str| (1..=48).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_');
+    let original_code = serde_json::from_slice::<serde_json::Value>(original).ok().and_then(|v| {
+        v.pointer("/error/code").and_then(|c| c.as_str()).or_else(|| v.get("code").and_then(|c| c.as_str())).filter(|c| code_ok(c)).map(str::to_string)
+    });
+    let (default_code, message) = match status.as_u16() {
+        400 | 413 | 415 | 422 => ("invalid_request", "the request was refused as invalid"),
+        401 => ("unauthorized", "authentication is required"),
+        403 => ("forbidden", "the request is not allowed"),
+        404 => ("not_found", "the resource was not found"),
+        409 => ("conflict", "the request conflicts with the current state"),
+        429 => ("rate_limited", "too many requests"),
+        s if s >= 500 => ("internal_error", "the server could not complete the request"),
+        _ => ("request_failed", "the request failed"),
+    };
+    // 5xx never carries an original code: internals stay internal.
+    let code = if status.is_server_error() { default_code.to_string() } else { original_code.unwrap_or_else(|| default_code.to_string()) };
+    serde_json::json!({"error": {"code": code, "message": message, "status": status.as_u16(), "request_id": request_id}}).to_string().into_bytes()
 }
 
 /// Canonical text a receipt signature covers.
