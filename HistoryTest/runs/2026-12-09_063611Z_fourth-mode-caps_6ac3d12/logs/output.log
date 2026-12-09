@@ -1,0 +1,31 @@
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 3.17s
+     Running tests/fourth_mode_xiv_layer.rs (target/debug/deps/fourth_mode_xiv_layer-ef6415de10c31526)
+
+running 8 tests
+test xiv_layer_error_envelope_every_endpoint ... ok
+test xiv_layer_receipt_every_endpoint ... ok
+test xiv_layer_sla_contract_every_post_endpoint ... ok
+test xiv_layer_idempotency_every_endpoint ... ok
+test xiv_layer_dry_run_every_post_endpoint ... ok
+test xiv_layer_budget_every_endpoint ... ok
+test xiv_layer_trace_every_endpoint ... ok
+test xiv_layer_tenant_isolation_every_endpoint ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.34s
+
+   Compiling nexus-proxy v0.1.0 (/home/user/nexus-engine/crates/nexus-proxy)
+    Finished `test` profile [unoptimized] target(s) in 1.56s
+     Running tests/fourth_mode_xiv_proxy_layer.rs (target/debug/deps/fourth_mode_xiv_proxy_layer-3e51c040e4eeb5b2)
+
+running 7 tests
+test xiv_proxy_layer_error_envelope_every_endpoint ... ok
+test xiv_proxy_layer_dry_run_every_post_endpoint ... ok
+test xiv_proxy_layer_idempotency_every_endpoint ... ok
+test xiv_proxy_layer_receipt_every_endpoint ... ok
+test xiv_proxy_layer_budget_every_endpoint ... ok
+test xiv_proxy_layer_trace_every_endpoint ... ok
+test xiv_proxy_layer_tenant_isolation_every_endpoint ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.50s
+
