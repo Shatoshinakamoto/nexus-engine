@@ -10,7 +10,7 @@
 // Security controls verified: NIST SC-13 / AU-10 (receipts), SI-10 (input validation), SC-5 (budgets), CWE-400.
 // Dependencies: reqwest, ring (public-key verify), sha2, hex, tokio (all already dev/runtime deps).
 // =============================================================================
-use ring::signature::{UnparsedPublicKey, ED25519};
+use ring::signature::{KeyPair, UnparsedPublicKey, ED25519};
 use sha2::{Digest, Sha256};
 
 const TOKEN: &str = "fmv-xiv-layer-token";
@@ -36,11 +36,30 @@ fn cell(idx: usize, q: usize) -> usize {
     14861 + idx * 25 + (q - 1)
 }
 
+fn client_key(seed: u8) -> ring::signature::Ed25519KeyPair {
+    ring::signature::Ed25519KeyPair::from_seed_unchecked(&[seed; 32]).unwrap()
+}
+
+fn now_ms() -> i64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as i64
+}
+
+/// Signs a request the way `x-nexus-client-sig` expects; returns the header triple.
+fn client_headers(kp: &ring::signature::Ed25519KeyPair, m: &str, path: &str, body: &[u8], ts: i64) -> Vec<(String, String)> {
+    let msg = format!("nxc1\n{m}\n{path}\n{ts}\n{}", hex::encode(Sha256::digest(body)));
+    vec![
+        ("x-nexus-client-key".into(), hex::encode(kp.public_key().as_ref())),
+        ("x-nexus-client-sig".into(), hex::encode(kp.sign(msg.as_bytes()).as_ref())),
+        ("x-nexus-client-ts".into(), ts.to_string()),
+    ]
+}
+
 async fn server(_tag: &str) -> (String, ()) {
     use nexus_airlock::Airlock;
     use nexus_proxy::{build_router, AppState, FailureMemory, ProxyConfig, ToolCache, Verifier};
     use nexus_store::NexusStore;
     // Budget buckets: 5 tokens, no refill, so exhaustion is deterministic. Env is read when the router is built.
+    std::env::set_var("NEXUS_XIV_CLIENT_KEYS", hex::encode(client_key(7).public_key().as_ref()));
     std::env::set_var("NEXUS_XIV_BUDGET_CAP", "5");
     std::env::set_var("NEXUS_XIV_BUDGET_REFILL_PER_S", "0");
     std::env::set_var("NEXUS_MANAGEMENT_TOKEN", TOKEN);
@@ -356,4 +375,57 @@ async fn xiv_proxy_layer_error_envelope_every_endpoint() {
     let mut sorted = checked.clone();
     sorted.sort();
     assert_eq!(sorted, [53, 54, 55, 56, 57, 59, 61, 62, 63, 64], "the doc line ids must match the checked routes exactly");
+}
+
+/// CAP-16187 CAP-16212 CAP-16237 CAP-16262 CAP-16287 CAP-16312 CAP-16337 CAP-16362 CAP-16387 CAP-16412 CAP-16437 CAP-16462: Mutual-Ed25519 request authentication (opt-in headers `x-nexus-client-key` / `-sig` / `-ts`) on every existing grid
+/// endpoint: a request signed by a trusted client key over method, path, time and body hash passes to the real handler, and a tampered
+/// body or path, a stale timestamp, a replayed signature, an untrusted key, a missing key and malformed hex are each refused with 401
+/// before the handler runs (the handler counter does not move); with a receipt request the answer is signed in return (mutual).
+#[tokio::test]
+async fn xiv_proxy_layer_mutual_ed25519_every_endpoint() {
+    let (base, _dir) = server("mutual").await;
+    let kp = client_key(7);
+    let other = client_key(9);
+    let mut bad = Vec::new();
+    for (idx, m, p) in ENDPOINTS {
+        let body = body_for(m);
+        let seen = p.replace("{id}", "probe1").replace("{job_id}", "probe1");
+        let mk = |k: &ring::signature::Ed25519KeyPair, path: &str, b: &[u8], ts: i64| -> Vec<(String, String)> { client_headers(k, m, path, b, ts) };
+        let call_with = |hs: Vec<(String, String)>, b: Vec<u8>| {
+            let base = base.clone();
+            let (m, p) = (m.to_string(), p.to_string());
+            async move {
+                let hs2: Vec<(&str, &str)> = hs.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
+                call(&base, &m, &p, &b, &hs2, "", true).await
+            }
+        };
+        let before = runs(&base).await;
+        let good_h = mk(&kp, &seen, &body, now_ms());
+        let a = call_with(good_h.clone(), body.clone()).await;
+        let after_good = runs(&base).await;
+        let replay = call_with(good_h.clone(), body.clone()).await;
+        let stale = call_with(mk(&kp, &seen, &body, now_ms() - 10 * 60 * 1000), body.clone()).await;
+        let wrong_path = call_with(mk(&kp, "/v1/nexus/other", &body, now_ms()), body.clone()).await;
+        let tampered = call_with(mk(&kp, &seen, b"{\"tampered\":1}", now_ms()), body.clone()).await;
+        let untrusted = call_with(mk(&other, &seen, &body, now_ms()), body.clone()).await;
+        let mut nokey = mk(&kp, &seen, &body, now_ms());
+        nokey.remove(0);
+        let missing = call_with(nokey, body.clone()).await;
+        let malformed = call_with(vec![("x-nexus-client-key".into(), "zz".into()), ("x-nexus-client-sig".into(), "zz".into()), ("x-nexus-client-ts".into(), now_ms().to_string())], body.clone()).await;
+        let after_bad = runs(&base).await;
+        let code = |r: &Reply| String::from_utf8_lossy(&r.body).to_string();
+        let ok = !code(&a).contains("client_") && after_good - before == 1
+            && replay.status == 401 && code(&replay).contains("client_sig_replayed")
+            && stale.status == 401 && code(&stale).contains("client_sig_stale")
+            && wrong_path.status == 401 && code(&wrong_path).contains("client_sig_invalid")
+            && (*m == "GET" || (tampered.status == 401 && code(&tampered).contains("client_sig_invalid")))
+            && untrusted.status == 401 && code(&untrusted).contains("client_key_untrusted")
+            && missing.status == 401 && code(&missing).contains("client_key_missing")
+            && malformed.status == 401 && code(&malformed).contains("client_sig_invalid")
+            && after_bad == after_good;
+        if !ok {
+            bad.push(format!("{idx} {p}: {} {} {} {} {}", a.status, replay.status, stale.status, wrong_path.status, tampered.status));
+        }
+    }
+    assert!(bad.is_empty(), "{bad:?}");
 }

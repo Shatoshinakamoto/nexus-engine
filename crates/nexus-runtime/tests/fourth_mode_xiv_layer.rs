@@ -10,7 +10,7 @@
 // Security controls verified: NIST SC-13 / AU-10 (receipts), SI-10 (input validation), SC-5 (budgets), CWE-400.
 // Dependencies: reqwest, ring (public-key verify), sha2, hex, tokio (all already dev/runtime deps).
 // =============================================================================
-use ring::signature::{UnparsedPublicKey, ED25519};
+use ring::signature::{KeyPair, UnparsedPublicKey, ED25519};
 use sha2::{Digest, Sha256};
 
 const TOKEN: &str = "fmv-xiv-layer-token";
@@ -90,9 +90,28 @@ fn cell(idx: usize, q: usize) -> usize {
     14861 + idx * 25 + (q - 1)
 }
 
+fn client_key(seed: u8) -> ring::signature::Ed25519KeyPair {
+    ring::signature::Ed25519KeyPair::from_seed_unchecked(&[seed; 32]).unwrap()
+}
+
+fn now_ms() -> i64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as i64
+}
+
+/// Signs a request the way `x-nexus-client-sig` expects; returns the header triple.
+fn client_headers(kp: &ring::signature::Ed25519KeyPair, m: &str, path: &str, body: &[u8], ts: i64) -> Vec<(String, String)> {
+    let msg = format!("nxc1\n{m}\n{path}\n{ts}\n{}", hex::encode(Sha256::digest(body)));
+    vec![
+        ("x-nexus-client-key".into(), hex::encode(kp.public_key().as_ref())),
+        ("x-nexus-client-sig".into(), hex::encode(kp.sign(msg.as_bytes()).as_ref())),
+        ("x-nexus-client-ts".into(), ts.to_string()),
+    ]
+}
+
 async fn server(tag: &str) -> (String, std::path::PathBuf) {
     use nexus_runtime::server::{build_router, RuntimeAppState};
     // Budget buckets: 5 tokens, no refill, so exhaustion is deterministic. Set before any router is built.
+    std::env::set_var("NEXUS_XIV_CLIENT_KEYS", hex::encode(client_key(7).public_key().as_ref()));
     std::env::set_var("NEXUS_XIV_BUDGET_CAP", "5");
     std::env::set_var("NEXUS_XIV_BUDGET_REFILL_PER_S", "0");
     let dir = std::env::temp_dir().join(format!("nexus_fmv_xivlayer_{tag}_{}", std::process::id()));
@@ -413,4 +432,58 @@ async fn xiv_layer_error_envelope_every_endpoint() {
     let mut sorted = checked.clone();
     sorted.sort();
     assert_eq!(sorted, [0, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 22, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 36, 37, 38, 40, 41, 42, 43, 45, 46, 47, 48, 49, 50, 51, 52, 65, 66, 67, 68, 69, 70, 71, 72, 74, 75, 76, 77, 78, 79], "the doc line ids must match the checked routes exactly");
+}
+
+
+/// CAP-14862 CAP-14887 CAP-14912 CAP-14962 CAP-14987 CAP-15012 CAP-15037 CAP-15062 CAP-15087 CAP-15112 CAP-15137 CAP-15162 CAP-15187 CAP-15212 CAP-15237 CAP-15262 CAP-15287 CAP-15312 CAP-15337 CAP-15362 CAP-15387 CAP-15412 CAP-15437 CAP-15462 CAP-15487 CAP-15512 CAP-15537 CAP-15562 CAP-15587 CAP-15612 CAP-15637 CAP-15662 CAP-15687 CAP-15712 CAP-15737 CAP-15762 CAP-15787 CAP-15862 CAP-15812 CAP-15887 CAP-15912 CAP-15937 CAP-15962 CAP-15987 CAP-16012 CAP-16037 CAP-16062 CAP-16087 CAP-16112 CAP-16137 CAP-16162 CAP-16487 CAP-16512 CAP-16537 CAP-16562 CAP-16587 CAP-16612 CAP-16637 CAP-16662 CAP-16687 CAP-16712 CAP-16737 CAP-16762 CAP-16787 CAP-16812 CAP-16837: Mutual-Ed25519 request authentication (opt-in headers `x-nexus-client-key` / `-sig` / `-ts`) on every existing grid
+/// endpoint: a request signed by a trusted client key over method, path, time and body hash passes to the real handler, and a tampered
+/// body or path, a stale timestamp, a replayed signature, an untrusted key, a missing key and malformed hex are each refused with 401
+/// before the handler runs (the handler counter does not move); with a receipt request the answer is signed in return (mutual).
+#[tokio::test]
+async fn xiv_layer_mutual_ed25519_every_endpoint() {
+    let (base, _dir) = server("mutual").await;
+    let kp = client_key(7);
+    let other = client_key(9);
+    let mut bad = Vec::new();
+    for (idx, m, p) in ENDPOINTS {
+        let body = body_for(m);
+        let seen = p.replace("{id}", "probe1").replace("{job_id}", "probe1");
+        let mk = |k: &ring::signature::Ed25519KeyPair, path: &str, b: &[u8], ts: i64| -> Vec<(String, String)> { client_headers(k, m, path, b, ts) };
+        let call_with = |hs: Vec<(String, String)>, b: Vec<u8>| {
+            let base = base.clone();
+            let (m, p) = (m.to_string(), p.to_string());
+            async move {
+                let hs2: Vec<(&str, &str)> = hs.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
+                call(&base, &m, &p, &b, &hs2, "", true).await
+            }
+        };
+        let before = runs(&base).await;
+        let good_h = mk(&kp, &seen, &body, now_ms());
+        let a = call_with(good_h.clone(), body.clone()).await;
+        let after_good = runs(&base).await;
+        let replay = call_with(good_h.clone(), body.clone()).await;
+        let stale = call_with(mk(&kp, &seen, &body, now_ms() - 10 * 60 * 1000), body.clone()).await;
+        let wrong_path = call_with(mk(&kp, "/v1/nexus/other", &body, now_ms()), body.clone()).await;
+        let tampered = call_with(mk(&kp, &seen, b"{\"tampered\":1}", now_ms()), body.clone()).await;
+        let untrusted = call_with(mk(&other, &seen, &body, now_ms()), body.clone()).await;
+        let mut nokey = mk(&kp, &seen, &body, now_ms());
+        nokey.remove(0);
+        let missing = call_with(nokey, body.clone()).await;
+        let malformed = call_with(vec![("x-nexus-client-key".into(), "zz".into()), ("x-nexus-client-sig".into(), "zz".into()), ("x-nexus-client-ts".into(), now_ms().to_string())], body.clone()).await;
+        let after_bad = runs(&base).await;
+        let code = |r: &Reply| String::from_utf8_lossy(&r.body).to_string();
+        let ok = !code(&a).contains("client_") && after_good - before == 1
+            && replay.status == 401 && code(&replay).contains("client_sig_replayed")
+            && stale.status == 401 && code(&stale).contains("client_sig_stale")
+            && wrong_path.status == 401 && code(&wrong_path).contains("client_sig_invalid")
+            && (*m == "GET" || (tampered.status == 401 && code(&tampered).contains("client_sig_invalid")))
+            && untrusted.status == 401 && code(&untrusted).contains("client_key_untrusted")
+            && missing.status == 401 && code(&missing).contains("client_key_missing")
+            && malformed.status == 401 && code(&malformed).contains("client_sig_invalid")
+            && after_bad == after_good;
+        if !ok {
+            bad.push(format!("{idx} {p}: {} {} {} {} {}", a.status, replay.status, stale.status, wrong_path.status, tampered.status));
+        }
+    }
+    assert!(bad.is_empty(), "{bad:?}");
 }

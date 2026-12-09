@@ -107,7 +107,14 @@ pub struct LayerState {
     capacity: f64,
     refill_per_s: f64,
     handler_runs: std::sync::atomic::AtomicU64,
+    /// Ed25519 client keys trusted for signed requests (`NEXUS_XIV_CLIENT_KEYS`, comma separated hex, at most 16).
+    client_keys: Vec<Vec<u8>>,
+    /// Signatures already accepted inside the freshness window (replay defence), bounded.
+    seen_client_sigs: Mutex<HashMap<String, Instant>>,
 }
+
+/// Freshness window of a signed client request (milliseconds either side of the server clock).
+pub const CLIENT_SIG_WINDOW_MS: i64 = 120_000;
 
 impl LayerState {
     /// Builds the state; budget parameters come from the environment (defaults 600 tokens, 10 per second).
@@ -134,6 +141,10 @@ impl LayerState {
             capacity,
             refill_per_s,
             handler_runs: std::sync::atomic::AtomicU64::new(0),
+            client_keys: std::env::var("NEXUS_XIV_CLIENT_KEYS")
+                .map(|v| v.split(',').filter_map(|k| hex::decode(k.trim()).ok()).filter(|k| k.len() == 32).take(16).collect())
+                .unwrap_or_default(),
+            seen_client_sigs: Mutex::new(HashMap::new()),
         })
     }
 
@@ -145,6 +156,42 @@ impl LayerState {
     /// How many times a handler ran through the layer (replays and dry runs do not count).
     pub fn handler_runs(&self) -> u64 {
         self.handler_runs.load(std::sync::atomic::Ordering::SeqCst)
+    }
+
+    /// Verifies `x-nexus-client-sig` over `nxc1\n{method}\n{path}\n{ts_ms}\n{sha256(body) hex}` with the key in
+    /// `x-nexus-client-key`, which must be one of the trusted client keys. Rejects stale timestamps and replayed signatures.
+    ///
+    /// SECURITY: allow-listed keys only (deny by default, NIST AC-3); the signature covers method, path, time and body so a
+    /// captured header cannot be reused for another request (CWE-294); ring's Ed25519 verification is constant time.
+    fn verify_client_sig(&self, h: &HeaderMap, sig_hex: &str, method: &str, path: &str, req_sha: &[u8; 32]) -> Result<(), (&'static str, &'static str)> {
+        let bad = |c, m| Err((c, m));
+        let Some(key_hex) = hdr(h, "x-nexus-client-key") else { return bad("client_key_missing", "x-nexus-client-key is required with a signature") };
+        let (Ok(key), Ok(sig)) = (hex::decode(key_hex), hex::decode(sig_hex)) else { return bad("client_sig_invalid", "key and signature must be hex") };
+        if key.len() != 32 || sig.len() != 64 {
+            return bad("client_sig_invalid", "key must be 32 and signature 64 bytes");
+        }
+        if !self.client_keys.iter().any(|k| *k == key) {
+            return bad("client_key_untrusted", "the client key is not trusted");
+        }
+        let Some(ts) = hdr(h, "x-nexus-client-ts").and_then(|v| v.parse::<i64>().ok()) else { return bad("client_ts_invalid", "x-nexus-client-ts must be unix milliseconds") };
+        let now = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as i64).unwrap_or(0);
+        if (now - ts).abs() > CLIENT_SIG_WINDOW_MS {
+            return bad("client_sig_stale", "the signed timestamp is outside the freshness window");
+        }
+        let msg = format!("nxc1\n{method}\n{path}\n{ts}\n{}", hex::encode(req_sha));
+        if ring::signature::UnparsedPublicKey::new(&ring::signature::ED25519, &key).verify(msg.as_bytes(), &sig).is_err() {
+            return bad("client_sig_invalid", "the signature does not verify");
+        }
+        let mut seen = self.seen_client_sigs.lock().unwrap();
+        let fresh = Instant::now();
+        seen.retain(|_, at| fresh.duration_since(*at) < Duration::from_millis(2 * CLIENT_SIG_WINDOW_MS as u64));
+        if seen.len() >= 4096 {
+            return bad("client_sig_busy", "too many signed requests in the window");
+        }
+        if seen.insert(sig_hex.to_string(), fresh).is_some() {
+            return bad("client_sig_replayed", "this signature was already used");
+        }
+        Ok(())
     }
 
     fn take_tokens(&self, name: &str, cost: f64) -> Result<f64, f64> {
@@ -292,6 +339,7 @@ fn wants_layer(req: &Request) -> bool {
         || h.contains_key("traceparent")
         || h.contains_key("x-nexus-trace")
         || h.contains_key("x-nexus-error-envelope")
+        || h.contains_key("x-nexus-client-sig")
         || is_dry_run(req)
 }
 
@@ -375,6 +423,13 @@ pub async fn layer_middleware(State(st): State<Arc<LayerState>>, request: Reques
         return refuse(StatusCode::PAYLOAD_TOO_LARGE, "layer_body_too_large", "request body exceeds 16 MiB");
     };
     let req_sha: [u8; 32] = Sha256::digest(&bytes).into();
+
+    // --- mutual Ed25519 client authentication (quality 2): opt-in per request, fail closed once presented ---
+    if let Some(sig_hex) = hdr(&parts.headers, "x-nexus-client-sig") {
+        if let Err((code, msg)) = st.verify_client_sig(&parts.headers, sig_hex, &method, &path, &req_sha) {
+            return refuse(StatusCode::UNAUTHORIZED, code, msg);
+        }
+    }
 
     let finish = |mut resp: Response, status: u16, resp_bytes: &[u8]| -> Response {
         if !namespace.is_empty() {
