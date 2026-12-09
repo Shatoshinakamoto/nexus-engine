@@ -1,3 +1,21 @@
+## 2026-12-09 — Owner-only ACL for the embodied pack key on Windows
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-732 (incorrect permission assignment for a critical resource)
+- **Severity:** not scored (local; found in our own PC test before any release). Other local accounts on the same
+  Windows machine could read the Ed25519 pack signing key and sign packs as this machine.
+- **Affected:** crates/nexus-embodb `pack.rs` (`load_or_create_key`, `write_file`), new `winacl.rs`; Windows only.
+  Unix already used mode 0600.
+- **What changed:** on Windows the key file's DACL is replaced with one ACE (GENERIC_ALL for the user SID taken from
+  the process token) with `PROTECTED_DACL_SECURITY_INFORMATION` so the folder's ACEs are not inherited. Applied
+  before any key byte is written (the empty file is removed if it fails) and re-applied on every load, so existing
+  keys are fixed on upgrade. Pack files get the same ACL. `windows-sys` =0.61.2 is already in Cargo.lock (no new
+  crate). The same inherited-ACL pattern exists in nexus-catdb `lesson_bundle.rs` and nexus-sitelearn `bundle.rs`
+  (TODO(security): reuse this helper there).
+- **Why it is secure now:** least privilege on key material (NIST SP 800-53 AC-6, SC-12; ASVS V6.4).
+- **Verification:** cloud [`2026-12-09_062338Z_embodb_6a6c03d`](../HistoryTest/runs/2026-12-09_062338Z_embodb_6a6c03d/RUN.md) 54/54 (the Windows module is type-checked
+  and clippy-clean for x86_64-pc-windows-msvc); the Windows test in `tests/pack.rs` checks `icacls` (no inherited
+  ACE, no Users / Authenticated Users / Everyone) and runs on the owner's PC (run linked in the changelog).
+
 ## 2026-12-09 — Embodied packs and swarm sharing (EMB-14, EMB-15)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; controls for CWE-345, CWE-347, CWE-20, CWE-200, CWE-359, CWE-400, CWE-59, CWE-732

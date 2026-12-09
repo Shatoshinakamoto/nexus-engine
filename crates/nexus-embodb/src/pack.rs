@@ -121,7 +121,8 @@ pub struct ImportReport {
     pub skills_skipped: Vec<(String, String)>,
 }
 
-/// Loads this machine's signing key from `dir`, creating it (0600) on first use.
+/// Loads this machine's signing key from `dir`, creating the folder and the key on first use (0600 on Unix,
+/// an owner-only ACL on Windows; the Windows ACL is re-applied on every load).
 ///
 /// Errors: `io`, `bad_key`.
 pub fn load_or_create_key(dir: &Path) -> Result<Ed25519KeyPair, EmbError> {
@@ -131,9 +132,15 @@ pub fn load_or_create_key(dir: &Path) -> Result<Ed25519KeyPair, EmbError> {
         if !m.file_type().is_file() || m.len() > 4096 {
             return Err(EmbError("io"));
         }
+        // SECURITY: keys created before the Windows ACL fix inherited the folder's ACL; tighten them on
+        // every load so an upgrade closes the gap without a manual step (CWE-732).
+        #[cfg(windows)]
+        crate::winacl::restrict_to_owner(&path).map_err(|_| EmbError("io"))?;
         let bytes = std::fs::read(&path).map_err(|_| EmbError("io"))?;
         return Ed25519KeyPair::from_pkcs8(&bytes).map_err(|_| EmbError("bad_key"));
     }
+    // A missing key folder is created (PC run 2026-12-09: `pack-key` into a new folder failed with `io`).
+    std::fs::create_dir_all(dir).map_err(|_| EmbError("io"))?;
     let pkcs8 =
         Ed25519KeyPair::generate_pkcs8(&SystemRandom::new()).map_err(|_| EmbError("bad_key"))?;
     let mut o = std::fs::OpenOptions::new();
@@ -146,6 +153,15 @@ pub fn load_or_create_key(dir: &Path) -> Result<Ed25519KeyPair, EmbError> {
     }
     use std::io::Write;
     let mut f = o.open(&path).map_err(|_| EmbError("io"))?;
+    // SECURITY: Windows has no mode bits; replace the inherited ACL before any key byte is written, so the
+    // key is never readable by other accounts, even briefly (CWE-732, NIST AC-6). On failure the empty file
+    // is removed and nothing secret was written.
+    #[cfg(windows)]
+    if crate::winacl::restrict_to_owner(&path).is_err() {
+        drop(f);
+        let _ = std::fs::remove_file(&path);
+        return Err(EmbError("io"));
+    }
     f.write_all(pkcs8.as_ref()).map_err(|_| EmbError("io"))?;
     f.sync_all().map_err(|_| EmbError("io"))?;
     Ed25519KeyPair::from_pkcs8(pkcs8.as_ref()).map_err(|_| EmbError("bad_key"))
@@ -357,7 +373,7 @@ pub fn read_file(path: &Path) -> Result<Pack, EmbError> {
     serde_json::from_str(&text).map_err(|_| EmbError("bad_pack"))
 }
 
-/// Writes a pack to a new file (never overwrites; 0600).
+/// Writes a pack to a new file (never overwrites; 0600 on Unix, owner-only ACL on Windows).
 ///
 /// Errors: `io` (including "file exists").
 pub fn write_file(path: &Path, p: &Pack) -> Result<(), EmbError> {
@@ -371,6 +387,9 @@ pub fn write_file(path: &Path, p: &Pack) -> Result<(), EmbError> {
     }
     use std::io::Write;
     let mut f = o.open(path).map_err(|_| EmbError("io"))?;
+    // SECURITY: owner-only on Windows too, matching 0600 on Unix (CWE-732).
+    #[cfg(windows)]
+    crate::winacl::restrict_to_owner(path).map_err(|_| EmbError("io"))?;
     f.write_all(text.as_bytes()).map_err(|_| EmbError("io"))?;
     f.sync_all().map_err(|_| EmbError("io"))
 }

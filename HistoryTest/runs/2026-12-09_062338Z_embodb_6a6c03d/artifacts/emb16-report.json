@@ -1,0 +1,292 @@
+{
+ "roots": [
+  {
+   "root": "crates",
+   "files": 961,
+   "scanner_index_s": 23.03,
+   "tree_sitter_parse_s": 4.32
+  },
+  {
+   "root": "src",
+   "files": 161,
+   "scanner_index_s": 1.22,
+   "tree_sitter_parse_s": 0.48
+  },
+  {
+   "root": "claude-rust",
+   "files": 121,
+   "scanner_index_s": 1.72,
+   "tree_sitter_parse_s": 0.6
+  },
+  {
+   "root": "scripts",
+   "files": 203,
+   "scanner_index_s": 0.82,
+   "tree_sitter_parse_s": 0.29
+  },
+  {
+   "root": "site",
+   "files": 68,
+   "scanner_index_s": 0.46,
+   "tree_sitter_parse_s": 0.27
+  },
+  {
+   "root": "P2P-AI",
+   "files": 2080,
+   "scanner_index_s": 38.32,
+   "tree_sitter_parse_s": 3.99
+  }
+ ],
+ "by_lang": {
+  "go": {
+   "reference_defs": 9358,
+   "found": 9304,
+   "recall": 0.9942,
+   "scanner_symbols": 9310,
+   "backed": 9304,
+   "precision": 0.9994
+  },
+  "js": {
+   "reference_defs": 6434,
+   "found": 6352,
+   "recall": 0.9873,
+   "scanner_symbols": 6372,
+   "backed": 6352,
+   "precision": 0.9969
+  },
+  "python": {
+   "reference_defs": 6147,
+   "found": 6147,
+   "recall": 1.0,
+   "scanner_symbols": 6149,
+   "backed": 6147,
+   "precision": 0.9997
+  },
+  "rust": {
+   "reference_defs": 34490,
+   "found": 34489,
+   "recall": 1.0,
+   "scanner_symbols": 34517,
+   "backed": 34489,
+   "precision": 0.9992
+  }
+ },
+ "by_kind": {
+  "go.func": {
+   "reference_defs": 5510,
+   "found": 5510,
+   "recall": 1.0,
+   "examples_missed": []
+  },
+  "go.method": {
+   "reference_defs": 2691,
+   "found": 2691,
+   "recall": 1.0,
+   "examples_missed": []
+  },
+  "go.type": {
+   "reference_defs": 1157,
+   "found": 1103,
+   "recall": 0.9533,
+   "examples_missed": [
+    "P2P-AI/P2P-AI-Clients/Go/p2pai/inference.go:55 plain",
+    "P2P-AI/P2P-AI-Clients/Go/p2pai/inference.go:68 plain",
+    "P2P-AI/P2P-AI-Clients/Go/p2pai/inference.go:126 plain",
+    "P2P-AI/P2P-AI-Gateways/Go/internal/contextpool/index.go:191 ranked",
+    "P2P-AI/P2P-AI-Gateways/Go/internal/contextpool/vectors.go:255 key",
+    "P2P-AI/P2P-AI-Gateways/Go/internal/gateway/advert_role_test.go:17 refused",
+    "P2P-AI/P2P-AI-Gateways/Go/internal/gateway/agent_shortlist.go:149 scored",
+    "P2P-AI/P2P-AI-Gateways/Go/internal/gateway/api_models.go:186 agg",
+    "P2P-AI/P2P-AI-Gateways/Go/internal/gateway/commit_patch.go:153 line",
+    "P2P-AI/P2P-AI-Gateways/Go/internal/gateway/context_pool.go:714 dirAgg",
+    "P2P-AI/P2P-AI-Gateways/Go/internal/gateway/context_pool.go:774 extCount",
+    "P2P-AI/P2P-AI-Gateways/Go/internal/gateway/context_pool_embed.go:137 item",
+    "P2P-AI/P2P-AI-Gateways/Go/internal/gateway/coord_queues_test.go:94 result",
+    "P2P-AI/P2P-AI-Gateways/Go/internal/gateway/engine_replay.go:308 waiting",
+    "P2P-AI/P2P-AI-Gateways/Go/internal/gateway/federation_member.go:1512 rv"
+   ]
+  },
+  "js.class": {
+   "reference_defs": 101,
+   "found": 101,
+   "recall": 1.0,
+   "examples_missed": []
+  },
+  "js.function": {
+   "reference_defs": 4614,
+   "found": 4609,
+   "recall": 0.9989,
+   "examples_missed": [
+    "P2P-AI/P2P-AI-Nodes/TypeScript/src/joblog.ts:21 sink",
+    "P2P-AI/decentralized/gateway/scripts/interop-p2p-web.mjs:32 check",
+    "P2P-AI/decentralized/gateway/tests/accounts.test.ts:142 code",
+    "P2P-AI/decentralized/gateway/tests/federation.test.ts:94 j",
+    "P2P-AI/decentralized/web/src/pages/Experimental.tsx:39 pull"
+   ]
+  },
+  "js.interface": {
+   "reference_defs": 606,
+   "found": 606,
+   "recall": 1.0,
+   "examples_missed": []
+  },
+  "js.method": {
+   "reference_defs": 804,
+   "found": 727,
+   "recall": 0.9042,
+   "examples_missed": [
+    "site/assets/site.js:25 get",
+    "site/assets/site.js:26 set",
+    "site/assets/site.js:27 del",
+    "site/tools/lib/gen.mjs:177 enum",
+    "P2P-AI/P2P-AI-Clients/TypeScript/src/client.ts:233 [inspect.custom]",
+    "P2P-AI/P2P-AI-Clients/TypeScript/src/client.ts:244 #url",
+    "P2P-AI/P2P-AI-Clients/TypeScript/src/client.ts:252 #send",
+    "P2P-AI/P2P-AI-Clients/TypeScript/src/client.ts:291 #signal",
+    "P2P-AI/P2P-AI-Clients/TypeScript/src/client.ts:308 #json",
+    "P2P-AI/P2P-AI-Clients/TypeScript/src/client.ts:322 #decode",
+    "P2P-AI/P2P-AI-Clients/TypeScript/src/client.ts:364 chatStream",
+    "P2P-AI/P2P-AI-Clients/TypeScript/src/client.ts:543 raw",
+    "P2P-AI/P2P-AI-Clients/TypeScript/test/client.test.ts:294 read",
+    "P2P-AI/P2P-AI-Desktop/app/tests/ui-smoke.mjs:78 transformCallback",
+    "P2P-AI/P2P-AI-Desktop/app/tests/ui-smoke.mjs:79 unregisterCallback"
+   ]
+  },
+  "js.type": {
+   "reference_defs": 309,
+   "found": 309,
+   "recall": 1.0,
+   "examples_missed": []
+  },
+  "python.class": {
+   "reference_defs": 598,
+   "found": 598,
+   "recall": 1.0,
+   "examples_missed": []
+  },
+  "python.def": {
+   "reference_defs": 5549,
+   "found": 5549,
+   "recall": 1.0,
+   "examples_missed": []
+  },
+  "rust.const": {
+   "reference_defs": 3871,
+   "found": 3871,
+   "recall": 1.0,
+   "examples_missed": []
+  },
+  "rust.enum": {
+   "reference_defs": 598,
+   "found": 598,
+   "recall": 1.0,
+   "examples_missed": []
+  },
+  "rust.fn": {
+   "reference_defs": 22345,
+   "found": 22345,
+   "recall": 1.0,
+   "examples_missed": []
+  },
+  "rust.impl": {
+   "reference_defs": 2042,
+   "found": 2041,
+   "recall": 0.9995,
+   "examples_missed": [
+    "P2P-AI/P2P-AI-Nodes/winbox-codex/src/memguard.rs:77 Guard"
+   ]
+  },
+  "rust.macro": {
+   "reference_defs": 4,
+   "found": 4,
+   "recall": 1.0,
+   "examples_missed": []
+  },
+  "rust.mod": {
+   "reference_defs": 1421,
+   "found": 1421,
+   "recall": 1.0,
+   "examples_missed": []
+  },
+  "rust.static": {
+   "reference_defs": 364,
+   "found": 364,
+   "recall": 1.0,
+   "examples_missed": []
+  },
+  "rust.struct": {
+   "reference_defs": 3655,
+   "found": 3655,
+   "recall": 1.0,
+   "examples_missed": []
+  },
+  "rust.trait": {
+   "reference_defs": 60,
+   "found": 60,
+   "recall": 1.0,
+   "examples_missed": []
+  },
+  "rust.type": {
+   "reference_defs": 130,
+   "found": 130,
+   "recall": 1.0,
+   "examples_missed": []
+  }
+ },
+ "unbacked_examples": {
+  "rust.static": [
+   "crates/nexus-ollama/src/write_guard.rs:444 AMBIENT",
+   "crates/nexus-runtime/src/adapter_library.rs:96 REQUEST_ADAPTER",
+   "crates/nexus-runtime/src/confidence.rs:121 TRACK_TOKEN_P",
+   "crates/nexus-runtime/src/confidence.rs:122 LAST_TOKEN_P",
+   "crates/nexus-runtime/src/json_constraint.rs:965 INSTALLED",
+   "crates/nexus-runtime/src/kv_attention.rs:204 DECODE_BUFS",
+   "crates/nexus-runtime/src/lib.rs:497 SERIAL_MATVEC",
+   "crates/nexus-runtime/src/qos.rs:60 LANE",
+   "crates/nexus-runtime/src/sd_blocks/attention.rs:14 CROSS_FRAME",
+   "crates/nexus-runtime/src/shard_buffer.rs:15 LIVE_TEST_BUFFERS"
+  ],
+  "rust.method": [
+   "crates/nexus-store/src/sqlite_nx/qualities.rs:212 transition",
+   "crates/nexus-store/src/sqlite_nx/qualities.rs:219 with_sla",
+   "crates/nexus-store/src/sqlite_nx/qualities.rs:222 db_digest"
+  ],
+  "rust.impl": [
+   "crates/nexus-store/src/sqlite_nx/qualities.rs:211 $ty",
+   "P2P-AI/P2P-AI-Nodes/winbox-codex/src/memguard.rs:77 Option"
+  ],
+  "js.function": [
+   "src/lib/voice.ts:253 done",
+   "P2P-AI/P2P-AI-Desktop/app/src/components/ui/index.tsx:58 body",
+   "P2P-AI/P2P-AI-Desktop/app/src/components/ui/index.tsx:83 body",
+   "P2P-AI/P2P-AI-Desktop/app/tests/ui-smoke.mjs:325 a",
+   "P2P-AI/P2P-AI-Nodes/Go/internal/node/toolkits/fs-workspace/paths.mjs:45 WINDOWS_DEVICES",
+   "P2P-AI/P2P-AI-Nodes/Python/p2pnode/toolkits/fs_workspace/paths.mjs:45 WINDOWS_DEVICES",
+   "P2P-AI/P2P-AI-Web/TypeScript/src/lib/gateway-credentials.ts:120 p",
+   "P2P-AI/P2P-AI-Web/TypeScript/src/lib/passkey-client.ts:33 cred",
+   "P2P-AI/P2P-AI-Web/TypeScript/src/lib/passkey-client.ts:52 cred",
+   "P2P-AI/P2P-AI-Web/TypeScript/src/lib/universal-accounts.ts:294 p"
+  ],
+  "python.def": [
+   "P2P-AI/HistoryTest/runs/2026-11-11_192300Z_autopilot_c726091/artifacts/inventory-last-saved-file-of-failed-mission/report.py:1 report",
+   "P2P-AI/HistoryTest/runs/2026-11-23_032033Z_desktop_901474c/projects/input/dk23_drive.py:100 drive"
+  ],
+  "rust.mod": [
+   "P2P-AI/HistoryTest/runs/2026-11-17_084109Z_desktop_63c480c/projects/input/setup_info.rs:278 tests"
+  ],
+  "rust.fn": [
+   "P2P-AI/HistoryTest/runs/2026-11-17_084109Z_desktop_63c480c/projects/input/setup_info.rs:324 read_secret_takes_only_listed_names_and_plain_files"
+  ],
+  "go.type": [
+   "P2P-AI/P2P-AI-Gateways/Go/internal/gateway/core.go:43 Map",
+   "P2P-AI/P2P-AI-Nodes/Go/internal/composebroker/compat.go:17 Map",
+   "P2P-AI/P2P-AI-Nodes/Go/reachagent/reachagent.go:28 TunnelConfig",
+   "P2P-AI/P2P-AI-Nodes/Go/reachagent/reachagent.go:31 RelayEndpoint",
+   "P2P-AI/P2P-AI-Nodes/Go/reachagent/reachagent.go:34 RendezvousEndpoint",
+   "P2P-AI/P2P-AI-Nodes/Go/reachagent/reachagent.go:37 Dialer"
+  ],
+  "js.method": [
+   "P2P-AI/P2P-AI-Web/TypeScript/src/app/app/experimental/page.tsx:115 Autopilot"
+  ]
+ }
+}

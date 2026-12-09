@@ -84,6 +84,21 @@ fn learn(dir: &Path) -> Vec<String> {
     ids
 }
 
+/// Picks a free UDP port for the lab's LAN group, starting from a pid-derived port so parallel test processes
+/// rarely collide. Windows (Hyper-V / WinNAT) reserves UDP ranges that move between boots (the owner's PC on
+/// 2026-12-09: 51465-52164, 58123-58322, 58424-58925) and a bind inside one fails with access denied, so a
+/// fixed formula failed about one run in six there. Probing skips reserved and busy ports.
+fn free_lan_port(base: u16) -> u16 {
+    let start = (std::process::id() % 4000) as u16 * 2 + 1;
+    for i in 0..4000u16 {
+        let p = base + (start + i * 2) % 8000;
+        if std::net::UdpSocket::bind(("0.0.0.0", p)).is_ok() {
+            return p;
+        }
+    }
+    panic!("no free UDP port in {base}..{}", base + 8000);
+}
+
 async fn manager(tag: &str, port: u16, share_skills: bool) -> SwarmManager {
     let s = SwarmSettings {
         enabled: true,
@@ -124,7 +139,7 @@ async fn a_learned_app_shared_over_the_swarm_is_imported_by_a_trusting_node() {
     let ids = learn(&dir_a);
     let key_a = pack::public_key_hex(&pack::load_or_create_key(&dir_a).unwrap());
 
-    let lan = 51_000 + (std::process::id() % 4000) as u16 * 2 + 1;
+    let lan = free_lan_port(51_000);
     let ma = manager("a", lan, true).await;
     let mb = manager("b", lan, true).await;
     let md = manager("d", lan, false).await;

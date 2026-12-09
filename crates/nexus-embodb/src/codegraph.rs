@@ -299,8 +299,20 @@ pub fn clean(src: &[u8], lang: Lang) -> Vec<u8> {
                 continue;
             }
         }
+        if lang == Lang::Js && c == b'/' && js_regex_allowed(&out, i) {
+            // EMB-16 study fix: a regex literal (e.g. /`+/g, /[{]/) is blanked so its quotes, backticks and braces
+            // cannot open a string or shift brace matching. A line break before the closing slash means it was a
+            // division after all: leave it.
+            if let Some(e) = js_regex_end(s, i) {
+                blank(&mut out, i, e);
+                i = e;
+                continue;
+            }
+        }
         if c == b'"' || (lang == Lang::Js && c == b'\'') {
-            let e = skip_quoted(s, i, c, false).min(n);
+            // JS quoted strings end at the line (an apostrophe in JSX text must not swallow the file); Rust and Go
+            // strings may span lines.
+            let e = skip_quoted(s, i, c, lang == Lang::Js).min(n);
             blank(&mut out, i, e);
             i = e;
             continue;
@@ -312,7 +324,8 @@ pub fn clean(src: &[u8], lang: Lang) -> Vec<u8> {
                     .position(|&b| b == b'`')
                     .map_or(n, |p| i + 2 + p)
             } else {
-                skip_quoted(s, i, b'`', false)
+                // Template literal with `${ .. }` parts, which may hold strings, regexes and nested templates.
+                js_template_end(s, i, 0)
             }
             .min(n);
             blank(&mut out, i, e);
@@ -375,6 +388,179 @@ fn ident_at_start(s: &str) -> Option<String> {
     } else {
         Some(w.to_string())
     }
+}
+
+/// True when a `/` at `i` can start a JS regex literal: the previous significant byte (in already-cleaned text) is an
+/// operator or opening bracket, or a keyword after which an expression starts. `<` and `>` are left out so JSX
+/// closing tags (`</div>`) are never read as regexes; `)` and `]` mean division.
+fn js_regex_allowed(cleaned: &[u8], i: usize) -> bool {
+    let mut k = i;
+    while k > 0 && cleaned[k - 1].is_ascii_whitespace() {
+        k -= 1;
+    }
+    if k == 0 {
+        return true;
+    }
+    let p = cleaned[k - 1];
+    if b"(,=:[!&|?{};+-*%~^".contains(&p) {
+        return true;
+    }
+    if ident_byte(p) {
+        let mut st = k - 1;
+        while st > 0 && ident_byte(cleaned[st - 1]) {
+            st -= 1;
+        }
+        return matches!(
+            &cleaned[st..k],
+            b"return"
+                | b"typeof"
+                | b"case"
+                | b"do"
+                | b"else"
+                | b"in"
+                | b"of"
+                | b"void"
+                | b"yield"
+                | b"await"
+                | b"throw"
+                | b"delete"
+                | b"new"
+        );
+    }
+    false
+}
+
+/// True when `a` (a value's text, trimmed) starts with an arrow function head.
+fn js_arrow_head(a: &str) -> bool {
+    let b = a.as_bytes();
+    let mut i = 0;
+    // Optional generic parameters `<T, U>`.
+    if b.first() == Some(&b'<') {
+        let mut d = 0i32;
+        while i < b.len() {
+            match b[i] {
+                b'<' => d += 1,
+                b'>' => {
+                    d -= 1;
+                    if d == 0 {
+                        i += 1;
+                        break;
+                    }
+                }
+                _ => {}
+            }
+            i += 1;
+        }
+    }
+    let rest = a[i.min(a.len())..].trim_start();
+    if let Some(r) = rest.strip_prefix('(') {
+        // Matching `)` of the parameter list, then `=>` or a return type `: T =>`.
+        let mut d = 1i32;
+        for (k, ch) in r.char_indices() {
+            match ch {
+                '(' => d += 1,
+                ')' => {
+                    d -= 1;
+                    if d == 0 {
+                        let after = r[k + 1..].trim_start();
+                        return after.starts_with("=>")
+                            || (after.starts_with(':') && after.contains("=>"));
+                    }
+                }
+                _ => {}
+            }
+        }
+        // Parameter list continues on the next line: count it (the common multi-line arrow).
+        return true;
+    }
+    // Single parameter without parentheses: `x => ...`.
+    let id_end = rest
+        .find(|c: char| !(c.is_ascii_alphanumeric() || c == '_' || c == '$'))
+        .unwrap_or(rest.len());
+    id_end > 0 && rest[id_end..].trim_start().starts_with("=>")
+}
+
+/// Deepest template / `${}` nesting followed; deeper input is blanked to the end (bounded recursion, CWE-674).
+const MAX_JS_NESTING: usize = 32;
+
+/// End (exclusive) of the JS template literal whose backtick is at `i`.
+fn js_template_end(s: &[u8], i: usize, depth: usize) -> usize {
+    let n = s.len();
+    if depth > MAX_JS_NESTING {
+        return n;
+    }
+    let mut j = i + 1;
+    while j < n {
+        match s[j] {
+            b'\\' => j += 2,
+            b'`' => return j + 1,
+            b'$' if j + 1 < n && s[j + 1] == b'{' => j = js_expr_end(s, j + 2, depth + 1),
+            _ => j += 1,
+        }
+    }
+    n
+}
+
+/// End (exclusive, after the closing `}`) of a `${ .. }` expression that starts at `j`.
+fn js_expr_end(s: &[u8], mut j: usize, depth: usize) -> usize {
+    let n = s.len();
+    let mut braces = 1usize;
+    while j < n {
+        match s[j] {
+            b'`' => j = js_template_end(s, j, depth),
+            q @ (b'"' | b'\'') => j = skip_quoted(s, j, q, true),
+            b'/' if j + 1 < n && s[j + 1] == b'/' => {
+                j = s[j..].iter().position(|&b| b == b'\n').map_or(n, |p| j + p)
+            }
+            b'/' if js_regex_allowed(s, j) => j = js_regex_end(s, j).unwrap_or(j + 1),
+            b'{' => {
+                braces += 1;
+                j += 1
+            }
+            b'}' => {
+                braces -= 1;
+                j += 1;
+                if braces == 0 {
+                    return j;
+                }
+            }
+            _ => j += 1,
+        }
+    }
+    n
+}
+
+/// End (exclusive) of a JS regex literal starting at `i`, flags included; `None` if a line ends first.
+fn js_regex_end(s: &[u8], i: usize) -> Option<usize> {
+    let n = s.len();
+    let mut j = i + 1;
+    let mut in_class = false;
+    while j < n {
+        match s[j] {
+            b'\\' => j += 2,
+            b'\n' | b'\r' => return None,
+            b'[' => {
+                in_class = true;
+                j += 1
+            }
+            b']' => {
+                in_class = false;
+                j += 1
+            }
+            b'/' if !in_class => {
+                if j == i + 1 {
+                    return None;
+                }
+                j += 1;
+                while j < n && s[j].is_ascii_alphabetic() {
+                    j += 1;
+                }
+                return Some(j);
+            }
+            _ => j += 1,
+        }
+    }
+    None
 }
 
 /// Rust: (kind, name) for a declaration line.
@@ -459,7 +645,7 @@ fn js_decl(line: &str, in_class: bool) -> Option<(String, String)> {
         let (w, r) = word(rest)?;
         match w {
             "export" | "default" | "async" | "declare" | "abstract" | "static" | "public"
-            | "private" | "protected" | "readonly" | "get" | "set"
+            | "private" | "protected" | "readonly" | "get" | "set" | "override"
                 if word(r).is_some() || r.trim_start().starts_with('*') =>
             {
                 saw_mod = true;
@@ -495,7 +681,10 @@ fn js_decl(line: &str, in_class: bool) -> Option<(String, String)> {
                     after.strip_prefix('=')?.to_string()
                 };
                 let a = after.trim_start();
-                let is_fn = a.starts_with("function") || a.starts_with("async") || a.contains("=>");
+                // EMB-16 study fix: only a value that IS a function counts (`function`, `async`, or an arrow head
+                // `x =>` / `(..) =>` / `<T>(..): R =>`), not any value that merely contains an arrow somewhere
+                // (`lazy(() => ..)`, `Math.max(.., (m) => ..)`).
+                let is_fn = a.starts_with("function") || a.starts_with("async") || js_arrow_head(a);
                 return if is_fn {
                     Some(("function".into(), name))
                 } else {
@@ -504,20 +693,71 @@ fn js_decl(line: &str, in_class: bool) -> Option<(String, String)> {
             }
             _ => {
                 // Method: `name(args) {` inside a class body.
-                if in_class
-                    && !JS_NOT_METHODS.contains(&w)
-                    && (r.trim_start().starts_with('(') || r.trim_start().starts_with('<'))
-                {
-                    let t = line.trim_end();
-                    if t.ends_with('{') {
-                        return Some(("method".into(), w.to_string()));
-                    }
+                // EMB-16 study fix: class methods with a one-line body (`pause() { .. }`) count too; the head test is
+                // shared with object-literal shorthand below.
+                if in_class && !JS_NOT_METHODS.contains(&w) && js_shorthand_method(r) {
+                    return Some(("method".into(), w.to_string()));
+                }
+                // EMB-16 study fix: object-literal method shorthand (`async start(id) {`, `stop(): void {`) outside a
+                // class. Calls that open a block on the same line (`describe("x", () => {`, `useEffect(() => {`)
+                // look alike, so the parameter list must close on this line and be followed only by an optional
+                // return type and `{`; an arrow anywhere after the name rules it out.
+                if !in_class && !JS_NOT_METHODS.contains(&w) && js_shorthand_method(r) {
+                    return Some(("method".into(), w.to_string()));
                 }
                 let _ = saw_mod;
                 return None;
             }
         }
     }
+}
+
+/// True when `r` (the text after a name) is a method head: `(params)` closed on this line (generic `<T>(..)` allowed),
+/// then an optional `: ReturnType`, then a body that is either `{` at the end of the line or a whole one-line
+/// `{ .. }`. An arrow in the parameters or return type rules it out (`describe("x", () => {` is a call).
+fn js_shorthand_method(r: &str) -> bool {
+    let t = r.trim();
+    let t = if t.starts_with('<') {
+        match t.find('(') {
+            Some(i) => &t[i..],
+            None => return false,
+        }
+    } else {
+        t
+    };
+    if !t.starts_with('(') {
+        return false;
+    }
+    let mut depth = 0usize;
+    for (i, ch) in t.char_indices() {
+        match ch {
+            '(' => depth += 1,
+            ')' => {
+                depth -= 1;
+                if depth == 0 {
+                    if t[..i].contains("=>") {
+                        return false;
+                    }
+                    let tail = t[i + 1..].trim_start();
+                    if tail.starts_with('{') {
+                        // `{` alone (multi-line body) or a one-line body `{ .. }`.
+                        return tail == "{" || tail.ends_with('}');
+                    }
+                    // `: ReturnType {` / `: ReturnType { .. }`; the type part may not hold an arrow.
+                    let Some(ty) = tail.strip_prefix(':') else {
+                        return false;
+                    };
+                    if tail.ends_with('{') {
+                        return !ty.contains("=>");
+                    }
+                    return tail.ends_with('}')
+                        && ty.find('{').is_some_and(|b| !ty[..b].contains("=>"));
+                }
+            }
+            _ => {}
+        }
+    }
+    false
 }
 
 /// Go: (kind, name, receiver type) for a declaration line.
