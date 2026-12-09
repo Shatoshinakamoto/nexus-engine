@@ -1,3 +1,10 @@
+## 2026-12-09 - Fourth mode Domain XIV batch 4: mesh consult and tombstone (CAP ids 506 / 2,116 verified)
+### Added
+- `POST /v1/nexus/mesh/consult` (signed, scoped, zero-retention consultation answered with cited, signed claims through the existing
+  `nexus-mesh` engine) and `POST /v1/nexus/mesh/tombstone` (revoke a peer and return the signed tombstone, or apply a CA-signed one)
+  in `mesh_routes.rs`; management-gated, mesh must be enabled (409 `mesh_disabled` otherwise). Tested end to end in
+  `cap537_538_mesh_and_skills_api_over_http`; 14 more layer grid cells verified. Run `HistoryTest/runs/2026-12-09_060933Z_fourth-mode-caps_f682c46`.
+
 ## 2026-12-09 - Embodied packs and swarm sharing (EMB-14, EMB-15)
 ### Added
 - `nexus-embodb` signed packs (`pack.rs`, format `nexus-embodb-pack-v1`): atlas + skills segments, Ed25519 head,

@@ -48333,31 +48333,31 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16037. [ ] **`CAP-16037` — `POST /v1/nexus/mesh/consult` × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for zero-retention federated epistemic consultation across private mesh peers with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/consult` for zero-retention federated epistemic consultation across private mesh peers and prevents timing side-channels (`CWE-208`) and unauthorized local/LAN invocation.
-16038. [ ] **`CAP-16038` — `POST /v1/nexus/mesh/consult` × Per-Request Programmable `sla_contract` Enforcement**:
+16038. [x] **`CAP-16038` — `POST /v1/nexus/mesh/consult` × Per-Request Programmable `sla_contract` Enforcement**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for zero-retention federated epistemic consultation across private mesh peers with per-request programmable `sla_contract` enforcement.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/consult` for zero-retention federated epistemic consultation across private mesh peers and bounds `max_ram_mb`, `max_latency_ms`, `target_tok_per_sec`, and `power_profile`.
-16039. [ ] **`CAP-16039` — `POST /v1/nexus/mesh/consult` × Proof-Carrying Cryptographic Execution Receipt Header**:
+16039. [x] **`CAP-16039` — `POST /v1/nexus/mesh/consult` × Proof-Carrying Cryptographic Execution Receipt Header**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for zero-retention federated epistemic consultation across private mesh peers with proof-carrying cryptographic execution receipt header.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/consult` for zero-retention federated epistemic consultation across private mesh peers and attaches `X-Nexus-Proof-Receipt` signed digest proving deterministic verification.
-16040. [ ] **`CAP-16040` — `POST /v1/nexus/mesh/consult` × Idempotency-Key Deduplication & Atomic Replay Cache**:
+16040. [x] **`CAP-16040` — `POST /v1/nexus/mesh/consult` × Idempotency-Key Deduplication & Atomic Replay Cache**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for zero-retention federated epistemic consultation across private mesh peers with idempotency-key deduplication & atomic replay cache.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/consult` for zero-retention federated epistemic consultation across private mesh peers and guarantees safe retry semantics without duplicate state mutations or double training.
 16041. [ ] **`CAP-16041` — `POST /v1/nexus/mesh/consult` × Zero-Copy Binary `NEXUS-Wire v1` & Shared-Memory Transport**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for zero-retention federated epistemic consultation across private mesh peers with zero-copy binary `nexus-wire v1` & shared-memory transport.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/consult` for zero-retention federated epistemic consultation across private mesh peers and bypasses UTF-8 JSON serialization via `memfd` / `art_<hash12>` descriptor passing.
-16042. [ ] **`CAP-16042` — `POST /v1/nexus/mesh/consult` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
+16042. [x] **`CAP-16042` — `POST /v1/nexus/mesh/consult` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for zero-retention federated epistemic consultation across private mesh peers with dry-run / shadow-arena preview mode (`?dry_run=true`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/consult` for zero-retention federated epistemic consultation across private mesh peers and simulates the exact weight, state, or DB diff in a CoW overlay without committing.
 16043. [ ] **`CAP-16043` — `POST /v1/nexus/mesh/consult` × Transactional SQLite Savepoint & `cognitive_revert` Hook**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for zero-retention federated epistemic consultation across private mesh peers with transactional sqlite savepoint & `cognitive_revert` hook.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/consult` for zero-retention federated epistemic consultation across private mesh peers and rolls back both database mutations and SSM neural state on any downstream error.
-16044. [ ] **`CAP-16044` — `POST /v1/nexus/mesh/consult` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
+16044. [x] **`CAP-16044` — `POST /v1/nexus/mesh/consult` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for zero-retention federated epistemic consultation across private mesh peers with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/consult` for zero-retention federated epistemic consultation across private mesh peers and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
 16045. [ ] **`CAP-16045` — `POST /v1/nexus/mesh/consult` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for zero-retention federated epistemic consultation across private mesh peers with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/consult` for zero-retention federated epistemic consultation across private mesh peers and redacts credentials and high-entropy secrets from all API payloads and logs.
-16046. [ ] **`CAP-16046` — `POST /v1/nexus/mesh/consult` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
+16046. [x] **`CAP-16046` — `POST /v1/nexus/mesh/consult` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for zero-retention federated epistemic consultation across private mesh peers with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/consult` for zero-retention federated epistemic consultation across private mesh peers and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
 16047. [ ] **`CAP-16047` — `POST /v1/nexus/mesh/consult` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
@@ -48378,7 +48378,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16052. [ ] **`CAP-16052` — `POST /v1/nexus/mesh/consult` × Deterministic Seed & Bit-Exact Integer Accumulator Lock**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for zero-retention federated epistemic consultation across private mesh peers with deterministic seed & bit-exact integer accumulator lock.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/consult` for zero-retention federated epistemic consultation across private mesh peers and guarantees 100% reproducible API outputs across x86, ARM, Linux, macOS, and Windows.
-16053. [ ] **`CAP-16053` — `POST /v1/nexus/mesh/consult` × Prometheus / OpenTelemetry Structured Trace Span Export**:
+16053. [x] **`CAP-16053` — `POST /v1/nexus/mesh/consult` × Prometheus / OpenTelemetry Structured Trace Span Export**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for zero-retention federated epistemic consultation across private mesh peers with prometheus / opentelemetry structured trace span export.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/consult` for zero-retention federated epistemic consultation across private mesh peers and emits sub-millisecond prefill, routing, DMA, trap, and verifier latency histograms.
 16054. [ ] **`CAP-16054` — `POST /v1/nexus/mesh/consult` × Automated Canary Regression Pre-Commit Check**:
@@ -48408,31 +48408,31 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16062. [ ] **`CAP-16062` — `POST /v1/nexus/mesh/tombstone` × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for broadcasting signed peer or document lineage revocation across the mesh with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/tombstone` for broadcasting signed peer or document lineage revocation across the mesh and prevents timing side-channels (`CWE-208`) and unauthorized local/LAN invocation.
-16063. [ ] **`CAP-16063` — `POST /v1/nexus/mesh/tombstone` × Per-Request Programmable `sla_contract` Enforcement**:
+16063. [x] **`CAP-16063` — `POST /v1/nexus/mesh/tombstone` × Per-Request Programmable `sla_contract` Enforcement**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for broadcasting signed peer or document lineage revocation across the mesh with per-request programmable `sla_contract` enforcement.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/tombstone` for broadcasting signed peer or document lineage revocation across the mesh and bounds `max_ram_mb`, `max_latency_ms`, `target_tok_per_sec`, and `power_profile`.
-16064. [ ] **`CAP-16064` — `POST /v1/nexus/mesh/tombstone` × Proof-Carrying Cryptographic Execution Receipt Header**:
+16064. [x] **`CAP-16064` — `POST /v1/nexus/mesh/tombstone` × Proof-Carrying Cryptographic Execution Receipt Header**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for broadcasting signed peer or document lineage revocation across the mesh with proof-carrying cryptographic execution receipt header.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/tombstone` for broadcasting signed peer or document lineage revocation across the mesh and attaches `X-Nexus-Proof-Receipt` signed digest proving deterministic verification.
-16065. [ ] **`CAP-16065` — `POST /v1/nexus/mesh/tombstone` × Idempotency-Key Deduplication & Atomic Replay Cache**:
+16065. [x] **`CAP-16065` — `POST /v1/nexus/mesh/tombstone` × Idempotency-Key Deduplication & Atomic Replay Cache**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for broadcasting signed peer or document lineage revocation across the mesh with idempotency-key deduplication & atomic replay cache.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/tombstone` for broadcasting signed peer or document lineage revocation across the mesh and guarantees safe retry semantics without duplicate state mutations or double training.
 16066. [ ] **`CAP-16066` — `POST /v1/nexus/mesh/tombstone` × Zero-Copy Binary `NEXUS-Wire v1` & Shared-Memory Transport**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for broadcasting signed peer or document lineage revocation across the mesh with zero-copy binary `nexus-wire v1` & shared-memory transport.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/tombstone` for broadcasting signed peer or document lineage revocation across the mesh and bypasses UTF-8 JSON serialization via `memfd` / `art_<hash12>` descriptor passing.
-16067. [ ] **`CAP-16067` — `POST /v1/nexus/mesh/tombstone` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
+16067. [x] **`CAP-16067` — `POST /v1/nexus/mesh/tombstone` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for broadcasting signed peer or document lineage revocation across the mesh with dry-run / shadow-arena preview mode (`?dry_run=true`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/tombstone` for broadcasting signed peer or document lineage revocation across the mesh and simulates the exact weight, state, or DB diff in a CoW overlay without committing.
 16068. [ ] **`CAP-16068` — `POST /v1/nexus/mesh/tombstone` × Transactional SQLite Savepoint & `cognitive_revert` Hook**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for broadcasting signed peer or document lineage revocation across the mesh with transactional sqlite savepoint & `cognitive_revert` hook.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/tombstone` for broadcasting signed peer or document lineage revocation across the mesh and rolls back both database mutations and SSM neural state on any downstream error.
-16069. [ ] **`CAP-16069` — `POST /v1/nexus/mesh/tombstone` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
+16069. [x] **`CAP-16069` — `POST /v1/nexus/mesh/tombstone` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for broadcasting signed peer or document lineage revocation across the mesh with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/tombstone` for broadcasting signed peer or document lineage revocation across the mesh and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
 16070. [ ] **`CAP-16070` — `POST /v1/nexus/mesh/tombstone` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for broadcasting signed peer or document lineage revocation across the mesh with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/tombstone` for broadcasting signed peer or document lineage revocation across the mesh and redacts credentials and high-entropy secrets from all API payloads and logs.
-16071. [ ] **`CAP-16071` — `POST /v1/nexus/mesh/tombstone` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
+16071. [x] **`CAP-16071` — `POST /v1/nexus/mesh/tombstone` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for broadcasting signed peer or document lineage revocation across the mesh with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/tombstone` for broadcasting signed peer or document lineage revocation across the mesh and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
 16072. [ ] **`CAP-16072` — `POST /v1/nexus/mesh/tombstone` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
@@ -48453,7 +48453,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16077. [ ] **`CAP-16077` — `POST /v1/nexus/mesh/tombstone` × Deterministic Seed & Bit-Exact Integer Accumulator Lock**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for broadcasting signed peer or document lineage revocation across the mesh with deterministic seed & bit-exact integer accumulator lock.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/tombstone` for broadcasting signed peer or document lineage revocation across the mesh and guarantees 100% reproducible API outputs across x86, ARM, Linux, macOS, and Windows.
-16078. [ ] **`CAP-16078` — `POST /v1/nexus/mesh/tombstone` × Prometheus / OpenTelemetry Structured Trace Span Export**:
+16078. [x] **`CAP-16078` — `POST /v1/nexus/mesh/tombstone` × Prometheus / OpenTelemetry Structured Trace Span Export**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for broadcasting signed peer or document lineage revocation across the mesh with prometheus / opentelemetry structured trace span export.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/tombstone` for broadcasting signed peer or document lineage revocation across the mesh and emits sub-millisecond prefill, routing, DMA, trap, and verifier latency histograms.
 16079. [ ] **`CAP-16079` — `POST /v1/nexus/mesh/tombstone` × Automated Canary Regression Pre-Commit Check**:
