@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 15259.
+      field: only 3 item(s) are marked independently verified, not 15260.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -478,7 +478,7 @@ docs/roadmap/DESKTOP-UI-PORT-GOALS.md | checkbox-only | total=13 | source-claime
 docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md | checkboxes + feature-plan task rows | total=47 | source-claimed complete=42 | needs review=5 | independently verified=0 | not independently verified=47
 docs/roadmap/DIAGNOSTICS-UPLOAD-DESIGN.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/DOCUMENTER-AND-SUMMARIES-PLAN.md | checkboxes + feature-plan task rows | total=16 | source-claimed complete=15 | needs review=1 | independently verified=0 | not independently verified=16
-docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md | checkboxes + feature-plan task rows | total=19 | source-claimed complete=13 | needs review=6 | independently verified=0 | not independently verified=19
+docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md | checkboxes + feature-plan task rows | total=19 | source-claimed complete=14 | needs review=5 | independently verified=0 | not independently verified=19
 docs/roadmap/LATENCY-IDEAS.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/LATENCY-PLAN.md | checkboxes + feature-plan task rows | total=23 | source-claimed complete=17 | needs review=6 | independently verified=0 | not independently verified=23
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -938,7 +938,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] UNX-RSH-09 | Study: quantisation-aware training or distillation into the Nexus ternary layout, against today's round-to-nearest conversion, on one small public model
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:334 | source-claims-done | independently-verified=no | phase=P7; dependencies=`UNX-RSH-01`; label=Met on 2026-11-26 (Report with a verdict, task-level: [`../../research/qat-ternary-study.md`](../../research/qat-ternary-study.md)):
 
-===== Feature-plan task rows | total=434 | source-claimed complete=274 | needs review=160 | independently verified=0 | not independently verified=434 =====
+===== Feature-plan task rows | total=434 | source-claimed complete=275 | needs review=159 | independently verified=0 | not independently verified=434 =====
 [x] ALR-0 | This plan, index links, changelog (with `MDC-0`).
     source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:129 | source-claims-done | independently-verified=no | status=`[x]` this PR
 [ ] ALR-1 | **Engine protocol v1** spec in `docs/specs/`: OpenAI-compatible `/v1/chat/completions`, `/v1/completions`, `/v1/embeddings`; `/v1/nexus/engine/info` (name, language, version, devices, model formats, capabilities such as streaming, mid-prompt injection, images, audio); `/health`; error shape; JSON Schemas.
@@ -1209,8 +1209,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:248 | source-unchecked | independently-verified=no | status=not started
 [x] EMB-13 | Runtime routes (opt-in, off by default) over the faculty databases: `/v1/nexus/embodb/{config,status,tools,tool}`, config [`embodb.json`](../configuration/embodb-json.md)
     source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:249 | source-claims-done | independently-verified=no | status=done 2026-12-09
-[ ] EMB-13b | Desktop card (Runtime > Embodied memory): on/off, write switch, status, competence report
-    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:250 | source-unchecked | independently-verified=no | status=not started
+[x] EMB-13b | Desktop card (Tools > Toolkits > Embodied memory): on/off, agent-write switch (sensitive), summary, task checklist, competence advice, tool list; the window never runs a tool
+    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:250 | source-claims-done | independently-verified=no | status=done 2026-12-09
 [ ] EMB-14 | Pack faculty databases as `.nxm` v2 segments / `.dbrt` partitions (with DBA-8)
     source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:251 | source-unchecked | independently-verified=no | status=not started
 [ ] EMB-15 | Share atlas/skills as signed swarm bundles (pattern of site learning SL-7b)

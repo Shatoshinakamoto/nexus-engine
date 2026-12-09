@@ -39,6 +39,11 @@ No key holds a secret. The routes need the runtime management token like every o
 
 The code graph tools are not exposed by the runtime, so the runtime never edits project files.
 
+## Desktop
+
+Tools > Toolkits > Embodied memory writes this file through `embodbConfigSet` (sensitive: native confirmation and
+audit). The card can only send the two switches, and "agents may write" is sent as false whenever the feature is off.
+
 ## Example
 
 ```json

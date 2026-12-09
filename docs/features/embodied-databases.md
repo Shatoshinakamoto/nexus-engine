@@ -105,6 +105,10 @@ The runtime offers the same tools over HTTP for the desktop and local agents, of
 `<models>/.nexus-embodb/` under fixed names; the code graph is not exposed, so the runtime never edits project files.
 Skill runs stay in memory between calls.
 
+In the desktop app, **Tools > Toolkits > Embodied memory** (EMB-13b) switches the feature and agent writes (each
+switch asks for confirmation and is audited), and shows a summary, the task checklist, what agents may do alone
+(competence advice) and the tools they see. The window never runs a tool.
+
 ```bash
 curl -s -H "Authorization: Bearer $NEXUS_MGMT_TOKEN" -X POST localhost:PORT/v1/nexus/embodb/config \
   -d '{"enabled":true,"allow_write":true}'
@@ -143,6 +147,7 @@ advisories for getrandom 0.2.17.
 
 ## 8. Test evidence
 
+- [`2026-12-09_052911Z_claude-ui_cabaf4e`](../../HistoryTest/runs/2026-12-09_052911Z_claude-ui_cabaf4e/RUN.md) 436/436 and [`2026-12-09_052926Z_claude-rust_cabaf4e`](../../HistoryTest/runs/2026-12-09_052926Z_claude-rust_cabaf4e/RUN.md) 377/377: desktop card helpers, bridge rules and Rust parity (EMB-13b).
 - [`2026-12-09_052018Z_embodb_5489503`](../../HistoryTest/runs/2026-12-09_052018Z_embodb_5489503/RUN.md): 48/48 after EMB-13 (runtime routes: token, off by default, write tools hidden, agent flow over HTTP, 0700/0600 modes).
 - [`2026-12-09_045929Z_embodb_9945885`](../../HistoryTest/runs/2026-12-09_045929Z_embodb_9945885/RUN.md): 46/46 after EMB-4b (MCP competence, trails, `vox_check`).
 - [`2026-12-09_045658Z_embodb_1afa883`](../../HistoryTest/runs/2026-12-09_045658Z_embodb_1afa883/RUN.md): 45/45 after

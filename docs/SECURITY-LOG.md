@@ -10,7 +10,10 @@
 - **Why it is secure now:** NIST AC-3 / IA-2 (deny by default, authenticated management), AC-6 and OWASP LLM06 (least
   privilege for agents), SC-28-adjacent file permissions, SI-10 (input validation), AU-2 (config changes logged).
 - **Verification:** `cargo test -p nexus-embodb` (46) + `cargo test -p nexus-runtime --test embodb_http` (2):
-  HistoryTest/runs/2026-12-09_052018Z_embodb_5489503, 48/48.
+  HistoryTest/runs/2026-12-09_052018Z_embodb_5489503, 48/48. Desktop card (EMB-13b): `embodbConfigSet` is a
+  sensitive action (native confirmation + audit), sends exactly two booleans (non-boolean refused, missing = false,
+  writes forced off when the feature is off), and the window has no action that runs a tool (OWASP LLM06):
+  HistoryTest/runs/2026-12-09_052911Z_claude-ui_cabaf4e (436/436), 2026-12-09_052926Z_claude-rust_cabaf4e (377/377).
 
 ## 2026-12-09 — Experience memory batch 2: lesson bundles, feedback, proxy lessons
 - **Type:** hardening

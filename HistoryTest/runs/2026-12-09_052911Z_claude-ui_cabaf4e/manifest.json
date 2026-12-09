@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a81bbefd9637f0febbd6d587fa685a14c4bdd51ac8c4a3d78304796ad0eed041",
+   "size": 1671
+  },
+  "command.txt": {
+   "sha256": "6bc6443349a7a1124afcf9eecd6f26bc2fbaa9f88b6bd552f74d8392e299da7b",
+   "size": 83
+  },
+  "environment.md": {
+   "sha256": "dd72495f6c4565f8588eff40b1b374f60fc2c8c79b1b4ae541449790513c2e44",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "9d179ed2903243173af2e29b51f4d3d824f82b1d961f5fda3e5586153925a9cc",
+   "size": 88919
+  },
+  "results/summary.txt": {
+   "sha256": "a9fd7166fee2ad45a765cfeb28c6f357842bd8d74ffe253e490acdd6b426211d",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0762dbcad5f28eccbf078832f6a97bc2c70fd52860c2e2d1de422cb2a5752ee0",
+  "run_id": "2026-12-09_052018Z_embodb_5489503"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "cabaf4eedaf592554c726ed3a6353f8e75c74bb9",
+  "count_unit": "tests",
+  "date_utc": "2026-12-09T05:29:11Z",
+  "dirty": false,
+  "duration_s": 14.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-09_052911Z_claude-ui_cabaf4e",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 436,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread Design embodied-AI database architectures",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-ui tests incl. Embodied memory card helpers and bridge rules (EMB-13b)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

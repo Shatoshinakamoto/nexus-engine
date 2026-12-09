@@ -1908,3 +1908,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-09_045658Z_embodb_1afa883,2026-12-09T04:56:58Z,embodb,1afa883,,cloud container,pass,45,0,0,"nexus-embodb EMB-1..11: atlas, ledger, code graph, MCP, skills, voice, episodes, sounds, competence, trails"
 2026-12-09_045929Z_embodb_9945885,2026-12-09T04:59:29Z,embodb,9945885,,cloud container,pass,46,0,0,"nexus-embodb full suite after EMB-4b MCP tools (competence, trails, vox_check)"
 2026-12-09_052018Z_embodb_5489503,2026-12-09T05:20:18Z,embodb,5489503,,cloud container,pass,48,0,0,EMB-13 runtime embodb routes over HTTP + full nexus-embodb suite
+2026-12-09_052911Z_claude-ui_cabaf4e,2026-12-09T05:29:11Z,claude-ui,cabaf4e,,cloud container,pass,436,0,3,claude-ui tests incl. Embodied memory card helpers and bridge rules (EMB-13b)
+2026-12-09_052926Z_claude-rust_cabaf4e,2026-12-09T05:29:26Z,claude-rust,cabaf4e,,cloud container,pass,377,0,0,claude-rust-core tests incl. embodb bridge parity (EMB-13b)

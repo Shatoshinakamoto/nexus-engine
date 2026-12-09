@@ -1,5 +1,9 @@
-## 2026-12-09 - Embodied databases runtime routes (EMB-13)
+## 2026-12-09 - Embodied databases runtime routes (EMB-13) and desktop card (EMB-13b)
 ### Added
+- Desktop: Tools > Toolkits > Embodied memory card (on/off and agent-write switches, sensitive; summary, task
+  checklist, competence advice, tool list). Bridge actions `embodbStatus`, `embodbTools`, `embodbConfigSet` in
+  claude-ui and claude-rust with parity fixtures ([UI run](../HistoryTest/runs/2026-12-09_052911Z_claude-ui_cabaf4e/RUN.md) 436/436,
+  [Rust run](../HistoryTest/runs/2026-12-09_052926Z_claude-rust_cabaf4e/RUN.md) 377/377).
 - `nexus-runtime` opt-in routes `/v1/nexus/embodb/{config,status,tools,tool}` over the faculty databases (atlas, tasks,
   skills, competence, trails, voices), management token, off by default; config
   [`embodb.json`](configuration/embodb-json.md). Desktop card split out as EMB-13b; PC check EMB-PC-8.
