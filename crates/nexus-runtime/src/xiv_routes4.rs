@@ -440,3 +440,141 @@ pub async fn handle_grammar(Json(req): Json<GrammarRequest>) -> Response {
     }))
     .into_response()
 }
+
+
+// ----------------------------------------------------------------------------- harvest/multi-teacher
+
+/// Consensus answer: the text produced by at least `quorum` teachers, when exactly one text reaches that count.
+/// A tie between two quorum-reaching texts, or no text reaching quorum, gives `None` (no row is written).
+pub fn consensus(outputs: &[String], quorum: usize) -> Option<String> {
+    let mut counts: Vec<(&str, usize)> = Vec::new();
+    for o in outputs.iter().filter(|o| !o.is_empty()) {
+        match counts.iter_mut().find(|(t, _)| *t == o.as_str()) {
+            Some(c) => c.1 += 1,
+            None => counts.push((o.as_str(), 1)),
+        }
+    }
+    let winners: Vec<&(&str, usize)> = counts.iter().filter(|(_, n)| *n >= quorum).collect();
+    if winners.len() == 1 {
+        Some(winners[0].0.to_string())
+    } else {
+        None
+    }
+}
+
+/// Body of `POST /v1/nexus/harvest/multi-teacher`.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MultiTeacherRequest {
+    /// 2..=4 distinct teacher model files in the models folder.
+    pub teachers: Vec<String>,
+    /// Prompts, 1..=64 of <= 4096 bytes.
+    pub probes: Vec<String>,
+    /// Teachers that must agree byte for byte (2..=teachers.len(); default: all).
+    pub quorum: Option<usize>,
+    pub max_tokens: Option<usize>,
+    #[serde(default)]
+    pub layer: u32,
+    pub domain: Option<String>,
+    pub epochs: Option<usize>,
+}
+
+/// `POST /v1/nexus/harvest/multi-teacher`: every teacher answers every probe greedily; only answers on which at
+/// least `quorum` teachers agree exactly become verified `.nxdataset` rows (CAP-125 rule: only verified rows) and
+/// train student cells. Disagreement is reported per probe and writes nothing.
+pub async fn handle_multi_teacher(State(state): State<Arc<RuntimeAppState>>, Json(req): Json<MultiTeacherRequest>) -> Response {
+    let max_tokens = req.max_tokens.unwrap_or(16);
+    let n = req.teachers.len();
+    let quorum = req.quorum.unwrap_or(n);
+    let mut uniq = req.teachers.clone();
+    uniq.sort();
+    uniq.dedup();
+    if !(2..=4).contains(&n) || uniq.len() != n || !(2..=n).contains(&quorum) || req.probes.is_empty() || req.probes.len() > 64 || !(1..=128).contains(&max_tokens) || req.layer > 255 {
+        return err(StatusCode::BAD_REQUEST, "2..=4 distinct teachers, quorum 2..=teachers, 1..=64 probes, max_tokens 1..=128, layer <= 255");
+    }
+    if req.probes.iter().any(|p| p.is_empty() || p.len() > 4096) {
+        return err(StatusCode::BAD_REQUEST, "probes must be 1..=4096 bytes");
+    }
+    let domain = req.domain.clone().unwrap_or_else(|| "multi-teacher".into());
+    if !(1..=64).contains(&domain.len()) || !domain.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b"._-".contains(&b)) || domain.starts_with('.') {
+        return err(StatusCode::BAD_REQUEST, "bad domain");
+    }
+    let mut engines = Vec::new();
+    for t in &req.teachers {
+        // SECURITY: models resolve strictly inside the models folder (CWE-22).
+        if let Err(e) = crate::server::resolve_model_path(&state.models_dir, t) {
+            return crate::server::api_error_response(e);
+        }
+        match state.get_or_load_engine(t).await {
+            Ok(e) => engines.push(e),
+            Err(e) => return crate::server::api_error_response(e),
+        }
+    }
+    let params = crate::GenParams { max_tokens, temperature: 0.0, top_k: 0, top_p: 1.0, seed: 0, ..crate::GenParams::default() };
+    let probes = req.probes.clone();
+    let ran = tokio::task::spawn_blocking(move || -> crate::Result<Vec<Vec<String>>> {
+        probes
+            .iter()
+            .map(|p| engines.iter().map(|e| e.generate(p, &params, |_, _| true).map(|g| g.text.trim().to_string())).collect())
+            .collect()
+    })
+    .await;
+    let outs = match ran {
+        Ok(Ok(v)) => v,
+        Ok(Err(e)) => return crate::server::api_error_response(e),
+        Err(_) => return err(StatusCode::INTERNAL_SERVER_ERROR, "teacher task failed"),
+    };
+    let sha = |parts: &[&[u8]]| {
+        let mut h = Sha256::new();
+        for p in parts {
+            h.update((p.len() as u64).to_le_bytes());
+            h.update(p);
+        }
+        hex::encode(h.finalize())
+    };
+    let lineage = format!("multi-teacher-{}", &sha(&[req.teachers.join(",").as_bytes(), serde_json::to_string(&outs).unwrap_or_default().as_bytes()])[..16]);
+    let mut items = Vec::new();
+    let mut report = Vec::new();
+    {
+        let mut ledger = state.dataset_ledger.write().await;
+        for (prompt, o) in req.probes.iter().zip(&outs) {
+            let agreed = consensus(o, quorum);
+            report.push(json!({"prompt": prompt, "teacher_outputs": o, "agreed": agreed.is_some(), "answer": agreed}));
+            let Some(answer) = agreed else { continue };
+            let row = crate::fourth_mode::NxDatasetRow {
+                row_id: String::new(),
+                domain_tags: vec![domain.clone(), "multi-teacher".into()],
+                problem_ast_hash: sha(&[prompt.as_bytes()]),
+                failed_attempt_dpo_negative: None,
+                verified_solution_dpo_positive: answer.clone(),
+                verifier_proof_hash: sha(&[b"multi-teacher-quorum", &(quorum as u64).to_le_bytes(), answer.as_bytes()]),
+                origin_trust: crate::fourth_mode::OriginTrustClass::VerifiedSandboxTest,
+                surprise_score: 0.0,
+                spdx_license: "NOASSERTION".into(),
+                merkle_lineage_hash: lineage.clone(),
+                origin_peer_pubkey: format!("teachers:{}", req.teachers.join("+")),
+            };
+            match ledger.append_verified_row(row, true) {
+                Ok(id) => items.push(crate::xiv_growth::TrainItem { row_id: id, input: prompt.clone(), answer, lineage: lineage.clone(), source_doc: "multi-teacher".into(), peer: "teachers".into() }),
+                Err(e) => return crate::server::api_error_response(e),
+            }
+        }
+    }
+    if !items.is_empty() {
+        let _ = state.persist_fourth_mode_state().await;
+    }
+    let mut student = Value::Null;
+    if items.len() >= 2 {
+        let knobs = crate::xiv_growth::TrainKnobs { layer: req.layer, epochs: req.epochs.unwrap_or(400), lr: 0.5, mitosis_loss: 0.02, canary: Vec::new(), baseline_pass_rate: 1.0, tolerance: 0.0 };
+        let dir = state.models_dir.clone();
+        let it = items.clone();
+        student = match tokio::task::spawn_blocking(move || crate::xiv_growth::train_items(&dir, &it, &knobs)).await {
+            Ok(Ok(v)) => v,
+            Ok(Err(e)) => return crate::server::api_error_response(e),
+            Err(_) => return err(StatusCode::INTERNAL_SERVER_ERROR, "student training failed"),
+        };
+    }
+    Json(json!({"teachers": req.teachers, "quorum": quorum, "probes": report, "harvested": items.len(), "disagreed": req.probes.len() - items.len(),
+        "lineage": lineage, "rows_appended": items.iter().map(|i| i.row_id.clone()).collect::<Vec<_>>(), "student": student}))
+    .into_response()
+}

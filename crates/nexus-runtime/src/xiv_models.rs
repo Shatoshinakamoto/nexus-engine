@@ -497,3 +497,80 @@ pub async fn handle_convert_scorecard(axum::extract::Path(job_id): axum::extract
         None => (StatusCode::NOT_FOUND, Json(json!({"error": {"code": "not_found", "message": "unknown job"}}))).into_response(),
     }
 }
+
+// ----------------------------------------------------------------------------- convert/export-legacy
+
+/// Body of `POST /v1/nexus/convert/export-legacy`.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ExportLegacyRequest {
+    /// `.nxm` v2 file in the models folder.
+    pub source: String,
+    /// Output file name in the models folder (`.safetensors`).
+    pub out: String,
+    /// `safetensors` (default). `gguf` is not supported and is refused.
+    pub format: Option<String>,
+}
+
+/// `POST /v1/nexus/convert/export-legacy`: reverse export of an `.nxm` v2 container's weight segment to a plain
+/// F32 `.safetensors` file readable by any Hugging Face tool. Names and sizes are bounded; the source is verified by
+/// the container parser (preimage digest) before anything is written; existing outputs are never overwritten.
+pub async fn handle_export_legacy(State(state): State<Arc<RuntimeAppState>>, Json(req): Json<ExportLegacyRequest>) -> Response {
+    if req.format.as_deref().unwrap_or("safetensors") != "safetensors" {
+        return refuse(StatusCode::BAD_REQUEST, "only format \"safetensors\" is supported");
+    }
+    if !req.out.ends_with(".safetensors") {
+        return refuse(StatusCode::BAD_REQUEST, "out must end in .safetensors");
+    }
+    let src = match inside(&state.models_dir, &req.source) {
+        Ok(p) => p,
+        Err(m) => return refuse(StatusCode::BAD_REQUEST, m),
+    };
+    let out = match inside(&state.models_dir, &req.out) {
+        Ok(p) => p,
+        Err(m) => return refuse(StatusCode::BAD_REQUEST, m),
+    };
+    if out.exists() {
+        return refuse(StatusCode::CONFLICT, "out already exists");
+    }
+    let res = tokio::task::spawn_blocking(move || -> Result<serde_json::Value, (StatusCode, String)> {
+        let bad = |m: &str| (StatusCode::BAD_REQUEST, m.to_string());
+        let meta = std::fs::metadata(&src).map_err(|_| (StatusCode::NOT_FOUND, "source not found".to_string()))?;
+        // SECURITY: the whole container is read into memory, so its size is capped (CWE-400).
+        if meta.len() > 1 << 30 {
+            return Err(bad("source above 1 GiB"));
+        }
+        let bytes = std::fs::read(&src).map_err(|_| bad("source unreadable"))?;
+        let c = nexus_ollama::parse_nxm_v2(&bytes).map_err(|_| bad("source is not a valid .nxm v2 container"))?;
+        let tmp = out.with_extension("seg2.tmp");
+        std::fs::write(&tmp, &c.seg2_tiled_weights).map_err(|_| bad("scratch write failed"))?;
+        let st = nexus_ollama::SafetensorsModel::open(&tmp);
+        let result = (|| -> Result<serde_json::Value, (StatusCode, String)> {
+            let st = st.map_err(|_| bad("weight segment is not a safetensors table"))?;
+            let mut tensors = std::collections::BTreeMap::new();
+            for t in &st.tensors {
+                let vals = st.read_tensor_f32(&t.name).map_err(|_| bad("a tensor could not be decoded to f32"))?;
+                let name = t.name.strip_suffix(".f16").unwrap_or(&t.name).to_string();
+                tensors.insert(name, (t.shape.clone(), vals));
+            }
+            if tensors.is_empty() {
+                return Err(bad("no tensors in the weight segment"));
+            }
+            let mut meta = std::collections::BTreeMap::new();
+            meta.insert("format".to_string(), "pt".to_string());
+            meta.insert("exported_by".to_string(), "nexus convert/export-legacy".to_string());
+            let digest = crate::fourth_mode_assimilation::export_safetensors(&out, &tensors, &meta).map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+            let values: usize = tensors.values().map(|(_, v)| v.len()).sum();
+            Ok(json!({"out": out.file_name().map(|n| n.to_string_lossy().to_string()), "tensors": tensors.len(), "values": values, "export_sha": digest,
+                "file_sha256": hex::encode(Sha256::digest(std::fs::read(&out).unwrap_or_default()))}))
+        })();
+        let _ = std::fs::remove_file(&tmp);
+        result
+    })
+    .await;
+    match res {
+        Ok(Ok(v)) => Json(v).into_response(),
+        Ok(Err((s, m))) => refuse(s, &m),
+        Err(_) => refuse(StatusCode::INTERNAL_SERVER_ERROR, "export task failed"),
+    }
+}

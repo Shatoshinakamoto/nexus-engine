@@ -6201,3 +6201,63 @@ async fn xiv_grid4_contracts_grammar() {
     assert_eq!(ids, vec![0, 1, 3, 5], "{g3}");
     server.abort();
 }
+
+/// Export-legacy writes an .nxm v2 container's weights back as a plain safetensors file that a standard reader opens, with the
+/// same tensor count as the container; refuses gguf, existing outputs, escapes, junk sources and missing tokens.
+#[tokio::test]
+async fn xiv_grid4_convert_export_legacy() {
+    use serde_json::json;
+    let (base, dir, server) = xiv_server("grid4export", false).await;
+    nexus_ollama::build_synthetic_moe_safetensors(&dir.join("hf-moe")).unwrap();
+    let (s, _) = xiv_sse(format!("{base}/v1/nexus/convert/stream"), json!({"source": "hf-moe", "out": "hf.nxm"}), true).await;
+    assert_eq!(s, 200);
+    let url = format!("{base}/v1/nexus/convert/export-legacy");
+    let want = xiv_nxm_tensors(&dir.join("hf.nxm"), &dir);
+    let (s, v) = xiv_call("POST", url.clone(), Some(json!({"source": "hf.nxm", "out": "back.safetensors"})), true).await;
+    assert_eq!(s, 200, "{v}");
+    let st = nexus_ollama::SafetensorsModel::open(dir.join("back.safetensors")).unwrap();
+    assert_eq!(v["tensors"].as_u64().unwrap() as usize, st.tensors.len());
+    assert!(st.tensors.len() >= want.len() && !want.is_empty());
+    let (name, vals) = want.iter().next().unwrap();
+    let got = st.read_tensor_f32(name.strip_suffix(".f16").unwrap_or(name)).unwrap();
+    assert_eq!(&got, vals);
+    assert_eq!(xiv_call("POST", url.clone(), Some(json!({"source": "hf.nxm", "out": "back.safetensors"})), true).await.0, 409);
+    assert_eq!(xiv_call("POST", url.clone(), Some(json!({"source": "hf.nxm", "out": "x.safetensors", "format": "gguf"})), true).await.0, 400);
+    assert_eq!(xiv_call("POST", url.clone(), Some(json!({"source": "hf.nxm", "out": "../x.safetensors"})), true).await.0, 400);
+    assert_eq!(xiv_call("POST", url.clone(), Some(json!({"source": "missing.nxm", "out": "y.safetensors"})), true).await.0, 404);
+    std::fs::write(dir.join("junk.nxm"), b"not a container").unwrap();
+    assert_eq!(xiv_call("POST", url.clone(), Some(json!({"source": "junk.nxm", "out": "z.safetensors"})), true).await.0, 400);
+    assert_eq!(xiv_call("POST", url, Some(json!({"source": "hf.nxm", "out": "q.safetensors"})), false).await.0, 401);
+    server.abort();
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+/// Multi-teacher: two teacher files that agree on every probe produce verified rows and a student; quorum above the teacher count,
+/// duplicate teachers, escapes and missing tokens are refused; the consensus rule picks only a unique quorum text.
+#[tokio::test]
+async fn xiv_grid4_harvest_multi_teacher() {
+    use serde_json::json;
+    let (base, dir, server) = xiv_server("grid4multi", true).await;
+    std::fs::copy(dir.join("m.nexus"), dir.join("m2.nexus")).unwrap();
+    let url = format!("{base}/v1/nexus/harvest/multi-teacher");
+    let probes: Vec<String> = (0..6).map(|i| format!("probe {i}: hello world number {i}")).collect();
+    let body = json!({"teachers": ["m.nexus", "m2.nexus"], "probes": probes, "max_tokens": 6, "layer": 11, "domain": "multi"});
+    let (s, r) = xiv_call("POST", url.clone(), Some(body.clone()), true).await;
+    assert_eq!(s, 200, "{r}");
+    assert_eq!(r["harvested"], 6, "{r}");
+    assert_eq!(r["disagreed"], 0);
+    assert_eq!(r["student"]["hot_swapped"], true, "{r}");
+    let (_, led) = xiv_call("GET", format!("{base}/v1/nexus/datasets/ledger?domain=multi&limit=100"), None, true).await;
+    assert_eq!(led["matching_rows"], 6, "{led}");
+    assert_eq!(xiv_call("POST", url.clone(), Some(json!({"teachers": ["m.nexus", "m2.nexus"], "probes": ["a"], "quorum": 3})), true).await.0, 400);
+    assert_eq!(xiv_call("POST", url.clone(), Some(json!({"teachers": ["m.nexus", "m.nexus"], "probes": ["a"]})), true).await.0, 400);
+    assert_eq!(xiv_call("POST", url.clone(), Some(json!({"teachers": ["m.nexus", "../m.nexus"], "probes": ["a"]})), true).await.0 / 100, 4);
+    assert_eq!(xiv_call("POST", url, Some(body), false).await.0, 401);
+    let c = |v: &[&str], q| nexus_runtime::xiv_routes4::consensus(&v.iter().map(|s| s.to_string()).collect::<Vec<_>>(), q);
+    assert_eq!(c(&["a", "a", "b"], 2), Some("a".into()));
+    assert_eq!(c(&["a", "b", "c"], 2), None);
+    assert_eq!(c(&["a", "a", "b", "b"], 2), None, "a tie between two quorum texts has no answer");
+    assert_eq!(c(&["", "", "a"], 2), None, "empty outputs never count");
+    server.abort();
+    let _ = std::fs::remove_dir_all(dir);
+}
