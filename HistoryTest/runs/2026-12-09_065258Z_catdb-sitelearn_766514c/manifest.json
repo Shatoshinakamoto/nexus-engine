@@ -1,0 +1,54 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ad664513f12366e2d5a6ff204eea40d1308483895ae46bb1d21b459062a90c8a",
+   "size": 2027
+  },
+  "command.txt": {
+   "sha256": "ae0f70b9e574b0e5ab4db41776a55a82f21ec48a314a489ca7699084dacf694b",
+   "size": 50
+  },
+  "environment.md": {
+   "sha256": "e45fcd8d6b32c5215be41a1a51928ae140db5db213c9f99c0c1334089c27af2b",
+   "size": 136
+  },
+  "results/summary.txt": {
+   "sha256": "ed9d1fe04e44afbff93d665387d157656122900e7c93fbb70d273e2612c932f7",
+   "size": 301
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4d9a48948981d611a83311075e59f6bb8b809c37dda77634cda6eb4953168af2",
+  "run_id": "2026-12-09_065053Z_fourth-mode-caps_b70368a"
+ },
+ "run": {
+  "area": "catdb-sitelearn",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-09T06:52:58Z",
+  "commit": "766514c550563ae66ea53de252b5be5c65f4855e",
+  "count_unit": "",
+  "date_utc": "2026-12-09T06:52:58Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-09_065258Z_catdb-sitelearn_766514c",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 83,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "Design embodied-AI database architectures",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Bundle signing key permissions on Windows PC (catdb, sitelearn)",
+  "verdict": "pass",
+  "verdict_reason": "all tests pass, icacls checks pass on Windows"
+ },
+ "schema": 1
+}

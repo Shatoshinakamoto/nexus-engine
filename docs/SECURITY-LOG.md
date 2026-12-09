@@ -10,7 +10,7 @@
   windows-sys =0.61.2 already in Cargo.lock.
 - **Why it is secure now:** least privilege on key material (NIST SP 800-53 AC-6, SC-12).
 - **Verification:** cloud [`2026-12-09_064002Z_catdb-sitelearn_45cb7f0`](../HistoryTest/runs/2026-12-09_064002Z_catdb-sitelearn_45cb7f0/RUN.md); Windows icacls checks in
-  `tests/key_permissions.rs` run on the owner's PC (run linked when archived).
+  `tests/key_permissions.rs` passed on the owner's PC, 83/83 (HistoryTest run catdb-sitelearn_766514c).
 
 ## 2026-12-09 — Owner-only ACL for the embodied pack key on Windows
 - **Type:** patch
