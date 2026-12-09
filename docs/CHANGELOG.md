@@ -1,3 +1,8 @@
+## 2026-12-09 - Windows PC-pass fixes
+### Fixed
+- `wasmi` `auto-dispatch` moved to `[target.'cfg(not(windows))'.dependencies]` in nexus-proxy and nexus-runtime so Cargo no longer unifies it with the Windows-only `portable-dispatch` (debug-build access violation). Verify on the PC: `cargo tree -i wasmi -e features`.
+- `test_live_axum_http_sse_ndjson_endpoints_and_security_controls` points `OLLAMA_MODELS` / `LMSTUDIO_MODELS` at empty scratch folders so `models_available` counts only the two test models. Run `HistoryTest/runs/2026-12-09_071648Z_pc-pass-fixes_ec74876` (cloud, Linux: passes; the Windows effect needs the PC rerun).
+
 ## 2026-12-09 - Fourth mode Domain XIV batch 10: audit hash-chain in NexusStore, quality 24 (CAP ids 815 / 2,116 verified)
 ### Added
 - `nexus-store` `audit_chain.rs`: append-only `nx_audit_chain` table in NexusStore; each row carries HMAC-SHA256(key, seq, time, tenant, method, path, status,

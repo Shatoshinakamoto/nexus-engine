@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "fd039a8bbb4ef3e6096a082bea957338da01c74b1a07cdf4bc9e34ee79f77574",
+   "size": 1321
+  },
+  "command.txt": {
+   "sha256": "b37338ed50a5b8a1a9deb53e41e1948e3aeec17535c7d05633877ce7e9dac11a",
+   "size": 150
+  },
+  "environment.md": {
+   "sha256": "62ad01faf98cdcac6d0658b6e936846bde6e1e672e6cf8c8f4268fcbcdcf2040",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "63842053280135edfc4915edec67789b55eb0ece792fd45c3051282c6d927a79",
+   "size": 2334
+  },
+  "results/summary.txt": {
+   "sha256": "e4990a25be1d5ba9dcc3139d9189ef82ffeed2b8527e79c6471e0d35f736e506",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4d9a48948981d611a83311075e59f6bb8b809c37dda77634cda6eb4953168af2",
+  "run_id": "2026-12-09_065053Z_fourth-mode-caps_b70368a"
+ },
+ "run": {
+  "area": "pc-pass-fixes",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "ec748767f49b6271dda7075a9bd0cb14c1cd401c",
+  "count_unit": "tests",
+  "date_utc": "2026-12-09T07:16:48Z",
+  "dirty": false,
+  "duration_s": 273.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-09_071648Z_pc-pass-fixes_ec74876",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "pc-pass-fixes",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,48 @@
+   Compiling tinystr v0.8.5
+   Compiling zerotrie v0.2.5
+   Compiling icu_collections v2.4.0
+   Compiling time-macros v0.2.32
+   Compiling icu_locale_core v2.4.0
+   Compiling blake2 v0.11.0
+   Compiling rusticata-macros v4.1.0
+   Compiling icu_provider v2.4.0
+   Compiling time v0.3.55
+   Compiling nexus-store v0.1.0 (/home/user/nexus-engine/crates/nexus-store)
+   Compiling icu_properties v2.4.0
+   Compiling icu_normalizer v2.4.0
+   Compiling num-integer v0.1.47
+   Compiling num-bigint v0.4.8
+   Compiling idna_adapter v1.2.2
+   Compiling idna v1.1.0
+   Compiling url v2.5.9
+   Compiling asn1-rs v0.7.2
+   Compiling tower-http v0.6.11
+   Compiling nexus-airlock v0.1.0 (/home/user/nexus-engine/crates/nexus-airlock)
+   Compiling nexus-ternary-kernels v0.1.0 (/home/user/nexus-engine/crates/nexus-ternary-kernels)
+   Compiling snow v0.10.3
+   Compiling oid-registry v0.8.1
+   Compiling reqwest v0.12.28
+   Compiling der-parser v10.0.0
+   Compiling nexus-catdb v0.1.0 (/home/user/nexus-engine/crates/nexus-catdb)
+   Compiling nexus-detect v0.1.0 (/home/user/nexus-engine/crates/nexus-detect)
+   Compiling nexus-sitelearn v0.1.0 (/home/user/nexus-engine/crates/nexus-sitelearn)
+   Compiling nexus-mesh v0.1.0 (/home/user/nexus-engine/crates/nexus-mesh)
+   Compiling x509-parser v0.18.1
+   Compiling nexus-ollama v0.1.0 (/home/user/nexus-engine/crates/nexus-ollama)
+   Compiling nexus-fm-sys v0.1.0 (/home/user/nexus-engine/crates/nexus-fm-sys)
+   Compiling nexus-swarm v0.1.0 (/home/user/nexus-engine/crates/nexus-swarm)
+   Compiling nexus-packer v0.1.0 (/home/user/nexus-engine/crates/nexus-packer)
+   Compiling nexus-p2p-core v0.1.0 (/home/user/nexus-engine/crates/nexus-p2p-core)
+   Compiling nexus-p2pg v0.1.0 (/home/user/nexus-engine/crates/nexus-p2pg)
+   Compiling nexus-embodb v0.1.0 (/home/user/nexus-engine/crates/nexus-embodb)
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+   Compiling yasna v0.6.0
+   Compiling rcgen v0.14.12
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4m 32s
+     Running tests/runtime_integration.rs (target/debug/deps/runtime_integration-c08b7f39bbcc9884)
+
+running 1 test
+test test_live_axum_http_sse_ndjson_endpoints_and_security_controls ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 67 filtered out; finished in 0.66s
+

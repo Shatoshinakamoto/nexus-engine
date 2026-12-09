@@ -1925,3 +1925,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-09_064002Z_catdb-sitelearn_45cb7f0,2026-12-09T06:40:02Z,catdb-sitelearn,45cb7f0,,cloud container,pass,84,0,0,"Bundle signing key permissions (catdb lessons, sitelearn) cloud"
 2026-12-09_064238Z_fourth-mode-caps_108d5e6,2026-12-09T06:42:38Z,fourth-mode-caps,108d5e6,,cloud container,pass,17,0,0,Domain XIV batch 9 mutual Ed25519
 2026-12-09_065053Z_fourth-mode-caps_b70368a,2026-12-09T06:50:53Z,fourth-mode-caps,b70368a,,cloud container,pass,19,0,0,fourth-mode-caps
+2026-12-09_071648Z_pc-pass-fixes_ec74876,2026-12-09T07:16:48Z,pc-pass-fixes,ec74876,,cloud container,pass,1,0,0,pc-pass-fixes

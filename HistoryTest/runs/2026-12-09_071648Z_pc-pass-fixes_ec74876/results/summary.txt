@@ -1,0 +1,11 @@
+id: 2026-12-09_071648Z_pc-pass-fixes_ec74876
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 1
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 273.4
+commit: ec748767f49b6271dda7075a9bd0cb14c1cd401c
+machine: cloud
