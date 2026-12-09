@@ -1917,3 +1917,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-09_061524Z_fourth-mode-caps_53e6aef,2026-12-09T06:15:24Z,fourth-mode-caps,53e6aef,,cloud container,pass,7,0,0,Domain XIV batch 5 layer grid
 2026-12-09_062220Z_fourth-mode-caps_849276a,2026-12-09T06:22:20Z,fourth-mode-caps,849276a,,cloud container,pass,13,0,0,Domain XIV batch 6 proxy layer grid
 2026-12-09_062338Z_embodb_6a6c03d,2026-12-09T06:23:38Z,embodb,6a6c03d,,cloud container,pass,54,0,0,EMB-16 scanner fixes + Windows key ACL + lab port probe (cloud)
+2026-12-09_062729Z_embodb_8dbb9e1,2026-12-09T06:27:29Z,embodb,8dbb9e1,,user PC (Windows),partial,167,1,,"Embodied databases on Windows PC (EMB-14/15 + code bench), first pass"

@@ -1,0 +1,11 @@
+id: 2026-12-09_062729Z_embodb_8dbb9e1
+verdict: partial
+verdict_reason: unit suites pass, but one lab flaked and two product bugs (key ACL, missing folder) were found
+passed: 167
+failed: 1
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 8dbb9e1064b6a39fbcb2acf9d534728259900a80
+machine: pc
