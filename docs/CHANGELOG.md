@@ -1,3 +1,14 @@
+## 2026-12-09 - Fourth mode Domain XIV batch 7: seven more proxy routes (CAP ids 590 / 2,116 verified)
+### Added
+- `nexus-proxy` routes `POST /v1/nexus/db/bitemporal` (claims true at `valid_at` as known at `known_at`), `POST /v1/nexus/db/migrate-dryrun`
+  (migration SQL on a throw-away copy; the real database is never touched), `GET /v1/nexus/artifacts/{id}/exists` (zero-BLOB check), and the
+  opt-in (`NEXUS_MCP_NX=1`) MCP-NX routes `POST /v1/nexus/mcp/tools/route` (lexical ranking), `/mcp/tools/pin` (SHA-256 schema pin with 409 drift
+  refusal), `/mcp/tools/pipe` (staged untrusted artifact handles, jsonpath/bytes refs, quarantine wrap) and `/mcp/wasi/synthesize` (compile and
+  fixture-test a WAT micro-tool in the fuel-limited sandbox; returns a signed approval card, never mounts).
+  The management gate for `/v1/nexus/mcp/*` and `/v1/nexus/db/*` sits outside the quality layer. Behaviour tests in
+  `tests/xiv_grid_proxy_routes.rs`; 41 more layer grid cells verified. Run `HistoryTest/runs/2026-12-09_062923Z_fourth-mode-caps_126076e`.
+- Still open as routes: `slices/pin` (needs real memory pinning), `convert/linearize-ssm` (research-level).
+
 ## 2026-12-09 - Embodied databases: Windows key ACL, EMB-16 study, lab ports
 ### Fixed
 - Windows: the pack signing key `embodb-signing.key` and pack files now get an owner-only ACL (one ACE for the
