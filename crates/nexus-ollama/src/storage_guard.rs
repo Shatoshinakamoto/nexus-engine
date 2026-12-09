@@ -770,7 +770,12 @@ impl StorageGuard {
             Err(p) => p.into_inner(),
         };
         StorageReport {
-            config: self.cfg.clone(),
+            config: {
+                // Report the throttle values in force, not the raw `0 = default` settings.
+                let mut c = self.cfg.clone();
+                c.auto_throttle = c.auto_throttle.resolved();
+                c
+            },
             drive_kind: self.kind,
             bytes_read: s.bytes_read,
             baseline_bytes_per_s: s.baseline,

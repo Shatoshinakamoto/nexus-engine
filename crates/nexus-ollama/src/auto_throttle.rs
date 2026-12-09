@@ -102,6 +102,19 @@ impl AutoThrottleConfig {
         }
         Ok(())
     }
+    /// The same settings with every `0` ("use the default") replaced by the value the throttle really uses, for
+    /// reports. The throttle itself always reads the defaults through the accessors below, so a report that
+    /// echoed the raw zeros made a working throttle look inert (PC pass 2026-12-08, slice-run.json).
+    pub fn resolved(&self) -> Self {
+        Self {
+            enabled: self.enabled,
+            high_pct: self.high(),
+            low_pct: self.low(),
+            sustained_s: self.sustained(),
+            throttle_s: self.throttle(),
+            burst_s: self.burst(),
+        }
+    }
     fn high(&self) -> u8 {
         if self.high_pct == 0 {
             80
@@ -453,6 +466,35 @@ impl Bucket {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn resolved_shows_the_defaults_the_throttle_uses() {
+        let r = AutoThrottleConfig {
+            enabled: true,
+            ..Default::default()
+        }
+        .resolved();
+        assert_eq!(
+            (
+                r.high_pct,
+                r.low_pct,
+                r.sustained_s,
+                r.throttle_s,
+                r.burst_s
+            ),
+            (80, 50, 300, 120, 30)
+        );
+        assert!(r.validate().is_ok());
+        let set = AutoThrottleConfig {
+            enabled: true,
+            high_pct: 70,
+            low_pct: 40,
+            sustained_s: 60,
+            throttle_s: 20,
+            burst_s: 10,
+        };
+        assert_eq!(set.resolved(), set, "explicit values are echoed unchanged");
+    }
 
     const MB: f64 = 1048576.0;
 

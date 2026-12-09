@@ -166,6 +166,8 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-09 07:16:48 | pc-pass-fixes | `ec74876` | pass | [pc-pass-fixes](runs/2026-12-09_071648Z_pc-pass-fixes_ec74876/RUN.md) |
+| 2026-12-09 06:54:03 | drive-safeguards | `565e6d2` | pass | [DRV-13 report shows the throttle values in force (not raw 0 = default)](runs/2026-12-09_065403Z_drive-safeguards_565e6d2/RUN.md) |
+| 2026-12-09 06:52:58 | catdb-sitelearn | `766514c` | pass | [Bundle signing key permissions on Windows PC (catdb, sitelearn)](runs/2026-12-09_065258Z_catdb-sitelearn_766514c/RUN.md) |
 | 2026-12-09 06:50:53 | fourth-mode-caps | `b70368a` | pass | [fourth-mode-caps](runs/2026-12-09_065053Z_fourth-mode-caps_b70368a/RUN.md) |
 | 2026-12-09 06:42:38 | fourth-mode-caps | `108d5e6` | pass | [Domain XIV batch 9 mutual Ed25519](runs/2026-12-09_064238Z_fourth-mode-caps_108d5e6/RUN.md) |
 | 2026-12-09 06:40:02 | catdb-sitelearn | `45cb7f0` | pass | [Bundle signing key permissions (catdb lessons, sitelearn) cloud](runs/2026-12-09_064002Z_catdb-sitelearn_45cb7f0/RUN.md) |

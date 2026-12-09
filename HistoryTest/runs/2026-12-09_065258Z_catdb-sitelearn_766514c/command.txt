@@ -1,0 +1,1 @@
+cargo test -j 2 -p nexus-catdb -p nexus-sitelearn
