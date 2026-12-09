@@ -45433,7 +45433,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 14861. [ ] CAP-14861 — POST /v1/nexus/slices/configure × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for dynamic M x #B active slice size and quorum topology configuration with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/slices/configure for dynamic M x #B active slice size and quorum topology configuration and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-14862. [ ] CAP-14862 — POST /v1/nexus/slices/configure × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+14862. [x] CAP-14862 — POST /v1/nexus/slices/configure × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for dynamic M x #B active slice size and quorum topology configuration with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/slices/configure for dynamic M x #B active slice size and quorum topology configuration and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 14863. [x] CAP-14863 — POST /v1/nexus/slices/configure × Per-Request Programmable sla_contract Enforcement:
@@ -45508,7 +45508,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 14886. [ ] CAP-14886 — GET /v1/nexus/slices/telemetry × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for live per-slice RAM, VRAM, NVMe page-fault, and token velocity metrics with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/slices/telemetry for live per-slice RAM, VRAM, NVMe page-fault, and token velocity metrics and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-14887. [ ] CAP-14887 — GET /v1/nexus/slices/telemetry × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+14887. [x] CAP-14887 — GET /v1/nexus/slices/telemetry × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for live per-slice RAM, VRAM, NVMe page-fault, and token velocity metrics with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/slices/telemetry for live per-slice RAM, VRAM, NVMe page-fault, and token velocity metrics and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 14888. [ ] CAP-14888 — GET /v1/nexus/slices/telemetry × Per-Request Programmable sla_contract Enforcement:
@@ -45583,7 +45583,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 14911. [ ] CAP-14911 — POST /v1/nexus/slices/resize-inflight × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for mid-generation token-boundary #B slice upscaling and downscaling with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/slices/resize-inflight for mid-generation token-boundary #B slice upscaling and downscaling and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-14912. [ ] CAP-14912 — POST /v1/nexus/slices/resize-inflight × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+14912. [x] CAP-14912 — POST /v1/nexus/slices/resize-inflight × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for mid-generation token-boundary #B slice upscaling and downscaling with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/slices/resize-inflight for mid-generation token-boundary #B slice upscaling and downscaling and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 14913. [x] CAP-14913 — POST /v1/nexus/slices/resize-inflight × Per-Request Programmable sla_contract Enforcement:
@@ -45733,7 +45733,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 14961. [ ] CAP-14961 — POST /v1/nexus/models/carve × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for standalone bootable #B miniature .safetensors-nx sub-model extraction with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/models/carve for standalone bootable #B miniature .safetensors-nx sub-model extraction and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-14962. [ ] CAP-14962 — POST /v1/nexus/models/carve × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+14962. [x] CAP-14962 — POST /v1/nexus/models/carve × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for standalone bootable #B miniature .safetensors-nx sub-model extraction with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/models/carve for standalone bootable #B miniature .safetensors-nx sub-model extraction and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 14963. [x] CAP-14963 — POST /v1/nexus/models/carve × Per-Request Programmable sla_contract Enforcement:
@@ -45808,7 +45808,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 14986. [ ] CAP-14986 — POST /v1/nexus/models/merge-delta × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for re-integration of carved edge-model .nxdelta cells into the 600B parent with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/models/merge-delta for re-integration of carved edge-model .nxdelta cells into the 600B parent and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-14987. [ ] CAP-14987 — POST /v1/nexus/models/merge-delta × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+14987. [x] CAP-14987 — POST /v1/nexus/models/merge-delta × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for re-integration of carved edge-model .nxdelta cells into the 600B parent with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/models/merge-delta for re-integration of carved edge-model .nxdelta cells into the 600B parent and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 14988. [x] CAP-14988 — POST /v1/nexus/models/merge-delta × Per-Request Programmable sla_contract Enforcement:
@@ -45883,7 +45883,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15011. [ ] CAP-15011 — GET /v1/nexus/models/manifest × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for cryptographic SEG 0 capability manifest and Merkle root inspection with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/models/manifest for cryptographic SEG 0 capability manifest and Merkle root inspection and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-15012. [ ] CAP-15012 — GET /v1/nexus/models/manifest × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+15012. [x] CAP-15012 — GET /v1/nexus/models/manifest × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for cryptographic SEG 0 capability manifest and Merkle root inspection with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/models/manifest for cryptographic SEG 0 capability manifest and Merkle root inspection and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 15013. [ ] CAP-15013 — GET /v1/nexus/models/manifest × Per-Request Programmable sla_contract Enforcement:
@@ -45958,7 +45958,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15036. [ ] CAP-15036 — POST /v1/nexus/models/verify-merkle × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for on-demand 4KB Micro-Cell page integrity verification against SEG 7 with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/models/verify-merkle for on-demand 4KB Micro-Cell page integrity verification against SEG 7 and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-15037. [ ] CAP-15037 — POST /v1/nexus/models/verify-merkle × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+15037. [x] CAP-15037 — POST /v1/nexus/models/verify-merkle × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for on-demand 4KB Micro-Cell page integrity verification against SEG 7 with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/models/verify-merkle for on-demand 4KB Micro-Cell page integrity verification against SEG 7 and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 15038. [x] CAP-15038 — POST /v1/nexus/models/verify-merkle × Per-Request Programmable sla_contract Enforcement:
@@ -46033,7 +46033,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15061. [ ] CAP-15061 — POST /v1/nexus/sweeps/start × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for launching incremental_turns or exhaustive_sweep 600B progressive cycling with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/sweeps/start for launching incremental_turns or exhaustive_sweep 600B progressive cycling and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-15062. [ ] CAP-15062 — POST /v1/nexus/sweeps/start × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+15062. [x] CAP-15062 — POST /v1/nexus/sweeps/start × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for launching incremental_turns or exhaustive_sweep 600B progressive cycling with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/sweeps/start for launching incremental_turns or exhaustive_sweep 600B progressive cycling and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 15063. [x] CAP-15063 — POST /v1/nexus/sweeps/start × Per-Request Programmable sla_contract Enforcement:
@@ -46108,7 +46108,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15086. [ ] CAP-15086 — POST /v1/nexus/sweeps/{id}/pause × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for atomic sub-slice boundary suspension of an active 600B sweep with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/sweeps/{id}/pause for atomic sub-slice boundary suspension of an active 600B sweep and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-15087. [ ] CAP-15087 — POST /v1/nexus/sweeps/{id}/pause × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+15087. [x] CAP-15087 — POST /v1/nexus/sweeps/{id}/pause × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for atomic sub-slice boundary suspension of an active 600B sweep with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/sweeps/{id}/pause for atomic sub-slice boundary suspension of an active 600B sweep and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 15088. [x] CAP-15088 — POST /v1/nexus/sweeps/{id}/pause × Per-Request Programmable sla_contract Enforcement:
@@ -46183,7 +46183,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15111. [ ] CAP-15111 — POST /v1/nexus/sweeps/{id}/resume × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for lossless continuation of a paused or rebooted 600-slice audit with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/sweeps/{id}/resume for lossless continuation of a paused or rebooted 600-slice audit and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-15112. [ ] CAP-15112 — POST /v1/nexus/sweeps/{id}/resume × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+15112. [x] CAP-15112 — POST /v1/nexus/sweeps/{id}/resume × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for lossless continuation of a paused or rebooted 600-slice audit with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/sweeps/{id}/resume for lossless continuation of a paused or rebooted 600-slice audit and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 15113. [x] CAP-15113 — POST /v1/nexus/sweeps/{id}/resume × Per-Request Programmable sla_contract Enforcement:
@@ -46258,7 +46258,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15136. [ ] CAP-15136 — GET /v1/nexus/sweeps/{id}/heatmap × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for live 600-slice Cortical Coverage Heatmap bitmap and domain heat stream with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/sweeps/{id}/heatmap for live 600-slice Cortical Coverage Heatmap bitmap and domain heat stream and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-15137. [ ] CAP-15137 — GET /v1/nexus/sweeps/{id}/heatmap × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+15137. [x] CAP-15137 — GET /v1/nexus/sweeps/{id}/heatmap × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for live 600-slice Cortical Coverage Heatmap bitmap and domain heat stream with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/sweeps/{id}/heatmap for live 600-slice Cortical Coverage Heatmap bitmap and domain heat stream and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 15138. [ ] CAP-15138 — GET /v1/nexus/sweeps/{id}/heatmap × Per-Request Programmable sla_contract Enforcement:
@@ -46333,7 +46333,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15161. [ ] CAP-15161 — POST /v1/nexus/sweeps/{id}/export-checkpoint × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for exporting <16MB portable sweep state for cross-device migration with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/sweeps/{id}/export-checkpoint for exporting <16MB portable sweep state for cross-device migration and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-15162. [ ] CAP-15162 — POST /v1/nexus/sweeps/{id}/export-checkpoint × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+15162. [x] CAP-15162 — POST /v1/nexus/sweeps/{id}/export-checkpoint × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for exporting <16MB portable sweep state for cross-device migration with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/sweeps/{id}/export-checkpoint for exporting <16MB portable sweep state for cross-device migration and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 15163. [x] CAP-15163 — POST /v1/nexus/sweeps/{id}/export-checkpoint × Per-Request Programmable sla_contract Enforcement:
@@ -46408,7 +46408,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15186. [ ] CAP-15186 — POST /v1/nexus/sweeps/{id}/import-checkpoint × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for importing and verifying a <16MB sweep checkpoint on a new node with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/sweeps/{id}/import-checkpoint for importing and verifying a <16MB sweep checkpoint on a new node and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-15187. [ ] CAP-15187 — POST /v1/nexus/sweeps/{id}/import-checkpoint × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+15187. [x] CAP-15187 — POST /v1/nexus/sweeps/{id}/import-checkpoint × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for importing and verifying a <16MB sweep checkpoint on a new node with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/sweeps/{id}/import-checkpoint for importing and verifying a <16MB sweep checkpoint on a new node and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 15188. [x] CAP-15188 — POST /v1/nexus/sweeps/{id}/import-checkpoint × Per-Request Programmable sla_contract Enforcement:
@@ -46483,7 +46483,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15211. [ ] CAP-15211 — POST /v1/nexus/sweeps/{id}/steer × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for interactive mid-sweep priority re-ranking toward target AST/CWE modules with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/sweeps/{id}/steer for interactive mid-sweep priority re-ranking toward target AST/CWE modules and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-15212. [ ] CAP-15212 — POST /v1/nexus/sweeps/{id}/steer × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+15212. [x] CAP-15212 — POST /v1/nexus/sweeps/{id}/steer × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for interactive mid-sweep priority re-ranking toward target AST/CWE modules with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/sweeps/{id}/steer for interactive mid-sweep priority re-ranking toward target AST/CWE modules and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 15213. [x] CAP-15213 — POST /v1/nexus/sweeps/{id}/steer × Per-Request Programmable sla_contract Enforcement:
@@ -46558,7 +46558,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15236. [ ] CAP-15236 — GET /v1/nexus/sweeps/{id}/certificate × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for cryptographic 600B Proof-of-Coverage attestation certificate download with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/sweeps/{id}/certificate for cryptographic 600B Proof-of-Coverage attestation certificate download and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-15237. [ ] CAP-15237 — GET /v1/nexus/sweeps/{id}/certificate × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+15237. [x] CAP-15237 — GET /v1/nexus/sweeps/{id}/certificate × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for cryptographic 600B Proof-of-Coverage attestation certificate download with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/sweeps/{id}/certificate for cryptographic 600B Proof-of-Coverage attestation certificate download and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 15238. [ ] CAP-15238 — GET /v1/nexus/sweeps/{id}/certificate × Per-Request Programmable sla_contract Enforcement:
@@ -46633,7 +46633,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15261. [ ] CAP-15261 — POST /v1/nexus/state/fork × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for <1ms Cognitive Git branching of O(1) SSM state and SQLite savepoints with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/state/fork for <1ms Cognitive Git branching of O(1) SSM state and SQLite savepoints and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-15262. [ ] CAP-15262 — POST /v1/nexus/state/fork × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+15262. [x] CAP-15262 — POST /v1/nexus/state/fork × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for <1ms Cognitive Git branching of O(1) SSM state and SQLite savepoints with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/state/fork for <1ms Cognitive Git branching of O(1) SSM state and SQLite savepoints and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 15263. [x] CAP-15263 — POST /v1/nexus/state/fork × Per-Request Programmable sla_contract Enforcement:
@@ -46708,7 +46708,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15286. [ ] CAP-15286 — POST /v1/nexus/state/revert × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for zero-pollution rollback to a clean pre-hallucination neural checkpoint with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/state/revert for zero-pollution rollback to a clean pre-hallucination neural checkpoint and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-15287. [ ] CAP-15287 — POST /v1/nexus/state/revert × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+15287. [x] CAP-15287 — POST /v1/nexus/state/revert × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for zero-pollution rollback to a clean pre-hallucination neural checkpoint with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/state/revert for zero-pollution rollback to a clean pre-hallucination neural checkpoint and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 15288. [x] CAP-15288 — POST /v1/nexus/state/revert × Per-Request Programmable sla_contract Enforcement:
@@ -46783,7 +46783,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15311. [ ] CAP-15311 — POST /v1/nexus/state/checkout × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for switching active inference context between named neural state branches with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/state/checkout for switching active inference context between named neural state branches and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-15312. [ ] CAP-15312 — POST /v1/nexus/state/checkout × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+15312. [x] CAP-15312 — POST /v1/nexus/state/checkout × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for switching active inference context between named neural state branches with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/state/checkout for switching active inference context between named neural state branches and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 15313. [x] CAP-15313 — POST /v1/nexus/state/checkout × Per-Request Programmable sla_contract Enforcement:
@@ -46858,7 +46858,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15336. [ ] CAP-15336 — POST /v1/nexus/state/diff × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for structural diffing of entity bindings, task graphs, and epistemic scores with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/state/diff for structural diffing of entity bindings, task graphs, and epistemic scores and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-15337. [ ] CAP-15337 — POST /v1/nexus/state/diff × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+15337. [x] CAP-15337 — POST /v1/nexus/state/diff × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for structural diffing of entity bindings, task graphs, and epistemic scores with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/state/diff for structural diffing of entity bindings, task graphs, and epistemic scores and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 15338. [x] CAP-15338 — POST /v1/nexus/state/diff × Per-Request Programmable sla_contract Enforcement:
@@ -46933,7 +46933,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15361. [ ] CAP-15361 — POST /v1/nexus/state/merge × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for Fisher-weighted SSM state and Merkle-CRDT evidence ledger branch union with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/state/merge for Fisher-weighted SSM state and Merkle-CRDT evidence ledger branch union and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-15362. [ ] CAP-15362 — POST /v1/nexus/state/merge × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+15362. [x] CAP-15362 — POST /v1/nexus/state/merge × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for Fisher-weighted SSM state and Merkle-CRDT evidence ledger branch union with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/state/merge for Fisher-weighted SSM state and Merkle-CRDT evidence ledger branch union and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 15363. [x] CAP-15363 — POST /v1/nexus/state/merge × Per-Request Programmable sla_contract Enforcement:
@@ -47008,7 +47008,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15386. [ ] CAP-15386 — GET /v1/nexus/state/commits × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for bitemporal commit log of neural and database savepoint checkpoints with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/state/commits for bitemporal commit log of neural and database savepoint checkpoints and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-15387. [ ] CAP-15387 — GET /v1/nexus/state/commits × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+15387. [x] CAP-15387 — GET /v1/nexus/state/commits × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for bitemporal commit log of neural and database savepoint checkpoints with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/state/commits for bitemporal commit log of neural and database savepoint checkpoints and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 15388. [ ] CAP-15388 — GET /v1/nexus/state/commits × Per-Request Programmable sla_contract Enforcement:
@@ -47083,7 +47083,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15411. [ ] CAP-15411 — POST /v1/nexus/state/registers × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for direct read/write inspection of the 8 cross-turn 512-D latent scratchpad slots with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/state/registers for direct read/write inspection of the 8 cross-turn 512-D latent scratchpad slots and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-15412. [ ] CAP-15412 — POST /v1/nexus/state/registers × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+15412. [x] CAP-15412 — POST /v1/nexus/state/registers × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for direct read/write inspection of the 8 cross-turn 512-D latent scratchpad slots with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/state/registers for direct read/write inspection of the 8 cross-turn 512-D latent scratchpad slots and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 15413. [x] CAP-15413 — POST /v1/nexus/state/registers × Per-Request Programmable sla_contract Enforcement:
@@ -47158,7 +47158,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15436. [ ] CAP-15436 — POST /v1/nexus/state/suspend-idle × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for forcing 0MB clean-mmap weight suspension while preserving <16MB state with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/state/suspend-idle for forcing 0MB clean-mmap weight suspension while preserving <16MB state and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-15437. [ ] CAP-15437 — POST /v1/nexus/state/suspend-idle × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+15437. [x] CAP-15437 — POST /v1/nexus/state/suspend-idle × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for forcing 0MB clean-mmap weight suspension while preserving <16MB state with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/state/suspend-idle for forcing 0MB clean-mmap weight suspension while preserving <16MB state and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 15438. [x] CAP-15438 — POST /v1/nexus/state/suspend-idle × Per-Request Programmable sla_contract Enforcement:
@@ -47233,7 +47233,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15461. [ ] CAP-15461 — GET /v1/nexus/datasets/ledger × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for paginated query access to the content-addressed .nxdataset training ledger with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/datasets/ledger for paginated query access to the content-addressed .nxdataset training ledger and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-15462. [ ] CAP-15462 — GET /v1/nexus/datasets/ledger × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+15462. [x] CAP-15462 — GET /v1/nexus/datasets/ledger × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for paginated query access to the content-addressed .nxdataset training ledger with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/datasets/ledger for paginated query access to the content-addressed .nxdataset training ledger and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 15463. [ ] CAP-15463 — GET /v1/nexus/datasets/ledger × Per-Request Programmable sla_contract Enforcement:
@@ -47308,7 +47308,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15486. [ ] CAP-15486 — POST /v1/nexus/datasets/append × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for Verifier-gated insertion of positive and contrastive DPO trajectory pairs with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/datasets/append for Verifier-gated insertion of positive and contrastive DPO trajectory pairs and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-15487. [ ] CAP-15487 — POST /v1/nexus/datasets/append × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+15487. [x] CAP-15487 — POST /v1/nexus/datasets/append × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for Verifier-gated insertion of positive and contrastive DPO trajectory pairs with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/datasets/append for Verifier-gated insertion of positive and contrastive DPO trajectory pairs and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 15488. [x] CAP-15488 — POST /v1/nexus/datasets/append × Per-Request Programmable sla_contract Enforcement:
@@ -47383,7 +47383,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15511. [ ] CAP-15511 — POST /v1/nexus/datasets/export-eval × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for packaging secret-scrubbed .nxdataset failure clusters as an eval suite with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/datasets/export-eval for packaging secret-scrubbed .nxdataset failure clusters as an eval suite and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-15512. [ ] CAP-15512 — POST /v1/nexus/datasets/export-eval × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+15512. [x] CAP-15512 — POST /v1/nexus/datasets/export-eval × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for packaging secret-scrubbed .nxdataset failure clusters as an eval suite with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/datasets/export-eval for packaging secret-scrubbed .nxdataset failure clusters as an eval suite and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 15513. [x] CAP-15513 — POST /v1/nexus/datasets/export-eval × Per-Request Programmable sla_contract Enforcement:
@@ -47458,7 +47458,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15536. [ ] CAP-15536 — POST /v1/nexus/datasets/compact × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for storage-quota bounded distillation of old dataset rows into 1.58-bit cells with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/datasets/compact for storage-quota bounded distillation of old dataset rows into 1.58-bit cells and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-15537. [ ] CAP-15537 — POST /v1/nexus/datasets/compact × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+15537. [x] CAP-15537 — POST /v1/nexus/datasets/compact × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for storage-quota bounded distillation of old dataset rows into 1.58-bit cells with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/datasets/compact for storage-quota bounded distillation of old dataset rows into 1.58-bit cells and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 15538. [x] CAP-15538 — POST /v1/nexus/datasets/compact × Per-Request Programmable sla_contract Enforcement:
@@ -47533,7 +47533,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15561. [ ] CAP-15561 — POST /v1/nexus/growth/consolidate × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for in-process <64MB RAM self-training and System-2 to System-1 compilation with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/growth/consolidate for in-process <64MB RAM self-training and System-2 to System-1 compilation and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-15562. [ ] CAP-15562 — POST /v1/nexus/growth/consolidate × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+15562. [x] CAP-15562 — POST /v1/nexus/growth/consolidate × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for in-process <64MB RAM self-training and System-2 to System-1 compilation with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/growth/consolidate for in-process <64MB RAM self-training and System-2 to System-1 compilation and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 15563. [x] CAP-15563 — POST /v1/nexus/growth/consolidate × Per-Request Programmable sla_contract Enforcement:
@@ -47608,7 +47608,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15586. [ ] CAP-15586 — POST /v1/nexus/growth/mitosis × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for surprise-driven expert Micro-Cell splitting and orthogonal initialization with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/growth/mitosis for surprise-driven expert Micro-Cell splitting and orthogonal initialization and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-15587. [ ] CAP-15587 — POST /v1/nexus/growth/mitosis × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+15587. [x] CAP-15587 — POST /v1/nexus/growth/mitosis × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for surprise-driven expert Micro-Cell splitting and orthogonal initialization with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/growth/mitosis for surprise-driven expert Micro-Cell splitting and orthogonal initialization and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 15588. [x] CAP-15588 — POST /v1/nexus/growth/mitosis × Per-Request Programmable sla_contract Enforcement:
@@ -47683,7 +47683,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15611. [ ] CAP-15611 — POST /v1/nexus/growth/apoptosis × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for garbage collection and merging of low-utility dormant .nxdelta cells with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/growth/apoptosis for garbage collection and merging of low-utility dormant .nxdelta cells and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-15612. [ ] CAP-15612 — POST /v1/nexus/growth/apoptosis × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+15612. [x] CAP-15612 — POST /v1/nexus/growth/apoptosis × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for garbage collection and merging of low-utility dormant .nxdelta cells with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/growth/apoptosis for garbage collection and merging of low-utility dormant .nxdelta cells and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 15613. [x] CAP-15613 — POST /v1/nexus/growth/apoptosis × Per-Request Programmable sla_contract Enforcement:
@@ -47758,7 +47758,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15636. [ ] CAP-15636 — POST /v1/nexus/growth/unlearn × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for <5ms surgical unlearning and cell unmounting by Merkle lineage digest with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/growth/unlearn for <5ms surgical unlearning and cell unmounting by Merkle lineage digest and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-15637. [ ] CAP-15637 — POST /v1/nexus/growth/unlearn × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+15637. [x] CAP-15637 — POST /v1/nexus/growth/unlearn × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for <5ms surgical unlearning and cell unmounting by Merkle lineage digest with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/growth/unlearn for <5ms surgical unlearning and cell unmounting by Merkle lineage digest and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 15638. [x] CAP-15638 — POST /v1/nexus/growth/unlearn × Per-Request Programmable sla_contract Enforcement:
@@ -47833,7 +47833,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15661. [ ] CAP-15661 — GET /v1/nexus/growth/stacktrace/{id} × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for Neural Stack-Trace attribution of Micro-Cells, Engrams, and TracIn rows with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/growth/stacktrace/{id} for Neural Stack-Trace attribution of Micro-Cells, Engrams, and TracIn rows and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-15662. [ ] CAP-15662 — GET /v1/nexus/growth/stacktrace/{id} × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+15662. [x] CAP-15662 — GET /v1/nexus/growth/stacktrace/{id} × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for Neural Stack-Trace attribution of Micro-Cells, Engrams, and TracIn rows with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/growth/stacktrace/{id} for Neural Stack-Trace attribution of Micro-Cells, Engrams, and TracIn rows and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 15663. [ ] CAP-15663 — GET /v1/nexus/growth/stacktrace/{id} × Per-Request Programmable sla_contract Enforcement:
@@ -47908,7 +47908,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15686. [ ] CAP-15686 — POST /v1/nexus/growth/bisect × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for automated binary search across .nxdelta generations to isolate regressions with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/growth/bisect for automated binary search across .nxdelta generations to isolate regressions and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-15687. [ ] CAP-15687 — POST /v1/nexus/growth/bisect × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+15687. [x] CAP-15687 — POST /v1/nexus/growth/bisect × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for automated binary search across .nxdelta generations to isolate regressions with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/growth/bisect for automated binary search across .nxdelta generations to isolate regressions and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 15688. [x] CAP-15688 — POST /v1/nexus/growth/bisect × Per-Request Programmable sla_contract Enforcement:
@@ -47983,7 +47983,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15711. [ ] CAP-15711 — POST /v1/nexus/growth/compile-rules × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for context-distilling natural-language project rules into 64KB Micro-Cells with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/growth/compile-rules for context-distilling natural-language project rules into 64KB Micro-Cells and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-15712. [ ] CAP-15712 — POST /v1/nexus/growth/compile-rules × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+15712. [x] CAP-15712 — POST /v1/nexus/growth/compile-rules × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for context-distilling natural-language project rules into 64KB Micro-Cells with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/growth/compile-rules for context-distilling natural-language project rules into 64KB Micro-Cells and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 15713. [x] CAP-15713 — POST /v1/nexus/growth/compile-rules × Per-Request Programmable sla_contract Enforcement:
@@ -48058,7 +48058,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15736. [ ] CAP-15736 — GET /v1/nexus/growth/certificate × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for Ed25519-signed hash-chain audit trail of all model self-training events with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/growth/certificate for Ed25519-signed hash-chain audit trail of all model self-training events and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-15737. [ ] CAP-15737 — GET /v1/nexus/growth/certificate × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+15737. [x] CAP-15737 — GET /v1/nexus/growth/certificate × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for Ed25519-signed hash-chain audit trail of all model self-training events with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/growth/certificate for Ed25519-signed hash-chain audit trail of all model self-training events and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 15738. [ ] CAP-15738 — GET /v1/nexus/growth/certificate × Per-Request Programmable sla_contract Enforcement:
@@ -48133,7 +48133,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15761. [ ] CAP-15761 — POST /v1/nexus/convert/stream × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for <512MB RAM streaming transcode of Ollama/GGUF/HF/Mamba to SafeTensors-NX with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/convert/stream for <512MB RAM streaming transcode of Ollama/GGUF/HF/Mamba to SafeTensors-NX and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-15762. [ ] CAP-15762 — POST /v1/nexus/convert/stream × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+15762. [x] CAP-15762 — POST /v1/nexus/convert/stream × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for <512MB RAM streaming transcode of Ollama/GGUF/HF/Mamba to SafeTensors-NX with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/convert/stream for <512MB RAM streaming transcode of Ollama/GGUF/HF/Mamba to SafeTensors-NX and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 15763. [x] CAP-15763 — POST /v1/nexus/convert/stream × Per-Request Programmable sla_contract Enforcement:
@@ -48208,7 +48208,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15786. [ ] CAP-15786 — GET /v1/nexus/convert/{job_id}/scorecard × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for compile-time KL fidelity, SNR, and smoke-test capability scorecard with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/convert/{job_id}/scorecard for compile-time KL fidelity, SNR, and smoke-test capability scorecard and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-15787. [ ] CAP-15787 — GET /v1/nexus/convert/{job_id}/scorecard × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+15787. [x] CAP-15787 — GET /v1/nexus/convert/{job_id}/scorecard × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for compile-time KL fidelity, SNR, and smoke-test capability scorecard with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/convert/{job_id}/scorecard for compile-time KL fidelity, SNR, and smoke-test capability scorecard and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 15788. [ ] CAP-15788 — GET /v1/nexus/convert/{job_id}/scorecard × Per-Request Programmable sla_contract Enforcement:
@@ -48283,7 +48283,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15811. [ ] CAP-15811 — POST /v1/nexus/convert/export-legacy × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for reverse de-transposition from .nxm v2 back to vanilla HF .safetensors or .gguf with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/convert/export-legacy for reverse de-transposition from .nxm v2 back to vanilla HF .safetensors or .gguf and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-15812. [ ] CAP-15812 — POST /v1/nexus/convert/export-legacy × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+15812. [x] CAP-15812 — POST /v1/nexus/convert/export-legacy × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for reverse de-transposition from .nxm v2 back to vanilla HF .safetensors or .gguf with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/convert/export-legacy for reverse de-transposition from .nxm v2 back to vanilla HF .safetensors or .gguf and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 15813. [x] CAP-15813 — POST /v1/nexus/convert/export-legacy × Per-Request Programmable sla_contract Enforcement:
@@ -48433,7 +48433,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15861. [ ] CAP-15861 — POST /v1/nexus/harvest/teacher × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for failure-driven on-demand capability harvesting from mounted teacher models with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/harvest/teacher for failure-driven on-demand capability harvesting from mounted teacher models and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-15862. [ ] CAP-15862 — POST /v1/nexus/harvest/teacher × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+15862. [x] CAP-15862 — POST /v1/nexus/harvest/teacher × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for failure-driven on-demand capability harvesting from mounted teacher models with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/harvest/teacher for failure-driven on-demand capability harvesting from mounted teacher models and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 15863. [x] CAP-15863 — POST /v1/nexus/harvest/teacher × Per-Request Programmable sla_contract Enforcement:
@@ -48508,7 +48508,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15886. [ ] CAP-15886 — POST /v1/nexus/harvest/multi-teacher × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for consensus verification harvesting across 5 heterogeneous open-source teachers with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/harvest/multi-teacher for consensus verification harvesting across 5 heterogeneous open-source teachers and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-15887. [ ] CAP-15887 — POST /v1/nexus/harvest/multi-teacher × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+15887. [x] CAP-15887 — POST /v1/nexus/harvest/multi-teacher × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for consensus verification harvesting across 5 heterogeneous open-source teachers with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/harvest/multi-teacher for consensus verification harvesting across 5 heterogeneous open-source teachers and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 15888. [x] CAP-15888 — POST /v1/nexus/harvest/multi-teacher × Per-Request Programmable sla_contract Enforcement:
@@ -48583,7 +48583,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15911. [ ] CAP-15911 — POST /v1/nexus/chimera/graft × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for cross-architecture grafting of specialist cells via Universal Anchor Subspace with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/chimera/graft for cross-architecture grafting of specialist cells via Universal Anchor Subspace and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-15912. [ ] CAP-15912 — POST /v1/nexus/chimera/graft × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+15912. [x] CAP-15912 — POST /v1/nexus/chimera/graft × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for cross-architecture grafting of specialist cells via Universal Anchor Subspace with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/chimera/graft for cross-architecture grafting of specialist cells via Universal Anchor Subspace and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 15913. [x] CAP-15913 — POST /v1/nexus/chimera/graft × Per-Request Programmable sla_contract Enforcement:
@@ -48658,7 +48658,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15936. [ ] CAP-15936 — POST /v1/nexus/chimera/align-vocab × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for Sinkhorn Optimal-Transport cross-tokenizer vocabulary projection with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/chimera/align-vocab for Sinkhorn Optimal-Transport cross-tokenizer vocabulary projection and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-15937. [ ] CAP-15937 — POST /v1/nexus/chimera/align-vocab × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+15937. [x] CAP-15937 — POST /v1/nexus/chimera/align-vocab × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for Sinkhorn Optimal-Transport cross-tokenizer vocabulary projection with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/chimera/align-vocab for Sinkhorn Optimal-Transport cross-tokenizer vocabulary projection and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 15938. [x] CAP-15938 — POST /v1/nexus/chimera/align-vocab × Per-Request Programmable sla_contract Enforcement:
@@ -48733,7 +48733,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15961. [ ] CAP-15961 — GET /v1/nexus/mesh/config × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for inspecting active nexus-mesh.toml zero-trust private network topology with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/mesh/config for inspecting active nexus-mesh.toml zero-trust private network topology and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-15962. [ ] CAP-15962 — GET /v1/nexus/mesh/config × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+15962. [x] CAP-15962 — GET /v1/nexus/mesh/config × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for inspecting active nexus-mesh.toml zero-trust private network topology with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/mesh/config for inspecting active nexus-mesh.toml zero-trust private network topology and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 15963. [ ] CAP-15963 — GET /v1/nexus/mesh/config × Per-Request Programmable sla_contract Enforcement:
@@ -48808,7 +48808,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 15986. [ ] CAP-15986 — POST /v1/nexus/mesh/peers × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for mutually attested Ed25519 peer registration and namespace ACL assignment with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/mesh/peers for mutually attested Ed25519 peer registration and namespace ACL assignment and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-15987. [ ] CAP-15987 — POST /v1/nexus/mesh/peers × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+15987. [x] CAP-15987 — POST /v1/nexus/mesh/peers × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for mutually attested Ed25519 peer registration and namespace ACL assignment with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/mesh/peers for mutually attested Ed25519 peer registration and namespace ACL assignment and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 15988. [x] CAP-15988 — POST /v1/nexus/mesh/peers × Per-Request Programmable sla_contract Enforcement:
@@ -48883,7 +48883,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16011. [ ] CAP-16011 — POST /v1/nexus/mesh/sync × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for Merkle-CRDT delta synchronization of .nxdataset and SEG 4 Engram graphs with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/mesh/sync for Merkle-CRDT delta synchronization of .nxdataset and SEG 4 Engram graphs and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-16012. [ ] CAP-16012 — POST /v1/nexus/mesh/sync × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+16012. [x] CAP-16012 — POST /v1/nexus/mesh/sync × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for Merkle-CRDT delta synchronization of .nxdataset and SEG 4 Engram graphs with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/mesh/sync for Merkle-CRDT delta synchronization of .nxdataset and SEG 4 Engram graphs and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 16013. [x] CAP-16013 — POST /v1/nexus/mesh/sync × Per-Request Programmable sla_contract Enforcement:
@@ -48958,7 +48958,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16036. [ ] CAP-16036 — POST /v1/nexus/mesh/consult × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for zero-retention federated epistemic consultation across private mesh peers with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/mesh/consult for zero-retention federated epistemic consultation across private mesh peers and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-16037. [ ] CAP-16037 — POST /v1/nexus/mesh/consult × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+16037. [x] CAP-16037 — POST /v1/nexus/mesh/consult × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for zero-retention federated epistemic consultation across private mesh peers with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/mesh/consult for zero-retention federated epistemic consultation across private mesh peers and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 16038. [x] CAP-16038 — POST /v1/nexus/mesh/consult × Per-Request Programmable sla_contract Enforcement:
@@ -49033,7 +49033,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16061. [ ] CAP-16061 — POST /v1/nexus/mesh/tombstone × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for broadcasting signed peer or document lineage revocation across the mesh with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/mesh/tombstone for broadcasting signed peer or document lineage revocation across the mesh and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-16062. [ ] CAP-16062 — POST /v1/nexus/mesh/tombstone × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+16062. [x] CAP-16062 — POST /v1/nexus/mesh/tombstone × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for broadcasting signed peer or document lineage revocation across the mesh with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/mesh/tombstone for broadcasting signed peer or document lineage revocation across the mesh and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 16063. [x] CAP-16063 — POST /v1/nexus/mesh/tombstone × Per-Request Programmable sla_contract Enforcement:
@@ -49108,7 +49108,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16086. [ ] CAP-16086 — GET /v1/nexus/mesh/audit × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for immutable cryptographic log of all mesh ingress, egress, and Quarantine verdicts with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/mesh/audit for immutable cryptographic log of all mesh ingress, egress, and Quarantine verdicts and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-16087. [ ] CAP-16087 — GET /v1/nexus/mesh/audit × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+16087. [x] CAP-16087 — GET /v1/nexus/mesh/audit × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for immutable cryptographic log of all mesh ingress, egress, and Quarantine verdicts with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/mesh/audit for immutable cryptographic log of all mesh ingress, egress, and Quarantine verdicts and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 16088. [ ] CAP-16088 — GET /v1/nexus/mesh/audit × Per-Request Programmable sla_contract Enforcement:
@@ -49183,7 +49183,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16111. [ ] CAP-16111 — POST /v1/nexus/skills/export × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for packaging and Airlock-scrubbing 5–50MB signed .nxskill domain capsules with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/skills/export for packaging and Airlock-scrubbing 5–50MB signed .nxskill domain capsules and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-16112. [ ] CAP-16112 — POST /v1/nexus/skills/export × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+16112. [x] CAP-16112 — POST /v1/nexus/skills/export × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for packaging and Airlock-scrubbing 5–50MB signed .nxskill domain capsules with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/skills/export for packaging and Airlock-scrubbing 5–50MB signed .nxskill domain capsules and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 16113. [x] CAP-16113 — POST /v1/nexus/skills/export × Per-Request Programmable sla_contract Enforcement:
@@ -49258,7 +49258,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16136. [ ] CAP-16136 — POST /v1/nexus/skills/import × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for Quarantine-gated ingestion and Canary testing of .nxskill capsules with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/skills/import for Quarantine-gated ingestion and Canary testing of .nxskill capsules and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-16137. [ ] CAP-16137 — POST /v1/nexus/skills/import × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+16137. [x] CAP-16137 — POST /v1/nexus/skills/import × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for Quarantine-gated ingestion and Canary testing of .nxskill capsules with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/skills/import for Quarantine-gated ingestion and Canary testing of .nxskill capsules and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 16138. [x] CAP-16138 — POST /v1/nexus/skills/import × Per-Request Programmable sla_contract Enforcement:
@@ -49333,7 +49333,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16161. [ ] CAP-16161 — POST /v1/nexus/skills/compose × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for task-vector linear algebra (Cell_A + lambda*Cell_B) across skill capsules with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/skills/compose for task-vector linear algebra (Cell_A + lambda*Cell_B) across skill capsules and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-16162. [ ] CAP-16162 — POST /v1/nexus/skills/compose × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+16162. [x] CAP-16162 — POST /v1/nexus/skills/compose × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for task-vector linear algebra (Cell_A + lambda*Cell_B) across skill capsules with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/skills/compose for task-vector linear algebra (Cell_A + lambda*Cell_B) across skill capsules and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 16163. [x] CAP-16163 — POST /v1/nexus/skills/compose × Per-Request Programmable sla_contract Enforcement:
@@ -49408,7 +49408,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16186. [ ] CAP-16186 — POST /v1/nexus/db/twin/index × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for incremental <15ms Tree-Sitter/AST/Call-Graph/Taint Codebase Twin indexing with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/db/twin/index for incremental <15ms Tree-Sitter/AST/Call-Graph/Taint Codebase Twin indexing and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-16187. [ ] CAP-16187 — POST /v1/nexus/db/twin/index × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+16187. [x] CAP-16187 — POST /v1/nexus/db/twin/index × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for incremental <15ms Tree-Sitter/AST/Call-Graph/Taint Codebase Twin indexing with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/db/twin/index for incremental <15ms Tree-Sitter/AST/Call-Graph/Taint Codebase Twin indexing and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 16188. [ ] CAP-16188 — POST /v1/nexus/db/twin/index × Per-Request Programmable sla_contract Enforcement:
@@ -49483,7 +49483,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16211. [ ] CAP-16211 — POST /v1/nexus/db/twin/impact × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for transitive blast-radius cone calculation for proposed struct/function edits with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/db/twin/impact for transitive blast-radius cone calculation for proposed struct/function edits and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-16212. [ ] CAP-16212 — POST /v1/nexus/db/twin/impact × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+16212. [x] CAP-16212 — POST /v1/nexus/db/twin/impact × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for transitive blast-radius cone calculation for proposed struct/function edits with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/db/twin/impact for transitive blast-radius cone calculation for proposed struct/function edits and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 16213. [ ] CAP-16213 — POST /v1/nexus/db/twin/impact × Per-Request Programmable sla_contract Enforcement:
@@ -49558,7 +49558,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16236. [ ] CAP-16236 — POST /v1/nexus/db/query × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for single-transaction hybrid SQL + FTS5 BM25 + Float32 Vector + CSR Graph query with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/db/query for single-transaction hybrid SQL + FTS5 BM25 + Float32 Vector + CSR Graph query and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-16237. [ ] CAP-16237 — POST /v1/nexus/db/query × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+16237. [x] CAP-16237 — POST /v1/nexus/db/query × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for single-transaction hybrid SQL + FTS5 BM25 + Float32 Vector + CSR Graph query with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/db/query for single-transaction hybrid SQL + FTS5 BM25 + Float32 Vector + CSR Graph query and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 16238. [ ] CAP-16238 — POST /v1/nexus/db/query × Per-Request Programmable sla_contract Enforcement:
@@ -49633,7 +49633,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16261. [ ] CAP-16261 — POST /v1/nexus/db/bitemporal × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for point-in-time as_of_utc valid-time and transaction-time evidence query with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/db/bitemporal for point-in-time as_of_utc valid-time and transaction-time evidence query and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-16262. [ ] CAP-16262 — POST /v1/nexus/db/bitemporal × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+16262. [x] CAP-16262 — POST /v1/nexus/db/bitemporal × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for point-in-time as_of_utc valid-time and transaction-time evidence query with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/db/bitemporal for point-in-time as_of_utc valid-time and transaction-time evidence query and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 16263. [ ] CAP-16263 — POST /v1/nexus/db/bitemporal × Per-Request Programmable sla_contract Enforcement:
@@ -49708,7 +49708,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16286. [ ] CAP-16286 — POST /v1/nexus/db/migrate-dryrun × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for copy-on-write ephemeral SQLite fork verification for proposed DDL/DML with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/db/migrate-dryrun for copy-on-write ephemeral SQLite fork verification for proposed DDL/DML and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-16287. [ ] CAP-16287 — POST /v1/nexus/db/migrate-dryrun × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+16287. [x] CAP-16287 — POST /v1/nexus/db/migrate-dryrun × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for copy-on-write ephemeral SQLite fork verification for proposed DDL/DML with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/db/migrate-dryrun for copy-on-write ephemeral SQLite fork verification for proposed DDL/DML and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 16288. [ ] CAP-16288 — POST /v1/nexus/db/migrate-dryrun × Per-Request Programmable sla_contract Enforcement:
@@ -49783,7 +49783,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16311. [ ] CAP-16311 — POST /v1/nexus/airlock/ingest × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for lossless binary/text SHA-256 archival and ~30-token Concept Map generation with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/airlock/ingest for lossless binary/text SHA-256 archival and ~30-token Concept Map generation and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-16312. [ ] CAP-16312 — POST /v1/nexus/airlock/ingest × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+16312. [x] CAP-16312 — POST /v1/nexus/airlock/ingest × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for lossless binary/text SHA-256 archival and ~30-token Concept Map generation with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/airlock/ingest for lossless binary/text SHA-256 archival and ~30-token Concept Map generation and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 16313. [ ] CAP-16313 — POST /v1/nexus/airlock/ingest × Per-Request Programmable sla_contract Enforcement:
@@ -49858,7 +49858,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16336. [ ] CAP-16336 — GET /v1/nexus/artifacts/{id}/slice × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for zero-copy 4-mode (jsonpath, lines, regex, bbox) Airlock slicing with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/artifacts/{id}/slice for zero-copy 4-mode (jsonpath, lines, regex, bbox) Airlock slicing and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-16337. [ ] CAP-16337 — GET /v1/nexus/artifacts/{id}/slice × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+16337. [x] CAP-16337 — GET /v1/nexus/artifacts/{id}/slice × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for zero-copy 4-mode (jsonpath, lines, regex, bbox) Airlock slicing with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/artifacts/{id}/slice for zero-copy 4-mode (jsonpath, lines, regex, bbox) Airlock slicing and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 16338. [ ] CAP-16338 — GET /v1/nexus/artifacts/{id}/slice × Per-Request Programmable sla_contract Enforcement:
@@ -49933,7 +49933,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16361. [ ] CAP-16361 — GET /v1/nexus/artifacts/{id}/exists × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for <20us zero-BLOB metadata and TTL provenance existence verification with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/artifacts/{id}/exists for <20us zero-BLOB metadata and TTL provenance existence verification and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-16362. [ ] CAP-16362 — GET /v1/nexus/artifacts/{id}/exists × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+16362. [x] CAP-16362 — GET /v1/nexus/artifacts/{id}/exists × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for <20us zero-BLOB metadata and TTL provenance existence verification with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/artifacts/{id}/exists for <20us zero-BLOB metadata and TTL provenance existence verification and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 16363. [ ] CAP-16363 — GET /v1/nexus/artifacts/{id}/exists × Per-Request Programmable sla_contract Enforcement:
@@ -50008,7 +50008,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16386. [ ] CAP-16386 — POST /v1/nexus/mcp/tools/route × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for Top-k hybrid BM25 + vector ToolCard routing and lazy schema expansion with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/mcp/tools/route for Top-k hybrid BM25 + vector ToolCard routing and lazy schema expansion and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-16387. [ ] CAP-16387 — POST /v1/nexus/mcp/tools/route × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+16387. [x] CAP-16387 — POST /v1/nexus/mcp/tools/route × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for Top-k hybrid BM25 + vector ToolCard routing and lazy schema expansion with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/mcp/tools/route for Top-k hybrid BM25 + vector ToolCard routing and lazy schema expansion and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 16388. [ ] CAP-16388 — POST /v1/nexus/mcp/tools/route × Per-Request Programmable sla_contract Enforcement:
@@ -50083,7 +50083,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16411. [ ] CAP-16411 — POST /v1/nexus/mcp/tools/pin × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for canonical SHA-256 ToolCard input-schema fingerprinting and drift lock with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/mcp/tools/pin for canonical SHA-256 ToolCard input-schema fingerprinting and drift lock and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-16412. [ ] CAP-16412 — POST /v1/nexus/mcp/tools/pin × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+16412. [x] CAP-16412 — POST /v1/nexus/mcp/tools/pin × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for canonical SHA-256 ToolCard input-schema fingerprinting and drift lock with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/mcp/tools/pin for canonical SHA-256 ToolCard input-schema fingerprinting and drift lock and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 16413. [ ] CAP-16413 — POST /v1/nexus/mcp/tools/pin × Per-Request Programmable sla_contract Enforcement:
@@ -50158,7 +50158,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16436. [ ] CAP-16436 — POST /v1/nexus/mcp/tools/pipe × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for direct zero-token $ref: art_<hash12> tool-to-tool pipeline execution with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/mcp/tools/pipe for direct zero-token $ref: art_<hash12> tool-to-tool pipeline execution and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-16437. [ ] CAP-16437 — POST /v1/nexus/mcp/tools/pipe × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+16437. [x] CAP-16437 — POST /v1/nexus/mcp/tools/pipe × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for direct zero-token $ref: art_<hash12> tool-to-tool pipeline execution with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/mcp/tools/pipe for direct zero-token $ref: art_<hash12> tool-to-tool pipeline execution and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 16438. [ ] CAP-16438 — POST /v1/nexus/mcp/tools/pipe × Per-Request Programmable sla_contract Enforcement:
@@ -50233,7 +50233,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16461. [ ] CAP-16461 — POST /v1/nexus/mcp/wasi/synthesize × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for autonomous verified WASI micro-tool compilation and session mounting with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/mcp/wasi/synthesize for autonomous verified WASI micro-tool compilation and session mounting and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-16462. [ ] CAP-16462 — POST /v1/nexus/mcp/wasi/synthesize × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+16462. [x] CAP-16462 — POST /v1/nexus/mcp/wasi/synthesize × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for autonomous verified WASI micro-tool compilation and session mounting with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/mcp/wasi/synthesize for autonomous verified WASI micro-tool compilation and session mounting and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 16463. [ ] CAP-16463 — POST /v1/nexus/mcp/wasi/synthesize × Per-Request Programmable sla_contract Enforcement:
@@ -50308,7 +50308,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16486. [ ] CAP-16486 — POST /v1/nexus/contracts/trap × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for registering custom deterministic <COMPUTE_TRAP> mid-pass solvers with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/contracts/trap for registering custom deterministic <COMPUTE_TRAP> mid-pass solvers and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-16487. [ ] CAP-16487 — POST /v1/nexus/contracts/trap × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+16487. [x] CAP-16487 — POST /v1/nexus/contracts/trap × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for registering custom deterministic <COMPUTE_TRAP> mid-pass solvers with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/contracts/trap for registering custom deterministic <COMPUTE_TRAP> mid-pass solvers and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 16488. [x] CAP-16488 — POST /v1/nexus/contracts/trap × Per-Request Programmable sla_contract Enforcement:
@@ -50383,7 +50383,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16511. [ ] CAP-16511 — POST /v1/nexus/contracts/grammar × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for compiling JSON-Schema / CFG grammars into <15us Tokenizer-NX bitmasks with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/contracts/grammar for compiling JSON-Schema / CFG grammars into <15us Tokenizer-NX bitmasks and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-16512. [ ] CAP-16512 — POST /v1/nexus/contracts/grammar × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+16512. [x] CAP-16512 — POST /v1/nexus/contracts/grammar × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for compiling JSON-Schema / CFG grammars into <15us Tokenizer-NX bitmasks with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/contracts/grammar for compiling JSON-Schema / CFG grammars into <15us Tokenizer-NX bitmasks and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 16513. [x] CAP-16513 — POST /v1/nexus/contracts/grammar × Per-Request Programmable sla_contract Enforcement:
@@ -50458,7 +50458,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16536. [ ] CAP-16536 — POST /v1/nexus/verify/proof × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for standalone deterministic math, AST, taint, and sandbox test oracle service with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/verify/proof for standalone deterministic math, AST, taint, and sandbox test oracle service and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-16537. [ ] CAP-16537 — POST /v1/nexus/verify/proof × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+16537. [x] CAP-16537 — POST /v1/nexus/verify/proof × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for standalone deterministic math, AST, taint, and sandbox test oracle service with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/verify/proof for standalone deterministic math, AST, taint, and sandbox test oracle service and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 16538. [x] CAP-16538 — POST /v1/nexus/verify/proof × Per-Request Programmable sla_contract Enforcement:
@@ -50533,7 +50533,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16561. [ ] CAP-16561 — POST /v1/nexus/latent/exchange × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for binary application/x-nexus-latent-v1 Latent Thought Packet exchange (100x text speed) with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/latent/exchange for binary application/x-nexus-latent-v1 Latent Thought Packet exchange (100x text speed) and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-16562. [ ] CAP-16562 — POST /v1/nexus/latent/exchange × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+16562. [x] CAP-16562 — POST /v1/nexus/latent/exchange × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for binary application/x-nexus-latent-v1 Latent Thought Packet exchange (100x text speed) with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/latent/exchange for binary application/x-nexus-latent-v1 Latent Thought Packet exchange (100x text speed) and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 16563. [x] CAP-16563 — POST /v1/nexus/latent/exchange × Per-Request Programmable sla_contract Enforcement:
@@ -50608,7 +50608,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16586. [ ] CAP-16586 — POST /v1/nexus/pipe/execute × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for multi-slice Unix-pipe choreography (1b:parse | 1b:audit | 1b:patch) over Latent Bus with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/pipe/execute for multi-slice Unix-pipe choreography (1b:parse | 1b:audit | 1b:patch) over Latent Bus and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-16587. [ ] CAP-16587 — POST /v1/nexus/pipe/execute × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+16587. [x] CAP-16587 — POST /v1/nexus/pipe/execute × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for multi-slice Unix-pipe choreography (1b:parse | 1b:audit | 1b:patch) over Latent Bus with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/pipe/execute for multi-slice Unix-pipe choreography (1b:parse | 1b:audit | 1b:patch) over Latent Bus and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 16588. [x] CAP-16588 — POST /v1/nexus/pipe/execute × Per-Request Programmable sla_contract Enforcement:
@@ -50683,7 +50683,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16611. [ ] CAP-16611 — POST /v1/nexus/stream/state-patch × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for bi-directional RFC 6902 JSON-Patch and SQLite WAL live UI state streaming with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/stream/state-patch for bi-directional RFC 6902 JSON-Patch and SQLite WAL live UI state streaming and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-16612. [ ] CAP-16612 — POST /v1/nexus/stream/state-patch × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+16612. [x] CAP-16612 — POST /v1/nexus/stream/state-patch × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for bi-directional RFC 6902 JSON-Patch and SQLite WAL live UI state streaming with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/stream/state-patch for bi-directional RFC 6902 JSON-Patch and SQLite WAL live UI state streaming and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 16613. [x] CAP-16613 — POST /v1/nexus/stream/state-patch × Per-Request Programmable sla_contract Enforcement:
@@ -50758,7 +50758,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16636. [ ] CAP-16636 — POST /v1/nexus/workspaces/create × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for cryptographically isolated multi-tenant neural workspace provisioning with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/workspaces/create for cryptographically isolated multi-tenant neural workspace provisioning and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-16637. [ ] CAP-16637 — POST /v1/nexus/workspaces/create × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+16637. [x] CAP-16637 — POST /v1/nexus/workspaces/create × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for cryptographically isolated multi-tenant neural workspace provisioning with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/workspaces/create for cryptographically isolated multi-tenant neural workspace provisioning and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 16638. [x] CAP-16638 — POST /v1/nexus/workspaces/create × Per-Request Programmable sla_contract Enforcement:
@@ -50833,7 +50833,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16661. [ ] CAP-16661 — POST /v1/nexus/daemon/subscribe × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for event-driven 1x0.5B Sentinel subscription to inotify, git, and SQLite triggers with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/daemon/subscribe for event-driven 1x0.5B Sentinel subscription to inotify, git, and SQLite triggers and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-16662. [ ] CAP-16662 — POST /v1/nexus/daemon/subscribe × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+16662. [x] CAP-16662 — POST /v1/nexus/daemon/subscribe × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for event-driven 1x0.5B Sentinel subscription to inotify, git, and SQLite triggers with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/daemon/subscribe for event-driven 1x0.5B Sentinel subscription to inotify, git, and SQLite triggers and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 16663. [x] CAP-16663 — POST /v1/nexus/daemon/subscribe × Per-Request Programmable sla_contract Enforcement:
@@ -50908,7 +50908,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16686. [ ] CAP-16686 — GET /v1/nexus/epistemic/calibration × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for empirical ECE, Brier reliability curves, and abstention telemetry with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/epistemic/calibration for empirical ECE, Brier reliability curves, and abstention telemetry and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-16687. [ ] CAP-16687 — GET /v1/nexus/epistemic/calibration × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+16687. [x] CAP-16687 — GET /v1/nexus/epistemic/calibration × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for empirical ECE, Brier reliability curves, and abstention telemetry with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/epistemic/calibration for empirical ECE, Brier reliability curves, and abstention telemetry and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 16688. [ ] CAP-16688 — GET /v1/nexus/epistemic/calibration × Per-Request Programmable sla_contract Enforcement:
@@ -50983,7 +50983,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16711. [ ] CAP-16711 — POST /v1/nexus/debug/breakpoint × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for interactive WebSocket step-through debugger on neural traps and cell firings with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/debug/breakpoint for interactive WebSocket step-through debugger on neural traps and cell firings and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-16712. [ ] CAP-16712 — POST /v1/nexus/debug/breakpoint × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+16712. [x] CAP-16712 — POST /v1/nexus/debug/breakpoint × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for interactive WebSocket step-through debugger on neural traps and cell firings with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/debug/breakpoint for interactive WebSocket step-through debugger on neural traps and cell firings and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 16713. [x] CAP-16713 — POST /v1/nexus/debug/breakpoint × Per-Request Programmable sla_contract Enforcement:
@@ -51058,7 +51058,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16736. [ ] CAP-16736 — POST /v1/nexus/eval/canary × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for in-process execution of the 128-prompt SEG 5 Canary Regression Suite with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/eval/canary for in-process execution of the 128-prompt SEG 5 Canary Regression Suite and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-16737. [ ] CAP-16737 — POST /v1/nexus/eval/canary × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+16737. [x] CAP-16737 — POST /v1/nexus/eval/canary × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for in-process execution of the 128-prompt SEG 5 Canary Regression Suite with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/eval/canary for in-process execution of the 128-prompt SEG 5 Canary Regression Suite and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 16738. [x] CAP-16738 — POST /v1/nexus/eval/canary × Per-Request Programmable sla_contract Enforcement:
@@ -51133,7 +51133,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16761. [ ] CAP-16761 — POST /v1/nexus/tuner/profile × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for adaptive device-performance & target-tok/s hardware trial auto-tuner with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/tuner/profile for adaptive device-performance & target-tok/s hardware trial auto-tuner and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-16762. [ ] CAP-16762 — POST /v1/nexus/tuner/profile × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+16762. [x] CAP-16762 — POST /v1/nexus/tuner/profile × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for adaptive device-performance & target-tok/s hardware trial auto-tuner with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/tuner/profile for adaptive device-performance & target-tok/s hardware trial auto-tuner and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 16763. [x] CAP-16763 — POST /v1/nexus/tuner/profile × Per-Request Programmable sla_contract Enforcement:
@@ -51208,7 +51208,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16786. [ ] CAP-16786 — POST /v1/nexus/repro/pack × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for one-click secret-scrubbed .nxrepro deterministic bug-reproduction bundler with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/repro/pack for one-click secret-scrubbed .nxrepro deterministic bug-reproduction bundler and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-16787. [ ] CAP-16787 — POST /v1/nexus/repro/pack × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+16787. [x] CAP-16787 — POST /v1/nexus/repro/pack × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for one-click secret-scrubbed .nxrepro deterministic bug-reproduction bundler with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/repro/pack for one-click secret-scrubbed .nxrepro deterministic bug-reproduction bundler and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 16788. [x] CAP-16788 — POST /v1/nexus/repro/pack × Per-Request Programmable sla_contract Enforcement:
@@ -51283,7 +51283,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16811. [ ] CAP-16811 — GET /v1/nexus/atlas/map × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for interactive 3D Cortical Atlas and 64-D Concept Centroid topology export with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/atlas/map for interactive 3D Cortical Atlas and 64-D Concept Centroid topology export and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-16812. [ ] CAP-16812 — GET /v1/nexus/atlas/map × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+16812. [x] CAP-16812 — GET /v1/nexus/atlas/map × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for interactive 3D Cortical Atlas and 64-D Concept Centroid topology export with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/atlas/map for interactive 3D Cortical Atlas and 64-D Concept Centroid topology export and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 16813. [ ] CAP-16813 — GET /v1/nexus/atlas/map × Per-Request Programmable sla_contract Enforcement:
@@ -51358,7 +51358,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16836. [ ] CAP-16836 — POST /v1/nexus/engrams/mount × OpenAPI 3.1 & Canonical JSON-Schema Request Validation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for <10ms hot-swapping of memory-mapped SEG 4 non-parametric Domain Engram Packs with openapi 3.1 & canonical json-schema request validation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/engrams/mount for <10ms hot-swapping of memory-mapped SEG 4 non-parametric Domain Engram Packs and rejects unknown fields, nested depth >16, and malformed types fail-closed.
-16837. [ ] CAP-16837 — POST /v1/nexus/engrams/mount × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
+16837. [x] CAP-16837 — POST /v1/nexus/engrams/mount × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for <10ms hot-swapping of memory-mapped SEG 4 non-parametric Domain Engram Packs with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/engrams/mount for <10ms hot-swapping of memory-mapped SEG 4 non-parametric Domain Engram Packs and prevents timing side-channels (CWE-208) and unauthorized local/LAN invocation.
 16838. [x] CAP-16838 — POST /v1/nexus/engrams/mount × Per-Request Programmable sla_contract Enforcement:

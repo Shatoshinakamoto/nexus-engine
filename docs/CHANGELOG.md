@@ -1,3 +1,11 @@
+## 2026-12-09 - Fourth mode Domain XIV batch 9: mutual Ed25519 client authentication, quality 2 (CAP ids 737 / 2,116 verified)
+### Added
+- Opt-in `x-nexus-client-key` / `x-nexus-client-sig` / `x-nexus-client-ts` in the quality layer (runtime and nexus-proxy): the client signs
+  `nxc1\n{method}\n{path}\n{ts_ms}\n{sha256(body)}` with an Ed25519 key listed in `NEXUS_XIV_CLIENT_KEYS` (<= 16 keys). Tampered body/path,
+  stale time (+-120 s), replayed signature, untrusted or missing key and malformed hex answer 401 before the handler runs; with a receipt request the
+  server signs its answer in return. 78 grid cells verified (all 59 runtime and 19 proxy routes). Limitation: the guard is opt-in per request and
+  adds to, not replaces, the management bearer token. Run `HistoryTest/runs/2026-12-09_064238Z_fourth-mode-caps_108d5e6`.
+
 ## 2026-12-09 - Bundle signing keys owner-only on Windows (catdb lessons, sitelearn)
 ### Fixed
 - `nexus-catdb` lesson bundle key and `nexus-sitelearn` site bundle key: owner-only ACL on Windows (inherited ACL
