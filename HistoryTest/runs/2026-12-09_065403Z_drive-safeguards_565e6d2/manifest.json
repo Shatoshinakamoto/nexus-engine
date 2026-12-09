@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b9dc03b4ea15e863cce2d088c301ab2a54056cc38e673e96c1c0ffaf0e14d466",
+   "size": 1617
+  },
+  "command.txt": {
+   "sha256": "4483e603c549fbeaa6fbb278e06adce0b93e99eafd52ad680a96064960e4009a",
+   "size": 139
+  },
+  "environment.md": {
+   "sha256": "d7bd388164051ceb73b4b7273774fe326c768592195ffca08a4a157bfb94dd91",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "77118838b734d4ad2067d3a341d609249c3ccdadd47a525437fe1960c487da49",
+   "size": 2849
+  },
+  "results/summary.txt": {
+   "sha256": "434a7336c4ed21477ba8ca43c18793490cf7fc58c44d38d23d53aed34dbf1898",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a369c5817a39a4f0a2adc53a06ef00a65b3ca82e442eed98166b7ce2b9afa531",
+  "run_id": "2026-12-09_064238Z_fourth-mode-caps_108d5e6"
+ },
+ "run": {
+  "area": "drive-safeguards",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "565e6d28d17d1ac7fed31c390bbeece8618b2319",
+  "count_unit": "tests",
+  "date_utc": "2026-12-09T06:54:03Z",
+  "dirty": true,
+  "duration_s": 0.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-09_065403Z_drive-safeguards_565e6d2",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 36,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "DRV-13 report shows the throttle values in force (not raw 0 = default)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

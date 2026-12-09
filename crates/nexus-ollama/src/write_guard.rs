@@ -403,7 +403,12 @@ impl WriteGuard {
             Err(p) => p.into_inner(),
         };
         WriteReport {
-            config: self.cfg.clone(),
+            config: {
+                // Report the throttle values in force, not the raw `0 = default` settings.
+                let mut c = self.cfg.clone();
+                c.auto_throttle = c.auto_throttle.resolved();
+                c
+            },
             bytes_written: s.bytes,
             write_s: s.write_time.as_secs_f64(),
             baseline_bytes_per_s: s.baseline,

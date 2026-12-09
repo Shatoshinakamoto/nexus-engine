@@ -1,3 +1,10 @@
+## 2026-12-09 - Throttle report shows the real values (DRV-13)
+
+### Fixed
+- `slice-run.json` and write reports showed `storage.config.auto_throttle` with `enabled: true` and every level `0`.
+  `0` means "use the default", and the throttle always used the defaults (80/50 %, 300 s, 120 s, 30 s); only the echo
+  was raw. Reports now show the values in force (`AutoThrottleConfig::resolved`). Evidence: `HistoryTest/runs/2026-12-09_065403Z_drive-safeguards_565e6d2`.
+
 ## 2026-12-09 - Fourth mode Domain XIV batch 9: mutual Ed25519 client authentication, quality 2 (CAP ids 737 / 2,116 verified)
 ### Added
 - Opt-in `x-nexus-client-key` / `x-nexus-client-sig` / `x-nexus-client-ts` in the quality layer (runtime and nexus-proxy): the client signs
