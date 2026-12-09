@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a98f7f2407419bd687ac795978d5b0f0b01c25428b5268bbbdc83cdc819e6a22",
+   "size": 1569
+  },
+  "command.txt": {
+   "sha256": "b83666469ca10aa71035dde4ebd0744d95b9ba6ce13da131c55df8ab74291803",
+   "size": 79
+  },
+  "environment.md": {
+   "sha256": "2c780fafb6b8a451c15a9c36c29c30f094d495335c8cbbcc83cbf26b40dd34a8",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "f2a95f653fa1c056fa838a5f297b8dbc4a47c510728fe3031086f173cda22f80",
+   "size": 4175
+  },
+  "results/summary.txt": {
+   "sha256": "f26878b7b17c792c1aa3e656c5c39a74f526585c40c0dbe2941cb12047360b1c",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4ba4e130dc9f8b889cfeddd637e4afbe52c2303bf8bef41e1d6622f73923bc8f",
+  "run_id": "2026-12-09_071955Z_embodb-study_cc7a909"
+ },
+ "run": {
+  "area": "embodb",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "4dd63b6ddfe8d6e0a0abd516d4b1cb01e54c1477",
+  "count_unit": "tests",
+  "date_utc": "2026-12-09T07:21:48Z",
+  "dirty": false,
+  "duration_s": 17.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-09_072148Z_embodb_4dd63b6",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 53,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Design embodied-AI database architectures",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Code graph Windows fixes from EMB-PC-3 (line endings, backslash paths)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

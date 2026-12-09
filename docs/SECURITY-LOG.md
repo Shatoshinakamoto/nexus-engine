@@ -1,3 +1,15 @@
+## 2026-12-09 — Code graph path handling on Windows (EMB-PC-3)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-22 (path traversal) controls reviewed
+- **Severity:** n/a (no bypass found; the PC check refused every escape attempt)
+- **Affected:** crates/nexus-embodb `codegraph.rs` (`safe_rel`, `outline`, handle lookup, `replace`)
+- **What changed:** `\` in model-supplied paths and handles is read as `/` before validation, so `..` written with
+  backslashes is still refused by component checks; any `:` is now refused (drive letters such as `C:/x`, which look
+  relative on Unix, and NTFS alternate data streams); the canonical-root check in `resolve` is unchanged.
+- **Why it is secure now:** allow-list path validation before canonical confinement (ASVS V12.3, CWE-22).
+- **Verification:** cloud [`2026-12-09_072148Z_embodb_4dd63b6`](../HistoryTest/runs/2026-12-09_072148Z_embodb_4dd63b6/RUN.md) (root_confinement covers `..\x`, `C:\…`, `C:/…`,
+  `\\?\C:\…`, `a.rs:stream`); Windows re-check of EMB-PC-3 linked from the plan.
+
 ## 2026-12-09 — Owner-only ACL for catdb and sitelearn bundle signing keys on Windows
 - **Type:** patch
 - **CVE / CWE / advisory:** none; CWE-732, CWE-345

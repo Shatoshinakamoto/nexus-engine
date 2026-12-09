@@ -1,3 +1,14 @@
+## 2026-12-09 - Embodied databases: EMB-9 / EMB-12 studies, code graph fixes from the Windows PC check
+### Fixed
+- Code graph (`nexus-embodb`): `code_replace` keeps an all-CRLF file CRLF and an all-LF file LF; paths and handles
+  with `\` are read as `/` (agents on Windows send them); drive, UNC and `:` stream paths are refused; outline of a
+  missing file is an error. Found by EMB-PC-3 on the owner's PC.
+### Added
+- EMB-9 (blackboard) and EMB-12 (cliché library) studies with a local model on the native runtime: no real gain, not
+  built ([report](research/emb9-emb12-studies.md), run [`2026-12-09_071955Z_embodb-study_cc7a909`](../HistoryTest/runs/2026-12-09_071955Z_embodb-study_cc7a909/RUN.md)).
+### Tests
+- [`2026-12-09_072148Z_embodb_4dd63b6`](../HistoryTest/runs/2026-12-09_072148Z_embodb_4dd63b6/RUN.md) (cloud).
+
 ## 2026-12-09 - Throttle report shows the real values (DRV-13)
 
 ### Fixed
