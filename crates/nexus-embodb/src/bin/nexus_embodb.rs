@@ -21,6 +21,7 @@ use nexus_embodb::atlas::Atlas;
 use nexus_embodb::codegraph::CodeGraph;
 use nexus_embodb::ledger::Ledger;
 use nexus_embodb::mcp::{Server, MAX_LINE_BYTES};
+use nexus_embodb::skills::SkillLibrary;
 use nexus_embodb::EmbError;
 use serde_json::{json, Value};
 
@@ -44,6 +45,9 @@ enum Cmd {
         /// Task ledger file (created 0600 when missing).
         #[arg(long)]
         tasks: Option<PathBuf>,
+        /// Skill library file (EMB-5; needs --atlas).
+        #[arg(long)]
+        skills: Option<PathBuf>,
         /// Project root for the code graph (indexed at start).
         #[arg(long)]
         code_root: Option<PathBuf>,
@@ -112,6 +116,7 @@ fn run(cli: Cli) -> Result<Value, EmbError> {
         Cmd::Mcp {
             atlas,
             tasks,
+            skills,
             code_root,
             code_db,
             allow_write,
@@ -128,6 +133,7 @@ fn run(cli: Cli) -> Result<Value, EmbError> {
                 atlas: atlas.map(Atlas::open).transpose()?,
                 ledger: tasks.map(Ledger::open).transpose()?,
                 code,
+                skills: skills.map(SkillLibrary::open).transpose()?,
                 allow_write,
             };
             serve(&mut srv)?;

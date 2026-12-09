@@ -10,6 +10,7 @@
 //!   retries and a hash-chained event log, so long work resumes exactly where it stopped.
 //! - [`codegraph`] (EMB-3): a code graph workspace. Symbols are indexed, read and replaced by name
 //!   with a SHA-256 precondition, atomic writes and undo, inside a confined root.
+//! - [`skills`] (EMB-5): proven atlas routes compiled into one-call skills with per-step screen checks.
 //! - [`mcp`] (EMB-4): one MCP server (JSON-RPC 2.0 over stdio) over all three, read-only by default.
 //!
 //! Trust boundaries: every argument may come from a model (untrusted). Nothing in this crate
@@ -24,6 +25,7 @@ pub mod atlas;
 pub mod codegraph;
 pub mod ledger;
 pub mod mcp;
+pub mod skills;
 pub mod store;
 
 pub use store::EmbError;

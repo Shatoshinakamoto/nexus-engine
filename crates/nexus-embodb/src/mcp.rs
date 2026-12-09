@@ -20,6 +20,7 @@ use serde_json::{json, Map, Value};
 use crate::atlas::{Action, Atlas, UiNode, DEFAULT_MIN_RELIABILITY};
 use crate::codegraph::CodeGraph;
 use crate::ledger::Ledger;
+use crate::skills::SkillLibrary;
 use crate::store::EmbError;
 
 /// MCP protocol version spoken.
@@ -32,6 +33,8 @@ pub struct Server {
     pub atlas: Option<Atlas>,
     pub ledger: Option<Ledger>,
     pub code: Option<CodeGraph>,
+    /// Skill library (EMB-5); needs `atlas` too.
+    pub skills: Option<SkillLibrary>,
     /// Offer and accept the write tools.
     pub allow_write: bool,
 }
@@ -104,6 +107,24 @@ fn defs() -> Vec<ToolDef> {
         ToolDef { name: "code_undo", write: true, faculty: "code",
             description: "Undo an edit by id, only if the file is still exactly what that edit wrote.",
             input: schema(json!({"edit": id}), &["edit"]) },
+        ToolDef { name: "skill_list", write: false, faculty: "skills",
+            description: "List compiled skills (named, proven UI routes) with their steps' count, parameters and reliability.",
+            input: schema(json!({"app": app}), &[]) },
+        ToolDef { name: "skill_suggest", write: false, faculty: "skills",
+            description: "Proven multi-step routes between labelled screens of an app that could become skills.",
+            input: schema(json!({"app": app, "min_successes": {"type": "integer", "minimum": 1, "maximum": 1000}}), &["app"]) },
+        ToolDef { name: "skill_compile", write: true, faculty: "skills",
+            description: "Compile the proven route from one screen state to another into a named skill (every step must have succeeded at least min_successes times).",
+            input: schema(json!({"name": {"type": "string", "pattern": "^[A-Za-z0-9._-]{1,64}$"}, "from": state, "goal": state, "min_successes": {"type": "integer", "minimum": 1, "maximum": 1000}}), &["name", "from", "goal"]) },
+        ToolDef { name: "skill_begin", write: true, faculty: "skills",
+            description: "Start a skill from the current screen state; returns the first action (and text to type, from args). Report the screen after each action with skill_observe.",
+            input: schema(json!({"name": {"type": "string", "maxLength": 64}, "current": state, "args": {"type": "object", "additionalProperties": {"type": "string", "maxLength": 4096}}}), &["name", "current"]) },
+        ToolDef { name: "skill_observe", write: true, faculty: "skills",
+            description: "Report the screen state seen after the current skill action: returns the next action, done, or diverged with a fresh route.",
+            input: schema(json!({"run": {"type": "string", "pattern": "^[0-9a-f]{32}$"}, "observed": state}), &["run", "observed"]) },
+        ToolDef { name: "skill_abort", write: true, faculty: "skills",
+            description: "Abandon a skill run (counted as a failure).",
+            input: schema(json!({"run": {"type": "string", "pattern": "^[0-9a-f]{32}$"}}), &["run"]) },
     ]
 }
 
@@ -112,6 +133,7 @@ impl Server {
         match faculty {
             "atlas" => self.atlas.is_some(),
             "ledger" => self.ledger.is_some(),
+            "skills" => self.skills.is_some() && self.atlas.is_some(),
             _ => self.code.is_some(),
         }
     }
@@ -345,6 +367,67 @@ impl Server {
             "code_undo" => Ok(
                 json!({"restored": self.code.as_ref().ok_or(EmbError("not_configured"))?.undo(req_i("edit")?)?}),
             ),
+            "skill_list" => Ok(
+                json!({"skills": self.skills.as_ref().ok_or(EmbError("not_configured"))?.list(s("app"))?.into_iter().map(|k| json!({"name": k.name, "app": k.app, "steps": k.steps.len(), "params": k.params, "reliability": k.reliability, "ok": k.ok, "fail": k.fail})).collect::<Vec<_>>()}),
+            ),
+            "skill_suggest" => {
+                let (lib, a) = (
+                    self.skills.as_ref().ok_or(EmbError("not_configured"))?,
+                    self.atlas.as_ref().ok_or(EmbError("not_configured"))?,
+                );
+                let v = lib.suggest(a, req_s("app")?, i("min_successes").unwrap_or(3))?;
+                Ok(
+                    json!({"candidates": v.into_iter().map(|(f, t, n)| json!({"from_label": f, "to_label": t, "steps": n})).collect::<Vec<_>>()}),
+                )
+            }
+            "skill_compile" => {
+                let (lib, a) = (
+                    self.skills.as_ref().ok_or(EmbError("not_configured"))?,
+                    self.atlas.as_ref().ok_or(EmbError("not_configured"))?,
+                );
+                let k = lib.compile(
+                    a,
+                    req_s("name")?,
+                    req_s("from")?,
+                    req_s("goal")?,
+                    i("min_successes").unwrap_or(3),
+                )?;
+                Ok(json!({"name": k.name, "steps": k.steps.len(), "params": k.params}))
+            }
+            "skill_begin" => {
+                let mut map = std::collections::HashMap::new();
+                for (k, v) in args
+                    .get("args")
+                    .and_then(Value::as_object)
+                    .into_iter()
+                    .flatten()
+                {
+                    map.insert(
+                        k.clone(),
+                        v.as_str().ok_or(EmbError("bad_argument"))?.to_string(),
+                    );
+                }
+                let lib = self.skills.as_mut().ok_or(EmbError("not_configured"))?;
+                Ok(
+                    serde_json::to_value(lib.begin(req_s("name")?, req_s("current")?, map)?)
+                        .unwrap_or(Value::Null),
+                )
+            }
+            "skill_observe" => {
+                let a = self.atlas.as_ref().ok_or(EmbError("not_configured"))?;
+                let lib = self.skills.as_mut().ok_or(EmbError("not_configured"))?;
+                Ok(
+                    serde_json::to_value(lib.observe(a, req_s("run")?, req_s("observed")?)?)
+                        .unwrap_or(Value::Null),
+                )
+            }
+            "skill_abort" => {
+                self.skills
+                    .as_mut()
+                    .ok_or(EmbError("not_configured"))?
+                    .abort(req_s("run")?)?;
+                Ok(json!({"aborted": true}))
+            }
             _ => Err(EmbError("unknown_tool")),
         }
     }

@@ -44,6 +44,7 @@ fn deny_by_default() {
         atlas: Some(Atlas::memory().unwrap()),
         ledger: Some(Ledger::memory().unwrap()),
         code: None,
+        skills: None,
         allow_write: false,
     };
     let n = names(&mut s);
@@ -91,6 +92,7 @@ fn agent_flow_over_all_faculties() {
         atlas: Some(Atlas::memory().unwrap()),
         ledger: Some(Ledger::memory().unwrap()),
         code: Some(code),
+        skills: None,
         allow_write: true,
     };
 

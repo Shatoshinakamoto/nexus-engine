@@ -578,6 +578,47 @@ impl Atlas {
         Ok(Some(Route { steps, probability }))
     }
 
+    /// Success and failure counts of one edge, `(0, 0)` when unknown (used by EMB-5 skills).
+    pub fn edge_counts(
+        &self,
+        from: &str,
+        action: &Action,
+        to: &str,
+    ) -> Result<(i64, i64), EmbError> {
+        let key = action.key()?;
+        Ok(self
+            .con
+            .query_row(
+                "SELECT ok, fail FROM edges WHERE from_id=?1 AND action=?2 AND to_id=?3",
+                params![from, key, to],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .optional()
+            .map_err(sq)?
+            .unwrap_or((0, 0)))
+    }
+
+    /// The app of a state, `None` when unknown.
+    pub fn app_of(&self, id: &str) -> Result<Option<String>, EmbError> {
+        self.state_app(id)
+    }
+
+    /// Labelled states of an app as `(id, label)`, sorted by label.
+    pub fn labels(&self, app: &str) -> Result<Vec<(String, String)>, EmbError> {
+        let mut st = self
+            .con
+            .prepare(
+                "SELECT id, label FROM states WHERE app=?1 AND label IS NOT NULL ORDER BY label",
+            )
+            .map_err(sq)?;
+        let v = st
+            .query_map([app], |r| Ok((r.get(0)?, r.get(1)?)))
+            .map_err(sq)?
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(sq)?;
+        Ok(v)
+    }
+
     /// Counts for a status display.
     pub fn stats(&self) -> Result<AtlasStats, EmbError> {
         self.con
