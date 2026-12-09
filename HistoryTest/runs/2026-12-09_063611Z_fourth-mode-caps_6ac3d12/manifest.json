@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "04e841be5867965c785a31ec8870e003ce97e86c198ea96310281ab4d7930fc3",
+   "size": 1419
+  },
+  "command.txt": {
+   "sha256": "f9bde46b99d78a7328ffc260aa0b77b7beef0f57fae492416b1802eeae724ea7",
+   "size": 192
+  },
+  "environment.md": {
+   "sha256": "dc0145392f8e18f1ec8bc58cc900314f0b390b063064b7d0bbdc4b95a64e043d",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "2fa200f1702e7c157343b07e7020fbf3b67916ec7ce3632afb1c04322756203f",
+   "size": 1495
+  },
+  "results/summary.txt": {
+   "sha256": "b312bc4c79b01d03b5c8c73d48449a8e01a642388a8335a3eb0b583123f15ed2",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9da7994e7a2257295e1757441c9334ba313c9d95aac761b83d44055596a7ded7",
+  "run_id": "2026-12-09_062923Z_fourth-mode-caps_126076e"
+ },
+ "run": {
+  "area": "fourth-mode-caps",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "6ac3d12db84965d6becdae1b1ee85205d1ec8e20",
+  "count_unit": "tests",
+  "date_utc": "2026-12-09T06:36:11Z",
+  "dirty": false,
+  "duration_s": 14.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-09_063611Z_fourth-mode-caps_6ac3d12",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 15,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Domain XIV batch 8 error envelope",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

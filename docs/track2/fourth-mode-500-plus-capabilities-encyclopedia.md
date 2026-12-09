@@ -44844,7 +44844,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 14874. [ ] **`CAP-14874` — `POST /v1/nexus/slices/configure` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for dynamic M x #B active slice size and quorum topology configuration with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/slices/configure` for dynamic M x #B active slice size and quorum topology configuration and reports the exact `cell_l*_k*` IDs and `SEG 4` Engram nodes involved in the call.
-14875. [ ] **`CAP-14875` — `POST /v1/nexus/slices/configure` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
+14875. [x] **`CAP-14875` — `POST /v1/nexus/slices/configure` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for dynamic M x #B active slice size and quorum topology configuration with fail-closed sanitized error envelope (`zero stack-trace leak`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/slices/configure` for dynamic M x #B active slice size and quorum topology configuration and returns actionable error codes while satisfying OWASP ASVS V7.4 / `T2-F20-05`.
 14876. [ ] **`CAP-14876` — `POST /v1/nexus/slices/configure` × Hardware Proprioception Backpressure & Graceful Degradation**:
@@ -44994,7 +44994,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 14924. [ ] **`CAP-14924` — `POST /v1/nexus/slices/resize-inflight` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for mid-generation token-boundary #B slice upscaling and downscaling with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/slices/resize-inflight` for mid-generation token-boundary #B slice upscaling and downscaling and reports the exact `cell_l*_k*` IDs and `SEG 4` Engram nodes involved in the call.
-14925. [ ] **`CAP-14925` — `POST /v1/nexus/slices/resize-inflight` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
+14925. [x] **`CAP-14925` — `POST /v1/nexus/slices/resize-inflight` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for mid-generation token-boundary #B slice upscaling and downscaling with fail-closed sanitized error envelope (`zero stack-trace leak`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/slices/resize-inflight` for mid-generation token-boundary #B slice upscaling and downscaling and returns actionable error codes while satisfying OWASP ASVS V7.4 / `T2-F20-05`.
 14926. [ ] **`CAP-14926` — `POST /v1/nexus/slices/resize-inflight` × Hardware Proprioception Backpressure & Graceful Degradation**:
@@ -45144,7 +45144,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 14974. [ ] **`CAP-14974` — `POST /v1/nexus/models/carve` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for standalone bootable #B miniature `.safetensors-nx` sub-model extraction with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/models/carve` for standalone bootable #B miniature `.safetensors-nx` sub-model extraction and reports the exact `cell_l*_k*` IDs and `SEG 4` Engram nodes involved in the call.
-14975. [ ] **`CAP-14975` — `POST /v1/nexus/models/carve` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
+14975. [x] **`CAP-14975` — `POST /v1/nexus/models/carve` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for standalone bootable #B miniature `.safetensors-nx` sub-model extraction with fail-closed sanitized error envelope (`zero stack-trace leak`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/models/carve` for standalone bootable #B miniature `.safetensors-nx` sub-model extraction and returns actionable error codes while satisfying OWASP ASVS V7.4 / `T2-F20-05`.
 14976. [ ] **`CAP-14976` — `POST /v1/nexus/models/carve` × Hardware Proprioception Backpressure & Graceful Degradation**:
@@ -45219,7 +45219,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 14999. [ ] **`CAP-14999` — `POST /v1/nexus/models/merge-delta` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for re-integration of carved edge-model `.nxdelta` cells into the 600B parent with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/models/merge-delta` for re-integration of carved edge-model `.nxdelta` cells into the 600B parent and reports the exact `cell_l*_k*` IDs and `SEG 4` Engram nodes involved in the call.
-15000. [ ] **`CAP-15000` — `POST /v1/nexus/models/merge-delta` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
+15000. [x] **`CAP-15000` — `POST /v1/nexus/models/merge-delta` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for re-integration of carved edge-model `.nxdelta` cells into the 600B parent with fail-closed sanitized error envelope (`zero stack-trace leak`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/models/merge-delta` for re-integration of carved edge-model `.nxdelta` cells into the 600B parent and returns actionable error codes while satisfying OWASP ASVS V7.4 / `T2-F20-05`.
 15001. [ ] **`CAP-15001` — `POST /v1/nexus/models/merge-delta` × Hardware Proprioception Backpressure & Graceful Degradation**:
@@ -45294,7 +45294,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15024. [ ] **`CAP-15024` — `GET /v1/nexus/models/manifest` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for cryptographic SEG 0 capability manifest and Merkle root inspection with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/models/manifest` for cryptographic SEG 0 capability manifest and Merkle root inspection and reports the exact `cell_l*_k*` IDs and `SEG 4` Engram nodes involved in the call.
-15025. [ ] **`CAP-15025` — `GET /v1/nexus/models/manifest` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
+15025. [x] **`CAP-15025` — `GET /v1/nexus/models/manifest` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for cryptographic SEG 0 capability manifest and Merkle root inspection with fail-closed sanitized error envelope (`zero stack-trace leak`).
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/models/manifest` for cryptographic SEG 0 capability manifest and Merkle root inspection and returns actionable error codes while satisfying OWASP ASVS V7.4 / `T2-F20-05`.
 15026. [ ] **`CAP-15026` — `GET /v1/nexus/models/manifest` × Hardware Proprioception Backpressure & Graceful Degradation**:
@@ -45369,7 +45369,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15049. [ ] **`CAP-15049` — `POST /v1/nexus/models/verify-merkle` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for on-demand 4KB Micro-Cell page integrity verification against SEG 7 with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/models/verify-merkle` for on-demand 4KB Micro-Cell page integrity verification against SEG 7 and reports the exact `cell_l*_k*` IDs and `SEG 4` Engram nodes involved in the call.
-15050. [ ] **`CAP-15050` — `POST /v1/nexus/models/verify-merkle` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
+15050. [x] **`CAP-15050` — `POST /v1/nexus/models/verify-merkle` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for on-demand 4KB Micro-Cell page integrity verification against SEG 7 with fail-closed sanitized error envelope (`zero stack-trace leak`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/models/verify-merkle` for on-demand 4KB Micro-Cell page integrity verification against SEG 7 and returns actionable error codes while satisfying OWASP ASVS V7.4 / `T2-F20-05`.
 15051. [ ] **`CAP-15051` — `POST /v1/nexus/models/verify-merkle` × Hardware Proprioception Backpressure & Graceful Degradation**:
@@ -45444,7 +45444,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15074. [ ] **`CAP-15074` — `POST /v1/nexus/sweeps/start` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for launching incremental_turns or exhaustive_sweep 600B progressive cycling with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/sweeps/start` for launching incremental_turns or exhaustive_sweep 600B progressive cycling and reports the exact `cell_l*_k*` IDs and `SEG 4` Engram nodes involved in the call.
-15075. [ ] **`CAP-15075` — `POST /v1/nexus/sweeps/start` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
+15075. [x] **`CAP-15075` — `POST /v1/nexus/sweeps/start` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for launching incremental_turns or exhaustive_sweep 600B progressive cycling with fail-closed sanitized error envelope (`zero stack-trace leak`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/sweeps/start` for launching incremental_turns or exhaustive_sweep 600B progressive cycling and returns actionable error codes while satisfying OWASP ASVS V7.4 / `T2-F20-05`.
 15076. [ ] **`CAP-15076` — `POST /v1/nexus/sweeps/start` × Hardware Proprioception Backpressure & Graceful Degradation**:
@@ -45519,7 +45519,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15099. [ ] **`CAP-15099` — `POST /v1/nexus/sweeps/{id}/pause` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for atomic sub-slice boundary suspension of an active 600B sweep with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/sweeps/{id}/pause` for atomic sub-slice boundary suspension of an active 600B sweep and reports the exact `cell_l*_k*` IDs and `SEG 4` Engram nodes involved in the call.
-15100. [ ] **`CAP-15100` — `POST /v1/nexus/sweeps/{id}/pause` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
+15100. [x] **`CAP-15100` — `POST /v1/nexus/sweeps/{id}/pause` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for atomic sub-slice boundary suspension of an active 600B sweep with fail-closed sanitized error envelope (`zero stack-trace leak`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/sweeps/{id}/pause` for atomic sub-slice boundary suspension of an active 600B sweep and returns actionable error codes while satisfying OWASP ASVS V7.4 / `T2-F20-05`.
 15101. [ ] **`CAP-15101` — `POST /v1/nexus/sweeps/{id}/pause` × Hardware Proprioception Backpressure & Graceful Degradation**:
@@ -45594,7 +45594,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15124. [ ] **`CAP-15124` — `POST /v1/nexus/sweeps/{id}/resume` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for lossless continuation of a paused or rebooted 600-slice audit with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/sweeps/{id}/resume` for lossless continuation of a paused or rebooted 600-slice audit and reports the exact `cell_l*_k*` IDs and `SEG 4` Engram nodes involved in the call.
-15125. [ ] **`CAP-15125` — `POST /v1/nexus/sweeps/{id}/resume` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
+15125. [x] **`CAP-15125` — `POST /v1/nexus/sweeps/{id}/resume` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for lossless continuation of a paused or rebooted 600-slice audit with fail-closed sanitized error envelope (`zero stack-trace leak`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/sweeps/{id}/resume` for lossless continuation of a paused or rebooted 600-slice audit and returns actionable error codes while satisfying OWASP ASVS V7.4 / `T2-F20-05`.
 15126. [ ] **`CAP-15126` — `POST /v1/nexus/sweeps/{id}/resume` × Hardware Proprioception Backpressure & Graceful Degradation**:
@@ -45669,7 +45669,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15149. [ ] **`CAP-15149` — `GET /v1/nexus/sweeps/{id}/heatmap` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for live 600-slice Cortical Coverage Heatmap bitmap and domain heat stream with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/sweeps/{id}/heatmap` for live 600-slice Cortical Coverage Heatmap bitmap and domain heat stream and reports the exact `cell_l*_k*` IDs and `SEG 4` Engram nodes involved in the call.
-15150. [ ] **`CAP-15150` — `GET /v1/nexus/sweeps/{id}/heatmap` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
+15150. [x] **`CAP-15150` — `GET /v1/nexus/sweeps/{id}/heatmap` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for live 600-slice Cortical Coverage Heatmap bitmap and domain heat stream with fail-closed sanitized error envelope (`zero stack-trace leak`).
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/sweeps/{id}/heatmap` for live 600-slice Cortical Coverage Heatmap bitmap and domain heat stream and returns actionable error codes while satisfying OWASP ASVS V7.4 / `T2-F20-05`.
 15151. [ ] **`CAP-15151` — `GET /v1/nexus/sweeps/{id}/heatmap` × Hardware Proprioception Backpressure & Graceful Degradation**:
@@ -45744,7 +45744,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15174. [ ] **`CAP-15174` — `POST /v1/nexus/sweeps/{id}/export-checkpoint` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for exporting `<16MB` portable sweep state for cross-device migration with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/sweeps/{id}/export-checkpoint` for exporting `<16MB` portable sweep state for cross-device migration and reports the exact `cell_l*_k*` IDs and `SEG 4` Engram nodes involved in the call.
-15175. [ ] **`CAP-15175` — `POST /v1/nexus/sweeps/{id}/export-checkpoint` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
+15175. [x] **`CAP-15175` — `POST /v1/nexus/sweeps/{id}/export-checkpoint` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for exporting `<16MB` portable sweep state for cross-device migration with fail-closed sanitized error envelope (`zero stack-trace leak`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/sweeps/{id}/export-checkpoint` for exporting `<16MB` portable sweep state for cross-device migration and returns actionable error codes while satisfying OWASP ASVS V7.4 / `T2-F20-05`.
 15176. [ ] **`CAP-15176` — `POST /v1/nexus/sweeps/{id}/export-checkpoint` × Hardware Proprioception Backpressure & Graceful Degradation**:
@@ -45819,7 +45819,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15199. [ ] **`CAP-15199` — `POST /v1/nexus/sweeps/{id}/import-checkpoint` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for importing and verifying a `<16MB` sweep checkpoint on a new node with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/sweeps/{id}/import-checkpoint` for importing and verifying a `<16MB` sweep checkpoint on a new node and reports the exact `cell_l*_k*` IDs and `SEG 4` Engram nodes involved in the call.
-15200. [ ] **`CAP-15200` — `POST /v1/nexus/sweeps/{id}/import-checkpoint` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
+15200. [x] **`CAP-15200` — `POST /v1/nexus/sweeps/{id}/import-checkpoint` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for importing and verifying a `<16MB` sweep checkpoint on a new node with fail-closed sanitized error envelope (`zero stack-trace leak`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/sweeps/{id}/import-checkpoint` for importing and verifying a `<16MB` sweep checkpoint on a new node and returns actionable error codes while satisfying OWASP ASVS V7.4 / `T2-F20-05`.
 15201. [ ] **`CAP-15201` — `POST /v1/nexus/sweeps/{id}/import-checkpoint` × Hardware Proprioception Backpressure & Graceful Degradation**:
@@ -45894,7 +45894,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15224. [ ] **`CAP-15224` — `POST /v1/nexus/sweeps/{id}/steer` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for interactive mid-sweep priority re-ranking toward target AST/CWE modules with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/sweeps/{id}/steer` for interactive mid-sweep priority re-ranking toward target AST/CWE modules and reports the exact `cell_l*_k*` IDs and `SEG 4` Engram nodes involved in the call.
-15225. [ ] **`CAP-15225` — `POST /v1/nexus/sweeps/{id}/steer` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
+15225. [x] **`CAP-15225` — `POST /v1/nexus/sweeps/{id}/steer` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for interactive mid-sweep priority re-ranking toward target AST/CWE modules with fail-closed sanitized error envelope (`zero stack-trace leak`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/sweeps/{id}/steer` for interactive mid-sweep priority re-ranking toward target AST/CWE modules and returns actionable error codes while satisfying OWASP ASVS V7.4 / `T2-F20-05`.
 15226. [ ] **`CAP-15226` — `POST /v1/nexus/sweeps/{id}/steer` × Hardware Proprioception Backpressure & Graceful Degradation**:
@@ -45969,7 +45969,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15249. [ ] **`CAP-15249` — `GET /v1/nexus/sweeps/{id}/certificate` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for cryptographic 600B Proof-of-Coverage attestation certificate download with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/sweeps/{id}/certificate` for cryptographic 600B Proof-of-Coverage attestation certificate download and reports the exact `cell_l*_k*` IDs and `SEG 4` Engram nodes involved in the call.
-15250. [ ] **`CAP-15250` — `GET /v1/nexus/sweeps/{id}/certificate` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
+15250. [x] **`CAP-15250` — `GET /v1/nexus/sweeps/{id}/certificate` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for cryptographic 600B Proof-of-Coverage attestation certificate download with fail-closed sanitized error envelope (`zero stack-trace leak`).
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/sweeps/{id}/certificate` for cryptographic 600B Proof-of-Coverage attestation certificate download and returns actionable error codes while satisfying OWASP ASVS V7.4 / `T2-F20-05`.
 15251. [ ] **`CAP-15251` — `GET /v1/nexus/sweeps/{id}/certificate` × Hardware Proprioception Backpressure & Graceful Degradation**:
@@ -46044,7 +46044,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15274. [ ] **`CAP-15274` — `POST /v1/nexus/state/fork` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<1ms` Cognitive Git branching of O(1) SSM state and SQLite savepoints with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/fork` for `<1ms` Cognitive Git branching of O(1) SSM state and SQLite savepoints and reports the exact `cell_l*_k*` IDs and `SEG 4` Engram nodes involved in the call.
-15275. [ ] **`CAP-15275` — `POST /v1/nexus/state/fork` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
+15275. [x] **`CAP-15275` — `POST /v1/nexus/state/fork` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<1ms` Cognitive Git branching of O(1) SSM state and SQLite savepoints with fail-closed sanitized error envelope (`zero stack-trace leak`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/fork` for `<1ms` Cognitive Git branching of O(1) SSM state and SQLite savepoints and returns actionable error codes while satisfying OWASP ASVS V7.4 / `T2-F20-05`.
 15276. [ ] **`CAP-15276` — `POST /v1/nexus/state/fork` × Hardware Proprioception Backpressure & Graceful Degradation**:
@@ -46119,7 +46119,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15299. [ ] **`CAP-15299` — `POST /v1/nexus/state/revert` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for zero-pollution rollback to a clean pre-hallucination neural checkpoint with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/revert` for zero-pollution rollback to a clean pre-hallucination neural checkpoint and reports the exact `cell_l*_k*` IDs and `SEG 4` Engram nodes involved in the call.
-15300. [ ] **`CAP-15300` — `POST /v1/nexus/state/revert` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
+15300. [x] **`CAP-15300` — `POST /v1/nexus/state/revert` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for zero-pollution rollback to a clean pre-hallucination neural checkpoint with fail-closed sanitized error envelope (`zero stack-trace leak`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/revert` for zero-pollution rollback to a clean pre-hallucination neural checkpoint and returns actionable error codes while satisfying OWASP ASVS V7.4 / `T2-F20-05`.
 15301. [ ] **`CAP-15301` — `POST /v1/nexus/state/revert` × Hardware Proprioception Backpressure & Graceful Degradation**:
@@ -46194,7 +46194,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15324. [ ] **`CAP-15324` — `POST /v1/nexus/state/checkout` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for switching active inference context between named neural state branches with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/checkout` for switching active inference context between named neural state branches and reports the exact `cell_l*_k*` IDs and `SEG 4` Engram nodes involved in the call.
-15325. [ ] **`CAP-15325` — `POST /v1/nexus/state/checkout` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
+15325. [x] **`CAP-15325` — `POST /v1/nexus/state/checkout` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for switching active inference context between named neural state branches with fail-closed sanitized error envelope (`zero stack-trace leak`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/checkout` for switching active inference context between named neural state branches and returns actionable error codes while satisfying OWASP ASVS V7.4 / `T2-F20-05`.
 15326. [ ] **`CAP-15326` — `POST /v1/nexus/state/checkout` × Hardware Proprioception Backpressure & Graceful Degradation**:
@@ -46269,7 +46269,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15349. [ ] **`CAP-15349` — `POST /v1/nexus/state/diff` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for structural diffing of entity bindings, task graphs, and epistemic scores with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/diff` for structural diffing of entity bindings, task graphs, and epistemic scores and reports the exact `cell_l*_k*` IDs and `SEG 4` Engram nodes involved in the call.
-15350. [ ] **`CAP-15350` — `POST /v1/nexus/state/diff` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
+15350. [x] **`CAP-15350` — `POST /v1/nexus/state/diff` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for structural diffing of entity bindings, task graphs, and epistemic scores with fail-closed sanitized error envelope (`zero stack-trace leak`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/diff` for structural diffing of entity bindings, task graphs, and epistemic scores and returns actionable error codes while satisfying OWASP ASVS V7.4 / `T2-F20-05`.
 15351. [ ] **`CAP-15351` — `POST /v1/nexus/state/diff` × Hardware Proprioception Backpressure & Graceful Degradation**:
@@ -46344,7 +46344,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15374. [ ] **`CAP-15374` — `POST /v1/nexus/state/merge` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Fisher-weighted SSM state and Merkle-CRDT evidence ledger branch union with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/merge` for Fisher-weighted SSM state and Merkle-CRDT evidence ledger branch union and reports the exact `cell_l*_k*` IDs and `SEG 4` Engram nodes involved in the call.
-15375. [ ] **`CAP-15375` — `POST /v1/nexus/state/merge` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
+15375. [x] **`CAP-15375` — `POST /v1/nexus/state/merge` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Fisher-weighted SSM state and Merkle-CRDT evidence ledger branch union with fail-closed sanitized error envelope (`zero stack-trace leak`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/merge` for Fisher-weighted SSM state and Merkle-CRDT evidence ledger branch union and returns actionable error codes while satisfying OWASP ASVS V7.4 / `T2-F20-05`.
 15376. [ ] **`CAP-15376` — `POST /v1/nexus/state/merge` × Hardware Proprioception Backpressure & Graceful Degradation**:
@@ -46494,7 +46494,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15424. [ ] **`CAP-15424` — `POST /v1/nexus/state/registers` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for direct read/write inspection of the 8 cross-turn 512-D latent scratchpad slots with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/registers` for direct read/write inspection of the 8 cross-turn 512-D latent scratchpad slots and reports the exact `cell_l*_k*` IDs and `SEG 4` Engram nodes involved in the call.
-15425. [ ] **`CAP-15425` — `POST /v1/nexus/state/registers` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
+15425. [x] **`CAP-15425` — `POST /v1/nexus/state/registers` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for direct read/write inspection of the 8 cross-turn 512-D latent scratchpad slots with fail-closed sanitized error envelope (`zero stack-trace leak`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/state/registers` for direct read/write inspection of the 8 cross-turn 512-D latent scratchpad slots and returns actionable error codes while satisfying OWASP ASVS V7.4 / `T2-F20-05`.
 15426. [ ] **`CAP-15426` — `POST /v1/nexus/state/registers` × Hardware Proprioception Backpressure & Graceful Degradation**:
@@ -46719,7 +46719,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15499. [ ] **`CAP-15499` — `POST /v1/nexus/datasets/append` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Verifier-gated insertion of positive and contrastive DPO trajectory pairs with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/datasets/append` for Verifier-gated insertion of positive and contrastive DPO trajectory pairs and reports the exact `cell_l*_k*` IDs and `SEG 4` Engram nodes involved in the call.
-15500. [ ] **`CAP-15500` — `POST /v1/nexus/datasets/append` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
+15500. [x] **`CAP-15500` — `POST /v1/nexus/datasets/append` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Verifier-gated insertion of positive and contrastive DPO trajectory pairs with fail-closed sanitized error envelope (`zero stack-trace leak`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/datasets/append` for Verifier-gated insertion of positive and contrastive DPO trajectory pairs and returns actionable error codes while satisfying OWASP ASVS V7.4 / `T2-F20-05`.
 15501. [ ] **`CAP-15501` — `POST /v1/nexus/datasets/append` × Hardware Proprioception Backpressure & Graceful Degradation**:
@@ -46794,7 +46794,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15524. [ ] **`CAP-15524` — `POST /v1/nexus/datasets/export-eval` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for packaging secret-scrubbed `.nxdataset` failure clusters as an eval suite with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/datasets/export-eval` for packaging secret-scrubbed `.nxdataset` failure clusters as an eval suite and reports the exact `cell_l*_k*` IDs and `SEG 4` Engram nodes involved in the call.
-15525. [ ] **`CAP-15525` — `POST /v1/nexus/datasets/export-eval` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
+15525. [x] **`CAP-15525` — `POST /v1/nexus/datasets/export-eval` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for packaging secret-scrubbed `.nxdataset` failure clusters as an eval suite with fail-closed sanitized error envelope (`zero stack-trace leak`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/datasets/export-eval` for packaging secret-scrubbed `.nxdataset` failure clusters as an eval suite and returns actionable error codes while satisfying OWASP ASVS V7.4 / `T2-F20-05`.
 15526. [ ] **`CAP-15526` — `POST /v1/nexus/datasets/export-eval` × Hardware Proprioception Backpressure & Graceful Degradation**:
@@ -46869,7 +46869,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15549. [ ] **`CAP-15549` — `POST /v1/nexus/datasets/compact` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for storage-quota bounded distillation of old dataset rows into 1.58-bit cells with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/datasets/compact` for storage-quota bounded distillation of old dataset rows into 1.58-bit cells and reports the exact `cell_l*_k*` IDs and `SEG 4` Engram nodes involved in the call.
-15550. [ ] **`CAP-15550` — `POST /v1/nexus/datasets/compact` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
+15550. [x] **`CAP-15550` — `POST /v1/nexus/datasets/compact` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for storage-quota bounded distillation of old dataset rows into 1.58-bit cells with fail-closed sanitized error envelope (`zero stack-trace leak`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/datasets/compact` for storage-quota bounded distillation of old dataset rows into 1.58-bit cells and returns actionable error codes while satisfying OWASP ASVS V7.4 / `T2-F20-05`.
 15551. [ ] **`CAP-15551` — `POST /v1/nexus/datasets/compact` × Hardware Proprioception Backpressure & Graceful Degradation**:
@@ -46944,7 +46944,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15574. [ ] **`CAP-15574` — `POST /v1/nexus/growth/consolidate` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for in-process `<64MB` RAM self-training and System-2 to System-1 compilation with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/consolidate` for in-process `<64MB` RAM self-training and System-2 to System-1 compilation and reports the exact `cell_l*_k*` IDs and `SEG 4` Engram nodes involved in the call.
-15575. [ ] **`CAP-15575` — `POST /v1/nexus/growth/consolidate` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
+15575. [x] **`CAP-15575` — `POST /v1/nexus/growth/consolidate` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for in-process `<64MB` RAM self-training and System-2 to System-1 compilation with fail-closed sanitized error envelope (`zero stack-trace leak`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/consolidate` for in-process `<64MB` RAM self-training and System-2 to System-1 compilation and returns actionable error codes while satisfying OWASP ASVS V7.4 / `T2-F20-05`.
 15576. [ ] **`CAP-15576` — `POST /v1/nexus/growth/consolidate` × Hardware Proprioception Backpressure & Graceful Degradation**:
@@ -47019,7 +47019,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15599. [ ] **`CAP-15599` — `POST /v1/nexus/growth/mitosis` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for surprise-driven expert Micro-Cell splitting and orthogonal initialization with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/mitosis` for surprise-driven expert Micro-Cell splitting and orthogonal initialization and reports the exact `cell_l*_k*` IDs and `SEG 4` Engram nodes involved in the call.
-15600. [ ] **`CAP-15600` — `POST /v1/nexus/growth/mitosis` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
+15600. [x] **`CAP-15600` — `POST /v1/nexus/growth/mitosis` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for surprise-driven expert Micro-Cell splitting and orthogonal initialization with fail-closed sanitized error envelope (`zero stack-trace leak`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/mitosis` for surprise-driven expert Micro-Cell splitting and orthogonal initialization and returns actionable error codes while satisfying OWASP ASVS V7.4 / `T2-F20-05`.
 15601. [ ] **`CAP-15601` — `POST /v1/nexus/growth/mitosis` × Hardware Proprioception Backpressure & Graceful Degradation**:
@@ -47094,7 +47094,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15624. [ ] **`CAP-15624` — `POST /v1/nexus/growth/apoptosis` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for garbage collection and merging of low-utility dormant `.nxdelta` cells with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/apoptosis` for garbage collection and merging of low-utility dormant `.nxdelta` cells and reports the exact `cell_l*_k*` IDs and `SEG 4` Engram nodes involved in the call.
-15625. [ ] **`CAP-15625` — `POST /v1/nexus/growth/apoptosis` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
+15625. [x] **`CAP-15625` — `POST /v1/nexus/growth/apoptosis` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for garbage collection and merging of low-utility dormant `.nxdelta` cells with fail-closed sanitized error envelope (`zero stack-trace leak`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/apoptosis` for garbage collection and merging of low-utility dormant `.nxdelta` cells and returns actionable error codes while satisfying OWASP ASVS V7.4 / `T2-F20-05`.
 15626. [ ] **`CAP-15626` — `POST /v1/nexus/growth/apoptosis` × Hardware Proprioception Backpressure & Graceful Degradation**:
@@ -47169,7 +47169,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15649. [ ] **`CAP-15649` — `POST /v1/nexus/growth/unlearn` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<5ms` surgical unlearning and cell unmounting by Merkle lineage digest with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/unlearn` for `<5ms` surgical unlearning and cell unmounting by Merkle lineage digest and reports the exact `cell_l*_k*` IDs and `SEG 4` Engram nodes involved in the call.
-15650. [ ] **`CAP-15650` — `POST /v1/nexus/growth/unlearn` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
+15650. [x] **`CAP-15650` — `POST /v1/nexus/growth/unlearn` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<5ms` surgical unlearning and cell unmounting by Merkle lineage digest with fail-closed sanitized error envelope (`zero stack-trace leak`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/unlearn` for `<5ms` surgical unlearning and cell unmounting by Merkle lineage digest and returns actionable error codes while satisfying OWASP ASVS V7.4 / `T2-F20-05`.
 15651. [ ] **`CAP-15651` — `POST /v1/nexus/growth/unlearn` × Hardware Proprioception Backpressure & Graceful Degradation**:
@@ -47244,7 +47244,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15674. [ ] **`CAP-15674` — `GET /v1/nexus/growth/stacktrace/{id}` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Neural Stack-Trace attribution of Micro-Cells, Engrams, and TracIn rows with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/growth/stacktrace/{id}` for Neural Stack-Trace attribution of Micro-Cells, Engrams, and TracIn rows and reports the exact `cell_l*_k*` IDs and `SEG 4` Engram nodes involved in the call.
-15675. [ ] **`CAP-15675` — `GET /v1/nexus/growth/stacktrace/{id}` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
+15675. [x] **`CAP-15675` — `GET /v1/nexus/growth/stacktrace/{id}` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Neural Stack-Trace attribution of Micro-Cells, Engrams, and TracIn rows with fail-closed sanitized error envelope (`zero stack-trace leak`).
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/growth/stacktrace/{id}` for Neural Stack-Trace attribution of Micro-Cells, Engrams, and TracIn rows and returns actionable error codes while satisfying OWASP ASVS V7.4 / `T2-F20-05`.
 15676. [ ] **`CAP-15676` — `GET /v1/nexus/growth/stacktrace/{id}` × Hardware Proprioception Backpressure & Graceful Degradation**:
@@ -47319,7 +47319,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15699. [ ] **`CAP-15699` — `POST /v1/nexus/growth/bisect` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for automated binary search across `.nxdelta` generations to isolate regressions with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/bisect` for automated binary search across `.nxdelta` generations to isolate regressions and reports the exact `cell_l*_k*` IDs and `SEG 4` Engram nodes involved in the call.
-15700. [ ] **`CAP-15700` — `POST /v1/nexus/growth/bisect` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
+15700. [x] **`CAP-15700` — `POST /v1/nexus/growth/bisect` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for automated binary search across `.nxdelta` generations to isolate regressions with fail-closed sanitized error envelope (`zero stack-trace leak`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/bisect` for automated binary search across `.nxdelta` generations to isolate regressions and returns actionable error codes while satisfying OWASP ASVS V7.4 / `T2-F20-05`.
 15701. [ ] **`CAP-15701` — `POST /v1/nexus/growth/bisect` × Hardware Proprioception Backpressure & Graceful Degradation**:
@@ -47394,7 +47394,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15724. [ ] **`CAP-15724` — `POST /v1/nexus/growth/compile-rules` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for context-distilling natural-language project rules into 64KB Micro-Cells with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/compile-rules` for context-distilling natural-language project rules into 64KB Micro-Cells and reports the exact `cell_l*_k*` IDs and `SEG 4` Engram nodes involved in the call.
-15725. [ ] **`CAP-15725` — `POST /v1/nexus/growth/compile-rules` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
+15725. [x] **`CAP-15725` — `POST /v1/nexus/growth/compile-rules` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for context-distilling natural-language project rules into 64KB Micro-Cells with fail-closed sanitized error envelope (`zero stack-trace leak`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/growth/compile-rules` for context-distilling natural-language project rules into 64KB Micro-Cells and returns actionable error codes while satisfying OWASP ASVS V7.4 / `T2-F20-05`.
 15726. [ ] **`CAP-15726` — `POST /v1/nexus/growth/compile-rules` × Hardware Proprioception Backpressure & Graceful Degradation**:
@@ -47544,7 +47544,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15774. [ ] **`CAP-15774` — `POST /v1/nexus/convert/stream` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<512MB` RAM streaming transcode of Ollama/GGUF/HF/Mamba to SafeTensors-NX with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/convert/stream` for `<512MB` RAM streaming transcode of Ollama/GGUF/HF/Mamba to SafeTensors-NX and reports the exact `cell_l*_k*` IDs and `SEG 4` Engram nodes involved in the call.
-15775. [ ] **`CAP-15775` — `POST /v1/nexus/convert/stream` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
+15775. [x] **`CAP-15775` — `POST /v1/nexus/convert/stream` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<512MB` RAM streaming transcode of Ollama/GGUF/HF/Mamba to SafeTensors-NX with fail-closed sanitized error envelope (`zero stack-trace leak`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/convert/stream` for `<512MB` RAM streaming transcode of Ollama/GGUF/HF/Mamba to SafeTensors-NX and returns actionable error codes while satisfying OWASP ASVS V7.4 / `T2-F20-05`.
 15776. [ ] **`CAP-15776` — `POST /v1/nexus/convert/stream` × Hardware Proprioception Backpressure & Graceful Degradation**:
@@ -47619,7 +47619,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15799. [ ] **`CAP-15799` — `GET /v1/nexus/convert/{job_id}/scorecard` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for compile-time KL fidelity, SNR, and smoke-test capability scorecard with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/convert/{job_id}/scorecard` for compile-time KL fidelity, SNR, and smoke-test capability scorecard and reports the exact `cell_l*_k*` IDs and `SEG 4` Engram nodes involved in the call.
-15800. [ ] **`CAP-15800` — `GET /v1/nexus/convert/{job_id}/scorecard` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
+15800. [x] **`CAP-15800` — `GET /v1/nexus/convert/{job_id}/scorecard` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for compile-time KL fidelity, SNR, and smoke-test capability scorecard with fail-closed sanitized error envelope (`zero stack-trace leak`).
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/convert/{job_id}/scorecard` for compile-time KL fidelity, SNR, and smoke-test capability scorecard and returns actionable error codes while satisfying OWASP ASVS V7.4 / `T2-F20-05`.
 15801. [ ] **`CAP-15801` — `GET /v1/nexus/convert/{job_id}/scorecard` × Hardware Proprioception Backpressure & Graceful Degradation**:
@@ -47694,7 +47694,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15824. [ ] **`CAP-15824` — `POST /v1/nexus/convert/export-legacy` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for reverse de-transposition from `.nxm` v2 back to vanilla HF `.safetensors` or `.gguf` with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/convert/export-legacy` for reverse de-transposition from `.nxm` v2 back to vanilla HF `.safetensors` or `.gguf` and reports the exact `cell_l*_k*` IDs and `SEG 4` Engram nodes involved in the call.
-15825. [ ] **`CAP-15825` — `POST /v1/nexus/convert/export-legacy` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
+15825. [x] **`CAP-15825` — `POST /v1/nexus/convert/export-legacy` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for reverse de-transposition from `.nxm` v2 back to vanilla HF `.safetensors` or `.gguf` with fail-closed sanitized error envelope (`zero stack-trace leak`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/convert/export-legacy` for reverse de-transposition from `.nxm` v2 back to vanilla HF `.safetensors` or `.gguf` and returns actionable error codes while satisfying OWASP ASVS V7.4 / `T2-F20-05`.
 15826. [ ] **`CAP-15826` — `POST /v1/nexus/convert/export-legacy` × Hardware Proprioception Backpressure & Graceful Degradation**:
@@ -47844,7 +47844,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15874. [ ] **`CAP-15874` — `POST /v1/nexus/harvest/teacher` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for failure-driven on-demand capability harvesting from mounted teacher models with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/harvest/teacher` for failure-driven on-demand capability harvesting from mounted teacher models and reports the exact `cell_l*_k*` IDs and `SEG 4` Engram nodes involved in the call.
-15875. [ ] **`CAP-15875` — `POST /v1/nexus/harvest/teacher` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
+15875. [x] **`CAP-15875` — `POST /v1/nexus/harvest/teacher` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for failure-driven on-demand capability harvesting from mounted teacher models with fail-closed sanitized error envelope (`zero stack-trace leak`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/harvest/teacher` for failure-driven on-demand capability harvesting from mounted teacher models and returns actionable error codes while satisfying OWASP ASVS V7.4 / `T2-F20-05`.
 15876. [ ] **`CAP-15876` — `POST /v1/nexus/harvest/teacher` × Hardware Proprioception Backpressure & Graceful Degradation**:
@@ -47919,7 +47919,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15899. [ ] **`CAP-15899` — `POST /v1/nexus/harvest/multi-teacher` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for consensus verification harvesting across 5 heterogeneous open-source teachers with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/harvest/multi-teacher` for consensus verification harvesting across 5 heterogeneous open-source teachers and reports the exact `cell_l*_k*` IDs and `SEG 4` Engram nodes involved in the call.
-15900. [ ] **`CAP-15900` — `POST /v1/nexus/harvest/multi-teacher` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
+15900. [x] **`CAP-15900` — `POST /v1/nexus/harvest/multi-teacher` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for consensus verification harvesting across 5 heterogeneous open-source teachers with fail-closed sanitized error envelope (`zero stack-trace leak`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/harvest/multi-teacher` for consensus verification harvesting across 5 heterogeneous open-source teachers and returns actionable error codes while satisfying OWASP ASVS V7.4 / `T2-F20-05`.
 15901. [ ] **`CAP-15901` — `POST /v1/nexus/harvest/multi-teacher` × Hardware Proprioception Backpressure & Graceful Degradation**:
@@ -47994,7 +47994,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15924. [ ] **`CAP-15924` — `POST /v1/nexus/chimera/graft` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for cross-architecture grafting of specialist cells via Universal Anchor Subspace with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/chimera/graft` for cross-architecture grafting of specialist cells via Universal Anchor Subspace and reports the exact `cell_l*_k*` IDs and `SEG 4` Engram nodes involved in the call.
-15925. [ ] **`CAP-15925` — `POST /v1/nexus/chimera/graft` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
+15925. [x] **`CAP-15925` — `POST /v1/nexus/chimera/graft` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for cross-architecture grafting of specialist cells via Universal Anchor Subspace with fail-closed sanitized error envelope (`zero stack-trace leak`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/chimera/graft` for cross-architecture grafting of specialist cells via Universal Anchor Subspace and returns actionable error codes while satisfying OWASP ASVS V7.4 / `T2-F20-05`.
 15926. [ ] **`CAP-15926` — `POST /v1/nexus/chimera/graft` × Hardware Proprioception Backpressure & Graceful Degradation**:
@@ -48069,7 +48069,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15949. [ ] **`CAP-15949` — `POST /v1/nexus/chimera/align-vocab` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Sinkhorn Optimal-Transport cross-tokenizer vocabulary projection with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/chimera/align-vocab` for Sinkhorn Optimal-Transport cross-tokenizer vocabulary projection and reports the exact `cell_l*_k*` IDs and `SEG 4` Engram nodes involved in the call.
-15950. [ ] **`CAP-15950` — `POST /v1/nexus/chimera/align-vocab` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
+15950. [x] **`CAP-15950` — `POST /v1/nexus/chimera/align-vocab` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Sinkhorn Optimal-Transport cross-tokenizer vocabulary projection with fail-closed sanitized error envelope (`zero stack-trace leak`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/chimera/align-vocab` for Sinkhorn Optimal-Transport cross-tokenizer vocabulary projection and returns actionable error codes while satisfying OWASP ASVS V7.4 / `T2-F20-05`.
 15951. [ ] **`CAP-15951` — `POST /v1/nexus/chimera/align-vocab` × Hardware Proprioception Backpressure & Graceful Degradation**:
@@ -48219,7 +48219,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15999. [ ] **`CAP-15999` — `POST /v1/nexus/mesh/peers` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for mutually attested Ed25519 peer registration and namespace ACL assignment with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/peers` for mutually attested Ed25519 peer registration and namespace ACL assignment and reports the exact `cell_l*_k*` IDs and `SEG 4` Engram nodes involved in the call.
-16000. [ ] **`CAP-16000` — `POST /v1/nexus/mesh/peers` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
+16000. [x] **`CAP-16000` — `POST /v1/nexus/mesh/peers` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for mutually attested Ed25519 peer registration and namespace ACL assignment with fail-closed sanitized error envelope (`zero stack-trace leak`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/peers` for mutually attested Ed25519 peer registration and namespace ACL assignment and returns actionable error codes while satisfying OWASP ASVS V7.4 / `T2-F20-05`.
 16001. [ ] **`CAP-16001` — `POST /v1/nexus/mesh/peers` × Hardware Proprioception Backpressure & Graceful Degradation**:
@@ -48294,7 +48294,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16024. [ ] **`CAP-16024` — `POST /v1/nexus/mesh/sync` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Merkle-CRDT delta synchronization of `.nxdataset` and SEG 4 Engram graphs with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/sync` for Merkle-CRDT delta synchronization of `.nxdataset` and SEG 4 Engram graphs and reports the exact `cell_l*_k*` IDs and `SEG 4` Engram nodes involved in the call.
-16025. [ ] **`CAP-16025` — `POST /v1/nexus/mesh/sync` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
+16025. [x] **`CAP-16025` — `POST /v1/nexus/mesh/sync` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Merkle-CRDT delta synchronization of `.nxdataset` and SEG 4 Engram graphs with fail-closed sanitized error envelope (`zero stack-trace leak`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/sync` for Merkle-CRDT delta synchronization of `.nxdataset` and SEG 4 Engram graphs and returns actionable error codes while satisfying OWASP ASVS V7.4 / `T2-F20-05`.
 16026. [ ] **`CAP-16026` — `POST /v1/nexus/mesh/sync` × Hardware Proprioception Backpressure & Graceful Degradation**:
@@ -48369,7 +48369,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16049. [ ] **`CAP-16049` — `POST /v1/nexus/mesh/consult` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for zero-retention federated epistemic consultation across private mesh peers with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/consult` for zero-retention federated epistemic consultation across private mesh peers and reports the exact `cell_l*_k*` IDs and `SEG 4` Engram nodes involved in the call.
-16050. [ ] **`CAP-16050` — `POST /v1/nexus/mesh/consult` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
+16050. [x] **`CAP-16050` — `POST /v1/nexus/mesh/consult` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for zero-retention federated epistemic consultation across private mesh peers with fail-closed sanitized error envelope (`zero stack-trace leak`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/consult` for zero-retention federated epistemic consultation across private mesh peers and returns actionable error codes while satisfying OWASP ASVS V7.4 / `T2-F20-05`.
 16051. [ ] **`CAP-16051` — `POST /v1/nexus/mesh/consult` × Hardware Proprioception Backpressure & Graceful Degradation**:
@@ -48444,7 +48444,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16074. [ ] **`CAP-16074` — `POST /v1/nexus/mesh/tombstone` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for broadcasting signed peer or document lineage revocation across the mesh with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/tombstone` for broadcasting signed peer or document lineage revocation across the mesh and reports the exact `cell_l*_k*` IDs and `SEG 4` Engram nodes involved in the call.
-16075. [ ] **`CAP-16075` — `POST /v1/nexus/mesh/tombstone` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
+16075. [x] **`CAP-16075` — `POST /v1/nexus/mesh/tombstone` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for broadcasting signed peer or document lineage revocation across the mesh with fail-closed sanitized error envelope (`zero stack-trace leak`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mesh/tombstone` for broadcasting signed peer or document lineage revocation across the mesh and returns actionable error codes while satisfying OWASP ASVS V7.4 / `T2-F20-05`.
 16076. [ ] **`CAP-16076` — `POST /v1/nexus/mesh/tombstone` × Hardware Proprioception Backpressure & Graceful Degradation**:
@@ -48519,7 +48519,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16099. [ ] **`CAP-16099` — `GET /v1/nexus/mesh/audit` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for immutable cryptographic log of all mesh ingress, egress, and Quarantine verdicts with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/mesh/audit` for immutable cryptographic log of all mesh ingress, egress, and Quarantine verdicts and reports the exact `cell_l*_k*` IDs and `SEG 4` Engram nodes involved in the call.
-16100. [ ] **`CAP-16100` — `GET /v1/nexus/mesh/audit` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
+16100. [x] **`CAP-16100` — `GET /v1/nexus/mesh/audit` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for immutable cryptographic log of all mesh ingress, egress, and Quarantine verdicts with fail-closed sanitized error envelope (`zero stack-trace leak`).
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/mesh/audit` for immutable cryptographic log of all mesh ingress, egress, and Quarantine verdicts and returns actionable error codes while satisfying OWASP ASVS V7.4 / `T2-F20-05`.
 16101. [ ] **`CAP-16101` — `GET /v1/nexus/mesh/audit` × Hardware Proprioception Backpressure & Graceful Degradation**:
@@ -48594,7 +48594,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16124. [ ] **`CAP-16124` — `POST /v1/nexus/skills/export` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for packaging and Airlock-scrubbing 5–50MB signed `.nxskill` domain capsules with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/skills/export` for packaging and Airlock-scrubbing 5–50MB signed `.nxskill` domain capsules and reports the exact `cell_l*_k*` IDs and `SEG 4` Engram nodes involved in the call.
-16125. [ ] **`CAP-16125` — `POST /v1/nexus/skills/export` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
+16125. [x] **`CAP-16125` — `POST /v1/nexus/skills/export` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for packaging and Airlock-scrubbing 5–50MB signed `.nxskill` domain capsules with fail-closed sanitized error envelope (`zero stack-trace leak`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/skills/export` for packaging and Airlock-scrubbing 5–50MB signed `.nxskill` domain capsules and returns actionable error codes while satisfying OWASP ASVS V7.4 / `T2-F20-05`.
 16126. [ ] **`CAP-16126` — `POST /v1/nexus/skills/export` × Hardware Proprioception Backpressure & Graceful Degradation**:
@@ -48669,7 +48669,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16149. [ ] **`CAP-16149` — `POST /v1/nexus/skills/import` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Quarantine-gated ingestion and Canary testing of `.nxskill` capsules with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/skills/import` for Quarantine-gated ingestion and Canary testing of `.nxskill` capsules and reports the exact `cell_l*_k*` IDs and `SEG 4` Engram nodes involved in the call.
-16150. [ ] **`CAP-16150` — `POST /v1/nexus/skills/import` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
+16150. [x] **`CAP-16150` — `POST /v1/nexus/skills/import` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Quarantine-gated ingestion and Canary testing of `.nxskill` capsules with fail-closed sanitized error envelope (`zero stack-trace leak`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/skills/import` for Quarantine-gated ingestion and Canary testing of `.nxskill` capsules and returns actionable error codes while satisfying OWASP ASVS V7.4 / `T2-F20-05`.
 16151. [ ] **`CAP-16151` — `POST /v1/nexus/skills/import` × Hardware Proprioception Backpressure & Graceful Degradation**:
@@ -48744,7 +48744,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16174. [ ] **`CAP-16174` — `POST /v1/nexus/skills/compose` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for task-vector linear algebra (`Cell_A + lambda*Cell_B`) across skill capsules with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/skills/compose` for task-vector linear algebra (`Cell_A + lambda*Cell_B`) across skill capsules and reports the exact `cell_l*_k*` IDs and `SEG 4` Engram nodes involved in the call.
-16175. [ ] **`CAP-16175` — `POST /v1/nexus/skills/compose` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
+16175. [x] **`CAP-16175` — `POST /v1/nexus/skills/compose` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for task-vector linear algebra (`Cell_A + lambda*Cell_B`) across skill capsules with fail-closed sanitized error envelope (`zero stack-trace leak`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/skills/compose` for task-vector linear algebra (`Cell_A + lambda*Cell_B`) across skill capsules and returns actionable error codes while satisfying OWASP ASVS V7.4 / `T2-F20-05`.
 16176. [ ] **`CAP-16176` — `POST /v1/nexus/skills/compose` × Hardware Proprioception Backpressure & Graceful Degradation**:
@@ -48819,7 +48819,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16199. [ ] **`CAP-16199` — `POST /v1/nexus/db/twin/index` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for incremental `<15ms` Tree-Sitter/AST/Call-Graph/Taint Codebase Twin indexing with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/db/twin/index` for incremental `<15ms` Tree-Sitter/AST/Call-Graph/Taint Codebase Twin indexing and reports the exact `cell_l*_k*` IDs and `SEG 4` Engram nodes involved in the call.
-16200. [ ] **`CAP-16200` — `POST /v1/nexus/db/twin/index` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
+16200. [x] **`CAP-16200` — `POST /v1/nexus/db/twin/index` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for incremental `<15ms` Tree-Sitter/AST/Call-Graph/Taint Codebase Twin indexing with fail-closed sanitized error envelope (`zero stack-trace leak`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/db/twin/index` for incremental `<15ms` Tree-Sitter/AST/Call-Graph/Taint Codebase Twin indexing and returns actionable error codes while satisfying OWASP ASVS V7.4 / `T2-F20-05`.
 16201. [ ] **`CAP-16201` — `POST /v1/nexus/db/twin/index` × Hardware Proprioception Backpressure & Graceful Degradation**:
@@ -48894,7 +48894,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16224. [ ] **`CAP-16224` — `POST /v1/nexus/db/twin/impact` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for transitive blast-radius cone calculation for proposed struct/function edits with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/db/twin/impact` for transitive blast-radius cone calculation for proposed struct/function edits and reports the exact `cell_l*_k*` IDs and `SEG 4` Engram nodes involved in the call.
-16225. [ ] **`CAP-16225` — `POST /v1/nexus/db/twin/impact` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
+16225. [x] **`CAP-16225` — `POST /v1/nexus/db/twin/impact` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for transitive blast-radius cone calculation for proposed struct/function edits with fail-closed sanitized error envelope (`zero stack-trace leak`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/db/twin/impact` for transitive blast-radius cone calculation for proposed struct/function edits and returns actionable error codes while satisfying OWASP ASVS V7.4 / `T2-F20-05`.
 16226. [ ] **`CAP-16226` — `POST /v1/nexus/db/twin/impact` × Hardware Proprioception Backpressure & Graceful Degradation**:
@@ -48969,7 +48969,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16249. [ ] **`CAP-16249` — `POST /v1/nexus/db/query` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for single-transaction hybrid SQL + FTS5 BM25 + Float32 Vector + CSR Graph query with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/db/query` for single-transaction hybrid SQL + FTS5 BM25 + Float32 Vector + CSR Graph query and reports the exact `cell_l*_k*` IDs and `SEG 4` Engram nodes involved in the call.
-16250. [ ] **`CAP-16250` — `POST /v1/nexus/db/query` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
+16250. [x] **`CAP-16250` — `POST /v1/nexus/db/query` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for single-transaction hybrid SQL + FTS5 BM25 + Float32 Vector + CSR Graph query with fail-closed sanitized error envelope (`zero stack-trace leak`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/db/query` for single-transaction hybrid SQL + FTS5 BM25 + Float32 Vector + CSR Graph query and returns actionable error codes while satisfying OWASP ASVS V7.4 / `T2-F20-05`.
 16251. [ ] **`CAP-16251` — `POST /v1/nexus/db/query` × Hardware Proprioception Backpressure & Graceful Degradation**:
@@ -49044,7 +49044,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16274. [ ] **`CAP-16274` — `POST /v1/nexus/db/bitemporal` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for point-in-time `as_of_utc` valid-time and transaction-time evidence query with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/db/bitemporal` for point-in-time `as_of_utc` valid-time and transaction-time evidence query and reports the exact `cell_l*_k*` IDs and `SEG 4` Engram nodes involved in the call.
-16275. [ ] **`CAP-16275` — `POST /v1/nexus/db/bitemporal` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
+16275. [x] **`CAP-16275` — `POST /v1/nexus/db/bitemporal` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for point-in-time `as_of_utc` valid-time and transaction-time evidence query with fail-closed sanitized error envelope (`zero stack-trace leak`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/db/bitemporal` for point-in-time `as_of_utc` valid-time and transaction-time evidence query and returns actionable error codes while satisfying OWASP ASVS V7.4 / `T2-F20-05`.
 16276. [ ] **`CAP-16276` — `POST /v1/nexus/db/bitemporal` × Hardware Proprioception Backpressure & Graceful Degradation**:
@@ -49119,7 +49119,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16299. [ ] **`CAP-16299` — `POST /v1/nexus/db/migrate-dryrun` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for copy-on-write ephemeral SQLite fork verification for proposed DDL/DML with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/db/migrate-dryrun` for copy-on-write ephemeral SQLite fork verification for proposed DDL/DML and reports the exact `cell_l*_k*` IDs and `SEG 4` Engram nodes involved in the call.
-16300. [ ] **`CAP-16300` — `POST /v1/nexus/db/migrate-dryrun` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
+16300. [x] **`CAP-16300` — `POST /v1/nexus/db/migrate-dryrun` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for copy-on-write ephemeral SQLite fork verification for proposed DDL/DML with fail-closed sanitized error envelope (`zero stack-trace leak`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/db/migrate-dryrun` for copy-on-write ephemeral SQLite fork verification for proposed DDL/DML and returns actionable error codes while satisfying OWASP ASVS V7.4 / `T2-F20-05`.
 16301. [ ] **`CAP-16301` — `POST /v1/nexus/db/migrate-dryrun` × Hardware Proprioception Backpressure & Graceful Degradation**:
@@ -49269,7 +49269,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16349. [ ] **`CAP-16349` — `GET /v1/nexus/artifacts/{id}/slice` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for zero-copy 4-mode (`jsonpath`, `lines`, `regex`, `bbox`) Airlock slicing with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/artifacts/{id}/slice` for zero-copy 4-mode (`jsonpath`, `lines`, `regex`, `bbox`) Airlock slicing and reports the exact `cell_l*_k*` IDs and `SEG 4` Engram nodes involved in the call.
-16350. [ ] **`CAP-16350` — `GET /v1/nexus/artifacts/{id}/slice` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
+16350. [x] **`CAP-16350` — `GET /v1/nexus/artifacts/{id}/slice` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for zero-copy 4-mode (`jsonpath`, `lines`, `regex`, `bbox`) Airlock slicing with fail-closed sanitized error envelope (`zero stack-trace leak`).
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/artifacts/{id}/slice` for zero-copy 4-mode (`jsonpath`, `lines`, `regex`, `bbox`) Airlock slicing and returns actionable error codes while satisfying OWASP ASVS V7.4 / `T2-F20-05`.
 16351. [ ] **`CAP-16351` — `GET /v1/nexus/artifacts/{id}/slice` × Hardware Proprioception Backpressure & Graceful Degradation**:
@@ -49419,7 +49419,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16399. [ ] **`CAP-16399` — `POST /v1/nexus/mcp/tools/route` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Top-k hybrid BM25 + vector `ToolCard` routing and lazy schema expansion with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mcp/tools/route` for Top-k hybrid BM25 + vector `ToolCard` routing and lazy schema expansion and reports the exact `cell_l*_k*` IDs and `SEG 4` Engram nodes involved in the call.
-16400. [ ] **`CAP-16400` — `POST /v1/nexus/mcp/tools/route` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
+16400. [x] **`CAP-16400` — `POST /v1/nexus/mcp/tools/route` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for Top-k hybrid BM25 + vector `ToolCard` routing and lazy schema expansion with fail-closed sanitized error envelope (`zero stack-trace leak`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mcp/tools/route` for Top-k hybrid BM25 + vector `ToolCard` routing and lazy schema expansion and returns actionable error codes while satisfying OWASP ASVS V7.4 / `T2-F20-05`.
 16401. [ ] **`CAP-16401` — `POST /v1/nexus/mcp/tools/route` × Hardware Proprioception Backpressure & Graceful Degradation**:
@@ -49494,7 +49494,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16424. [ ] **`CAP-16424` — `POST /v1/nexus/mcp/tools/pin` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for canonical SHA-256 `ToolCard` input-schema fingerprinting and drift lock with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mcp/tools/pin` for canonical SHA-256 `ToolCard` input-schema fingerprinting and drift lock and reports the exact `cell_l*_k*` IDs and `SEG 4` Engram nodes involved in the call.
-16425. [ ] **`CAP-16425` — `POST /v1/nexus/mcp/tools/pin` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
+16425. [x] **`CAP-16425` — `POST /v1/nexus/mcp/tools/pin` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for canonical SHA-256 `ToolCard` input-schema fingerprinting and drift lock with fail-closed sanitized error envelope (`zero stack-trace leak`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mcp/tools/pin` for canonical SHA-256 `ToolCard` input-schema fingerprinting and drift lock and returns actionable error codes while satisfying OWASP ASVS V7.4 / `T2-F20-05`.
 16426. [ ] **`CAP-16426` — `POST /v1/nexus/mcp/tools/pin` × Hardware Proprioception Backpressure & Graceful Degradation**:
@@ -49569,7 +49569,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16449. [ ] **`CAP-16449` — `POST /v1/nexus/mcp/tools/pipe` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for direct zero-token `$ref: art_<hash12>` tool-to-tool pipeline execution with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mcp/tools/pipe` for direct zero-token `$ref: art_<hash12>` tool-to-tool pipeline execution and reports the exact `cell_l*_k*` IDs and `SEG 4` Engram nodes involved in the call.
-16450. [ ] **`CAP-16450` — `POST /v1/nexus/mcp/tools/pipe` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
+16450. [x] **`CAP-16450` — `POST /v1/nexus/mcp/tools/pipe` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for direct zero-token `$ref: art_<hash12>` tool-to-tool pipeline execution with fail-closed sanitized error envelope (`zero stack-trace leak`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mcp/tools/pipe` for direct zero-token `$ref: art_<hash12>` tool-to-tool pipeline execution and returns actionable error codes while satisfying OWASP ASVS V7.4 / `T2-F20-05`.
 16451. [ ] **`CAP-16451` — `POST /v1/nexus/mcp/tools/pipe` × Hardware Proprioception Backpressure & Graceful Degradation**:
@@ -49644,7 +49644,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16474. [ ] **`CAP-16474` — `POST /v1/nexus/mcp/wasi/synthesize` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for autonomous verified WASI micro-tool compilation and session mounting with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mcp/wasi/synthesize` for autonomous verified WASI micro-tool compilation and session mounting and reports the exact `cell_l*_k*` IDs and `SEG 4` Engram nodes involved in the call.
-16475. [ ] **`CAP-16475` — `POST /v1/nexus/mcp/wasi/synthesize` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
+16475. [x] **`CAP-16475` — `POST /v1/nexus/mcp/wasi/synthesize` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for autonomous verified WASI micro-tool compilation and session mounting with fail-closed sanitized error envelope (`zero stack-trace leak`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/mcp/wasi/synthesize` for autonomous verified WASI micro-tool compilation and session mounting and returns actionable error codes while satisfying OWASP ASVS V7.4 / `T2-F20-05`.
 16476. [ ] **`CAP-16476` — `POST /v1/nexus/mcp/wasi/synthesize` × Hardware Proprioception Backpressure & Graceful Degradation**:
@@ -49719,7 +49719,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16499. [ ] **`CAP-16499` — `POST /v1/nexus/contracts/trap` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for registering custom deterministic `<COMPUTE_TRAP>` mid-pass solvers with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/contracts/trap` for registering custom deterministic `<COMPUTE_TRAP>` mid-pass solvers and reports the exact `cell_l*_k*` IDs and `SEG 4` Engram nodes involved in the call.
-16500. [ ] **`CAP-16500` — `POST /v1/nexus/contracts/trap` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
+16500. [x] **`CAP-16500` — `POST /v1/nexus/contracts/trap` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for registering custom deterministic `<COMPUTE_TRAP>` mid-pass solvers with fail-closed sanitized error envelope (`zero stack-trace leak`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/contracts/trap` for registering custom deterministic `<COMPUTE_TRAP>` mid-pass solvers and returns actionable error codes while satisfying OWASP ASVS V7.4 / `T2-F20-05`.
 16501. [ ] **`CAP-16501` — `POST /v1/nexus/contracts/trap` × Hardware Proprioception Backpressure & Graceful Degradation**:
@@ -49794,7 +49794,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16524. [ ] **`CAP-16524` — `POST /v1/nexus/contracts/grammar` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for compiling JSON-Schema / CFG grammars into `<15us` `Tokenizer-NX` bitmasks with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/contracts/grammar` for compiling JSON-Schema / CFG grammars into `<15us` `Tokenizer-NX` bitmasks and reports the exact `cell_l*_k*` IDs and `SEG 4` Engram nodes involved in the call.
-16525. [ ] **`CAP-16525` — `POST /v1/nexus/contracts/grammar` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
+16525. [x] **`CAP-16525` — `POST /v1/nexus/contracts/grammar` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for compiling JSON-Schema / CFG grammars into `<15us` `Tokenizer-NX` bitmasks with fail-closed sanitized error envelope (`zero stack-trace leak`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/contracts/grammar` for compiling JSON-Schema / CFG grammars into `<15us` `Tokenizer-NX` bitmasks and returns actionable error codes while satisfying OWASP ASVS V7.4 / `T2-F20-05`.
 16526. [ ] **`CAP-16526` — `POST /v1/nexus/contracts/grammar` × Hardware Proprioception Backpressure & Graceful Degradation**:
@@ -49869,7 +49869,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16549. [ ] **`CAP-16549` — `POST /v1/nexus/verify/proof` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for standalone deterministic math, AST, taint, and sandbox test oracle service with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/verify/proof` for standalone deterministic math, AST, taint, and sandbox test oracle service and reports the exact `cell_l*_k*` IDs and `SEG 4` Engram nodes involved in the call.
-16550. [ ] **`CAP-16550` — `POST /v1/nexus/verify/proof` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
+16550. [x] **`CAP-16550` — `POST /v1/nexus/verify/proof` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for standalone deterministic math, AST, taint, and sandbox test oracle service with fail-closed sanitized error envelope (`zero stack-trace leak`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/verify/proof` for standalone deterministic math, AST, taint, and sandbox test oracle service and returns actionable error codes while satisfying OWASP ASVS V7.4 / `T2-F20-05`.
 16551. [ ] **`CAP-16551` — `POST /v1/nexus/verify/proof` × Hardware Proprioception Backpressure & Graceful Degradation**:
@@ -49944,7 +49944,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16574. [ ] **`CAP-16574` — `POST /v1/nexus/latent/exchange` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for binary `application/x-nexus-latent-v1` Latent Thought Packet exchange (100x text speed) with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/latent/exchange` for binary `application/x-nexus-latent-v1` Latent Thought Packet exchange (100x text speed) and reports the exact `cell_l*_k*` IDs and `SEG 4` Engram nodes involved in the call.
-16575. [ ] **`CAP-16575` — `POST /v1/nexus/latent/exchange` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
+16575. [x] **`CAP-16575` — `POST /v1/nexus/latent/exchange` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for binary `application/x-nexus-latent-v1` Latent Thought Packet exchange (100x text speed) with fail-closed sanitized error envelope (`zero stack-trace leak`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/latent/exchange` for binary `application/x-nexus-latent-v1` Latent Thought Packet exchange (100x text speed) and returns actionable error codes while satisfying OWASP ASVS V7.4 / `T2-F20-05`.
 16576. [ ] **`CAP-16576` — `POST /v1/nexus/latent/exchange` × Hardware Proprioception Backpressure & Graceful Degradation**:
@@ -50019,7 +50019,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16599. [ ] **`CAP-16599` — `POST /v1/nexus/pipe/execute` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for multi-slice Unix-pipe choreography (`1b:parse | 1b:audit | 1b:patch`) over Latent Bus with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/pipe/execute` for multi-slice Unix-pipe choreography (`1b:parse | 1b:audit | 1b:patch`) over Latent Bus and reports the exact `cell_l*_k*` IDs and `SEG 4` Engram nodes involved in the call.
-16600. [ ] **`CAP-16600` — `POST /v1/nexus/pipe/execute` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
+16600. [x] **`CAP-16600` — `POST /v1/nexus/pipe/execute` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for multi-slice Unix-pipe choreography (`1b:parse | 1b:audit | 1b:patch`) over Latent Bus with fail-closed sanitized error envelope (`zero stack-trace leak`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/pipe/execute` for multi-slice Unix-pipe choreography (`1b:parse | 1b:audit | 1b:patch`) over Latent Bus and returns actionable error codes while satisfying OWASP ASVS V7.4 / `T2-F20-05`.
 16601. [ ] **`CAP-16601` — `POST /v1/nexus/pipe/execute` × Hardware Proprioception Backpressure & Graceful Degradation**:
@@ -50094,7 +50094,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16624. [ ] **`CAP-16624` — `POST /v1/nexus/stream/state-patch` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for bi-directional RFC 6902 JSON-Patch and SQLite WAL live UI state streaming with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/stream/state-patch` for bi-directional RFC 6902 JSON-Patch and SQLite WAL live UI state streaming and reports the exact `cell_l*_k*` IDs and `SEG 4` Engram nodes involved in the call.
-16625. [ ] **`CAP-16625` — `POST /v1/nexus/stream/state-patch` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
+16625. [x] **`CAP-16625` — `POST /v1/nexus/stream/state-patch` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for bi-directional RFC 6902 JSON-Patch and SQLite WAL live UI state streaming with fail-closed sanitized error envelope (`zero stack-trace leak`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/stream/state-patch` for bi-directional RFC 6902 JSON-Patch and SQLite WAL live UI state streaming and returns actionable error codes while satisfying OWASP ASVS V7.4 / `T2-F20-05`.
 16626. [ ] **`CAP-16626` — `POST /v1/nexus/stream/state-patch` × Hardware Proprioception Backpressure & Graceful Degradation**:
@@ -50169,7 +50169,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16649. [ ] **`CAP-16649` — `POST /v1/nexus/workspaces/create` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for cryptographically isolated multi-tenant neural workspace provisioning with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/workspaces/create` for cryptographically isolated multi-tenant neural workspace provisioning and reports the exact `cell_l*_k*` IDs and `SEG 4` Engram nodes involved in the call.
-16650. [ ] **`CAP-16650` — `POST /v1/nexus/workspaces/create` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
+16650. [x] **`CAP-16650` — `POST /v1/nexus/workspaces/create` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for cryptographically isolated multi-tenant neural workspace provisioning with fail-closed sanitized error envelope (`zero stack-trace leak`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/workspaces/create` for cryptographically isolated multi-tenant neural workspace provisioning and returns actionable error codes while satisfying OWASP ASVS V7.4 / `T2-F20-05`.
 16651. [ ] **`CAP-16651` — `POST /v1/nexus/workspaces/create` × Hardware Proprioception Backpressure & Graceful Degradation**:
@@ -50244,7 +50244,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16674. [ ] **`CAP-16674` — `POST /v1/nexus/daemon/subscribe` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for event-driven `1x0.5B` Sentinel subscription to inotify, git, and SQLite triggers with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/daemon/subscribe` for event-driven `1x0.5B` Sentinel subscription to inotify, git, and SQLite triggers and reports the exact `cell_l*_k*` IDs and `SEG 4` Engram nodes involved in the call.
-16675. [ ] **`CAP-16675` — `POST /v1/nexus/daemon/subscribe` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
+16675. [x] **`CAP-16675` — `POST /v1/nexus/daemon/subscribe` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for event-driven `1x0.5B` Sentinel subscription to inotify, git, and SQLite triggers with fail-closed sanitized error envelope (`zero stack-trace leak`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/daemon/subscribe` for event-driven `1x0.5B` Sentinel subscription to inotify, git, and SQLite triggers and returns actionable error codes while satisfying OWASP ASVS V7.4 / `T2-F20-05`.
 16676. [ ] **`CAP-16676` — `POST /v1/nexus/daemon/subscribe` × Hardware Proprioception Backpressure & Graceful Degradation**:
@@ -50394,7 +50394,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16724. [ ] **`CAP-16724` — `POST /v1/nexus/debug/breakpoint` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for interactive WebSocket step-through debugger on neural traps and cell firings with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/debug/breakpoint` for interactive WebSocket step-through debugger on neural traps and cell firings and reports the exact `cell_l*_k*` IDs and `SEG 4` Engram nodes involved in the call.
-16725. [ ] **`CAP-16725` — `POST /v1/nexus/debug/breakpoint` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
+16725. [x] **`CAP-16725` — `POST /v1/nexus/debug/breakpoint` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for interactive WebSocket step-through debugger on neural traps and cell firings with fail-closed sanitized error envelope (`zero stack-trace leak`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/debug/breakpoint` for interactive WebSocket step-through debugger on neural traps and cell firings and returns actionable error codes while satisfying OWASP ASVS V7.4 / `T2-F20-05`.
 16726. [ ] **`CAP-16726` — `POST /v1/nexus/debug/breakpoint` × Hardware Proprioception Backpressure & Graceful Degradation**:
@@ -50469,7 +50469,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16749. [ ] **`CAP-16749` — `POST /v1/nexus/eval/canary` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for in-process execution of the 128-prompt SEG 5 Canary Regression Suite with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/eval/canary` for in-process execution of the 128-prompt SEG 5 Canary Regression Suite and reports the exact `cell_l*_k*` IDs and `SEG 4` Engram nodes involved in the call.
-16750. [ ] **`CAP-16750` — `POST /v1/nexus/eval/canary` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
+16750. [x] **`CAP-16750` — `POST /v1/nexus/eval/canary` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for in-process execution of the 128-prompt SEG 5 Canary Regression Suite with fail-closed sanitized error envelope (`zero stack-trace leak`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/eval/canary` for in-process execution of the 128-prompt SEG 5 Canary Regression Suite and returns actionable error codes while satisfying OWASP ASVS V7.4 / `T2-F20-05`.
 16751. [ ] **`CAP-16751` — `POST /v1/nexus/eval/canary` × Hardware Proprioception Backpressure & Graceful Degradation**:
@@ -50544,7 +50544,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16774. [ ] **`CAP-16774` — `POST /v1/nexus/tuner/profile` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for adaptive device-performance & target-`tok/s` hardware trial auto-tuner with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/tuner/profile` for adaptive device-performance & target-`tok/s` hardware trial auto-tuner and reports the exact `cell_l*_k*` IDs and `SEG 4` Engram nodes involved in the call.
-16775. [ ] **`CAP-16775` — `POST /v1/nexus/tuner/profile` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
+16775. [x] **`CAP-16775` — `POST /v1/nexus/tuner/profile` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for adaptive device-performance & target-`tok/s` hardware trial auto-tuner with fail-closed sanitized error envelope (`zero stack-trace leak`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/tuner/profile` for adaptive device-performance & target-`tok/s` hardware trial auto-tuner and returns actionable error codes while satisfying OWASP ASVS V7.4 / `T2-F20-05`.
 16776. [ ] **`CAP-16776` — `POST /v1/nexus/tuner/profile` × Hardware Proprioception Backpressure & Graceful Degradation**:
@@ -50619,7 +50619,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16799. [ ] **`CAP-16799` — `POST /v1/nexus/repro/pack` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for one-click secret-scrubbed `.nxrepro` deterministic bug-reproduction bundler with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/repro/pack` for one-click secret-scrubbed `.nxrepro` deterministic bug-reproduction bundler and reports the exact `cell_l*_k*` IDs and `SEG 4` Engram nodes involved in the call.
-16800. [ ] **`CAP-16800` — `POST /v1/nexus/repro/pack` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
+16800. [x] **`CAP-16800` — `POST /v1/nexus/repro/pack` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for one-click secret-scrubbed `.nxrepro` deterministic bug-reproduction bundler with fail-closed sanitized error envelope (`zero stack-trace leak`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/repro/pack` for one-click secret-scrubbed `.nxrepro` deterministic bug-reproduction bundler and returns actionable error codes while satisfying OWASP ASVS V7.4 / `T2-F20-05`.
 16801. [ ] **`CAP-16801` — `POST /v1/nexus/repro/pack` × Hardware Proprioception Backpressure & Graceful Degradation**:
@@ -50694,7 +50694,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16824. [ ] **`CAP-16824` — `GET /v1/nexus/atlas/map` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for interactive 3D Cortical Atlas and 64-D Concept Centroid topology export with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/atlas/map` for interactive 3D Cortical Atlas and 64-D Concept Centroid topology export and reports the exact `cell_l*_k*` IDs and `SEG 4` Engram nodes involved in the call.
-16825. [ ] **`CAP-16825` — `GET /v1/nexus/atlas/map` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
+16825. [x] **`CAP-16825` — `GET /v1/nexus/atlas/map` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for interactive 3D Cortical Atlas and 64-D Concept Centroid topology export with fail-closed sanitized error envelope (`zero stack-trace leak`).
      - *NEXUS API Service Contract*: Exposes `GET /v1/nexus/atlas/map` for interactive 3D Cortical Atlas and 64-D Concept Centroid topology export and returns actionable error codes while satisfying OWASP ASVS V7.4 / `T2-F20-05`.
 16826. [ ] **`CAP-16826` — `GET /v1/nexus/atlas/map` × Hardware Proprioception Backpressure & Graceful Degradation**:
@@ -50769,7 +50769,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 16849. [ ] **`CAP-16849` — `POST /v1/nexus/engrams/mount` × Neural Stack-Trace & Micro-Cell Attribution Footer**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<10ms` hot-swapping of memory-mapped SEG 4 non-parametric Domain Engram Packs with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/engrams/mount` for `<10ms` hot-swapping of memory-mapped SEG 4 non-parametric Domain Engram Packs and reports the exact `cell_l*_k*` IDs and `SEG 4` Engram nodes involved in the call.
-16850. [ ] **`CAP-16850` — `POST /v1/nexus/engrams/mount` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
+16850. [x] **`CAP-16850` — `POST /v1/nexus/engrams/mount` × Fail-Closed Sanitized Error Envelope (`Zero Stack-Trace Leak`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for `<10ms` hot-swapping of memory-mapped SEG 4 non-parametric Domain Engram Packs with fail-closed sanitized error envelope (`zero stack-trace leak`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/engrams/mount` for `<10ms` hot-swapping of memory-mapped SEG 4 non-parametric Domain Engram Packs and returns actionable error codes while satisfying OWASP ASVS V7.4 / `T2-F20-05`.
 16851. [ ] **`CAP-16851` — `POST /v1/nexus/engrams/mount` × Hardware Proprioception Backpressure & Graceful Degradation**:

@@ -166,6 +166,7 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-09 06:36:47 | embodb | `3ccb02b` | pass | [Embodied databases on Windows PC, key folder lock + foreign-key refusal check](runs/2026-12-09_063647Z_embodb_3ccb02b/RUN.md) |
+| 2026-12-09 06:36:11 | fourth-mode-caps | `6ac3d12` | pass | [Domain XIV batch 8 error envelope](runs/2026-12-09_063611Z_fourth-mode-caps_6ac3d12/RUN.md) |
 | 2026-12-09 06:33:40 | embodb | `7ce0c49` | pass | [Embodied databases on Windows PC, rerun after key ACL + lab port fixes](runs/2026-12-09_063340Z_embodb_7ce0c49/RUN.md) |
 | 2026-12-09 06:29:23 | fourth-mode-caps | `126076e` | pass | [Domain XIV batch 7 proxy layer grid](runs/2026-12-09_062923Z_fourth-mode-caps_126076e/RUN.md) |
 | 2026-12-09 06:27:29 | embodb | `8dbb9e1` | partial | [Embodied databases on Windows PC (EMB-14/15 + code bench), first pass](runs/2026-12-09_062729Z_embodb_8dbb9e1/RUN.md) |

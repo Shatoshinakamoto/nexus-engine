@@ -1,3 +1,10 @@
+## 2026-12-09 - Fourth mode Domain XIV batch 8: sanitised error envelope, quality 15 (CAP ids 659 / 2,116 verified)
+### Added
+- Opt-in `x-nexus-error-envelope: 1` in the quality layer (runtime and nexus-proxy): any 4xx/5xx answer keeps its status but its body becomes
+  `{"error":{"code","message","status","request_id"}}` with a fixed message; only a short `[a-z0-9_]` code survives from a 4xx body, 5xx
+  details are dropped, so stack traces, paths, SQL and echoed input cannot leak (ASVS V7.4, CWE-209). Verified on 59 runtime and 10 proxy
+  routes that have a deterministic error trigger (69 grid cells). Run `HistoryTest/runs/2026-12-09_063611Z_fourth-mode-caps_6ac3d12`.
+
 ## 2026-12-09 - Fourth mode Domain XIV batch 7: seven more proxy routes (CAP ids 590 / 2,116 verified)
 ### Added
 - `nexus-proxy` routes `POST /v1/nexus/db/bitemporal` (claims true at `valid_at` as known at `known_at`), `POST /v1/nexus/db/migrate-dryrun`

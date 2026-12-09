@@ -308,3 +308,52 @@ async fn xiv_proxy_layer_tenant_isolation_every_endpoint() {
     }
     assert!(bad.is_empty(), "{bad:?}");
 }
+
+
+/// Which endpoints have a deterministic error trigger for the envelope test: every POST (an invalid JSON body) and the GET
+/// routes that answer an error to a plain authenticated call with a bogus id.
+async fn envelope_trigger(base: &str, m: &str, p: &str) -> Reply {
+    if m == "POST" {
+        call(base, m, p, b"{\"x\": SECRET-MARKER-9f3 not json", &[("x-nexus-error-envelope", "1")], "", true).await
+    } else {
+        call(base, m, p, b"", &[("x-nexus-error-envelope", "1")], "?carve_id=SECRET-MARKER-9f3", true).await
+    }
+}
+
+/// CAP-16200 CAP-16225 CAP-16250 CAP-16275 CAP-16300 CAP-16350 CAP-16400 CAP-16425 CAP-16450 CAP-16475: Fail-closed sanitised error envelope (opt-in `x-nexus-error-envelope: 1`) on the nexus-proxy grid routes that have a deterministic error trigger: the answer keeps its status but its body becomes one fixed envelope, a marker planted in the bad input never appears, and without the header nothing is rewritten.
+#[tokio::test]
+async fn xiv_proxy_layer_error_envelope_every_endpoint() {
+    let (base, _dir) = server("envelope").await;
+    let mut bad = Vec::new();
+    let mut checked = Vec::new();
+    for (idx, m, p) in ENDPOINTS {
+        let plain = if *m == "POST" {
+            call(&base, m, p, b"{\"x\": SECRET-MARKER-9f3 not json", &[], "", true).await
+        } else {
+            call(&base, m, p, b"", &[], "?carve_id=SECRET-MARKER-9f3", true).await
+        };
+        if plain.status < 400 {
+            continue; // no error to wrap on this route with this trigger
+        }
+        let a = envelope_trigger(&base, m, p).await;
+        let v: serde_json::Value = serde_json::from_slice(&a.body).unwrap_or_default();
+        let text = String::from_utf8_lossy(&a.body);
+        let ok = a.status == plain.status && h(&a, "x-nexus-error-envelope") == Some("sanitized") && h(&a, "content-type").map_or(false, |c| c.starts_with("application/json"))
+            && v["error"]["status"] == a.status && v["error"]["request_id"].as_str().map_or(false, |s| s.len() == 16)
+            && v["error"]["message"].as_str().map_or(false, |s| s.len() < 80) && v["error"].as_object().map_or(false, |o| o.len() == 4)
+            && !text.contains("SECRET-MARKER") && !text.contains("expected") && !text.contains("line ") && !text.contains("src/");
+        // Without the header nothing is rewritten.
+        if h(&plain, "x-nexus-error-envelope").is_some() {
+            bad.push(format!("{idx} {p}: envelope without opt-in"));
+        }
+        if !ok {
+            bad.push(format!("{idx} {p}: {} {text}", a.status));
+        }
+        checked.push(*idx);
+    }
+    // The ticked ids below cover exactly the routes that were checked here.
+    assert!(bad.is_empty(), "{bad:?}");
+    let mut sorted = checked.clone();
+    sorted.sort();
+    assert_eq!(sorted, [53, 54, 55, 56, 57, 59, 61, 62, 63, 64], "the doc line ids must match the checked routes exactly");
+}
