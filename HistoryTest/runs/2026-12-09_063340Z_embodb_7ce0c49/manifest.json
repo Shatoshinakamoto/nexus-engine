@@ -1,0 +1,54 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "86fc6be69a2ad4a4cd63553b1c872117b4f782ad6a16697285091879f223ad75",
+   "size": 2616
+  },
+  "command.txt": {
+   "sha256": "1412806f17993158a63d30dbb052ec2e84e31154e91e90a4a1b76836bd4e8554",
+   "size": 216
+  },
+  "environment.md": {
+   "sha256": "3185c490e23bf70967f583c83e8987f585cd6e3086d08db484358101b81cb5bb",
+   "size": 127
+  },
+  "results/summary.txt": {
+   "sha256": "12191065b24bcc83027abe65c1aa82ba0af94b013bf55e6d00538ba979760883",
+   "size": 305
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9da7994e7a2257295e1757441c9334ba313c9d95aac761b83d44055596a7ded7",
+  "run_id": "2026-12-09_062923Z_fourth-mode-caps_126076e"
+ },
+ "run": {
+  "area": "embodb",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-09T06:33:40Z",
+  "commit": "7ce0c497059f4437ce1830c04800216be8945000",
+  "count_unit": "",
+  "date_utc": "2026-12-09T06:33:40Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-09_063340Z_embodb_7ce0c49",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 63,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "Design embodied-AI database architectures",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Embodied databases on Windows PC, rerun after key ACL + lab port fixes",
+  "verdict": "pass",
+  "verdict_reason": "all tests pass; both run-1 bugs confirmed fixed on Windows"
+ },
+ "schema": 1
+}

@@ -67,7 +67,7 @@ fn read_checked(path: &Path, max: u64, rule: Rule, what: &'static str) -> Result
     }
     #[cfg(not(unix))]
     {
-        let _ = rule;
+        let _ = (rule, max);
         // SECURITY: fail closed until DACL checks exist (TODO(security) in the module docs).
         return err(
             ErrorCode::InvalidArgument,

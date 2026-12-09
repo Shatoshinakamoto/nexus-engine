@@ -134,13 +134,29 @@ pub fn load_or_create_key(dir: &Path) -> Result<Ed25519KeyPair, EmbError> {
         }
         // SECURITY: keys created before the Windows ACL fix inherited the folder's ACL; tighten them on
         // every load so an upgrade closes the gap without a manual step (CWE-732).
+        // SECURITY: but only a key this account (or an elevated self) owns: a key planted by another local
+        // account in a shared folder is refused, never re-locked and used (CWE-345).
         #[cfg(windows)]
-        crate::winacl::restrict_to_owner(&path).map_err(|_| EmbError("io"))?;
+        {
+            if !crate::winacl::owned_by_current_user(&path).map_err(|_| EmbError("io"))? {
+                return Err(EmbError("bad_key"));
+            }
+            crate::winacl::restrict_to_owner(&path).map_err(|_| EmbError("io"))?;
+        }
         let bytes = std::fs::read(&path).map_err(|_| EmbError("io"))?;
         return Ed25519KeyPair::from_pkcs8(&bytes).map_err(|_| EmbError("bad_key"));
     }
     // A missing key folder is created (PC run 2026-12-09: `pack-key` into a new folder failed with `io`).
+    let made_dir = !dir.exists();
     std::fs::create_dir_all(dir).map_err(|_| EmbError("io"))?;
+    // SECURITY: a key folder this call created gets an owner-only, inherited ACL on Windows, so nobody else can
+    // swap the key or the folder later. Existing folders are the caller's choice and are left as they are.
+    #[cfg(windows)]
+    if made_dir {
+        crate::winacl::restrict_dir_to_owner(dir).map_err(|_| EmbError("io"))?;
+    }
+    #[cfg(not(windows))]
+    let _ = made_dir;
     let pkcs8 =
         Ed25519KeyPair::generate_pkcs8(&SystemRandom::new()).map_err(|_| EmbError("bad_key"))?;
     let mut o = std::fs::OpenOptions::new();

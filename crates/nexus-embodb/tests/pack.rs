@@ -419,6 +419,19 @@ fn files_keys_and_cli() {
     // A missing key folder is created on first use (PC run 2026-12-09 found `io` here).
     let nested = dir.join("new").join("keys");
     let k3 = pack::load_or_create_key(&nested).unwrap();
+    #[cfg(windows)]
+    {
+        // SECURITY: a key folder the loader created is owner-only too, so the key cannot be swapped (CWE-732).
+        let out = std::process::Command::new("icacls")
+            .arg(&nested)
+            .output()
+            .unwrap();
+        let text = String::from_utf8_lossy(&out.stdout).to_string();
+        assert!(out.status.success(), "{text}");
+        for group in ["Authenticated Users", "BUILTIN\\Users", "Everyone"] {
+            assert!(!text.contains(group), "{group} on key folder: {text}");
+        }
+    }
     assert_eq!(
         pack::public_key_hex(&k3),
         pack::public_key_hex(&pack::load_or_create_key(&nested).unwrap())

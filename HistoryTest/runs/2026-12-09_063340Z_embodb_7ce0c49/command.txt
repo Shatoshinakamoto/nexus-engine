@@ -1,0 +1,1 @@
+cargo test -p nexus-embodb; 5x cargo test -p nexus-runtime --test embodb_swarm_lab --test sitelearn_swarm_lab; cargo test -p nexus-runtime --test embodb_http; nexus-embodb pack-key --key-dir <A: test folder>; icacls
