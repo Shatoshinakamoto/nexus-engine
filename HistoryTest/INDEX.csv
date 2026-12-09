@@ -1891,3 +1891,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-08_215143Z_sitelearn_9649fba,2026-12-08T21:51:43Z,sitelearn,9649fba,,cloud container,pass,27,0,0,nexus-sitelearn unit + end-to-end tests (local test site)
 2026-12-08_215209Z_sitelearn_9649fba,2026-12-08T21:52:09Z,sitelearn,9649fba,,cloud container,pass,3,0,0,nexus-runtime site learning routes + catdb regression
 2026-12-08_215319Z_sitelearn_9649fba,2026-12-08T21:53:19Z,sitelearn,9649fba,,cloud container,pass,1,,,Live site learning of a public docs site (4 pages) through the egress proxy
+2026-12-09_060933Z_fourth-mode-caps_f682c46,2026-12-09T06:09:33Z,fourth-mode-caps,f682c46,,cloud container,pass,7,0,0,Domain XIV batch 4 layer grid
