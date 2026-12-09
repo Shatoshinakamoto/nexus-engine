@@ -134,15 +134,50 @@ fn check_name(n: &str) -> Result<(), EmbError> {
 impl SkillLibrary {
     /// Opens or creates a skill library file (0600, symlinks refused).
     pub fn open(path: impl AsRef<Path>) -> Result<Self, EmbError> {
-        Ok(SkillLibrary {
+        Self::with_peer_table(SkillLibrary {
             con: open_db(path.as_ref(), KIND, SCHEMA)?,
             runs: HashMap::new(),
         })
     }
 
+    /// Adds the EMB-15 `peer_skills` table (skills imported from a peer pack) to new and older files alike.
+    fn with_peer_table(l: SkillLibrary) -> Result<Self, EmbError> {
+        l.con
+            .execute_batch("CREATE TABLE IF NOT EXISTS peer_skills(name TEXT PRIMARY KEY);")
+            .map_err(sq)?;
+        Ok(l)
+    }
+
+    /// Imports a skill from a peer pack and remembers that it came from a peer, so it is never re-shared.
+    ///
+    /// Errors: as [`SkillLibrary::import`].
+    pub fn import_peer(&self, atlas: &Atlas, v: &serde_json::Value) -> Result<String, EmbError> {
+        let name = self.import(atlas, v)?;
+        self.con
+            .execute(
+                "INSERT OR IGNORE INTO peer_skills(name) VALUES(?1)",
+                [&name],
+            )
+            .map_err(sq)?;
+        Ok(name)
+    }
+
+    /// True when the skill came from a peer pack.
+    pub fn is_peer(&self, name: &str) -> Result<bool, EmbError> {
+        self.con
+            .query_row(
+                "SELECT 1 FROM peer_skills WHERE name=?1",
+                [name],
+                |_| Ok(()),
+            )
+            .optional()
+            .map(|o| o.is_some())
+            .map_err(sq)
+    }
+
     /// An in-memory library.
     pub fn memory() -> Result<Self, EmbError> {
-        Ok(SkillLibrary {
+        Self::with_peer_table(SkillLibrary {
             con: open_memory(KIND, SCHEMA)?,
             runs: HashMap::new(),
         })
@@ -307,6 +342,9 @@ impl SkillLibrary {
         {
             return Err(EmbError("unknown_skill"));
         }
+        self.con
+            .execute("DELETE FROM peer_skills WHERE name=?1", [name])
+            .map_err(sq)?;
         Ok(())
     }
 

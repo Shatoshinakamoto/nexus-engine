@@ -194,7 +194,8 @@ fn digest_bytes(hex_s: &str) -> Option<[u8; 32]> {
     v.try_into().ok()
 }
 
-/// Builds and signs a pack for `apps`.
+/// Builds and signs a pack for `apps` from what THIS machine learned (imported states, edges and skills are left
+/// out, so nothing is re-published under this machine's key).
 ///
 /// * `atlas` - source of the atlas segment (`None` leaves it out).
 /// * `skills` - source of the skills segment; only skills of `apps` are packed (`None` leaves it out).
@@ -223,6 +224,10 @@ pub fn export(
         let mut out = SkillsSegment::default();
         for app in apps {
             for s in lib.list(Some(app))? {
+                // SECURITY: only skills compiled here; a peer's skill is never re-published under this key.
+                if lib.is_peer(&s.name)? {
+                    continue;
+                }
                 out.skills.push(lib.export(&s.name)?);
             }
         }
@@ -426,7 +431,7 @@ pub fn import(
                 rep.skills_skipped.push((name, "bad_pack".into()));
                 continue;
             }
-            match lib.import(a, v) {
+            match lib.import_peer(a, v) {
                 Ok(n) => rep.skills_added.push(n),
                 Err(EmbError(code)) => rep.skills_skipped.push((name, code.into())),
             }

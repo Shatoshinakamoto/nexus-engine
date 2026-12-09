@@ -127,6 +127,35 @@ fn peer_uses_pack_without_exploring() {
     }
     // Nothing from the other app arrived.
     assert_eq!(b.stats().unwrap().apps, 1);
+
+    // B never re-publishes A's knowledge under its own key (EMB-15).
+    let kb = key();
+    let again = pack::export(Some(&b), Some(&bl), &apps(), true, &kb).unwrap();
+    let seg: serde_json::Value = serde_json::from_str(&again.segments["atlas"]).unwrap();
+    assert_eq!(
+        (
+            seg["states"].as_array().unwrap().len(),
+            seg["edges"].as_array().unwrap().len()
+        ),
+        (0, 0)
+    );
+    assert!(!again.segments["skills"].contains("export"));
+    // Once B sees the screens and tries the first step itself, its own outcome replaces the peer's prior and
+    // that edge (only) becomes B's to share.
+    for (t, bt) in SCREENS.iter().take(2) {
+        b.observe_tree("ed", &screen(t, bt)).unwrap();
+    }
+    b.record(&ids[0], &acts()[0], &ids[1], true).unwrap();
+    assert_eq!(b.edge_counts(&ids[0], &acts()[0], &ids[1]).unwrap(), (1, 0));
+    let again = pack::export(Some(&b), Some(&bl), &apps(), false, &kb).unwrap();
+    let seg: serde_json::Value = serde_json::from_str(&again.segments["atlas"]).unwrap();
+    assert_eq!(
+        (
+            seg["states"].as_array().unwrap().len(),
+            seg["edges"].as_array().unwrap().len()
+        ),
+        (2, 1)
+    );
 }
 
 #[test]

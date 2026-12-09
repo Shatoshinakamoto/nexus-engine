@@ -74,6 +74,12 @@ CREATE TABLE edges(
   PRIMARY KEY(from_id, action, to_id));
 ";
 
+/// Edges whose counts came from a peer pack (EMB-14/15). They are never re-shared, and the first local try of
+/// one replaces the peer's counts with this machine's own outcome.
+const PEER_SCHEMA: &str =
+    "CREATE TABLE IF NOT EXISTS peer_edges(from_id TEXT NOT NULL, action TEXT NOT NULL,
+  to_id TEXT NOT NULL, PRIMARY KEY(from_id, action, to_id));";
+
 /// One node of an accessibility tree, as an agent sends it.
 #[derive(Debug, Clone, Deserialize, Serialize, Default)]
 pub struct UiNode {
@@ -368,15 +374,21 @@ fn is_state_id(id: &str) -> bool {
 impl Atlas {
     /// Opens or creates an atlas file (0600, symlinks refused).
     pub fn open(path: impl AsRef<Path>) -> Result<Self, EmbError> {
-        Ok(Atlas {
+        Self::with_peer_table(Atlas {
             con: open_db(path.as_ref(), KIND, SCHEMA)?,
             radius: DEFAULT_RADIUS,
         })
     }
 
+    /// Adds the EMB-15 `peer_edges` table (edges that came from a peer pack) to new and older files alike.
+    fn with_peer_table(a: Atlas) -> Result<Self, EmbError> {
+        a.con.execute_batch(PEER_SCHEMA).map_err(sq)?;
+        Ok(a)
+    }
+
     /// An in-memory atlas.
     pub fn memory() -> Result<Self, EmbError> {
-        Ok(Atlas {
+        Self::with_peer_table(Atlas {
             con: open_memory(KIND, SCHEMA)?,
             radius: DEFAULT_RADIUS,
         })
@@ -486,6 +498,22 @@ impl Atlas {
             return Err(EmbError("cross_app"));
         }
         let (okv, failv) = if ok { (1, 0) } else { (0, 1) };
+        // Local evidence wins: the first local try of a peer edge drops the peer's counts.
+        let was_peer = self
+            .con
+            .execute(
+                "DELETE FROM peer_edges WHERE from_id=?1 AND action=?2 AND to_id=?3",
+                params![from, key, to],
+            )
+            .map_err(sq)?;
+        if was_peer == 1 {
+            self.con
+                .execute(
+                    "UPDATE edges SET ok=0, fail=0 WHERE from_id=?1 AND action=?2 AND to_id=?3",
+                    params![from, key, to],
+                )
+                .map_err(sq)?;
+        }
         self.con
             .execute(
                 "INSERT INTO edges(from_id, action, to_id, ok, fail, last_ms) VALUES(?1,?2,?3,?4,?5,?6)
@@ -686,7 +714,9 @@ impl Atlas {
             .map_err(sq)
     }
 
-    /// Exports the states and edges of `apps` for a peer pack (EMB-14).
+    /// Exports the states and edges of `apps` that THIS machine observed for a peer pack (EMB-14). States that
+    /// arrived from a peer and were never seen here, and edges whose counts came from a peer, are left out, so a
+    /// node never re-publishes a peer's knowledge under its own key.
     ///
     /// Security: ids, picture hashes, node counts and action selectors only (screen text is never stored, CWE-359).
     /// Labels are the person's own words, so they go only when `include_labels` is set. Typed text is never in
@@ -704,7 +734,7 @@ impl Atlas {
             let mut st = self
                 .con
                 .prepare(
-                    "SELECT id, source, dhash, nodes, label FROM states WHERE app=?1 ORDER BY id",
+                    "SELECT id, source, dhash, nodes, label FROM states WHERE app=?1 AND seen>0 ORDER BY id",
                 )
                 .map_err(sq)?;
             let rows = st
@@ -730,7 +760,11 @@ impl Atlas {
                 .con
                 .prepare(
                     "SELECT e.from_id, e.action, e.to_id, e.ok, e.fail FROM edges e JOIN states s ON s.id=e.from_id
-                     WHERE s.app=?1 ORDER BY e.from_id, e.action, e.to_id",
+                     JOIN states t ON t.id=e.to_id
+                     WHERE s.app=?1 AND s.seen>0 AND t.seen>0
+                       AND NOT EXISTS(SELECT 1 FROM peer_edges p
+                                      WHERE p.from_id=e.from_id AND p.action=e.action AND p.to_id=e.to_id)
+                     ORDER BY e.from_id, e.action, e.to_id",
                 )
                 .map_err(sq)?;
             let rows = st
@@ -850,6 +884,11 @@ impl Atlas {
                 )
                 .map_err(sq)?;
             if n == 1 {
+                tx.execute(
+                    "INSERT OR IGNORE INTO peer_edges(from_id, action, to_id) VALUES(?1,?2,?3)",
+                    params![e.from, e.action, e.to],
+                )
+                .map_err(sq)?;
                 out.edges_added += 1;
             } else {
                 out.edges_kept_local += 1;
