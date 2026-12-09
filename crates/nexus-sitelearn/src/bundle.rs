@@ -108,16 +108,35 @@ pub enum ImportOutcome {
     LocalIsNewer { site_id: i64 },
 }
 
-/// Loads this node's signing key, creating it (0600) on first use.
+/// Loads this node's signing key, creating the folder and key on first use (0600 on Unix, an owner-only ACL on
+/// Windows that is re-applied on every load; a key owned by another account is refused with `bad_key`).
 pub fn load_or_create_key(dir: &Path) -> Result<Ed25519KeyPair, SiteLearnError> {
     let path: PathBuf = dir.join(KEY_FILE);
     if let Ok(m) = std::fs::symlink_metadata(&path) {
         if !m.file_type().is_file() || m.len() > 4096 {
             return Err(SiteLearnError("io"));
         }
+        // SECURITY (CWE-732, CWE-345): on Windows refuse a key another account owns, then re-apply the owner-only
+        // ACL so keys created before this fix (which inherited the folder's ACL) are tightened on upgrade.
+        #[cfg(windows)]
+        {
+            if !crate::winacl::owned_by_current_user(&path).map_err(|_| SiteLearnError("io"))? {
+                return Err(SiteLearnError("bad_key"));
+            }
+            crate::winacl::restrict_to_owner(&path).map_err(|_| SiteLearnError("io"))?;
+        }
         let bytes = std::fs::read(&path).map_err(|_| SiteLearnError("io"))?;
         return Ed25519KeyPair::from_pkcs8(&bytes).map_err(|_| SiteLearnError("bad_key"));
     }
+    // A missing key folder is created; on Windows a folder made here is owner-only (inherited by the key).
+    let made_dir = !dir.exists();
+    std::fs::create_dir_all(dir).map_err(|_| SiteLearnError("io"))?;
+    #[cfg(windows)]
+    if made_dir {
+        crate::winacl::restrict_dir_to_owner(dir).map_err(|_| SiteLearnError("io"))?;
+    }
+    #[cfg(not(windows))]
+    let _ = made_dir;
     let rng = SystemRandom::new();
     let pkcs8 = Ed25519KeyPair::generate_pkcs8(&rng).map_err(|_| SiteLearnError("bad_key"))?;
     let mut o = std::fs::OpenOptions::new();
@@ -130,6 +149,13 @@ pub fn load_or_create_key(dir: &Path) -> Result<Ed25519KeyPair, SiteLearnError> 
     }
     use std::io::Write;
     let mut f = o.open(&path).map_err(|_| SiteLearnError("io"))?;
+    // SECURITY: Windows has no mode bits; replace the inherited ACL before any key byte is written (CWE-732).
+    #[cfg(windows)]
+    if crate::winacl::restrict_to_owner(&path).is_err() {
+        drop(f);
+        let _ = std::fs::remove_file(&path);
+        return Err(SiteLearnError("io"));
+    }
     f.write_all(pkcs8.as_ref())
         .map_err(|_| SiteLearnError("io"))?;
     Ed25519KeyPair::from_pkcs8(pkcs8.as_ref()).map_err(|_| SiteLearnError("bad_key"))

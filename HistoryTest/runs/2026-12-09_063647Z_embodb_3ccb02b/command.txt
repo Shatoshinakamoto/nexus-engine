@@ -1,0 +1,1 @@
+cargo test -p nexus-embodb; cargo build -p nexus-p2pg; nexus-embodb pack-key --key-dir <A: test folder>; icacls

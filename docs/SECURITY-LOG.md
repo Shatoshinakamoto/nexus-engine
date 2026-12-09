@@ -1,3 +1,17 @@
+## 2026-12-09 — Owner-only ACL for catdb and sitelearn bundle signing keys on Windows
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-732, CWE-345
+- **Severity:** not scored (local; found by our own PC test before release). Other local accounts could read or plant
+  the Ed25519 key that signs lesson bundles (LRN-9) and site bundles (SL-7) on Windows.
+- **Affected:** crates/nexus-catdb `lesson_bundle.rs`, crates/nexus-sitelearn `bundle.rs`, new `winacl.rs` in each
+  (copy of nexus-embodb's; keep in step). Unix already used 0600.
+- **What changed:** owner-only, protected DACL on the key (applied before writing, re-applied on load); a key whose
+  owner is not the current user, Administrators or SYSTEM is refused; a key folder the loader creates is owner-only.
+  windows-sys =0.61.2 already in Cargo.lock.
+- **Why it is secure now:** least privilege on key material (NIST SP 800-53 AC-6, SC-12).
+- **Verification:** cloud [`2026-12-09_064002Z_catdb-sitelearn_45cb7f0`](../HistoryTest/runs/2026-12-09_064002Z_catdb-sitelearn_45cb7f0/RUN.md); Windows icacls checks in
+  `tests/key_permissions.rs` run on the owner's PC (run linked when archived).
+
 ## 2026-12-09 — Owner-only ACL for the embodied pack key on Windows
 - **Type:** patch
 - **CVE / CWE / advisory:** none; CWE-732 (incorrect permission assignment for a critical resource)

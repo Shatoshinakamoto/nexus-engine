@@ -39,13 +39,16 @@ pub mod extract;
 pub mod fetch;
 pub mod intent;
 pub mod learner;
-pub mod mcp;
 pub mod ledger;
+pub mod mcp;
 pub mod net;
 pub mod robots;
 pub mod scope;
 pub mod scrub;
 pub mod sitemap;
+/// Owner-only file ACLs on Windows for the signing key (the Unix side uses mode 0600).
+#[cfg(windows)]
+mod winacl;
 
 pub use config::SiteLearnConfig;
 pub use learner::{LearnRequest, RequestOutcome, SiteLearner, TickReport};

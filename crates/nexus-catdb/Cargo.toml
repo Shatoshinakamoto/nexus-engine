@@ -45,6 +45,11 @@ clap.workspace = true
 # no new crate enters the build (SP 800-161). Not a security boundary: collisions are refused.
 blake2 = "=0.11.0"
 
+[target.'cfg(windows)'.dependencies]
+# Owner-only ACL for the signing key on Windows (src/winacl.rs, CWE-732). Same =0.61.2 already in Cargo.lock
+# (tokio / mio / nexus-runtime / nexus-embodb); no new crate.
+windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_System_Threading"] }
+
 [dev-dependencies]
 # Used only by tests to tamper with a database file (workspace pin).
 rusqlite.workspace = true

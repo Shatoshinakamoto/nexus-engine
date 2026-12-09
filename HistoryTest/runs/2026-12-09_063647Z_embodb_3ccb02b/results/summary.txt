@@ -1,0 +1,11 @@
+id: 2026-12-09_063647Z_embodb_3ccb02b
+verdict: pass
+verdict_reason: all tests pass; folder and key are owner-only
+passed: 51
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 3ccb02b95b23f1ab39ee65763b306f277c63819c
+machine: pc

@@ -41,6 +41,9 @@ pub mod lessons;
 pub mod mcp;
 pub mod research;
 pub mod text;
+/// Owner-only file ACLs on Windows for the signing key (the Unix side uses mode 0600).
+#[cfg(windows)]
+mod winacl;
 
 pub use db::{
     parse_category, CatDb, CategoryInfo, Classification, ContextPassage, ContextResult,
