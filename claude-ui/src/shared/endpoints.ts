@@ -197,6 +197,19 @@ const CATDB_KEYS = [
   "title", "ttl_days", "model",
 ];
 
+/** Site-learning operations the window may run (same list as SITES_OPS in claude-rust core/src/endpoints.rs).
+ *  `tick`, `export` and `import` stay CLI/API only (bundles are large; import trusts a publisher). */
+export const SITES_OPS: readonly string[] = [
+  "learn", "pages", "set_refresh", "pause", "resume", "forget", "changes", "suggest", "key", "stats",
+];
+const SITES_KEYS = ["op", "learn", "site_id", "limit", "refresh_days", "auto_refresh", "forget_passages", "generation", "text"];
+/** Window-safe site-learning settings (the runtime's WindowSettings; never the network-trust keys, CWE-915). */
+const SITES_SETTINGS_KEYS = [
+  "enabled", "refresh_days", "auto_refresh", "max_pages_per_site", "max_depth", "min_host_delay_ms", "pages_per_tick",
+  "max_pages_per_hour", "use_sitemaps", "pages_per_user_per_day",
+];
+const SITES_LEARN_KEYS = ["url", "requested_by", "catdb", "category", "whole_host", "max_pages", "max_depth", "refresh_days", "auto_refresh"];
+
 export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   health: () => ({ method: "GET", path: "/health" }),
   models: () => ({ method: "GET", path: "/v1/models" }),
@@ -520,6 +533,34 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
     const o = obj(b);
     if (typeof o.op !== "string" || !CATDB_OPS.includes(o.op)) throw new Error("Invalid catdb operation");
     return { method: "POST", path: "/v1/nexus/catdb/op", body: pick(o, CATDB_KEYS) };
+  },
+  // Site learning (docs/features/site-learning.md). SECURITY: an allow-list of operations and documented keys only
+  // (CWE-20, CWE-915); settings go to the runtime's narrow merge route, which cannot touch private-host exceptions,
+  // proxies, CAs or trusted bundle keys (CWE-918); turning it on is sensitive (native confirmation + audit).
+  sitesList: () => ({ method: "GET", path: "/v1/nexus/catdb/sites" }),
+  sitesSettingsSet: (b) => ({ method: "POST", path: "/v1/nexus/catdb/sites/settings", body: pick(obj(b), SITES_SETTINGS_KEYS) }),
+  sitesOp: (b) => {
+    const o = obj(b);
+    if (typeof o.op !== "string" || !SITES_OPS.includes(o.op)) throw new Error("Invalid site operation");
+    const body = pick(o, SITES_KEYS);
+    if (body.learn !== undefined) body.learn = pick(obj(body.learn), SITES_LEARN_KEYS);
+    return { method: "POST", path: "/v1/nexus/catdb/sites/op", body };
+  },
+  // Embodied memory (docs/features/embodied-databases.md, EMB-13b). SECURITY: the window reads status and the tool
+  // list and can switch the feature and its write access, nothing else; it never runs a tool (agents do, with the
+  // management token). Both switches must be booleans; a missing one is false (deny by default, NIST AC-3, CWE-20);
+  // the switch is sensitive (native confirmation + audit).
+  embodbStatus: () => ({ method: "GET", path: "/v1/nexus/embodb/status" }),
+  embodbTools: () => ({ method: "GET", path: "/v1/nexus/embodb/tools" }),
+  embodbConfigSet: (b) => {
+    const o = obj(b);
+    const flag = (k: string): boolean => {
+      const v = o[k];
+      if (v === undefined) return false;
+      if (typeof v !== "boolean") throw new Error(`Invalid ${k}`);
+      return v;
+    };
+    return { method: "POST", path: "/v1/nexus/embodb/config", body: { enabled: flag("enabled"), allow_write: flag("allow_write") } };
   },
 };
 

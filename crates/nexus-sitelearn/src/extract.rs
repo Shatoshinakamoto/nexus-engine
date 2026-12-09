@@ -41,14 +41,45 @@ pub struct Extracted {
 }
 
 /// Elements whose whole content is dropped.
-const DROP: &[&str] = &["script", "style", "noscript", "template", "svg", "math", "iframe", "object", "canvas", "select", "textarea"];
+const DROP: &[&str] = &[
+    "script", "style", "noscript", "template", "svg", "math", "iframe", "object", "canvas",
+    "select", "textarea",
+];
 /// Page chrome: links are followed, text is not learned.
 const CHROME: &[&str] = &["nav", "header", "footer", "aside"];
 /// Elements that end a line of text.
 const BLOCK: &[&str] = &[
-    "p", "div", "br", "li", "ul", "ol", "tr", "td", "th", "table", "h1", "h2", "h3", "h4", "h5", "h6",
-    "pre", "blockquote", "section", "article", "header", "footer", "nav", "main", "aside", "hr", "dd", "dt",
-    "summary", "details", "figcaption",
+    "p",
+    "div",
+    "br",
+    "li",
+    "ul",
+    "ol",
+    "tr",
+    "td",
+    "th",
+    "table",
+    "h1",
+    "h2",
+    "h3",
+    "h4",
+    "h5",
+    "h6",
+    "pre",
+    "blockquote",
+    "section",
+    "article",
+    "header",
+    "footer",
+    "nav",
+    "main",
+    "aside",
+    "hr",
+    "dd",
+    "dt",
+    "summary",
+    "details",
+    "figcaption",
 ];
 
 /// Extracts a page. `content_type` is the response's media type (`text/html`, `text/plain`, ...).
@@ -56,7 +87,10 @@ pub fn extract(body: &str, content_type: &str) -> Extracted {
     if content_type.contains("html") || content_type.contains("xml") {
         extract_html(body)
     } else {
-        Extracted { text: collapse(body), ..Default::default() }
+        Extracted {
+            text: collapse(body),
+            ..Default::default()
+        }
     }
 }
 
@@ -77,7 +111,10 @@ fn extract_html(s: &str) -> Extracted {
         if b[i] == b'<' {
             // Comment.
             if s[i..].starts_with("<!--") {
-                i = s[i + 4..].find("-->").map(|e| i + 4 + e + 3).unwrap_or(b.len());
+                i = s[i + 4..]
+                    .find("-->")
+                    .map(|e| i + 4 + e + 3)
+                    .unwrap_or(b.len());
                 continue;
             }
             // Find the end of the tag, respecting quotes.
@@ -121,7 +158,10 @@ fn extract_html(s: &str) -> Extracted {
                     if let Some(h) = attr(tag, "href") {
                         let rel = attr(tag, "rel").unwrap_or_default().to_ascii_lowercase();
                         // Only navigational <link>s; stylesheets and icons are not pages.
-                        let keep = name != "link" || rel.contains("next") || rel.contains("alternate") || rel.contains("canonical");
+                        let keep = name != "link"
+                            || rel.contains("next")
+                            || rel.contains("alternate")
+                            || rel.contains("canonical");
                         if keep && !rel.contains("nofollow") && out.links.len() < MAX_LINKS {
                             out.links.push(h);
                         }
@@ -130,7 +170,9 @@ fn extract_html(s: &str) -> Extracted {
                 ("meta", false) => {
                     let n = attr(tag, "name").unwrap_or_default().to_ascii_lowercase();
                     if n == "robots" || n == "nexus-sitelearn" {
-                        let c = attr(tag, "content").unwrap_or_default().to_ascii_lowercase();
+                        let c = attr(tag, "content")
+                            .unwrap_or_default()
+                            .to_ascii_lowercase();
                         if c.contains("noindex") || c.contains("none") {
                             out.noindex = true;
                         }
@@ -148,7 +190,9 @@ fn extract_html(s: &str) -> Extracted {
                     chrome_depth += 1;
                 }
             }
-            let is_main = name == "main" || name == "article" || (!closing && attr(tag, "role").as_deref() == Some("main"));
+            let is_main = name == "main"
+                || name == "article"
+                || (!closing && attr(tag, "role").as_deref() == Some("main"));
             if is_main && !tag.ends_with('/') {
                 if closing {
                     main_depth = main_depth.saturating_sub(1);
@@ -156,10 +200,28 @@ fn extract_html(s: &str) -> Extracted {
                     main_depth += 1;
                 }
             }
-            let sep = if BLOCK.contains(&name.as_str()) { '\n' } else { ' ' };
+            let sep = if BLOCK.contains(&name.as_str()) {
+                '\n'
+            } else {
+                ' '
+            };
             text.push(sep);
             if main_depth > 0 {
                 main_text.push(sep);
+            }
+            // Headings start a Markdown-style line (`## Title`) so chunking can split on them.
+            if !closing && chrome_depth == 0 {
+                if let Some(level) = name
+                    .strip_prefix('h')
+                    .and_then(|l| l.parse::<usize>().ok())
+                    .filter(|l| (1..=6).contains(l))
+                {
+                    let mark = format!("{} ", "#".repeat(level));
+                    text.push_str(&mark);
+                    if main_depth > 0 {
+                        main_text.push_str(&mark);
+                    }
+                }
             }
             continue;
         }
@@ -180,7 +242,11 @@ fn extract_html(s: &str) -> Extracted {
     }
     let main_text = collapse(&main_text);
     // Prefer the main content when the page marks it and it is not trivially short.
-    out.text = if main_text.len() >= 200 { main_text } else { collapse(&text) };
+    out.text = if main_text.len() >= 200 {
+        main_text
+    } else {
+        collapse(&text)
+    };
     out.title = collapse(&title).replace('\n', " ");
     out
 }
@@ -203,7 +269,10 @@ fn attr(tag: &str, name: &str) -> Option<String> {
         let v = tag[vstart..].trim_start();
         let value = match v.as_bytes().first() {
             Some(&q) if q == b'"' || q == b'\'' => v[1..].split(q as char).next().unwrap_or(""),
-            _ => v.split(|c: char| c.is_whitespace() || c == '>').next().unwrap_or(""),
+            _ => v
+                .split(|c: char| c.is_whitespace() || c == '>')
+                .next()
+                .unwrap_or(""),
         };
         if value.len() > MAX_ATTR {
             return None;
@@ -224,7 +293,9 @@ fn decode_entities(s: &str) -> String {
         out.push_str(&rest[..p]);
         rest = &rest[p..];
         // Byte search (no char-boundary slicing): an entity is at most 12 bytes long.
-        let semi = rest.as_bytes()[..rest.len().min(12)].iter().position(|&c| c == b';');
+        let semi = rest.as_bytes()[..rest.len().min(12)]
+            .iter()
+            .position(|&c| c == b';');
         let Some(semi) = semi else {
             out.push('&');
             rest = &rest[1..];
@@ -239,7 +310,9 @@ fn decode_entities(s: &str) -> String {
             "apos" => Some('\''),
             "nbsp" => Some(' '),
             _ if ent.starts_with("#x") || ent.starts_with("#X") => {
-                u32::from_str_radix(&ent[2..], 16).ok().and_then(char::from_u32)
+                u32::from_str_radix(&ent[2..], 16)
+                    .ok()
+                    .and_then(char::from_u32)
             }
             _ if ent.starts_with('#') => ent[1..].parse::<u32>().ok().and_then(char::from_u32),
             _ => None,
@@ -291,7 +364,7 @@ mod tests {
 <p>Caf&#233; &lt;tag&gt; &#x41;</p></body></html>"#;
         let e = extract(html, "text/html");
         assert_eq!(e.title, "Hello & welcome");
-        assert!(e.text.contains("Guide"));
+        assert!(e.text.contains("# Guide"), "{}", e.text);
         assert!(e.text.contains("Café <tag> A"));
         assert!(!e.text.contains("ghp_secret"));
         assert!(!e.text.contains("color:red"));
@@ -309,24 +382,41 @@ mod tests {
              <main><h1>Ownership</h1><p>{body}</p></main><footer>Copyright</footer>"
         );
         let e = extract(&html, "text/html");
-        assert!(e.text.starts_with("Ownership"), "{}", e.text);
+        assert!(e.text.starts_with("# Ownership"), "{}", e.text);
         for chrome in ["Menu item", "Keyboard", "Site name", "Copyright"] {
             assert!(!e.text.contains(chrome), "{chrome}");
         }
-        assert_eq!(e.links, vec!["/x".to_string()], "chrome links are still followed");
-        let short = extract("<nav>Menu</nav><p>Plain page without main.</p>", "text/html");
+        assert_eq!(
+            e.links,
+            vec!["/x".to_string()],
+            "chrome links are still followed"
+        );
+        let short = extract(
+            "<nav>Menu</nav><p>Plain page without main.</p>",
+            "text/html",
+        );
         assert_eq!(short.text, "Plain page without main.");
     }
 
     #[test]
     fn robots_meta() {
-        let e = extract(r#"<meta name="ROBOTS" content="noindex, nofollow"><p>x</p>"#, "text/html");
+        let e = extract(
+            r#"<meta name="ROBOTS" content="noindex, nofollow"><p>x</p>"#,
+            "text/html",
+        );
         assert!(e.noindex && e.nofollow);
     }
 
     #[test]
     fn broken_html_terminates() {
-        for s in ["<", "<a href=\"", "<!--", "<script>never closed", "&#99999999999;", "<<<>>>"] {
+        for s in [
+            "<",
+            "<a href=\"",
+            "<!--",
+            "<script>never closed",
+            "&#99999999999;",
+            "<<<>>>",
+        ] {
             let _ = extract(s, "text/html");
         }
         let big = "<div>".repeat(100_000);

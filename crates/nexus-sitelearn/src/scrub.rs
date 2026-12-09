@@ -24,17 +24,32 @@ use regex::Regex;
 
 /// (kind, pattern). Order matters: specific shapes before the generic assignment rule.
 const PATTERNS: &[(&str, &str)] = &[
-    ("private_key", r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]{0,8192}?-----END [A-Z0-9 ]*PRIVATE KEY-----"),
+    (
+        "private_key",
+        r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]{0,8192}?-----END [A-Z0-9 ]*PRIVATE KEY-----",
+    ),
     ("aws_key", r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b"),
-    ("github_token", r"\b(?:gh[pousr]_[A-Za-z0-9]{30,255}|github_pat_[A-Za-z0-9_]{40,255})\b"),
+    (
+        "github_token",
+        r"\b(?:gh[pousr]_[A-Za-z0-9]{30,255}|github_pat_[A-Za-z0-9_]{40,255})\b",
+    ),
     ("gitlab_token", r"\bglpat-[A-Za-z0-9_\-]{20,}\b"),
     ("slack_token", r"\bxox[abposr]-[A-Za-z0-9-]{10,}\b"),
     ("ai_key", r"\bsk-(?:ant-|proj-)?[A-Za-z0-9_\-]{20,}\b"),
     ("google_key", r"\bAIza[0-9A-Za-z_\-]{35}\b"),
-    ("stripe_key", r"\b(?:sk|rk)_(?:live|test)_[0-9A-Za-z]{16,}\b"),
+    (
+        "stripe_key",
+        r"\b(?:sk|rk)_(?:live|test)_[0-9A-Za-z]{16,}\b",
+    ),
     ("hf_token", r"\bhf_[A-Za-z0-9]{30,}\b"),
-    ("jwt", r"\beyJ[A-Za-z0-9_\-]{8,}\.eyJ[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}\b"),
-    ("url_credentials", r"\b[a-zA-Z][a-zA-Z0-9+.\-]{1,15}://[^\s/:@]{1,128}:[^\s/@]{1,256}@"),
+    (
+        "jwt",
+        r"\beyJ[A-Za-z0-9_\-]{8,}\.eyJ[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}\b",
+    ),
+    (
+        "url_credentials",
+        r"\b[a-zA-Z][a-zA-Z0-9+.\-]{1,15}://[^\s/:@]{1,128}:[^\s/@]{1,256}@",
+    ),
 ];
 
 /// `password = value`, `api_key: "value"`, `secret=value` ... (the value is replaced).
@@ -47,7 +62,10 @@ fn compiled() -> &'static (Vec<(&'static str, Regex)>, Regex) {
             .iter()
             .map(|(k, p)| (*k, Regex::new(p).expect("static scrub pattern compiles")))
             .collect();
-        (list, Regex::new(ASSIGNMENT).expect("static assignment pattern compiles"))
+        (
+            list,
+            Regex::new(ASSIGNMENT).expect("static assignment pattern compiles"),
+        )
     })
 }
 
@@ -61,10 +79,15 @@ pub fn scrub(text: &str) -> (String, usize) {
         if hits > 0 {
             n += hits;
             // SECURITY: only the kind survives, never any part of the value (CWE-312).
-            out = re.replace_all(&out, format!("[redacted:{kind}]").as_str()).into_owned();
+            out = re
+                .replace_all(&out, format!("[redacted:{kind}]").as_str())
+                .into_owned();
         }
     }
-    let hits = assign.find_iter(&out).filter(|m| !m.as_str().contains("[redacted:")).count();
+    let hits = assign
+        .find_iter(&out)
+        .filter(|m| !m.as_str().contains("[redacted:"))
+        .count();
     if hits > 0 {
         n += hits;
         out = assign
@@ -91,7 +114,15 @@ mod tests {
                     and https://bob:s3cret@example.org/x and xoxb-1234567890-abcdef.\n\
                     -----BEGIN RSA PRIVATE KEY-----\nMIIEow\n-----END RSA PRIVATE KEY-----";
         let (clean, n) = scrub(page);
-        for secret in ["AKIAABCD", "ghp_abc", "sk-ant-api03", "hunter2", "s3cret", "xoxb-", "MIIEow"] {
+        for secret in [
+            "AKIAABCD",
+            "ghp_abc",
+            "sk-ant-api03",
+            "hunter2",
+            "s3cret",
+            "xoxb-",
+            "MIIEow",
+        ] {
             assert!(!clean.contains(secret), "{secret} left in: {clean}");
         }
         assert!(n >= 7, "{n}");

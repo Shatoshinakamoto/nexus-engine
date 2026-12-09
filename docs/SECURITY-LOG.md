@@ -1,3 +1,130 @@
+## 2026-12-09 — Embodied packs and swarm sharing (EMB-14, EMB-15)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; controls for CWE-345, CWE-347, CWE-20, CWE-200, CWE-359, CWE-400, CWE-59, CWE-732
+- **Severity:** n/a (new opt-in features, off by default)
+- **Affected:** crates/nexus-embodb (`pack.rs`, `atlas.rs`, `skills.rs`, CLI), crates/nexus-swarm (`share.skills`
+  capability/topic/switch), crates/nexus-runtime (`embodb_share.rs`, `embodb_routes.rs`, `mesh_egress.rs`)
+- **What changed:** packs are signed with Ed25519 (ring 0.17.14 workspace pin) over the exact head bytes; the head
+  pins each segment's size and SHA-256 and a Merkle root; import accepts only listed keys (or the node's own for the
+  CLI), validates every row before one transaction, caps peer counts at 3, keeps local evidence, never re-shares
+  imported data, adds labels only where free. Export carries no screen or typed text and labels only on request;
+  the swarm path never sends labels and passes the egress secret check (refuse). Sharing needs `share_skills` +
+  `share_apps`; importing needs `swarm_import` + `trusted_pack_keys`; provable faults strike the sender. Key file
+  0600 (links refused), pack files 0600 and never overwritten, 64 MiB caps. Packs are CLI/runtime only, not agent
+  tools (OWASP LLM06).
+- **Why it is secure now:** NIST SI-7 / CWE-347 (integrity and origin of shared data), AC-3 (deny by default),
+  SC-12 (key handling), SC-5 (bounded input), AU-2 (imports, strikes and config changes logged without contents).
+- **Verification:** HistoryTest/runs/2026-12-09_053536Z_embodb_8935e07 (51/51), 2026-12-09_055114Z_embodb_84f5e61 (172/172), 2026-12-09_055157Z_embodb_84f5e61 (4/4: two-node swarm lab with tampered,
+  junk, untrusted, import-off and own-pack cases).
+
+## 2026-12-09 — Embodied databases runtime routes (EMB-13)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; controls for CWE-306, CWE-284, CWE-22, CWE-732, CWE-20
+- **Severity:** n/a (new opt-in routes)
+- **Affected:** crates/nexus-runtime (`embodb_routes.rs`, `server.rs`), new config `embodb.json`
+- **What changed:** new routes are behind the runtime management token (added to both management prefix lists), off
+  by default (409 and no files created while off), write tools hidden and refused unless `allow_write`; database
+  names are fixed (no request path, CWE-22); folder 0700, files 0600; config refuses unknown keys; the code graph
+  (file edits) is not exposed over HTTP.
+- **Why it is secure now:** NIST AC-3 / IA-2 (deny by default, authenticated management), AC-6 and OWASP LLM06 (least
+  privilege for agents), SC-28-adjacent file permissions, SI-10 (input validation), AU-2 (config changes logged).
+- **Verification:** `cargo test -p nexus-embodb` (46) + `cargo test -p nexus-runtime --test embodb_http` (2):
+  HistoryTest/runs/2026-12-09_052018Z_embodb_5489503, 48/48. Desktop card (EMB-13b): `embodbConfigSet` is a
+  sensitive action (native confirmation + audit), sends exactly two booleans (non-boolean refused, missing = false,
+  writes forced off when the feature is off), and the window has no action that runs a tool (OWASP LLM06):
+  HistoryTest/runs/2026-12-09_052911Z_claude-ui_cabaf4e (436/436), 2026-12-09_052926Z_claude-rust_cabaf4e (377/377).
+
+## 2026-12-09 — Experience memory batch 2: lesson bundles, feedback, proxy lessons
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; controls for CWE-345, CWE-347, CWE-200, CWE-312, CWE-400, CWE-522, CWE-732, CWE-20
+- **Severity:** n/a (new opt-in features)
+- **Affected:** crates/nexus-catdb (`lesson_bundle.rs`, `feedback.rs`, `lessons.rs`, `mcp.rs`, CLI), crates/nexus-proxy (`failure_memory.rs`)
+- **What changed:** lesson bundles are Ed25519-signed (ring 0.17.14), verified before parsing and accepted only from keys the owner lists; they carry tool, shape, fix and counts only (a test caught the local summary quoting a failure context and summaries were removed from bundles); peer fixes are scrubbed again, start at confidence 0.2 and are never marked verified from a bundle; signing key 0600, no links. Routing feedback is CLI-only (not an MCP tool) so a model cannot steer routing. Fix candidates (8), feedback rows (100k), bundle size (8 MiB / 2,000 lessons) are capped. Proxy lessons are opt-in (`NEXUS_PROXY_LESSONS_DB`) and a lessons error never changes a tool result.
+- **Why it is secure now:** NIST SI-7 / CWE-347 (integrity of shared data), AC-6 / OWASP LLM06 (least privilege for models), SC-12 (key handling), SC-5 (bounded storage), AU-9 (no secrets or contexts leave the node).
+- **Verification:** `cargo test -p nexus-catdb` (42) and the proxy lesson tests (2): HistoryTest/runs/2026-12-09_044404Z_catdb_e7bf6fc; tests cover untrusted key, tampered body, future time, secret in a signed fix, contexts absent from bundles.
+
+## 2026-12-09 — Embodied databases batch 2: skills, voice consent, perception memory
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; controls for CWE-347, CWE-359, CWE-400, CWE-770, CWE-190, CWE-59, CWE-20, CWE-89
+- **Severity:** n/a (new opt-in features)
+- **Affected:** crates/nexus-embodb (`skills.rs`, `voice.rs`, `episodes.rs`, `competence.rs`, `trails.rs`, MCP, CLI)
+- **What changed:** voices need a consent record signed by the speaker's Ed25519 key (ring =0.17.14, workspace pin), re-verified on every use, with uses and expiry, and a voice id cannot move to another key; only pitch statistics, 64-bit frame hashes and band masks are stored (no audio, no pixels); skill parameters (typed text) stay in memory; skills compile only from proven routes and check the screen after each step; WAV sizes use checked arithmetic; `vox-render` never overwrites. No new third-party crate.
+- **Why it is secure now:** NIST AC-3 / SI-7 (consent as a signed, verified authorization), SC-28 / CWE-359 (no raw media at rest), SC-5 (bounds), OWASP LLM08 (bounded agency for skills).
+- **Verification:** `cargo test -p nexus-embodb` 45/45 incl. consent tamper/forgery/expiry/takeover/edited-row, raw-file scans for typed text, audio and pixels (HistoryTest/runs/2026-12-09_045658Z_embodb_1afa883).
+
+## 2026-12-09 — Embodied intelligence databases (atlas, ledger, code graph, MCP)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; controls for CWE-200, CWE-359, CWE-22, CWE-59, CWE-367, CWE-377, CWE-400, CWE-770, CWE-639, CWE-330, CWE-835, CWE-89, CWE-732, CWE-20
+- **Severity:** n/a (new opt-in feature)
+- **Affected:** crates/nexus-embodb (`atlas.rs`, `ledger.rs`, `codegraph.rs`, `mcp.rs`, CLI)
+- **What changed:** the atlas stores no screen text (names as truncated SHA-256 of a digit-masked form, password names dropped, typed text never stored, no pixels); the code graph is confined to its root (relative paths, canonical check, links never followed), edits need the SHA-256 of the text the agent read, write atomically and undo only from the exact written state; ledger leases use OS CSPRNG tokens, events are hash-chained, cycles (including inherited) are refused; MCP write tools exist only with `--allow-write`; every input bounded. No new third-party crate (getrandom 0.2.17 already in Cargo.lock; OSV.dev 2026-12-09: no advisories).
+- **Why it is secure now:** NIST SC-28 / CWE-359 (no screen text at rest), AC-3/AC-6 and OWASP LLM06 (deny by default, root confinement), AU-9/AU-10 (tamper-evident task history), SC-5 (bounded resources).
+- **Verification:** `cargo test -p nexus-embodb` 26/26 incl. a raw-file scan for screen text, symlink escapes, concurrent-change refusal and hash-chain tamper tests (HistoryTest/runs/2026-12-09_044515Z_embodb_2a887d0).
+
+## 2026-12-09 — Experience memory (lessons) and catdb MCP tools
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; controls for CWE-532, CWE-200, CWE-400, CWE-770, CWE-89, CWE-20, CWE-639
+- **Severity:** n/a (new opt-in feature)
+- **Affected:** crates/nexus-catdb (`lessons.rs`, `mcp.rs`, CLI)
+- **What changed:** failure text is scrubbed of secrets before storage and capped; raw samples are capped per lesson and in total and deleted on consolidation; fixes are data with confidence, never executed; MCP write tools exist only with `--allow-write` and the fix source is fixed to `agent`.
+- **Why it is secure now:** NIST AU-9 (no secrets in stored logs), SC-5 (bounded storage), AC-6 / OWASP LLM06 (no write tools by default).
+- **Verification:** `cargo test -p nexus-catdb` 28/28 incl. a raw-file check that a token is absent (HistoryTest/runs/2026-12-09_041349Z_catdb_ee6d939).
+
+## 2026-12-08 — Site learning batch 3: swarm sharing, agent tool, .dbrt export
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; controls for CWE-347, CWE-345, CWE-400, CWE-200, CWE-639, CWE-59, CWE-367, CWE-22, CWE-732, CWE-789, CWE-190
+- **Severity:** n/a (new opt-in features)
+- **Affected:** nexus-swarm (capability `share.sites`, sites topic), nexus-runtime (`sitelearn_share.rs`, `mesh_egress`, op `export_dbrt`), nexus-sitelearn (`mcp.rs`, `export_dbrt`), nexus-catdb (`dbrt_export.rs`)
+- **What changed:** swarm sharing of signed site bundles (off by default; import only into a named catdb and only from trusted keys; bad bundles strike the peer; outbound bundles pass the wire secret check, refuse); an MCP agent tool whose write tool exists only with `--allow-learn` and uses an owner-fixed requester; a `.dbrt` exporter that never overwrites or follows links, writes 0600 via temp file + rename, checks size caps with checked arithmetic before allocating, and records SHA-256 per tensor. `blake2` =0.11.0 (OSV.dev 2026-12-08: no advisories) used only for vocabulary keys, not as a security boundary. SL-10 (headless browser) deliberately not built in the cloud because it would need Chromium's sandbox turned off.
+- **Why it is secure now:** deny by default (NIST AC-3, AC-6), signature + allow-list before content (SI-7), bounded inputs (SC-5), OWASP LLM06 for the agent tool.
+- **Verification:** `cargo test -p nexus-catdb -p nexus-sitelearn -p nexus-swarm` 180/180 (HistoryTest/runs/2026-12-08_225140Z_sitelearn_8b539a4); runtime HTTP + two-node swarm lab 2/2 (HistoryTest/runs/2026-12-08_225308Z_sitelearn_8b539a4); `.dbrt` parity (HistoryTest/runs/2026-12-08_225352Z_sitelearn_8b539a4).
+
+## 2026-12-08 - Site learning desktop card: narrow settings route
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-915, CWE-918, CWE-79, CWE-601
+- **Severity:** n/a (no known vulnerability)
+- **Affected:** `crates/nexus-runtime/src/sitelearn_routes.rs` (`/sites/settings`), claude-ui `LearnedSites.tsx`,
+  `lib/sitelearn.ts`, `shared/endpoints.ts`, `bridge/types.ts`, claude-rust core `endpoints.rs`, `methods.rs`,
+  `describe.rs`.
+- **What changed:** the desktop can switch site learning and set its pace, but only through a merge route with a
+  fixed key list (`deny_unknown_fields`); network-trust keys (private-host exceptions, ports, https rule, proxy, CA,
+  trusted publishers) cannot be set from a window. Read-modify-write happens under one lock (CWE-362). Turning it on
+  is a sensitive action (native confirmation + audit). The window's op allow-list leaves out export/import/tick.
+  Third-party titles, links and errors render as text, never as HTML or links.
+- **Why it is secure now:** least privilege for the UI channel (NIST AC-6), mass-assignment protection (ASVS V13
+  / CWE-915), consent + audit for enabling egress (AC-3, AU-2). Formal compliance needs assessment.
+- **Verification:** [`2026-12-08_222941Z_sitelearn_f3f1bdb`](../HistoryTest/runs/2026-12-08_222941Z_sitelearn_f3f1bdb/RUN.md) (422 for a trust key, merge keeps trust keys),
+  [`2026-12-08_222858Z_claude-ui_f3f1bdb`](../HistoryTest/runs/2026-12-08_222858Z_claude-ui_f3f1bdb/RUN.md) (bridge drops trust keys, refuses export/import/tick),
+  [`2026-12-08_222913Z_claude-rust_f3f1bdb`](../HistoryTest/runs/2026-12-08_222913Z_claude-rust_f3f1bdb/RUN.md) (sensitive action declined path, parity).
+
+## 2026-12-08 - Site learning batch 2: signed site bundles, sitemaps, chat suggestions
+- **Type:** hardening (extends the opt-in site-learning feature; still off by default)
+- **CVE / CWE / advisory:** none; CWE-347, CWE-345, CWE-611, CWE-776, CWE-400, CWE-770, CWE-59, CWE-732, CWE-1333;
+  OWASP LLM01, LLM06
+- **Severity:** n/a (no known vulnerability)
+- **Affected:** `crates/nexus-sitelearn/src/{bundle,sitemap,chunk,intent}.rs` (new), `learner.rs`, `ledger.rs`,
+  `config.rs`, `fetch.rs`, CLI; `crates/nexus-runtime/src/sitelearn_routes.rs`; `nexus-catdb` `passage_text`.
+  Direct dependency `ring =0.17.14` (workspace pin, already in the tree).
+- **What changed:** (1) Shared crawls (SL-7): a node imports another node's learned site only after the Ed25519
+  signature over the exact body bytes verifies AND the publisher key is in `trusted_bundle_keys` (empty by
+  default); every page is re-checked against scope + URL rules, times in the future and oversized bundles refused;
+  imports logged with the key prefix; private key file created 0600 with `create_new`; CLI export never overwrites
+  or follows symlinks. (2) Sitemaps (SL-3): a tag scanner with no DTD or entity expansion (XXE / billion laughs not
+  possible), 10 MiB / 50,000-entry caps, off-host sitemaps ignored. (3) Chat suggestions (SL-2): `suggest` reads the
+  person's own message with a linear byte scan, applies the URL rules (literal private IPs refused) and returns
+  buttons; it never starts a fetch, so page text or model output cannot trigger crawls. (4) Per-requester page
+  quota (fair share).
+- **Why it is secure now:** integrity and authenticity of imported data (NIST SI-7, SC-8 intent, CWE-347/345),
+  deny-by-default trust list (AC-3), safe XML handling (CWE-611/776, ASVS V5.5), excessive-agency guard for
+  LLM-adjacent features (OWASP LLM06), resource limits (SC-5). Formal compliance needs assessment.
+- **Accepted risk:** a trusted publisher is trusted for content (documented; listing keys is the owner's choice);
+  `<lastmod>` is the site's own claim (pages without it are re-checked with conditional GET).
+- **Dependencies:** `ring` 0.17.14 — OSV.dev checked 2026-12-08: no advisories.
+- **Verification:** `cargo test -p nexus-sitelearn` 39/39 incl. tampered/untrusted bundles refused and import making
+  zero requests [`2026-12-08_221513Z_sitelearn_29e1ac8`](../HistoryTest/runs/2026-12-08_221513Z_sitelearn_29e1ac8/RUN.md); runtime HTTP test incl. 403 `untrusted_publisher`,
+  import while offline, suggestions with private links refused
+  [`2026-12-08_221552Z_sitelearn_29e1ac8`](../HistoryTest/runs/2026-12-08_221552Z_sitelearn_29e1ac8/RUN.md).
+
 ## 2026-12-08 - Site learning: fetching user-supplied sites (SSRF, politeness, secrets)
 - **Type:** hardening (new opt-in network feature, off by default)
 - **CVE / CWE / advisory:** none; CWE-918, CWE-400, CWE-770, CWE-312, CWE-522, CWE-200, CWE-20, CWE-89, CWE-1333,

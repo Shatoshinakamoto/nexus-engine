@@ -59,6 +59,20 @@ pub const MAX_DIAG_BYTES: u64 = 64 << 10;
 /// the topic is fixed: `TopicKind::Diag.id(&DIAG_BASE)`.
 pub const DIAG_BASE: [u8; 32] = [0; 32];
 
+/// Largest site-learning bundle (64 MiB, the `nexus-sitelearn` bundle cap).
+pub const MAX_SITE_BYTES: u64 = 64 << 20;
+
+/// Base of the one site-learning topic (SL-7b): sites are not tied to a model, so the topic is fixed:
+/// `TopicKind::Sites.id(&SITES_BASE)`.
+pub const SITES_BASE: [u8; 32] = [0; 32];
+
+/// Largest embodied pack (64 MiB, the `nexus-embodb` pack cap).
+pub const MAX_SKILL_PACK_BYTES: u64 = 64 << 20;
+
+/// Base of the one embodied-pack topic (EMB-15): packs name their apps inside, so the topic is fixed:
+/// `TopicKind::Skills.id(&SKILLS_BASE)`.
+pub const SKILLS_BASE: [u8; 32] = [0; 32];
+
 /// What a topic carries; each kind has its own id domain, switch and size cap.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum TopicKind {
@@ -68,6 +82,10 @@ pub enum TopicKind {
     Nxn,
     /// Redacted public diagnostics reports, switch `share.diag` (DIAG-6).
     Diag,
+    /// Signed site-learning bundles, switch `share.sites` (SL-7b).
+    Sites,
+    /// Signed embodied packs (screen atlas + skills), switch `share.skills` (EMB-15).
+    Skills,
 }
 
 impl TopicKind {
@@ -77,6 +95,8 @@ impl TopicKind {
             TopicKind::Nxu => Capability::ShareNxu,
             TopicKind::Nxn => Capability::ShareNxn,
             TopicKind::Diag => Capability::ShareDiag,
+            TopicKind::Sites => Capability::ShareSites,
+            TopicKind::Skills => Capability::ShareSkills,
         }
     }
 
@@ -86,6 +106,8 @@ impl TopicKind {
             TopicKind::Nxu => MAX_BLOB_BYTES,
             TopicKind::Nxn => MAX_PROFILE_BYTES,
             TopicKind::Diag => MAX_DIAG_BYTES,
+            TopicKind::Sites => MAX_SITE_BYTES,
+            TopicKind::Skills => MAX_SKILL_PACK_BYTES,
         }
     }
 
@@ -95,6 +117,8 @@ impl TopicKind {
             TopicKind::Nxu => topic_id(base_sha256),
             TopicKind::Nxn => profile_topic_id(base_sha256),
             TopicKind::Diag => diag_topic_id(base_sha256),
+            TopicKind::Sites => sites_topic_id(base_sha256),
+            TopicKind::Skills => skills_topic_id(base_sha256),
         }
     }
 }
@@ -103,6 +127,22 @@ impl TopicKind {
 pub fn diag_topic_id(base: &[u8; 32]) -> [u8; 32] {
     let mut h = Sha256::new();
     h.update(b"NEXUS-SWARM-V1\ndiag-topic\n");
+    h.update(base);
+    h.finalize().into()
+}
+
+/// The embodied-pack topic: `SHA-256("NEXUS-SWARM-V1\nskills-topic\n" || base)`, `base` = [`SKILLS_BASE`] (EMB-15).
+pub fn skills_topic_id(base: &[u8; 32]) -> [u8; 32] {
+    let mut h = Sha256::new();
+    h.update(b"NEXUS-SWARM-V1\nskills-topic\n");
+    h.update(base);
+    h.finalize().into()
+}
+
+/// The site-learning topic: `SHA-256("NEXUS-SWARM-V1\nsites-topic\n" || base)`, `base` = [`SITES_BASE`] (SL-7b).
+pub fn sites_topic_id(base: &[u8; 32]) -> [u8; 32] {
+    let mut h = Sha256::new();
+    h.update(b"NEXUS-SWARM-V1\nsites-topic\n");
     h.update(base);
     h.finalize().into()
 }
@@ -289,6 +329,15 @@ impl TopicServer {
         self.held.read().unwrap_or_else(|p| p.into_inner()).get(topic).map(|h| h.list.iter().map(|(r, _)| *r).collect()).unwrap_or_default()
     }
 
+    /// Stop holding one blob of a topic (e.g. an older bundle of a site that was learned again). True if it was held.
+    pub fn remove(&self, topic: &[u8; 32], sha256: &[u8; 32]) -> bool {
+        let mut held = self.held.write().unwrap_or_else(|p| p.into_inner());
+        let Some(h) = held.get_mut(topic) else { return false };
+        let before = h.list.len();
+        h.list.retain(|(r, _)| &r.sha256 != sha256);
+        before != h.list.len()
+    }
+
     /// Stop holding every blob of a topic.
     pub fn clear(&self, topic: &[u8; 32]) {
         self.held.write().unwrap_or_else(|p| p.into_inner()).remove(topic);
@@ -309,7 +358,7 @@ impl TopicServer {
         let held = self.held.read().unwrap_or_else(|p| p.into_inner());
         let Some(h) = held.get(&topic) else {
             // SECURITY: a peer allowed no topic kind is told "denied", never whether the topic exists (CWE-200).
-            let any = [TopicKind::Nxu, TopicKind::Nxn, TopicKind::Diag].iter().any(|k| self.slices.allows(&k.cap(), peer));
+            let any = [TopicKind::Nxu, TopicKind::Nxn, TopicKind::Diag, TopicKind::Sites, TopicKind::Skills].iter().any(|k| self.slices.allows(&k.cap(), peer));
             return err(if any { Status::UnknownSwarm } else { Status::Denied });
         };
         // SECURITY: the topic kind's own switch (`share.nxu` or `share.nxn`), scope, consent and kill checked on
@@ -523,6 +572,56 @@ mod tests {
         s.publish_kind(TopicKind::Nxn, tn, vec![1; 10]).unwrap();
         assert_eq!(s.publish(tn, vec![2; 10]).unwrap_err(), TopicError::WrongKind);
         assert_eq!(s.topics(), vec![(tn, TopicKind::Nxn)]);
+    }
+
+    /// EMB-15: the skills topic has its own switch (`share.skills`), id domain and 64 MiB cap.
+    #[test]
+    fn skills_topic_has_its_own_switch_cap_and_domain() {
+        let ts = TopicKind::Skills.id(&SKILLS_BASE);
+        assert_eq!(ts, skills_topic_id(&SKILLS_BASE));
+        assert_ne!(ts, sites_topic_id(&SKILLS_BASE));
+        assert_ne!(ts, diag_topic_id(&SKILLS_BASE));
+        let peer = [9; 32];
+        let on = |share_skills: bool| {
+            let sw = CapabilitySwitches { enabled: true, share_nxu: true, share_nxn: true, share_diag: true, share_sites: true, share_skills, ..Default::default() };
+            TopicServer::new(Arc::new(SliceServer::new(sw, Default::default(), 1_000_000)))
+        };
+        let s = on(true);
+        let a = s.publish_kind(TopicKind::Skills, ts, vec![1; 100]).unwrap();
+        assert_eq!(parse_have(decode_answer(&s.handle(&peer, &have_request(&ts))).unwrap()).unwrap().len(), 1);
+        assert!(s.remove(&ts, &a));
+        assert_eq!(s.publish_kind(TopicKind::Skills, ts, vec![0; MAX_SKILL_PACK_BYTES as usize + 1]).unwrap_err(), TopicError::TooLarge);
+        // Every other share switch on, `share.skills` off: denied.
+        let s = on(false);
+        s.publish_kind(TopicKind::Skills, ts, vec![1; 100]).unwrap();
+        assert_eq!(decode_answer(&s.handle(&peer, &have_request(&ts))).unwrap_err(), Status::Denied);
+    }
+
+    /// SL-7b: the sites topic has its own switch (`share.sites`), id domain and 64 MiB cap, and one bundle can be
+    /// withdrawn without touching the others.
+    #[test]
+    fn sites_topic_has_its_own_switch_cap_domain_and_remove() {
+        let ts = TopicKind::Sites.id(&SITES_BASE);
+        assert_eq!(ts, sites_topic_id(&SITES_BASE));
+        assert_ne!(ts, diag_topic_id(&SITES_BASE));
+        assert_ne!(ts, topic_id(&SITES_BASE));
+        let peer = [9; 32];
+        let on = |share_sites: bool| {
+            let sw = CapabilitySwitches { enabled: true, share_nxu: true, share_nxn: true, share_diag: true, share_sites, ..Default::default() };
+            TopicServer::new(Arc::new(SliceServer::new(sw, Default::default(), 1_000_000)))
+        };
+        let s = on(true);
+        let a = s.publish_kind(TopicKind::Sites, ts, vec![1; 100]).unwrap();
+        let b = s.publish_kind(TopicKind::Sites, ts, vec![2; 100]).unwrap();
+        assert_eq!(parse_have(decode_answer(&s.handle(&peer, &have_request(&ts))).unwrap()).unwrap().len(), 2);
+        assert!(s.remove(&ts, &a));
+        assert!(!s.remove(&ts, &a));
+        assert_eq!(s.held(&ts).iter().map(|r| r.sha256).collect::<Vec<_>>(), vec![b]);
+        assert_eq!(s.publish_kind(TopicKind::Sites, ts, vec![0; MAX_SITE_BYTES as usize + 1]).unwrap_err(), TopicError::TooLarge);
+        // Every other share switch on, `share.sites` off: denied.
+        let s = on(false);
+        s.publish_kind(TopicKind::Sites, ts, vec![1; 100]).unwrap();
+        assert_eq!(decode_answer(&s.handle(&peer, &have_request(&ts))).unwrap_err(), Status::Denied);
     }
 
     /// DIAG-6: the diagnostics topic answers any authenticated peer only while `share.diag` is on, is denied

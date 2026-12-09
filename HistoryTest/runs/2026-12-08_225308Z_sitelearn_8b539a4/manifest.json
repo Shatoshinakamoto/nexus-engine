@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "15c43e0a5dc7934c8b6e2cdf532fdab0be6160928d956d080ffeada63f321672",
+   "size": 1514
+  },
+  "command.txt": {
+   "sha256": "9044e287666d8c5298fca3be43422a0294675aa0d5276f66462b504a9e6ac087",
+   "size": 140
+  },
+  "environment.md": {
+   "sha256": "bff4ed804add9d3e2b90163e7beca3392d167d2027b71f47b99c233f9020e72c",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "a43948d8a3cfafe2873d4418e575e3877bfddb6ec08d3dee0aba699ca00e2e47",
+   "size": 851
+  },
+  "results/summary.txt": {
+   "sha256": "f456c2b60dc8ff5f51774d5846ef6a2d533004f9a0ce78782148215f6495357d",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3fa797f9408f84c96b5f2e3e269fb1512ffd3fad8e05fe13702289d7efbefc67",
+  "run_id": "2026-12-08_225140Z_sitelearn_8b539a4"
+ },
+ "run": {
+  "area": "sitelearn",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "8b539a4a2d96d1a3c1918459c7dca289010ed9c2",
+  "count_unit": "tests",
+  "date_utc": "2026-12-08T22:53:08Z",
+  "dirty": false,
+  "duration_s": 43.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_225308Z_sitelearn_8b539a4",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Runtime HTTP + two-node swarm lab for site learning (SL-7b, SL-9 op)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

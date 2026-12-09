@@ -10,6 +10,7 @@ Gateway security settings are constructor options, not process environment varia
 |---|---|---|
 | `NEXUS_PROXY_HOST` | `127.0.0.1` | Address the proxy binds to. Keep loopback for local use. |
 | `NEXUS_PROXY_PORT` | `11435` | TCP port for the proxy. |
+| `NEXUS_PROXY_LESSONS_DB` | unset (off) | nexus-proxy: path of a catdb file; the Failure Memory loop blocker then records tool failures as lessons, shows the known fix on a blocked repeat call and verifies a lesson when the tool later succeeds ([experience memory](../features/experience-memory.md), LRN-3). Error text is scrubbed of secrets before storage; keep the file owner-only. The proxy refuses to start if the file cannot be opened. |
 | `NEXUS_OLLAMA_URL` | `http://127.0.0.1:11434` | Upstream Ollama base URL. In Compose's Ollama profile, the service URL is `http://ollama:11434`. |
 | `NEXUS_RUNTIME_URL` | unset | nexus-proxy: optional native NEXUS runtime base URL; chat for the models it lists is routed there ([command](../commands/nexus-proxy.md)). Loopback only unless `NEXUS_ALLOW_REMOTE_OLLAMA=1`. |
 | `NEXUS_DB_PATH` | `./nexus_state.db` | SQLite state database path. |

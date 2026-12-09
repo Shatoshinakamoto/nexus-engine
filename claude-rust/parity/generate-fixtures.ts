@@ -544,6 +544,12 @@ const POST_FREEZE_ACTIONS: ReadonlySet<string> = new Set([
   "catdbConfigSet",
   "catdbList",
   "catdbOp",
+  "sitesList",
+  "sitesSettingsSet",
+  "sitesOp",
+  "embodbStatus",
+  "embodbTools",
+  "embodbConfigSet",
   "telemetryRecent",
   "firingRecent",
   "firingCapture",
@@ -563,6 +569,15 @@ const POST_FREEZE_BODIES: unknown[] = [
   { op: "teach", db: "notes", category: "science/space", text: "orbit", source: "x", path: "/etc/passwd" },
   { op: "context", db: "notes", prompt: "rocket", k: 4, max_chars: 4000, beam: 2 }, { op: "research_lookup", db: "notes", url: "https://e.org/" },
   { op: "drop_table", db: "notes" }, { op: "__proto__" }, { op: ["teach"] }, { op: "TEACH" }, { enabled: true, auto_bound: true, extra: 1 },
+  // Site-learning bodies: allowed ops, a learn with extra keys inside `learn` that must be dropped, a non-object
+  // `learn`, refused ops (export/import/tick stay CLI/API only, wrong case), and settings carrying network-trust
+  // keys that must be dropped (CWE-915).
+  // Embodied-memory switch bodies: both booleans, one missing (becomes false), extra keys dropped, a string refused.
+  { enabled: true, allow_write: true, path: "../x" }, { allow_write: true }, { enabled: "yes" },
+  { op: "learn", learn: { url: "https://docs.example.org/", requested_by: "me", catdb: "notes", insecure_allow_private_hosts: ["10.0.0.1"] }, path: "/x" },
+  { op: "learn", learn: ["https://e.org/"] }, { op: "suggest", text: "learn this site https://e.org/" }, { op: "forget", site_id: 3, forget_passages: true },
+  { op: "import", bundle: {} }, { op: "export", site_id: 1 }, { op: "tick" }, { op: "LEARN" },
+  { enabled: true, refresh_days: 7, insecure_allow_private_hosts: ["10.0.0.1"], use_system_proxy: true, trusted_bundle_keys: ["ab"] },
   // Live telemetry bodies: a valid filter and cursor, no filter, refused filters (upper case, space, too long, too
   // many, non-string, an encoded separator) and cursors that must read as 0 (negative, fraction, string, unsafe).
   { topics: "mesh.sync,cognitive_git.fork", after: 42 }, { topics: "", after: 0 }, { topics: null, after: 7 }, { topics: "Mesh.Sync" },

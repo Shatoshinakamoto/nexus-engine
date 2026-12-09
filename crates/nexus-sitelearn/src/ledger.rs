@@ -57,6 +57,7 @@ CREATE TABLE IF NOT EXISTS frontier(
   url_key TEXT NOT NULL, url TEXT NOT NULL, depth INTEGER NOT NULL,
   state TEXT NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, last_error TEXT,
   discovered_at INTEGER NOT NULL, generation INTEGER NOT NULL DEFAULT 0,
+  kind TEXT NOT NULL DEFAULT 'page', lastmod INTEGER,
   PRIMARY KEY(site, url_key));
 CREATE INDEX IF NOT EXISTS frontier_queue ON frontier(site, state, depth, discovered_at);
 CREATE TABLE IF NOT EXISTS page(
@@ -66,6 +67,7 @@ CREATE TABLE IF NOT EXISTS page(
   etag TEXT, last_modified TEXT, content_sha256 TEXT NOT NULL,
   passage_id INTEGER, redactions INTEGER NOT NULL, bytes INTEGER NOT NULL,
   requested_by TEXT NOT NULL, generation INTEGER NOT NULL,
+  passage_ids TEXT,
   PRIMARY KEY(site, url_key));
 CREATE TABLE IF NOT EXISTS host(
   host_key TEXT PRIMARY KEY,
@@ -79,6 +81,11 @@ CREATE TABLE IF NOT EXISTS request(
   url TEXT NOT NULL, site INTEGER, outcome TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS request_user ON request(requested_by, at);
 CREATE TABLE IF NOT EXISTS usage(hour INTEGER PRIMARY KEY, pages INTEGER NOT NULL, bytes INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS user_usage(day INTEGER NOT NULL, who TEXT NOT NULL, pages INTEGER NOT NULL, PRIMARY KEY(day, who));
+CREATE TABLE IF NOT EXISTS change(
+  id INTEGER PRIMARY KEY, site INTEGER NOT NULL REFERENCES site(id) ON DELETE CASCADE,
+  generation INTEGER NOT NULL, at INTEGER NOT NULL, url TEXT NOT NULL, kind TEXT NOT NULL, title TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS change_site ON change(site, generation);
 ";
 
 /// Kind label in `meta`.
@@ -108,6 +115,8 @@ pub struct SiteRow {
     pub pages_learned: i64,
     pub queued: i64,
     pub last_error: Option<String>,
+    /// Publisher key (hex) when the site came from a signed bundle (SL-7); None = crawled here.
+    pub origin: Option<String>,
 }
 
 /// One queued link.
@@ -117,6 +126,10 @@ pub struct QueuedLink {
     pub url: String,
     pub depth: i64,
     pub attempts: i64,
+    /// `page` or `sitemap`.
+    pub kind: String,
+    /// `<lastmod>` from a sitemap, ms.
+    pub lastmod: Option<i64>,
 }
 
 /// Per-host politeness state.
@@ -148,6 +161,28 @@ pub struct PageRow {
     pub bytes: i64,
     pub requested_by: String,
     pub generation: i64,
+    /// Every catdb passage of this page (one per chunk; the first is `passage_id`).
+    pub passage_ids: Vec<i64>,
+}
+
+/// Change counts of one generation (refresh summary).
+#[derive(Debug, Clone, Default, Serialize, PartialEq)]
+pub struct ChangeSummary {
+    pub generation: i64,
+    pub new: i64,
+    pub changed: i64,
+    pub removed: i64,
+}
+
+/// One recorded change.
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct ChangeRow {
+    pub generation: i64,
+    pub at: i64,
+    pub url: String,
+    /// `new`, `changed`, `removed`.
+    pub kind: String,
+    pub title: String,
 }
 
 /// New site values.
@@ -208,13 +243,18 @@ impl Ledger {
         )
         .map_err(sq)?;
         con.execute_batch(SCHEMA).map_err(sq)?;
+        migrate(&con)?;
         let kind: Option<String> = con
             .query_row("SELECT value FROM meta WHERE key='kind'", [], |r| r.get(0))
             .optional()
             .map_err(sq)?;
         match kind.as_deref() {
             None => {
-                con.execute("INSERT INTO meta(key, value) VALUES ('kind', ?1)", params![KIND]).map_err(sq)?;
+                con.execute(
+                    "INSERT INTO meta(key, value) VALUES ('kind', ?1)",
+                    params![KIND],
+                )
+                .map_err(sq)?;
             }
             Some(KIND) => {}
             Some(_) => return Err(SiteLearnError("store")),
@@ -232,18 +272,29 @@ impl Ledger {
     /// Site id for a scope key.
     pub fn site_id(&self, site_key: &str) -> Result<Option<i64>, SiteLearnError> {
         self.con
-            .query_row("SELECT id FROM site WHERE site_key=?1", params![site_key], |r| r.get(0))
+            .query_row(
+                "SELECT id FROM site WHERE site_key=?1",
+                params![site_key],
+                |r| r.get(0),
+            )
             .optional()
             .map_err(sq)
     }
 
     /// Number of sites.
     pub fn site_count(&self) -> Result<i64, SiteLearnError> {
-        self.con.query_row("SELECT COUNT(*) FROM site", [], |r| r.get(0)).map_err(sq)
+        self.con
+            .query_row("SELECT COUNT(*) FROM site", [], |r| r.get(0))
+            .map_err(sq)
     }
 
     /// Inserts a site in state `crawling` and queues its seed at depth 0.
-    pub fn insert_site(&mut self, s: &NewSite<'_>, seed_key: &str, now: i64) -> Result<i64, SiteLearnError> {
+    pub fn insert_site(
+        &mut self,
+        s: &NewSite<'_>,
+        seed_key: &str,
+        now: i64,
+    ) -> Result<i64, SiteLearnError> {
         let tx = self.con.transaction().map_err(sq)?;
         tx.execute(
             "INSERT INTO site(site_key, seed_url, scheme, host, port, prefix, whole_host, catdb, category, requested_by, \
@@ -267,7 +318,10 @@ impl Ledger {
 
     /// Loads one site.
     pub fn site(&self, id: i64) -> Result<SiteRow, SiteLearnError> {
-        self.sites_where("s.id = ?1", params![id])?.into_iter().next().ok_or(SiteLearnError("not_found"))
+        self.sites_where("s.id = ?1", params![id])?
+            .into_iter()
+            .next()
+            .ok_or(SiteLearnError("not_found"))
     }
 
     /// All sites, newest request first.
@@ -275,13 +329,17 @@ impl Ledger {
         self.sites_where("1 = 1", params![])
     }
 
-    fn sites_where(&self, cond: &str, p: &[&dyn rusqlite::ToSql]) -> Result<Vec<SiteRow>, SiteLearnError> {
+    fn sites_where(
+        &self,
+        cond: &str,
+        p: &[&dyn rusqlite::ToSql],
+    ) -> Result<Vec<SiteRow>, SiteLearnError> {
         // `cond` is one of the fixed strings above, never user input (CWE-89).
         let sql = format!(
             "SELECT s.id, s.seed_url, s.scheme || '://' || s.host || ':' || s.port || s.prefix, s.catdb, s.category, \
              s.requested_by, s.created_at, s.last_requested_at, s.last_started_at, s.last_completed_at, s.refresh_days, \
              s.next_refresh_at, s.auto_refresh, s.status, s.max_pages, s.max_depth, s.generation, s.pages_learned, \
-             (SELECT COUNT(*) FROM frontier f WHERE f.site = s.id AND f.state = 'queued'), s.last_error \
+             (SELECT COUNT(*) FROM frontier f WHERE f.site = s.id AND f.state = 'queued'), s.last_error, s.origin \
              FROM site s WHERE {cond} ORDER BY s.last_requested_at DESC, s.id DESC"
         );
         let mut st = self.con.prepare(&sql).map_err(sq)?;
@@ -308,6 +366,7 @@ impl Ledger {
                     pages_learned: r.get(17)?,
                     queued: r.get(18)?,
                     last_error: r.get(19)?,
+                    origin: r.get(20)?,
                 })
             })
             .map_err(sq)?;
@@ -315,7 +374,10 @@ impl Ledger {
     }
 
     /// Site scope fields (scheme, host, port, prefix, whole_host).
-    pub fn site_scope(&self, id: i64) -> Result<(String, String, u16, String, bool), SiteLearnError> {
+    pub fn site_scope(
+        &self,
+        id: i64,
+    ) -> Result<(String, String, u16, String, bool), SiteLearnError> {
         self.con
             .query_row(
                 "SELECT scheme, host, port, prefix, whole_host FROM site WHERE id=?1",
@@ -327,7 +389,12 @@ impl Ledger {
 
     /// Records a repeated request (dedupe hit) on a site.
     pub fn touch_request(&self, id: i64, now: i64) -> Result<(), SiteLearnError> {
-        self.con.execute("UPDATE site SET last_requested_at=?2 WHERE id=?1", params![id, now]).map_err(sq)?;
+        self.con
+            .execute(
+                "UPDATE site SET last_requested_at=?2 WHERE id=?1",
+                params![id, now],
+            )
+            .map_err(sq)?;
         Ok(())
     }
 
@@ -341,7 +408,13 @@ impl Ledger {
             params![id, now],
         )
         .map_err(sq)?;
-        let generation: i64 = tx.query_row("SELECT generation FROM site WHERE id=?1", params![id], |r| r.get(0)).map_err(sq)?;
+        let generation: i64 = tx
+            .query_row(
+                "SELECT generation FROM site WHERE id=?1",
+                params![id],
+                |r| r.get(0),
+            )
+            .map_err(sq)?;
         tx.execute(
             "UPDATE frontier SET state='queued', attempts=0, last_error=NULL, generation=?2 WHERE site=?1",
             params![id, generation],
@@ -366,16 +439,48 @@ impl Ledger {
         Ok(())
     }
 
-    /// Sets status (and an optional fixed error code).
-    pub fn set_site_status(&self, id: i64, status: &str, err: Option<&str>) -> Result<(), SiteLearnError> {
+    /// Marks a site learned from an imported, signed bundle (SL-7): idle, completed at the
+    /// publisher's `learned_at`, next refresh one window later. `origin` is the publisher key (hex),
+    /// stored as last_error-free provenance in `origin`.
+    pub fn finish_imported(
+        &self,
+        id: i64,
+        learned_at: i64,
+        origin: &str,
+    ) -> Result<(), SiteLearnError> {
         self.con
-            .execute("UPDATE site SET status=?2, last_error=?3 WHERE id=?1", params![id, status, err])
+            .execute(
+                "UPDATE site SET status='idle', last_error=NULL, last_completed_at=?2, \
+                 next_refresh_at = ?2 + refresh_days * 86400000, origin=?3 WHERE id=?1",
+                params![id, learned_at, origin],
+            )
+            .map_err(sq)?;
+        Ok(())
+    }
+
+    /// Sets status (and an optional fixed error code).
+    pub fn set_site_status(
+        &self,
+        id: i64,
+        status: &str,
+        err: Option<&str>,
+    ) -> Result<(), SiteLearnError> {
+        self.con
+            .execute(
+                "UPDATE site SET status=?2, last_error=?3 WHERE id=?1",
+                params![id, status, err],
+            )
             .map_err(sq)?;
         Ok(())
     }
 
     /// Updates per-site settings.
-    pub fn set_site_refresh(&self, id: i64, refresh_days: u32, auto_refresh: bool) -> Result<(), SiteLearnError> {
+    pub fn set_site_refresh(
+        &self,
+        id: i64,
+        refresh_days: u32,
+        auto_refresh: bool,
+    ) -> Result<(), SiteLearnError> {
         let n = self
             .con
             .execute(
@@ -392,9 +497,11 @@ impl Ledger {
 
     /// Removes a site from the ledger (frontier and provenance rows go with it).
     pub fn delete_site(&self, id: i64) -> Result<Vec<i64>, SiteLearnError> {
-        let mut st = self.con.prepare("SELECT passage_id FROM page WHERE site=?1 AND passage_id IS NOT NULL").map_err(sq)?;
-        let ids = st.query_map(params![id], |r| r.get(0)).map_err(sq)?.collect::<Result<Vec<i64>, _>>().map_err(sq)?;
-        let n = self.con.execute("DELETE FROM site WHERE id=?1", params![id]).map_err(sq)?;
+        let ids = self.all_passages(id)?;
+        let n = self
+            .con
+            .execute("DELETE FROM site WHERE id=?1", params![id])
+            .map_err(sq)?;
         if n == 0 {
             return Err(SiteLearnError("not_found"));
         }
@@ -407,7 +514,11 @@ impl Ledger {
             .con
             .prepare("SELECT id FROM site WHERE status='crawling' ORDER BY last_served ASC, id ASC")
             .map_err(sq)?;
-        let v = st.query_map([], |r| r.get(0)).map_err(sq)?.collect::<Result<Vec<i64>, _>>().map_err(sq)?;
+        let v = st
+            .query_map([], |r| r.get(0))
+            .map_err(sq)?
+            .collect::<Result<Vec<i64>, _>>()
+            .map_err(sq)?;
         Ok(v)
     }
 
@@ -418,13 +529,22 @@ impl Ledger {
             .prepare("SELECT id FROM site WHERE auto_refresh=1 AND next_refresh_at IS NOT NULL AND next_refresh_at <= ?1 \
                  AND (status='idle' OR (status='failed' AND generation < 3)) ORDER BY next_refresh_at")
             .map_err(sq)?;
-        let v = st.query_map(params![now], |r| r.get(0)).map_err(sq)?.collect::<Result<Vec<i64>, _>>().map_err(sq)?;
+        let v = st
+            .query_map(params![now], |r| r.get(0))
+            .map_err(sq)?
+            .collect::<Result<Vec<i64>, _>>()
+            .map_err(sq)?;
         Ok(v)
     }
 
     /// Marks a site as served now (round-robin).
     pub fn served(&self, id: i64, now: i64) -> Result<(), SiteLearnError> {
-        self.con.execute("UPDATE site SET last_served=?2 WHERE id=?1", params![id, now]).map_err(sq)?;
+        self.con
+            .execute(
+                "UPDATE site SET last_served=?2 WHERE id=?1",
+                params![id, now],
+            )
+            .map_err(sq)?;
         Ok(())
     }
 
@@ -434,16 +554,34 @@ impl Ledger {
     pub fn next_queued(&self, site: i64) -> Result<Option<QueuedLink>, SiteLearnError> {
         self.con
             .query_row(
-                "SELECT url_key, url, depth, attempts FROM frontier WHERE site=?1 AND state='queued' ORDER BY depth, discovered_at, rowid LIMIT 1",
+                "SELECT url_key, url, depth, attempts, kind, lastmod FROM frontier WHERE site=?1 AND state='queued' \
+                 ORDER BY (kind = 'sitemap') DESC, depth, discovered_at, rowid LIMIT 1",
                 params![site],
-                |r| Ok(QueuedLink { url_key: r.get(0)?, url: r.get(1)?, depth: r.get(2)?, attempts: r.get(3)? }),
+                |r| {
+                    Ok(QueuedLink {
+                        url_key: r.get(0)?,
+                        url: r.get(1)?,
+                        depth: r.get(2)?,
+                        attempts: r.get(3)?,
+                        kind: r.get(4)?,
+                        lastmod: r.get(5)?,
+                    })
+                },
             )
             .optional()
             .map_err(sq)
     }
 
     /// Adds a discovered link if unknown. Returns true when added.
-    pub fn enqueue(&self, site: i64, url_key: &str, url: &str, depth: i64, now: i64, generation: i64) -> Result<bool, SiteLearnError> {
+    pub fn enqueue(
+        &self,
+        site: i64,
+        url_key: &str,
+        url: &str,
+        depth: i64,
+        now: i64,
+        generation: i64,
+    ) -> Result<bool, SiteLearnError> {
         let n = self
             .con
             .execute(
@@ -454,13 +592,70 @@ impl Ledger {
         Ok(n > 0)
     }
 
+    /// Adds a link found in a sitemap (`kind` `page`) or a sitemap itself (`kind` `sitemap`), or
+    /// refreshes the `lastmod` of a known one. Returns true when the row is new.
+    #[allow(clippy::too_many_arguments)]
+    pub fn enqueue_kind(
+        &self,
+        site: i64,
+        url_key: &str,
+        url: &str,
+        depth: i64,
+        now: i64,
+        generation: i64,
+        kind: &str,
+        lastmod: Option<i64>,
+    ) -> Result<bool, SiteLearnError> {
+        let n = self
+            .con
+            .execute(
+                "INSERT OR IGNORE INTO frontier(site, url_key, url, depth, state, discovered_at, generation, kind, lastmod) \
+                 VALUES (?1,?2,?3,?4,'queued',?5,?6,?7,?8)",
+                params![site, url_key, url, depth, now, generation, kind, lastmod],
+            )
+            .map_err(sq)?;
+        if n == 0 && lastmod.is_some() {
+            self.con
+                .execute(
+                    "UPDATE frontier SET lastmod=?3, depth=MIN(depth, ?4) WHERE site=?1 AND url_key=?2",
+                    params![site, url_key, lastmod, depth],
+                )
+                .map_err(sq)?;
+        }
+        Ok(n > 0)
+    }
+
+    /// Sitemap rows of a site (any state).
+    pub fn sitemap_count(&self, site: i64) -> Result<i64, SiteLearnError> {
+        self.con
+            .query_row(
+                "SELECT COUNT(*) FROM frontier WHERE site=?1 AND kind='sitemap'",
+                params![site],
+                |r| r.get(0),
+            )
+            .map_err(sq)
+    }
+
     /// Number of frontier rows of a site (all states).
     pub fn frontier_size(&self, site: i64) -> Result<i64, SiteLearnError> {
-        self.con.query_row("SELECT COUNT(*) FROM frontier WHERE site=?1", params![site], |r| r.get(0)).map_err(sq)
+        self.con
+            .query_row(
+                "SELECT COUNT(*) FROM frontier WHERE site=?1",
+                params![site],
+                |r| r.get(0),
+            )
+            .map_err(sq)
     }
 
     /// Sets a frontier row's state (`done`, `skipped`, `failed`, `queued`) and error code.
-    pub fn mark(&self, site: i64, url_key: &str, state: &str, err: Option<&str>, bump_attempts: bool) -> Result<(), SiteLearnError> {
+    pub fn mark(
+        &self,
+        site: i64,
+        url_key: &str,
+        state: &str,
+        err: Option<&str>,
+        bump_attempts: bool,
+    ) -> Result<(), SiteLearnError> {
         self.con
             .execute(
                 "UPDATE frontier SET state=?3, last_error=?4, attempts = attempts + ?5 WHERE site=?1 AND url_key=?2",
@@ -476,7 +671,7 @@ impl Ledger {
     pub fn page(&self, site: i64, url_key: &str) -> Result<Option<PageRow>, SiteLearnError> {
         self.con
             .query_row(
-                "SELECT url, final_url, title, fetched_at, http_status, etag, last_modified, content_sha256, passage_id, redactions, bytes, requested_by, generation \
+                "SELECT url, final_url, title, fetched_at, http_status, etag, last_modified, content_sha256, passage_id, redactions, bytes, requested_by, generation, passage_ids \
                  FROM page WHERE site=?1 AND url_key=?2",
                 params![site, url_key],
                 |r| {
@@ -494,6 +689,7 @@ impl Ledger {
                         bytes: r.get(10)?,
                         requested_by: r.get(11)?,
                         generation: r.get(12)?,
+                        passage_ids: parse_ids(r.get::<_, Option<String>>(13)?),
                     })
                 },
             )
@@ -506,7 +702,7 @@ impl Ledger {
         let mut st = self
             .con
             .prepare(
-                "SELECT url, final_url, title, fetched_at, http_status, etag, last_modified, content_sha256, passage_id, redactions, bytes, requested_by, generation \
+                "SELECT url, final_url, title, fetched_at, http_status, etag, last_modified, content_sha256, passage_id, redactions, bytes, requested_by, generation, passage_ids \
                  FROM page WHERE site=?1 ORDER BY fetched_at DESC LIMIT ?2",
             )
             .map_err(sq)?;
@@ -526,6 +722,7 @@ impl Ledger {
                     bytes: r.get(10)?,
                     requested_by: r.get(11)?,
                     generation: r.get(12)?,
+                    passage_ids: parse_ids(r.get::<_, Option<String>>(13)?),
                 })
             })
             .map_err(sq)?
@@ -538,14 +735,16 @@ impl Ledger {
     pub fn upsert_page(&self, site: i64, url_key: &str, p: &PageRow) -> Result<(), SiteLearnError> {
         self.con
             .execute(
-                "INSERT INTO page(site, url_key, url, final_url, title, fetched_at, http_status, etag, last_modified, content_sha256, passage_id, redactions, bytes, requested_by, generation) \
-                 VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15) \
+                "INSERT INTO page(site, url_key, url, final_url, title, fetched_at, http_status, etag, last_modified, content_sha256, passage_id, redactions, bytes, requested_by, generation, passage_ids) \
+                 VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16) \
                  ON CONFLICT(site, url_key) DO UPDATE SET url=excluded.url, final_url=excluded.final_url, title=excluded.title, fetched_at=excluded.fetched_at, \
                  http_status=excluded.http_status, etag=excluded.etag, last_modified=excluded.last_modified, content_sha256=excluded.content_sha256, \
-                 passage_id=excluded.passage_id, redactions=excluded.redactions, bytes=excluded.bytes, requested_by=excluded.requested_by, generation=excluded.generation",
+                 passage_id=excluded.passage_id, redactions=excluded.redactions, bytes=excluded.bytes, requested_by=excluded.requested_by, generation=excluded.generation, \
+                 passage_ids=excluded.passage_ids",
                 params![
                     site, url_key, p.url, p.final_url, p.title, p.fetched_at, p.http_status, p.etag, p.last_modified,
-                    p.content_sha256, p.passage_id, p.redactions, p.bytes, p.requested_by, p.generation
+                    p.content_sha256, p.passage_id, p.redactions, p.bytes, p.requested_by, p.generation,
+                    serde_json::to_string(&p.passage_ids).unwrap_or_else(|_| "[]".into())
                 ],
             )
             .map_err(sq)?;
@@ -558,8 +757,180 @@ impl Ledger {
         Ok(())
     }
 
+    /// Every catdb passage id taught by a site (all chunks of all pages).
+    pub fn all_passages(&self, site: i64) -> Result<Vec<i64>, SiteLearnError> {
+        let mut st = self
+            .con
+            .prepare("SELECT passage_id, passage_ids FROM page WHERE site=?1")
+            .map_err(sq)?;
+        let rows = st
+            .query_map(params![site], |r| {
+                Ok((r.get::<_, Option<i64>>(0)?, r.get::<_, Option<String>>(1)?))
+            })
+            .map_err(sq)?;
+        let mut out = Vec::new();
+        for row in rows {
+            let (first, all) = row.map_err(sq)?;
+            let mut ids = parse_ids(all);
+            if ids.is_empty() {
+                ids.extend(first);
+            }
+            out.extend(ids);
+        }
+        out.sort_unstable();
+        out.dedup();
+        Ok(out)
+    }
+
+    /// Removes a page's provenance row (page gone or noindex) and recounts the site.
+    pub fn remove_page(&self, site: i64, url_key: &str) -> Result<(), SiteLearnError> {
+        self.con
+            .execute(
+                "DELETE FROM page WHERE site=?1 AND url_key=?2",
+                params![site, url_key],
+            )
+            .map_err(sq)?;
+        self.con
+            .execute(
+                "UPDATE site SET pages_learned = (SELECT COUNT(*) FROM page WHERE site=?1 AND passage_id IS NOT NULL) WHERE id=?1",
+                params![site],
+            )
+            .map_err(sq)?;
+        Ok(())
+    }
+
+    /// Records a change for the refresh summary (keeps the newest 10,000 per site).
+    pub fn record_change(
+        &self,
+        site: i64,
+        generation: i64,
+        at: i64,
+        url: &str,
+        kind: &str,
+        title: &str,
+    ) -> Result<(), SiteLearnError> {
+        self.con
+            .execute(
+                "INSERT INTO change(site, generation, at, url, kind, title) VALUES (?1,?2,?3,?4,?5,?6)",
+                params![site, generation, at, url, kind, title],
+            )
+            .map_err(sq)?;
+        self.con
+            .execute(
+                "DELETE FROM change WHERE site=?1 AND id <= (SELECT MAX(id) FROM change WHERE site=?1) - 10000",
+                params![site],
+            )
+            .map_err(sq)?;
+        Ok(())
+    }
+
+    /// Change counts of one generation.
+    pub fn change_summary(
+        &self,
+        site: i64,
+        generation: i64,
+    ) -> Result<ChangeSummary, SiteLearnError> {
+        let count = |k: &str| -> Result<i64, SiteLearnError> {
+            self.con
+                .query_row(
+                    "SELECT COUNT(*) FROM change WHERE site=?1 AND generation=?2 AND kind=?3",
+                    params![site, generation, k],
+                    |r| r.get(0),
+                )
+                .map_err(sq)
+        };
+        Ok(ChangeSummary {
+            generation,
+            new: count("new")?,
+            changed: count("changed")?,
+            removed: count("removed")?,
+        })
+    }
+
+    /// Recorded changes of a site, newest first (`generation` = only that one).
+    pub fn changes(
+        &self,
+        site: i64,
+        generation: Option<i64>,
+        limit: usize,
+    ) -> Result<Vec<ChangeRow>, SiteLearnError> {
+        let mut st = self
+            .con
+            .prepare(
+                "SELECT generation, at, url, kind, title FROM change WHERE site=?1 AND (?2 IS NULL OR generation=?2) \
+                 ORDER BY id DESC LIMIT ?3",
+            )
+            .map_err(sq)?;
+        let v = st
+            .query_map(params![site, generation, limit.min(10_000) as i64], |r| {
+                Ok(ChangeRow {
+                    generation: r.get(0)?,
+                    at: r.get(1)?,
+                    url: r.get(2)?,
+                    kind: r.get(3)?,
+                    title: r.get(4)?,
+                })
+            })
+            .map_err(sq)?
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(sq)?;
+        Ok(v)
+    }
+
+    /// Pages fetched today (UTC day) for sites requested by `who`.
+    pub fn user_pages_today(&self, who: &str, now: i64) -> Result<i64, SiteLearnError> {
+        Ok(self
+            .con
+            .query_row(
+                "SELECT pages FROM user_usage WHERE day=?1 AND who=?2",
+                params![now / 86_400_000, who],
+                |r| r.get(0),
+            )
+            .optional()
+            .map_err(sq)?
+            .unwrap_or(0))
+    }
+
+    /// Adds pages to `who`'s daily usage.
+    pub fn add_user_pages(&self, who: &str, now: i64, pages: i64) -> Result<(), SiteLearnError> {
+        let day = now / 86_400_000;
+        self.con
+            .execute(
+                "INSERT INTO user_usage(day, who, pages) VALUES (?1,?2,?3) ON CONFLICT(day, who) DO UPDATE SET pages=pages+?3",
+                params![day, who, pages],
+            )
+            .map_err(sq)?;
+        self.con
+            .execute("DELETE FROM user_usage WHERE day < ?1", params![day - 30])
+            .map_err(sq)?;
+        Ok(())
+    }
+
+    /// Marks a page as current for `generation` without a request (sitemap `<lastmod>` older
+    /// than our copy). The fetch time stays: nothing was fetched.
+    pub fn page_current(
+        &self,
+        site: i64,
+        url_key: &str,
+        generation: i64,
+    ) -> Result<(), SiteLearnError> {
+        self.con
+            .execute(
+                "UPDATE page SET generation=?3 WHERE site=?1 AND url_key=?2",
+                params![site, url_key, generation],
+            )
+            .map_err(sq)?;
+        Ok(())
+    }
+
     /// Marks a page as re-checked (304 Not Modified): new fetch time and generation only.
-    pub fn page_unchanged(&self, site: i64, url_key: &str, now: i64, generation: i64) -> Result<(), SiteLearnError> {
+    pub fn page_unchanged(
+        &self,
+        site: i64,
+        url_key: &str,
+        now: i64,
+        generation: i64,
+    ) -> Result<(), SiteLearnError> {
         self.con
             .execute(
                 "UPDATE page SET fetched_at=?3, generation=?4, http_status=304 WHERE site=?1 AND url_key=?2",
@@ -613,12 +984,23 @@ impl Ledger {
     /// Learn requests by `who` since `since` (ms).
     pub fn requests_since(&self, who: &str, since: i64) -> Result<i64, SiteLearnError> {
         self.con
-            .query_row("SELECT COUNT(*) FROM request WHERE requested_by=?1 AND at>=?2", params![who, since], |r| r.get(0))
+            .query_row(
+                "SELECT COUNT(*) FROM request WHERE requested_by=?1 AND at>=?2",
+                params![who, since],
+                |r| r.get(0),
+            )
             .map_err(sq)
     }
 
     /// Appends an audit row for a learn request (NIST AU-3).
-    pub fn log_request(&self, at: i64, who: &str, url: &str, site: Option<i64>, outcome: &str) -> Result<(), SiteLearnError> {
+    pub fn log_request(
+        &self,
+        at: i64,
+        who: &str,
+        url: &str,
+        site: Option<i64>,
+        outcome: &str,
+    ) -> Result<(), SiteLearnError> {
         self.con
             .execute(
                 "INSERT INTO request(at, requested_by, url, site, outcome) VALUES (?1,?2,?3,?4,?5)",
@@ -627,7 +1009,10 @@ impl Ledger {
             .map_err(sq)?;
         // Keep the audit table bounded: the newest 100k rows (CWE-400).
         self.con
-            .execute("DELETE FROM request WHERE id <= (SELECT MAX(id) FROM request) - 100000", [])
+            .execute(
+                "DELETE FROM request WHERE id <= (SELECT MAX(id) FROM request) - 100000",
+                [],
+            )
             .map_err(sq)?;
         Ok(())
     }
@@ -637,7 +1022,11 @@ impl Ledger {
         let hour = now / 3_600_000;
         Ok(self
             .con
-            .query_row("SELECT pages, bytes FROM usage WHERE hour=?1", params![hour], |r| Ok((r.get(0)?, r.get(1)?)))
+            .query_row(
+                "SELECT pages, bytes FROM usage WHERE hour=?1",
+                params![hour],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
             .optional()
             .map_err(sq)?
             .unwrap_or((0, 0)))
@@ -652,7 +1041,55 @@ impl Ledger {
                 params![hour, pages, bytes],
             )
             .map_err(sq)?;
-        self.con.execute("DELETE FROM usage WHERE hour < ?1", params![hour - 24 * 30]).map_err(sq)?;
+        self.con
+            .execute("DELETE FROM usage WHERE hour < ?1", params![hour - 24 * 30])
+            .map_err(sq)?;
         Ok(())
     }
+}
+
+/// Parses a stored JSON id list (bad or missing = empty).
+fn parse_ids(v: Option<String>) -> Vec<i64> {
+    v.and_then(|s| serde_json::from_str::<Vec<i64>>(&s).ok())
+        .unwrap_or_default()
+}
+
+/// Adds columns introduced after the first release to an existing ledger.
+fn migrate(con: &Connection) -> Result<(), SiteLearnError> {
+    let has = |table: &str, col: &str| -> Result<bool, SiteLearnError> {
+        // `table` is a fixed name from this function, never input (CWE-89).
+        let mut st = con
+            .prepare(&format!("PRAGMA table_info({table})"))
+            .map_err(sq)?;
+        let names = st
+            .query_map([], |r| r.get::<_, String>(1))
+            .map_err(sq)?
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(sq)?;
+        Ok(names.iter().any(|n| n == col))
+    };
+    for (table, col, ddl) in [
+        (
+            "frontier",
+            "kind",
+            "ALTER TABLE frontier ADD COLUMN kind TEXT NOT NULL DEFAULT 'page'",
+        ),
+        (
+            "frontier",
+            "lastmod",
+            "ALTER TABLE frontier ADD COLUMN lastmod INTEGER",
+        ),
+        (
+            "page",
+            "passage_ids",
+            "ALTER TABLE page ADD COLUMN passage_ids TEXT",
+        ),
+        // SL-7: publisher key of an imported bundle (NULL = crawled here).
+        ("site", "origin", "ALTER TABLE site ADD COLUMN origin TEXT"),
+    ] {
+        if !has(table, col)? {
+            con.execute_batch(ddl).map_err(sq)?;
+        }
+    }
+    Ok(())
 }

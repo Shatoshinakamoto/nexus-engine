@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2854ac32c080bee67e8c8c49bf4ffb74efeb4f5e1b79b92628eb23d2574a6038",
+   "size": 1546
+  },
+  "command.txt": {
+   "sha256": "5e74d67fefdef3a3511f639799e5d83ec8e36accce24eb1ed8c20dbaadce72e7",
+   "size": 83
+  },
+  "environment.md": {
+   "sha256": "e6afac7969519ca95c29a92ab5d720bf0f57d3212b7aa0f81ab50f64dee5b4f0",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "a495a01a9c621a36cd5880d259318fee7f3d878fc19a0d94948eb5ff83ee7ad9",
+   "size": 6431
+  },
+  "results/summary.txt": {
+   "sha256": "0461b07753e980c0221c2cdbd1f4aca6bba9065f47e2772b4844a6876db41e9f",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "762ec806e6f54e76ed58d4851dcbb75c584601b4490809bd66ceb4f9d5337aae",
+  "run_id": "2026-12-09_043519Z_catdb_d13b2c3"
+ },
+ "run": {
+  "area": "catdb",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "e7bf6fcae17e4d61122868620999e726b10dfbb8",
+  "count_unit": "tests",
+  "date_utc": "2026-12-09T04:44:04Z",
+  "dirty": false,
+  "duration_s": 131.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-09_044404Z_catdb_e7bf6fc",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 44,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Experience memory LRN-5/8/9/10 + regression of LRN-0..11",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

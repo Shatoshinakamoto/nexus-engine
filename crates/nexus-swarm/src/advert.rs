@@ -355,6 +355,8 @@ mod tests {
             seed: true,
             share_nxn: true,
             share_diag: true,
+            share_sites: true,
+            share_skills: true,
             share_nxu: true,
             inference: Some(PeerScope::All),
             training: Some(PeerScope::Trusted),

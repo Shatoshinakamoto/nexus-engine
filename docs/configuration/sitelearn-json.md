@@ -17,6 +17,11 @@ Feature: [`features/site-learning.md`](../features/site-learning.md). Code: `cra
 - Size cap: 64 KiB.
 - Also required: `catdb.json` `enabled: true` and runtime offline mode off.
 
+Reload: the file is read on every request and tick; no restart needed. Two routes write it: `POST
+/v1/nexus/catdb/sites/config` (the whole file, management token) and `POST /v1/nexus/catdb/sites/settings` (the desktop
+card: merges only `enabled`, `refresh_days`, `auto_refresh`, `max_pages_per_site`, `max_depth`, `min_host_delay_ms`,
+`pages_per_tick`, `max_pages_per_hour`, `use_sitemaps`, `pages_per_user_per_day`; any other key is refused with 422).
+
 ## Keys
 
 | Key | Type | Default | Allowed | Required | Description | Security impact (recommended) |
@@ -43,12 +48,20 @@ Feature: [`features/site-learning.md`](../features/site-learning.md). Code: `cra
 | `insecure_allow_private_hosts` | string list | `[]` | ≤512, **exact** names only (no `.domain`) | no | **INSECURE — DEV ONLY**: hosts that may resolve to private/loopback addresses (tests, the owner's own intranet) | Each entry opens an SSRF path to that host; keep empty in production (CWE-918) |
 | `extra_root_ca_file` | string or null | `null` | path ≤1024 chars, PEM ≤1 MiB | no | Extra trusted root CA (company proxy) | Adds trust; never disables certificate checks. Only add CAs you control |
 | `use_system_proxy` | bool | `false` | | no | Send requests through `HTTPS_PROXY` | The proxy re-resolves the host, so address pinning does not apply; use only with a trusted egress proxy |
+| `use_sitemaps` | bool | `true` | | no | Read the site's sitemaps (robots.txt `Sitemap:` lines, else `/sitemap.xml`) to seed the crawl and skip unchanged pages by `<lastmod>` on refresh (SL-3) | Fewer requests to the site; sitemaps on other hosts are never read (CWE-918) |
+| `max_sitemaps_per_site` | int | `10` | 0..=50 | no | Sitemap files read per site per generation (index files count) | CWE-400 |
+| `chunk_chars` | int | `4000` | 500..=64000 | no | Target passage size when a page is split at headings (SL-5); at most 64 passages per page | none |
+| `pages_per_user_per_day` | int | `2000` | 1..=100000 | no | Pages fetched per requester label per 24 h, across their sites (SL-6) | Fair share between users of one runtime (CWE-770) |
+| `trusted_bundle_keys` | string list | `[]` | ≤256, each 64 hex chars (Ed25519 public key) | no | Publishers whose signed site bundles may be imported (SL-7). Empty = import nothing (this node's own key is always accepted) | Deny by default (NIST SI-7, CWE-345). A listed key is trusted for content: list only nodes you control or trust. Public keys are not secrets |
+| `swarm_import_catdb` | string or null | `null` | catdb name `[a-z0-9_-]{1,48}` | no | Database that site bundles received over the swarm (`share_sites`, SL-7b) are imported into. `null` = received bundles are not imported | Deny by default: only bundles signed by `trusted_bundle_keys` are ever imported, after the same checks as `op: "import"`. A plain name, never a path (CWE-22) |
 
 Built-in deny list (cannot be removed): `localhost`, `*.localhost`, `*.local`, `*.internal`, `*.intranet`, `*.lan`,
 `*.home.arpa`, `*.corp`, `metadata`, `metadata.google.internal`, `instance-data`, `*.in-addr.arpa`, `*.ip6.arpa`, and
 any bare name without a dot. Every resolved address must be public regardless of names.
 
-No value in this file is a secret; nothing here needs a secrets manager.
+No value in this file is a secret; nothing here needs a secrets manager. The bundle signing **private** key is not in
+this file: it is `sitelearn-signing.key` (PKCS#8, created 0600 on first use) next to the ledger; back it up like any
+key and never share it.
 
 ## Complete annotated example
 
@@ -77,6 +90,12 @@ JSON has no comments; each line is explained in the table above.
   "deny_hosts": ["tracker.example.net"],
   "insecure_allow_private_hosts": [],
   "extra_root_ca_file": null,
-  "use_system_proxy": false
+  "use_system_proxy": false,
+  "use_sitemaps": true,
+  "max_sitemaps_per_site": 10,
+  "chunk_chars": 4000,
+  "pages_per_user_per_day": 2000,
+  "trusted_bundle_keys": ["0000000000000000000000000000000000000000000000000000000000000000"],
+  "swarm_import_catdb": null
 }
 ```

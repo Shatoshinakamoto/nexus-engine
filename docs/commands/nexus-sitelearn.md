@@ -72,11 +72,62 @@ Stops or restarts a site's crawl.
 Removes the site from the ledger; with `--forget-passages`, also forgets every passage it taught (exact catdb forget,
 text overwritten on disk).
 
+### `changes <site> [--generation N] [--limit N]`
+
+What each refresh found: `{"summary": {generation, new, changed, removed}, "changes": [{generation, at, url, kind,
+title}]}`. Without `--generation`, the summary is for the current generation and the list covers all (newest first,
+`--limit` default 100, at most 10,000).
+
+### `key`
+
+Prints this node's bundle signing public key (`{"public_key": "<64 hex>"}`); creates `sitelearn-signing.key` (0600)
+on first use. Give this key to nodes that should trust your bundles.
+
+### `export <site> --out <file>`
+
+Signs a bundle of a learned site (`nexus-site-bundle-v1`: pages, passages, provenance, crawl time) and writes it to
+`<file>`, which must not exist yet (no overwrite, no symlink following). Error `not_learned` if the site never
+finished a crawl.
+
+### `import <file> --catdb <name> [--category <path>]`
+
+Verifies and imports a peer's bundle: signature first, then the publisher must be in `trusted_bundle_keys` (or be
+this node). Every page is re-checked against the scope and URL rules. Fetches nothing. Output `imported` (site id,
+pages, passages, publisher, next refresh) or `local_is_newer`. Errors: `bad_bundle`, `untrusted_publisher`,
+`disabled`.
+
+### `export-dbrt <site> --out <file> [--f32]`
+
+SL-9. Compiles the category the site was learned into as an arena `.dbrt` model file (kind `dbrt-from-catdb-v1`).
+`--out` must not exist (files and links are never overwritten; created 0600). `--f32` stores 32-bit weights (half
+the size). Prints the report (`sha256`, `bytes`, `vocab`, `leaves`, `depth`, `skipped_non_ascii`). Errors:
+`not_found`, `not_learned`, `exists`, `nothing_learned`, `export_too_large`. The file holds the whole category,
+including passages taught there by hand or by other sites.
+
+### `mcp [--allow-learn] [--requester <label>] [--catdb <name>]`
+
+SL-2 agent tool: an MCP server on stdio (JSON-RPC 2.0, protocol `2025-06-18`, one message per line, 1 MiB cap).
+
+| Flag | Type | Default | What it does |
+|---|---|---|---|
+| `--allow-learn` | switch | off | Also list and accept `learn_site` (queues a site). **Gives agents a way to start network reads**: keep it off unless the gateway asks you before each call |
+| `--requester` | `[A-Za-z0-9_.@-]{1,64}` | `agent` | Requester label for quotas and provenance; the model cannot change it |
+| `--catdb` | catdb name | none | Default target database when a call names none |
+
+Tools: `site_status {url}` (read-only) and `learn_site {url, catdb?, category?}` (only with `--allow-learn`).
+Register it in the gateway (format in docs/MCP-GATEWAY.md), for example
+`NEXUS_MCP_SERVERS='[{"name":"sitelearn","options":{"type":"stdio","command":"nexus-sitelearn","args":["--dir","<models>/.nexus-catdb","mcp"],"env":{}}}]'`,
+and list `learn_site` in `NEXUS_MCP_APPROVAL_TOOLS` and
+`NEXUS_ALLOW_WRITE_TOOLS` only if agents should queue sites.
+
 ## Security implications
 
 - Nothing here can turn robots.txt off or exceed the config ceilings.
 - `insecure_allow_private_hosts` in the config (not a flag) is the only way to reach a private address; it is
   **INSECURE — DEV ONLY**.
+- `import` trusts the listed publisher for content; `trusted_bundle_keys` is the control. `export` output contains the
+  learned text of public pages (already scrubbed of credential-looking strings) and is safe to share.
+- `sitelearn-signing.key` is a private key (0600); `key` prints only the public half.
 - `forget --forget-passages` is irreversible for the taught text (by design: secure delete).
 
 ## Examples
@@ -105,8 +156,26 @@ nexus-sitelearn --dir models/.nexus-catdb pause 3
 nexus-sitelearn --dir models/.nexus-catdb forget 3 --forget-passages
 ```
 
+Sharing a crawl between two machines:
+
+```sh
+# node A
+nexus-sitelearn --dir models/.nexus-catdb key          # give this key to node B
+nexus-sitelearn --dir models/.nexus-catdb export 1 --out repo.bundle.json
+# node B (A's key listed in trusted_bundle_keys)
+nexus-sitelearn --dir models/.nexus-catdb import repo.bundle.json --catdb code
+nexus-sitelearn --dir models/.nexus-catdb changes 1
+```
+
 ## Runtime API equivalent
 
+`op: "export_dbrt"` (`site_id`, optional `f32`) writes `<catdb folder>/exports/site-<id>-<time>.dbrt` and returns
+`{file, sha256, bytes, kind, vocab, leaves, depth, category, skipped_non_ascii}`; the request cannot choose a path.
+Works offline; needs catdb on. Not in the desktop's `sitesOp` allow-list.
+
+
 `GET /v1/nexus/catdb/sites`, `POST /v1/nexus/catdb/sites/config`, `POST /v1/nexus/catdb/sites/op` with `op` one of
-`learn` (`{"learn": {url, requested_by, catdb, ...}}`), `pages`, `set_refresh`, `pause`, `resume`, `forget`, `tick`
-(all need the management token).
+`learn` (`{"learn": {url, requested_by, catdb, ...}}`), `pages`, `set_refresh`, `pause`, `resume`, `forget`, `tick`,
+`changes` (`site_id`, `generation`, `limit`), `key`, `export` (`site_id`; answers the bundle), `import` (`bundle`,
+`catdb`, `category`; needs catdb on, works offline; 403 `untrusted_publisher`), `suggest` (`text` = the person's own
+chat message; answers links, scopes, refusals and known sites; fetches nothing) (all need the management token).

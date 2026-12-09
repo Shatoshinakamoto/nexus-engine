@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1d1cfb8e6edb258983d71bb35b1fc4c9d9ab913ffa64ce51043164db91815fdc",
+   "size": 1747
+  },
+  "command.txt": {
+   "sha256": "04618728aa9f714b2768b5ae75a93dd9f34c712ae236cd74ae56ae1dde084d16",
+   "size": 104
+  },
+  "environment.md": {
+   "sha256": "8ff51d13e563ff0c9eb8fbc8b3bd38dacd511814cb5825f21cf4213ea7d543da",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "7cdb3db619c7ae2372e8283d112cccd223e67543db66e9c872b43d3873198d0a",
+   "size": 27336
+  },
+  "results/summary.txt": {
+   "sha256": "ea5d454ff275df6d2f21b23e8326ccdcf592581fc4b139f1e5f0e1b288745927",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "91edb4ec43c7df568b0aef0069fb8257adebfb22d5716e4c5a22d9526d1a70df",
+  "run_id": "2026-12-09_052911Z_claude-ui_cabaf4e"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "cabaf4eedaf592554c726ed3a6353f8e75c74bb9",
+  "count_unit": "tests",
+  "date_utc": "2026-12-09T05:29:26Z",
+  "dirty": false,
+  "duration_s": 23.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-09_052926Z_claude-rust_cabaf4e",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 377,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "thread Design embodied-AI database architectures",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-rust-core tests incl. embodb bridge parity (EMB-13b)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

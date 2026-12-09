@@ -39,6 +39,8 @@ nexus-swarm.workspace = true
 nexus-mesh.workspace = true
 # Opt-in category database (routed context, teach/forget, research cache) for .dbrt / NEXUS models.
 nexus-catdb.workspace = true
+# Opt-in embodied intelligence databases (EMB-13 routes, embodb_routes.rs); off until embodb.json enables it.
+nexus-embodb.workspace = true
 # Opt-in site learning into catdb (SSRF-guarded polite crawler, per-site refresh windows): docs/features/site-learning.md
 nexus-sitelearn.workspace = true
 # P2P-AI split-model stage protocol (ADR-038 E4): `nexus-runtime stage worker|head`. Workspace crate.

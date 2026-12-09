@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a3971884061ee51d080a3c089838593b36906ad536554dfdd296939a33344623",
+   "size": 1624
+  },
+  "command.txt": {
+   "sha256": "9e70471912bb92ba46166f4ba565956c634db2f2aa35425ec199920ee06e946c",
+   "size": 105
+  },
+  "environment.md": {
+   "sha256": "4594e0b360e85cb9cb399837f777c212333bec5ea60d44bc033698b83df2c562",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "cf2f3d585a5e298b9ef0144d5698ba77cf7ea21a1aea767bcb6fe06432cf16d7",
+   "size": 14064
+  },
+  "results/summary.txt": {
+   "sha256": "9531b576e33b99953703392f455351e81be19eb3d5b5b95fb13d02e34ab79f12",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "22c01123b70c15c7888a28728db0b946d83755d55a880668069d14159f90e38c",
+  "run_id": "2026-12-09_053536Z_embodb_8935e07"
+ },
+ "run": {
+  "area": "embodb",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "84f5e61c1939c0d2cd8e58373fbc3541fbf2d718",
+  "count_unit": "tests",
+  "date_utc": "2026-12-09T05:51:14Z",
+  "dirty": false,
+  "duration_s": 42.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-09_055114Z_embodb_84f5e61",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 172,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread Design embodied-AI database architectures",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-embodb + nexus-swarm suites after EMB-14/15 (packs, peer tracking, share.skills topic)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

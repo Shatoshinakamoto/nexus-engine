@@ -1,0 +1,18 @@
+   Compiling nexus-catdb v0.1.0 (/home/user/nexus-engine/crates/nexus-catdb)
+   Compiling nexus-sitelearn v0.1.0 (/home/user/nexus-engine/crates/nexus-sitelearn)
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 34.90s
+     Running tests/sitelearn_http.rs (target/debug/deps/sitelearn_http-182a9b053911b8f1)
+
+running 1 test
+test site_learning_routes_end_to_end ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.78s
+
+     Running tests/sitelearn_swarm_lab.rs (target/debug/deps/sitelearn_swarm_lab-661376341e3dc5c4)
+
+running 1 test
+test a_crawl_shared_over_the_swarm_is_imported_once_by_a_trusting_node ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.48s
+

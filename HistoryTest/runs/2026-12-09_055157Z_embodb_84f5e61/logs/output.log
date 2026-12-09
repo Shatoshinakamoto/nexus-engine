@@ -1,0 +1,24 @@
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 1m 37s
+     Running tests/embodb_http.rs (target/debug/deps/embodb_http-0bb055d369e50bb1)
+
+running 2 tests
+test off_by_default_and_token_required ... ok
+test agent_flow_over_http ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+
+     Running tests/embodb_swarm_lab.rs (target/debug/deps/embodb_swarm_lab-c2f86d26cabfc40e)
+
+running 1 test
+test a_learned_app_shared_over_the_swarm_is_imported_by_a_trusting_node ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.65s
+
+     Running tests/sitelearn_swarm_lab.rs (target/debug/deps/sitelearn_swarm_lab-a96582f782067435)
+
+running 1 test
+test a_crawl_shared_over_the_swarm_is_imported_once_by_a_trusting_node ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.48s
+

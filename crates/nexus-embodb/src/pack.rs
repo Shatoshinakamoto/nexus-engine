@@ -1,0 +1,441 @@
+//! File: crates/nexus-embodb/src/pack.rs
+//!
+//! Purpose: signed **embodied packs** (roadmap EMB-14 and the file half of EMB-15). One machine has learned how an
+//! app's screens connect (screen atlas) and which routes work (skills); it exports that as one signed file. Another
+//! machine that trusts the publisher's key imports it and can plan routes and replay skills in that app without
+//! exploring it first. Screen ids are hashes of the screen's structure, so the same app version yields the same ids
+//! on both machines.
+//!
+//! Format (`nexus-embodb-pack-v1`), JSON:
+//! `{"head": "<JSON text>", "public_key": hex, "signature": hex, "segments": {"atlas": "<JSON text>", ...}}`.
+//! The Ed25519 signature covers the exact bytes of `head`. `head` lists each segment's name, byte length and
+//! SHA-256, plus an RFC 6962-style Merkle root over the segments in name order. A reader can therefore verify one
+//! segment on its own against the signed root (a swarm peer may fetch only `skills`), and any change to any
+//! segment breaks the root.
+//!
+//! Segments: `atlas` ([`AtlasSegment`]: state ids, picture hashes, node counts, edges with counts; labels only when
+//! the publisher opts in) and `skills` (skill exports with their digests).
+//! Competence, trails, tasks, episodes and voices are never packed: they describe this person and this agent, not
+//! the app.
+//!
+//! Inputs: a pack file from a peer (untrusted until verified, and its contents stay untrusted data after that); the
+//! trusted publisher keys the person lists. Outputs: rows in the local atlas and skills databases.
+//!
+//! Security controls:
+//! - Authenticity and integrity: Ed25519 (`ring`, RFC 8032) over the head bytes, then SHA-256 per segment and the
+//!   Merkle root (NIST SI-7, CWE-345, CWE-347). Deny by default: only keys the person lists, or this node's own key.
+//! - The signature proves who published, not that the routes are right: peer edge counts are capped
+//!   ([`PEER_COUNT_CAP`]) so peer evidence alone never looks as reliable as local experience (an edge with 3 peer
+//!   successes scores 0.8, which competence treats as "act with checks"); local edges keep their own counts;
+//!   imported skills start with zero runs and every step is still checked against the live screen.
+//! - CWE-400: file, segment, state, edge and skill caps checked before parsing further; strict JSON
+//!   (`deny_unknown_fields`); a head time in the future is refused.
+//! - Privacy (CWE-200, CWE-359): no screen text or typed text exists in the atlas to export; labels only on
+//!   request.
+//! - Not an agent tool: export and import are CLI actions for the person (OWASP LLM06), like catdb lesson bundles.
+//! - Signing key: PKCS#8 in `<dir>/embodb-signing.key`, created 0600, never printed (CWE-522, NIST SC-12).
+//!
+//! Dependencies: ring (workspace pin, Ed25519), sha2, hex, serde_json.
+
+use std::collections::BTreeMap;
+use std::path::Path;
+
+use ring::rand::SystemRandom;
+use ring::signature::{Ed25519KeyPair, KeyPair, UnparsedPublicKey, ED25519};
+use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
+
+use crate::atlas::{Atlas, AtlasImport, AtlasSegment};
+use crate::skills::SkillLibrary;
+use crate::store::{now_ms, sha256_hex, EmbError};
+
+/// Format label.
+pub const FORMAT: &str = "nexus-embodb-pack-v1";
+/// Merkle scheme label written into the head.
+pub const MERKLE_SCHEME: &str = "sha256-rfc6962-v1";
+/// Largest pack file.
+pub const MAX_PACK_BYTES: u64 = 64 * 1024 * 1024;
+/// Most skills in one pack.
+pub const MAX_PACK_SKILLS: usize = 5_000;
+/// Peer success and failure counts are capped at this per edge.
+pub const PEER_COUNT_CAP: i64 = 3;
+/// Signing key file name.
+pub const KEY_FILE: &str = "embodb-signing.key";
+/// Segment names a pack may carry, in Merkle order.
+pub const SEGMENTS: &[&str] = &["atlas", "skills"];
+/// Allowed clock skew for the "not in the future" check.
+const SKEW_MS: i64 = 5 * 60 * 1000;
+
+/// The file as written.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Pack {
+    /// The signed head as JSON text.
+    pub head: String,
+    /// Ed25519 public key, 64 hex characters.
+    pub public_key: String,
+    /// Ed25519 signature over `head`, 128 hex characters.
+    pub signature: String,
+    /// Segment name to JSON text. May hold a subset of the head's segments.
+    pub segments: BTreeMap<String, String>,
+}
+
+/// The signed head.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Head {
+    pub format: String,
+    pub created_at: i64,
+    /// Apps the pack covers; every state must belong to one of them.
+    pub apps: Vec<String>,
+    pub segments: Vec<SegmentRef>,
+    pub merkle_scheme: String,
+    pub merkle_root: String,
+}
+
+/// One segment entry in the head.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct SegmentRef {
+    pub name: String,
+    pub bytes: u64,
+    pub sha256: String,
+}
+
+/// The skills segment.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
+#[serde(deny_unknown_fields)]
+pub struct SkillsSegment {
+    /// Values as [`SkillLibrary::export`] returns them.
+    pub skills: Vec<serde_json::Value>,
+}
+
+/// What an import changed.
+#[derive(Debug, Clone, Serialize, PartialEq, Default)]
+pub struct ImportReport {
+    /// Publisher key (hex).
+    pub publisher: String,
+    pub atlas: Option<AtlasImport>,
+    pub skills_added: Vec<String>,
+    /// Skills not added, with the reason code (e.g. `skill_exists`).
+    pub skills_skipped: Vec<(String, String)>,
+}
+
+/// Loads this machine's signing key from `dir`, creating it (0600) on first use.
+///
+/// Errors: `io`, `bad_key`.
+pub fn load_or_create_key(dir: &Path) -> Result<Ed25519KeyPair, EmbError> {
+    let path = dir.join(KEY_FILE);
+    if let Ok(m) = std::fs::symlink_metadata(&path) {
+        // SECURITY: a regular, small file only; never follow a link (CWE-59).
+        if !m.file_type().is_file() || m.len() > 4096 {
+            return Err(EmbError("io"));
+        }
+        let bytes = std::fs::read(&path).map_err(|_| EmbError("io"))?;
+        return Ed25519KeyPair::from_pkcs8(&bytes).map_err(|_| EmbError("bad_key"));
+    }
+    let pkcs8 =
+        Ed25519KeyPair::generate_pkcs8(&SystemRandom::new()).map_err(|_| EmbError("bad_key"))?;
+    let mut o = std::fs::OpenOptions::new();
+    o.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        // SECURITY: private key readable by the owner only (CWE-732, NIST SC-12).
+        o.mode(0o600);
+    }
+    use std::io::Write;
+    let mut f = o.open(&path).map_err(|_| EmbError("io"))?;
+    f.write_all(pkcs8.as_ref()).map_err(|_| EmbError("io"))?;
+    f.sync_all().map_err(|_| EmbError("io"))?;
+    Ed25519KeyPair::from_pkcs8(pkcs8.as_ref()).map_err(|_| EmbError("bad_key"))
+}
+
+/// Hex public key of a key pair.
+pub fn public_key_hex(key: &Ed25519KeyPair) -> String {
+    hex::encode(key.public_key().as_ref())
+}
+
+/// RFC 6962 Merkle tree hash over `(name, sha256)` leaves in the given order: leaf = SHA-256(0x00 || name || 0x00
+/// || digest bytes), node = SHA-256(0x01 || left || right), split at the largest power of two below n. An empty
+/// list hashes to SHA-256 of nothing.
+pub fn merkle_root(leaves: &[(String, [u8; 32])]) -> [u8; 32] {
+    fn leaf(name: &str, d: &[u8; 32]) -> [u8; 32] {
+        let mut h = Sha256::new();
+        h.update([0u8]);
+        h.update(name.as_bytes());
+        h.update([0u8]);
+        h.update(d);
+        h.finalize().into()
+    }
+    fn tree(l: &[[u8; 32]]) -> [u8; 32] {
+        match l.len() {
+            0 => Sha256::digest([]).into(),
+            1 => l[0],
+            n => {
+                let mut k = 1;
+                while k * 2 < n {
+                    k *= 2;
+                }
+                let mut h = Sha256::new();
+                h.update([1u8]);
+                h.update(tree(&l[..k]));
+                h.update(tree(&l[k..]));
+                h.finalize().into()
+            }
+        }
+    }
+    let hashed: Vec<[u8; 32]> = leaves.iter().map(|(n, d)| leaf(n, d)).collect();
+    tree(&hashed)
+}
+
+fn digest_bytes(hex_s: &str) -> Option<[u8; 32]> {
+    let v = hex::decode(hex_s).ok()?;
+    v.try_into().ok()
+}
+
+/// Builds and signs a pack for `apps` from what THIS machine learned (imported states, edges and skills are left
+/// out, so nothing is re-published under this machine's key).
+///
+/// * `atlas` - source of the atlas segment (`None` leaves it out).
+/// * `skills` - source of the skills segment; only skills of `apps` are packed (`None` leaves it out).
+/// * `include_labels` - share the person's state labels too.
+///
+/// Errors: `bad_app`, `nothing_to_pack`, `too_large`, `store`.
+pub fn export(
+    atlas: Option<&Atlas>,
+    skills: Option<&SkillLibrary>,
+    apps: &[String],
+    include_labels: bool,
+    key: &Ed25519KeyPair,
+) -> Result<Pack, EmbError> {
+    if apps.is_empty() || apps.len() > 64 {
+        return Err(EmbError("bad_app"));
+    }
+    let mut segs: BTreeMap<String, String> = BTreeMap::new();
+    if let Some(a) = atlas {
+        let seg = a.export_peer(apps, include_labels)?;
+        segs.insert(
+            "atlas".into(),
+            serde_json::to_string(&seg).map_err(|_| EmbError("store"))?,
+        );
+    }
+    if let Some(lib) = skills {
+        let mut out = SkillsSegment::default();
+        for app in apps {
+            for s in lib.list(Some(app))? {
+                // SECURITY: only skills compiled here; a peer's skill is never re-published under this key.
+                if lib.is_peer(&s.name)? {
+                    continue;
+                }
+                out.skills.push(lib.export(&s.name)?);
+            }
+        }
+        if out.skills.len() > MAX_PACK_SKILLS {
+            return Err(EmbError("too_large"));
+        }
+        segs.insert(
+            "skills".into(),
+            serde_json::to_string(&out).map_err(|_| EmbError("store"))?,
+        );
+    }
+    if segs.is_empty() {
+        return Err(EmbError("nothing_to_pack"));
+    }
+    let refs: Vec<SegmentRef> = segs
+        .iter()
+        .map(|(n, t)| SegmentRef {
+            name: n.clone(),
+            bytes: t.len() as u64,
+            sha256: sha256_hex(t.as_bytes()),
+        })
+        .collect();
+    let leaves: Vec<(String, [u8; 32])> = refs
+        .iter()
+        .map(|r| (r.name.clone(), digest_bytes(&r.sha256).unwrap_or([0; 32])))
+        .collect();
+    let head = Head {
+        format: FORMAT.into(),
+        created_at: now_ms(),
+        apps: apps.to_vec(),
+        segments: refs,
+        merkle_scheme: MERKLE_SCHEME.into(),
+        merkle_root: hex::encode(merkle_root(&leaves)),
+    };
+    let head_text = serde_json::to_string(&head).map_err(|_| EmbError("store"))?;
+    let total: u64 = head_text.len() as u64 + segs.values().map(|t| t.len() as u64).sum::<u64>();
+    if total > MAX_PACK_BYTES {
+        return Err(EmbError("too_large"));
+    }
+    let sig = key.sign(head_text.as_bytes());
+    Ok(Pack {
+        head: head_text,
+        public_key: public_key_hex(key),
+        signature: hex::encode(sig.as_ref()),
+        segments: segs,
+    })
+}
+
+/// Verifies the head: signature, publisher, format, time, segment list and Merkle root.
+///
+/// * `trusted` - publisher keys the person listed (hex). `own_key` - this machine's key, always trusted.
+///
+/// Errors: `bad_pack`, `untrusted_publisher`.
+pub fn verify_head(p: &Pack, trusted: &[String], own_key: Option<&str>) -> Result<Head, EmbError> {
+    const BAD: EmbError = EmbError("bad_pack");
+    if p.head.len() > 1024 * 1024 || p.public_key.len() != 64 || p.signature.len() != 128 {
+        return Err(BAD);
+    }
+    let pk = hex::decode(&p.public_key).map_err(|_| BAD)?;
+    let sig = hex::decode(&p.signature).map_err(|_| BAD)?;
+    // SECURITY: signature first, over the exact head bytes, before parsing them (CWE-347).
+    UnparsedPublicKey::new(&ED25519, &pk)
+        .verify(p.head.as_bytes(), &sig)
+        .map_err(|_| BAD)?;
+    let pk_hex = p.public_key.to_ascii_lowercase();
+    // SECURITY: deny by default: only keys the person listed, or this machine's own (NIST SI-7, CWE-345).
+    if !trusted.iter().any(|k| k.eq_ignore_ascii_case(&pk_hex)) && own_key != Some(pk_hex.as_str())
+    {
+        return Err(EmbError("untrusted_publisher"));
+    }
+    let h: Head = serde_json::from_str(&p.head).map_err(|_| BAD)?;
+    if h.format != FORMAT || h.merkle_scheme != MERKLE_SCHEME || h.created_at > now_ms() + SKEW_MS {
+        return Err(BAD);
+    }
+    if h.apps.is_empty() || h.apps.len() > 64 {
+        return Err(BAD);
+    }
+    // Segments: known names, strictly in Merkle order, no duplicates, sane sizes.
+    let mut last: Option<usize> = None;
+    let mut leaves = Vec::new();
+    for r in &h.segments {
+        let pos = SEGMENTS.iter().position(|n| *n == r.name).ok_or(BAD)?;
+        if last.is_some_and(|l| pos <= l) || r.bytes > MAX_PACK_BYTES {
+            return Err(BAD);
+        }
+        last = Some(pos);
+        leaves.push((r.name.clone(), digest_bytes(&r.sha256).ok_or(BAD)?));
+    }
+    if leaves.is_empty() || hex::encode(merkle_root(&leaves)) != h.merkle_root {
+        return Err(BAD);
+    }
+    Ok(h)
+}
+
+/// Checks one segment's text against the verified head.
+///
+/// Errors: `bad_pack` (unknown name, size or digest mismatch).
+pub fn verify_segment(h: &Head, name: &str, text: &str) -> Result<(), EmbError> {
+    let r = h
+        .segments
+        .iter()
+        .find(|r| r.name == name)
+        .ok_or(EmbError("bad_pack"))?;
+    if r.bytes != text.len() as u64 || !r.sha256.eq_ignore_ascii_case(&sha256_hex(text.as_bytes()))
+    {
+        return Err(EmbError("bad_pack"));
+    }
+    Ok(())
+}
+
+/// Reads a pack file with a size cap (regular files only).
+///
+/// Errors: `io`, `too_large`, `bad_pack`.
+pub fn read_file(path: &Path) -> Result<Pack, EmbError> {
+    let m = std::fs::symlink_metadata(path).map_err(|_| EmbError("io"))?;
+    // SECURITY: regular file, capped size, read before parsing (CWE-59, CWE-400).
+    if !m.file_type().is_file() {
+        return Err(EmbError("io"));
+    }
+    if m.len() > MAX_PACK_BYTES {
+        return Err(EmbError("too_large"));
+    }
+    let text = std::fs::read_to_string(path).map_err(|_| EmbError("io"))?;
+    if text.len() as u64 > MAX_PACK_BYTES {
+        return Err(EmbError("too_large"));
+    }
+    serde_json::from_str(&text).map_err(|_| EmbError("bad_pack"))
+}
+
+/// Writes a pack to a new file (never overwrites; 0600).
+///
+/// Errors: `io` (including "file exists").
+pub fn write_file(path: &Path, p: &Pack) -> Result<(), EmbError> {
+    let text = serde_json::to_string(p).map_err(|_| EmbError("store"))?;
+    let mut o = std::fs::OpenOptions::new();
+    o.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        o.mode(0o600);
+    }
+    use std::io::Write;
+    let mut f = o.open(path).map_err(|_| EmbError("io"))?;
+    f.write_all(text.as_bytes()).map_err(|_| EmbError("io"))?;
+    f.sync_all().map_err(|_| EmbError("io"))
+}
+
+/// Verifies and imports a pack. Segments not present in `p.segments` are skipped; `only` narrows further.
+/// The atlas goes first so imported skills find their screens.
+///
+/// Errors: as [`verify_head`] and [`verify_segment`], plus `bad_pack` for malformed segments, `too_large`,
+/// `not_configured` when a present segment has no local database, and store errors.
+pub fn import(
+    p: &Pack,
+    trusted: &[String],
+    own_key: Option<&str>,
+    atlas: Option<&Atlas>,
+    skills: Option<&SkillLibrary>,
+    only: Option<&[String]>,
+) -> Result<ImportReport, EmbError> {
+    let h = verify_head(p, trusted, own_key)?;
+    // Every segment text present must match the head before any segment is used (no partial trust).
+    for (name, text) in &p.segments {
+        verify_segment(&h, name, text)?;
+    }
+    let wanted =
+        |n: &str| p.segments.contains_key(n) && only.is_none_or(|o| o.iter().any(|x| x == n));
+    let mut rep = ImportReport {
+        publisher: p.public_key.to_ascii_lowercase(),
+        ..Default::default()
+    };
+    if wanted("atlas") {
+        let a = atlas.ok_or(EmbError("not_configured"))?;
+        let seg: AtlasSegment =
+            serde_json::from_str(&p.segments["atlas"]).map_err(|_| EmbError("bad_pack"))?;
+        rep.atlas = Some(a.import_peer(&seg, &h.apps, PEER_COUNT_CAP)?);
+    }
+    if wanted("skills") {
+        let lib = skills.ok_or(EmbError("not_configured"))?;
+        let a = atlas.ok_or(EmbError("not_configured"))?;
+        let seg: SkillsSegment =
+            serde_json::from_str(&p.segments["skills"]).map_err(|_| EmbError("bad_pack"))?;
+        if seg.skills.len() > MAX_PACK_SKILLS {
+            return Err(EmbError("too_large"));
+        }
+        for v in &seg.skills {
+            let name = v
+                .get("skill")
+                .and_then(|s| s.get("name"))
+                .and_then(|n| n.as_str())
+                .filter(|n| n.len() <= 64)
+                .unwrap_or("?")
+                .to_string();
+            // The skill's app must be one the head declares.
+            let app_ok = v
+                .get("skill")
+                .and_then(|s| s.get("app"))
+                .and_then(|x| x.as_str())
+                .is_some_and(|x| h.apps.iter().any(|a| a == x));
+            if !app_ok {
+                rep.skills_skipped.push((name, "bad_pack".into()));
+                continue;
+            }
+            match lib.import_peer(a, v) {
+                Ok(n) => rep.skills_added.push(n),
+                Err(EmbError(code)) => rep.skills_skipped.push((name, code.into())),
+            }
+        }
+    }
+    Ok(rep)
+}

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "cfd94db98d7603f185d8f138821c00f31fe73b2e0099f0de7ad5f420ddf747e6",
+   "size": 1892
+  },
+  "command.txt": {
+   "sha256": "ac98d805f9ebfe677b269da6b6de8a2a72664e6a01ece22d6e39d98d179cf2d2",
+   "size": 176
+  },
+  "environment.md": {
+   "sha256": "613b9db7ac6466d246df506be0c520cd7ccb5dcf5827b7f2038cafa33648dbf7",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "636103b1e36f837f814c5146afec70dba8ddaff273ead87a27d416d622a09dcb",
+   "size": 991
+  },
+  "results/summary.txt": {
+   "sha256": "ed2d9266d180aba8e5344c248834f24d75b307174487f74259dac5427b930d9e",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f06398c6c2af045465d88721031402f41ccff7eef9066ed845d8f756c6657bff",
+  "run_id": "2026-12-09_055114Z_embodb_84f5e61"
+ },
+ "run": {
+  "area": "embodb",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "84f5e61c1939c0d2cd8e58373fbc3541fbf2d718",
+  "count_unit": "tests",
+  "date_utc": "2026-12-09T05:51:57Z",
+  "dirty": false,
+  "duration_s": 103.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-09_055157Z_embodb_84f5e61",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread Design embodied-AI database architectures",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "runtime embodb routes + two-node swarm lab (EMB-15) + site-learning swarm lab regression",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

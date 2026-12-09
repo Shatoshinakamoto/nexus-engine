@@ -1891,4 +1891,26 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-08_215143Z_sitelearn_9649fba,2026-12-08T21:51:43Z,sitelearn,9649fba,,cloud container,pass,27,0,0,nexus-sitelearn unit + end-to-end tests (local test site)
 2026-12-08_215209Z_sitelearn_9649fba,2026-12-08T21:52:09Z,sitelearn,9649fba,,cloud container,pass,3,0,0,nexus-runtime site learning routes + catdb regression
 2026-12-08_215319Z_sitelearn_9649fba,2026-12-08T21:53:19Z,sitelearn,9649fba,,cloud container,pass,1,,,Live site learning of a public docs site (4 pages) through the egress proxy
+2026-12-08_221513Z_sitelearn_29e1ac8,2026-12-08T22:15:13Z,sitelearn,29e1ac8,,cloud container,pass,39,0,0,"Site learning batch 2: crate unit + e2e tests (sitemaps, passages, changes, quota, bundles, intent)"
+2026-12-08_221552Z_sitelearn_29e1ac8,2026-12-08T22:15:52Z,sitelearn,29e1ac8,,cloud container,pass,1,0,0,"Site learning batch 2: runtime HTTP routes (changes, suggest, export/import between two runtimes)"
+2026-12-08_222858Z_claude-ui_f3f1bdb,2026-12-08T22:28:58Z,claude-ui,f3f1bdb,,cloud container,pass,433,0,3,claude-ui tests incl. Learned sites helpers and bridge rules
+2026-12-08_222913Z_claude-rust_f3f1bdb,2026-12-08T22:29:13Z,claude-rust,f3f1bdb,,cloud container,pass,377,0,0,claude-rust-core tests + parity after adding site-learning actions
+2026-12-08_222941Z_sitelearn_f3f1bdb,2026-12-08T22:29:41Z,sitelearn,f3f1bdb,,cloud container,pass,1,0,0,Runtime sitelearn HTTP test incl. settings merge route and stats op
+2026-12-08_225140Z_sitelearn_8b539a4,2026-12-08T22:51:40Z,sitelearn,8b539a4,,cloud container,pass,180,0,0,"SL-7b/SL-2/SL-9 Rust tests: nexus-catdb, nexus-sitelearn, nexus-swarm"
+2026-12-08_225308Z_sitelearn_8b539a4,2026-12-08T22:53:08Z,sitelearn,8b539a4,,cloud container,pass,2,0,0,"Runtime HTTP + two-node swarm lab for site learning (SL-7b, SL-9 op)"
+2026-12-08_225352Z_sitelearn_8b539a4,2026-12-08T22:53:52Z,sitelearn,8b539a4,,cloud container,pass,,,,SL-9 .dbrt parity: Rust exporter vs arena Python builder and Runtime
+2026-12-09_041349Z_catdb_ee6d939,2026-12-09T04:13:49Z,catdb,ee6d939,,cloud container,pass,28,0,0,"LRN-1/LRN-2 experience memory + MCP tools, with catdb and .dbrt regression"
+2026-12-09_043237Z_catdb_d13b2c3,2026-12-09T04:32:37Z,catdb,d13b2c3,,cloud container,pass,36,0,0,LRN-3/4/6/11: lessons + HistoryTest import + families + explain/time travel/views (nexus-catdb) and proxy Failure Memory
+2026-12-09_043519Z_catdb_d13b2c3,2026-12-09T04:35:19Z,catdb,d13b2c3,,cloud container,pass,,,,"LRN-4 on the real HistoryTest archive: lessons from 1,900+ runs"
+2026-12-09_044404Z_catdb_e7bf6fc,2026-12-09T04:44:04Z,catdb,e7bf6fc,,cloud container,pass,44,0,0,Experience memory LRN-5/8/9/10 + regression of LRN-0..11
+2026-12-09_044416Z_embodb_f4ec6d8,2026-12-09T04:44:16Z,embodb,f4ec6d8,,cloud container,fail,21,1,0,"nexus-embodb EMB-1..4: atlas, ledger, code graph, MCP (incl. simulated-app and own-crates benchmarks)"
+2026-12-09_044515Z_embodb_2a887d0,2026-12-09T04:45:15Z,embodb,2a887d0,,cloud container,pass,26,0,0,"nexus-embodb EMB-1..4 re-run after ledger cycle fix (atlas, ledger, code graph, MCP, benchmarks)"
+2026-12-09_045658Z_embodb_1afa883,2026-12-09T04:56:58Z,embodb,1afa883,,cloud container,pass,45,0,0,"nexus-embodb EMB-1..11: atlas, ledger, code graph, MCP, skills, voice, episodes, sounds, competence, trails"
+2026-12-09_045929Z_embodb_9945885,2026-12-09T04:59:29Z,embodb,9945885,,cloud container,pass,46,0,0,"nexus-embodb full suite after EMB-4b MCP tools (competence, trails, vox_check)"
+2026-12-09_052018Z_embodb_5489503,2026-12-09T05:20:18Z,embodb,5489503,,cloud container,pass,48,0,0,EMB-13 runtime embodb routes over HTTP + full nexus-embodb suite
+2026-12-09_052911Z_claude-ui_cabaf4e,2026-12-09T05:29:11Z,claude-ui,cabaf4e,,cloud container,pass,436,0,3,claude-ui tests incl. Embodied memory card helpers and bridge rules (EMB-13b)
+2026-12-09_052926Z_claude-rust_cabaf4e,2026-12-09T05:29:26Z,claude-rust,cabaf4e,,cloud container,pass,377,0,0,claude-rust-core tests incl. embodb bridge parity (EMB-13b)
+2026-12-09_053536Z_embodb_8935e07,2026-12-09T05:35:36Z,embodb,8935e07,,cloud container,pass,51,0,0,nexus-embodb tests incl. signed packs (EMB-14)
+2026-12-09_055114Z_embodb_84f5e61,2026-12-09T05:51:14Z,embodb,84f5e61,,cloud container,pass,172,0,0,"nexus-embodb + nexus-swarm suites after EMB-14/15 (packs, peer tracking, share.skills topic)"
+2026-12-09_055157Z_embodb_84f5e61,2026-12-09T05:51:57Z,embodb,84f5e61,,cloud container,pass,4,0,0,runtime embodb routes + two-node swarm lab (EMB-15) + site-learning swarm lab regression
 2026-12-09_060933Z_fourth-mode-caps_f682c46,2026-12-09T06:09:33Z,fourth-mode-caps,f682c46,,cloud container,pass,7,0,0,Domain XIV batch 4 layer grid

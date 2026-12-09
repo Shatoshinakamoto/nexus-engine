@@ -1,0 +1,56 @@
+/**
+ * File: claude-ui/tests/sitelearn.test.ts
+ * Purpose: Checks the Learned sites helpers (src/lib/sitelearn.ts) and the bridge rules for the three site-learning
+ *          actions: exact `sitesOp` bodies, refusal of hostile input (credentials in links, non-http schemes, bad
+ *          requesters, out-of-range windows), the op allow-list (export/import/tick are not window actions) and that
+ *          settings never carry the network-trust keys (CWE-915, CWE-918).
+ * Inputs: fixed strings. Outputs: node:test results.
+ * Security: CWE-20 / CWE-522 input checks, CWE-915 mass assignment, OWASP LLM06 (no op starts a crawl by itself).
+ * Dependencies: node:test, node:assert.
+ */
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { learnBody, relTime, setRefreshBody, settingsBody, statusLabel } from "../src/lib/sitelearn";
+import { RUNTIME_ENDPOINTS, resolveEndpoint } from "../src/shared/endpoints";
+import { SENSITIVE_RUNTIME_ACTIONS } from "../src/bridge/types";
+
+test("learn bodies are exact and hostile links are refused", () => {
+  const ok = learnBody(" https://docs.example.org/guide/ ", "notes", "", { refreshDays: 7, wholeHost: true, category: "Web/Docs" });
+  assert.deepEqual(ok, { body: { op: "learn", learn: { url: "https://docs.example.org/guide/", requested_by: "desktop", catdb: "notes", category: "web/docs", whole_host: true, refresh_days: 7 } } });
+  for (const bad of ["ftp://e.org/", "javascript:alert(1)", "https://user:pw@e.org/", "https://e.org/a b", "", "https://" + "a".repeat(3000)]) {
+    assert.ok("problem" in learnBody(bad, "notes", "me"), bad);
+  }
+  assert.ok("problem" in learnBody("https://e.org/", "../x", "me"));
+  assert.ok("problem" in learnBody("https://e.org/", "notes", "me\nINJECT"));
+  assert.ok("problem" in learnBody("https://e.org/", "notes", "me", { refreshDays: 0 }));
+  assert.ok("problem" in learnBody("https://e.org/", "notes", "me", { refreshDays: 366 }));
+  assert.ok("problem" in learnBody("https://e.org/", "notes", "me", { category: "../../etc" }));
+});
+
+test("refresh and settings bodies", () => {
+  assert.deepEqual(setRefreshBody(3, 14, false), { body: { op: "set_refresh", site_id: 3, refresh_days: 14, auto_refresh: false } });
+  assert.ok("problem" in setRefreshBody(3, 1.5, true));
+  assert.ok("problem" in setRefreshBody(0, 7, true));
+  assert.deepEqual(settingsBody({ enabled: true, refresh_days: 400 }), { enabled: true });
+});
+
+test("bridge: op allow-list, nested learn keys and settings keys", () => {
+  const r = (b: unknown) => resolveEndpoint(RUNTIME_ENDPOINTS as never, "sitesOp", b);
+  const c = r({ op: "learn", learn: { url: "https://e.org/", requested_by: "me", catdb: "n", insecure_allow_private_hosts: ["10.0.0.1"] }, path: "/x" });
+  assert.equal(c.path, "/v1/nexus/catdb/sites/op");
+  assert.deepEqual(c.body, { op: "learn", learn: { url: "https://e.org/", requested_by: "me", catdb: "n" } });
+  for (const bad of ["export", "import", "tick", "LEARN", "__proto__", ""]) assert.throws(() => r({ op: bad }), /Invalid site operation/, bad);
+  const s = resolveEndpoint(RUNTIME_ENDPOINTS as never, "sitesSettingsSet", { enabled: true, insecure_allow_private_hosts: ["10.0.0.1"], use_system_proxy: true, trusted_bundle_keys: ["ab"], extra_root_ca_file: "/x" });
+  assert.equal(s.path, "/v1/nexus/catdb/sites/settings");
+  assert.deepEqual(s.body, { enabled: true });
+  assert.ok(SENSITIVE_RUNTIME_ACTIONS.includes("sitesSettingsSet"));
+  assert.ok(!SENSITIVE_RUNTIME_ACTIONS.includes("sitesList"));
+});
+
+test("labels", () => {
+  assert.equal(statusLabel("idle").label, "Learned");
+  assert.equal(statusLabel("<b>x</b>").label, "<b>x</b>");
+  assert.equal(relTime(null), "never");
+  assert.equal(relTime(1_000 + 3 * 86_400_000, 1_000), "in 3 days");
+  assert.equal(relTime(1_000, 1_000 + 2 * 3_600_000), "2 hours ago");
+});

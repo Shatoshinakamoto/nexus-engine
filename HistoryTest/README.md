@@ -166,6 +166,28 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-09 06:09:33 | fourth-mode-caps | `f682c46` | pass | [Domain XIV batch 4 layer grid](runs/2026-12-09_060933Z_fourth-mode-caps_f682c46/RUN.md) |
+| 2026-12-09 05:51:57 | embodb | `84f5e61` | pass | [runtime embodb routes + two-node swarm lab (EMB-15) + site-learning swarm lab regression](runs/2026-12-09_055157Z_embodb_84f5e61/RUN.md) |
+| 2026-12-09 05:51:14 | embodb | `84f5e61` | pass | [nexus-embodb + nexus-swarm suites after EMB-14/15 (packs, peer tracking, share.skills topic)](runs/2026-12-09_055114Z_embodb_84f5e61/RUN.md) |
+| 2026-12-09 05:35:36 | embodb | `8935e07` | pass | [nexus-embodb tests incl. signed packs (EMB-14)](runs/2026-12-09_053536Z_embodb_8935e07/RUN.md) |
+| 2026-12-09 05:29:26 | claude-rust | `cabaf4e` | pass | [claude-rust-core tests incl. embodb bridge parity (EMB-13b)](runs/2026-12-09_052926Z_claude-rust_cabaf4e/RUN.md) |
+| 2026-12-09 05:29:11 | claude-ui | `cabaf4e` | pass | [claude-ui tests incl. Embodied memory card helpers and bridge rules (EMB-13b)](runs/2026-12-09_052911Z_claude-ui_cabaf4e/RUN.md) |
+| 2026-12-09 05:20:18 | embodb | `5489503` | pass | [EMB-13 runtime embodb routes over HTTP + full nexus-embodb suite](runs/2026-12-09_052018Z_embodb_5489503/RUN.md) |
+| 2026-12-09 04:59:29 | embodb | `9945885` | pass | [nexus-embodb full suite after EMB-4b MCP tools (competence, trails, vox_check)](runs/2026-12-09_045929Z_embodb_9945885/RUN.md) |
+| 2026-12-09 04:56:58 | embodb | `1afa883` | pass | [nexus-embodb EMB-1..11: atlas, ledger, code graph, MCP, skills, voice, episodes, sounds, competence, trails](runs/2026-12-09_045658Z_embodb_1afa883/RUN.md) |
+| 2026-12-09 04:45:15 | embodb | `2a887d0` | pass | [nexus-embodb EMB-1..4 re-run after ledger cycle fix (atlas, ledger, code graph, MCP, benchmarks)](runs/2026-12-09_044515Z_embodb_2a887d0/RUN.md) |
+| 2026-12-09 04:44:16 | embodb | `f4ec6d8` | fail | [nexus-embodb EMB-1..4: atlas, ledger, code graph, MCP (incl. simulated-app and own-crates benchmarks)](runs/2026-12-09_044416Z_embodb_f4ec6d8/RUN.md) |
+| 2026-12-09 04:44:04 | catdb | `e7bf6fc` | pass | [Experience memory LRN-5/8/9/10 + regression of LRN-0..11](runs/2026-12-09_044404Z_catdb_e7bf6fc/RUN.md) |
+| 2026-12-09 04:35:19 | catdb | `d13b2c3` | pass | [LRN-4 on the real HistoryTest archive: lessons from 1,900+ runs](runs/2026-12-09_043519Z_catdb_d13b2c3/RUN.md) |
+| 2026-12-09 04:32:37 | catdb | `d13b2c3` | pass | [LRN-3/4/6/11: lessons + HistoryTest import + families + explain/time travel/views (nexus-catdb) and proxy Failure Memory](runs/2026-12-09_043237Z_catdb_d13b2c3/RUN.md) |
+| 2026-12-09 04:13:49 | catdb | `ee6d939` | pass | [LRN-1/LRN-2 experience memory + MCP tools, with catdb and .dbrt regression](runs/2026-12-09_041349Z_catdb_ee6d939/RUN.md) |
+| 2026-12-08 22:53:52 | sitelearn | `8b539a4` | pass | [SL-9 .dbrt parity: Rust exporter vs arena Python builder and Runtime](runs/2026-12-08_225352Z_sitelearn_8b539a4/RUN.md) |
+| 2026-12-08 22:53:08 | sitelearn | `8b539a4` | pass | [Runtime HTTP + two-node swarm lab for site learning (SL-7b, SL-9 op)](runs/2026-12-08_225308Z_sitelearn_8b539a4/RUN.md) |
+| 2026-12-08 22:51:40 | sitelearn | `8b539a4` | pass | [SL-7b/SL-2/SL-9 Rust tests: nexus-catdb, nexus-sitelearn, nexus-swarm](runs/2026-12-08_225140Z_sitelearn_8b539a4/RUN.md) |
+| 2026-12-08 22:29:41 | sitelearn | `f3f1bdb` | pass | [Runtime sitelearn HTTP test incl. settings merge route and stats op](runs/2026-12-08_222941Z_sitelearn_f3f1bdb/RUN.md) |
+| 2026-12-08 22:29:13 | claude-rust | `f3f1bdb` | pass | [claude-rust-core tests + parity after adding site-learning actions](runs/2026-12-08_222913Z_claude-rust_f3f1bdb/RUN.md) |
+| 2026-12-08 22:28:58 | claude-ui | `f3f1bdb` | pass | [claude-ui tests incl. Learned sites helpers and bridge rules](runs/2026-12-08_222858Z_claude-ui_f3f1bdb/RUN.md) |
+| 2026-12-08 22:15:52 | sitelearn | `29e1ac8` | pass | [Site learning batch 2: runtime HTTP routes (changes, suggest, export/import between two runtimes)](runs/2026-12-08_221552Z_sitelearn_29e1ac8/RUN.md) |
+| 2026-12-08 22:15:13 | sitelearn | `29e1ac8` | pass | [Site learning batch 2: crate unit + e2e tests (sitemaps, passages, changes, quota, bundles, intent)](runs/2026-12-08_221513Z_sitelearn_29e1ac8/RUN.md) |
 | 2026-12-08 21:53:19 | sitelearn | `9649fba` | pass | [Live site learning of a public docs site (4 pages) through the egress proxy](runs/2026-12-08_215319Z_sitelearn_9649fba/RUN.md) |
 | 2026-12-08 21:52:09 | sitelearn | `9649fba` | pass | [nexus-runtime site learning routes + catdb regression](runs/2026-12-08_215209Z_sitelearn_9649fba/RUN.md) |
 | 2026-12-08 21:51:43 | sitelearn | `9649fba` | pass | [nexus-sitelearn unit + end-to-end tests (local test site)](runs/2026-12-08_215143Z_sitelearn_9649fba/RUN.md) |

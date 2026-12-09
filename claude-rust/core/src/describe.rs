@@ -883,6 +883,58 @@ pub fn describe_runtime(action: &str, call: &EndpointCall) -> ApprovalRequest {
                 if on { "Turn on" } else { "Turn off" },
             )
         }
+        "embodbConfigSet" => {
+            let on = b.get("enabled").and_then(Value::as_bool).unwrap_or(false);
+            let write = b.get("allow_write").and_then(Value::as_bool).unwrap_or(false);
+            req(
+                act,
+                body,
+                match (on, write) {
+                    (false, _) => "off".into(),
+                    (true, false) => "on (read only)".into(),
+                    (true, true) => "on (agents may write)".into(),
+                },
+                match (on, write) {
+                    (false, _) => "Turn off embodied memory?".into(),
+                    (true, false) => "Turn on embodied memory (read only)?".into(),
+                    (true, true) => "Turn on embodied memory and let agents write to it?".into(),
+                },
+                vec![
+                    "Embodied memory keeps an agent's map of app screens, its task list, learned skills, how often it succeeds and which notes belong together, in files on this computer. Screen text and typed text are stored only as hashes.".into(),
+                    "With writing allowed, an agent holding the runtime token can add to these records. It can never edit your project files through these routes.".into(),
+                    format!("Request: {}", brief(Some(&Value::Object(b.clone())), FULL)),
+                ],
+                if on { "Turn on" } else { "Turn off" },
+            )
+        }
+        "sitesSettingsSet" => {
+            // Absent `enabled` means "leave it as it is": a settings change, not a switch.
+            let on = b.get("enabled").and_then(Value::as_bool);
+            req(
+                act,
+                body,
+                match on {
+                    Some(true) => "on".into(),
+                    Some(false) => "off".into(),
+                    None => "settings".into(),
+                },
+                match on {
+                    Some(true) => "Turn on site learning?".into(),
+                    Some(false) => "Turn off site learning?".into(),
+                    None => "Change site learning settings?".into(),
+                },
+                vec![
+                    "Site learning reads the web sites you ask for, slowly in the background, and teaches their pages to a category database on this computer. It obeys robots.txt, never reads private network addresses, and re-reads a site at most once per refresh window.".into(),
+                    "The private-address exceptions, proxy, extra certificates and trusted bundle publishers are not changed here; they stay as set in sitelearn.json.".into(),
+                    format!("Request: {}", brief(Some(&Value::Object(b.clone())), FULL)),
+                ],
+                match on {
+                    Some(true) => "Turn on",
+                    Some(false) => "Turn off",
+                    None => "Save",
+                },
+            )
+        }
         "generationsSet" => {
             let action = b.get("action").and_then(Value::as_str).unwrap_or("");
             let (title, detail, allow): (&str, &str, &str) = match action {

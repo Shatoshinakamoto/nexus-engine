@@ -1,0 +1,239 @@
+{
+  "already_imported": 0,
+  "failures_recorded": 194,
+  "runs_seen": 1903,
+  "skipped": 98,
+  "verified_by_pass": 106
+}
+
+real	0m2.738s
+user	0m0.927s
+sys	0m0.709s
+{
+  "already_imported": 1902,
+  "failures_recorded": 0,
+  "runs_seen": 1903,
+  "skipped": 1,
+  "verified_by_pass": 0
+}
+{
+  "by_status": [
+    [
+      "open",
+      23
+    ],
+    [
+      "regressed",
+      4
+    ],
+    [
+      "verified",
+      66
+    ]
+  ],
+  "lessons": 93,
+  "sample_bytes": 13347,
+  "samples": 42
+}
+{
+  "families": 0,
+  "lessons_merged": 0
+}
+{
+  "failures_in_active": 194,
+  "lessons_active": 93,
+  "open": 27,
+  "regressed": [
+    {
+      "confidence": 0.32499999999999996,
+      "first_seen": 1796547156,
+      "fix": "passed again in run 2026-12-06_203642Z_runtime-latency_32cba3b (commit 32cba3b1c7d4): LAT-11 prefill attention all items: runtime lib + batched suites",
+      "fix_source": "test",
+      "last_seen": 1796631198,
+      "occurrences": 6,
+      "regressions": 1,
+      "samples": 2,
+      "shape": "unit tests in runtime-latency failed on cloud",
+      "signature": "9ccff76740e6a04f5376548d9a2f6325",
+      "status": "regressed",
+      "successes": 1,
+      "summary": "Lesson 9ccff767 for tool test:runtime-latency (verified). Error shape: unit tests in runtime-latency failed on cloud. Seen 4 time(s) from 2026-12-06 to 2026-12-06. Example: unit tests in runtime-latency failed on cloud. While: run 2026-12-06_100407Z_runtime-latency_0f03178: Latency rounds merged + scheduler pacing (LAT-23): runtime, kernels, proxy, router9 tests | The command ended with exit code 101. | Not analysed in this…. Fix (test, confidence 0.65, verified 1 time(s)): passed again in run 2026-12-06_203642Z_runtime-latency_32cba3b (commit 32cba3b1c7d4): LAT-11 prefill attention all items: runtime lib + batched suites",
+      "tool": "test:runtime-latency"
+    },
+    {
+      "confidence": 0.33125,
+      "first_seen": 1796121144,
+      "fix": "passed again in run 2026-12-06_061114Z_runtime_5e1e03d (commit 5e1e03d125b5): Re-run of mpi_inject_http after a load-related failure in the full suite",
+      "fix_source": "test",
+      "last_seen": 1796555847,
+      "occurrences": 4,
+      "regressions": 2,
+      "samples": 2,
+      "shape": "integration tests in runtime failed on cloud",
+      "signature": "fb324c5744d4eca8631070abe378e32e",
+      "status": "regressed",
+      "successes": 2,
+      "summary": "Lesson fb324c57 for tool test:runtime (verified). Error shape: integration tests in runtime failed on cloud. Seen 2 time(s) from 2026-12-01 to 2026-12-06; came back 1 time(s) after a fix. Example: integration tests in runtime failed on cloud. While: run 2026-12-06_055636Z_runtime_5e1e03d: nexus-runtime tests after AR-01 singleflight and AR-02 late prefix lookup | The command ended with exit code 101. | Not analysed in this record; see the logs.. Fix (test, confidence 0.66, verified 2 time(s)): passed again in run 2026-12-06_061114Z_runtime_5e1e03d (commit 5e1e03d125b5): Re-run of mpi_inject_http after a load-related failure in the full suite",
+      "tool": "test:runtime"
+    },
+    {
+      "confidence": 0.33125,
+      "first_seen": 1796167054,
+      "fix": "passed again in run 2026-12-05_200129Z_runtime-ogec_e8d0c2b (commit e8d0c2be287c): OGEC-13: real SD-Turbo efferent profile written, verified and refused when tampered",
+      "fix_source": "test",
+      "last_seen": 1796501225,
+      "occurrences": 4,
+      "regressions": 2,
+      "samples": 1,
+      "shape": "other tests in runtime-ogec failed on cloud",
+      "signature": "187b0e7de01d22f738cb55bd237dd63e",
+      "status": "regressed",
+      "successes": 2,
+      "summary": "Lesson 187b0e7d for tool test:runtime-ogec (verified). Error shape: other tests in runtime-ogec failed on cloud. Seen 3 time(s) from 2026-12-01 to 2026-12-05; came back 1 time(s) after a fix. Example: other tests in runtime-ogec failed on cloud. While: run 2026-12-05_154231Z_runtime-ogec_b4050fc: OGEC-9: full nexus-runtime suite, no fail-fast | The command ended with exit code 101. | Not analysed in this record; see the logs.. Fix (test, confidence 0.66, verified 2 time(s)): passed again in run 2026-12-05_200129Z_runtime-ogec_e8d0c2b (commit e8d0c2be287c): OGEC-13: real SD-Turbo efferent profile written, verified and refused when tampered",
+      "tool": "test:runtime-ogec"
+    },
+    {
+      "confidence": 0.32499999999999996,
+      "first_seen": 1795465860,
+      "fix": "passed again in run 2026-11-23_203256Z_claude-electron_a3e23c3 (commit a3e23c3a0638): Electron smoke test with the bundled MCP gateway, after the PID fix (development run before the commit)",
+      "fix_source": "test",
+      "last_seen": 1795502040,
+      "occurrences": 2,
+      "regressions": 1,
+      "samples": 1,
+      "shape": "e#e tests in claude-electron failed on cloud",
+      "signature": "973cc0cb109f4ec208fed1d773da07be",
+      "status": "regressed",
+      "successes": 1,
+      "summary": "Lesson 973cc0cb for tool test:claude-electron (verified). Error shape: e#e tests in claude-electron failed on cloud. Seen 1 time(s) from 2026-11-23 to 2026-11-23. Example: e2e tests in claude-electron failed on cloud. While: run 2026-11-23_203100Z_claude-electron_a3e23c3: Electron smoke test with the bundled MCP gateway (development run before the commit) | The command ended with exit code 1. | Not analysed in this record…. Fix (test, confidence 0.65, verified 1 time(s)): passed again in run 2026-11-23_203256Z_claude-electron_a3e23c3 (commit a3e23c3a0638): Electron smoke test with the bundled MCP gateway, after the PID fix (development run before the commit)",
+      "tool": "test:claude-electron"
+    }
+  ],
+  "sample_bytes": 13347,
+  "samples_stored": 42,
+  "since": 1481430922,
+  "top": [
+    {
+      "confidence": 0.6666664123535155,
+      "first_seen": 1795464018,
+      "fix": "passed again in run 2026-11-24_105002Z_security-scan_62a8d82 (commit 62a8d8294b31): The secret-scan ignore list hides only the reviewed findings, over the whole PR #19 history and the new commits",
+      "fix_source": "test",
+      "last_seen": 1795517348,
+      "occurrences": 15,
+      "regressions": 8,
+      "samples": 0,
+      "shape": "scan tests in security-scan failed on cloud",
+      "signature": "82a7577e0a7706e360404f3b2c09435e",
+      "status": "verified",
+      "successes": 9,
+      "summary": "Lesson 82a7577e for tool test:security-scan (verified). Error shape: scan tests in security-scan failed on cloud. Seen 15 time(s) from 2026-11-23 to 2026-11-24; came back 8 time(s) after a fix. Example: scan tests in security-scan failed on cloud. While: run 2026-11-24_104908Z_security-scan_62a8d82: The secret-scan ignore list hides only the reviewed finding, Windows-run fixes after PR #19 | The command ended with exit code 1. | Not analysed in this r…. Fix (test, confidence 0.67, verified 9 time(s)): passed again in run 2026-11-24_105002Z_security-scan_62a8d82 (commit 62a8d8294b31): The secret-scan ignore list hides only the reviewed findings, over the whole PR #19 history and the new commits",
+      "tool": "test:security-scan"
+    },
+    {
+      "confidence": 0.6666664123535155,
+      "first_seen": 1796681719,
+      "fix": "passed again in run 2026-12-08_070859Z_fourth-mode-caps_0e6e76c (commit 0e6e76cd8cdf): FM-V evidence: all 39 TEST_FILES incl. IX-X deep grids CAP-9861..11860 (rerun after CAP-545 test fix)",
+      "fix_source": "test",
+      "last_seen": 1796711436,
+      "occurrences": 15,
+      "regressions": 8,
+      "samples": 0,
+      "shape": "unit tests in fourth-mode-caps failed on cloud",
+      "signature": "68e15080e5eca6df4f8ad25384f8ead4",
+      "status": "verified",
+      "successes": 9,
+      "summary": "Lesson 68e15080 for tool test:fourth-mode-caps (verified). Error shape: unit tests in fourth-mode-caps failed on cloud. Seen 15 time(s) from 2026-12-07 to 2026-12-08; came back 8 time(s) after a fix. Example: unit tests in fourth-mode-caps failed on cloud. While: run 2026-12-08_063036Z_fourth-mode-caps_8d617c4: FM-V evidence: all 39 TEST_FILES incl. IX-X deep grids CAP-9861..11860 | The command ended with exit code 1. | Not analysed in this record; see the log…. Fix (test, confidence 0.67, verified 9 time(s)): passed again in run 2026-12-08_070859Z_fourth-mode-caps_0e6e76c (commit 0e6e76cd8cdf): FM-V evidence: all 39 TEST_FILES incl. IX-X deep grids CAP-9861..11860 (rerun after CAP-545 test fix)",
+      "tool": "test:fourth-mode-caps"
+    },
+    {
+      "confidence": 0.6666656494140625,
+      "first_seen": 1795880349,
+      "fix": "passed again in run 2026-12-07_072234Z_runtime_3c8c7fb (commit 3c8c7fb2984c): nexus-runtime library tests after adaptive draft length",
+      "fix_source": "test",
+      "last_seen": 1796590095,
+      "occurrences": 13,
+      "regressions": 7,
+      "samples": 0,
+      "shape": "unit tests in runtime failed on cloud",
+      "signature": "3fa5836c18c915dfe7868c3b0ddf5c3d",
+      "status": "verified",
+      "successes": 8,
+      "summary": "Lesson 3fa5836c for tool test:runtime (verified). Error shape: unit tests in runtime failed on cloud. Seen 13 time(s) from 2026-11-28 to 2026-12-06; came back 7 time(s) after a fix. Example: unit tests in runtime failed on cloud. While: run 2026-12-06_204815Z_runtime_c2d67a3: nexus-runtime + nexus-ternary-kernels suites with the transposed hsum exact kernels | The command ended with exit code 101. | Not analysed in this record; see t…. Fix (test, confidence 0.67, verified 8 time(s)): passed again in run 2026-12-07_072234Z_runtime_3c8c7fb (commit 3c8c7fb2984c): nexus-runtime library tests after adaptive draft length",
+      "tool": "test:runtime"
+    },
+    {
+      "confidence": 0.6625,
+      "first_seen": 1796041854,
+      "fix": "passed again in run 2026-11-30_194900Z_desktop-native_5e96ea5 (commit 5e96ea5): Desktop native click-through: 8 of 8 pass incl. Updates (.nxu)",
+      "fix_source": "test",
+      "last_seen": 1796067978,
+      "occurrences": 9,
+      "regressions": 1,
+      "samples": 0,
+      "shape": "e#e tests in desktop-native failed on cloud",
+      "signature": "ee8a0a7f93375f90c2b2a1980b5f3ed3",
+      "status": "verified",
+      "successes": 2,
+      "summary": "Lesson ee8a0a7f for tool test:desktop-native (verified). Error shape: e#e tests in desktop-native failed on cloud. Seen 9 time(s) from 2026-11-30 to 2026-11-30; came back 1 time(s) after a fix. Example: e2e tests in desktop-native failed on cloud. While: run 2026-11-30_194618Z_desktop-native_79a46e8: Desktop native click-through run 12 (7/8, element cap still hit) | A real failure of an incomplete fix, kept as evidence. | Check 7: the first fix switch…. Fix (test, confidence 0.66, verified 2 time(s)): passed again in run 2026-11-30_194900Z_desktop-native_5e96ea5 (commit 5e96ea5): Desktop native click-through: 8 of 8 pass incl. Updates (.nxu)",
+      "tool": "test:desktop-native"
+    },
+    {
+      "confidence": 0.666650390625,
+      "first_seen": 1795461203,
+      "fix": "passed again in run 2026-11-28_132540Z_claude-rust_f09da63 (commit f09da63f196d): Tauri window on Xvfb: smoke plus safeguard-friction suite (source build)",
+      "fix_source": "test",
+      "last_seen": 1795872340,
+      "occurrences": 7,
+      "regressions": 5,
+      "samples": 0,
+      "shape": "e#e tests in claude-rust failed on cloud",
+      "signature": "e50adfe9d59a33d1b0a04ddc0da00966",
+      "status": "verified",
+      "successes": 6,
+      "summary": "Lesson e50adfe9 for tool test:claude-rust (verified). Error shape: e#e tests in claude-rust failed on cloud. Seen 7 time(s) from 2026-11-23 to 2026-11-28; came back 5 time(s) after a fix. Example: e2e tests in claude-rust failed on cloud. While: run 2026-11-28_132540Z_claude-rust_4b6ffa4: Tauri window friction suite BEFORE the expiry fix |  | friction: a question nobody answers expires after 120 s: the expired question was still on screen 30 …. Fix (test, confidence 0.67, verified 6 time(s)): passed again in run 2026-11-28_132540Z_claude-rust_f09da63 (commit f09da63f196d): Tauri window on Xvfb: smoke plus safeguard-friction suite (source build)",
+      "tool": "test:claude-rust"
+    }
+  ],
+  "verified_since": 70
+}
+{
+  "levels": [
+    {
+      "chosen": "lessons",
+      "gap": 0.0,
+      "prior_gap": 0.0,
+      "runner_up": null,
+      "top_tokens": []
+    },
+    {
+      "chosen": "lessons/test_fourth-mode-caps",
+      "gap": 4.006304188014269,
+      "prior_gap": 0.4054651081081646,
+      "runner_up": "lessons/test_fourth-mode-swarm-sweeps",
+      "top_tokens": [
+        {
+          "push": 2.307947036135431,
+          "token": "caps"
+        },
+        {
+          "push": 0.4208773871030509,
+          "token": "cloud"
+        },
+        {
+          "push": 0.4208773871030509,
+          "token": "failed"
+        },
+        {
+          "push": 0.3155168714452241,
+          "token": "fourth"
+        },
+        {
+          "push": 0.3155168714452241,
+          "token": "mode"
+        }
+      ]
+    }
+  ],
+  "path": "lessons/test_fourth-mode-caps",
+  "unknown_tokens": []
+}

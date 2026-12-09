@@ -621,6 +621,78 @@ impl SwarmManager {
         self.subscribe_kind(topic::TopicKind::Diag, topic::DIAG_BASE)
     }
 
+    /// Share a signed site-learning bundle on the one sites topic (SL-7b). Returns its SHA-256. A node holds at
+    /// most [`topic::MAX_HAVE`] blobs per topic; the caller replaces older bundles of the same site.
+    ///
+    /// # Errors
+    /// [`ManagerError::Killed`], [`ManagerError::Disabled`] when `share_sites` is off, or [`ManagerError::Topic`]
+    /// above 64 MiB or without room.
+    ///
+    /// # Security
+    /// The swarm does not read bundles; receivers verify the Ed25519 signature and their own trusted-publisher list.
+    pub fn publish_site_bundle(&self, bytes: Vec<u8>) -> Result<[u8; 32], ManagerError> {
+        self.publish_kind(topic::TopicKind::Sites, topic::SITES_BASE, bytes)
+    }
+
+    /// Stop sharing one site bundle (replaced by a newer crawl, or the site was forgotten). Never refused.
+    pub fn unpublish_site_bundle(&self, sha256: &[u8; 32]) -> bool {
+        self.inner.topics.remove(&topic::TopicKind::Sites.id(&topic::SITES_BASE), sha256)
+    }
+
+    /// Stop sharing every site bundle this node published (switch turned off). Never refused.
+    pub fn withdraw_site_bundles(&self) {
+        self.inner.topics.clear(&topic::TopicKind::Sites.id(&topic::SITES_BASE));
+    }
+
+    /// Collect site bundles other nodes share (SL-7b). Each arrives once after its SHA-256 and the 64 MiB cap are
+    /// checked; drop the receiver to stop.
+    ///
+    /// # Errors
+    /// [`ManagerError::Killed`], or [`ManagerError::Disabled`] when `share_sites` is off.
+    ///
+    /// # Security
+    /// Bundles come from strangers: the caller verifies signature + trusted publisher before importing, and calls
+    /// [`SwarmManager::report_bad_blob`] only for a provably bad one (malformed or bad signature).
+    pub fn subscribe_site_bundles(&self) -> Result<tokio::sync::mpsc::Receiver<topic::ReceivedBlob>, ManagerError> {
+        self.subscribe_kind(topic::TopicKind::Sites, topic::SITES_BASE)
+    }
+
+    /// Share a signed embodied pack (EMB-15) on the one skills topic. Returns its SHA-256.
+    ///
+    /// # Errors
+    /// [`ManagerError::Killed`], [`ManagerError::Disabled`] when `share_skills` is off, or [`ManagerError::Topic`]
+    /// above 64 MiB or without room.
+    ///
+    /// # Security
+    /// The swarm does not read packs; receivers verify the Ed25519 head, segment digests, Merkle root and their own
+    /// trusted-publisher list.
+    pub fn publish_skill_pack(&self, bytes: Vec<u8>) -> Result<[u8; 32], ManagerError> {
+        self.publish_kind(topic::TopicKind::Skills, topic::SKILLS_BASE, bytes)
+    }
+
+    /// Stop sharing one embodied pack (replaced by a newer one). Never refused.
+    pub fn unpublish_skill_pack(&self, sha256: &[u8; 32]) -> bool {
+        self.inner.topics.remove(&topic::TopicKind::Skills.id(&topic::SKILLS_BASE), sha256)
+    }
+
+    /// Stop sharing every embodied pack this node published (switch turned off). Never refused.
+    pub fn withdraw_skill_packs(&self) {
+        self.inner.topics.clear(&topic::TopicKind::Skills.id(&topic::SKILLS_BASE));
+    }
+
+    /// Collect embodied packs other nodes share (EMB-15). Each arrives once after its SHA-256 and the 64 MiB cap
+    /// are checked; drop the receiver to stop.
+    ///
+    /// # Errors
+    /// [`ManagerError::Killed`], or [`ManagerError::Disabled`] when `share_skills` is off.
+    ///
+    /// # Security
+    /// Packs come from strangers: the caller verifies before importing and calls
+    /// [`SwarmManager::report_bad_blob`] only for a provably bad one.
+    pub fn subscribe_skill_packs(&self) -> Result<tokio::sync::mpsc::Receiver<topic::ReceivedBlob>, ManagerError> {
+        self.subscribe_kind(topic::TopicKind::Skills, topic::SKILLS_BASE)
+    }
+
     fn publish_kind(&self, kind: topic::TopicKind, base_sha256: [u8; 32], bytes: Vec<u8>) -> Result<[u8; 32], ManagerError> {
         if kill::is_engaged() {
             return Err(ManagerError::Killed);

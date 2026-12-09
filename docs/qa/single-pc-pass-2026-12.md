@@ -352,6 +352,45 @@ Feature page `docs/features/site-learning.md`. CPU and network only, no GPU. Out
 | SL-PC-2 | Live GitHub repository (cloud proxy blocks github.com) | `nexus-sitelearn --dir A:\nexus-tests\sitelearn learn https://github.com/<public repo> --catdb code --by pc-pass --max-pages 30` with `sitelearn.json` `{"enabled": true}` (no proxy keys); `run` until `idle`; check categories `web/github-com/<owner>-<repo>/<folder>`, that no `/commits`, `/blame`, `/issues` pages were fetched, and that a second `learn` answers `already_learned`. Archive the status and pages output |
 | SL-PC-3 | Background updater in the runtime | runtime online + catdb on + sitelearn on with `tick_secs: 30`; learn a small docs folder; leave it 15 minutes; confirm in the runtime log that requests are spread (no burst) and that the hourly usage in `GET /v1/nexus/catdb/sites` matches |
 | SL-PC-4 | Own-network SSRF refusal | `learn http://<router LAN address>/` and `https://localhost/` must answer `private_address` / `host_denied` with no request in the router log |
+| SL-PC-5 | Bundle exchange PC ↔ cloud (SL-7) | On the PC after SL-PC-2: `nexus-sitelearn --dir A:\nexus-tests\sitelearn key` and `export <site> --out A:\nexus-tests\sitelearn\repo.bundle.json`; hand the file to a cloud thread, which lists the PC key in `trusted_bundle_keys`, imports it and checks `already_learned` with zero requests. Also check the key file ACL on NTFS (owner only) |
+| SL-PC-6 | Live sitemap site on the owner's network (SL-3) | Learn a public docs site that has a sitemap; on a forced refresh (`set-refresh <site> --days 1` and next day) check `skipped_by_lastmod` > 0 in the tick output and `changes <site>` |
+| SL-PC-7 | Desktop Learned sites card click-through (SL-1) | NEXUS Desktop with the runtime: Model Workshop › Category database on, create `research`; in Learned sites turn on (native confirmation appears), paste a docs link, **Check** (scope shown, nothing read), **Learn this site**; watch progress and next refresh; open details (pages, changes), save a 7-day window, pause/resume, forget. Screenshot each state; confirm page titles render as plain text |
+| SL-PC-8 | Swarm site sharing PC <-> cloud (SL-7b) | Both nodes: swarm consent + `share_sites: true`; node B lists node A's key (`nexus-sitelearn key`) in `trusted_bundle_keys` and sets `swarm_import_catdb`. Learn a docs site on A; within a few ticks B shows it with "shared by a peer" and answers `already_learned` for the same link. Forget on A, check the bundle is withdrawn |
+| SL-PC-9 | Agent tool through the MCP gateway (SL-2) | Register `nexus-sitelearn mcp --allow-learn --requester agent` in `NEXUS_MCP_SERVERS`, `learn_site` in `NEXUS_MCP_APPROVAL_TOOLS` and `NEXUS_ALLOW_WRITE_TOOLS`; run the `nexus` agent with `--tools` and ask it to learn a docs link; approve once, refuse once; check the site queues only after the yes and `site_status` reports it |
+| SL-PC-10 | Headless rendering design check (SL-10) | On the PC only: confirm a non-root, sandboxed Chromium can run behind a local filtering proxy before any code is written; record whether the sandbox starts without `--no-sandbox` |
+| SL-PC-11 | `.dbrt` export of a real learned site (SL-9) | After SL-PC-2/6, `nexus-sitelearn export-dbrt <site> --out A:\nexus-tests\sitelearn\site.dbrt`; open it with arena `python -m dbrt` / `Runtime` and classify a few questions about the site |
+
+## Experience memory (LRN, added 2026-12-09)
+
+Feature page: [experience-memory](../features/experience-memory.md). All cloud tests pass (run
+`2026-12-09_044404Z_catdb_e7bf6fc`); these need a real model, real logs or the person.
+
+| ID | Check | How |
+|---|---|---|
+| LRN-PC-1 | Real agent with and without lessons | Same failing task (e.g. a build with a missing linker) twice with a real local model through the MCP gateway: once without, once with `nexus-catdb --db A:\nexus-tests\lrn\dev.catdb mcp --allow-write`; archive steps to success and tokens |
+| LRN-PC-2 | LRN-10 on real error logs | Collect ~300 real tool/test errors (cargo, npm, pip logs under A:), label groups by hand, run `lessons similar` per error; archive precision/recall and keep or change the 0.5 threshold |
+| LRN-PC-3 | Feedback on real questions | Teach a few real categories, route 50 of the person's own questions, vote with `nexus-catdb feedback`, re-route a held-out 50; archive accuracy before/after |
+| LRN-PC-4 | Proxy loop blocker learns | Start `nexus-proxy` with `NEXUS_PROXY_LESSONS_DB=A:\nexus-tests\lrn\proxy.catdb`, make a tool fail twice (blocked call shows the known fix), then succeed; `nexus-catdb lessons list` shows it verified with 0 samples |
+| LRN-PC-5 | Two-node lesson bundle | Export on the PC, import on a second machine with `--trust`; check `untrusted_publisher` without it, and that the peer fix arrives `learned` at 0.2 |
+| LRN-PC-6 | LRN-7 model summaries (not built) | Side-by-side of extractive vs local-model summaries on 50 lessons, only if the owner wants LRN-7 |
+
+## Embodied intelligence databases (EMB, added 2026-12-09)
+
+Thread "Design embodied-AI database architectures"; feature page `features/embodied-databases.md`, plan
+`roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md`. CPU only, no GPU work. Work folder `A:\nexus-tests\embodb`.
+
+| Id | Check | How |
+|---|---|---|
+| EMB-PC-0 | Windows build and tests | `cargo test -p nexus-embodb` on Windows (symlink tests are Unix-only; the atomic rename over an existing file and 0600 creation differ on NTFS); archive the run |
+| EMB-PC-1 | Real app atlas | Record Notepad and Windows Settings through UI Automation for 10 minutes (`atlas_observe` / `atlas_record` from the computer-use executor), then plan and replay 5 routes; count looks saved vs a screenshot-every-step agent |
+| EMB-PC-2 | Atlas privacy | Search the atlas file from EMB-PC-1 for any window text typed or shown during the run (must find none) |
+| EMB-PC-3 | Agent edits a real repository | `nexus-embodb mcp --code-root A:\nexus-tests\embodb\repo --tasks ... --allow-write` used by the NEXUS CLI agent and by Claude Code: `code_find` → `code_read` → `code_replace` → `cargo test` → `code_undo`; check CRLF files and Windows path separators |
+| EMB-PC-4 | Sing a short `.nxvox` score | native TTS on CPU conditioned on the F0 contour; archive the audio and compare its YIN pitch track with the score |
+| EMB-PC-5 | Real skill replay | compile a skill from EMB-PC-1 routes (Notepad Save As), replay 10 times, force one divergence (move a window), check the replan |
+| EMB-PC-6 | Real sound memory | label the Windows notification chime and a build beep through the microphone; check recognition and that unrelated speech does not match |
+| EMB-PC-7 | Owner's voice (only if the owner wants) | sign a consent with a key on the PC, record a 30 s scale, check the measured range; then revoke |
+| EMB-PC-8 | Runtime routes + desktop card on Windows | in Tools > Toolkits > Embodied memory, switch it on (confirmation appears), then allow writes; run the agent flow from `crates/nexus-runtime/tests/embodb_http.rs` against the real runtime; files land in `<models>/.nexus-embodb` with owner-only ACLs |
+| EMB-PC-9 | Pack and swarm share between the PC and a second node | `nexus-embodb pack-export --app notepad` from the EMB-PC-1 atlas, `pack-import --trust <key>` on a second machine, replay the skill there; then turn on swarm `share_skills` + `embodb.json` `share_apps` on the PC and `swarm_import` + `trusted_pack_keys` on the other node; the pack arrives, imports, and is never re-shared |
 
 ## Not part of this pass
 

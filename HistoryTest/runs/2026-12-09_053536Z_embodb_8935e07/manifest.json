@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "75d70afb66109c639816fbf0424d3c537c0a3c5970ce3e3b17eca831bea98fe2",
+   "size": 1990
+  },
+  "command.txt": {
+   "sha256": "b251de8087376ffe64ae6af0e04d60984c7569236a8b763efbd7b3321ce301b4",
+   "size": 90
+  },
+  "environment.md": {
+   "sha256": "d5aa500f371c7d4257f205ce34aafd14cb24705cbe18fa7b2caff85bb6a7e9a7",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "6d83ac0a3995cd77b2e69a60762fe78823f482197496f77d4a8d1faf72e02af1",
+   "size": 4172
+  },
+  "results/summary.txt": {
+   "sha256": "3bd8044f4f57e577f51dd1eb5d4109f54885d0d5523dface4e91ed5801b9fc78",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6fb5fbf0a034143c4576f429b7a0e4c0b470baa9358628122f51037cc7090128",
+  "run_id": "2026-12-09_052926Z_claude-rust_cabaf4e"
+ },
+ "run": {
+  "area": "embodb",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "8935e0755b0c0dfe0d8519116e81fe0a688d5ef7",
+  "count_unit": "tests",
+  "date_utc": "2026-12-09T05:35:36Z",
+  "dirty": false,
+  "duration_s": 17.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-09_053536Z_embodb_8935e07",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 51,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread Design embodied-AI database architectures",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-embodb tests incl. signed packs (EMB-14)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

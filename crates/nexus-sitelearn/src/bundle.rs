@@ -1,0 +1,449 @@
+//! File: crates/nexus-sitelearn/src/bundle.rs
+//!
+//! Purpose: signed **site bundles** (roadmap SL-7). One node crawls a site; it exports what it
+//! learned (pages, chunk texts, provenance, the crawl time) as a bundle signed with its Ed25519
+//! key; other nodes that trust that key import it instead of crawling the site themselves. An
+//! imported site counts as learned from the bundle's crawl time, so the per-site window applies
+//! across peers: one crawl per site per window can serve a whole network, which is the politest
+//! possible behaviour towards the site.
+//!
+//! Format (`nexus-site-bundle-v1`): JSON `{"body": "<JSON text>", "public_key": hex, "signature":
+//! hex}`. The signature covers the exact bytes of `body`, so no re-serialisation can change what
+//! was signed. `body` holds scope, seed link, category, crawl time, refresh window, and the pages
+//! (link, final link, title, fetch time, content hash, chunk texts).
+//!
+//! Inputs: a bundle file from a peer (untrusted until verified, and its text stays untrusted data
+//! after that); the local config (trusted keys). Outputs: ledger rows + catdb passages.
+//!
+//! Security controls:
+//! - Authenticity / integrity: Ed25519 (`ring`, RFC 8032) over the body bytes; the public key must
+//!   be in `trusted_bundle_keys` or be this node's own key (deny by default, NIST SI-7, CWE-345,
+//!   CWE-347).
+//! - The signature proves who published, not that the text is true: every page link must be in
+//!   the declared scope and pass `check_url` (no internal hosts), text is scrubbed again for
+//!   secrets (CWE-312), and it is stored as reference data like any crawled page (OWASP LLM01).
+//! - CWE-400: file size, page, chunk and text caps checked before anything is stored; strict
+//!   JSON (`deny_unknown_fields`).
+//! - Times in the future are refused (a peer cannot extend its own window).
+//! - The signing key is PKCS#8 in `<catdb dir>/sitelearn-signing.key`, created 0600, never
+//!   exported or logged (CWE-522, NIST SC-12).
+//!
+//! Dependencies: ring (workspace pin, Ed25519), serde_json, hex, nexus-catdb.
+
+use std::path::{Path, PathBuf};
+
+use nexus_catdb::research::normalize_url;
+use nexus_catdb::CatDb;
+use ring::rand::SystemRandom;
+use ring::signature::{Ed25519KeyPair, KeyPair, UnparsedPublicKey, ED25519};
+use serde::{Deserialize, Serialize};
+
+use crate::config::SiteLearnConfig;
+use crate::ledger::{Ledger, PageRow};
+use crate::scope::{check_url, SiteScope};
+use crate::scrub::scrub;
+use crate::{now_ms, SiteLearnError};
+
+/// Format label.
+pub const FORMAT: &str = "nexus-site-bundle-v1";
+/// Largest bundle file.
+pub const MAX_BUNDLE_BYTES: u64 = 64 * 1024 * 1024;
+/// Signing key file name in the catdb folder.
+pub const KEY_FILE: &str = "sitelearn-signing.key";
+/// Allowed clock skew for "not in the future" checks.
+const SKEW_MS: i64 = 5 * 60 * 1000;
+
+/// The signed envelope.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct SignedBundle {
+    /// The body as JSON text (signed bytes).
+    pub body: String,
+    /// Ed25519 public key, 64 hex characters.
+    pub public_key: String,
+    /// Ed25519 signature over `body`, 128 hex characters.
+    pub signature: String,
+}
+
+/// What a bundle carries.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct BundleBody {
+    pub format: String,
+    pub scope: String,
+    pub seed_url: String,
+    pub whole_host: bool,
+    pub category: String,
+    /// When the publisher's crawl finished, ms.
+    pub learned_at: i64,
+    pub refresh_days: u32,
+    pub pages: Vec<BundlePage>,
+}
+
+/// One page in a bundle.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct BundlePage {
+    pub url: String,
+    pub final_url: String,
+    pub title: String,
+    pub fetched_at: i64,
+    pub content_sha256: String,
+    pub chunks: Vec<String>,
+}
+
+/// Import result.
+#[derive(Debug, Clone, Serialize, PartialEq)]
+#[serde(tag = "outcome", rename_all = "snake_case")]
+pub enum ImportOutcome {
+    /// Stored; the site counts as learned from `learned_at`.
+    Imported {
+        site_id: i64,
+        pages: usize,
+        passages: usize,
+        publisher: String,
+        next_refresh_at: i64,
+    },
+    /// The local copy is as new or newer: nothing changed.
+    LocalIsNewer { site_id: i64 },
+}
+
+/// Loads this node's signing key, creating it (0600) on first use.
+pub fn load_or_create_key(dir: &Path) -> Result<Ed25519KeyPair, SiteLearnError> {
+    let path: PathBuf = dir.join(KEY_FILE);
+    if let Ok(m) = std::fs::symlink_metadata(&path) {
+        if !m.file_type().is_file() || m.len() > 4096 {
+            return Err(SiteLearnError("io"));
+        }
+        let bytes = std::fs::read(&path).map_err(|_| SiteLearnError("io"))?;
+        return Ed25519KeyPair::from_pkcs8(&bytes).map_err(|_| SiteLearnError("bad_key"));
+    }
+    let rng = SystemRandom::new();
+    let pkcs8 = Ed25519KeyPair::generate_pkcs8(&rng).map_err(|_| SiteLearnError("bad_key"))?;
+    let mut o = std::fs::OpenOptions::new();
+    o.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        // SECURITY: private key readable by the owner only (CWE-732, NIST SC-12).
+        o.mode(0o600);
+    }
+    use std::io::Write;
+    let mut f = o.open(&path).map_err(|_| SiteLearnError("io"))?;
+    f.write_all(pkcs8.as_ref())
+        .map_err(|_| SiteLearnError("io"))?;
+    Ed25519KeyPair::from_pkcs8(pkcs8.as_ref()).map_err(|_| SiteLearnError("bad_key"))
+}
+
+/// This node's public key (hex).
+pub fn public_key_hex(dir: &Path) -> Result<String, SiteLearnError> {
+    Ok(hex::encode(load_or_create_key(dir)?.public_key().as_ref()))
+}
+
+/// Builds and signs a bundle for one learned site.
+///
+/// Errors: `not_found`, `not_learned` (site never finished a crawl), `catdb`, `io`, `bad_key`.
+pub fn export(
+    ledger: &Ledger,
+    catdb_dir: &Path,
+    site_id: i64,
+) -> Result<SignedBundle, SiteLearnError> {
+    let site = ledger.site(site_id)?;
+    let learned_at = site
+        .last_completed_at
+        .ok_or(SiteLearnError("not_learned"))?;
+    let (_, _, _, _, whole_host) = ledger.site_scope(site_id)?;
+    let db = CatDb::open(catdb_dir.join(format!("{}.catdb", site.catdb)))?;
+    let mut pages = Vec::new();
+    for p in ledger.pages(site_id, 20_000)? {
+        let mut ids = p.passage_ids.clone();
+        if ids.is_empty() {
+            ids.extend(p.passage_id);
+        }
+        let mut chunks = Vec::new();
+        for id in ids {
+            match db.passage_text(id) {
+                Ok((_, _, text)) => chunks.push(text),
+                Err(e) if e.0 == "not_found" => {}
+                Err(e) => return Err(e.into()),
+            }
+        }
+        if chunks.is_empty() {
+            continue;
+        }
+        pages.push(BundlePage {
+            url: p.url,
+            final_url: p.final_url,
+            title: p.title,
+            fetched_at: p.fetched_at,
+            content_sha256: p.content_sha256,
+            chunks,
+        });
+    }
+    let body = BundleBody {
+        format: FORMAT.into(),
+        scope: site.scope.clone(),
+        seed_url: site.seed_url.clone(),
+        whole_host,
+        category: site.category.clone(),
+        learned_at,
+        refresh_days: site.refresh_days as u32,
+        pages,
+    };
+    let body = serde_json::to_string(&body).map_err(|_| SiteLearnError("store"))?;
+    let key = load_or_create_key(catdb_dir)?;
+    let sig = key.sign(body.as_bytes());
+    Ok(SignedBundle {
+        body,
+        public_key: hex::encode(key.public_key().as_ref()),
+        signature: hex::encode(sig.as_ref()),
+    })
+}
+
+/// Verifies a bundle's signature and publisher; returns the parsed body and the publisher key.
+///
+/// Errors: `bad_bundle` (malformed, wrong format, bad signature), `untrusted_publisher`.
+pub fn verify(
+    b: &SignedBundle,
+    trusted: &[String],
+    own_key: Option<&str>,
+) -> Result<BundleBody, SiteLearnError> {
+    let bad = SiteLearnError("bad_bundle");
+    if b.body.len() as u64 > MAX_BUNDLE_BYTES
+        || b.public_key.len() != 64
+        || b.signature.len() != 128
+    {
+        return Err(bad);
+    }
+    let pk = hex::decode(&b.public_key).map_err(|_| bad)?;
+    let sig = hex::decode(&b.signature).map_err(|_| bad)?;
+    // SECURITY: signature first, over the exact body bytes (CWE-347).
+    UnparsedPublicKey::new(&ED25519, &pk)
+        .verify(b.body.as_bytes(), &sig)
+        .map_err(|_| bad)?;
+    let pk_hex = b.public_key.to_ascii_lowercase();
+    // SECURITY: deny by default: only keys the owner listed, or our own (NIST SI-7, CWE-345).
+    if !trusted.iter().any(|k| k.eq_ignore_ascii_case(&pk_hex)) && own_key != Some(pk_hex.as_str())
+    {
+        return Err(SiteLearnError("untrusted_publisher"));
+    }
+    let body: BundleBody = serde_json::from_str(&b.body).map_err(|_| bad)?;
+    if body.format != FORMAT {
+        return Err(bad);
+    }
+    Ok(body)
+}
+
+/// Imports a verified bundle into `catdb` (category: `category` or the bundle's).
+///
+/// Errors: as [`verify`], plus `bad_bundle` for any page outside the scope, future times, or caps
+/// exceeded; `bad_category`; `too_many_sites`; `catdb`/`store`.
+pub fn import(
+    ledger: &mut Ledger,
+    cfg: &SiteLearnConfig,
+    catdb_dir: &Path,
+    b: &SignedBundle,
+    catdb: &str,
+    category: Option<&str>,
+) -> Result<ImportOutcome, SiteLearnError> {
+    nexus_catdb::validate_db_name(catdb).map_err(|_| SiteLearnError("bad_name"))?;
+    let own = public_key_hex(catdb_dir).ok();
+    let body = verify(b, &cfg.trusted_bundle_keys, own.as_deref())?;
+    let bad = SiteLearnError("bad_bundle");
+    let now = now_ms();
+    // --- validate everything before storing anything ---
+    let seed = check_url(&body.seed_url, cfg)?;
+    let scope = SiteScope::from_seed(&seed, body.whole_host)?;
+    if scope.key() != body.scope
+        || body.learned_at > now + SKEW_MS
+        || !(1..=crate::config::ceiling::MAX_REFRESH_DAYS).contains(&body.refresh_days)
+        || body.pages.len() > crate::config::ceiling::MAX_PAGES_PER_SITE as usize
+    {
+        return Err(bad);
+    }
+    for p in &body.pages {
+        let u = check_url(&p.url, cfg).map_err(|_| bad)?;
+        if !scope.contains(&u)
+            || p.fetched_at > now + SKEW_MS
+            || p.chunks.is_empty()
+            || p.chunks.len() > crate::chunk::MAX_CHUNKS
+            || p.chunks
+                .iter()
+                .any(|c| c.len() > nexus_catdb::db::MAX_TEXT_BYTES)
+            || p.title.len() > 4096
+            || p.content_sha256.len() != 64
+        {
+            return Err(bad);
+        }
+    }
+    let category = match category {
+        Some(c) => nexus_catdb::parse_category(c)
+            .map_err(|_| SiteLearnError("bad_category"))?
+            .join("/"),
+        None => nexus_catdb::parse_category(&body.category)
+            .map_err(|_| SiteLearnError("bad_category"))?
+            .join("/"),
+    };
+    let publisher = format!("peer:{}", &b.public_key.to_ascii_lowercase()[..16]);
+
+    // --- site row: the window counts from the publisher's crawl ---
+    let site_id = match ledger.site_id(&scope.key())? {
+        Some(id) => {
+            let s = ledger.site(id)?;
+            if s.last_completed_at.is_some_and(|t| t >= body.learned_at) || s.status == "crawling" {
+                return Ok(ImportOutcome::LocalIsNewer { site_id: id });
+            }
+            id
+        }
+        None => {
+            if ledger.site_count()? >= cfg.max_sites as i64 {
+                return Err(SiteLearnError("too_many_sites"));
+            }
+            let seed_norm = normalize_url(seed.as_str())?;
+            let key = scope.key();
+            let new = crate::ledger::NewSite {
+                site_key: &key,
+                seed_url: &seed_norm,
+                scheme: &scope.scheme,
+                host: &scope.host,
+                port: scope.port,
+                prefix: &scope.prefix,
+                whole_host: body.whole_host,
+                catdb,
+                category: &category,
+                requested_by: &publisher,
+                refresh_days: body.refresh_days,
+                auto_refresh: cfg.auto_refresh,
+                max_pages: cfg.max_pages_per_site,
+                max_depth: cfg.max_depth,
+            };
+            ledger.insert_site(&new, &nexus_catdb::research::url_key(&seed_norm), now)?
+        }
+    };
+    let generation = ledger.start_generation(site_id, now)?;
+    let mut db = CatDb::open(catdb_dir.join(format!("{catdb}.catdb")))?;
+    let mut passages = 0usize;
+    let mut stored_pages = 0usize;
+    for p in &body.pages {
+        let norm = normalize_url(&p.url)?;
+        let key = nexus_catdb::research::url_key(&norm);
+        let prev = ledger.page(site_id, &key)?;
+        let (title, red_t) = scrub(&p.title);
+        let mut ids = Vec::new();
+        let mut redactions = red_t;
+        for (i, c) in p.chunks.iter().enumerate() {
+            // SECURITY: never trust a peer's scrubbing (CWE-312).
+            let (clean, red) = scrub(c);
+            redactions += red;
+            let r = if i == 0 {
+                db.research_remember(&norm, &title, &clean, &category, None)
+            } else {
+                db.teach(&category, &clean, &format!("{norm}#part-{}", i + 1))
+            };
+            match r {
+                Ok(o) => ids.push(o.passage_id),
+                Err(e) if e.0 == "no_tokens" || e.0 == "empty_text" => {}
+                Err(e) => return Err(e.into()),
+            }
+        }
+        if let Some(pr) = &prev {
+            let mut old = pr.passage_ids.clone();
+            old.extend(pr.passage_id);
+            for id in old {
+                if !ids.contains(&id) {
+                    let _ = db.forget(id);
+                }
+            }
+        }
+        if ids.is_empty() {
+            continue;
+        }
+        passages += ids.len();
+        stored_pages += 1;
+        ledger.enqueue(site_id, &key, &norm, 1, now, generation)?;
+        ledger.mark(site_id, &key, "done", None, false)?;
+        let kind = if prev.is_some() { "changed" } else { "new" };
+        ledger.upsert_page(
+            site_id,
+            &key,
+            &PageRow {
+                url: norm.clone(),
+                final_url: p.final_url.chars().take(2048).collect(),
+                title: title.clone(),
+                fetched_at: p.fetched_at,
+                // 0 = imported from a bundle (not fetched by this node).
+                http_status: 0,
+                etag: None,
+                last_modified: None,
+                content_sha256: p.content_sha256.to_ascii_lowercase(),
+                passage_id: ids.first().copied(),
+                redactions: redactions as i64,
+                bytes: p.chunks.iter().map(|c| c.len() as i64).sum(),
+                requested_by: publisher.clone(),
+                generation,
+                passage_ids: ids,
+            },
+        )?;
+        ledger.record_change(site_id, generation, now, &norm, kind, &title)?;
+    }
+    // Every queued link of this generation is covered by the bundle: finish at the publisher's time.
+    // Full publisher key as provenance (the short `peer:` label goes on passages).
+    ledger.finish_imported(site_id, body.learned_at, &b.public_key.to_ascii_lowercase())?;
+    let s = ledger.site(site_id)?;
+    Ok(ImportOutcome::Imported {
+        site_id,
+        pages: stored_pages,
+        passages,
+        publisher,
+        next_refresh_at: s.next_refresh_at.unwrap_or(0),
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn tampered_or_untrusted_bundles_are_refused() {
+        let dir =
+            std::env::temp_dir().join(format!("sl-bundle-{}-{}", std::process::id(), now_ms()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let key = load_or_create_key(&dir).unwrap();
+        let body = r#"{"format":"nexus-site-bundle-v1"}"#.to_string();
+        let sig = hex::encode(key.sign(body.as_bytes()).as_ref());
+        let pk = hex::encode(key.public_key().as_ref());
+        let b = SignedBundle {
+            body: body.clone(),
+            public_key: pk.clone(),
+            signature: sig.clone(),
+        };
+        assert_eq!(verify(&b, &[], None).unwrap_err().0, "untrusted_publisher");
+        // Signature checks pass with a trusted key; the body itself is then incomplete.
+        assert_eq!(
+            verify(&b, std::slice::from_ref(&pk), None).unwrap_err().0,
+            "bad_bundle"
+        );
+        let tampered = SignedBundle {
+            body: body.replace("v1", "v2"),
+            ..b.clone()
+        };
+        assert_eq!(
+            verify(&tampered, std::slice::from_ref(&pk), None)
+                .unwrap_err()
+                .0,
+            "bad_bundle"
+        );
+        // Same key file is reused (stable identity).
+        assert_eq!(public_key_hex(&dir).unwrap(), pk);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = std::fs::metadata(dir.join(KEY_FILE))
+                .unwrap()
+                .permissions()
+                .mode()
+                & 0o777;
+            assert_eq!(mode, 0o600);
+        }
+    }
+}

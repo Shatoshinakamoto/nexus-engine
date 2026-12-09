@@ -48,19 +48,97 @@ const BUILTIN_DENY: &[&str] = &[
 
 /// File extensions that are not readable pages.
 const BINARY_EXT: &[&str] = &[
-    "7z", "apk", "avi", "bin", "bmp", "bz2", "class", "deb", "dll", "dmg", "doc", "docx", "eot",
-    "exe", "flac", "gguf", "gif", "gz", "ico", "iso", "jar", "jpeg", "jpg", "m4a", "mkv", "mov",
-    "mp3", "mp4", "msi", "nexus", "nxm", "ogg", "otf", "pdf", "png", "ppt", "pptx", "rar", "rpm",
-    "safetensors", "so", "svg", "tar", "tgz", "ttf", "wasm", "wav", "webm", "webp", "woff", "woff2",
-    "xls", "xlsx", "xz", "zip", "zst",
+    "7z",
+    "apk",
+    "avi",
+    "bin",
+    "bmp",
+    "bz2",
+    "class",
+    "deb",
+    "dll",
+    "dmg",
+    "doc",
+    "docx",
+    "eot",
+    "exe",
+    "flac",
+    "gguf",
+    "gif",
+    "gz",
+    "ico",
+    "iso",
+    "jar",
+    "jpeg",
+    "jpg",
+    "m4a",
+    "mkv",
+    "mov",
+    "mp3",
+    "mp4",
+    "msi",
+    "nexus",
+    "nxm",
+    "ogg",
+    "otf",
+    "pdf",
+    "png",
+    "ppt",
+    "pptx",
+    "rar",
+    "rpm",
+    "safetensors",
+    "so",
+    "svg",
+    "tar",
+    "tgz",
+    "ttf",
+    "wasm",
+    "wav",
+    "webm",
+    "webp",
+    "woff",
+    "woff2",
+    "xls",
+    "xlsx",
+    "xz",
+    "zip",
+    "zst",
 ];
 
 /// GitHub repository sub-paths that are huge, generated or not documentation.
 const GITHUB_SKIP: &[&str] = &[
-    "commit", "commits", "blame", "compare", "archive", "releases/download", "raw", "stargazers",
-    "watchers", "network", "graphs", "pulse", "forks", "actions", "security", "settings", "search",
-    "issues", "pull", "pulls", "discussions", "activity", "deployments", "attestations", "branches",
-    "tags", "packages", "labels", "milestones", "projects", "contributors",
+    "commit",
+    "commits",
+    "blame",
+    "compare",
+    "archive",
+    "releases/download",
+    "raw",
+    "stargazers",
+    "watchers",
+    "network",
+    "graphs",
+    "pulse",
+    "forks",
+    "actions",
+    "security",
+    "settings",
+    "search",
+    "issues",
+    "pull",
+    "pulls",
+    "discussions",
+    "activity",
+    "deployments",
+    "attestations",
+    "branches",
+    "tags",
+    "packages",
+    "labels",
+    "milestones",
+    "projects",
+    "contributors",
 ];
 
 /// Checks one link against the scheme, credential, port and host rules.
@@ -109,7 +187,10 @@ pub fn check_url(raw: &str, cfg: &SiteLearnConfig) -> Result<Url, SiteLearnError
     // A bare name without a dot (e.g. `http://router/`) is an internal name on most networks.
     if matches!(u.host(), Some(Host::Domain(_)))
         && !host.contains('.')
-        && !cfg.insecure_allow_private_hosts.iter().any(|h| h.eq_ignore_ascii_case(&host))
+        && !cfg
+            .insecure_allow_private_hosts
+            .iter()
+            .any(|h| h.eq_ignore_ascii_case(&host))
     {
         return Err(SiteLearnError("host_denied"));
     }
@@ -171,7 +252,9 @@ impl SiteScope {
     /// GitHub: a link to `github.com/<owner>/<repo>/...` is scoped to that repository.
     pub fn from_seed(seed: &Url, whole_host: bool) -> Result<Self, SiteLearnError> {
         let host = host_string(seed)?;
-        let port = seed.port_or_known_default().ok_or(SiteLearnError("bad_url"))?;
+        let port = seed
+            .port_or_known_default()
+            .ok_or(SiteLearnError("bad_url"))?;
         let segs: Vec<&str> = seed
             .path_segments()
             .map(|s| s.filter(|x| !x.is_empty()).collect())
@@ -196,7 +279,11 @@ impl SiteScope {
                 }
             }
         };
-        let prefix = if prefix.is_empty() { "/".to_string() } else { prefix };
+        let prefix = if prefix.is_empty() {
+            "/".to_string()
+        } else {
+            prefix
+        };
         Ok(Self {
             scheme: seed.scheme().to_string(),
             host,
@@ -208,12 +295,17 @@ impl SiteScope {
 
     /// Stable key of the site in the ledger: `scheme://host:port/prefix`.
     pub fn key(&self) -> String {
-        format!("{}://{}:{}{}", self.scheme, self.host, self.port, self.prefix)
+        format!(
+            "{}://{}:{}{}",
+            self.scheme, self.host, self.port, self.prefix
+        )
     }
 
     /// `true` when `u` is inside this site and worth fetching.
     pub fn contains(&self, u: &Url) -> bool {
-        let Ok(host) = host_string(u) else { return false };
+        let Ok(host) = host_string(u) else {
+            return false;
+        };
         if host != self.host
             || u.scheme() != self.scheme
             || u.port_or_known_default() != Some(self.port)
@@ -228,7 +320,12 @@ impl SiteScope {
         if !under {
             return false;
         }
-        if let Some(ext) = path.rsplit('/').next().and_then(|last| last.rsplit_once('.')).map(|(_, e)| e) {
+        if let Some(ext) = path
+            .rsplit('/')
+            .next()
+            .and_then(|last| last.rsplit_once('.'))
+            .map(|(_, e)| e)
+        {
             if BINARY_EXT.contains(&ext.to_ascii_lowercase().as_str()) {
                 return false;
             }
@@ -239,10 +336,9 @@ impl SiteScope {
                 return false;
             }
             let rest = path[self.prefix.len()..].trim_start_matches('/');
-            if GITHUB_SKIP
-                .iter()
-                .any(|s| rest == *s || (rest.starts_with(s) && rest.as_bytes().get(s.len()) == Some(&b'/')))
-            {
+            if GITHUB_SKIP.iter().any(|s| {
+                rest == *s || (rest.starts_with(s) && rest.as_bytes().get(s.len()) == Some(&b'/'))
+            }) {
                 return false;
             }
         }
@@ -300,7 +396,10 @@ mod tests {
             ("https://example.org:8443/", "port_not_allowed"),
             ("https://localhost/", "host_denied"),
             ("https://LOCALHOST./", "host_denied"),
-            ("https://metadata.google.internal/computeMetadata/v1/", "host_denied"),
+            (
+                "https://metadata.google.internal/computeMetadata/v1/",
+                "host_denied",
+            ),
             ("https://printer.local/", "host_denied"),
             ("https://router/", "host_denied"),
             ("not a url", "bad_url"),
@@ -318,9 +417,15 @@ mod tests {
         c.allow_hosts = vec![".github.com".into()];
         assert!(check_url("https://docs.github.com/x", &c).is_ok());
         assert!(check_url("https://github.com/x", &c).is_ok());
-        assert_eq!(check_url("https://evilgithub.com/", &c).unwrap_err().0, "host_not_allowed");
+        assert_eq!(
+            check_url("https://evilgithub.com/", &c).unwrap_err().0,
+            "host_not_allowed"
+        );
         c.deny_hosts = vec!["docs.github.com".into()];
-        assert_eq!(check_url("https://docs.github.com/x", &c).unwrap_err().0, "host_denied");
+        assert_eq!(
+            check_url("https://docs.github.com/x", &c).unwrap_err().0,
+            "host_denied"
+        );
     }
 
     #[test]

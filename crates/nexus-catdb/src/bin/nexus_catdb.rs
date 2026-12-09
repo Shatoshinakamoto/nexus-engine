@@ -91,12 +91,211 @@ enum Cmd {
         #[arg(long, default_value_t = 0)]
         ttl_days: u32,
     },
+    /// Compile the tree (or one category's sub-tree) into an arena `.dbrt` file
+    /// (kind dbrt-from-catdb-v1). The output must not exist yet; it is created 0600.
+    ExportDbrt {
+        #[arg(long)]
+        out: PathBuf,
+        /// Only this category and its sub-categories (it becomes the root).
+        #[arg(long)]
+        category: Option<String>,
+        /// Store weights as 32-bit floats (half the size).
+        #[arg(long)]
+        f32: bool,
+    },
+    /// Experience memory: lessons learned from failures (LRN-1).
+    #[command(subcommand)]
+    Lessons(LessonCmd),
+    /// Explain a routing decision: chosen vs runner-up per level and the tokens that decided it (LRN-11).
+    Explain { prompt: String },
+    /// Time travel: categories and their sizes at a past moment, from the operation log (LRN-11).
+    At {
+        /// `YYYY-MM-DDTHH:MM:SSZ` or unix seconds.
+        when: String,
+    },
+    /// Create read-only inspection views (v_categories, v_lessons_by_tool, v_regressions, ...) (LRN-11).
+    Views,
+    /// A person's vote on a routed answer: good reinforces the route, --category moves it (LRN-8).
+    /// Person-only: not offered over MCP.
+    Feedback {
+        /// The question that was routed (from a file, `-` for stdin).
+        #[arg(long)]
+        file: String,
+        /// The answer was right.
+        #[arg(long, conflicts_with = "bad")]
+        good: bool,
+        /// The answer was wrong.
+        #[arg(long)]
+        bad: bool,
+        /// The category it should have used (a/b/c).
+        #[arg(long)]
+        category: Option<String>,
+    },
+    /// Undo one feedback vote by its id (forgets the passage it taught) (LRN-8).
+    FeedbackUndo { id: i64 },
+    /// Print this node's lesson-bundle public key (hex), creating the key pair on first use (LRN-9).
+    LessonsKey,
+    /// Export verified lessons as a signed bundle (JSON to stdout) (LRN-9).
+    LessonsExport {
+        #[arg(long)]
+        tool: Option<String>,
+        #[arg(long, default_value_t = 500)]
+        limit: usize,
+    },
+    /// Import a peer's signed lesson bundle; only from keys given with --trust (LRN-9).
+    LessonsImport {
+        /// Bundle file (`-` for stdin).
+        #[arg(long)]
+        file: String,
+        /// Trusted publisher public key (hex, 64 chars); repeat for several.
+        #[arg(long = "trust")]
+        trust: Vec<String>,
+    },
+    /// Serve lesson and context tools over MCP (stdio). Write tools only with --allow-write.
+    Mcp {
+        /// Let agents record failures, fixes and verifications.
+        #[arg(long)]
+        allow_write: bool,
+    },
     /// Bind the database to a model name (its chats get this context), or clear with --clear.
     Bind {
         model: Option<String>,
         #[arg(long)]
         clear: bool,
     },
+}
+
+#[derive(Subcommand)]
+enum LessonCmd {
+    /// Record a failure (error text from --file, `-` = stdin).
+    Fail {
+        #[arg(long)]
+        tool: String,
+        #[arg(long)]
+        file: String,
+        #[arg(long, default_value = "")]
+        context: String,
+    },
+    /// Record what fixed a lesson (text from --file).
+    Fix {
+        signature: String,
+        #[arg(long)]
+        file: String,
+        /// Who says so: person, agent or test.
+        #[arg(long, default_value = "person")]
+        source: String,
+    },
+    /// Mark a lesson verified: summarized, taught, raw errors cleared.
+    Verify { signature: String },
+    /// Look up the lesson for a tool + error (from --file) without recording.
+    Lookup {
+        #[arg(long)]
+        tool: String,
+        #[arg(long)]
+        file: String,
+    },
+    /// List lessons, newest first.
+    List {
+        #[arg(long)]
+        tool: Option<String>,
+        #[arg(long)]
+        status: Option<String>,
+        #[arg(long, default_value_t = 50)]
+        limit: usize,
+    },
+    /// Settle old lessons (unresolved / unverified) and clear their raw errors.
+    Compact {
+        #[arg(long, default_value_t = 30)]
+        days: i64,
+    },
+    /// Delete one lesson with its samples and taught passage.
+    Delete { signature: String },
+    /// Learn from a HistoryTest archive: failed runs become lessons, later passes verify them (LRN-4).
+    ImportHistory {
+        /// The `HistoryTest/runs` folder.
+        #[arg(long)]
+        runs: PathBuf,
+    },
+    /// Counts and stored bytes.
+    Stats,
+    /// Merge lessons of one tool that share a fix into one family (LRN-6).
+    Merge,
+    /// What happened in the last N days: top lessons, regressions, verifications (LRN-6).
+    Digest {
+        #[arg(long, default_value_t = 30)]
+        days: i64,
+        #[arg(long, default_value_t = 10)]
+        top: usize,
+    },
+    /// Candidate fixes of a lesson with their success/failure record, best first (LRN-5).
+    Fixes { signature: String },
+    /// Lessons of a tool whose error shape is close to this one (from --file), as weaker hints (LRN-10).
+    Similar {
+        #[arg(long)]
+        tool: String,
+        #[arg(long)]
+        file: String,
+        #[arg(long, default_value_t = 5)]
+        k: usize,
+    },
+}
+
+fn now_secs() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0)
+}
+
+/// Serves MCP over stdio, one JSON message per line, at most 1 MiB per line (CWE-400).
+fn serve_mcp(db: &mut CatDb, o: &nexus_catdb::mcp::McpOptions) -> Result<(), CatDbError> {
+    use std::io::{BufRead, Write};
+    let max = nexus_catdb::mcp::MAX_LINE_BYTES;
+    let stdin = std::io::stdin();
+    let mut reader = stdin.lock();
+    let mut out = std::io::stdout().lock();
+    loop {
+        let mut buf = Vec::new();
+        // SECURITY: bounded read per message (CWE-400).
+        let n = (&mut reader)
+            .take(max as u64 + 1)
+            .read_until(b'\n', &mut buf)
+            .map_err(|_| CatDbError("io"))?;
+        if n == 0 {
+            return Ok(());
+        }
+        let answer = if buf.len() > max {
+            loop {
+                let mut skip = Vec::new();
+                let m = (&mut reader)
+                    .take(64 * 1024)
+                    .read_until(b'\n', &mut skip)
+                    .map_err(|_| CatDbError("io"))?;
+                if m == 0 || skip.ends_with(b"\n") {
+                    break;
+                }
+            }
+            Some(
+                serde_json::json!({"jsonrpc": "2.0", "id": null, "error": {"code": -32700, "message": "message too large"}}),
+            )
+        } else if buf.iter().all(|b| b.is_ascii_whitespace()) {
+            None
+        } else {
+            match serde_json::from_slice::<serde_json::Value>(&buf) {
+                Ok(msg) => nexus_catdb::mcp::handle(db, o, &msg),
+                Err(_) => Some(
+                    serde_json::json!({"jsonrpc": "2.0", "id": null, "error": {"code": -32700, "message": "parse error"}}),
+                ),
+            }
+        };
+        if let Some(a) = answer {
+            let mut line = serde_json::to_vec(&a).map_err(|_| CatDbError("encode"))?;
+            line.push(b'\n');
+            out.write_all(&line)
+                .and_then(|_| out.flush())
+                .map_err(|_| CatDbError("io"))?;
+        }
+    }
 }
 
 /// Reads text from a file or stdin with a size cap (CWE-400).
@@ -116,6 +315,35 @@ fn read_text(file: &str) -> Result<String, CatDbError> {
             .map_err(|_| CatDbError("io"))?;
     }
     String::from_utf8(buf).map_err(|_| CatDbError("bad_text"))
+}
+
+/// Folder holding the database file; the lesson signing key lives next to it.
+fn key_dir(db: &std::path::Path) -> PathBuf {
+    match db.parent() {
+        Some(p) if !p.as_os_str().is_empty() => p.to_path_buf(),
+        _ => PathBuf::from("."),
+    }
+}
+
+/// Reads a file (or stdin for `-`) up to `cap` bytes; larger input is refused (CWE-400).
+fn read_capped(file: &str, cap: u64) -> Result<Vec<u8>, CatDbError> {
+    let mut buf = Vec::new();
+    if file == "-" {
+        std::io::stdin()
+            .take(cap + 1)
+            .read_to_end(&mut buf)
+            .map_err(|_| CatDbError("io"))?;
+    } else {
+        std::fs::File::open(file)
+            .map_err(|_| CatDbError("io"))?
+            .take(cap + 1)
+            .read_to_end(&mut buf)
+            .map_err(|_| CatDbError("io"))?;
+    }
+    if buf.len() as u64 > cap {
+        return Err(CatDbError("too_large"));
+    }
+    Ok(buf)
 }
 
 fn run(cli: Cli) -> Result<serde_json::Value, CatDbError> {
@@ -165,6 +393,146 @@ fn run(cli: Cli) -> Result<serde_json::Value, CatDbError> {
                 Some(ttl_days),
             )?))
         }
+        Cmd::ExportDbrt { out, category, f32 } => enc(serde_json::to_value(db.export_dbrt(
+            &out,
+            &nexus_catdb::dbrt_export::DbrtExportOptions { category, f32 },
+        )?)),
+        Cmd::Lessons(c) => {
+            let lim = nexus_catdb::lessons::LessonLimits::default();
+            match c {
+                LessonCmd::Fail {
+                    tool,
+                    file,
+                    context,
+                } => {
+                    let err = read_text(&file)?;
+                    enc(serde_json::to_value(db.lesson_record_failure(
+                        &tool,
+                        &err,
+                        &context,
+                        now_secs(),
+                        &lim,
+                    )?))
+                }
+                LessonCmd::Fix {
+                    signature,
+                    file,
+                    source,
+                } => {
+                    let fix = read_text(&file)?;
+                    enc(serde_json::to_value(db.lesson_record_fix(
+                        &signature,
+                        &fix,
+                        &source,
+                        now_secs(),
+                    )?))
+                }
+                LessonCmd::Verify { signature } => enc(serde_json::to_value(
+                    db.lesson_verify(&signature, now_secs())?,
+                )),
+                LessonCmd::Lookup { tool, file } => {
+                    let err = read_text(&file)?;
+                    enc(serde_json::to_value(db.lesson_lookup(&tool, &err)?))
+                }
+                LessonCmd::List {
+                    tool,
+                    status,
+                    limit,
+                } => enc(serde_json::to_value(db.lessons_list(
+                    tool.as_deref(),
+                    status.as_deref(),
+                    limit,
+                )?)),
+                LessonCmd::Compact { days } => {
+                    let l = nexus_catdb::lessons::LessonLimits {
+                        settle_after_days: days.clamp(0, 3650),
+                        ..lim
+                    };
+                    enc(serde_json::to_value(db.lessons_compact(now_secs(), &l)?))
+                }
+                LessonCmd::Delete { signature } => {
+                    db.lesson_delete(&signature)?;
+                    Ok(serde_json::json!({"deleted": signature}))
+                }
+                LessonCmd::ImportHistory { runs } => enc(serde_json::to_value(
+                    db.lessons_import_history(&runs, &lim)?,
+                )),
+                LessonCmd::Merge => {
+                    enc(serde_json::to_value(db.lessons_merge_families(now_secs())?))
+                }
+                LessonCmd::Digest { days, top } => enc(serde_json::to_value(
+                    db.lessons_digest(now_secs() - days.clamp(0, 3650) * 86_400, top)?,
+                )),
+                LessonCmd::Stats => enc(serde_json::to_value(db.lessons_stats()?)),
+                LessonCmd::Fixes { signature } => {
+                    enc(serde_json::to_value(db.lesson_fixes(&signature)?))
+                }
+                LessonCmd::Similar { tool, file, k } => {
+                    let err = read_text(&file)?;
+                    enc(serde_json::to_value(db.lessons_similar(&tool, &err, k)?))
+                }
+            }
+        }
+        Cmd::Explain { prompt } => enc(serde_json::to_value(db.explain(&prompt)?)),
+        Cmd::At { when } => {
+            let t = match when.parse::<i64>() {
+                Ok(n) => n,
+                Err(_) => nexus_catdb::lessons::parse_utc(&when).ok_or(CatDbError("bad_time"))?,
+            };
+            enc(serde_json::to_value(db.knowledge_at(t)?))
+        }
+        Cmd::Views => Ok(serde_json::json!({"views": db.install_views()?})),
+        Cmd::Feedback {
+            file,
+            good,
+            bad,
+            category,
+        } => {
+            if good == bad {
+                return Err(CatDbError("need_good_or_bad"));
+            }
+            let prompt = read_text(&file)?;
+            enc(serde_json::to_value(db.feedback(
+                &prompt,
+                good,
+                category.as_deref(),
+                now_secs(),
+            )?))
+        }
+        Cmd::FeedbackUndo { id } => Ok(serde_json::json!({"undone": db.feedback_undo(id)?})),
+        Cmd::LessonsKey => Ok(serde_json::json!({
+            "public_key": nexus_catdb::lesson_bundle::public_key_hex(&key_dir(&cli.db))?
+        })),
+        Cmd::LessonsExport { tool, limit } => enc(serde_json::to_value(db.lessons_export_bundle(
+            &key_dir(&cli.db),
+            tool.as_deref(),
+            limit,
+            now_secs(),
+        )?)),
+        Cmd::LessonsImport { file, trust } => {
+            let raw = read_capped(
+                &file,
+                2 * nexus_catdb::lesson_bundle::MAX_BUNDLE_BYTES as u64 + 4096,
+            )?;
+            // SECURITY: strict envelope (unknown fields refused) before any signature work (CWE-20).
+            let b: nexus_catdb::lesson_bundle::SignedLessonBundle =
+                serde_json::from_slice(&raw).map_err(|_| CatDbError("bad_bundle"))?;
+            enc(serde_json::to_value(db.lessons_import_bundle(
+                &b,
+                &trust,
+                Some(&key_dir(&cli.db)),
+                now_secs(),
+                &nexus_catdb::lessons::LessonLimits::default(),
+            )?))
+        }
+        Cmd::Mcp { allow_write } => {
+            let o = nexus_catdb::mcp::McpOptions {
+                allow_write,
+                ..Default::default()
+            };
+            serve_mcp(&mut db, &o)?;
+            Ok(serde_json::Value::Null)
+        }
         Cmd::Bind { model, clear } => {
             if clear {
                 db.set_bound_model(None)?;
@@ -185,6 +553,7 @@ fn main() -> ExitCode {
         }
     };
     match run(cli) {
+        Ok(serde_json::Value::Null) => ExitCode::SUCCESS, // `mcp` ended: stdout belongs to the protocol
         Ok(v) => {
             println!("{}", serde_json::to_string_pretty(&v).unwrap_or_default());
             ExitCode::SUCCESS

@@ -1,0 +1,424 @@
+//! File: crates/nexus-embodb/src/bin/nexus_embodb.rs
+//!
+//! Purpose: the `nexus-embodb` command line (docs/commands/nexus-embodb.md): the embodied MCP server
+//! (`mcp`), code graph commands (`code-index`, `code-outline`, `code-find`, `code-bench`), task ledger
+//! commands (`task-status`, `task-add`, `task-verify`), atlas stats, voice scores (`vox-info`, `vox-render`)
+//! and signed packs (`pack-key`, `pack-export`, `pack-verify`, `pack-import`, EMB-14).
+//!
+//! Inputs: command-line flags chosen by the owner; MCP messages on stdin (`mcp`, one JSON object per line).
+//! Outputs: JSON on stdout; a fixed error code on stderr. Exit codes: 0 ok, 1 error, 2 usage.
+//!
+//! Security controls: runs as the normal user (no root); no network; MCP lines capped at 4 MiB (CWE-400);
+//! write tools only with `--allow-write`; database files created 0600 by the library.
+//!
+//! Dependencies: clap, serde_json, nexus-embodb.
+
+use std::io::{BufRead, Read, Write};
+use std::path::PathBuf;
+use std::process::ExitCode;
+
+use clap::{Parser, Subcommand};
+use nexus_embodb::atlas::Atlas;
+use nexus_embodb::codegraph::CodeGraph;
+use nexus_embodb::ledger::Ledger;
+use nexus_embodb::mcp::{Server, MAX_LINE_BYTES};
+use nexus_embodb::pack;
+use nexus_embodb::skills::SkillLibrary;
+use nexus_embodb::EmbError;
+use serde_json::{json, Value};
+
+#[derive(Parser)]
+#[command(
+    name = "nexus-embodb",
+    about = "NEXUS embodied databases: screen atlas, task ledger, code graph, MCP server"
+)]
+struct Cli {
+    #[command(subcommand)]
+    cmd: Cmd,
+}
+
+#[derive(Subcommand)]
+enum Cmd {
+    /// Serve the MCP tools over stdio for the configured faculties.
+    Mcp {
+        /// Screen atlas file (created 0600 when missing).
+        #[arg(long)]
+        atlas: Option<PathBuf>,
+        /// Task ledger file (created 0600 when missing).
+        #[arg(long)]
+        tasks: Option<PathBuf>,
+        /// Competence ledger file (EMB-10).
+        #[arg(long)]
+        competence: Option<PathBuf>,
+        /// Associative trails file (EMB-11).
+        #[arg(long)]
+        trails: Option<PathBuf>,
+        /// Voice bank file (EMB-7), for vox_check against a voice.
+        #[arg(long)]
+        voices: Option<PathBuf>,
+        /// Skill library file (EMB-5; needs --atlas).
+        #[arg(long)]
+        skills: Option<PathBuf>,
+        /// Project root for the code graph (indexed at start).
+        #[arg(long)]
+        code_root: Option<PathBuf>,
+        /// Keep the code index in this file instead of memory.
+        #[arg(long)]
+        code_db: Option<PathBuf>,
+        /// Offer the write tools (observe/record/label, task add/start/finish, code replace/undo).
+        #[arg(long)]
+        allow_write: bool,
+    },
+    /// Index a project root and print counts.
+    CodeIndex {
+        #[arg(long)]
+        root: PathBuf,
+    },
+    /// Print the outline of one file (relative to --root).
+    CodeOutline {
+        #[arg(long)]
+        root: PathBuf,
+        path: String,
+    },
+    /// Find symbols by exact name.
+    CodeFind {
+        #[arg(long)]
+        root: PathBuf,
+        name: String,
+    },
+    /// Measure bytes read per symbol vs whole-file reads over a root (EMB-3).
+    CodeBench {
+        #[arg(long)]
+        root: PathBuf,
+    },
+    /// Print atlas counts.
+    AtlasStats {
+        #[arg(long)]
+        atlas: PathBuf,
+    },
+    /// Print the plan as a checklist with counts.
+    TaskStatus {
+        #[arg(long)]
+        tasks: PathBuf,
+    },
+    /// Add a step to the plan.
+    TaskAdd {
+        #[arg(long)]
+        tasks: PathBuf,
+        #[arg(long)]
+        title: String,
+        #[arg(long)]
+        parent: Option<i64>,
+        /// Ids this step waits for (repeatable).
+        #[arg(long)]
+        needs: Vec<i64>,
+        #[arg(long, default_value_t = 3)]
+        max_attempts: i64,
+    },
+    /// Validate a `.nxvox` score and print its timeline, syllables and fit to a range (EMB-7).
+    VoxInfo {
+        #[arg(long)]
+        score: PathBuf,
+    },
+    /// Render a `.nxvox` score as a guide-tone WAV (EMB-7). Refuses to overwrite an existing file.
+    VoxRender {
+        #[arg(long)]
+        score: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long, default_value_t = 22050)]
+        sample_rate: u32,
+    },
+    /// Check the plan's event hash chain.
+    TaskVerify {
+        #[arg(long)]
+        tasks: PathBuf,
+    },
+    /// Print this machine's pack signing public key (creates the key, 0600, on first use) (EMB-14).
+    PackKey {
+        /// Folder that holds `embodb-signing.key`.
+        #[arg(long)]
+        key_dir: PathBuf,
+    },
+    /// Export a signed pack of the atlas and skills of the given apps (EMB-14). Never overwrites.
+    PackExport {
+        #[arg(long)]
+        key_dir: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        /// App id to include (repeat).
+        #[arg(long = "app", required = true)]
+        apps: Vec<String>,
+        #[arg(long)]
+        atlas: Option<PathBuf>,
+        #[arg(long)]
+        skills: Option<PathBuf>,
+        /// Also share the state labels you typed (off by default).
+        #[arg(long)]
+        include_labels: bool,
+    },
+    /// Verify a pack's signature, publisher, segments and Merkle root without importing (EMB-14).
+    PackVerify {
+        #[arg(long = "in")]
+        input: PathBuf,
+        /// Trusted publisher key, 64 hex (repeat).
+        #[arg(long = "trust")]
+        trust: Vec<String>,
+        /// Folder of this machine's key (its own packs are always trusted).
+        #[arg(long)]
+        key_dir: Option<PathBuf>,
+    },
+    /// Verify and import a pack into the local atlas and skills (EMB-14/15).
+    PackImport {
+        #[arg(long = "in")]
+        input: PathBuf,
+        #[arg(long = "trust")]
+        trust: Vec<String>,
+        #[arg(long)]
+        key_dir: Option<PathBuf>,
+        #[arg(long)]
+        atlas: Option<PathBuf>,
+        #[arg(long)]
+        skills: Option<PathBuf>,
+        /// Import only these segments (`atlas`, `skills`; repeat).
+        #[arg(long = "only")]
+        only: Vec<String>,
+    },
+}
+
+fn run(cli: Cli) -> Result<Value, EmbError> {
+    Ok(match cli.cmd {
+        Cmd::Mcp {
+            atlas,
+            tasks,
+            skills,
+            competence,
+            trails,
+            voices,
+            code_root,
+            code_db,
+            allow_write,
+        } => {
+            let code = match code_root {
+                Some(r) => {
+                    let g = CodeGraph::open(r, code_db.as_deref())?;
+                    g.index()?;
+                    Some(g)
+                }
+                None => None,
+            };
+            let mut srv = Server {
+                atlas: atlas.map(Atlas::open).transpose()?,
+                ledger: tasks.map(Ledger::open).transpose()?,
+                code,
+                skills: skills.map(SkillLibrary::open).transpose()?,
+                competence: competence
+                    .map(nexus_embodb::competence::Competence::open)
+                    .transpose()?,
+                trails: trails.map(nexus_embodb::trails::Trails::open).transpose()?,
+                voices: voices
+                    .map(nexus_embodb::voice::VoiceBank::open)
+                    .transpose()?,
+                allow_write,
+            };
+            serve(&mut srv)?;
+            return Ok(Value::Null);
+        }
+        Cmd::CodeIndex { root } => json!(CodeGraph::open(root, None)?.index()?),
+        Cmd::CodeOutline { root, path } => {
+            let g = CodeGraph::open(root, None)?;
+            g.index()?;
+            json!(g.outline(&path)?)
+        }
+        Cmd::CodeFind { root, name } => {
+            let g = CodeGraph::open(root, None)?;
+            g.index()?;
+            json!(g.find(&name, 100)?)
+        }
+        Cmd::CodeBench { root } => {
+            let g = CodeGraph::open(root, None)?;
+            let t = std::time::Instant::now();
+            let s = g.index()?;
+            let ms = t.elapsed().as_millis() as u64;
+            json!({"index": s, "index_ms": ms, "bench": g.bench()?})
+        }
+        Cmd::AtlasStats { atlas } => json!(Atlas::open(atlas)?.stats()?),
+        Cmd::TaskStatus { tasks } => {
+            let l = Ledger::open(tasks)?;
+            json!({"checklist": l.render_checklist()?, "progress": l.progress()?})
+        }
+        Cmd::TaskAdd {
+            tasks,
+            title,
+            parent,
+            needs,
+            max_attempts,
+        } => {
+            let l = Ledger::open(tasks)?;
+            let id = l.add(parent, &title, None, max_attempts)?;
+            for n in needs {
+                l.add_dep(id, n)?;
+            }
+            json!({"id": id})
+        }
+        Cmd::VoxInfo { score } => {
+            let sc = read_score(&score)?;
+            let (notes, syl) = sc.timeline()?;
+            json!({"notes": notes.len(), "seconds": notes.last().map_or(0.0, |n| n.start_s + n.dur_s), "syllables": syl,
+                   "human_range_fit": nexus_embodb::voice::fit_range(&sc, nexus_embodb::voice::HUMAN_LOW_HZ, nexus_embodb::voice::HUMAN_HIGH_HZ)?})
+        }
+        Cmd::VoxRender {
+            score,
+            out,
+            sample_rate,
+        } => {
+            let sc = read_score(&score)?;
+            let wav = nexus_embodb::voice::wav_bytes(&sc.render_guide(sample_rate)?, sample_rate)?;
+            // SECURITY: create_new never overwrites or follows an existing file or link (CWE-59).
+            let mut f = std::fs::OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(&out)
+                .map_err(|_| EmbError("io"))?;
+            f.write_all(&wav).map_err(|_| EmbError("io"))?;
+            json!({"bytes": wav.len()})
+        }
+        Cmd::TaskVerify { tasks } => json!({"events": Ledger::open(tasks)?.verify_chain()?}),
+        Cmd::PackKey { key_dir } => {
+            json!({"public_key": pack::public_key_hex(&pack::load_or_create_key(&key_dir)?)})
+        }
+        Cmd::PackExport {
+            key_dir,
+            out,
+            apps,
+            atlas,
+            skills,
+            include_labels,
+        } => {
+            let key = pack::load_or_create_key(&key_dir)?;
+            let a = atlas.map(Atlas::open).transpose()?;
+            let l = skills.map(SkillLibrary::open).transpose()?;
+            let p = pack::export(a.as_ref(), l.as_ref(), &apps, include_labels, &key)?;
+            pack::write_file(&out, &p)?;
+            let h: Value = serde_json::from_str(&p.head).unwrap_or(Value::Null);
+            json!({"public_key": p.public_key, "merkle_root": h["merkle_root"], "segments": h["segments"]})
+        }
+        Cmd::PackVerify {
+            input,
+            trust,
+            key_dir,
+        } => {
+            let own = key_dir
+                .map(|d| pack::load_or_create_key(&d).map(|k| pack::public_key_hex(&k)))
+                .transpose()?;
+            let p = pack::read_file(&input)?;
+            let h = pack::verify_head(&p, &trust, own.as_deref())?;
+            for (n, t) in &p.segments {
+                pack::verify_segment(&h, n, t)?;
+            }
+            json!({"publisher": p.public_key, "apps": h.apps, "created_at": h.created_at,
+                   "segments": h.segments, "present": p.segments.keys().collect::<Vec<_>>(), "merkle_root": h.merkle_root})
+        }
+        Cmd::PackImport {
+            input,
+            trust,
+            key_dir,
+            atlas,
+            skills,
+            only,
+        } => {
+            let own = key_dir
+                .map(|d| pack::load_or_create_key(&d).map(|k| pack::public_key_hex(&k)))
+                .transpose()?;
+            let p = pack::read_file(&input)?;
+            let a = atlas.map(Atlas::open).transpose()?;
+            let l = skills.map(SkillLibrary::open).transpose()?;
+            let only = (!only.is_empty()).then_some(only);
+            json!(pack::import(
+                &p,
+                &trust,
+                own.as_deref(),
+                a.as_ref(),
+                l.as_ref(),
+                only.as_deref()
+            )?)
+        }
+    })
+}
+
+/// Reads a score file with a 4 MiB cap (CWE-400).
+fn read_score(p: &std::path::Path) -> Result<nexus_embodb::voice::Score, EmbError> {
+    let mut buf = String::new();
+    std::fs::File::open(p)
+        .map_err(|_| EmbError("io"))?
+        .take(4 << 20)
+        .read_to_string(&mut buf)
+        .map_err(|_| EmbError("io"))?;
+    nexus_embodb::voice::Score::parse(&buf)
+}
+
+/// Reads one JSON-RPC message per line from stdin and answers on stdout.
+fn serve(srv: &mut Server) -> Result<(), EmbError> {
+    let stdin = std::io::stdin();
+    let mut reader = stdin.lock();
+    let mut out = std::io::stdout().lock();
+    loop {
+        let mut buf = Vec::new();
+        // SECURITY: bounded read per message (CWE-400).
+        let n = (&mut reader)
+            .take(MAX_LINE_BYTES as u64 + 1)
+            .read_until(b'\n', &mut buf)
+            .map_err(|_| EmbError("io"))?;
+        if n == 0 {
+            return Ok(());
+        }
+        let answer = if buf.len() > MAX_LINE_BYTES {
+            // Drain the rest of the oversized line.
+            loop {
+                let mut skip = Vec::new();
+                let m = (&mut reader)
+                    .take(64 * 1024)
+                    .read_until(b'\n', &mut skip)
+                    .map_err(|_| EmbError("io"))?;
+                if m == 0 || skip.ends_with(b"\n") {
+                    break;
+                }
+            }
+            Some(
+                json!({"jsonrpc": "2.0", "id": null, "error": {"code": -32700, "message": "message too large"}}),
+            )
+        } else if buf.iter().all(|b| b.is_ascii_whitespace()) {
+            None
+        } else {
+            match serde_json::from_slice::<Value>(&buf) {
+                Ok(msg) => srv.handle(&msg),
+                Err(_) => Some(
+                    json!({"jsonrpc": "2.0", "id": null, "error": {"code": -32700, "message": "parse error"}}),
+                ),
+            }
+        };
+        if let Some(a) = answer {
+            let mut line = serde_json::to_vec(&a).map_err(|_| EmbError("encode"))?;
+            line.push(b'\n');
+            out.write_all(&line)
+                .and_then(|_| out.flush())
+                .map_err(|_| EmbError("io"))?;
+        }
+    }
+}
+
+fn main() -> ExitCode {
+    let cli = Cli::parse();
+    match run(cli) {
+        Ok(Value::Null) => ExitCode::SUCCESS,
+        Ok(v) => {
+            println!("{}", serde_json::to_string_pretty(&v).unwrap_or_default());
+            ExitCode::SUCCESS
+        }
+        Err(e) => {
+            // SECURITY: fixed error code only, no paths or internals (CWE-209).
+            eprintln!("error: {e}");
+            ExitCode::from(1)
+        }
+    }
+}

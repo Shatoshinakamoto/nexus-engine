@@ -1,0 +1,11 @@
+id: 2026-12-09_044416Z_embodb_f4ec6d8
+verdict: fail
+verdict_reason: The command ended with exit code 101.
+passed: 21
+failed: 1
+skipped: 0
+count_unit: tests
+exit_code: 101
+duration_s: 19.7
+commit: f4ec6d88eb7aee8654971e219f36d90e6d432c35
+machine: cloud

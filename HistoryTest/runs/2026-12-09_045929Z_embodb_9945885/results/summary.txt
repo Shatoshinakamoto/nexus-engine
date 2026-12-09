@@ -1,0 +1,11 @@
+id: 2026-12-09_045929Z_embodb_9945885
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 46
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 18.9
+commit: 9945885f507b2264074144c68164260e5f3280b4
+machine: cloud

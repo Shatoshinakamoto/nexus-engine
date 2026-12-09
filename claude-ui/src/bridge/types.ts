@@ -268,6 +268,14 @@ export const RUNTIME_ACTIONS = [
   "catdbConfigSet",
   "catdbList",
   "catdbOp",
+  // Site learning into catdb (docs/features/site-learning.md): list, window settings, operations.
+  "sitesList",
+  "sitesSettingsSet",
+  "sitesOp",
+  // Embodied memory (docs/features/embodied-databases.md, EMB-13b): status, tool list, on/off + write switch.
+  "embodbStatus",
+  "embodbTools",
+  "embodbConfigSet",
 ] as const;
 export type RuntimeAction = (typeof RUNTIME_ACTIONS)[number];
 
@@ -365,6 +373,10 @@ export const SENSITIVE_RUNTIME_ACTIONS: readonly RuntimeAction[] = [
   "generationsSet",
   // catdb: turning it on (or on for bound models) changes what every chat of those models is given as context.
   "catdbConfigSet",
+  // Site learning: turning it on (or raising its pace) lets the runtime fetch web pages in the background.
+  "sitesSettingsSet",
+  // Embodied memory: turning it on or allowing writes lets agents keep records of screens, tasks and skills.
+  "embodbConfigSet",
 ];
 
 /**

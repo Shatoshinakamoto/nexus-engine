@@ -1,0 +1,11 @@
+id: 2026-12-09_052926Z_claude-rust_cabaf4e
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 377
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 23.4
+commit: cabaf4eedaf592554c726ed3a6353f8e75c74bb9
+machine: cloud

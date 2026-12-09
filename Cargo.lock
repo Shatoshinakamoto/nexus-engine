@@ -5269,8 +5269,10 @@ dependencies = [
 name = "nexus-catdb"
 version = "0.1.0"
 dependencies = [
+ "blake2",
  "clap",
  "hex",
+ "ring",
  "rusqlite",
  "serde",
  "serde_json",
@@ -5288,6 +5290,20 @@ dependencies = [
  "serde_json",
  "sha2 0.10.9",
  "thiserror 1.0.69",
+]
+
+[[package]]
+name = "nexus-embodb"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "getrandom 0.2.17",
+ "hex",
+ "ring",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
 ]
 
 [[package]]
@@ -5437,6 +5453,7 @@ dependencies = [
  "hex",
  "libc",
  "nexus-airlock",
+ "nexus-catdb",
  "nexus-fm-sys",
  "nexus-mesh",
  "nexus-p2p-profile",
@@ -5502,6 +5519,7 @@ dependencies = [
  "nexus-airlock",
  "nexus-catdb",
  "nexus-detect",
+ "nexus-embodb",
  "nexus-fm-sys",
  "nexus-mesh",
  "nexus-ollama",
@@ -5550,6 +5568,7 @@ dependencies = [
  "nexus-catdb",
  "regex",
  "reqwest",
+ "ring",
  "rusqlite",
  "serde",
  "serde_json",

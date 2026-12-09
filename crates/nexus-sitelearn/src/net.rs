@@ -45,7 +45,9 @@ impl Resolver for SystemResolver {
         let target = format!("{host}:{port}");
         Box::pin(async move {
             // SECURITY: bounded DNS wait (CWE-400).
-            match tokio::time::timeout(Duration::from_secs(5), tokio::net::lookup_host(target)).await {
+            match tokio::time::timeout(Duration::from_secs(5), tokio::net::lookup_host(target))
+                .await
+            {
                 Ok(Ok(it)) => it.take(32).collect(),
                 _ => Vec::new(),
             }
@@ -152,9 +154,22 @@ mod tests {
     #[test]
     fn internal_ranges_are_not_public() {
         for ip in [
-            "127.0.0.1", "10.1.2.3", "172.16.0.1", "192.168.1.1", "169.254.169.254", "100.64.0.1",
-            "0.0.0.0", "224.0.0.1", "255.255.255.255", "::1", "fd00::1", "fe80::1", "::ffff:127.0.0.1",
-            "::ffff:169.254.169.254", "64:ff9b::a00:1", "198.18.0.1",
+            "127.0.0.1",
+            "10.1.2.3",
+            "172.16.0.1",
+            "192.168.1.1",
+            "169.254.169.254",
+            "100.64.0.1",
+            "0.0.0.0",
+            "224.0.0.1",
+            "255.255.255.255",
+            "::1",
+            "fd00::1",
+            "fe80::1",
+            "::ffff:127.0.0.1",
+            "::ffff:169.254.169.254",
+            "64:ff9b::a00:1",
+            "198.18.0.1",
         ] {
             assert!(!is_public_ip(ip.parse().unwrap()), "{ip}");
         }

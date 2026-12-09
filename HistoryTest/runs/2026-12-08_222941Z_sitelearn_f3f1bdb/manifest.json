@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3702f57208b4e5e3f88d19713b6780fbb9eccea3df6df8926a28f79b014eaa16",
+   "size": 1524
+  },
+  "command.txt": {
+   "sha256": "9be5bdf53f4b6c354f876d4ad78640a09e4d701a7e793bd7fd9f5e846a2a911e",
+   "size": 113
+  },
+  "environment.md": {
+   "sha256": "929ea8be0ed36b6dc131aecf437717d7fdd3770639ff67c203689bb83f87b3ed",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "5867d8076ccb7009ea5610101e7feac74ef58b427de88c653e4c30f1349e9477",
+   "size": 318
+  },
+  "results/summary.txt": {
+   "sha256": "0566deb2b682b7b56e1c47d3030cb856115d265e98375a37d27bdfc57cac87e9",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "13e36f26ada49dc8d04dcd7d3e4428f8bc1f96d081d26146b182fb8e651e70cb",
+  "run_id": "2026-12-08_222913Z_claude-rust_f3f1bdb"
+ },
+ "run": {
+  "area": "sitelearn",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "f3f1bdb997726952ebcae696c6e06eca98a5a67c",
+  "count_unit": "tests",
+  "date_utc": "2026-12-08T22:29:41Z",
+  "dirty": false,
+  "duration_s": 4.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_222941Z_sitelearn_f3f1bdb",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Runtime sitelearn HTTP test incl. settings merge route and stats op",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

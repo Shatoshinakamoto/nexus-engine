@@ -1,3 +1,132 @@
+## 2026-12-09 - Embodied packs and swarm sharing (EMB-14, EMB-15)
+### Added
+- `nexus-embodb` signed packs (`pack.rs`, format `nexus-embodb-pack-v1`): atlas + skills segments, Ed25519 head,
+  per-segment SHA-256, RFC 6962 Merkle root; CLI `pack-key`, `pack-export`, `pack-verify`, `pack-import`.
+- Swarm capability `share.skills` (switch `share_skills`, off) with its own topic; runtime `embodb_share.rs` loop
+  (`NEXUS_EMBODB_SHARE_LOOP=0` turns it off); `embodb.json` keys `share_apps`, `swarm_import`, `trusted_pack_keys`;
+  egress path `embodied_pack`. PC check EMB-PC-9.
+### Changed
+- `POST /v1/nexus/embodb/config` merges the keys sent instead of replacing the file (the desktop's switches keep the
+  sharing keys).
+- Atlas and skills remember what came from a peer (`peer_edges`, `peer_skills`); the first local try of a peer
+  edge replaces its peer counts.
+### Tests
+- [`2026-12-09_053536Z_embodb_8935e07`](../HistoryTest/runs/2026-12-09_053536Z_embodb_8935e07/RUN.md) 51/51, [`2026-12-09_055114Z_embodb_84f5e61`](../HistoryTest/runs/2026-12-09_055114Z_embodb_84f5e61/RUN.md) 172/172,
+  [`2026-12-09_055157Z_embodb_84f5e61`](../HistoryTest/runs/2026-12-09_055157Z_embodb_84f5e61/RUN.md) 4/4.
+
+## 2026-12-09 - Embodied databases runtime routes (EMB-13) and desktop card (EMB-13b)
+### Added
+- Desktop: Tools > Toolkits > Embodied memory card (on/off and agent-write switches, sensitive; summary, task
+  checklist, competence advice, tool list). Bridge actions `embodbStatus`, `embodbTools`, `embodbConfigSet` in
+  claude-ui and claude-rust with parity fixtures ([UI run](../HistoryTest/runs/2026-12-09_052911Z_claude-ui_cabaf4e/RUN.md) 436/436,
+  [Rust run](../HistoryTest/runs/2026-12-09_052926Z_claude-rust_cabaf4e/RUN.md) 377/377).
+- `nexus-runtime` opt-in routes `/v1/nexus/embodb/{config,status,tools,tool}` over the faculty databases (atlas, tasks,
+  skills, competence, trails, voices), management token, off by default; config
+  [`embodb.json`](configuration/embodb-json.md). Desktop card split out as EMB-13b; PC check EMB-PC-8.
+### Tests
+- [`2026-12-09_052018Z_embodb_5489503`](../HistoryTest/runs/2026-12-09_052018Z_embodb_5489503/RUN.md) 48/48.
+
+## 2026-12-09 - Embodied databases batch 2 (EMB-5, 6, 7, 8, 10, 11)
+### Added
+- `nexus-embodb` skills (`skills.rs`, EMB-5): proven atlas routes compiled into parameterised one-call skills with a
+  screen check after every step, divergence replanning, export/import digest; MCP `skill_*` tools, `mcp --skills`.
+- Voice (`voice.rs`, EMB-7): `.nxvox` singing score (timeline, melisma, F0 contour, guide tone), consent-signed voice
+  bank (Ed25519), YIN range measurement, score fitting; CLI `vox-info`, `vox-render`.
+- Episodes (`episodes.rs`, EMB-6/8): surprising visual keyframes with links; labelled sound fingerprints.
+- Competence (`competence.rs`, EMB-10) and associative trails (`trails.rs`, EMB-11).
+- PC checks EMB-PC-4..7.
+- EMB-4b MCP tools: `competence_*`, `trail_*`, `vox_check`; `mcp --competence/--trails/--voices` ([run](../HistoryTest/runs/2026-12-09_045929Z_embodb_9945885/RUN.md) 46/46).
+### Tests
+- [`2026-12-09_045658Z_embodb_1afa883`](../HistoryTest/runs/2026-12-09_045658Z_embodb_1afa883/RUN.md) 45/45.
+
+## 2026-12-09 - Experience memory batch 2 (LRN-3..6, LRN-8..11)
+### Added
+- LRN-3: proxy Failure Memory records into catdb lessons when `NEXUS_PROXY_LESSONS_DB` is set; blocked repeat calls
+  carry the known fix; a later success verifies.
+- LRN-4: `nexus-catdb lessons import-history` (failed HistoryTest runs become lessons, later passes verify them).
+- LRN-5: fix candidates ranked by `(s+1)/(s+f+2)` (`lessons fixes`); LRN-10: `lessons similar` hints; MCP
+  `lesson_lookup` returns ranked `fixes` or `similar`.
+- LRN-6: `lessons merge` (families with aliases) and `lessons digest`; MCP `lessons_digest`.
+- LRN-8: `nexus-catdb feedback` / `feedback-undo` (person-only routing feedback).
+- LRN-9: `nexus-catdb lessons-key` / `lessons-export` / `lessons-import` (Ed25519-signed lesson bundles).
+- LRN-11: `explain`, `at`, `views`; MCP `catdb_explain`; operation log for teach/forget.
+- Research note [`docs/research/lrn-studies.md`](research/lrn-studies.md); PC checks LRN-PC-1..6.
+### Changed
+- A failure after a fix that was only recorded (not verified) no longer counts as a regression.
+### Tests
+- [`2026-12-09_043237Z_catdb_d13b2c3`](../HistoryTest/runs/2026-12-09_043237Z_catdb_d13b2c3/RUN.md),
+  [`2026-12-09_043519Z_catdb_d13b2c3`](../HistoryTest/runs/2026-12-09_043519Z_catdb_d13b2c3/RUN.md),
+  [`2026-12-09_044404Z_catdb_e7bf6fc`](../HistoryTest/runs/2026-12-09_044404Z_catdb_e7bf6fc/RUN.md) (42 catdb + 2 proxy tests).
+
+## 2026-12-09 - Embodied intelligence databases (EMB-0..4)
+### Added
+- Plan and brainstorm [`docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md`](roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md)
+  (EMB-0..16, EMB-PC-0..4): one database per faculty, agent limits, old AI ideas now possible.
+- Opt-in crate `crates/nexus-embodb` ([feature](features/embodied-databases.md), [command](commands/nexus-embodb.md)):
+  screen atlas (EMB-1), task ledger (EMB-2), code graph workspace (EMB-3), MCP server `nexus-embodb mcp` (EMB-4).
+- PC checks EMB-PC-0..4 in `docs/qa/single-pc-pass-2026-12.md`; plan registered in the master roadmap inventory;
+  DBRT plan row DBA-16.
+### Fixed
+- Ledger refused too little: a parent could depend on its own child (deadlock through inherited dependencies).
+### Tests
+- [`2026-12-09_044515Z_embodb_2a887d0`](../HistoryTest/runs/2026-12-09_044515Z_embodb_2a887d0/RUN.md) 26/26;
+  [`2026-12-09_044416Z_embodb_f4ec6d8`](../HistoryTest/runs/2026-12-09_044416Z_embodb_f4ec6d8/RUN.md) fail (the bug above).
+
+## 2026-12-09 - Experience memory: the database learns from failures (LRN-0..2)
+### Added
+- Plan and brainstorm [`docs/roadmap/DB-SELF-LEARNING-PLAN.md`](roadmap/DB-SELF-LEARNING-PLAN.md) (LRN-0..11).
+- `nexus-catdb` lessons (`src/lessons.rs`): failures grouped by error shape, secrets scrubbed, fix -> verify ->
+  summary taught to `lessons/<tool>` with the raw errors deleted, regressions, caps, compaction. CLI `lessons`.
+- `nexus-catdb mcp` (`src/mcp.rs`): `lesson_lookup`, `lessons_list`, `catdb_context`; write tools with `--allow-write`.
+### Tests
+- [`2026-12-09_041349Z_catdb_ee6d939`](../HistoryTest/runs/2026-12-09_041349Z_catdb_ee6d939/RUN.md) 28/28.
+
+## 2026-12-08 - Site learning batch 3 (SL-7b, SL-2 agent tool, SL-9)
+### Added
+- SL-7b: swarm capability `share.sites` (`swarm.json` `share_sites`, off by default) and a sites topic; the runtime
+  shares signed bundles of sites it crawled and imports trusted peers' bundles into `sitelearn.json`
+  `swarm_import_catdb` (`crates/nexus-runtime/src/sitelearn_share.rs`, `mesh_egress` path `site_bundle`).
+- SL-2: `nexus-sitelearn mcp`, an MCP stdio server with `site_status` and (only with `--allow-learn`) `learn_site`.
+- SL-9: `.dbrt` export of the category tree as arena kind `dbrt-from-catdb-v1` (`nexus-catdb export-dbrt`,
+  `nexus-sitelearn export-dbrt`, runtime op `export_dbrt`; `crates/nexus-catdb/src/dbrt_export.rs`) and
+  `scripts/sitelearn_dbrt_parity.py` (tensor parity with arena's Python builder).
+### Changed
+- `nexus-catdb` uses `blake2` =0.11.0 (already in `Cargo.lock`) for the `.dbrt` vocabulary keys.
+### Tests
+- [`2026-12-08_225140Z_sitelearn_8b539a4`](../HistoryTest/runs/2026-12-08_225140Z_sitelearn_8b539a4/RUN.md) 180/180,
+  [`2026-12-08_225308Z_sitelearn_8b539a4`](../HistoryTest/runs/2026-12-08_225308Z_sitelearn_8b539a4/RUN.md) 2/2 (runtime HTTP + two-node swarm lab),
+  [`2026-12-08_225352Z_sitelearn_8b539a4`](../HistoryTest/runs/2026-12-08_225352Z_sitelearn_8b539a4/RUN.md) `.dbrt` parity 0 mismatches.
+
+## 2026-12-08 - Site learning SL-1: desktop Learned sites card
+### Added
+- Model Workshop › Category database › Learned sites (`claude-ui/src/components/LearnedSites.tsx`,
+  `src/lib/sitelearn.ts`): switch, check a link without reading it, learn into a database, progress, next refresh,
+  pages, changes, per-site window, pause/resume, forget.
+- Bridge actions `sitesList`, `sitesSettingsSet` (sensitive), `sitesOp` in claude-ui and claude-rust core (parity
+  fixtures regenerated).
+- Runtime `POST /v1/nexus/catdb/sites/settings` (window-safe settings merge) and op `stats`.
+### Tests
+- [`2026-12-08_222858Z_claude-ui_f3f1bdb`](../HistoryTest/runs/2026-12-08_222858Z_claude-ui_f3f1bdb/RUN.md) 433 pass / 3 skipped, [`2026-12-08_222913Z_claude-rust_f3f1bdb`](../HistoryTest/runs/2026-12-08_222913Z_claude-rust_f3f1bdb/RUN.md) 377/377,
+  [`2026-12-08_222941Z_sitelearn_f3f1bdb`](../HistoryTest/runs/2026-12-08_222941Z_sitelearn_f3f1bdb/RUN.md) 1/1.
+
+## 2026-12-08 - Site learning batch 2 (SL-2, SL-3, SL-5, SL-6, SL-7, SL-8)
+### Added
+- Sitemaps seed the crawl (robots.txt `Sitemap:` lines or `/sitemap.xml`); on refresh, pages whose `<lastmod>` is
+  not newer are not requested at all. Config `use_sitemaps`, `max_sitemaps_per_site`.
+- Heading-aware passages per page (`chunk_chars`, ≤ 64 per page), each with `Title › Section` and `Source:` lines.
+- Change summaries per refresh (new / changed / removed); pages the site deleted or marked `noindex` are forgotten.
+  CLI `changes`, runtime op `changes`; the background loop logs one line per finished crawl.
+- Per-requester daily page budget `pages_per_user_per_day`.
+- Signed site bundles: CLI `key`, `export --out`, `import --catdb`; runtime ops `key`, `export`, `import`; config
+  `trusted_bundle_keys`. An imported site counts as learned from the publisher's crawl time.
+- Runtime op `suggest`: learnable links (scope, category, refusal, known site) from the person's own chat message.
+### Changed
+- The crawl reads sitemaps before pages; one passage per page became several passages for long pages.
+- Ledger gains `frontier.kind/lastmod`, `page.passage_ids`, `site.origin`, tables `user_usage` and `change`
+  (migrated in place).
+### Tests
+- [`2026-12-08_221513Z_sitelearn_29e1ac8`](../HistoryTest/runs/2026-12-08_221513Z_sitelearn_29e1ac8/RUN.md) 39/39, [`2026-12-08_221552Z_sitelearn_29e1ac8`](../HistoryTest/runs/2026-12-08_221552Z_sitelearn_29e1ac8/RUN.md) 1/1.
+
 ## 2026-12-08 - Site learning: "learn this site" into catdb
 ### Added
 - New opt-in crate `crates/nexus-sitelearn` (+ CLI `nexus-sitelearn`): a user asks NEXUS to learn a whole site

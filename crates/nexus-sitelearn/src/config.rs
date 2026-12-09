@@ -27,7 +27,8 @@ use crate::SiteLearnError;
 /// Fixed User-Agent product token. Sites can address it in robots.txt (`User-agent: NEXUS-SiteLearn`).
 pub const USER_AGENT_TOKEN: &str = "NEXUS-SiteLearn";
 /// Full User-Agent header value.
-pub const USER_AGENT: &str = "NEXUS-SiteLearn/0.1 (user-requested site learning; honours robots.txt)";
+pub const USER_AGENT: &str =
+    "NEXUS-SiteLearn/0.1 (user-requested site learning; honours robots.txt)";
 
 /// Hard ceilings (a config file can lower limits, never raise them past these).
 pub mod ceiling {
@@ -109,6 +110,22 @@ pub struct SiteLearnConfig {
     /// Go through the system HTTP(S) proxy (default false). When on, the proxy resolves the host
     /// again, so the DNS pinning below does not apply (documented risk).
     pub use_system_proxy: bool,
+    /// Read the site's sitemaps (robots.txt `Sitemap:` lines, else `/sitemap.xml`) to seed the
+    /// crawl and to skip unchanged pages by `<lastmod>` on refresh (default true).
+    pub use_sitemaps: bool,
+    /// Sitemap files read per site per generation (default 10, 0..=50).
+    pub max_sitemaps_per_site: u32,
+    /// Target passage size in characters; long pages become several heading-aware passages
+    /// (default 4000, 500..=64000).
+    pub chunk_chars: u32,
+    /// Pages fetched per day for the sites one requester asked for (default 2000).
+    pub pages_per_user_per_day: u32,
+    /// Hex Ed25519 public keys whose signed site bundles may be imported (SL-7). Empty = import nothing.
+    /// SECURITY: allow-list of publishers (deny by default, NIST SI-7 / CWE-345).
+    pub trusted_bundle_keys: Vec<String>,
+    /// Catdb database that site bundles received over the swarm (`share_sites`, SL-7b) are imported into. `None`
+    /// (default) = received bundles are not imported. Only bundles from `trusted_bundle_keys` are ever imported.
+    pub swarm_import_catdb: Option<String>,
 }
 
 impl Default for SiteLearnConfig {
@@ -136,6 +153,12 @@ impl Default for SiteLearnConfig {
             insecure_allow_private_hosts: Vec::new(),
             extra_root_ca_file: None,
             use_system_proxy: false,
+            use_sitemaps: true,
+            max_sitemaps_per_site: 10,
+            chunk_chars: 4000,
+            pages_per_user_per_day: 2000,
+            trusted_bundle_keys: Vec::new(),
+            swarm_import_catdb: None,
         }
     }
 }
@@ -166,7 +189,8 @@ impl SiteLearnConfig {
     pub fn validate(&self) -> Result<(), SiteLearnError> {
         let bad = Err(SiteLearnError("bad_config"));
         let in_days = |d: u32| (1..=ceiling::MAX_REFRESH_DAYS).contains(&d);
-        if !in_days(self.refresh_days) || !self.category_refresh_days.values().all(|d| in_days(*d)) {
+        if !in_days(self.refresh_days) || !self.category_refresh_days.values().all(|d| in_days(*d))
+        {
             return bad;
         }
         if self.category_refresh_days.len() > 256
@@ -189,20 +213,36 @@ impl SiteLearnConfig {
             || !(1..=1000).contains(&self.requests_per_user_per_day)
             || !(1..=ceiling::MAX_SITES).contains(&self.max_sites)
             || !(1..=ceiling::MAX_TIMEOUT_SECS).contains(&self.timeout_secs)
+            || self.max_sitemaps_per_site > 50
+            || !(500..=64_000).contains(&self.chunk_chars)
+            || !(1..=100_000).contains(&self.pages_per_user_per_day)
+            // SECURITY: keys must be exactly 64 lowercase/uppercase hex chars, at most 256 of them.
+            || self.trusted_bundle_keys.len() > 256
+            || self.trusted_bundle_keys.iter().any(|k| k.len() != 64 || !k.bytes().all(|b| b.is_ascii_hexdigit()))
+            // SECURITY: the import target is a plain catdb name (no paths, CWE-22).
+            || self.swarm_import_catdb.as_deref().is_some_and(|n| nexus_catdb::validate_db_name(n).is_err())
         {
             return bad;
         }
         if self.allowed_ports.len() > 16 || self.allowed_ports.contains(&0) {
             return bad;
         }
-        for list in [&self.allow_hosts, &self.deny_hosts, &self.insecure_allow_private_hosts] {
+        for list in [
+            &self.allow_hosts,
+            &self.deny_hosts,
+            &self.insecure_allow_private_hosts,
+        ] {
             if list.len() > 512 || !list.iter().all(|h| crate::scope::valid_host_pattern(h)) {
                 return bad;
             }
         }
         // SECURITY: private-address exceptions are exact names only, never a domain pattern
         // that a whole zone (or an attacker's subdomain) could match (CWE-918).
-        if self.insecure_allow_private_hosts.iter().any(|h| h.starts_with('.')) {
+        if self
+            .insecure_allow_private_hosts
+            .iter()
+            .any(|h| h.starts_with('.'))
+        {
             return bad;
         }
         if let Some(f) = &self.extra_root_ca_file {

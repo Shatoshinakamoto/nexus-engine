@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "309ca845403d56531873adba577d1428d2e0943251f4ab5abea363b14e620cb5",
+   "size": 1514
+  },
+  "command.txt": {
+   "sha256": "6bc6443349a7a1124afcf9eecd6f26bc2fbaa9f88b6bd552f74d8392e299da7b",
+   "size": 83
+  },
+  "environment.md": {
+   "sha256": "87e883071ac6974f9f9ccc1b13e66bcb4186676f93a1f4bfd3068099f489a65b",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "2840a2a28634f17ec9beb7bd236cf49f57c48ac7231365b0dd12936c973df1da",
+   "size": 88356
+  },
+  "results/summary.txt": {
+   "sha256": "31da85a5d4e86ce5d6f75591a1d028b2593e5183acaa6ebdcf7d292128b4ac3f",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "eba743a1799a9564c4fe77fdd3d27f1ab5c69bc3db27244a2b2ca313785ca958",
+  "run_id": "2026-12-08_221552Z_sitelearn_29e1ac8"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "f3f1bdb997726952ebcae696c6e06eca98a5a67c",
+  "count_unit": "tests",
+  "date_utc": "2026-12-08T22:28:58Z",
+  "dirty": false,
+  "duration_s": 14.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-08_222858Z_claude-ui_f3f1bdb",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 433,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-ui tests incl. Learned sites helpers and bridge rules",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

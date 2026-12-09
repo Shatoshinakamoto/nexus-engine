@@ -1,0 +1,185 @@
+# Embodied intelligence databases (`nexus-embodb`, EMB-1..4)
+
+Added 2026-12-09 (thread "Design embodied-AI database architectures"). Plan and brainstorm:
+[`EMBODIED-INTELLIGENCE-DB-PLAN.md`](../roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md). Opt-in crate
+`crates/nexus-embodb`; nothing in the runtime, proxy or desktop calls it yet (EMB-13 adds routes and a card).
+
+## 1. Overview
+
+Agents today re-screenshot every screen, re-read whole files and lose their plan when the context is cut. This
+crate gives an agent three small databases, each shaped for one faculty, and one MCP server over them:
+
+| Database | Faculty | Question it answers fast |
+|---|---|---|
+| Screen atlas (`atlas.rs`, EMB-1) | sense of place in software (eyes + memory) | "Which screen am I on, and what is the most reliable way to Settings?" |
+| Task ledger (`ledger.rs`, EMB-2) | working memory for step-by-step work | "What is the next step I can do, and where was I before the crash?" |
+| Code graph workspace (`codegraph.rs`, EMB-3) | programming craft | "Show me only `parse_header`; replace it safely; undo it" |
+| Skill library (`skills.rs`, EMB-5) | motor skills | "Do the whole Save As in one call, checking every screen" |
+| Voice bank + score (`voice.rs`, EMB-7) | voice, singing | "Sing these notes and syllables in a voice whose owner agreed" |
+| Episodes (`episodes.rs`, EMB-6, EMB-8) | visual and sound memory | "Seen this screen before? What is that chime?" |
+| Competence (`competence.rs`, EMB-10) | self-knowledge | "Am I good enough at this app to act alone, or should I ask?" |
+| Trails (`trails.rs`, EMB-11) | associative memory (Memex) | "What else was in play when I last worked on this?" |
+| Embodied MCP server (`mcp.rs`, EMB-4) | one nervous system | atlas, ledger, code and skill tools for any agent |
+
+## 2. How it works
+
+```mermaid
+flowchart LR
+  A[agent / model] -- MCP stdio --> S[nexus-embodb mcp]
+  S --> AT[(atlas.db: states, edges)]
+  S --> LG[(ledger.db: tasks, deps, hash-chained events)]
+  S --> CG[(code index: files, symbols, refs, edit journal)]
+  CG -- read / atomic replace --> R[project root]
+  A -. acts on the computer through approval-gated executors, never through this server .-> PC[apps]
+```
+
+- **Atlas.** A state id is SHA-256 over a canonical walk of an accessibility tree (roles + hashed, digit-masked
+  names), or a 64-bit dHash of a grayscale frame matched within 6 bits. Edges carry ok/fail counts; reliability is
+  (ok+1)/(ok+fail+2); `plan` runs Dijkstra on -ln(reliability) and skips edges below 0.2. Labels name states.
+- **Ledger.** Tree + dependency edges; children inherit their ancestors' dependencies; cycles (including ones that
+  only appear through inheritance) are refused. `start` gives a 128-bit lease token; `finish` needs it; `recover`
+  returns expired leases; failures retry up to `max_attempts`; parents finish when their children do. Every change
+  is an event with SHA-256(previous hash, length-prefixed row).
+- **Code graph.** Strings and comments are blanked (same offsets), declarations found per line, extents by brace
+  matching (Rust, JS/TS, Go) or indentation (Python). Handles are `path:Parent::name` (`#n` for duplicates).
+  `read` refreshes the file's index if it changed; `replace` checks the symbol's SHA-256, re-checks the whole file,
+  writes a temp file (exclusive create, fsync) and renames it, journals the old file, re-indexes. `undo` restores
+  only from the exact written state. References are lines where a defined name appears (definitions excluded;
+  capped at 200,000 rows; names added by an edit get references in other files at the next full `index`).
+
+- **Skills, voice, episodes, competence, trails:** see plan sections 5.5 to 5.9. Skills compile only from routes
+  whose every edge succeeded `min_successes` times and check the screen after every step; voice uses need a
+  speaker-signed consent (Ed25519, re-verified each use); perception keeps hashes and band masks only; competence
+  is a Wilson lower bound with decay; trails link items touched together in a session window of 16.
+
+## 3. How it is secure
+
+| Threat | Control | Standard |
+|---|---|---|
+| A peer's pack plants false routes or skills (EMB-14/15) | Ed25519 head over exact bytes, per-segment SHA-256 + Merkle root, only listed keys; every row allow-listed and checked before one transaction; peer counts capped at 3 and local evidence wins; skills re-check every screen; strikes for provable faults | CWE-345, CWE-347, CWE-20, NIST SI-7 |
+| A node launders a peer's knowledge as its own | imported states/edges/skills are tracked and never exported | CWE-345 |
+| Screen text, emails, passwords stored in the atlas | names stored only as 16 hex chars of SHA-256 of a digit-masked lower-case form; password-role names dropped; typed text never stored; no pixels (64-bit hash only). Test scans the raw file for the screen text | CWE-200, CWE-359, NIST SC-28 |
+| Agent edits outside the project | relative paths only, no `..`, canonical path under canonical root, symlinks never followed or indexed | CWE-22, CWE-59, ASVS V12.3 |
+| Overwriting a change the agent has not seen | SHA-256 precondition + whole-file re-check before writing; undo only from the written state | CWE-367 |
+| Half-written files after a crash | temp file + fsync + rename; temp created with `create_new` | CWE-377, CWE-59 |
+| Hostile sizes | tree depth 64 / nodes 20,000; frame 16 MiB; file 2 MiB; files 50,000; replacement 1 MiB; journal 64 MiB; refs 200,000; MCP line 4 MiB; ledger texts 512 B / 2 KiB / 8 KiB, 100,000 tasks | CWE-400, CWE-770 |
+| Model uses write tools it was not given | write tools neither listed nor accepted without `--allow-write`; unknown arguments refused | OWASP LLM06, NIST AC-6, CWE-20 |
+| Prompt injection from screens or code | results are data (`file_content`), the server never executes actions or code | OWASP LLM01 |
+| Another worker finishes my step | lease token from the OS CSPRNG required | CWE-639, CWE-330 |
+| History edited to hide what an agent did | hash-chained events; `task-verify` / `verify_chain` | NIST AU-9, AU-10 |
+| Typed text kept by a skill | parameters live only in the running skill in memory; test scans the file | CWE-359 |
+| A skill clicking on the wrong screen | screen checked after every step; mismatch ends the run and replans | OWASP LLM08 (excessive agency) |
+| Voice cloning without consent | speaker-signed Ed25519 consent per voice, uses + expiry, re-verified on every use, key cannot change; only pitch numbers stored; revoke deletes | NIST AC-3, SI-7, CWE-347 |
+| Pixels or audio at rest | only 64-bit hashes and 32-bit band masks stored; tests scan the files | CWE-359, NIST SC-28 |
+| SQL injection; crafted database files | every value bound; `trusted_schema=OFF`; `meta.kind` checked; files 0600; symlinked files refused | CWE-89, CWE-732, CWE-59 |
+
+Writing code that follows these controls does not by itself make a system compliant with any standard; formal
+compliance needs an assessment.
+
+## 4. How to use it
+
+```sh
+# MCP server for an agent (read-only tools):
+nexus-embodb mcp --atlas ~/.nexus/atlas.db --tasks ~/.nexus/tasks.db --code-root ~/src/myproject
+# Let the agent record screens, manage the plan and edit code:
+nexus-embodb mcp --atlas ~/.nexus/atlas.db --tasks ~/.nexus/tasks.db --code-root ~/src/myproject --allow-write
+# Without an agent:
+nexus-embodb code-outline --root ~/src/myproject src/main.rs
+nexus-embodb task-add --tasks plan.db --title "Write tests" --needs 1
+nexus-embodb task-status --tasks plan.db
+```
+
+Claude Code / any MCP client config: command `nexus-embodb`, args as above. Typical agent loop: `task_next` →
+`task_start` → (`code_find` → `code_read` → `code_replace` → run tests elsewhere) or (`atlas_plan` → act through
+the approval-gated executor → `atlas_observe` → `atlas_record`) → `task_finish`. All flags:
+[`commands/nexus-embodb.md`](../commands/nexus-embodb.md).
+
+Score and voice: `nexus-embodb vox-info --score s.nxvox`, `nexus-embodb vox-render --score s.nxvox --out guide.wav`.
+Skills over MCP: add `--skills skills.db` (needs `--atlas`); tools `skill_list`, `skill_suggest`, and with
+`--allow-write` `skill_compile`, `skill_begin`, `skill_observe`, `skill_abort`. Episodes, competence and trails are
+available over MCP since EMB-4b: `competence_assess`, `competence_report`, `trail_recall`, `trail_get`, `vox_check` (read-only) and `competence_record`, `trail_touch`, `trail_save` (with `--allow-write`); flags `--competence`, `--trails`, `--voices`. Episodes and sounds stay library calls for executors.
+
+### Runtime routes (EMB-13)
+
+The runtime offers the same tools over HTTP for the desktop and local agents, off by default:
+`/v1/nexus/embodb/config` (GET/POST), `/status`, `/tools`, `/tool`. They need the management token. Turn them on with
+[`embodb.json`](../configuration/embodb-json.md) (`enabled`, and `allow_write` for the write tools). Databases live in
+`<models>/.nexus-embodb/` under fixed names; the code graph is not exposed, so the runtime never edits project files.
+Skill runs stay in memory between calls.
+
+In the desktop app, **Tools > Toolkits > Embodied memory** (EMB-13b) switches the feature and agent writes (each
+switch asks for confirmation and is audited), and shows a summary, the task checklist, what agents may do alone
+(competence advice) and the tools they see. The window never runs a tool.
+
+```bash
+curl -s -H "Authorization: Bearer $NEXUS_MGMT_TOKEN" -X POST localhost:PORT/v1/nexus/embodb/config \
+  -d '{"enabled":true,"allow_write":true}'
+curl -s -H "Authorization: Bearer $NEXUS_MGMT_TOKEN" -X POST localhost:PORT/v1/nexus/embodb/tool \
+  -d '{"name":"task_add","arguments":{"title":"Save the report"}}'
+```
+
+### Packs and swarm sharing (EMB-14, EMB-15)
+
+One machine's agent learns an app once; others reuse it. `nexus-embodb pack-export` writes a signed pack
+(`nexus-embodb-pack-v1`) of the screen atlas and skills of chosen apps: a signed head lists each segment's size and
+SHA-256 and an RFC 6962 Merkle root, so one segment can be checked on its own. `pack-import` on a machine that
+trusts the key merges it: the agent there can plan the app's routes and replay its skills without exploring.
+
+Trust rules: peer edge counts are capped at 3 (reliability at most 0.8, so competence says "act with checks"); edges
+the machine already knows keep their own counts; the first local try of a peer edge replaces the peer's counts;
+imported skills start with zero runs and still check every screen; labels travel only with `--include-labels`;
+imported states, edges and skills are never re-shared under the importer's key.
+
+Over the swarm, `share_skills` in `swarm.json` plus `share_apps` in [`embodb.json`](../configuration/embodb-json.md)
+publishes one pack on the `share.skills` topic (refreshed when it changes, withdrawn when the list empties); a node
+with `swarm_import` and the sender in `trusted_pack_keys` imports it. Bad packs from a trusted key are a strike
+against the sending peer; packs from unknown keys are ignored.
+
+## 5. Dependencies
+
+No new third-party crate. rusqlite 0.43.0 (bundled SQLite 3.54.1), serde, serde_json, sha2 0.10, hex, clap 4.5 are
+workspace pins. ring =0.17.14 (workspace pin, Ed25519 verify for voice consent). getrandom =0.2.17 was already in `Cargo.lock` (nexus-p2p-core); OSV.dev query 2026-12-09: no
+advisories for getrandom 0.2.17.
+
+## 6. Limitations and known risks
+
+- Scanners are line-based, not full parsers: macros that generate items, Python decorators, JS regex literals with
+  quotes, and multi-line Rust `impl` headers can be missed or mis-spanned. A replace is still safe (hash-checked),
+  but a missed symbol is not editable by handle. EMB-16 (tree-sitter) only if a measured corpus shows misses.
+- Spans do not include doc comments or attributes above a symbol.
+- The atlas is only as good as the trees an executor sends; screens that differ only in text map to one state
+  (by design, for privacy). Apps with no tree use picture hashes, which can confuse visually similar screens.
+- The atlas benchmark is a simulated app; real-app numbers need EMB-PC-1.
+- Reference rows hit the 200,000 cap on this whole repository; refs past the cap are not recorded.
+
+## 7. Troubleshooting
+
+| Error | Meaning / fix |
+|---|---|
+| `not_a_file` | the database path is a link or a folder; give a regular file path |
+| `wrong_kind` | the file is another kind of database (atlas vs ledger vs code); use separate files |
+| `changed_since` | the code changed after your `code_read`; read again and redo the edit |
+| `not_ready` | the step waits on something (`task_status` shows ⊘ blocked or ○ waiting) or is running |
+| `bad_lease` | wrong token, or the lease expired and was recovered; `task_next` and start again |
+| `cycle` / `ancestor_dependency` | the dependency would make steps wait on each other forever |
+| `unknown_tool` | a write tool without `--allow-write`, or a misspelled tool |
+
+## 8. Test evidence
+
+- [`2026-12-09_055114Z_embodb_84f5e61`](../../HistoryTest/runs/2026-12-09_055114Z_embodb_84f5e61/RUN.md) 172/172 (nexus-embodb + nexus-swarm) and [`2026-12-09_055157Z_embodb_84f5e61`](../../HistoryTest/runs/2026-12-09_055157Z_embodb_84f5e61/RUN.md) 4/4 (runtime routes, two-node swarm lab, site-learning swarm regression): EMB-15.
+- [`2026-12-09_053536Z_embodb_8935e07`](../../HistoryTest/runs/2026-12-09_053536Z_embodb_8935e07/RUN.md) 51/51: EMB-14 packs (peer reuses a route without exploring, capped counts, tamper/untrusted/hostile refused with nothing written).
+- [`2026-12-09_052911Z_claude-ui_cabaf4e`](../../HistoryTest/runs/2026-12-09_052911Z_claude-ui_cabaf4e/RUN.md) 436/436 and [`2026-12-09_052926Z_claude-rust_cabaf4e`](../../HistoryTest/runs/2026-12-09_052926Z_claude-rust_cabaf4e/RUN.md) 377/377: desktop card helpers, bridge rules and Rust parity (EMB-13b).
+- [`2026-12-09_052018Z_embodb_5489503`](../../HistoryTest/runs/2026-12-09_052018Z_embodb_5489503/RUN.md): 48/48 after EMB-13 (runtime routes: token, off by default, write tools hidden, agent flow over HTTP, 0700/0600 modes).
+- [`2026-12-09_045929Z_embodb_9945885`](../../HistoryTest/runs/2026-12-09_045929Z_embodb_9945885/RUN.md): 46/46 after EMB-4b (MCP competence, trails, `vox_check`).
+- [`2026-12-09_045658Z_embodb_1afa883`](../../HistoryTest/runs/2026-12-09_045658Z_embodb_1afa883/RUN.md): 45/45 after
+  EMB-5..11 (adds skills 5, voice 9, perception/competence/trails 5). Guide tone sung back through YIN within 2 % of
+  the written pitches; a labelled chime is recognised inside a noisy recording while other sounds and noise are not.
+
+- [`2026-12-09_044515Z_embodb_2a887d0`](../../HistoryTest/runs/2026-12-09_044515Z_embodb_2a887d0/RUN.md): 26/26
+  (atlas 8, code graph 6, ledger 9, MCP 3). Measured: simulated 40-screen app, planned routes 102 actions vs
+  breadth-first exploration 1,560 (15.3x fewer, mechanism only); this repository's `crates/` (940 files, 27,903
+  symbols): reading one symbol instead of its whole file is 109x smaller at the median and 74x in total; a file
+  outline averages 1.7 KB vs 24.4 KB for the file.
+- [`2026-12-09_044416Z_embodb_f4ec6d8`](../../HistoryTest/runs/2026-12-09_044416Z_embodb_f4ec6d8/RUN.md): fail
+  (25/26), kept on purpose: it found a real ledger bug (a parent could depend on its own child, which deadlocks
+  through inherited dependencies), fixed in the next commit.

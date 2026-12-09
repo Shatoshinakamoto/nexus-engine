@@ -382,8 +382,12 @@ pub mod mesh_routes;
 pub mod convert_repack;
 /// Opt-in category database routes (`/v1/nexus/catdb/*`) and the chat context hook (crate nexus-catdb).
 pub mod catdb_routes;
+/// EMB-13: opt-in routes over the embodied intelligence databases (docs/features/embodied-databases.md).
+pub mod embodb_routes;
+pub mod embodb_share;
 /// Opt-in site learning routes (`/v1/nexus/catdb/sites*`) and background updater (crate nexus-sitelearn).
 pub mod sitelearn_routes;
+pub mod sitelearn_share;
 pub mod swarm_grants;
 pub mod swarm_node;
 pub mod swarm_chat;

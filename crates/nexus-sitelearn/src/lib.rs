@@ -13,6 +13,8 @@
 //! - [`net`]: DNS resolution with the public-address check (SSRF guard).
 //! - [`robots`]: robots.txt parser (groups, Allow/Disallow longest match, `*`/`$`, Crawl-delay).
 //! - [`extract`]: HTML to text, title, links, `noindex`/`nofollow`.
+//! - [`chunk`]: heading-aware passages for long pages.
+//! - [`sitemap`]: sitemaps.org XML / text sitemaps (seed links, `<lastmod>`).
 //! - [`scrub`]: removes credential-looking strings before anything is stored.
 //! - [`ledger`]: SQLite ledger of sites, crawl frontier, pages (provenance), hosts, requests, usage.
 //! - [`fetch`]: the HTTP fetcher (pinned address, manual redirects, size/time caps, conditional GET).
@@ -30,15 +32,20 @@
 //! Dependencies: nexus-catdb, rusqlite, reqwest (rustls), tokio, url, regex, sha2, hex, serde,
 //! serde_json, clap. All already in Cargo.lock.
 
+pub mod bundle;
+pub mod chunk;
 pub mod config;
 pub mod extract;
 pub mod fetch;
+pub mod intent;
 pub mod learner;
+pub mod mcp;
 pub mod ledger;
 pub mod net;
 pub mod robots;
 pub mod scope;
 pub mod scrub;
+pub mod sitemap;
 
 pub use config::SiteLearnConfig;
 pub use learner::{LearnRequest, RequestOutcome, SiteLearner, TickReport};

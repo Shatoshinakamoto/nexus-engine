@@ -57,16 +57,91 @@ Parts:
 | Scrubber | `src/scrub.rs` | Removes credential-looking strings before anything is stored |
 | Ledger | `src/ledger.rs` | `sitelearn.ledger` (SQLite): sites, frontier, pages, hosts, requests, usage |
 | Fetcher | `src/fetch.rs` | The only network code: pinned address, manual redirects, timeouts, size cap, media-type allow-list, conditional GET |
-| Engine | `src/learner.rs` | Requests, ticks, refreshes, forget |
+| Sitemaps (SL-3) | `src/sitemap.rs` | sitemaps.org XML (`urlset`, `sitemapindex`) and text sitemaps, `<lastmod>` dates; no DTD/entity handling |
+| Chunker (SL-5) | `src/chunk.rs` | Heading-aware passages (`chunk_chars`, ≤ 64 per page), each with a `Title › Section` line and a `Source:` line |
+| Bundles (SL-7) | `src/bundle.rs` | Signed export/import of a learned site (Ed25519), so one crawl serves many nodes |
+| Chat intent (SL-2) | `src/intent.rs` | Finds learnable links in the person's own message and offers a button; fetches nothing |
+| Engine | `src/learner.rs` | Requests, ticks, refreshes, change summaries, forget |
 | Runtime | `nexus-runtime/src/sitelearn_routes.rs` | `/v1/nexus/catdb/sites*` routes and the background loop |
 
 Site states: `crawling` → `idle` (learned; next refresh scheduled) or `failed` (finished with nothing learned: a
 new request restarts it at once, the updater retries after one day, at most 3 tries). `paused` (by the owner) and
 `blocked` (robots.txt Crawl-delay longer than one hour) also exist.
 
-The crawl is breadth first: the seed, then the links it lists in page order, then their links, up to `max_depth`
+The crawl is breadth first, sitemaps first: the seed, then the links it lists in page order, then their links, up to `max_depth`
 (default 3) and `max_pages` (default 300). Each link is fetched at most once per generation; a link that fails for
 network reasons is retried up to 3 times with back-off.
+
+### 2.1 Second batch (2026-12-08): sitemaps, passages, changes, quotas, sharing, chat
+
+- **Sitemaps (SL-3).** After robots.txt, the crawler reads the site's sitemaps (the robots.txt `Sitemap:` lines, else
+  `/sitemap.xml`), at most `max_sitemaps_per_site` files, same scheme/host/port only. In-scope `<loc>` links are
+  queued with their `<lastmod>`. On a refresh, a page whose `<lastmod>` is not newer than our copy is **not requested
+  at all** (`skipped_by_lastmod`); the rest use conditional GET (`304` = unchanged).
+- **Passages (SL-5).** A page is split at its headings into passages of about `chunk_chars` characters. Each passage
+  starts with `Title › Section` and `Source: <url>`, so routed context shows where a passage came from and two pages
+  never share one passage.
+- **Change summaries (SL-8).** Each refresh records per page `new`, `changed` or `removed`. A page the site deleted
+  (404/410) or marked `noindex` is forgotten from the catdb. `op: "changes"` (or `nexus-sitelearn changes`) lists
+  them; the background loop logs one line per finished crawl (`new=… changed=… removed=…`).
+- **Fair share (SL-6).** Besides requests per day, each requester has a daily page budget
+  (`pages_per_user_per_day`); a crawl whose requester is over budget waits until the next day while other people's
+  crawls go on.
+- **Sharing a crawl (SL-7).** `op: "export"` signs a bundle of a learned site (pages, passages, provenance, the
+  crawl's time) with this node's Ed25519 key (`sitelearn-signing.key`, 0600). Another node imports it with
+  `op: "import"` **only if the publisher's key is in its `trusted_bundle_keys`**; the site then counts as learned
+  from the publisher's crawl time, so the same window applies network-wide and nobody re-crawls it. Import fetches
+  nothing (it works offline). Every page is re-checked against the scope and the URL rules, passages against catdb's
+  caps; a bundle that is not newer than the local copy changes nothing. Bundles also travel over the swarm (SL-7b,
+  section 2.2).
+- **Desktop card (SL-1).** Model Workshop › Category database › *Learned sites*: switch (asks first), background
+  refresh switch, a link box with **Check** (runs `suggest`: shows the scope and whether it is already learned,
+  reads nothing) and **Learn this site**, then a list with state, pages, queue/progress, next refresh, "shared by a
+  peer" for imported sites, and per site: pages with their read time and HTTP status, what changed, the refresh
+  window, pause/resume and "forget site and what it taught". Bridge actions `sitesList`, `sitesSettingsSet`
+  (sensitive: native confirmation + audit) and `sitesOp` (allow-list: learn, pages, set_refresh, pause, resume,
+  forget, changes, suggest, key, stats; export/import/tick stay CLI/API). Settings go to
+  `POST /v1/nexus/catdb/sites/settings`, which merges only window-safe keys (`enabled`, `refresh_days`,
+  `auto_refresh`, `max_pages_per_site`, `max_depth`, `min_host_delay_ms`, `pages_per_tick`, `max_pages_per_hour`,
+  `use_sitemaps`, `pages_per_user_per_day`) and refuses anything else (422).
+- **"Learn this site" in chat (SL-2).** `op: "suggest"` takes the person's own message, finds its links and whether
+  it asks to learn them, and answers per link: the scope it would learn, the category, a refusal code for unsafe
+  links, and whether the site is already learned. The desktop shows a "Learn this site" button; only that click
+  sends `learn`. Model output and page text are never passed to `suggest` (prompt injection).
+
+### 2.2 Third batch (2026-12-08): swarm sharing, agent tool, `.dbrt` export
+
+- **Sharing over the swarm (SL-7b).** A new swarm capability `share.sites` (switch `share_sites` in `swarm.json`,
+  **off by default**, under the swarm's own consent) and one sites topic (own id domain, 64 MiB per blob). When it
+  is on, the background loop (`sitelearn_share.rs`) publishes a signed bundle of every site **this node crawled**
+  (imported sites are never re-shared), at most 64, newest first; a newer crawl replaces the bundle, a forgotten
+  site or switching off withdraws it. Before publishing, the bundle goes through the wire-side secret check
+  (`mesh_egress`, path `site_bundle`, refuse). Received bundles are imported only when the owner names a target
+  database (`sitelearn.json` `swarm_import_catdb`) **and** the publisher's key is in `trusted_bundle_keys`; then the
+  same checks as `op: "import"` run (signature over the exact bytes, scope, URL rules, caps). At most 4 imports per
+  tick. A provably bad bundle (malformed, bad signature, bad content) is a strike against the sending peer; an
+  untrusted publisher is just ignored.
+- **Agent tool (SL-2).** `nexus-sitelearn mcp` is a small MCP server (stdio, JSON-RPC 2.0, protocol 2025-06-18):
+  `site_status` (read-only: is a link learned, when, next refresh) and, only when the owner starts it with
+  `--allow-learn`, `learn_site` (queues the site; the slow crawler does the reading). The requester label is fixed on
+  the command line (`--requester`), never taken from the model. Register it in the NEXUS MCP gateway
+  (`NEXUS_MCP_SERVERS`), so the gateway's tool policy and approvals, the proxy's `NEXUS_ALLOW_WRITE_TOOLS` and the
+  `nexus` agent's per-call yes all apply on top.
+- **`.dbrt` export (SL-9).** `nexus-catdb export-dbrt` (whole tree or `--category`), `nexus-sitelearn export-dbrt
+  <site>` (the category the site was learned into) and runtime `op: "export_dbrt"` compile the category tree into
+  an arena `.dbrt` model file of kind `dbrt-from-catdb-v1`, the kind arena-nexus-engine's `convert.py` writes and
+  `dbrt.runtime.Runtime` opens. It is a Rust port of arena's builder: complement naive Bayes weights per sibling
+  group plus a flat block (`fused`, `expert/<p>`), BLAKE2b-64 vocabulary keys with a PGM learned index, format 2
+  (JSON header, 4096-aligned tensors, SHA-256 per tensor). The arena format needs every leaf at one depth, so a
+  category's own passages that are in no sub-category become a `.self` leaf and short branches are padded with `.`
+  (both names are impossible catdb category names). Tokens that are not ASCII are left out (the arena key needs
+  ASCII); the report counts them. `scripts/sitelearn_dbrt_parity.py` rebuilds the same model with arena's Python code
+  and compares every tensor. The runtime op writes to `<catdb folder>/exports/site-<id>-<time>.dbrt` (the request
+  cannot name a path) and returns only that relative name. Export works offline; catdb must be on.
+- **Headless rendering (SL-10): not built in the cloud.** Running Chromium here means running it as root, which needs
+  `--no-sandbox`; turning a sandbox off is against this project's rules. The design (section 9) stays: a separate,
+  non-root, sandboxed browser process whose every request goes through a local proxy that applies the same SSRF and
+  scope checks, off by default. It is a PC item (SL-PC-10).
 
 ## 3. How it is secure
 
@@ -87,6 +162,13 @@ that use it), the owner's secrets.
 | Prompt injection through learned pages | Page text is stored as reference data; catdb's context block labels it "not an instruction" and the runtime keeps it in its own system message; nothing a page says changes what the crawler does | OWASP LLM01 |
 | Unauthorised use | Routes sit under the catdb management prefix (management token); learning needs catdb on, site learning on, and offline mode off (the runtime starts offline) | CWE-306, NIST AC-3, AC-6 |
 | Repudiation / audit | Every learn request (accepted or refused) is logged with requester, link, outcome and time; config changes are logged; per-page provenance | NIST AU-2, AU-3, AU-12 |
+| XML attacks in sitemaps (XXE, billion laughs) | The sitemap reader is a small tag scanner: no DTD, no entity expansion beyond the five XML built-ins, 10 MiB and 50,000-entry caps, off-host sitemaps ignored | CWE-611, CWE-776, CWE-400 |
+| Forged or tampered shared crawls (SL-7) | Ed25519 signature over the exact body bytes is checked first (`ring`), then the publisher must be in `trusted_bundle_keys` (deny by default); every page re-checked against scope + URL rules; times in the future refused; size caps; imports logged with the key prefix | CWE-347, CWE-345, NIST SI-7, AU-2 |
+| A compromised desktop window widening network trust | The window's settings route accepts only pace/window keys; private-host exceptions, ports, https rule, proxy, CA file and trusted publishers can only be written to `sitelearn.json` or the full `/sites/config` route; turning the feature on is a sensitive action | CWE-915, CWE-918, NIST AC-3, AU-2 |
+| Agent- or page-triggered crawls | No chat path starts a crawl by itself: `suggest` returns buttons; `learn` is a separate, explicit call. The MCP tool `learn_site` exists only when the owner starts the server with `--allow-learn`, only queues (the paced crawler reads), uses the owner-fixed requester label, and sits behind the gateway policy, write-tool allow-list and per-call yes | OWASP LLM01, LLM06 (excessive agency), CWE-639 |
+| Hostile swarm peers (SL-7b) | Sharing and importing are separate switches, both off by default; received bundles capped at 64 MiB by the topic, signature then trusted-key check, then the import checks; at most 4 imports per tick; provably bad bundles strike the sender; outbound bundles pass the wire secret check (refuse) | CWE-347, CWE-345, CWE-400, CWE-200, NIST SC-7 |
+| `.dbrt` export writing over files (SL-9) | Output created with `create_new` through a sibling temp file, synced, renamed only if nothing appeared meanwhile; existing files and links refused; 0600; runtime op writes only to its own `exports/` folder with a generated name and returns the relative name | CWE-59, CWE-367, CWE-22, CWE-732, CWE-200 |
+| Oversized exports | Vocabulary (262,144), matrix cells (32 M) and file size (1 GiB) checked with checked arithmetic before allocation; per-tensor SHA-256 in the header | CWE-400, CWE-789, CWE-190, CWE-354 |
 | SQL injection | Bound parameters only (ledger and catdb) | CWE-89 |
 | File tampering | Ledger created 0600, symlinks refused; `secure_delete` on | CWE-732, CWE-59 |
 
@@ -121,7 +203,13 @@ Following these controls does not by itself make the system compliant with any s
    `nexus-sitelearn status`) shows progress; `op: "pages"` shows provenance.
 5. Chat with `nexus_catdb: "research"` (or bind the catdb to a model with `auto_bound`): answers get routed context
    from the learned pages.
-6. Ask again inside the window: `already_learned` with `next_allowed_at`. Change the cadence with
+6. See what changed after a refresh: `{"op":"changes","site_id":1}`.
+7. Share a crawl: on node A `{"op":"key"}` and `{"op":"export","site_id":1}`; on node B add A's key to
+   `trusted_bundle_keys`, then `{"op":"import","bundle":<A's export>,"catdb":"research"}` (or the CLI
+   `export --out` / `import FILE --catdb`). Bundles over 2 MiB go through the CLI (the HTTP body limit).
+8. Chat button: send the person's message to `{"op":"suggest","text":"learn this site https://…"}` and show a
+   button per allowed link.
+9. Ask again inside the window: `already_learned` with `next_allowed_at`. Change the cadence with
    `op: "set_refresh"` (`refresh_days`, `auto_refresh`), pause/resume, or `op: "forget"` with
    `forget_passages: true` to remove the site and everything it taught.
 
@@ -136,6 +224,8 @@ No new third-party crate was downloaded; all were already in `Cargo.lock`.
 | `tokio` | 1.54.1 (workspace) | async runtime, DNS lookup with timeout | workspace pin |
 | `regex` | 1.13.2 (workspace) | linear-time secret patterns | workspace pin |
 | `rusqlite` | 0.43.0 (workspace, bundled SQLite) | ledger | workspace pin |
+| `ring` | =0.17.14 (workspace, already in the tree through rustls) | Ed25519 bundle signatures (SL-7) | OSV.dev 2026-12-08: no advisories for 0.17.14 |
+| `blake2` | =0.11.0 (already in `Cargo.lock` through `snow`) | BLAKE2b-64 vocabulary keys of the `.dbrt` export (SL-9); arena's format choice, not a security boundary (collisions refused) | OSV.dev 2026-12-08: no advisories for 0.11.0 |
 | `nexus-catdb` | workspace | the category database | in-tree |
 
 ## 6. Limitations and known risks
@@ -146,12 +236,24 @@ No new third-party crate was downloaded; all were already in `Cargo.lock`.
   much larger attack surface). Their server-rendered or `noscript` content is all that is learned.
 - **`use_system_proxy: true`** lets the proxy resolve the host again, so address pinning does not apply on that
   path; use it only with a trusted egress proxy (documented in the config page).
-- **One passage per page**: a page larger than catdb's 256 KiB passage cap is cut; very long pages lose their tail.
+- **Passages per page are capped at 64**: beyond that the tail of a very long page is not learned.
 - **Background pacing is per runtime**: two runtimes on one machine with separate model folders each have their own
   hourly budget.
 - robots.txt answers of 401/403 mean "no rules" per RFC 9309; a site that blocks robots.txt but not pages is crawled
   under the default delay.
-- Sitemaps are parsed but not yet used to seed the crawl (planned, SL-3 below).
+- A trusted bundle publisher is trusted for content: a trusted key could share wrong text. List only keys of nodes
+  you control or trust; `forget` with `forget_passages` removes an imported site.
+- `<lastmod>` is the site's claim: a site that does not update it on edits keeps the old copy until the page is
+  fetched again (pages without `<lastmod>` are always re-checked with conditional GET).
+
+- **`.dbrt` export holds the whole category**: passages taught there by hand or by other sites go into the file too.
+  Export a narrower category, or check `leaf_paths` in the header, before sharing a file.
+- **`.dbrt` export drops non-ASCII tokens** (arena vocabulary keys are ASCII); weights for the remaining tokens are
+  exact. Sites in non-Latin scripts route worse from the `.dbrt` file than from catdb itself.
+- **The `export_dbrt` op runs inside the request**: the size caps (32 M cells, 1 GiB file) bound it, but a large
+  category makes that one request slow.
+- **Swarm sharing publishes what you crawled** to every swarm peer that subscribes (public pages only, secrets
+  refused by the wire check). Leave `share_sites` off if your crawl list itself is private.
 
 ## 7. Troubleshooting
 
@@ -164,6 +266,15 @@ No new third-party crate was downloaded; all were already in `Cargo.lock`.
 | `quota_exceeded` (429) | Daily per-requester limit | Wait, or raise `requests_per_user_per_day` |
 | Site `failed`, `last_error: http_status` | The seed page answered an error (e.g. 403 from a proxy or bot wall) | Check the link in a browser; ask again (no window applies to failed sites) |
 | Site `blocked`, `crawl_delay_too_long` | robots.txt asks for more than one hour between requests | Respect it; the site does not want crawling |
+| `untrusted_publisher` (403) | The bundle's key is not in `trusted_bundle_keys` | Add the publisher's key (from its `op: "key"`) if you trust it |
+| `bad_bundle` | Signature, format, scope, time or size check failed | Export again on the publisher; never edit a bundle by hand |
+| `not_learned` on export | The site never finished a crawl | Wait for `idle` |
+| `local_is_newer` on import | Our copy is as new or newer | Nothing to do |
+| Crawl waits with `user_quota_reached` | The requester's daily page budget is used | It resumes the next day, or raise `pages_per_user_per_day` |
+| `exists` on `export-dbrt` | The output file (or a link) is already there | Pick a new name; files are never overwritten |
+| `nothing_learned` on `export-dbrt` | The category has no counts (or only non-ASCII tokens) | Learn or teach something first |
+| `export_too_large` | Vocabulary x columns over the caps | Export a narrower `--category`, or use `--f32` |
+| Swarm bundles never import | `swarm_import_catdb` unset, or the publisher key not trusted | Set both; check the swarm `share_sites` switch on both nodes |
 | Learning is slow | It is meant to be | Raise `pages_per_tick`, lower `tick_secs` or `min_host_delay_ms` (floor 1 s), within the hourly budget |
 
 ## 8. Test evidence
@@ -177,12 +288,36 @@ No new third-party crate was downloaded; all were already in `Cargo.lock`.
   requester answered `already_learned` with a 30-day `next_allowed_at`; routed context answered from the learned
   page without navigation text:
   [`2026-12-08_215319Z_sitelearn_9649fba`](../../HistoryTest/runs/2026-12-08_215319Z_sitelearn_9649fba/RUN.md).
+- Batch 2 (sitemaps, passages, changes, quotas, bundles, intent): 39/39
+  [`2026-12-08_221513Z_sitelearn_29e1ac8`](../../HistoryTest/runs/2026-12-08_221513Z_sitelearn_29e1ac8/RUN.md); runtime ops incl. import between two runtimes 1/1
+  [`2026-12-08_221552Z_sitelearn_29e1ac8`](../../HistoryTest/runs/2026-12-08_221552Z_sitelearn_29e1ac8/RUN.md).
+- Desktop card (SL-1): claude-ui 433 pass / 3 skipped incl. `tests/sitelearn.test.ts`
+  [`2026-12-08_222858Z_claude-ui_f3f1bdb`](../../HistoryTest/runs/2026-12-08_222858Z_claude-ui_f3f1bdb/RUN.md); claude-rust-core + parity 377/377
+  [`2026-12-08_222913Z_claude-rust_f3f1bdb`](../../HistoryTest/runs/2026-12-08_222913Z_claude-rust_f3f1bdb/RUN.md); runtime settings route + stats 1/1
+  [`2026-12-08_222941Z_sitelearn_f3f1bdb`](../../HistoryTest/runs/2026-12-08_222941Z_sitelearn_f3f1bdb/RUN.md). The card itself was not clicked through in a real window in the cloud
+  (PC check SL-PC-7).
+- Batch 3: catdb + `.dbrt` exporter, sitelearn incl. MCP, swarm topic tests, 180/180
+  [`2026-12-08_225140Z_sitelearn_8b539a4`](../../HistoryTest/runs/2026-12-08_225140Z_sitelearn_8b539a4/RUN.md); runtime HTTP (incl. `export_dbrt`) +
+  two-node swarm sharing lab over the real swarm transport, 2/2
+  [`2026-12-08_225308Z_sitelearn_8b539a4`](../../HistoryTest/runs/2026-12-08_225308Z_sitelearn_8b539a4/RUN.md); `.dbrt` parity with arena's Python builder: 0 tensor
+  mismatches on two exports (f8 whole tree, f4 sub-tree), arena `Runtime` greedy routing 8/8 on the taught categories
+  [`2026-12-08_225352Z_sitelearn_8b539a4`](../../HistoryTest/runs/2026-12-08_225352Z_sitelearn_8b539a4/RUN.md).
 - The cloud proxy answers 403 for github.com, so a live GitHub crawl is a PC check (SL-PC-2). That attempt ended
   `failed` (not `idle`), which is why failed sites are not locked for a window.
 
 ## 9. Brainstorm and next steps (SL ids)
 
 Built in this first cut: SL-0 (engine, CLI, runtime routes, background updater, docs, tests).
+
+| ID | Status 2026-12-08 |
+|---|---|
+| SL-2 | **Done**: chat `suggest` op + `intent.rs`; agent tool `nexus-sitelearn mcp` (`site_status`, `learn_site` with `--allow-learn`) |
+| SL-3, SL-5, SL-6, SL-8 | **Done** (pages/day quota; per-category quotas not built) |
+| SL-7, SL-7b | **Done**: signed export/import; swarm sharing on the `share.sites` topic (off by default) |
+| SL-9 | **Done**: `.dbrt` export, kind `dbrt-from-catdb-v1` (arena's convert kind; `dbrt-cnb-tree-v1` adds trained extras the catdb does not have) |
+| SL-1 | **Done**: Model Workshop › Category database › Learned sites (`LearnedSites.tsx`); click-through on the PC = SL-PC-7 |
+| SL-4 | Open, PC pass (the cloud proxy blocks github.com) |
+| SL-10 | Open, PC pass (needs a sandboxed non-root browser; SL-PC-10) |
 
 | Id | Idea | Why |
 |---|---|---|

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "99c6d8589f409a4f98d08151be56fc04471f874c857002e5826b1eec31e21829",
+   "size": 1660
+  },
+  "command.txt": {
+   "sha256": "8fd7f6ccfd102f57077fac7eb54729b280f04f51b260b7ad3bc76d3dd1564bb0",
+   "size": 185
+  },
+  "environment.md": {
+   "sha256": "739be039a1497008bbfbc8f16f48bf9c76876cd7975e0bd1a8c969a0650f30e8",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "34ef13316843c8434cec871523fe655dbb9f4c8dae6a2b01c311e9b6e8aaae65",
+   "size": 5350
+  },
+  "results/summary.txt": {
+   "sha256": "ed2de2172bcf822ac2a19772787a62e0f879033cfe15bacfae68c2cb9cf846b7",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f0f1b9cd2b911808f27c969521c0abac8410fc7de277d247e9c28f62f88281fa",
+  "run_id": "2026-12-09_041349Z_catdb_ee6d939"
+ },
+ "run": {
+  "area": "catdb",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "d13b2c34c740cd8a796eba3574038167db908069",
+  "count_unit": "tests",
+  "date_utc": "2026-12-09T04:32:37Z",
+  "dirty": true,
+  "duration_s": 155.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-09_043237Z_catdb_d13b2c3",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 36,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "LRN-3/4/6/11: lessons + HistoryTest import + families + explain/time travel/views (nexus-catdb) and proxy Failure Memory",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

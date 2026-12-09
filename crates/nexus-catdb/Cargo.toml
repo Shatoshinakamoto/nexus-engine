@@ -36,9 +36,18 @@ serde_json.workspace = true
 # SHA-256 (FIPS 180-4) for passage de-duplication and research-cache keys.
 sha2.workspace = true
 hex.workspace = true
+# SECURITY: Ed25519 signatures for shared lesson bundles (LRN-9); workspace pin ring =0.17.14, already in the tree via rustls and nexus-sitelearn (CWE-327: vetted library, no new crate).
+ring.workspace = true
 # CLI argument parsing (workspace pin).
 clap.workspace = true
+# BLAKE2b-64 token keys for the `.dbrt` export (SL-9): the arena dbrt format keys its vocabulary by
+# BLAKE2b with an 8-byte digest. Same version (0.11.0) Cargo.lock already carries for `snow`, so
+# no new crate enters the build (SP 800-161). Not a security boundary: collisions are refused.
+blake2 = "=0.11.0"
 
 [dev-dependencies]
 # Used only by tests to tamper with a database file (workspace pin).
 rusqlite.workspace = true
+# Used only by the .dbrt export tests to check tensor digests (workspace pins).
+sha2.workspace = true
+hex.workspace = true
