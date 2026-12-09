@@ -66,7 +66,32 @@ CREATE TABLE IF NOT EXISTS lesson_sample(
   at INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS lesson_sample_sig ON lesson_sample(signature, id);
 CREATE TABLE IF NOT EXISTS lesson_import(run_id TEXT PRIMARY KEY, verdict TEXT NOT NULL, signature TEXT);
+CREATE TABLE IF NOT EXISTS lesson_alias(signature TEXT PRIMARY KEY, head TEXT NOT NULL);
 ";
+
+/// Most other shapes listed on a family head (LRN-6).
+const MAX_ALSO: usize = 20;
+
+/// Result of a family merge (LRN-6).
+#[derive(Debug, Clone, Serialize, Default)]
+pub struct MergeReport {
+    pub families: usize,
+    pub lessons_merged: usize,
+}
+
+/// A digest of recent experience (LRN-6).
+#[derive(Debug, Clone, Serialize)]
+pub struct LessonDigest {
+    pub since: i64,
+    pub lessons_active: i64,
+    pub failures_in_active: i64,
+    pub verified_since: i64,
+    pub open: i64,
+    pub top: Vec<Lesson>,
+    pub regressed: Vec<Lesson>,
+    pub samples_stored: i64,
+    pub sample_bytes: i64,
+}
 
 /// Largest `manifest.json` read by the HistoryTest importer.
 const MAX_MANIFEST_BYTES: u64 = 1 << 20;
@@ -87,7 +112,7 @@ pub struct HistoryImportReport {
 }
 
 /// `YYYY-MM-DDTHH:MM:SSZ` -> unix seconds (UTC); `None` when malformed.
-fn parse_utc(s: &str) -> Option<i64> {
+pub fn parse_utc(s: &str) -> Option<i64> {
     let b = s.as_bytes();
     if b.len() < 19 || b[4] != b'-' || b[7] != b'-' || b[10] != b'T' {
         return None;
@@ -496,7 +521,205 @@ fn row_to_lesson(r: &rusqlite::Row<'_>) -> rusqlite::Result<Lesson> {
 
 impl CatDb {
     fn lessons_schema(&self) -> Result<(), CatDbError> {
-        self.conn().execute_batch(SCHEMA).map_err(sq)
+        self.conn().execute_batch(SCHEMA).map_err(sq)?;
+        // LRN-6 migration: `also` (JSON list of merged shapes) for files made before it existed.
+        let has_also: bool = self
+            .conn()
+            .query_row(
+                "SELECT COUNT(*) FROM pragma_table_info('lesson') WHERE name = 'also'",
+                [],
+                |r| r.get::<_, i64>(0),
+            )
+            .map_err(sq)?
+            > 0;
+        if !has_also {
+            self.conn()
+                .execute_batch("ALTER TABLE lesson ADD COLUMN also TEXT")
+                .map_err(sq)?;
+        }
+        Ok(())
+    }
+
+    /// The lesson a signature belongs to after family merges (itself when not merged).
+    fn resolve_signature(&self, sig: &str) -> Result<String, CatDbError> {
+        Ok(self
+            .conn()
+            .query_row(
+                "SELECT head FROM lesson_alias WHERE signature = ?1",
+                params![sig],
+                |r| r.get(0),
+            )
+            .optional()
+            .map_err(sq)?
+            .unwrap_or_else(|| sig.to_string()))
+    }
+
+    /// LRN-6: merges lessons of one tool that share the same fix into one family. The lesson seen most often
+    /// becomes the head; the others' counts are added to it, their shapes listed under "also covers", their
+    /// signatures kept as aliases (a later failure of that shape counts for the head), their samples moved and
+    /// their rows and passages removed. Heads that were consolidated are consolidated again.
+    pub fn lessons_merge_families(&mut self, now: i64) -> Result<MergeReport, CatDbError> {
+        self.lessons_schema()?;
+        let groups: Vec<(String, String)> = {
+            let mut st = self
+                .conn()
+                .prepare(
+                    "SELECT tool, fix FROM lesson WHERE fix IS NOT NULL AND status IN ('learned','verified') \
+                     GROUP BY tool, fix HAVING COUNT(*) > 1 LIMIT 1000",
+                )
+                .map_err(sq)?;
+            let rows = st
+                .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))
+                .map_err(sq)?
+                .collect::<Result<Vec<_>, _>>()
+                .map_err(sq)?;
+            rows
+        };
+        let mut rep = MergeReport::default();
+        for (tool, fix) in groups {
+            let members: Vec<(String, String, Option<i64>, Option<String>)> = {
+                let mut st = self
+                    .conn()
+                    .prepare(
+                        "SELECT signature, shape, passage_id, also FROM lesson WHERE tool = ?1 AND fix = ?2 \
+                         AND status IN ('learned','verified') ORDER BY occurrences DESC, first_seen ASC",
+                    )
+                    .map_err(sq)?;
+                let rows = st
+                    .query_map(params![tool, fix], |r| {
+                        Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?))
+                    })
+                    .map_err(sq)?
+                    .collect::<Result<Vec<_>, _>>()
+                    .map_err(sq)?;
+                rows
+            };
+            let Some((head, _, _, head_also)) = members.first().cloned() else {
+                continue;
+            };
+            let mut also: Vec<String> = head_also
+                .and_then(|a| serde_json::from_str(&a).ok())
+                .unwrap_or_default();
+            for (sig, shape, pid, other_also) in members.iter().skip(1) {
+                also.push(shape.clone());
+                also.extend(
+                    other_also
+                        .as_deref()
+                        .and_then(|a| serde_json::from_str::<Vec<String>>(a).ok())
+                        .unwrap_or_default(),
+                );
+                let c = self.conn();
+                c.execute(
+                    "UPDATE lesson SET occurrences = occurrences + (SELECT occurrences FROM lesson WHERE signature = ?2), \
+                     regressions = regressions + (SELECT regressions FROM lesson WHERE signature = ?2), \
+                     successes = successes + (SELECT successes FROM lesson WHERE signature = ?2), \
+                     first_seen = MIN(first_seen, (SELECT first_seen FROM lesson WHERE signature = ?2)), \
+                     last_seen = MAX(last_seen, (SELECT last_seen FROM lesson WHERE signature = ?2)) \
+                     WHERE signature = ?1",
+                    params![head, sig],
+                )
+                .map_err(sq)?;
+                c.execute(
+                    "UPDATE lesson_sample SET signature = ?1 WHERE signature = ?2",
+                    params![head, sig],
+                )
+                .map_err(sq)?;
+                c.execute(
+                    "UPDATE lesson_alias SET head = ?1 WHERE head = ?2",
+                    params![head, sig],
+                )
+                .map_err(sq)?;
+                c.execute(
+                    "INSERT OR REPLACE INTO lesson_alias(signature, head) VALUES (?1, ?2)",
+                    params![sig, head],
+                )
+                .map_err(sq)?;
+                if let Some(p) = pid {
+                    let _ = self.forget(*p);
+                }
+                self.conn()
+                    .execute("DELETE FROM lesson WHERE signature = ?1", params![sig])
+                    .map_err(sq)?;
+                rep.lessons_merged += 1;
+            }
+            also.sort();
+            also.dedup();
+            also.truncate(MAX_ALSO);
+            let also_json = serde_json::to_string(&also).map_err(|_| CatDbError("encode"))?;
+            self.conn()
+                .execute(
+                    "UPDATE lesson SET also = ?2 WHERE signature = ?1",
+                    params![head, also_json],
+                )
+                .map_err(sq)?;
+            let consolidated: bool = self
+                .conn()
+                .query_row(
+                    "SELECT consolidated_at IS NOT NULL FROM lesson WHERE signature = ?1",
+                    params![head],
+                    |r| r.get(0),
+                )
+                .map_err(sq)?;
+            if consolidated {
+                self.lesson_consolidate(&head, now)?;
+            }
+            rep.families += 1;
+        }
+        Ok(rep)
+    }
+
+    /// LRN-6: what happened since `since`: most frequent active lessons, regressions, verifications, storage.
+    pub fn lessons_digest(&self, since: i64, top: usize) -> Result<LessonDigest, CatDbError> {
+        self.lessons_schema()?;
+        let c = self.conn();
+        let (lessons_active, failures_in_active): (i64, i64) = c
+            .query_row(
+                "SELECT COUNT(*), COALESCE(SUM(occurrences), 0) FROM lesson WHERE last_seen >= ?1",
+                params![since],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .map_err(sq)?;
+        let verified_since: i64 = c
+            .query_row(
+                "SELECT COUNT(*) FROM lesson WHERE verified_at >= ?1",
+                params![since],
+                |r| r.get(0),
+            )
+            .map_err(sq)?;
+        let open: i64 = c
+            .query_row(
+                "SELECT COUNT(*) FROM lesson WHERE status IN ('open','regressed')",
+                [],
+                |r| r.get(0),
+            )
+            .map_err(sq)?;
+        let pick = |sql: &str| -> Result<Vec<Lesson>, CatDbError> {
+            let mut st = c
+                .prepare(&format!("SELECT {LESSON_COLS} FROM lesson {sql}"))
+                .map_err(sq)?;
+            let rows = st
+                .query_map(params![since, top.clamp(1, 100) as i64], row_to_lesson)
+                .map_err(sq)?
+                .collect::<Result<Vec<_>, _>>()
+                .map_err(sq);
+            rows
+        };
+        let top_l = pick("WHERE last_seen >= ?1 ORDER BY occurrences DESC LIMIT ?2")?;
+        let regressed = pick(
+            "WHERE last_seen >= ?1 AND status = 'regressed' ORDER BY last_seen DESC LIMIT ?2",
+        )?;
+        let st = self.lessons_stats()?;
+        Ok(LessonDigest {
+            since,
+            lessons_active,
+            failures_in_active,
+            verified_since,
+            open,
+            top: top_l,
+            regressed,
+            samples_stored: st.samples,
+            sample_bytes: st.sample_bytes,
+        })
     }
 
     /// Records one failure of `tool` with `error` text and a short `context` (what was being tried).
@@ -521,7 +744,8 @@ impl CatDb {
             return Err(CatDbError("empty_text"));
         }
         let shape = normalize(&cut(error, 16 * 1024));
-        let sig = signature(&tool, &shape);
+        // LRN-6: a shape merged into a family counts for the family head.
+        let sig = self.resolve_signature(&signature(&tool, &shape))?;
         let err = cut(&scrub(error), MAX_ERROR_BYTES);
         let ctx = cut(&scrub(context), MAX_CONTEXT_BYTES);
         let prev: Option<(String, Option<String>, f64)> = self
@@ -746,6 +970,20 @@ impl CatDb {
             ));
         }
         summary.push('.');
+        let also: Option<String> = self
+            .conn()
+            .query_row(
+                "SELECT also FROM lesson WHERE signature = ?1",
+                params![sig],
+                |r| r.get(0),
+            )
+            .map_err(sq)?;
+        if let Some(a) = also
+            .and_then(|a| serde_json::from_str::<Vec<String>>(&a).ok())
+            .filter(|a| !a.is_empty())
+        {
+            summary.push_str(&format!(" Also covers: {}.", a.join("; ")));
+        }
         if let Some(e) = example {
             summary.push_str(&format!(" Example: {}.", cut(&e, 300)));
         }
@@ -989,7 +1227,9 @@ impl CatDb {
     /// Exact lookup: the lesson for this tool + error shape, without recording anything.
     pub fn lesson_lookup(&self, tool: &str, error: &str) -> Result<Option<Lesson>, CatDbError> {
         let tool = check_tool(tool)?;
-        self.lesson_get(&signature(tool, &normalize(&cut(error, 16 * 1024))))
+        self.lessons_schema()?;
+        let sig = self.resolve_signature(&signature(tool, &normalize(&cut(error, 16 * 1024))))?;
+        self.lesson_get(&sig)
     }
 
     /// Lessons, newest first; optional `tool` and `status` filters; `limit` 1..=500.

@@ -106,6 +106,15 @@ enum Cmd {
     /// Experience memory: lessons learned from failures (LRN-1).
     #[command(subcommand)]
     Lessons(LessonCmd),
+    /// Explain a routing decision: chosen vs runner-up per level and the tokens that decided it (LRN-11).
+    Explain { prompt: String },
+    /// Time travel: categories and their sizes at a past moment, from the operation log (LRN-11).
+    At {
+        /// `YYYY-MM-DDTHH:MM:SSZ` or unix seconds.
+        when: String,
+    },
+    /// Create read-only inspection views (v_categories, v_lessons_by_tool, v_regressions, ...) (LRN-11).
+    Views,
     /// Serve lesson and context tools over MCP (stdio). Write tools only with --allow-write.
     Mcp {
         /// Let agents record failures, fixes and verifications.
@@ -173,6 +182,15 @@ enum LessonCmd {
     },
     /// Counts and stored bytes.
     Stats,
+    /// Merge lessons of one tool that share a fix into one family (LRN-6).
+    Merge,
+    /// What happened in the last N days: top lessons, regressions, verifications (LRN-6).
+    Digest {
+        #[arg(long, default_value_t = 30)]
+        days: i64,
+        #[arg(long, default_value_t = 10)]
+        top: usize,
+    },
 }
 
 fn now_secs() -> i64 {
@@ -363,9 +381,24 @@ fn run(cli: Cli) -> Result<serde_json::Value, CatDbError> {
                 LessonCmd::ImportHistory { runs } => enc(serde_json::to_value(
                     db.lessons_import_history(&runs, &lim)?,
                 )),
+                LessonCmd::Merge => {
+                    enc(serde_json::to_value(db.lessons_merge_families(now_secs())?))
+                }
+                LessonCmd::Digest { days, top } => enc(serde_json::to_value(
+                    db.lessons_digest(now_secs() - days.clamp(0, 3650) * 86_400, top)?,
+                )),
                 LessonCmd::Stats => enc(serde_json::to_value(db.lessons_stats()?)),
             }
         }
+        Cmd::Explain { prompt } => enc(serde_json::to_value(db.explain(&prompt)?)),
+        Cmd::At { when } => {
+            let t = match when.parse::<i64>() {
+                Ok(n) => n,
+                Err(_) => nexus_catdb::lessons::parse_utc(&when).ok_or(CatDbError("bad_time"))?,
+            };
+            enc(serde_json::to_value(db.knowledge_at(t)?))
+        }
+        Cmd::Views => Ok(serde_json::json!({"views": db.install_views()?})),
         Cmd::Mcp { allow_write } => {
             let o = nexus_catdb::mcp::McpOptions {
                 allow_write,

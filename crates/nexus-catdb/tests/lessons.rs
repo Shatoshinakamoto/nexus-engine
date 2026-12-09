@@ -253,7 +253,16 @@ fn mcp_write_tools_are_off_by_default_and_full_cycle_works_with_the_flag() {
         .iter()
         .map(|t| t["name"].as_str().unwrap())
         .collect();
-    assert_eq!(names, ["lesson_lookup", "lessons_list", "catdb_context"]);
+    assert_eq!(
+        names,
+        [
+            "lesson_lookup",
+            "lessons_list",
+            "catdb_context",
+            "catdb_explain",
+            "lessons_digest"
+        ]
+    );
     let r = handle(
         &mut db,
         &off,

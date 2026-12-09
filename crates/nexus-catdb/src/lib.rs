@@ -10,6 +10,7 @@
 //! - [`text`]: the tokenizer (allow-listed alphanumeric tokens).
 //! - [`lessons`]: experience memory: failures grouped by error shape, fixes, verification, consolidation
 //!   (raw errors cleared once learned) (LRN-1).
+//! - [`insights`]: routing explanations, time travel over the operation log, read-only SQL views (LRN-11).
 //! - [`mcp`]: MCP stdio server with lesson and context tools for agents (LRN-2).
 //! - [`dbrt_export`]: compiles the tree into an arena `.dbrt` file (kind `dbrt-from-catdb-v1`, SL-9).
 //!
@@ -33,6 +34,7 @@
 
 pub mod db;
 pub mod dbrt_export;
+pub mod insights;
 pub mod lessons;
 pub mod mcp;
 pub mod research;
