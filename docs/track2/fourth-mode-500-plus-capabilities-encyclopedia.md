@@ -47658,31 +47658,31 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15812. [ ] **`CAP-15812` — `POST /v1/nexus/convert/export-legacy` × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for reverse de-transposition from `.nxm` v2 back to vanilla HF `.safetensors` or `.gguf` with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/convert/export-legacy` for reverse de-transposition from `.nxm` v2 back to vanilla HF `.safetensors` or `.gguf` and prevents timing side-channels (`CWE-208`) and unauthorized local/LAN invocation.
-15813. [ ] **`CAP-15813` — `POST /v1/nexus/convert/export-legacy` × Per-Request Programmable `sla_contract` Enforcement**:
+15813. [x] **`CAP-15813` — `POST /v1/nexus/convert/export-legacy` × Per-Request Programmable `sla_contract` Enforcement**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for reverse de-transposition from `.nxm` v2 back to vanilla HF `.safetensors` or `.gguf` with per-request programmable `sla_contract` enforcement.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/convert/export-legacy` for reverse de-transposition from `.nxm` v2 back to vanilla HF `.safetensors` or `.gguf` and bounds `max_ram_mb`, `max_latency_ms`, `target_tok_per_sec`, and `power_profile`.
-15814. [ ] **`CAP-15814` — `POST /v1/nexus/convert/export-legacy` × Proof-Carrying Cryptographic Execution Receipt Header**:
+15814. [x] **`CAP-15814` — `POST /v1/nexus/convert/export-legacy` × Proof-Carrying Cryptographic Execution Receipt Header**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for reverse de-transposition from `.nxm` v2 back to vanilla HF `.safetensors` or `.gguf` with proof-carrying cryptographic execution receipt header.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/convert/export-legacy` for reverse de-transposition from `.nxm` v2 back to vanilla HF `.safetensors` or `.gguf` and attaches `X-Nexus-Proof-Receipt` signed digest proving deterministic verification.
-15815. [ ] **`CAP-15815` — `POST /v1/nexus/convert/export-legacy` × Idempotency-Key Deduplication & Atomic Replay Cache**:
+15815. [x] **`CAP-15815` — `POST /v1/nexus/convert/export-legacy` × Idempotency-Key Deduplication & Atomic Replay Cache**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for reverse de-transposition from `.nxm` v2 back to vanilla HF `.safetensors` or `.gguf` with idempotency-key deduplication & atomic replay cache.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/convert/export-legacy` for reverse de-transposition from `.nxm` v2 back to vanilla HF `.safetensors` or `.gguf` and guarantees safe retry semantics without duplicate state mutations or double training.
 15816. [ ] **`CAP-15816` — `POST /v1/nexus/convert/export-legacy` × Zero-Copy Binary `NEXUS-Wire v1` & Shared-Memory Transport**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for reverse de-transposition from `.nxm` v2 back to vanilla HF `.safetensors` or `.gguf` with zero-copy binary `nexus-wire v1` & shared-memory transport.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/convert/export-legacy` for reverse de-transposition from `.nxm` v2 back to vanilla HF `.safetensors` or `.gguf` and bypasses UTF-8 JSON serialization via `memfd` / `art_<hash12>` descriptor passing.
-15817. [ ] **`CAP-15817` — `POST /v1/nexus/convert/export-legacy` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
+15817. [x] **`CAP-15817` — `POST /v1/nexus/convert/export-legacy` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for reverse de-transposition from `.nxm` v2 back to vanilla HF `.safetensors` or `.gguf` with dry-run / shadow-arena preview mode (`?dry_run=true`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/convert/export-legacy` for reverse de-transposition from `.nxm` v2 back to vanilla HF `.safetensors` or `.gguf` and simulates the exact weight, state, or DB diff in a CoW overlay without committing.
 15818. [ ] **`CAP-15818` — `POST /v1/nexus/convert/export-legacy` × Transactional SQLite Savepoint & `cognitive_revert` Hook**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for reverse de-transposition from `.nxm` v2 back to vanilla HF `.safetensors` or `.gguf` with transactional sqlite savepoint & `cognitive_revert` hook.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/convert/export-legacy` for reverse de-transposition from `.nxm` v2 back to vanilla HF `.safetensors` or `.gguf` and rolls back both database mutations and SSM neural state on any downstream error.
-15819. [ ] **`CAP-15819` — `POST /v1/nexus/convert/export-legacy` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
+15819. [x] **`CAP-15819` — `POST /v1/nexus/convert/export-legacy` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for reverse de-transposition from `.nxm` v2 back to vanilla HF `.safetensors` or `.gguf` with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/convert/export-legacy` for reverse de-transposition from `.nxm` v2 back to vanilla HF `.safetensors` or `.gguf` and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
 15820. [ ] **`CAP-15820` — `POST /v1/nexus/convert/export-legacy` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for reverse de-transposition from `.nxm` v2 back to vanilla HF `.safetensors` or `.gguf` with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/convert/export-legacy` for reverse de-transposition from `.nxm` v2 back to vanilla HF `.safetensors` or `.gguf` and redacts credentials and high-entropy secrets from all API payloads and logs.
-15821. [ ] **`CAP-15821` — `POST /v1/nexus/convert/export-legacy` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
+15821. [x] **`CAP-15821` — `POST /v1/nexus/convert/export-legacy` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for reverse de-transposition from `.nxm` v2 back to vanilla HF `.safetensors` or `.gguf` with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/convert/export-legacy` for reverse de-transposition from `.nxm` v2 back to vanilla HF `.safetensors` or `.gguf` and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
 15822. [ ] **`CAP-15822` — `POST /v1/nexus/convert/export-legacy` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
@@ -47703,7 +47703,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15827. [ ] **`CAP-15827` — `POST /v1/nexus/convert/export-legacy` × Deterministic Seed & Bit-Exact Integer Accumulator Lock**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for reverse de-transposition from `.nxm` v2 back to vanilla HF `.safetensors` or `.gguf` with deterministic seed & bit-exact integer accumulator lock.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/convert/export-legacy` for reverse de-transposition from `.nxm` v2 back to vanilla HF `.safetensors` or `.gguf` and guarantees 100% reproducible API outputs across x86, ARM, Linux, macOS, and Windows.
-15828. [ ] **`CAP-15828` — `POST /v1/nexus/convert/export-legacy` × Prometheus / OpenTelemetry Structured Trace Span Export**:
+15828. [x] **`CAP-15828` — `POST /v1/nexus/convert/export-legacy` × Prometheus / OpenTelemetry Structured Trace Span Export**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for reverse de-transposition from `.nxm` v2 back to vanilla HF `.safetensors` or `.gguf` with prometheus / opentelemetry structured trace span export.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/convert/export-legacy` for reverse de-transposition from `.nxm` v2 back to vanilla HF `.safetensors` or `.gguf` and emits sub-millisecond prefill, routing, DMA, trap, and verifier latency histograms.
 15829. [ ] **`CAP-15829` — `POST /v1/nexus/convert/export-legacy` × Automated Canary Regression Pre-Commit Check**:
@@ -47883,31 +47883,31 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15887. [ ] **`CAP-15887` — `POST /v1/nexus/harvest/multi-teacher` × Constant-Time Bearer & Mutual-Ed25519 Authentication Guard**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for consensus verification harvesting across 5 heterogeneous open-source teachers with constant-time bearer & mutual-ed25519 authentication guard.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/harvest/multi-teacher` for consensus verification harvesting across 5 heterogeneous open-source teachers and prevents timing side-channels (`CWE-208`) and unauthorized local/LAN invocation.
-15888. [ ] **`CAP-15888` — `POST /v1/nexus/harvest/multi-teacher` × Per-Request Programmable `sla_contract` Enforcement**:
+15888. [x] **`CAP-15888` — `POST /v1/nexus/harvest/multi-teacher` × Per-Request Programmable `sla_contract` Enforcement**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for consensus verification harvesting across 5 heterogeneous open-source teachers with per-request programmable `sla_contract` enforcement.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/harvest/multi-teacher` for consensus verification harvesting across 5 heterogeneous open-source teachers and bounds `max_ram_mb`, `max_latency_ms`, `target_tok_per_sec`, and `power_profile`.
-15889. [ ] **`CAP-15889` — `POST /v1/nexus/harvest/multi-teacher` × Proof-Carrying Cryptographic Execution Receipt Header**:
+15889. [x] **`CAP-15889` — `POST /v1/nexus/harvest/multi-teacher` × Proof-Carrying Cryptographic Execution Receipt Header**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for consensus verification harvesting across 5 heterogeneous open-source teachers with proof-carrying cryptographic execution receipt header.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/harvest/multi-teacher` for consensus verification harvesting across 5 heterogeneous open-source teachers and attaches `X-Nexus-Proof-Receipt` signed digest proving deterministic verification.
-15890. [ ] **`CAP-15890` — `POST /v1/nexus/harvest/multi-teacher` × Idempotency-Key Deduplication & Atomic Replay Cache**:
+15890. [x] **`CAP-15890` — `POST /v1/nexus/harvest/multi-teacher` × Idempotency-Key Deduplication & Atomic Replay Cache**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for consensus verification harvesting across 5 heterogeneous open-source teachers with idempotency-key deduplication & atomic replay cache.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/harvest/multi-teacher` for consensus verification harvesting across 5 heterogeneous open-source teachers and guarantees safe retry semantics without duplicate state mutations or double training.
 15891. [ ] **`CAP-15891` — `POST /v1/nexus/harvest/multi-teacher` × Zero-Copy Binary `NEXUS-Wire v1` & Shared-Memory Transport**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for consensus verification harvesting across 5 heterogeneous open-source teachers with zero-copy binary `nexus-wire v1` & shared-memory transport.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/harvest/multi-teacher` for consensus verification harvesting across 5 heterogeneous open-source teachers and bypasses UTF-8 JSON serialization via `memfd` / `art_<hash12>` descriptor passing.
-15892. [ ] **`CAP-15892` — `POST /v1/nexus/harvest/multi-teacher` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
+15892. [x] **`CAP-15892` — `POST /v1/nexus/harvest/multi-teacher` × Dry-Run / Shadow-Arena Preview Mode (`?dry_run=true`)**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for consensus verification harvesting across 5 heterogeneous open-source teachers with dry-run / shadow-arena preview mode (`?dry_run=true`).
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/harvest/multi-teacher` for consensus verification harvesting across 5 heterogeneous open-source teachers and simulates the exact weight, state, or DB diff in a CoW overlay without committing.
 15893. [ ] **`CAP-15893` — `POST /v1/nexus/harvest/multi-teacher` × Transactional SQLite Savepoint & `cognitive_revert` Hook**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for consensus verification harvesting across 5 heterogeneous open-source teachers with transactional sqlite savepoint & `cognitive_revert` hook.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/harvest/multi-teacher` for consensus verification harvesting across 5 heterogeneous open-source teachers and rolls back both database mutations and SSM neural state on any downstream error.
-15894. [ ] **`CAP-15894` — `POST /v1/nexus/harvest/multi-teacher` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
+15894. [x] **`CAP-15894` — `POST /v1/nexus/harvest/multi-teacher` × Multi-Tenant `(tenant_id, workspace_id)` Cryptographic Isolation**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for consensus verification harvesting across 5 heterogeneous open-source teachers with multi-tenant `(tenant_id, workspace_id)` cryptographic isolation.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/harvest/multi-teacher` for consensus verification harvesting across 5 heterogeneous open-source teachers and keys all caches, fast-weights, and cursors with tenant-specific HKDF subkeys.
 15895. [ ] **`CAP-15895` — `POST /v1/nexus/harvest/multi-teacher` × Pre-Egress Airlock Secret, Token & PII Scrubbing Filter**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for consensus verification harvesting across 5 heterogeneous open-source teachers with pre-egress airlock secret, token & pii scrubbing filter.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/harvest/multi-teacher` for consensus verification harvesting across 5 heterogeneous open-source teachers and redacts credentials and high-entropy secrets from all API payloads and logs.
-15896. [ ] **`CAP-15896` — `POST /v1/nexus/harvest/multi-teacher` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
+15896. [x] **`CAP-15896` — `POST /v1/nexus/harvest/multi-teacher` × Token-Bucket Rate Limiting & Cost-Budget Quota Accounting**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for consensus verification harvesting across 5 heterogeneous open-source teachers with token-bucket rate limiting & cost-budget quota accounting.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/harvest/multi-teacher` for consensus verification harvesting across 5 heterogeneous open-source teachers and prevents runaway agent loops from exhausting CPU, NVMe IOPS, or energy budgets.
 15897. [ ] **`CAP-15897` — `POST /v1/nexus/harvest/multi-teacher` × Bitemporal `as_of_utc` Point-in-Time Historical Query Support**:
@@ -47928,7 +47928,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 15902. [ ] **`CAP-15902` — `POST /v1/nexus/harvest/multi-teacher` × Deterministic Seed & Bit-Exact Integer Accumulator Lock**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for consensus verification harvesting across 5 heterogeneous open-source teachers with deterministic seed & bit-exact integer accumulator lock.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/harvest/multi-teacher` for consensus verification harvesting across 5 heterogeneous open-source teachers and guarantees 100% reproducible API outputs across x86, ARM, Linux, macOS, and Windows.
-15903. [ ] **`CAP-15903` — `POST /v1/nexus/harvest/multi-teacher` × Prometheus / OpenTelemetry Structured Trace Span Export**:
+15903. [x] **`CAP-15903` — `POST /v1/nexus/harvest/multi-teacher` × Prometheus / OpenTelemetry Structured Trace Span Export**:
      - *Gap Today*: Existing open-source LLM frameworks (`Ollama`, `vLLM`, `llama.cpp`) have no built-in API for consensus verification harvesting across 5 heterogeneous open-source teachers with prometheus / opentelemetry structured trace span export.
      - *NEXUS API Service Contract*: Exposes `POST /v1/nexus/harvest/multi-teacher` for consensus verification harvesting across 5 heterogeneous open-source teachers and emits sub-millisecond prefill, routing, DMA, trap, and verifier latency histograms.
 15904. [ ] **`CAP-15904` — `POST /v1/nexus/harvest/multi-teacher` × Automated Canary Regression Pre-Commit Check**:

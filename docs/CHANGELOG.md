@@ -1,3 +1,11 @@
+## 2026-12-09 - Fourth mode Domain XIV batch 5: multi-teacher harvest and legacy export (CAP ids 520 / 2,116 verified)
+### Added
+- `POST /v1/nexus/harvest/multi-teacher` (2-4 teacher models answer each probe greedily; only answers with a unique quorum of byte-identical
+  outputs become verified `.nxdataset` rows and student cells) and `POST /v1/nexus/convert/export-legacy` (`.nxm` v2 weights back to a plain F32
+  `.safetensors`; GGUF output is refused) in `xiv_routes4.rs` / `xiv_models.rs`. Management-gated, bounded (1 GiB source, no overwrite).
+  14 more layer grid cells verified. Run `HistoryTest/runs/2026-12-09_061524Z_fourth-mode-caps_53e6aef`.
+- Not built: `convert/linearize-ssm` (distilling attention into SSM blocks is a research task), `slices/pin` (needs real memory pinning).
+
 ## 2026-12-09 - Fourth mode Domain XIV batch 4: mesh consult and tombstone (CAP ids 506 / 2,116 verified)
 ### Added
 - `POST /v1/nexus/mesh/consult` (signed, scoped, zero-retention consultation answered with cited, signed claims through the existing
