@@ -180,10 +180,12 @@ remembers and edits text inside the root. Executing actions stays with the appro
 
 - **Symbol reads vs whole-file reads (EMB-3).** `nexus-embodb code-bench --root crates` indexes this repository's
   own crates and compares, for every symbol, the bytes an agent reads with `code_read` against reading the whole
-  file. Result and command: [run folder](../../HistoryTest/runs/) (see section 8, EMB-3 row, and the feature page).
+  file. Result over 940 files / 27,903 symbols: one symbol is 109x smaller than its file at the median and 74x in
+  total; a file outline averages 1.7 KB vs 24.4 KB for the file
+  ([run](../../HistoryTest/runs/2026-12-09_044515Z_embodb_2a887d0/RUN.md)).
 - **Atlas routes vs blind exploration (EMB-1).** A deterministic simulated app (a test fixture, not a real app)
-  compares steps to reach a target screen with a learned atlas against breadth-first exploration. This shows the
-  mechanism; real-app numbers need the PC pass (EMB-PC-1).
+  compares steps to reach a target screen with a learned atlas against breadth-first exploration: 102 vs 1,560
+  actions over 39 goals (15.3x fewer). This shows the mechanism; real-app numbers need the PC pass (EMB-PC-1).
 
 ## 8. Tasks
 

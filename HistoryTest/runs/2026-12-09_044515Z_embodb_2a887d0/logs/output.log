@@ -1,0 +1,72 @@
+   Compiling nexus-embodb v0.1.0 (/home/user/nexus-engine/crates/nexus-embodb)
+    Finished `test` profile [unoptimized] target(s) in 0.74s
+     Running unittests src/lib.rs (target/debug/deps/nexus_embodb-9776ef2e55fef998)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/nexus_embodb.rs (target/debug/deps/nexus_embodb-4ecfb7bf34765c34)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/atlas.rs (target/debug/deps/atlas-5a164f201e9b6d84)
+
+running 8 tests
+test password_names_do_not_change_state ... ok
+test picture_states_match_within_radius ... ok
+test plans_most_reliable_route_and_labels ... ok
+test same_structure_same_state_and_digits_masked ... ok
+test symlinked_atlas_refused ... ok
+test privacy_no_screen_text_in_file ... ok
+test bounds_and_allow_lists ... ok
+EMB-1 simulated app: planned actions 102, exploration actions 1560, ratio 15.3x
+test simulated_app_route_vs_exploration ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/codegraph.rs (target/debug/deps/codegraph-7ef53d6fa002e968)
+
+running 6 tests
+test concurrent_change_refused_and_stale_read_refreshed ... ok
+test scans_python_ts_go ... ok
+test scans_rust ... ok
+test root_confinement ... ok
+test outline_find_read_refs_replace_undo ... ok
+EMB-3 bench over crates/: files 940 symbols 27903 refs 200000 median file/symbol ratio 109.1x total ratio 74.0x mean outline 1739 B vs mean file 24433 B
+test bench_on_own_crates ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 16.19s
+
+     Running tests/ledger.rs (target/debug/deps/ledger-69540713ea6233a9)
+
+running 9 tests
+test bounds ... ok
+test deleted_event_detected ... ok
+test cycles_refused ... ok
+test inherited_dependencies ... ok
+test inherited_cycles_refused ... ok
+test dependency_order_and_parent_finish ... ok
+test retry_then_success ... ok
+test leases_recovery_retries_and_blocking ... ok
+test hash_chain_detects_edits ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/mcp.rs (target/debug/deps/mcp-9611e5ce1b443e18)
+
+running 3 tests
+test deny_by_default ... ok
+test agent_flow_over_all_faculties ... ok
+test cli_stdio_server ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+   Doc-tests nexus_embodb
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
