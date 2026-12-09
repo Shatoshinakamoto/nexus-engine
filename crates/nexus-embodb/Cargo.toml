@@ -1,0 +1,38 @@
+# =============================================================================
+# File: crates/nexus-embodb/Cargo.toml
+# Purpose: Cargo manifest for `nexus-embodb`, the opt-in "embodied intelligence" databases
+#          (docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md, EMB-1..4): a screen atlas (sense of place
+#          in software), a task ledger (resumable step-by-step work), a code graph workspace
+#          (read/replace symbols instead of whole files) and one MCP server over all three.
+# Inputs/Outputs: compiles the `nexus_embodb` library and the `nexus-embodb` CLI / MCP server.
+# Security Controls:
+#   - NIST SP 800-218 PW.4 / SP 800-161: no new third-party crate; every dependency is already
+#     pinned in Cargo.lock and used by other workspace crates.
+#   - CWE-89: every SQL value is bound as a parameter.
+#   - CWE-918: this crate has no network code at all.
+# =============================================================================
+
+[package]
+name = "nexus-embodb"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+# The `nexus-embodb` CLI (docs/commands/nexus-embodb.md). Runs as the normal user; never needs root.
+name = "nexus-embodb"
+path = "src/bin/nexus_embodb.rs"
+
+[dependencies]
+# SQLite store (workspace pin 0.43.0, bundled SQLite 3.54.1; CWE-89 safe binding).
+rusqlite.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+# SHA-256 (FIPS 180-4) for state ids, symbol hashes, edit preconditions and the event hash chain.
+sha2.workspace = true
+hex.workspace = true
+# CLI argument parsing (workspace pin).
+clap.workspace = true
+# CSPRNG for task lease tokens (OS entropy). Same 0.2.17 already in Cargo.lock (nexus-p2p-core).
+getrandom = "=0.2.17"

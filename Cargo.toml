@@ -47,6 +47,9 @@ members = [
     "crates/nexus-zk-audit",
     # Opt-in fourth mode CAP-255/CAP-263 federated virtual tables + Arrow/DuckDB co-execution: docs/features/federation.md
     "crates/nexus-federation",
+    # Opt-in embodied intelligence databases (screen atlas, task ledger, code graph, MCP server):
+    # docs/features/embodied-databases.md, plan docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md
+    "crates/nexus-embodb",
 ]
 
 [workspace.package]

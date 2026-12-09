@@ -1,0 +1,65 @@
+# `nexus-embodb`
+
+Command line and MCP server for the embodied intelligence databases
+([`features/embodied-databases.md`](../features/embodied-databases.md)): screen atlas, task ledger and code graph.
+
+**Privileges:** an ordinary user; never root, no GPU, no network. Database files are created mode 0600 on Unix; a
+path that is a link is refused. `mcp --allow-write` lets the connected agent edit files under `--code-root`, so give
+it the narrowest root that covers the task.
+
+**Synopsis**
+
+```
+nexus-embodb <COMMAND> [FLAGS]
+```
+
+## Commands
+
+| Command | Flags and arguments | What it does |
+|---|---|---|
+| `mcp` | `--atlas FILE` (optional), `--tasks FILE` (optional), `--code-root DIR` (optional), `--code-db FILE` (optional; default: index in memory), `--allow-write` (off by default) | MCP server, JSON-RPC 2.0, one message per line on stdin/stdout. Only faculties given a flag are offered. The code root is indexed at start. |
+| `code-index` | `--root DIR` | Indexes and prints counts (`files`, `symbols`, `refs`, `skipped`) |
+| `code-outline` | `--root DIR` `PATH` (relative to the root) | Symbols of one file with kind, lines, handle and SHA-256 |
+| `code-find` | `--root DIR` `NAME` | Symbols with that exact name (max 100) |
+| `code-bench` | `--root DIR` | EMB-3 measurement: index time, bytes per symbol read vs whole-file read, outline size |
+| `atlas-stats` | `--atlas FILE` | Apps, states, edges, labelled states |
+| `task-status` | `--tasks FILE` | The plan as a ✓ ✱ ✗ ⊘ ○ checklist plus counts |
+| `task-add` | `--tasks FILE`, `--title TEXT` (1..512 B), `--parent ID`, `--needs ID` (repeatable), `--max-attempts N` (1..20, default 3) | Adds a step; refuses dependency cycles |
+| `task-verify` | `--tasks FILE` | Checks the event hash chain; prints the event count or `chain_broken` |
+
+### Flag security notes
+
+| Flag | Risk | Recommendation |
+|---|---|---|
+| `--allow-write` | the agent can record screens, change the plan and replace code under `--code-root` (hash-checked, undoable) | leave off for read-only help; use a dedicated root; keep the project under version control |
+| `--code-root` | everything under it is readable by the agent (links and hidden folders are skipped) | do not point it at a home folder or a folder with secrets |
+| `--atlas` / `--tasks` / `--code-db` | files hold hashed screen structure, plan text, and old file contents (undo journal, ≤ 64 MiB) | keep them in a private folder (they are 0600) |
+
+## MCP tools
+
+Read-only: `atlas_plan`, `atlas_affordances`, `atlas_stats`, `task_next`, `task_status`, `code_outline`, `code_find`,
+`code_read`, `code_refs`. With `--allow-write`: `atlas_observe`, `atlas_record`, `atlas_label`, `task_add`,
+`task_start`, `task_finish`, `code_replace`, `code_undo`. Each tool's JSON schema is returned by `tools/list`;
+unknown arguments are refused with `bad_arguments`; a faculty without its flag answers `not_configured`.
+
+## Environment variables
+
+None.
+
+## Exit codes and output
+
+0 ok, 1 error (a fixed code such as `not_a_file`, `wrong_kind`, `bad_root`, `cycle` on stderr), 2 usage. Output is
+JSON (pretty) on stdout; `mcp` writes one JSON-RPC reply per line.
+
+## Examples
+
+```sh
+# Basic: what does this file contain?
+nexus-embodb code-outline --root . crates/nexus-embodb/src/atlas.rs
+# Common: a resumable plan
+nexus-embodb task-add --tasks plan.db --title "Refactor parser"
+nexus-embodb task-add --tasks plan.db --title "Update docs" --needs 1
+nexus-embodb task-status --tasks plan.db
+# Advanced: full embodied MCP server for an agent that may edit
+nexus-embodb mcp --atlas atlas.db --tasks plan.db --code-root ./myproject --code-db code.db --allow-write
+```

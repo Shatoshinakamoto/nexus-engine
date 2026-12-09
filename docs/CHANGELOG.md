@@ -17,6 +17,20 @@
   [`2026-12-09_043519Z_catdb_d13b2c3`](../HistoryTest/runs/2026-12-09_043519Z_catdb_d13b2c3/RUN.md),
   [`2026-12-09_044404Z_catdb_e7bf6fc`](../HistoryTest/runs/2026-12-09_044404Z_catdb_e7bf6fc/RUN.md) (42 catdb + 2 proxy tests).
 
+## 2026-12-09 - Embodied intelligence databases (EMB-0..4)
+### Added
+- Plan and brainstorm [`docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md`](roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md)
+  (EMB-0..16, EMB-PC-0..4): one database per faculty, agent limits, old AI ideas now possible.
+- Opt-in crate `crates/nexus-embodb` ([feature](features/embodied-databases.md), [command](commands/nexus-embodb.md)):
+  screen atlas (EMB-1), task ledger (EMB-2), code graph workspace (EMB-3), MCP server `nexus-embodb mcp` (EMB-4).
+- PC checks EMB-PC-0..4 in `docs/qa/single-pc-pass-2026-12.md`; plan registered in the master roadmap inventory;
+  DBRT plan row DBA-16.
+### Fixed
+- Ledger refused too little: a parent could depend on its own child (deadlock through inherited dependencies).
+### Tests
+- [`2026-12-09_044515Z_embodb_2a887d0`](../HistoryTest/runs/2026-12-09_044515Z_embodb_2a887d0/RUN.md) 26/26;
+  [`2026-12-09_044416Z_embodb_f4ec6d8`](../HistoryTest/runs/2026-12-09_044416Z_embodb_f4ec6d8/RUN.md) fail (the bug above).
+
 ## 2026-12-09 - Experience memory: the database learns from failures (LRN-0..2)
 ### Added
 - Plan and brainstorm [`docs/roadmap/DB-SELF-LEARNING-PLAN.md`](roadmap/DB-SELF-LEARNING-PLAN.md) (LRN-0..11).

@@ -374,6 +374,19 @@ Feature page: [experience-memory](../features/experience-memory.md). All cloud t
 | LRN-PC-5 | Two-node lesson bundle | Export on the PC, import on a second machine with `--trust`; check `untrusted_publisher` without it, and that the peer fix arrives `learned` at 0.2 |
 | LRN-PC-6 | LRN-7 model summaries (not built) | Side-by-side of extractive vs local-model summaries on 50 lessons, only if the owner wants LRN-7 |
 
+## Embodied intelligence databases (EMB, added 2026-12-09)
+
+Thread "Design embodied-AI database architectures"; feature page `features/embodied-databases.md`, plan
+`roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md`. CPU only, no GPU work. Work folder `A:\nexus-tests\embodb`.
+
+| Id | Check | How |
+|---|---|---|
+| EMB-PC-0 | Windows build and tests | `cargo test -p nexus-embodb` on Windows (symlink tests are Unix-only; the atomic rename over an existing file and 0600 creation differ on NTFS); archive the run |
+| EMB-PC-1 | Real app atlas | Record Notepad and Windows Settings through UI Automation for 10 minutes (`atlas_observe` / `atlas_record` from the computer-use executor), then plan and replay 5 routes; count looks saved vs a screenshot-every-step agent |
+| EMB-PC-2 | Atlas privacy | Search the atlas file from EMB-PC-1 for any window text typed or shown during the run (must find none) |
+| EMB-PC-3 | Agent edits a real repository | `nexus-embodb mcp --code-root A:\nexus-tests\embodb\repo --tasks ... --allow-write` used by the NEXUS CLI agent and by Claude Code: `code_find` → `code_read` → `code_replace` → `cargo test` → `code_undo`; check CRLF files and Windows path separators |
+| EMB-PC-4 | (after EMB-7) Sing a short score | native TTS on CPU; archive the audio |
+
 ## Not part of this pass
 
 ALR-1..12 (alternative runtimes, deferred 2026-12-02) and GPU MDC-5..19 stay parked until the owner reopens them.

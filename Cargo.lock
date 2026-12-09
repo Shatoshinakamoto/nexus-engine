@@ -5293,6 +5293,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "nexus-embodb"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "getrandom 0.2.17",
+ "hex",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+]
+
+[[package]]
 name = "nexus-federation"
 version = "0.1.0"
 dependencies = [

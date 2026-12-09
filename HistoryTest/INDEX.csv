@@ -1903,3 +1903,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-09_043237Z_catdb_d13b2c3,2026-12-09T04:32:37Z,catdb,d13b2c3,,cloud container,pass,36,0,0,LRN-3/4/6/11: lessons + HistoryTest import + families + explain/time travel/views (nexus-catdb) and proxy Failure Memory
 2026-12-09_043519Z_catdb_d13b2c3,2026-12-09T04:35:19Z,catdb,d13b2c3,,cloud container,pass,,,,"LRN-4 on the real HistoryTest archive: lessons from 1,900+ runs"
 2026-12-09_044404Z_catdb_e7bf6fc,2026-12-09T04:44:04Z,catdb,e7bf6fc,,cloud container,pass,44,0,0,Experience memory LRN-5/8/9/10 + regression of LRN-0..11
+2026-12-09_044416Z_embodb_f4ec6d8,2026-12-09T04:44:16Z,embodb,f4ec6d8,,cloud container,fail,21,1,0,"nexus-embodb EMB-1..4: atlas, ledger, code graph, MCP (incl. simulated-app and own-crates benchmarks)"
+2026-12-09_044515Z_embodb_2a887d0,2026-12-09T04:45:15Z,embodb,2a887d0,,cloud container,pass,26,0,0,"nexus-embodb EMB-1..4 re-run after ledger cycle fix (atlas, ledger, code graph, MCP, benchmarks)"

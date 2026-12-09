@@ -7,6 +7,15 @@
 - **Why it is secure now:** NIST SI-7 / CWE-347 (integrity of shared data), AC-6 / OWASP LLM06 (least privilege for models), SC-12 (key handling), SC-5 (bounded storage), AU-9 (no secrets or contexts leave the node).
 - **Verification:** `cargo test -p nexus-catdb` (42) and the proxy lesson tests (2): HistoryTest/runs/2026-12-09_044404Z_catdb_e7bf6fc; tests cover untrusted key, tampered body, future time, secret in a signed fix, contexts absent from bundles.
 
+## 2026-12-09 — Embodied intelligence databases (atlas, ledger, code graph, MCP)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; controls for CWE-200, CWE-359, CWE-22, CWE-59, CWE-367, CWE-377, CWE-400, CWE-770, CWE-639, CWE-330, CWE-835, CWE-89, CWE-732, CWE-20
+- **Severity:** n/a (new opt-in feature)
+- **Affected:** crates/nexus-embodb (`atlas.rs`, `ledger.rs`, `codegraph.rs`, `mcp.rs`, CLI)
+- **What changed:** the atlas stores no screen text (names as truncated SHA-256 of a digit-masked form, password names dropped, typed text never stored, no pixels); the code graph is confined to its root (relative paths, canonical check, links never followed), edits need the SHA-256 of the text the agent read, write atomically and undo only from the exact written state; ledger leases use OS CSPRNG tokens, events are hash-chained, cycles (including inherited) are refused; MCP write tools exist only with `--allow-write`; every input bounded. No new third-party crate (getrandom 0.2.17 already in Cargo.lock; OSV.dev 2026-12-09: no advisories).
+- **Why it is secure now:** NIST SC-28 / CWE-359 (no screen text at rest), AC-3/AC-6 and OWASP LLM06 (deny by default, root confinement), AU-9/AU-10 (tamper-evident task history), SC-5 (bounded resources).
+- **Verification:** `cargo test -p nexus-embodb` 26/26 incl. a raw-file scan for screen text, symlink escapes, concurrent-change refusal and hash-chain tamper tests (HistoryTest/runs/2026-12-09_044515Z_embodb_2a887d0).
+
 ## 2026-12-09 — Experience memory (lessons) and catdb MCP tools
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; controls for CWE-532, CWE-200, CWE-400, CWE-770, CWE-89, CWE-20, CWE-639
