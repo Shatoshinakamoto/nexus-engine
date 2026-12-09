@@ -74,6 +74,7 @@ nexus-detect = { path = "crates/nexus-detect" }
 nexus-swarm = { path = "crates/nexus-swarm" }
 nexus-mesh = { path = "crates/nexus-mesh" }
 nexus-catdb = { path = "crates/nexus-catdb" }
+nexus-embodb = { path = "crates/nexus-embodb" }
 nexus-sitelearn = { path = "crates/nexus-sitelearn" }
 nexus-fm-sys = { path = "crates/nexus-fm-sys" }
 nexus-router9 = { path = "crates/nexus-router9" }

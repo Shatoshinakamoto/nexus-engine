@@ -5519,6 +5519,7 @@ dependencies = [
  "nexus-airlock",
  "nexus-catdb",
  "nexus-detect",
+ "nexus-embodb",
  "nexus-fm-sys",
  "nexus-mesh",
  "nexus-ollama",

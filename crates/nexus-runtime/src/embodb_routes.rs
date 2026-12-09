@@ -1,0 +1,279 @@
+//! File: crates/nexus-runtime/src/embodb_routes.rs
+//!
+//! Purpose: EMB-13 (docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md): HTTP access from the runtime to the
+//! opt-in embodied intelligence databases (crate `nexus-embodb`: screen atlas, task ledger, skills, competence,
+//! trails, voice bank), so the desktop app and agents that talk to the runtime use the same tools as
+//! `nexus-embodb mcp`. Feature page: docs/features/embodied-databases.md.
+//!
+//! Routes (all need the management token, GET included):
+//! - `GET  /v1/nexus/embodb/config` / `POST /v1/nexus/embodb/config` `{enabled, allow_write}`
+//! - `GET  /v1/nexus/embodb/status`: counts per faculty and the task checklist (works while off: nothing is
+//!   created; missing files show as absent)
+//! - `GET  /v1/nexus/embodb/tools`: the MCP tool list the runtime offers now
+//! - `POST /v1/nexus/embodb/tool` `{name, arguments}`: runs one tool (same validation as the MCP server)
+//!
+//! Inputs: JSON from the owner's desktop app, CLI or agents (management token). Arguments may come from a model
+//! (untrusted); `nexus_embodb::mcp::Server::call` validates them against the tool schema and refuses unknown
+//! arguments. The code graph is not served here (its root is chosen on the command line, `nexus-embodb mcp
+//! --code-root`), so the runtime never edits project files.
+//! Outputs: JSON; fixed error codes.
+//!
+//! Security controls:
+//! - Deny by default: tools answer 409 `embodb_disabled` until `embodb.json` says `enabled: true`; write tools
+//!   exist only with `allow_write: true` (OWASP LLM06, NIST AC-6).
+//! - CWE-306 / NIST AC-3: routes are in both management prefix lists of server.rs.
+//! - CWE-22: the files have fixed names inside `<models_dir>/.nexus-embodb/` (0700); no path comes from a request.
+//! - CWE-400: bodies capped by the router; one lock serialises access; the crate bounds every input.
+//! - NIST AU-2: switching the feature or write access is logged (no request contents).
+//!
+//! Dependencies: axum, serde, serde_json, tokio, nexus-embodb.
+
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
+
+use axum::extract::State;
+use axum::http::StatusCode;
+use axum::response::{IntoResponse, Response};
+use axum::Json;
+use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
+
+use nexus_embodb::mcp::Server;
+use nexus_embodb::EmbError;
+
+use crate::server::RuntimeAppState;
+
+/// Config file name inside the embodb folder.
+pub const CONFIG_FILE: &str = "embodb.json";
+
+/// `embodb.json`.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct EmbodbConfig {
+    /// Master switch (default off).
+    #[serde(default)]
+    pub enabled: bool,
+    /// Offer write tools (record screens, change the plan, compile and run skills, record outcomes, trails).
+    #[serde(default)]
+    pub allow_write: bool,
+}
+
+/// The open faculties, kept between requests so skill runs and trail sessions survive (keyed by folder and
+/// write switch, so a config change reopens them).
+struct Cached {
+    dir: PathBuf,
+    allow_write: bool,
+    server: Server,
+}
+
+static SERVER: Mutex<Option<Cached>> = Mutex::new(None);
+
+/// The embodb folder of this runtime.
+pub fn embodb_dir(models_dir: &Path) -> PathBuf {
+    models_dir.join(".nexus-embodb")
+}
+
+const FILES: &[(&str, &str)] = &[
+    ("atlas", "atlas.db"),
+    ("tasks", "tasks.db"),
+    ("skills", "skills.db"),
+    ("competence", "competence.db"),
+    ("trails", "trails.db"),
+    ("voices", "voices.db"),
+];
+
+fn ensure_dir(dir: &Path) -> Result<(), EmbError> {
+    std::fs::create_dir_all(dir).map_err(|_| EmbError("io"))?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        // SECURITY: plans, skills and voice consents are private to the owner (NIST AC-3).
+        std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700))
+            .map_err(|_| EmbError("io"))?;
+    }
+    Ok(())
+}
+
+/// Reads `embodb.json`; a missing file is the default (off).
+pub fn load_config(models_dir: &Path) -> Result<EmbodbConfig, EmbError> {
+    let p = embodb_dir(models_dir).join(CONFIG_FILE);
+    match std::fs::read(&p) {
+        Ok(b) if b.len() <= 4096 => serde_json::from_slice(&b).map_err(|_| EmbError("bad_config")),
+        Ok(_) => Err(EmbError("bad_config")),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(EmbodbConfig::default()),
+        Err(_) => Err(EmbError("io")),
+    }
+}
+
+fn save_config(models_dir: &Path, cfg: &EmbodbConfig) -> Result<(), EmbError> {
+    let dir = embodb_dir(models_dir);
+    ensure_dir(&dir)?;
+    let tmp = dir.join(format!(".{CONFIG_FILE}.{}.tmp", std::process::id()));
+    std::fs::write(
+        &tmp,
+        serde_json::to_vec_pretty(cfg).map_err(|_| EmbError("encode"))?,
+    )
+    .map_err(|_| EmbError("io"))?;
+    std::fs::rename(&tmp, dir.join(CONFIG_FILE)).map_err(|_| {
+        let _ = std::fs::remove_file(&tmp);
+        EmbError("io")
+    })
+}
+
+fn open_server(dir: &Path, allow_write: bool) -> Result<Server, EmbError> {
+    ensure_dir(dir)?;
+    let f = |n: &str| dir.join(n);
+    Ok(Server {
+        atlas: Some(nexus_embodb::atlas::Atlas::open(f("atlas.db"))?),
+        ledger: Some(nexus_embodb::ledger::Ledger::open(f("tasks.db"))?),
+        code: None,
+        skills: Some(nexus_embodb::skills::SkillLibrary::open(f("skills.db"))?),
+        competence: Some(nexus_embodb::competence::Competence::open(f(
+            "competence.db",
+        ))?),
+        trails: Some(nexus_embodb::trails::Trails::open(f("trails.db"))?),
+        voices: Some(nexus_embodb::voice::VoiceBank::open(f("voices.db"))?),
+        allow_write,
+    })
+}
+
+/// Runs `f` with the cached server for `models_dir` (opened on first use or after a config change).
+fn with_server<T>(
+    models_dir: &Path,
+    f: impl FnOnce(&mut Server) -> Result<T, EmbError>,
+) -> Result<T, EmbError> {
+    let cfg = load_config(models_dir)?;
+    if !cfg.enabled {
+        return Err(EmbError("embodb_disabled"));
+    }
+    let dir = embodb_dir(models_dir);
+    let mut g = SERVER.lock().map_err(|_| EmbError("internal"))?;
+    let stale = g
+        .as_ref()
+        .map_or(true, |c| c.dir != dir || c.allow_write != cfg.allow_write);
+    if stale {
+        *g = Some(Cached {
+            dir: dir.clone(),
+            allow_write: cfg.allow_write,
+            server: open_server(&dir, cfg.allow_write)?,
+        });
+    }
+    let c = g.as_mut().ok_or(EmbError("internal"))?;
+    f(&mut c.server)
+}
+
+fn status_of(code: &str) -> StatusCode {
+    match code {
+        "embodb_disabled" => StatusCode::CONFLICT,
+        "unknown_tool" => StatusCode::NOT_FOUND,
+        "io" | "store" | "encode" | "internal" | "entropy" => StatusCode::INTERNAL_SERVER_ERROR,
+        _ => StatusCode::BAD_REQUEST,
+    }
+}
+
+fn err(e: EmbError) -> Response {
+    (status_of(e.0), Json(json!({"error": e.0}))).into_response()
+}
+
+async fn blocking<T: Send + 'static>(
+    f: impl FnOnce() -> Result<T, EmbError> + Send + 'static,
+) -> Result<T, EmbError> {
+    tokio::task::spawn_blocking(f)
+        .await
+        .map_err(|_| EmbError("internal"))?
+}
+
+/// `GET /v1/nexus/embodb/config`.
+pub async fn handle_config_get(State(state): State<Arc<RuntimeAppState>>) -> Response {
+    match load_config(&state.models_dir) {
+        Ok(c) => Json(json!(c)).into_response(),
+        Err(e) => err(e),
+    }
+}
+
+/// `POST /v1/nexus/embodb/config` body: the whole config.
+pub async fn handle_config_post(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(cfg): Json<EmbodbConfig>,
+) -> Response {
+    let md = state.models_dir.clone();
+    let c2 = cfg.clone();
+    match blocking(move || save_config(&md, &c2)).await {
+        Ok(()) => {
+            // NIST AU-2: switching the feature or write access is a security-relevant change.
+            eprintln!(
+                "[nexus-runtime] embodb config changed: enabled={} allow_write={}",
+                cfg.enabled, cfg.allow_write
+            );
+            Json(json!(cfg)).into_response()
+        }
+        Err(e) => err(e),
+    }
+}
+
+/// `GET /v1/nexus/embodb/status`: which faculty files exist and, when on, their counts and the checklist.
+pub async fn handle_status(State(state): State<Arc<RuntimeAppState>>) -> Response {
+    let md = state.models_dir.clone();
+    let r = blocking(move || -> Result<Value, EmbError> {
+        let cfg = load_config(&md)?;
+        let dir = embodb_dir(&md);
+        let files: Value = FILES.iter().map(|(k, f)| (k.to_string(), json!(dir.join(f).is_file()))).collect::<serde_json::Map<_, _>>().into();
+        let mut out = json!({"enabled": cfg.enabled, "allow_write": cfg.allow_write, "files": files});
+        if cfg.enabled {
+            let empty = serde_json::Map::new();
+            let detail = with_server(&md, |s| {
+                Ok(json!({
+                    "atlas": s.call("atlas_stats", &empty)?,
+                    "tasks": s.call("task_status", &empty)?,
+                    "skills": s.call("skill_list", &empty)?["skills"].as_array().map_or(0, |a| a.len()),
+                    "competence": s.call("competence_report", &empty)?,
+                }))
+            })?;
+            out["detail"] = detail;
+        }
+        Ok(out)
+    })
+    .await;
+    match r {
+        Ok(v) => Json(v).into_response(),
+        Err(e) => err(e),
+    }
+}
+
+/// `GET /v1/nexus/embodb/tools`: the tools offered now (empty list while off).
+pub async fn handle_tools(State(state): State<Arc<RuntimeAppState>>) -> Response {
+    let md = state.models_dir.clone();
+    let r = blocking(move || match with_server(&md, |s| Ok(s.tools())) {
+        Err(EmbError("embodb_disabled")) => Ok(json!([])),
+        other => other,
+    })
+    .await;
+    match r {
+        Ok(v) => Json(json!({"tools": v})).into_response(),
+        Err(e) => err(e),
+    }
+}
+
+/// Body of `POST /v1/nexus/embodb/tool`.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ToolCall {
+    pub name: String,
+    #[serde(default)]
+    pub arguments: serde_json::Map<String, Value>,
+}
+
+/// `POST /v1/nexus/embodb/tool`: runs one tool.
+pub async fn handle_tool(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(call): Json<ToolCall>,
+) -> Response {
+    if call.name.len() > 64 {
+        return err(EmbError("unknown_tool"));
+    }
+    let md = state.models_dir.clone();
+    match blocking(move || with_server(&md, |s| s.call(&call.name, &call.arguments))).await {
+        Ok(v) => Json(json!({"result": v})).into_response(),
+        Err(e) => err(e),
+    }
+}

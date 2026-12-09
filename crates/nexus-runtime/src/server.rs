@@ -1292,6 +1292,8 @@ const MANAGEMENT_READ_PREFIXES: &[&str] = &[
     "/v1/nexus/mesh/",
     // SECURITY: category database listings show taught categories and passage counts (catdb, CWE-200).
     "/v1/nexus/catdb/",
+    // SECURITY: embodied databases show plans, app maps, skills and competence (EMB-13, CWE-200).
+    "/v1/nexus/embodb/",
     // SECURITY: the telemetry stream reveals what the machine is working on (shared fourth mode
     // telemetry quality, CWE-200/CWE-306): token required, cross-origin refused.
     "/v1/nexus/telemetry/",
@@ -1354,6 +1356,8 @@ const MANAGEMENT_PREFIXES: &[&str] = &[
     // SECURITY: category database config, teach/forget and research cache writes change what chats are given
     // as context (catdb, CWE-306).
     "/v1/nexus/catdb/",
+    // SECURITY: embodied database config and tool calls change plans, skills and app maps (EMB-13, CWE-306).
+    "/v1/nexus/embodb/",
     // Owner-local P2P-AI control (p2p porting plan, Phase A step 3): setup arguments and join files.
     "/v1/nexus/p2p/control",
     // Starting and stopping helper processes is management (RRW1-09, `UNX-RUN-02`).
@@ -2639,6 +2643,14 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         )
         .route("/v1/nexus/catdb/list", get(crate::catdb_routes::handle_list))
         .route("/v1/nexus/catdb/op", post(crate::catdb_routes::handle_op))
+        // Opt-in embodied intelligence databases (EMB-13, embodb_routes.rs, docs/features/embodied-databases.md).
+        .route(
+            "/v1/nexus/embodb/config",
+            get(crate::embodb_routes::handle_config_get).post(crate::embodb_routes::handle_config_post),
+        )
+        .route("/v1/nexus/embodb/status", get(crate::embodb_routes::handle_status))
+        .route("/v1/nexus/embodb/tools", get(crate::embodb_routes::handle_tools))
+        .route("/v1/nexus/embodb/tool", post(crate::embodb_routes::handle_tool))
         // Opt-in site learning into catdb (sitelearn_routes.rs, docs/features/site-learning.md). Under the
         // catdb management prefix, so the management token is required.
         .route("/v1/nexus/catdb/sites", get(crate::sitelearn_routes::handle_sites))
