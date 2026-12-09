@@ -389,7 +389,7 @@ Thread "Design embodied-AI database architectures"; feature page `features/embod
 | EMB-PC-5 | Real skill replay | compile a skill from EMB-PC-1 routes (Notepad Save As), replay 10 times, force one divergence (move a window), check the replan |
 | EMB-PC-6 | Real sound memory | label the Windows notification chime and a build beep through the microphone; check recognition and that unrelated speech does not match |
 | EMB-PC-7 | Owner's voice (only if the owner wants) | sign a consent with a key on the PC, record a 30 s scale, check the measured range; then revoke |
-| EMB-PC-8 | Runtime routes + desktop card on Windows | in Tools > Toolkits > Embodied memory, switch it on (confirmation appears), then allow writes; then or POST ( `/v1/nexus/embodb/config`), run the agent flow from `crates/nexus-runtime/tests/embodb_http.rs` against the real runtime; files land in `<models>/.nexus-embodb` with owner-only ACLs |
+| EMB-PC-8 | Runtime routes + desktop card on Windows | in Tools > Toolkits > Embodied memory, switch it on (confirmation appears), then allow writes; run the agent flow from `crates/nexus-runtime/tests/embodb_http.rs` against the real runtime; files land in `<models>/.nexus-embodb` with owner-only ACLs |
 
 ## Not part of this pass
 
