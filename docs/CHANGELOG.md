@@ -1,3 +1,11 @@
+## 2026-12-09 - Bundle signing keys owner-only on Windows (catdb lessons, sitelearn)
+### Fixed
+- `nexus-catdb` lesson bundle key and `nexus-sitelearn` site bundle key: owner-only ACL on Windows (inherited ACL
+  before), re-applied on load; a key owned by another account is refused (`bad_key`); a missing key folder is
+  created owner-only. Same fix as the embodied pack key. Tests `tests/key_permissions.rs` in both crates.
+### Tests
+- [`2026-12-09_064002Z_catdb-sitelearn_45cb7f0`](../HistoryTest/runs/2026-12-09_064002Z_catdb-sitelearn_45cb7f0/RUN.md) (cloud).
+
 ## 2026-12-09 - Fourth mode Domain XIV batch 8: sanitised error envelope, quality 15 (CAP ids 659 / 2,116 verified)
 ### Added
 - Opt-in `x-nexus-error-envelope: 1` in the quality layer (runtime and nexus-proxy): any 4xx/5xx answer keeps its status but its body becomes

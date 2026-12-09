@@ -1922,3 +1922,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-09_063340Z_embodb_7ce0c49,2026-12-09T06:33:40Z,embodb,7ce0c49,,user PC (Windows),pass,63,0,,"Embodied databases on Windows PC, rerun after key ACL + lab port fixes"
 2026-12-09_063611Z_fourth-mode-caps_6ac3d12,2026-12-09T06:36:11Z,fourth-mode-caps,6ac3d12,,cloud container,pass,15,0,0,Domain XIV batch 8 error envelope
 2026-12-09_063647Z_embodb_3ccb02b,2026-12-09T06:36:47Z,embodb,3ccb02b,,user PC (Windows),pass,51,0,,"Embodied databases on Windows PC, key folder lock + foreign-key refusal check"
+2026-12-09_064002Z_catdb-sitelearn_45cb7f0,2026-12-09T06:40:02Z,catdb-sitelearn,45cb7f0,,cloud container,pass,84,0,0,"Bundle signing key permissions (catdb lessons, sitelearn) cloud"

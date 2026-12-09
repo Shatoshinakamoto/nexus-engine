@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b3182890f8b96950eff4ddb7a8f72cc942590bf3f3091d82fd8bd74d19c2bbc3",
+   "size": 1695
+  },
+  "command.txt": {
+   "sha256": "8e20c4df68d064e5c2d2f6b0e8b6586ce990f36c1dd45b777aedc8dff51ccab4",
+   "size": 82
+  },
+  "environment.md": {
+   "sha256": "2b8ed20a9ce9aa5a15ac7be650a8469a54e1fb8be4e26a81ae0b96739b3ab7a9",
+   "size": 205
+  },
+  "logs/output.log": {
+   "sha256": "5485e7b11401f1026a886ea1490873df23f067272d622fec8415312f12ed212b",
+   "size": 7889
+  },
+  "results/summary.txt": {
+   "sha256": "8207ad148f3b0b3660a57c55c3bb42053576c50aff8d532163fed0d2c4ae4071",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a964eb0e21f7959f42b4f8617211db6c8d01720cd3126da3bc6c3d3571a65ec2",
+  "run_id": "2026-12-09_063647Z_embodb_3ccb02b"
+ },
+ "run": {
+  "area": "catdb-sitelearn",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "45cb7f095a955b4d0027ee90dc7b9c5eb79e1834",
+  "count_unit": "tests",
+  "date_utc": "2026-12-09T06:40:02Z",
+  "dirty": false,
+  "duration_s": 39.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-09_064002Z_catdb-sitelearn_45cb7f0",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 84,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Design embodied-AI database architectures",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Bundle signing key permissions (catdb lessons, sitelearn) cloud",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
