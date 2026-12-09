@@ -1263,6 +1263,14 @@ async fn test_live_axum_http_sse_ndjson_endpoints_and_security_controls() {
     compile_safetensors(&moe_src, &models_dir.join("tiny-moe.nexus"), &opts).unwrap();
 
     // Start live Axum server on ephemeral loopback port `127.0.0.1:0`.
+    // Isolate the third-party model stores: the health count must not include the machine's real Ollama / LM Studio
+    // models (PC pass 2026-12-09 saw 68 instead of 2). Empty folders inside the scratch dir stand in for both stores.
+    let empty_ollama = scratch.path().join("empty-ollama");
+    let empty_lmstudio = scratch.path().join("empty-lmstudio");
+    fs::create_dir_all(&empty_ollama).unwrap();
+    fs::create_dir_all(&empty_lmstudio).unwrap();
+    std::env::set_var("OLLAMA_MODELS", &empty_ollama);
+    std::env::set_var("LMSTUDIO_MODELS", &empty_lmstudio);
     let state = Arc::new(RuntimeAppState::new(&models_dir, Some(512)));
     let app = build_router(state);
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();

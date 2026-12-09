@@ -167,6 +167,7 @@ runs.
 |---|---|---|---|---|
 | 2026-12-09 07:21:48 | embodb | `4dd63b6` | pass | [Code graph Windows fixes from EMB-PC-3 (line endings, backslash paths)](runs/2026-12-09_072148Z_embodb_4dd63b6/RUN.md) |
 | 2026-12-09 07:19:55 | embodb-study | `cc7a909` | pass | [EMB-9 blackboard + EMB-12 cliche study (Qwen2.5-Coder 1.5B, native runtime)](runs/2026-12-09_071955Z_embodb-study_cc7a909/RUN.md) |
+| 2026-12-09 07:16:48 | pc-pass-fixes | `ec74876` | pass | [pc-pass-fixes](runs/2026-12-09_071648Z_pc-pass-fixes_ec74876/RUN.md) |
 | 2026-12-09 06:54:03 | drive-safeguards | `565e6d2` | pass | [DRV-13 report shows the throttle values in force (not raw 0 = default)](runs/2026-12-09_065403Z_drive-safeguards_565e6d2/RUN.md) |
 | 2026-12-09 06:52:58 | catdb-sitelearn | `766514c` | pass | [Bundle signing key permissions on Windows PC (catdb, sitelearn)](runs/2026-12-09_065258Z_catdb-sitelearn_766514c/RUN.md) |
 | 2026-12-09 06:50:53 | fourth-mode-caps | `b70368a` | pass | [fourth-mode-caps](runs/2026-12-09_065053Z_fourth-mode-caps_b70368a/RUN.md) |

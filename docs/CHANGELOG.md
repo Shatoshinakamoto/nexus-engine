@@ -9,6 +9,11 @@
 ### Tests
 - [`2026-12-09_072148Z_embodb_4dd63b6`](../HistoryTest/runs/2026-12-09_072148Z_embodb_4dd63b6/RUN.md) (cloud).
 
+## 2026-12-09 - Windows PC-pass fixes
+### Fixed
+- `wasmi` `auto-dispatch` moved to `[target.'cfg(not(windows))'.dependencies]` in nexus-proxy and nexus-runtime so Cargo no longer unifies it with the Windows-only `portable-dispatch` (debug-build access violation). Verify on the PC: `cargo tree -i wasmi -e features`.
+- `test_live_axum_http_sse_ndjson_endpoints_and_security_controls` points `OLLAMA_MODELS` / `LMSTUDIO_MODELS` at empty scratch folders so `models_available` counts only the two test models. Run `HistoryTest/runs/2026-12-09_071648Z_pc-pass-fixes_ec74876` (cloud, Linux: passes; the Windows effect needs the PC rerun).
+
 ## 2026-12-09 - Throttle report shows the real values (DRV-13)
 
 ### Fixed
