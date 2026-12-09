@@ -398,6 +398,31 @@ fn files_keys_and_cli() {
         std::os::unix::fs::symlink(dir.join(pack::KEY_FILE), d2.join(pack::KEY_FILE)).unwrap();
         assert_eq!(pack::load_or_create_key(&d2).err().unwrap().0, "io");
     }
+    #[cfg(windows)]
+    {
+        // SECURITY (CWE-732): the key and pack carry one non-inherited ACE for the current user only. icacls
+        // marks inherited entries "(I)". The group names are the English ones (an English Windows install).
+        for name in [pack::KEY_FILE, "ed.nxemb"] {
+            let out = std::process::Command::new("icacls")
+                .arg(dir.join(name))
+                .output()
+                .unwrap();
+            let text = String::from_utf8_lossy(&out.stdout).to_string();
+            assert!(out.status.success(), "{text}");
+            assert!(!text.contains("(I)"), "inherited ACE on {name}: {text}");
+            for group in ["Authenticated Users", "BUILTIN\\Users", "Everyone"] {
+                assert!(!text.contains(group), "{group} on {name}: {text}");
+            }
+            assert!(text.contains("(F)"), "owner full control on {name}: {text}");
+        }
+    }
+    // A missing key folder is created on first use (PC run 2026-12-09 found `io` here).
+    let nested = dir.join("new").join("keys");
+    let k3 = pack::load_or_create_key(&nested).unwrap();
+    assert_eq!(
+        pack::public_key_hex(&k3),
+        pack::public_key_hex(&pack::load_or_create_key(&nested).unwrap())
+    );
     // Oversize file refused before parsing.
     let big = dir.join("big.nxemb");
     let fh = std::fs::File::create(&big).unwrap();

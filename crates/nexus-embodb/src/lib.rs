@@ -37,5 +37,8 @@ pub mod skills;
 pub mod store;
 pub mod trails;
 pub mod voice;
+/// Owner-only file ACLs on Windows (the Unix side uses mode 0600).
+#[cfg(windows)]
+mod winacl;
 
 pub use store::EmbError;

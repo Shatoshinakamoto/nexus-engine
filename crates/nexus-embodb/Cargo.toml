@@ -39,6 +39,11 @@ getrandom = "=0.2.17"
 # Ed25519 signature verification for voice consent records (EMB-7); workspace pin =0.17.14, FIPS 186-5 EdDSA.
 ring.workspace = true
 
+[target.'cfg(windows)'.dependencies]
+# Owner-only ACL for the pack signing key on Windows (src/winacl.rs, CWE-732). Same =0.61.2 already in
+# Cargo.lock (tokio / mio / nexus-runtime); no new crate. Only the four API groups the module calls.
+windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_System_Threading"] }
+
 [dev-dependencies]
 # Tests sign consent records with a fresh Ed25519 key (workspace pin).
 ring.workspace = true

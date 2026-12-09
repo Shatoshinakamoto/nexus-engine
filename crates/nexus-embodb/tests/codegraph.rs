@@ -189,6 +189,85 @@ fn scans_python_ts_go() {
     assert!(GO[go[1].start_byte..go[1].end_byte].ends_with("p.X + p.Y\n}"));
 }
 
+/// EMB-16 study fixes (docs/research/emb16-treesitter-study.md): regex literals and nested template
+/// literals hide braces; only a value that IS a function counts as one; object-literal method shorthand is
+/// found outside classes while block-opening calls are not.
+const JS_FIXES: &str = r##"const re = /[{]+/g;
+const tpl = `a ${`b ${ {x: 1}.x }`} c {`;
+const lazyView = lazy(() => import("./v"));
+const pick = (m) => {
+  return m;
+};
+export const api = {
+  async start(id: string): Promise<void> {
+    return run(id);
+  },
+  stop() {
+    return 1;
+  },
+};
+describe("suite", () => {
+  it("case", async () => {
+    expect(f(1)).toBe(2);
+  });
+});
+useEffect(() => {
+  tick();
+}, []);
+function after() {
+  return re.test("{") ? 1 : 2;
+}
+class Panel extends Base {
+  constructor(private readonly s: number = 1) {}
+  override render() {
+    return this.s;
+  }
+  pause() { this.on = false; }
+  handler = () => {
+    return 0;
+  };
+}
+"##;
+
+#[test]
+fn js_study_fixes() {
+    let syms = scan("f.ts", JS_FIXES.as_bytes(), Lang::Js);
+    let names: Vec<(&str, &str)> = syms
+        .iter()
+        .map(|s| (s.handle.as_str(), s.kind.as_str()))
+        .collect();
+    for want in [
+        ("f.ts:pick", "function"),
+        ("f.ts:start", "method"),
+        ("f.ts:stop", "method"),
+        ("f.ts:after", "function"),
+        ("f.ts:Panel::constructor", "method"),
+        ("f.ts:Panel::render", "method"),
+        ("f.ts:Panel::pause", "method"),
+    ] {
+        assert!(names.contains(&want), "{want:?} missing in {names:?}");
+    }
+    for not in [
+        "lazyView",
+        "describe",
+        "it",
+        "useEffect",
+        "expect",
+        "re",
+        "tpl",
+    ] {
+        assert!(
+            !names.iter().any(|n| n.0 == format!("f.ts:{not}")),
+            "{not} wrongly found in {names:?}"
+        );
+    }
+    // The regex `[{]` and the template's `{` must not shift brace matching: `after` ends at its own `}`.
+    let after = syms.iter().find(|s| s.handle == "f.ts:after").unwrap();
+    assert!(JS_FIXES[after.start_byte..after.end_byte]
+        .trim_end()
+        .ends_with("2;\n}"));
+}
+
 #[test]
 fn outline_find_read_refs_replace_undo() {
     let root = tmp("edit");
