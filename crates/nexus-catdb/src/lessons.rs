@@ -7,7 +7,7 @@
 //! category tree under `lessons/<tool>`, so routed context can bring them into a prompt.
 //!
 //! Lifecycle: `open` (failures seen, no fix) -> `learned` (fix recorded, not yet proven) -> `verified` (the same kind
-//! of call later succeeded; samples cleared) -> `regressed` (failed again after a fix) ... and `unresolved` (open
+//! of call later succeeded; samples cleared) -> `regressed` (failed again after a verified fix) ... and `unresolved` (open
 //! too long: summarized, samples cleared). See the plan page for the diagram.
 //!
 //! Inputs and trust boundaries: tool names, error text, context and fix text come from agents, tools and test
@@ -466,8 +466,10 @@ impl CatDb {
                     .map_err(sq)?;
             }
             Some((status, _, _)) => {
-                // A failure after a fix means the fix did not hold: halve trust, keep evidence again.
-                regressed = matches!(status.as_str(), "learned" | "verified");
+                // A failure after a VERIFIED fix means the fix did not hold: halve trust, keep evidence again.
+                // A failure while the fix is only recorded (`learned`) just counts: the caller may not have
+                // applied the fix yet, so it is not proof against it.
+                regressed = status == "verified";
                 let new_status = if regressed {
                     "regressed"
                 } else if status == "unresolved" {

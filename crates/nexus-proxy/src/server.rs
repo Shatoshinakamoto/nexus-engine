@@ -230,7 +230,8 @@ impl AppState {
         let store = Arc::new(NexusStore::open(&config.db_path)?);
         let airlock = Arc::new(Airlock::with_threshold(config.airlock_threshold));
         let cache = Arc::new(ToolCache::new());
-        let failure_memory = Arc::new(FailureMemory::new());
+        // LRN-3: NEXUS_PROXY_LESSONS_DB (optional) turns on the experience memory; a bad path stops the start.
+        let failure_memory = Arc::new(FailureMemory::from_env()?);
         let verifier = Arc::new(Verifier::new());
         // SECURITY: the whole-request upstream timeout stays bounded (CWE-400). Default 30 s as before;
         // an operator running a slow CPU runtime may raise it with NEXUS_UPSTREAM_TIMEOUT_SECS (1..=3600).

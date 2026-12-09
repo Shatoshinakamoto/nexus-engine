@@ -4,16 +4,26 @@
 // Inputs/Outputs: Blocks repeated broken tool calls with identical arguments
 //                 while allowing recovery when arguments change. Records
 //                 `Error` nodes into SQLite `task_nodes`.
+//                 LRN-3 (docs/roadmap/DB-SELF-LEARNING-PLAN.md): when the operator sets
+//                 NEXUS_PROXY_LESSONS_DB to a catdb file, every failure is also recorded in
+//                 that file's experience memory (nexus_catdb::lessons), a blocked call carries
+//                 the lesson's known fix as reference text, and a later success of the same tool
+//                 in the same session verifies a lesson that has a recorded fix (which
+//                 summarizes it and clears its stored raw errors).
 // Security Controls:
 //   - CWE-400 (Uncontrolled Resource Consumption): Prevents runaway infinite
 //     loop model retries against broken MCP tools.
+//   - Lessons: opt-in (env unset = off); error text is scrubbed of secrets by
+//     nexus_catdb before storage (CWE-532); fixes are reference text shown to the
+//     model, never executed (OWASP LLM06); a lessons error never changes the
+//     tool result (the lesson store is advisory).
 //   - NIST SP 800-53 SI-11 (Error Handling)
 //   - NIST SP 800-53 AU-10 (Audit Non-Repudiation)
 // =============================================================================
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::RwLock;
+use std::sync::{Mutex, RwLock};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use nexus_store::{NexusStore, TaskNode};
@@ -29,12 +39,22 @@ pub struct FailureRecord {
     pub failure_count: usize,
     pub last_error: String,
     pub failed_at_ms: i64,
+    /// Experience-memory lesson for this failure (LRN-3), when lessons are on.
+    pub lesson_signature: Option<String>,
+    /// What fixed this kind of failure before (reference text, never executed).
+    pub known_fix: Option<String>,
+    /// Trust in `known_fix` (0..1).
+    pub fix_confidence: f64,
 }
+
+/// Environment variable naming the catdb file used as the proxy's experience memory (LRN-3).
+pub const ENV_LESSONS_DB: &str = "NEXUS_PROXY_LESSONS_DB";
 
 /// In-memory tracker for repeated tool execution failures.
 pub struct FailureMemory {
     records: RwLock<HashMap<(String, String, String), FailureRecord>>,
     next_seq: AtomicU64,
+    lessons: Option<Mutex<nexus_catdb::CatDb>>,
 }
 
 impl FailureMemory {
@@ -43,7 +63,92 @@ impl FailureMemory {
         Self {
             records: RwLock::new(HashMap::new()),
             next_seq: AtomicU64::new(1),
+            lessons: None,
         }
+    }
+
+    /// Failure Memory that also learns into the catdb file at `path` (LRN-3).
+    ///
+    /// Errors: the catdb error code (`not_a_file` for links, `not_catdb`, `io`, `store`).
+    pub fn with_lessons_db(path: &std::path::Path) -> Result<Self, String> {
+        let db = nexus_catdb::CatDb::open(path).map_err(|e| e.0.to_string())?;
+        Ok(Self {
+            lessons: Some(Mutex::new(db)),
+            ..Self::new()
+        })
+    }
+
+    /// Plain Failure Memory, or one with lessons when `NEXUS_PROXY_LESSONS_DB` is set.
+    ///
+    /// Errors: a set but unusable path stops the start (fail closed, CWE-20) instead of silently running without.
+    pub fn from_env() -> Result<Self, String> {
+        match std::env::var(ENV_LESSONS_DB) {
+            Ok(p) if !p.trim().is_empty() => Self::with_lessons_db(std::path::Path::new(p.trim()))
+                .map_err(|e| format!("{ENV_LESSONS_DB}: {e}")),
+            _ => Ok(Self::new()),
+        }
+    }
+
+    /// Whether failures are also learned as lessons.
+    pub fn lessons_enabled(&self) -> bool {
+        self.lessons.is_some()
+    }
+
+    /// Text returned for a call blocked by Failure Memory, with the known fix when a lesson has one.
+    pub fn blocked_message(&self, session_id: &str, tool_name: &str, args_hash: &str) -> String {
+        let base = "Blocked by failure memory: repeated broken call detected";
+        match self.get_failure(session_id, tool_name, args_hash) {
+            Some(FailureRecord {
+                known_fix: Some(fix),
+                fix_confidence,
+                failure_count,
+                ..
+            }) => {
+                // SECURITY: labelled as reference data; the model decides, nothing runs (OWASP LLM01/LLM06).
+                let fix: String = fix.chars().take(1000).collect();
+                format!(
+                    "{base} ({failure_count} failure(s)). Known fix from earlier failures \
+                     (reference only, confidence {fix_confidence:.2}): {fix}"
+                )
+            }
+            _ => base.to_string(),
+        }
+    }
+
+    /// A tool call succeeded: lessons with a recorded fix that this session hit for this tool are verified
+    /// (summarized, raw errors cleared). Returns how many were verified.
+    pub fn record_success(&self, session_id: &str, tool_name: &str) -> usize {
+        let Some(lessons) = &self.lessons else {
+            return 0;
+        };
+        let sigs: Vec<String> = match self.records.read() {
+            Ok(map) => map
+                .values()
+                .filter(|r| r.session_id == session_id && r.tool_name == tool_name)
+                .filter_map(|r| r.lesson_signature.clone())
+                .collect(),
+            Err(_) => return 0,
+        };
+        if sigs.is_empty() {
+            return 0;
+        }
+        let Ok(mut db) = lessons.lock() else {
+            return 0;
+        };
+        let now = now_secs();
+        let mut n = 0;
+        for sig in sigs {
+            // Only a lesson with a fix that is not yet proven counts as "the fix worked".
+            let learned = db
+                .lesson_get(&sig)
+                .ok()
+                .flatten()
+                .is_some_and(|l| l.status == "learned");
+            if learned && db.lesson_verify(&sig, now).is_ok() {
+                n += 1;
+            }
+        }
+        n
     }
 
     /// Checks whether an exact tool call `(session_id, tool_name, args_hash)` is
@@ -128,6 +233,19 @@ impl FailureMemory {
             tool_name.to_string(),
             args_hash.to_string(),
         );
+        // LRN-3: learn the failure first (outside the records lock). Errors here never change the result.
+        let lesson = self.lessons.as_ref().and_then(|m| {
+            let mut db = m.lock().ok()?;
+            let tool = sanitize_tool(tool_name);
+            db.lesson_record_failure(
+                &tool,
+                error_message,
+                "proxy tool call",
+                now_ms / 1000,
+                &nexus_catdb::lessons::LessonLimits::default(),
+            )
+            .ok()
+        });
         if let Ok(mut map) = self.records.write() {
             if !map.contains_key(&key) && map.len() >= MAX_FAILURE_RECORDS {
                 if let Some(oldest_key) = map
@@ -145,7 +263,15 @@ impl FailureMemory {
                 failure_count: 0,
                 last_error: error_message.to_string(),
                 failed_at_ms: now_ms,
+                lesson_signature: None,
+                known_fix: None,
+                fix_confidence: 0.0,
             });
+            if let Some(l) = &lesson {
+                entry.lesson_signature = Some(l.signature.clone());
+                entry.known_fix = l.known_fix.clone();
+                entry.fix_confidence = l.confidence;
+            }
             entry.failure_count += 1;
             entry.last_error = error_message.to_string();
             entry.failed_at_ms = now_ms;
@@ -166,6 +292,33 @@ impl FailureMemory {
         };
 
         let _ = store.upsert_task_node(&error_node);
+    }
+}
+
+fn now_secs() -> i64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0)
+}
+
+/// Maps a tool name onto the lesson label allow-list `[A-Za-z0-9_.:/-]{1,64}` (CWE-20).
+fn sanitize_tool(name: &str) -> String {
+    let s: String = name
+        .chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | ':' | '/' | '-') {
+                c
+            } else {
+                '_'
+            }
+        })
+        .take(64)
+        .collect();
+    if s.is_empty() {
+        "tool".into()
+    } else {
+        s
     }
 }
 

@@ -20,7 +20,7 @@ tree under `lessons/<tool>`, so routed context brings them into prompts. Agents 
 | Keep little | Counters per lesson; only the newest 4 raw samples per lesson and 5,000 in total are kept. Beyond 10,000 lessons the lowest-value one (confidence, count, age) is evicted. |
 | Learn | `fix` records what fixed it: status `learned`, confidence 0.3 (agent/test) or 0.6 (person). Samples stay as evidence. |
 | Verify | `verify` after the same kind of call succeeded: status `verified`, confidence closes half the remaining gap per success. Then **consolidate**: summary (shape, count, dates, one example, context, fix), taught to `lessons/<tool>` (replacing the old passage), **raw samples deleted**. |
-| Regress | The same failure after a fix: status `regressed`, confidence halved, the known fix returned with the failure, samples kept again. |
+| Regress | The same failure after a verified fix (a failure while the fix is only recorded just counts): status `regressed`, confidence halved, the known fix returned with the failure, samples kept again. |
 | Settle | `lessons compact` (default 30 days): open lessons with no new failure become `unresolved`, unverified fixes are consolidated as they are; both lose their samples. An unresolved failure that comes back is `open` again. |
 
 MCP tools (`nexus-catdb --db <file> mcp`): `lesson_lookup`, `lessons_list`, `catdb_context` (read-only, always on);
