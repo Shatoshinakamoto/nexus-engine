@@ -1,3 +1,12 @@
+## 2026-12-09 - Fact vault with blind form filling (EMB-17)
+### Added
+- `nexus-embodb` vault (`src/vault.rs`): AES-256-GCM facts with per-field allow-list, ask-first and daily cap;
+  `{vault:<name>}` handles filled by the executor all-or-nothing; CLI `vault-put` (value on stdin), `vault-list`,
+  `vault-forget`, `vault-check`, `vault-scan`, `vault-fill`; MCP `vault_list` / `vault_check` with `mcp --vault`
+  (no fill tool). Study: 0 values in model output vs 31 ([report](research/emb17-vault-study.md)).
+### Tests
+- [`2026-12-09_083712Z_embodb_5821669`](../HistoryTest/runs/2026-12-09_083712Z_embodb_5821669/RUN.md) 57/57; study [`2026-12-09_083536Z_embodb-study_5821669`](../HistoryTest/runs/2026-12-09_083536Z_embodb-study_5821669/RUN.md).
+
 ## 2026-12-09 - Embodied intelligence plan, part 2 brainstorm (EMB-17..34, EMB-40..47)
 ### Added
 - `docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md` section 9: everyday asks and what is missing, sixteen new

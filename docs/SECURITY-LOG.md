@@ -1,3 +1,18 @@
+## 2026-12-09 — Fact vault keeps personal values out of the model (EMB-17)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-200, CWE-312, CWE-359, CWE-214, OWASP LLM01/LLM02/LLM06)
+- **Severity:** n/a (new opt-in feature)
+- **Affected:** `crates/nexus-embodb/src/vault.rs`, `mcp.rs`, `bin/nexus_embodb.rs`
+- **What changed:** facts are stored AES-256-GCM encrypted (ring, random nonce, field name as AAD, key file 0600 /
+  owner-only ACL). Models get names only and write handles; filling is executor-only, all-or-nothing, checked against
+  a per-field target allow-list, ask-first and a daily cap. Values enter only via stdin. MCP has no fill tool. Bare
+  `vault:` look-alikes are refused (found by the study). The use log holds no values.
+- **Why it is secure now:** the model never holds the secret, so prompt injection cannot exfiltrate it except to an
+  allowed target (NIST AC-3, SC-28; OWASP LLM02).
+- **Verification:** [`2026-12-09_083712Z_embodb_5821669`](../HistoryTest/runs/2026-12-09_083712Z_embodb_5821669/RUN.md) 57/57 (tamper, wrong key, hostile names/targets,
+  policies, MCP never returns values); study [`2026-12-09_083536Z_embodb-study_5821669`](../HistoryTest/runs/2026-12-09_083536Z_embodb-study_5821669/RUN.md): 0 leaks, injected card
+  request refused.
+
 ## 2026-12-09 — Code graph path handling on Windows (EMB-PC-3)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-22 (path traversal) controls reviewed

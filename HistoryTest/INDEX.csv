@@ -1932,3 +1932,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-09_072148Z_embodb_4dd63b6,2026-12-09T07:21:48Z,embodb,4dd63b6,,cloud container,pass,53,0,0,"Code graph Windows fixes from EMB-PC-3 (line endings, backslash paths)"
 2026-12-09_072548Z_embodb_cc7a909,2026-12-09T07:25:48Z,embodb,cc7a909,,user PC (Windows),partial,20,3,,EMB-PC-3 on Windows PC: agent edits a real repo via nexus-embodb MCP (first pass)
 2026-12-09_072548Z_embodb_d25dbf1,2026-12-09T07:25:48Z,embodb,d25dbf1,,user PC (Windows),pass,75,0,,EMB-PC-3 re-check on Windows PC after line-ending and backslash fixes
+2026-12-09_083536Z_embodb-study_5821669,2026-12-09T08:35:36Z,embodb-study,5821669,,cloud container,pass,,,,EMB-17 fact vault study: blind form filling with Qwen2.5-Coder-1.5B Q4_K_M (nexus-runtime serve)
+2026-12-09_083712Z_embodb_5821669,2026-12-09T08:37:12Z,embodb,5821669,,cloud container,pass,57,0,0,nexus-embodb full suite after EMB-17 fact vault

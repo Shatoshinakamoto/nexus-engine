@@ -17,7 +17,7 @@ nexus-embodb <COMMAND> [FLAGS]
 
 | Command | Flags and arguments | What it does |
 |---|---|---|
-| `mcp` | `--atlas FILE` (optional), `--tasks FILE` (optional), `--skills FILE` (optional, needs `--atlas`), `--competence FILE`, `--trails FILE`, `--voices FILE` (all optional), `--code-root DIR` (optional), `--code-db FILE` (optional; default: index in memory), `--allow-write` (off by default) | MCP server, JSON-RPC 2.0, one message per line on stdin/stdout. Only faculties given a flag are offered. The code root is indexed at start. |
+| `mcp` | `--vault FILE` + `--vault-key-dir DIR` (optional, both or neither; offers `vault_list` / `vault_check`, never values), `--atlas FILE` (optional), `--tasks FILE` (optional), `--skills FILE` (optional, needs `--atlas`), `--competence FILE`, `--trails FILE`, `--voices FILE` (all optional), `--code-root DIR` (optional), `--code-db FILE` (optional; default: index in memory), `--allow-write` (off by default) | MCP server, JSON-RPC 2.0, one message per line on stdin/stdout. Only faculties given a flag are offered. The code root is indexed at start. |
 | `code-index` | `--root DIR` | Indexes and prints counts (`files`, `symbols`, `refs`, `skipped`) |
 | `code-outline` | `--root DIR` `PATH` (relative to the root) | Symbols of one file with kind, lines, handle and SHA-256 |
 | `code-find` | `--root DIR` `NAME` | Symbols with that exact name (max 100) |
@@ -28,6 +28,12 @@ nexus-embodb <COMMAND> [FLAGS]
 | `vox-info` | `--score FILE` (`.nxvox`, <= 4 MiB) | Validates a score; prints note count, length, syllable timing and the transposition that fits the human singing range |
 | `vox-render` | `--score FILE`, `--out FILE` (must not exist), `--sample-rate HZ` (8000..48000, default 22050) | Writes a guide-tone WAV (mono 16-bit); never overwrites or follows an existing file |
 | `task-verify` | `--tasks FILE` | Checks the event hash chain; prints the event count or `chain_broken` |
+| `vault-put` | `--vault FILE`, `--key-dir DIR`, `--name NAME` (lower-case dotted, <= 96 B), `--allow TARGET` (repeatable, required: `app:<id>`, `site:<host>` or `site:*.<domain>`, <= 32), `--ask-first` (off), `--max-per-day N` (1..1000, default 20) | Stores or replaces a fact (EMB-17). The VALUE is read from the first line of stdin (<= 4 KiB), never from an argument. Encrypted with AES-256-GCM; key `embodb-vault.key` in `--key-dir` (created on first use, 0600 / owner-only ACL) |
+| `vault-list` | `--vault FILE`, `--key-dir DIR` | Names, policies and uses in the last 24 h; never values |
+| `vault-forget` | `--vault FILE`, `--key-dir DIR`, `--name NAME` | Deletes a fact |
+| `vault-check` | `--vault FILE`, `--key-dir DIR`, `--template FILE` (<= 64 KiB), `--target TARGET` | Which `{vault:<name>}` handles are ready, need approval, or are refused for that target; no values |
+| `vault-scan` | `--vault FILE`, `--key-dir DIR`, `--file FILE` (<= 64 KiB) | Leak check: names of fields whose value appears in the file (transcript, log, pack); never the values |
+| `vault-fill` | `--vault FILE`, `--key-dir DIR`, `--template FILE`, `--target TARGET`, `--approved` (off) | Executor side: fills every handle or none and PRINTS THE VALUES. For the person's own scripts or an executor, never for a model's tool loop. Each use is logged (name, target, time, outcome; no value) |
 | `pack-key` | `--key-dir DIR` | Prints this machine's pack public key (creates the folder and `embodb-signing.key` on first use: 0600 on Unix, an owner-only ACL with inheritance off on Windows, re-applied on every load; a new key folder is owner-only too, and a key owned by another account is refused with `bad_key`) (EMB-14) |
 | `pack-export` | `--key-dir DIR`, `--out FILE` (must not exist), `--app ID` (repeatable, 1..64), `--atlas FILE`, `--skills FILE`, `--include-labels` (off) | Writes a signed pack of what THIS machine learned about those apps (imported data is left out); prints the key, Merkle root and segments |
 | `pack-verify` | `--in FILE` (<= 64 MiB), `--trust HEX` (repeatable), `--key-dir DIR` (own key is trusted) | Checks signature, publisher, segment digests and Merkle root; imports nothing |
@@ -40,12 +46,16 @@ nexus-embodb <COMMAND> [FLAGS]
 | `--allow-write` | the agent can record screens, change the plan and replace code under `--code-root` (hash-checked, undoable) | leave off for read-only help; use a dedicated root; keep the project under version control |
 | `--code-root` | everything under it is readable by the agent (links and hidden folders are skipped) | do not point it at a home folder or a folder with secrets |
 | `--trust` | packs from that key are imported (signature proves the publisher, not that the routes are right) | list only keys you got from the publisher in person or over a channel you trust; peer evidence is capped anyway |
+| `vault-fill` | prints secret values to stdout | pipe straight into the executor; never run it from a model's tool loop or log its output |
+| `--approved` | releases `ask_first` fields | pass it only after the person said yes for this fill |
+| `--allow site:*.<domain>` | any subdomain may receive the value | prefer exact hosts; wildcards only for your own domains |
+| `--vault-key-dir` / `--key-dir` (vault) | the key decrypts every stored value | keep it in a private folder apart from backups of the vault file |
 | `--include-labels` | your own screen labels leave the machine | leave off unless the labels are meant to be shared |
 | `--atlas` / `--tasks` / `--code-db` | files hold hashed screen structure, plan text, and old file contents (undo journal, ≤ 64 MiB) | keep them in a private folder (they are 0600) |
 
 ## MCP tools
 
-Read-only: `atlas_plan`, `atlas_affordances`, `atlas_stats`, `task_next`, `task_status`, `code_outline`, `code_find`,
+Read-only: `vault_list`, `vault_check` (with `--vault`; there is no fill tool), `atlas_plan`, `atlas_affordances`, `atlas_stats`, `task_next`, `task_status`, `code_outline`, `code_find`,
 `code_read`, `code_refs`, `skill_list`, `skill_suggest`, `competence_assess`, `competence_report`, `trail_recall`, `trail_get`, `vox_check` (always offered). With `--allow-write`: `competence_record`, `trail_touch`, `trail_save`, `skill_compile`, `skill_begin`, `skill_observe`, `skill_abort`, `atlas_observe`, `atlas_record`, `atlas_label`, `task_add`,
 `task_start`, `task_finish`, `code_replace`, `code_undo`. Each tool's JSON schema is returned by `tools/list`;
 unknown arguments are refused with `bad_arguments`; a faculty without its flag answers `not_configured`.

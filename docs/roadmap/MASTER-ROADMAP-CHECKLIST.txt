@@ -2,7 +2,7 @@ NEXUS MASTER ROADMAP - COMBINED RECURSIVE CHECKLIST
 Source snapshot: current checkout; run python3 -I scripts/master-roadmap-inventory.py
 
 SCOPE AND COUNTING
-512 reachable local Markdown documents traced recursively from
+513 reachable local Markdown documents traced recursively from
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md; HistoryTest, external URLs and generated/dependency
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 15584.
+      field: only 3 item(s) are marked independently verified, not 15585.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -451,6 +451,7 @@ docs/research/arena-ideas-catalog.md | checkbox-only | total=0 | source-claimed 
 docs/research/arena-suggestions-audit.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/dbrt-store-benchmark.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/emb16-treesitter-study.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/research/emb17-vault-study.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/emb9-emb12-studies.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/ggml-ternary-bridge-study.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/go-no-go-by-component-kind.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -480,7 +481,7 @@ docs/roadmap/DESKTOP-UI-PORT-GOALS.md | checkbox-only | total=13 | source-claime
 docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md | checkboxes + feature-plan task rows | total=47 | source-claimed complete=42 | needs review=5 | independently verified=0 | not independently verified=47
 docs/roadmap/DIAGNOSTICS-UPLOAD-DESIGN.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/DOCUMENTER-AND-SUMMARIES-PLAN.md | checkboxes + feature-plan task rows | total=16 | source-claimed complete=15 | needs review=1 | independently verified=0 | not independently verified=16
-docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md | checkboxes + feature-plan task rows | total=45 | source-claimed complete=15 | needs review=30 | independently verified=0 | not independently verified=45
+docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md | checkboxes + feature-plan task rows | total=45 | source-claimed complete=16 | needs review=29 | independently verified=0 | not independently verified=45
 docs/roadmap/LATENCY-IDEAS.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/LATENCY-PLAN.md | checkboxes + feature-plan task rows | total=23 | source-claimed complete=17 | needs review=6 | independently verified=0 | not independently verified=23
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -940,7 +941,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] UNX-RSH-09 | Study: quantisation-aware training or distillation into the Nexus ternary layout, against today's round-to-nearest conversion, on one small public model
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:334 | source-claims-done | independently-verified=no | phase=P7; dependencies=`UNX-RSH-01`; label=Met on 2026-11-26 (Report with a verdict, task-level: [`../../research/qat-ternary-study.md`](../../research/qat-ternary-study.md)):
 
-===== Feature-plan task rows | total=460 | source-claimed complete=276 | needs review=184 | independently verified=0 | not independently verified=460 =====
+===== Feature-plan task rows | total=460 | source-claimed complete=277 | needs review=183 | independently verified=0 | not independently verified=460 =====
 [x] ALR-0 | This plan, index links, changelog (with `MDC-0`).
     source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:129 | source-claims-done | independently-verified=no | status=`[x]` this PR
 [ ] ALR-1 | **Engine protocol v1** spec in `docs/specs/`: OpenAI-compatible `/v1/chat/completions`, `/v1/completions`, `/v1/embeddings`; `/v1/nexus/engine/info` (name, language, version, devices, model formats, capabilities such as streaming, mid-prompt injection, images, audio); `/health`; error shape; JSON Schemas.
@@ -1219,8 +1220,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:252 | source-claims-done | independently-verified=no | status=done 2026-12-09
 [ ] EMB-16 | Tree-sitter scanners for the code graph
     source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:253 | source-partial | independently-verified=no | status=study done 2026-12-09: not needed
-[ ] EMB-17 | Fact vault + blind form filling: encrypted fields with disclosure policies; the model writes vault handles, the executor resolves them
-    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:254 | source-unchecked | independently-verified=no | status=not started
+[x] EMB-17 | Fact vault + blind form filling: encrypted fields with disclosure policies; the model writes vault handles, the executor resolves them
+    source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:254 | source-claims-done | independently-verified=no | status=done 2026-12-09 (vault.rs; 0 values in model output vs 31, forms 11/12 vs 10/12, [study](../research/emb17-vault-study.md))
 [ ] EMB-18 | Saga journal for real actions: compensating action + reversibility class per effector call; irreversible steps gated by the journal
     source=docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md:255 | source-unchecked | independently-verified=no | status=not started
 [ ] EMB-19 | Prospective memory: signed, rate-limited event-condition triggers that create tasks

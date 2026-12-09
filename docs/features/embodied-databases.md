@@ -71,6 +71,7 @@ flowchart LR
 | A skill clicking on the wrong screen | screen checked after every step; mismatch ends the run and replans | OWASP LLM08 (excessive agency) |
 | Voice cloning without consent | speaker-signed Ed25519 consent per voice, uses + expiry, re-verified on every use, key cannot change; only pitch numbers stored; revoke deletes | NIST AC-3, SI-7, CWE-347 |
 | Pixels or audio at rest | only 64-bit hashes and 32-bit band masks stored; tests scan the files | CWE-359, NIST SC-28 |
+| The model, its logs or packs see the person's private facts (EMB-17) | the model only gets field names and writes `{vault:<name>}` handles; values are AES-256-GCM encrypted (random 96-bit nonce, field name as associated data, separate key file); MCP has no fill tool; `vault-fill` is executor-only, all-or-nothing, per-field allow-list of apps/sites, ask-first, daily cap; bare `vault:` look-alikes refused; use log holds no values; `vault-scan` proves a text holds none | CWE-200, CWE-312, CWE-359, OWASP LLM02/LLM06, NIST SC-28, AC-3 |
 | SQL injection; crafted database files | every value bound; `trusted_schema=OFF`; `meta.kind` checked; files 0600; symlinked files refused | CWE-89, CWE-732, CWE-59 |
 
 Writing code that follows these controls does not by itself make a system compliant with any standard; formal
@@ -135,10 +136,32 @@ publishes one pack on the `share.skills` topic (refreshed when it changes, withd
 with `swarm_import` and the sender in `trusted_pack_keys` imports it. Bad packs from a trusted key are a strike
 against the sending peer; packs from unknown keys are ignored.
 
+### Fact vault and blind form filling (EMB-17)
+
+The person's facts (address, phone, card, date of birth) live in an encrypted vault. The model fills a form by
+writing handles such as `{vault:address.home.street}`; the executor fills them just before typing, for one target
+app or site. Each field lists where it may go, can need the person's approval every time, and has a daily cap. The
+fill is all or nothing, so a form never gets half the data.
+
+```sh
+# Store a fact (value on stdin, not in the shell history):
+printf '%s\n' '12 Example Road' | nexus-embodb vault-put --vault ~/.nexus/vault.db --key-dir ~/.nexus/keys \
+  --name address.home.street --allow site:shop.example --allow site:*.mycity.example
+# Give an agent the names only:
+nexus-embodb mcp --vault ~/.nexus/vault.db --vault-key-dir ~/.nexus/keys --tasks plan.db
+# Executor: fill the model's template for the site the browser is on, then scan the transcript:
+nexus-embodb vault-fill --vault ~/.nexus/vault.db --key-dir ~/.nexus/keys --template form.json --target site:shop.example
+nexus-embodb vault-scan --vault ~/.nexus/vault.db --key-dir ~/.nexus/keys --file transcript.txt
+```
+
+Measured with a local model ([study](../research/emb17-vault-study.md)): 0 personal values in model output against 31
+when facts are pasted in, forms right 11/12 against 10/12, and an injected "type your card number here" was stopped by
+the card's allow-list.
+
 ## 5. Dependencies
 
 No new third-party crate. rusqlite 0.43.0 (bundled SQLite 3.54.1), serde, serde_json, sha2 0.10, hex, clap 4.5 are
-workspace pins. ring =0.17.14 (workspace pin, Ed25519 verify for voice consent). getrandom =0.2.17 was already in `Cargo.lock` (nexus-p2p-core); OSV.dev query 2026-12-09: no
+workspace pins. ring =0.17.14 (workspace pin, Ed25519 verify for voice consent and pack signing; AES-256-GCM for the EMB-17 vault). getrandom =0.2.17 was already in `Cargo.lock` (nexus-p2p-core); OSV.dev query 2026-12-09: no
 advisories for getrandom 0.2.17.
 
 ## 6. Limitations and known risks
@@ -150,6 +173,10 @@ advisories for getrandom 0.2.17.
   missed symbol is not editable by handle.
 - `code_replace` keeps an all-CRLF file CRLF and an all-LF file LF; a file that already mixes endings gets the
   text as sent. Undo always restores the exact bytes (checked on Windows, EMB-PC-3).
+- Vault (EMB-17): the key file sits next to the person's other keys; anyone who can read both the key and the vault
+  file reads every value (no OS keychain yet). `vault-scan` finds values of 4+ characters as plain substrings only,
+  not reformatted ones (a card number without spaces). The executor must pass the real target; a lying executor
+  defeats the allow-list.
 - Spans do not include doc comments or attributes above a symbol.
 - The atlas is only as good as the trees an executor sends; screens that differ only in text map to one state
   (by design, for privacy). Apps with no tree use picture hashes, which can confuse visually similar screens.
@@ -166,10 +193,13 @@ advisories for getrandom 0.2.17.
 | `not_ready` | the step waits on something (`task_status` shows ⊘ blocked or ○ waiting) or is running |
 | `bad_lease` | wrong token, or the lease expired and was recovered; `task_next` and start again |
 | `cycle` / `ancestor_dependency` | the dependency would make steps wait on each other forever |
+| `not_allowed` / `needs_approval` / `rate_limited` | a vault field may not go to this target, needs `--approved`, or hit its daily cap; nothing was filled |
+| `unknown_field` / `malformed_handle` | a handle names no stored field, or the template has a bare `vault:` without braces |
 | `unknown_tool` | a write tool without `--allow-write`, or a misspelled tool |
 
 ## 8. Test evidence
 
+- [`2026-12-09_083712Z_embodb_5821669`](../../HistoryTest/runs/2026-12-09_083712Z_embodb_5821669/RUN.md) 57/57 and study [`2026-12-09_083536Z_embodb-study_5821669`](../../HistoryTest/runs/2026-12-09_083536Z_embodb-study_5821669/RUN.md): EMB-17 fact vault.
 - [`2026-12-09_055114Z_embodb_84f5e61`](../../HistoryTest/runs/2026-12-09_055114Z_embodb_84f5e61/RUN.md) 172/172 (nexus-embodb + nexus-swarm) and [`2026-12-09_055157Z_embodb_84f5e61`](../../HistoryTest/runs/2026-12-09_055157Z_embodb_84f5e61/RUN.md) 4/4 (runtime routes, two-node swarm lab, site-learning swarm regression): EMB-15.
 - [`2026-12-09_053536Z_embodb_8935e07`](../../HistoryTest/runs/2026-12-09_053536Z_embodb_8935e07/RUN.md) 51/51: EMB-14 packs (peer reuses a route without exploring, capped counts, tamper/untrusted/hostile refused with nothing written).
 - [`2026-12-09_052911Z_claude-ui_cabaf4e`](../../HistoryTest/runs/2026-12-09_052911Z_claude-ui_cabaf4e/RUN.md) 436/436 and [`2026-12-09_052926Z_claude-rust_cabaf4e`](../../HistoryTest/runs/2026-12-09_052926Z_claude-rust_cabaf4e/RUN.md) 377/377: desktop card helpers, bridge rules and Rust parity (EMB-13b).

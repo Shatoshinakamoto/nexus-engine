@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9f49d89dd3bd8e73d68b52dcb633fe3a55337c6b0beb1ad48dc1774b25bfa9c9",
+   "size": 1852
+  },
+  "command.txt": {
+   "sha256": "b92763d5104463d934a56f0306059a3e4f748d9d7a2792bd346488a5180307b0",
+   "size": 135
+  },
+  "environment.md": {
+   "sha256": "60685a536079682051c39d56b1ce62c7a8dd502775fa898cad5e33a51cdec32b",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "f2a046d12aea5941fe50f2ad2b0689c58173b1c30c9c9e8a83b43094bda0a8c8",
+   "size": 380
+  },
+  "results/emb17_run.json": {
+   "sha256": "865ea542240652d06f4a8c09afa0c59d05818f2c5e280542f8ffa19ff1f91d29",
+   "size": 4992
+  },
+  "results/summary.txt": {
+   "sha256": "1a594bcd743e5b51c71abca5f6ea87d562daa10135935c5ae5e875c82174249a",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "459cfe75748f6f139cada177f63cf079e55cccd749a8142cf6be378bca21aae5",
+  "run_id": "2026-12-09_072548Z_embodb_d25dbf1"
+ },
+ "run": {
+  "area": "embodb-study",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "5821669120e77c1515c4b0630b689494b7c722e0",
+  "count_unit": "",
+  "date_utc": "2026-12-09T08:35:36Z",
+  "dirty": false,
+  "duration_s": 86.8,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-09_083536Z_embodb-study_5821669",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "EMB-17 fact vault study: blind form filling with Qwen2.5-Coder-1.5B Q4_K_M (nexus-runtime serve)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
