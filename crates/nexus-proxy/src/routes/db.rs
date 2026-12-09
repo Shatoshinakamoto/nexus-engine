@@ -133,7 +133,7 @@ fn token_eq(a: &[u8], b: &[u8]) -> bool {
 /// # Security
 /// Foreign Origin -> 403 (CWE-352). With NEXUS_MANAGEMENT_TOKEN set, a missing or wrong
 /// token -> 401 (CWE-306, NIST AC-3/IA-2). Without the token the loopback bind is the gate.
-async fn db_guard(req: Request, next: Next) -> Response {
+pub async fn db_guard(req: Request, next: Next) -> Response {
     if let Some(origin) = req.headers().get(header::ORIGIN).and_then(|v| v.to_str().ok()) {
         if !crate::server::is_allowed_localhost_origin(origin) {
             return (StatusCode::FORBIDDEN, Json(json!({"error": "cross-origin management call refused", "code": "cross_origin_refused"})))

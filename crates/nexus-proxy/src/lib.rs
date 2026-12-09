@@ -732,3 +732,7 @@ mod tests {
         assert_eq!(dest_resp.paused_at_step, Some(1));
     }
 }
+
+/// Domain XIV quality layer, compiled from the runtime's source file so the proxy links no runtime code.
+#[path = "../../nexus-runtime/src/xiv_layer.rs"]
+pub mod xiv_layer;

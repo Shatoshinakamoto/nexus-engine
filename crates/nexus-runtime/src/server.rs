@@ -2733,9 +2733,13 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/growth/respond", post(crate::xiv_growth::handle_respond))
         .route("/v1/nexus/growth/stacktrace/:response_id", get(crate::xiv_growth::handle_stacktrace))
         .route("/v1/nexus/engrams/build", post(crate::xiv_growth::handle_engram_build))
-        .route("/v1/nexus/layer/spans", get(crate::xiv_layer::handle_spans))
-        .route("/v1/nexus/layer/metrics", get(crate::xiv_layer::handle_metrics))
-        .route("/v1/nexus/layer/stats", get(crate::xiv_layer::handle_stats))
+        .merge(
+            Router::new()
+                .route("/v1/nexus/layer/spans", get(crate::xiv_layer::handle_spans))
+                .route("/v1/nexus/layer/metrics", get(crate::xiv_layer::handle_metrics))
+                .route("/v1/nexus/layer/stats", get(crate::xiv_layer::handle_stats))
+                .with_state(Arc::clone(&state.xiv_layer)),
+        )
         // Domain XIV grid endpoints (batch 3).
         .route("/v1/nexus/skills/compose", post(crate::xiv_routes3::handle_skills_compose))
         .route("/v1/nexus/slices/telemetry", get(crate::xiv_routes3::handle_slices_telemetry))

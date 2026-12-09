@@ -76,6 +76,7 @@ TEST_FILES = [
     ROOT / "crates/nexus-proxy/tests/fourth_mode_vii_telemetry.rs",
     # Domain VII deep grid CAP-7861..8860 (2026-12-08): five SQLite-NX engines on the shared deep-grid harness.
     ROOT / "crates/nexus-proxy/tests/fourth_mode_vii_deep_grid.rs",
+    ROOT / "crates/nexus-proxy/tests/fourth_mode_xiv_proxy_layer.rs",
     # Domains I-II + sweep/slice routes + grid rows (thread "Build fourth-mode slice swarms and sweeps", 2026-12-07).
     ROOT / "crates/nexus-runtime/tests/fourth_mode_swarm_sweep_caps.rs",
     # Domains I-II finishing rows, hardware primitives (2026-12-08): docs/features/fourth-mode-hw-primitives.md

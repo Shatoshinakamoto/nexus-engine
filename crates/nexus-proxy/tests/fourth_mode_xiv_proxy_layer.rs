@@ -1,0 +1,302 @@
+// =============================================================================
+// File: crates/nexus-proxy/tests/fourth_mode_xiv_proxy_layer.rs
+// Purpose: copy of the runtime layer tests for the grid routes served by nexus-proxy (airlock ingest, artifact slice, SQLite-NX db) -- contract tests for the Domain XIV
+//   cross-cutting quality columns of the deep API grid (CAP-14861..CAP-16860): one test per quality, each
+//   looping over every existing /v1/nexus/* endpoint of the 80-endpoint grid. Each quality is the opt-in
+//   xiv_layer middleware (idempotency, dry run, signed receipts, budgets, traces) or the CAP-545 sla_contract
+//   envelope; an endpoint's cell is ticked only when this loop proves the quality on that endpoint's real route.
+// Inputs/outputs: an in-process router on 127.0.0.1:0 with a management token; no network beyond loopback.
+// Trust boundaries: management token required (CWE-306); layer inputs are caller headers (CWE-20).
+// Security controls verified: NIST SC-13 / AU-10 (receipts), SI-10 (input validation), SC-5 (budgets), CWE-400.
+// Dependencies: reqwest, ring (public-key verify), sha2, hex, tokio (all already dev/runtime deps).
+// =============================================================================
+use ring::signature::{UnparsedPublicKey, ED25519};
+use sha2::{Digest, Sha256};
+
+const TOKEN: &str = "fmv-xiv-layer-token";
+/// (grid endpoint index, method, path with `{id}` placeholders) for every grid endpoint that exists as a route.
+const ENDPOINTS: &[(usize, &str, &str)] = &[
+    (53, "POST", "/v1/nexus/db/twin/index"),
+    (54, "POST", "/v1/nexus/db/twin/impact"),
+    (55, "POST", "/v1/nexus/db/query"),
+    (58, "POST", "/v1/nexus/airlock/ingest"),
+    (59, "GET", "/v1/nexus/artifacts/{id}/slice"),
+];
+
+/// Cell id of quality column `q` (1..=25) on grid endpoint `idx`.
+#[allow(dead_code)]
+fn cell(idx: usize, q: usize) -> usize {
+    14861 + idx * 25 + (q - 1)
+}
+
+async fn server(_tag: &str) -> (String, ()) {
+    use nexus_airlock::Airlock;
+    use nexus_proxy::{build_router, AppState, FailureMemory, ProxyConfig, ToolCache, Verifier};
+    use nexus_store::NexusStore;
+    // Budget buckets: 5 tokens, no refill, so exhaustion is deterministic. Env is read when the router is built.
+    std::env::set_var("NEXUS_XIV_BUDGET_CAP", "5");
+    std::env::set_var("NEXUS_XIV_BUDGET_REFILL_PER_S", "0");
+    std::env::set_var("NEXUS_MANAGEMENT_TOKEN", TOKEN);
+    std::env::set_var("NEXUS_SQLITE_NX", "1");
+    let state = AppState {
+        config: ProxyConfig { mock_ollama: true, ..ProxyConfig::default() },
+        store: std::sync::Arc::new(NexusStore::open_in_memory().unwrap()),
+        airlock: std::sync::Arc::new(Airlock::with_threshold(10)),
+        cache: std::sync::Arc::new(ToolCache::new()),
+        failure_memory: std::sync::Arc::new(FailureMemory::new()),
+        verifier: std::sync::Arc::new(Verifier::new()),
+        http_client: reqwest::Client::new(),
+        mcp_gateway: None,
+        vision_cache: Default::default(),
+        runtime_tuning: Default::default(),
+        offline_policy: Default::default(),
+    };
+    let app = build_router(state);
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    (base, ())
+}
+
+struct Reply {
+    status: u16,
+    headers: reqwest::header::HeaderMap,
+    body: Vec<u8>,
+}
+
+fn url(base: &str, path: &str) -> String {
+    format!("{base}{}", path.replace("{id}", "probe1").replace("{job_id}", "probe1"))
+}
+
+async fn call(base: &str, method: &str, path: &str, body: &[u8], extra: &[(&str, &str)], query: &str, auth: bool) -> Reply {
+    let c = reqwest::Client::new();
+    let u = format!("{}{}", url(base, path), query);
+    let mut r = if method == "POST" { c.post(u).header("content-type", "application/json").body(body.to_vec()) } else { c.get(u) };
+    if auth {
+        r = r.bearer_auth(TOKEN);
+    }
+    for (k, v) in extra {
+        r = r.header(*k, *v);
+    }
+    let r = r.send().await.unwrap();
+    let status = r.status().as_u16();
+    let headers = r.headers().clone();
+    let body = r.bytes().await.unwrap().to_vec();
+    Reply { status, headers, body }
+}
+
+fn h<'a>(r: &'a Reply, k: &str) -> Option<&'a str> {
+    r.headers.get(k).and_then(|v| v.to_str().ok())
+}
+
+fn body_for(method: &str) -> Vec<u8> {
+    if method == "POST" { b"{}".to_vec() } else { Vec::new() }
+}
+
+async fn runs(base: &str) -> u64 {
+    let r = call(base, "GET", "/v1/nexus/layer/stats", b"", &[], "", true).await;
+    serde_json::from_slice::<serde_json::Value>(&r.body).unwrap()["handler_runs"].as_u64().unwrap()
+}
+
+/// CAP-16190 CAP-16215 CAP-16240 CAP-16315 CAP-16340: Idempotency-Key deduplication and atomic replay cache on every existing grid endpoint: a retry with the same key and body returns the same status and bytes with `x-nexus-idempotent-replay: true` and the handler does not run a second time; POST endpoints refuse the same key with a different body (422); a malformed key is refused (400); without the key nothing is cached.
+#[tokio::test]
+async fn xiv_proxy_layer_idempotency_every_endpoint() {
+    let (base, _dir) = server("idem").await;
+    let mut bad = Vec::new();
+    for (idx, m, p) in ENDPOINTS {
+        let key = format!("k-{idx}");
+        let body = body_for(m);
+        let before = runs(&base).await;
+        let a = call(&base, m, p, &body, &[("idempotency-key", &key)], "", true).await;
+        let b = call(&base, m, p, &body, &[("idempotency-key", &key)], "", true).await;
+        let after = runs(&base).await;
+        if a.status >= 500 || h(&a, "x-nexus-layer") == Some("bypass-streaming") {
+            bad.push(format!("{idx} {p}: status {} or streaming", a.status));
+            continue;
+        }
+        let mut ok = h(&a, "x-nexus-idempotent-replay").is_none() && h(&b, "x-nexus-idempotent-replay") == Some("true") && a.status == b.status && a.body == b.body && after - before == 1;
+        if *m == "POST" {
+            let c = call(&base, m, p, br#"{"other":1}"#, &[("idempotency-key", &key)], "", true).await;
+            ok &= c.status == 422 && String::from_utf8_lossy(&c.body).contains("idempotency_key_reuse");
+        }
+        let e = call(&base, m, p, &body, &[("idempotency-key", "bad key with spaces")], "", true).await;
+        ok &= e.status == 400;
+        if !ok {
+            bad.push(format!("{idx} {m} {p}"));
+        }
+    }
+    assert!(bad.is_empty(), "{bad:?}");
+}
+
+/// CAP-16192 CAP-16217 CAP-16242 CAP-16317: Dry-run preview mode (`?dry_run=true`) on every existing POST grid endpoint: the authenticated request is answered `200 {dry_run:true, executed:false}` with its size and SHA-256, the handler does not run (the handler counter does not change), invalid JSON is refused (400), and an unauthenticated dry run is refused (401) exactly when the real call is.
+#[tokio::test]
+async fn xiv_proxy_layer_dry_run_every_post_endpoint() {
+    let (base, _dir) = server("dry").await;
+    let mut bad = Vec::new();
+    for (idx, m, p) in ENDPOINTS.iter().filter(|e| e.1 == "POST") {
+        let before = runs(&base).await;
+        let body = br#"{"probe":"dry"}"#;
+        let a = call(&base, m, p, body, &[], "?dry_run=true", true).await;
+        let v: serde_json::Value = serde_json::from_slice(&a.body).unwrap_or_default();
+        let sha = hex::encode(Sha256::digest(body));
+        let b = call(&base, m, p, body, &[("x-nexus-dry-run", "1")], "", true).await;
+        let bad_json = call(&base, m, p, b"{not json", &[], "?dry_run=true", true).await;
+        let noauth = call(&base, m, p, body, &[], "?dry_run=true", false).await;
+        // An open (non-management) route answers an unauthenticated dry run like the real call would; a protected one refuses it.
+        let real_unauth = call(&base, m, p, b"{}", &[], "", false).await;
+        let after = runs(&base).await;
+        let want_unauth = if real_unauth.status == 401 { 401 } else { 200 };
+        let ok = a.status == 200 && v["dry_run"] == true && v["executed"] == false && v["request_sha256"] == sha.as_str() && v["path"] == p.replace("{id}", "probe1").replace("{job_id}", "probe1").as_str()
+            && b.status == 200 && after == before && bad_json.status == 400 && noauth.status == want_unauth;
+        if !ok {
+            bad.push(format!("{idx} {p}: {} {} {}", a.status, bad_json.status, noauth.status));
+        }
+    }
+    assert!(bad.is_empty(), "{bad:?}");
+}
+
+/// CAP-16189 CAP-16214 CAP-16239 CAP-16314 CAP-16339: Proof-carrying execution receipt header on every existing grid endpoint: with `x-nexus-receipt-request: 1` the answer carries an Ed25519 signature over method, path, status and the SHA-256 of the exact request and response bytes; the signature verifies against the advertised public key (checked here with an independent verifier) and fails for a changed response byte.
+#[tokio::test]
+async fn xiv_proxy_layer_receipt_every_endpoint() {
+    let (base, _dir) = server("receipt").await;
+    let mut bad = Vec::new();
+    let mut key_seen: Option<String> = None;
+    for (idx, m, p) in ENDPOINTS {
+        let body = body_for(m);
+        let a = call(&base, m, p, &body, &[("x-nexus-receipt-request", "1")], "", true).await;
+        let (Some(sig), Some(key)) = (h(&a, "x-nexus-receipt"), h(&a, "x-nexus-receipt-key")) else {
+            bad.push(format!("{idx} {p}: no receipt (status {})", a.status));
+            continue;
+        };
+        let sig = hex::decode(sig.trim_start_matches("nxr1.")).unwrap();
+        let pk = hex::decode(key).unwrap();
+        // The URL path the server saw: placeholders were substituted.
+        let seen_path = p.replace("{id}", "probe1").replace("{job_id}", "probe1");
+        let msg = format!("nxr1\n{m}\n{seen_path}\n{}\n{}\n{}", a.status, hex::encode(Sha256::digest(&body)), hex::encode(Sha256::digest(&a.body)));
+        let ok = UnparsedPublicKey::new(&ED25519, &pk).verify(msg.as_bytes(), &sig).is_ok();
+        let tampered = format!("nxr1\n{m}\n{seen_path}\n{}\n{}\n{}", a.status, hex::encode(Sha256::digest(&body)), hex::encode(Sha256::digest(b"changed")));
+        let rejects = UnparsedPublicKey::new(&ED25519, &pk).verify(tampered.as_bytes(), &sig).is_err();
+        let same_key = key_seen.get_or_insert_with(|| key.to_string()) == key;
+        if !(ok && rejects && same_key) {
+            bad.push(format!("{idx} {p}: verify {ok} tamper-rejected {rejects}"));
+        }
+    }
+    assert!(bad.is_empty(), "{bad:?}");
+}
+
+/// CAP-16196 CAP-16221 CAP-16246 CAP-16321 CAP-16346: Token-bucket budget accounting on every existing grid endpoint: a named budget (5 tokens, no refill in this test) admits exactly five calls with `x-nexus-budget-remaining` falling 4,3,2,1,0, refuses the sixth with 429 `budget_exhausted` and a `retry-after`, a call costing more than what is left is refused, budgets are independent per name, and an invalid cost is refused (400).
+#[tokio::test]
+async fn xiv_proxy_layer_budget_every_endpoint() {
+    let (base, _dir) = server("budget").await;
+    let mut bad = Vec::new();
+    for (idx, m, p) in ENDPOINTS {
+        let name = format!("b{idx}");
+        let body = body_for(m);
+        let mut left = Vec::new();
+        for _ in 0..5 {
+            let r = call(&base, m, p, &body, &[("x-nexus-budget", &name)], "", true).await;
+            left.push(h(&r, "x-nexus-budget-remaining").unwrap_or("-").to_string());
+        }
+        let sixth = call(&base, m, p, &body, &[("x-nexus-budget", &name)], "", true).await;
+        let other = call(&base, m, p, &body, &[("x-nexus-budget", &format!("{name}-other"))], "", true).await;
+        let pricey = call(&base, m, p, &body, &[("x-nexus-budget", &format!("{name}-p")), ("x-nexus-cost", "6")], "", true).await;
+        let badcost = call(&base, m, p, &body, &[("x-nexus-budget", &name), ("x-nexus-cost", "0")], "", true).await;
+        let ok = left == ["4", "3", "2", "1", "0"] && sixth.status == 429 && h(&sixth, "retry-after").is_some() && String::from_utf8_lossy(&sixth.body).contains("budget_exhausted")
+            && other.status != 429 && pricey.status == 429 && badcost.status == 400;
+        if !ok {
+            bad.push(format!("{idx} {p}: {left:?} {} {} {}", sixth.status, pricey.status, badcost.status));
+        }
+    }
+    assert!(bad.is_empty(), "{bad:?}");
+}
+
+/// CAP-16203 CAP-16228 CAP-16253 CAP-16328 CAP-16353: W3C trace propagation and span export on every existing grid endpoint: an incoming `traceparent` is answered with the same trace id and a new span id, the span (method, path, status, parent) appears in the OTLP-shaped export `GET /v1/nexus/layer/spans` and in the Prometheus text `GET /v1/nexus/layer/metrics`, `x-nexus-trace: 1` starts a trace, and a malformed traceparent is refused (400).
+#[tokio::test]
+async fn xiv_proxy_layer_trace_every_endpoint() {
+    let (base, _dir) = server("trace").await;
+    let mut bad = Vec::new();
+    let mut want: Vec<(String, String, String)> = Vec::new();
+    for (idx, m, p) in ENDPOINTS {
+        let body = body_for(m);
+        let trace = format!("{:032x}", 0xabc000u128 + *idx as u128);
+        let parent = format!("{:016x}", 0x1000u64 + *idx as u64);
+        let tp = format!("00-{trace}-{parent}-01");
+        let a = call(&base, m, p, &body, &[("traceparent", &tp)], "", true).await;
+        let out = h(&a, "traceparent").unwrap_or("").to_string();
+        let parts: Vec<&str> = out.split('-').collect();
+        let fresh = call(&base, m, p, &body, &[("x-nexus-trace", "1")], "", true).await;
+        let malformed = call(&base, m, p, &body, &[("traceparent", "00-ABC-def-01")], "", true).await;
+        let ok = parts.len() == 4 && parts[1] == trace && parts[2] != parent && parts[2].len() == 16 && h(&fresh, "traceparent").map_or(false, |v| v.split('-').nth(1).map_or(false, |t| t.len() == 32 && t != trace)) && malformed.status == 400;
+        if !ok {
+            bad.push(format!("{idx} {p}: {out}"));
+            continue;
+        }
+        want.push((p.replace("{id}", "probe1").replace("{job_id}", "probe1"), trace, format!("{} {}", a.status, parent)));
+    }
+    let spans: serde_json::Value = serde_json::from_slice(&call(&base, "GET", "/v1/nexus/layer/spans", b"", &[], "", true).await.body).unwrap();
+    let list = spans["resourceSpans"][0]["scopeSpans"][0]["spans"].as_array().unwrap().clone();
+    let metrics = String::from_utf8(call(&base, "GET", "/v1/nexus/layer/metrics", b"", &[], "", true).await.body).unwrap();
+    for (path, trace, st_parent) in &want {
+        let parent = st_parent.split(' ').nth(1).unwrap();
+        let found = list.iter().any(|s| s["traceId"] == trace.as_str() && s["parentSpanId"] == parent && s["name"].as_str().map_or(false, |n| n.ends_with(path.as_str())));
+        if !found || !metrics.contains(&format!("path=\"{path}\"")) {
+            bad.push(format!("{path}: span or metric missing"));
+        }
+    }
+    let unauth = call(&base, "GET", "/v1/nexus/layer/spans", b"", &[], "", false).await;
+    assert_eq!(unauth.status, 401);
+    assert!(bad.is_empty(), "{bad:?}");
+}
+
+
+/// CAP-16194 CAP-16219 CAP-16244 CAP-16319 CAP-16344: Multi-tenant `(tenant_id, workspace_id)` isolation on every existing grid endpoint: the same idempotency key under tenant A replays A's answer (handler not re-run) but is a fresh call for tenant B and for the same tenant's other workspace, the three namespaces differ, budgets of two tenants with the same budget name are independent (A exhausted, B still admitted), and a malformed tenant or workspace id is refused (400).
+#[tokio::test]
+async fn xiv_proxy_layer_tenant_isolation_every_endpoint() {
+    let (base, _dir) = server("tenant").await;
+    let mut bad = Vec::new();
+    for (idx, m, p) in ENDPOINTS {
+        let body = body_for(m);
+        let key = format!("t-{idx}");
+        let a = |ws: &'static str, tenant: &'static str| {
+            let mut v = vec![("idempotency-key", key.clone()), ("x-nexus-tenant", tenant.to_string())];
+            if !ws.is_empty() {
+                v.push(("x-nexus-workspace", ws.to_string()));
+            }
+            v
+        };
+        let go = |hs: Vec<(&'static str, String)>| {
+            let base = base.clone();
+            let body = body.clone();
+            async move {
+                let refs: Vec<(&str, &str)> = hs.iter().map(|(k, v)| (*k, v.as_str())).collect();
+                call(&base, m, p, &body, &refs, "", true).await
+            }
+        };
+        let r0 = runs(&base).await;
+        let a1 = go(a("w1", "tenantA")).await;
+        let a2 = go(a("w1", "tenantA")).await;
+        let r1 = runs(&base).await;
+        let b1 = go(a("w1", "tenantB")).await;
+        let a_other_ws = go(a("w2", "tenantA")).await;
+        let r2 = runs(&base).await;
+        let ns = |r: &Reply| h(r, "x-nexus-namespace").unwrap_or("").to_string();
+        let distinct = ns(&a1) != ns(&b1) && ns(&a1) != ns(&a_other_ws) && ns(&a1) == ns(&a2) && !ns(&a1).is_empty();
+        let mut ok = h(&a2, "x-nexus-idempotent-replay") == Some("true") && h(&b1, "x-nexus-idempotent-replay").is_none() && h(&a_other_ws, "x-nexus-idempotent-replay").is_none()
+            && r1 - r0 == 1 && r2 - r1 == 2 && distinct;
+        // Budgets: same name, two tenants.
+        let bname = format!("shared{idx}");
+        for _ in 0..5 {
+            call(&base, m, p, &body, &[("x-nexus-tenant", "tenantA"), ("x-nexus-budget", &bname)], "", true).await;
+        }
+        let a_over = call(&base, m, p, &body, &[("x-nexus-tenant", "tenantA"), ("x-nexus-budget", &bname)], "", true).await;
+        let b_ok = call(&base, m, p, &body, &[("x-nexus-tenant", "tenantB"), ("x-nexus-budget", &bname)], "", true).await;
+        ok &= a_over.status == 429 && b_ok.status != 429 && h(&b_ok, "x-nexus-budget-remaining") == Some("4");
+        let bad_t = call(&base, m, p, &body, &[("x-nexus-tenant", "no spaces allowed")], "", true).await;
+        let bad_w = call(&base, m, p, &body, &[("x-nexus-tenant", "tenantA"), ("x-nexus-workspace", "bad/ws")], "", true).await;
+        ok &= bad_t.status == 400 && bad_w.status == 400;
+        if !ok {
+            bad.push(format!("{idx} {p}"));
+        }
+    }
+    assert!(bad.is_empty(), "{bad:?}");
+}
