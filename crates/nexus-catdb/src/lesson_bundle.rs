@@ -105,7 +105,8 @@ pub struct BundleImportReport {
     pub unchanged: usize,
 }
 
-/// Loads this node's lesson signing key, creating it (0600) on first use.
+/// Loads this node's lesson signing key, creating the folder and key on first use (0600 on Unix, an owner-only ACL on
+/// Windows that is re-applied on every load; a key owned by another account is refused with `bad_key`).
 ///
 /// Errors: `io` (not a regular file, too large, cannot write), `bad_key`.
 pub fn load_or_create_key(dir: &Path) -> Result<Ed25519KeyPair, CatDbError> {
@@ -115,9 +116,27 @@ pub fn load_or_create_key(dir: &Path) -> Result<Ed25519KeyPair, CatDbError> {
         if !m.file_type().is_file() || m.len() > 4096 {
             return Err(CatDbError("io"));
         }
+        // SECURITY (CWE-732, CWE-345): on Windows refuse a key another account owns, then re-apply the owner-only
+        // ACL so keys created before this fix (which inherited the folder's ACL) are tightened on upgrade.
+        #[cfg(windows)]
+        {
+            if !crate::winacl::owned_by_current_user(&path).map_err(|_| CatDbError("io"))? {
+                return Err(CatDbError("bad_key"));
+            }
+            crate::winacl::restrict_to_owner(&path).map_err(|_| CatDbError("io"))?;
+        }
         let bytes = std::fs::read(&path).map_err(|_| CatDbError("io"))?;
         return Ed25519KeyPair::from_pkcs8(&bytes).map_err(|_| CatDbError("bad_key"));
     }
+    // A missing key folder is created; on Windows a folder made here is owner-only (inherited by the key).
+    let made_dir = !dir.exists();
+    std::fs::create_dir_all(dir).map_err(|_| CatDbError("io"))?;
+    #[cfg(windows)]
+    if made_dir {
+        crate::winacl::restrict_dir_to_owner(dir).map_err(|_| CatDbError("io"))?;
+    }
+    #[cfg(not(windows))]
+    let _ = made_dir;
     let rng = SystemRandom::new();
     let pkcs8 = Ed25519KeyPair::generate_pkcs8(&rng).map_err(|_| CatDbError("bad_key"))?;
     let mut o = std::fs::OpenOptions::new();
@@ -130,6 +149,13 @@ pub fn load_or_create_key(dir: &Path) -> Result<Ed25519KeyPair, CatDbError> {
     }
     use std::io::Write;
     let mut f = o.open(&path).map_err(|_| CatDbError("io"))?;
+    // SECURITY: Windows has no mode bits; replace the inherited ACL before any key byte is written (CWE-732).
+    #[cfg(windows)]
+    if crate::winacl::restrict_to_owner(&path).is_err() {
+        drop(f);
+        let _ = std::fs::remove_file(&path);
+        return Err(CatDbError("io"));
+    }
     f.write_all(pkcs8.as_ref()).map_err(|_| CatDbError("io"))?;
     Ed25519KeyPair::from_pkcs8(pkcs8.as_ref()).map_err(|_| CatDbError("bad_key"))
 }
