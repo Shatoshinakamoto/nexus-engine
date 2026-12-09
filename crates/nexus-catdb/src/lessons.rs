@@ -67,7 +67,68 @@ CREATE TABLE IF NOT EXISTS lesson_sample(
 CREATE INDEX IF NOT EXISTS lesson_sample_sig ON lesson_sample(signature, id);
 CREATE TABLE IF NOT EXISTS lesson_import(run_id TEXT PRIMARY KEY, verdict TEXT NOT NULL, signature TEXT);
 CREATE TABLE IF NOT EXISTS lesson_alias(signature TEXT PRIMARY KEY, head TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS lesson_fix(
+  id INTEGER PRIMARY KEY,
+  signature TEXT NOT NULL,
+  fix TEXT NOT NULL,
+  source TEXT NOT NULL,
+  successes INTEGER NOT NULL DEFAULT 0,
+  failures INTEGER NOT NULL DEFAULT 0,
+  added_at INTEGER NOT NULL,
+  UNIQUE(signature, fix));
 ";
+
+/// Candidate fixes kept per lesson (LRN-5); the lowest-scored is dropped beyond this (CWE-400).
+pub const MAX_FIXES_PER_LESSON: i64 = 8;
+
+/// One candidate fix with its record (LRN-5).
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct FixCandidate {
+    pub fix: String,
+    pub source: String,
+    pub successes: i64,
+    pub failures: i64,
+    /// Posterior mean success rate `(s+1)/(s+f+2)`; the highest is the one shown.
+    pub score: f64,
+}
+
+/// A lesson that looks like the asked error without being the same shape (LRN-10).
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct SimilarLesson {
+    pub lesson: Lesson,
+    /// `one_slot` (same words but one) or `jaccard` (3-word shingle overlap).
+    pub how: &'static str,
+    pub similarity: f64,
+}
+
+fn shingles(shape: &str) -> std::collections::BTreeSet<String> {
+    let w: Vec<&str> = shape.split_whitespace().collect();
+    if w.len() < 3 {
+        return std::iter::once(w.join(" ")).collect();
+    }
+    w.windows(3).map(|x| x.join(" ")).collect()
+}
+
+/// LRN-10 similarity between two shapes: one differing word at the same position, else shingle Jaccard.
+/// Measured on labelled synthetic errors (docs/research/lrn-studies.md): one-slot precision 1.0 / recall 0.94,
+/// Jaccard >= 0.5 precision 1.0 / recall 0.49; exact shapes recall 0.19.
+fn shape_similarity(a: &str, b: &str) -> Option<(&'static str, f64)> {
+    let (wa, wb): (Vec<&str>, Vec<&str>) = (
+        a.split_whitespace().collect(),
+        b.split_whitespace().collect(),
+    );
+    if wa.len() == wb.len() && wa.len() >= 3 {
+        let diff = wa.iter().zip(&wb).filter(|(x, y)| x != y).count();
+        if diff == 1 {
+            return Some(("one_slot", 1.0 - 1.0 / wa.len() as f64));
+        }
+    }
+    let (sa, sb) = (shingles(a), shingles(b));
+    let inter = sa.intersection(&sb).count() as f64;
+    let uni = sa.union(&sb).count().max(1) as f64;
+    let j = inter / uni;
+    (j >= 0.5).then_some(("jaccard", j))
+}
 
 /// Most other shapes listed on a family head (LRN-6).
 const MAX_ALSO: usize = 20;
@@ -248,7 +309,7 @@ fn sq(_: rusqlite::Error) -> CatDbError {
     CatDbError("store")
 }
 
-fn cut(s: &str, max: usize) -> String {
+pub(crate) fn cut(s: &str, max: usize) -> String {
     if s.len() <= max {
         return s.to_string();
     }
@@ -520,7 +581,7 @@ fn row_to_lesson(r: &rusqlite::Row<'_>) -> rusqlite::Result<Lesson> {
 }
 
 impl CatDb {
-    fn lessons_schema(&self) -> Result<(), CatDbError> {
+    pub(crate) fn lessons_schema(&self) -> Result<(), CatDbError> {
         self.conn().execute_batch(SCHEMA).map_err(sq)?;
         // LRN-6 migration: `also` (JSON list of merged shapes) for files made before it existed.
         let has_also: bool = self
@@ -629,6 +690,17 @@ impl CatDb {
                     params![head, sig],
                 )
                 .map_err(sq)?;
+                // LRN-5: fold the merged lesson's fix records into the head's.
+                c.execute(
+                    "INSERT INTO lesson_fix(signature, fix, source, successes, failures, added_at) \
+                     SELECT ?1, fix, source, successes, failures, added_at FROM lesson_fix WHERE signature = ?2 \
+                     ON CONFLICT(signature, fix) DO UPDATE SET successes = successes + excluded.successes, \
+                     failures = failures + excluded.failures",
+                    params![head, sig],
+                )
+                .map_err(sq)?;
+                c.execute("DELETE FROM lesson_fix WHERE signature = ?1", params![sig])
+                    .map_err(sq)?;
                 c.execute(
                     "INSERT OR REPLACE INTO lesson_alias(signature, head) VALUES (?1, ?2)",
                     params![sig, head],
@@ -774,6 +846,10 @@ impl CatDb {
                 // A failure while the fix is only recorded (`learned`) just counts: the caller may not have
                 // applied the fix yet, so it is not proof against it.
                 regressed = status == "verified";
+                // LRN-5: the shown fix did not prevent this failure: one failure on its record.
+                if matches!(status.as_str(), "learned" | "verified" | "regressed") {
+                    self.fix_outcome(&sig, Some(false), now)?;
+                }
                 let new_status = if regressed {
                     "regressed"
                 } else if status == "unresolved" {
@@ -822,7 +898,10 @@ impl CatDb {
     }
 
     /// Evicts the lowest-value lesson when the lesson cap is reached (value = confidence, then oldest last_seen).
-    fn lessons_evict_for_room(&mut self, lim: &LessonLimits) -> Result<usize, CatDbError> {
+    pub(crate) fn lessons_evict_for_room(
+        &mut self,
+        lim: &LessonLimits,
+    ) -> Result<usize, CatDbError> {
         let n: i64 = self
             .conn()
             .query_row("SELECT COUNT(*) FROM lesson", [], |r| r.get(0))
@@ -865,9 +944,125 @@ impl CatDb {
             )
             .map_err(sq)?;
         self.conn()
+            .execute("DELETE FROM lesson_fix WHERE signature = ?1", params![sig])
+            .map_err(sq)?;
+        self.conn()
             .execute("DELETE FROM lesson WHERE signature = ?1", params![sig])
             .map_err(sq)?;
         Ok(())
+    }
+
+    /// LRN-5: candidate fixes of a lesson, best first.
+    pub fn lesson_fixes(&self, sig: &str) -> Result<Vec<FixCandidate>, CatDbError> {
+        self.lessons_schema()?;
+        let sig = check_signature(sig)?;
+        let mut st = self
+            .conn()
+            .prepare(
+                "SELECT fix, source, successes, failures FROM lesson_fix WHERE signature = ?1 \
+                 ORDER BY (successes + 1.0) / (successes + failures + 2.0) DESC, added_at DESC, id DESC",
+            )
+            .map_err(sq)?;
+        let rows = st
+            .query_map(params![sig], |r| {
+                let (s, f): (i64, i64) = (r.get(2)?, r.get(3)?);
+                Ok(FixCandidate {
+                    fix: r.get(0)?,
+                    source: r.get(1)?,
+                    successes: s,
+                    failures: f,
+                    score: (s as f64 + 1.0) / ((s + f) as f64 + 2.0),
+                })
+            })
+            .map_err(sq)?
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(sq);
+        rows
+    }
+
+    /// Makes sure the shown fix has a candidate row (files from before LRN-5), credits it with a success or a
+    /// failure, and shows the best-scored candidate. Returns whether the shown fix changed.
+    fn fix_outcome(
+        &mut self,
+        sig: &str,
+        success: Option<bool>,
+        now: i64,
+    ) -> Result<bool, CatDbError> {
+        let cur: Option<(Option<String>, Option<String>)> = self
+            .conn()
+            .query_row(
+                "SELECT fix, fix_source FROM lesson WHERE signature = ?1",
+                params![sig],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .optional()
+            .map_err(sq)?;
+        let Some((Some(fix), src)) = cur else {
+            return Ok(false);
+        };
+        self.conn()
+            .execute(
+                "INSERT OR IGNORE INTO lesson_fix(signature, fix, source, added_at) VALUES (?1, ?2, ?3, ?4)",
+                params![sig, fix, src.unwrap_or_else(|| "unknown".into()), now],
+            )
+            .map_err(sq)?;
+        if let Some(ok) = success {
+            let col = if ok { "successes" } else { "failures" };
+            self.conn()
+                .execute(
+                    &format!(
+                        "UPDATE lesson_fix SET {col} = {col} + 1 WHERE signature = ?1 AND fix = ?2"
+                    ),
+                    params![sig, fix],
+                )
+                .map_err(sq)?;
+        }
+        let best = self.lesson_fixes(sig)?.into_iter().next();
+        match best {
+            Some(b) if b.fix != fix => {
+                self.conn()
+                    .execute(
+                        "UPDATE lesson SET fix = ?2, fix_source = ?3, fixed_at = ?4 WHERE signature = ?1",
+                        params![sig, b.fix, b.source, now],
+                    )
+                    .map_err(sq)?;
+                Ok(true)
+            }
+            _ => Ok(false),
+        }
+    }
+
+    /// LRN-10: lessons of the same tool whose shape is close to this error's (not the same shape), best first.
+    /// Hints only: they are not merged, and agents should treat them as weaker than an exact lesson.
+    pub fn lessons_similar(
+        &self,
+        tool: &str,
+        error: &str,
+        k: usize,
+    ) -> Result<Vec<SimilarLesson>, CatDbError> {
+        let tool = check_tool(tool)?;
+        let shape = normalize(&cut(error, 16 * 1024));
+        let exact = self.resolve_signature(&signature(tool, &shape))?;
+        let mut out = Vec::new();
+        for l in self.lessons_list(Some(tool), None, 500)? {
+            if l.signature == exact {
+                continue;
+            }
+            if let Some((how, sim)) = shape_similarity(&shape, &l.shape) {
+                out.push(SimilarLesson {
+                    lesson: l,
+                    how,
+                    similarity: sim,
+                });
+            }
+        }
+        out.sort_by(|a, b| {
+            b.similarity
+                .partial_cmp(&a.similarity)
+                .unwrap_or(std::cmp::Ordering::Equal)
+        });
+        out.truncate(k.clamp(1, 20));
+        Ok(out)
     }
 
     /// Records what fixed a lesson. The lesson becomes `learned` (not yet proven); samples stay until verified, so
@@ -893,18 +1088,52 @@ impl CatDb {
         {
             return Err(CatDbError("bad_label"));
         }
-        let conf = if source == "person" { 0.6 } else { 0.3 };
-        let n = self
-            .conn()
+        // LRN-9: a peer's fix (from a signed bundle) counts least until it works here.
+        let conf = match source {
+            "person" => 0.6,
+            "peer" => 0.2,
+            _ => 0.3,
+        };
+        let before = self.lesson_get(sig)?.ok_or(CatDbError("not_found"))?;
+        let fix = cut(&scrub(fix), MAX_FIX_BYTES);
+        // LRN-5: every proposed fix is a candidate; the best-scored one is shown (measured: posterior mean beats
+        // "latest fix" 0.62 vs 0.50 success rate on simulated lessons, docs/research/lrn-studies.md).
+        self.fix_outcome(sig, None, now)?; // keep the current fix as a candidate
+        self.conn()
             .execute(
-                "UPDATE lesson SET fix = ?2, fix_source = ?3, fixed_at = ?4, status = 'learned', \
-                 confidence = MAX(confidence, ?5) WHERE signature = ?1",
-                params![sig, cut(&scrub(fix), MAX_FIX_BYTES), source, now, conf],
+                "INSERT OR IGNORE INTO lesson_fix(signature, fix, source, added_at) VALUES (?1, ?2, ?3, ?4)",
+                params![sig, fix, source, now],
             )
             .map_err(sq)?;
-        if n == 0 {
-            return Err(CatDbError("not_found"));
+        // SECURITY: bounded candidates per lesson (CWE-400): drop the lowest-scored, never the new one.
+        self.conn()
+            .execute(
+                "DELETE FROM lesson_fix WHERE signature = ?1 AND fix != ?2 AND id IN (SELECT id FROM lesson_fix \
+                 WHERE signature = ?1 ORDER BY (successes + 1.0) / (successes + failures + 2.0) ASC, added_at ASC \
+                 LIMIT MAX(0, (SELECT COUNT(*) FROM lesson_fix WHERE signature = ?1) - ?3))",
+                params![sig, fix, MAX_FIXES_PER_LESSON],
+            )
+            .map_err(sq)?;
+        if before.fix.is_none() {
+            self.conn()
+                .execute(
+                    "UPDATE lesson SET fix = ?2, fix_source = ?3, fixed_at = ?4 WHERE signature = ?1",
+                    params![sig, fix, source, now],
+                )
+                .map_err(sq)?;
         }
+        let changed = self.fix_outcome(sig, None, now)? || before.fix.is_none();
+        // A lesson without a working fix (open, regressed, unresolved) or with a newly shown fix is `learned`
+        // again; a verified lesson that only gained an alternative stays verified.
+        let relearn =
+            changed || matches!(before.status.as_str(), "open" | "regressed" | "unresolved");
+        self.conn()
+            .execute(
+                "UPDATE lesson SET status = CASE WHEN ?2 THEN 'learned' ELSE status END, \
+                 confidence = MAX(confidence, ?3) WHERE signature = ?1",
+                params![sig, relearn, conf],
+            )
+            .map_err(sq)?;
         self.lesson_get(sig)?.ok_or(CatDbError("store"))
     }
 
@@ -919,7 +1148,8 @@ impl CatDb {
         if l.fix.is_none() {
             return Err(CatDbError("no_fix"));
         }
-        // Each verified success closes half of the remaining doubt: 0.3 -> 0.65 -> 0.83 ...
+        self.fix_outcome(sig, Some(true), now)?; // LRN-5: credit the shown fix
+                                                 // Each verified success closes half of the remaining doubt: 0.3 -> 0.65 -> 0.83 ...
         let conf = l.confidence + (1.0 - l.confidence) * 0.5;
         self.conn()
             .execute(

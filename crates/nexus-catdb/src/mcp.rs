@@ -48,7 +48,7 @@ fn tools(o: &McpOptions) -> Value {
     let sig = json!({"type": "string", "pattern": "^[0-9a-f]{32}$"});
     let mut t = vec![
         json!({"name": "lesson_lookup",
-               "description": "Before retrying a failed tool call, test or query: ask whether this exact kind of failure happened before and what fixed it. Records nothing.",
+               "description": "Before retrying a failed tool call, test or query: ask whether this exact kind of failure happened before and what fixed it (with up to 3 ranked candidate fixes). When it is new, returns up to 3 similar lessons as weaker hints. Records nothing.",
                "inputSchema": schema(json!({"tool": tool, "error": {"type": "string", "maxLength": 16384}}), &["tool", "error"]),
                "annotations": ro}),
         json!({"name": "lessons_list",
@@ -160,11 +160,18 @@ fn call(db: &mut CatDb, o: &McpOptions, name: &str, a: &Map<String, Value>) -> V
         let enc = |v: Result<Value, serde_json::Error>| v.map_err(|_| crate::CatDbError("encode"));
         match name {
             "lesson_lookup" => {
-                let l =
-                    db.lesson_lookup(s(a, "tool").unwrap_or(""), s(a, "error").unwrap_or(""))?;
+                let (tool, err) = (s(a, "tool").unwrap_or(""), s(a, "error").unwrap_or(""));
+                let l = db.lesson_lookup(tool, err)?;
                 Ok(match l {
-                    Some(l) => json!({"known": true, "lesson": l}),
-                    None => json!({"known": false}),
+                    // LRN-5: the other candidate fixes with their records (top 3), so an agent can try the
+                    // runner-up when the shown fix does not work.
+                    Some(l) => {
+                        let mut fixes = db.lesson_fixes(&l.signature)?;
+                        fixes.truncate(3);
+                        json!({"known": true, "lesson": l, "fixes": fixes})
+                    }
+                    // LRN-10: no exact lesson; offer up to 3 near shapes as weaker hints.
+                    None => json!({"known": false, "similar": db.lessons_similar(tool, err, 3)?}),
                 })
             }
             "lessons_list" => {
