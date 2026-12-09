@@ -167,6 +167,9 @@ runs.
 |---|---|---|---|---|
 | 2026-12-09 04:45:15 | embodb | `2a887d0` | pass | [nexus-embodb EMB-1..4 re-run after ledger cycle fix (atlas, ledger, code graph, MCP, benchmarks)](runs/2026-12-09_044515Z_embodb_2a887d0/RUN.md) |
 | 2026-12-09 04:44:16 | embodb | `f4ec6d8` | fail | [nexus-embodb EMB-1..4: atlas, ledger, code graph, MCP (incl. simulated-app and own-crates benchmarks)](runs/2026-12-09_044416Z_embodb_f4ec6d8/RUN.md) |
+| 2026-12-09 04:44:04 | catdb | `e7bf6fc` | pass | [Experience memory LRN-5/8/9/10 + regression of LRN-0..11](runs/2026-12-09_044404Z_catdb_e7bf6fc/RUN.md) |
+| 2026-12-09 04:35:19 | catdb | `d13b2c3` | pass | [LRN-4 on the real HistoryTest archive: lessons from 1,900+ runs](runs/2026-12-09_043519Z_catdb_d13b2c3/RUN.md) |
+| 2026-12-09 04:32:37 | catdb | `d13b2c3` | pass | [LRN-3/4/6/11: lessons + HistoryTest import + families + explain/time travel/views (nexus-catdb) and proxy Failure Memory](runs/2026-12-09_043237Z_catdb_d13b2c3/RUN.md) |
 | 2026-12-09 04:13:49 | catdb | `ee6d939` | pass | [LRN-1/LRN-2 experience memory + MCP tools, with catdb and .dbrt regression](runs/2026-12-09_041349Z_catdb_ee6d939/RUN.md) |
 | 2026-12-08 22:53:52 | sitelearn | `8b539a4` | pass | [SL-9 .dbrt parity: Rust exporter vs arena Python builder and Runtime](runs/2026-12-08_225352Z_sitelearn_8b539a4/RUN.md) |
 | 2026-12-08 22:53:08 | sitelearn | `8b539a4` | pass | [Runtime HTTP + two-node swarm lab for site learning (SL-7b, SL-9 op)](runs/2026-12-08_225308Z_sitelearn_8b539a4/RUN.md) |

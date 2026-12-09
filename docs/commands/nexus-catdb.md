@@ -42,14 +42,27 @@ nexus-catdb --db <FILE> <COMMAND> [ARGS]
 | `lessons lookup` | `--tool LABEL`, `--file FILE` | The lesson for this error shape, without recording |
 | `lessons list` | `--tool`, `--status open\|learned\|verified\|regressed\|unresolved`, `--limit N` (default 50, ≤ 500) | Lessons, newest first |
 | `lessons compact` | `--days N` (default 30) | Settles old open/unverified lessons and clears their raw errors |
-| `lessons delete <SIG>` / `lessons stats` | none | Delete one lesson (and its passage) / counts and stored bytes |
-| `mcp` | `--allow-write` (off by default: **lets agents write lessons**) | MCP stdio server (protocol 2025-06-18, 1 MiB per line): `lesson_lookup`, `lessons_list`, `catdb_context`, and with the flag `lesson_record_failure`, `lesson_record_fix`, `lesson_verify` |
+| `lessons delete <SIG>` / `lessons stats` | none | Delete one lesson (and its passage, fix candidates) / counts and stored bytes |
+| `lessons fixes <SIG>` | none | Candidate fixes with success/failure counts and score `(s+1)/(s+f+2)`, best first (LRN-5) |
+| `lessons similar` | `--tool LABEL`, `--file FILE`, `--k N` (default 5, 1..20) | Lessons of the same tool with a near shape (`one_slot` or Jaccard ≥ 0.5), as weaker hints (LRN-10) |
+| `lessons import-history` | `--runs DIR` (the `HistoryTest/runs` folder) | Failed runs become `test:<area>` lessons; later passes verify them; idempotent (LRN-4) |
+| `lessons merge` / `lessons digest` | digest: `--days N` (default 30), `--top N` (default 10) | Merge lessons of one tool that share a fix (old signatures stay as aliases) / summary of the last N days (LRN-6) |
+| `explain <PROMPT>` | none | Per level: chosen and runner-up category, gap, deciding tokens (LRN-11) |
+| `at <WHEN>` | `YYYY-MM-DDTHH:MM:SSZ` or Unix seconds | Categories and sizes at that time, replayed from the operation log (LRN-11) |
+| `views` | none | Creates read-only views `v_categories`, `v_lessons_by_tool`, `v_regressions`, `v_top_failures`, `v_recent_ops` (LRN-11) |
+| `feedback` | `--file FILE` (the question; `-` = stdin), exactly one of `--good` / `--bad`, `--category PATH` (optional: where it belongs) | A person's vote on a routed answer: teaches the question to the right category and forgets earlier wrong copies; prints the vote id (LRN-8). **Person only**, not an MCP tool |
+| `feedback-undo <ID>` | none | Undoes one vote (forgets the passage it taught unless a later vote shares it) |
+| `lessons-key` | none | Prints this node's lesson-bundle public key; creates `lessons-signing.key` (0600) next to the database on first use (LRN-9) |
+| `lessons-export` | `--tool LABEL` (optional), `--limit N` (default 500, ≤ 2,000) | Signed bundle (JSON, stdout) of **verified** lessons: tool, shape, shown fix, counts. Never raw errors, contexts or summaries |
+| `lessons-import` | `--file FILE` (`-` = stdin, ≤ 16 MiB), `--trust HEX` (repeatable; publisher keys you trust) | Verifies the signature, refuses untrusted keys (`untrusted_publisher`), adds peer fixes as candidates at confidence 0.2; never marks anything verified |
+| `mcp` | `--allow-write` (off by default: **lets agents write lessons**) | MCP stdio server (protocol 2025-06-18, 1 MiB per line): `lesson_lookup` (+ ranked `fixes` or `similar` hints), `lessons_list`, `lessons_digest`, `catdb_context`, `catdb_explain`, and with the flag `lesson_record_failure`, `lesson_record_fix`, `lesson_verify` |
 
 Text is read from a file or stdin, never from a flag, so private text does not appear in process lists (CWE-214).
 Input files are read up to 256 KiB + 1 byte; larger text is refused (`text_too_large`).
 
 **Security implications:** no flag weakens a control. `--file -` reads stdin, which may be a pipe from another tool;
-treat that text as untrusted like any other passage. `research-remember` stores the text you give it as what the link
+treat that text as untrusted like any other passage. `lessons-import --trust` is the only flag that widens trust: list
+only keys you received over a channel you trust; a trusted key's fixes still start at low confidence and are never run. `research-remember` stores the text you give it as what the link
 says; it does not check the page.
 
 ## Output and exit codes

@@ -105,6 +105,15 @@ CREATE TABLE IF NOT EXISTS passage(
   UNIQUE(node, sha256));
 CREATE INDEX IF NOT EXISTS passage_node ON passage(node);
 CREATE VIRTUAL TABLE IF NOT EXISTS passage_fts USING fts5(text, tokenize='unicode61');
+CREATE TABLE IF NOT EXISTS op_log(
+  id INTEGER PRIMARY KEY,
+  at INTEGER NOT NULL,
+  op TEXT NOT NULL,
+  passage_id INTEGER NOT NULL,
+  category TEXT NOT NULL,
+  sha256 TEXT NOT NULL,
+  tokens INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS op_log_at ON op_log(at);
 CREATE TABLE IF NOT EXISTS research(
   url_key TEXT PRIMARY KEY,
   url TEXT NOT NULL,
@@ -566,6 +575,28 @@ impl CatDb {
         Ok(())
     }
 
+    /// Appends one row to the operation log and keeps it bounded (newest 1,000,000 rows, CWE-400).
+    fn log_op(
+        con: &Connection,
+        op: &str,
+        passage_id: i64,
+        category: &str,
+        sha: &str,
+        tokens: i64,
+    ) -> Result<(), CatDbError> {
+        con.execute(
+            "INSERT INTO op_log(at, op, passage_id, category, sha256, tokens) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+            params![now_secs(), op, passage_id, category, sha, tokens],
+        )
+        .map_err(sq)?;
+        let id = con.last_insert_rowid();
+        if id % 1024 == 0 {
+            con.execute("DELETE FROM op_log WHERE id <= ?1", params![id - 1_000_000])
+                .map_err(sq)?;
+        }
+        Ok(())
+    }
+
     /// Teaches one passage to a category (creating the category path when missing).
     ///
     /// * `category`: `a/b/c` (see [`parse_category`]).
@@ -627,6 +658,8 @@ impl CatDb {
         .map_err(sq)?;
         let nodes = Self::ancestors(&tx, node)?;
         Self::apply_counts(&tx, &nodes, &c, 1)?;
+        // LRN-11 time travel: append-only operation log (metadata only, never the text).
+        Self::log_op(&tx, "teach", id, &segs.join("/"), &sha, total as i64)?;
         tx.commit().map_err(sq)?;
         Ok(TeachOutcome {
             passage_id: id,
@@ -671,6 +704,9 @@ impl CatDb {
         .map_err(sq)?;
         tx.execute("DELETE FROM passage WHERE id = ?1", params![passage_id])
             .map_err(sq)?;
+        let sha = hex::encode(Sha256::digest(text.as_bytes()));
+        let total: i64 = stored.values().map(|v| *v as i64).sum();
+        Self::log_op(&tx, "forget", passage_id, &path, &sha, total)?;
         tx.commit().map_err(sq)?;
         Ok(path)
     }

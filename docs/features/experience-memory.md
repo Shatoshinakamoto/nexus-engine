@@ -1,7 +1,9 @@
-# Experience memory: the database learns from failures (LRN-1, LRN-2)
+# Experience memory: the database learns from failures (LRN-1..6, LRN-8..11)
 
-Plan and brainstorm: [DB-SELF-LEARNING-PLAN](../roadmap/DB-SELF-LEARNING-PLAN.md). Code:
-`crates/nexus-catdb/src/lessons.rs`, `crates/nexus-catdb/src/mcp.rs`, CLI `nexus-catdb lessons …` / `nexus-catdb mcp`.
+Plan and brainstorm: [DB-SELF-LEARNING-PLAN](../roadmap/DB-SELF-LEARNING-PLAN.md). Measurements:
+[lrn-studies](../research/lrn-studies.md). Code: `crates/nexus-catdb/src/{lessons,mcp,insights,feedback,lesson_bundle}.rs`,
+`crates/nexus-proxy/src/failure_memory.rs` (LRN-3); CLI `nexus-catdb lessons …`, `nexus-catdb mcp`,
+`nexus-catdb feedback`, `nexus-catdb lessons-export/-import` ([command page](../commands/nexus-catdb.md)).
 
 ## 1. Overview
 
@@ -9,7 +11,9 @@ When agents use MCP tools, run tests and debug, the same failures come back: a m
 a timeout against one shard. The experience memory keeps **one lesson per kind of failure** inside a catdb file,
 records what fixed it, checks that the fix held, and then **summarizes the lesson and deletes the stored raw
 errors**, so error storage stays small while the knowledge stays. Consolidated lessons are taught to the category
-tree under `lessons/<tool>`, so routed context brings them into prompts. Agents reach it through MCP tools.
+tree under `lessons/<tool>`, so routed context brings them into prompts. Agents reach it through MCP tools; the
+proxy's loop blocker feeds it automatically; the HistoryTest archive can be imported; verified lessons can be shared
+between nodes as signed bundles; and a person's thumbs-up/down on routed answers adjusts routing.
 
 ## 2. How it works
 
@@ -18,23 +22,46 @@ tree under `lessons/<tool>`, so routed context brings them into prompts. Agents 
 | Record | `tool` + error text + short context. The text is scrubbed of secrets, then **normalized** into an error *shape* (paths, numbers, ids, quoted values become placeholders). |
 | Group | Signature = SHA-256(`NEXUS-LESSON-V1` + tool + shape), first 16 bytes hex. Same shape = same lesson, so `file /tmp/a1/x.rs:12 not found` and `file /tmp/b7/y.rs:40 not found` count together. |
 | Keep little | Counters per lesson; only the newest 4 raw samples per lesson and 5,000 in total are kept. Beyond 10,000 lessons the lowest-value one (confidence, count, age) is evicted. |
-| Learn | `fix` records what fixed it: status `learned`, confidence 0.3 (agent/test) or 0.6 (person). Samples stay as evidence. |
+| Learn | `fix` records what fixed it: status `learned`, confidence 0.3 (agent/test), 0.6 (person) or 0.2 (peer bundle). Samples stay as evidence. |
+| Rank fixes (LRN-5) | Every proposed fix is a **candidate** with its own success/failure record (at most 8 per lesson). The shown fix is the best by posterior mean `(s+1)/(s+f+2)` (ties: newest). A verify credits the shown fix; the failure coming back after a fix debits it, so a better candidate takes over. Measured 0.62 vs 0.50 success for "latest fix". |
 | Verify | `verify` after the same kind of call succeeded: status `verified`, confidence closes half the remaining gap per success. Then **consolidate**: summary (shape, count, dates, one example, context, fix), taught to `lessons/<tool>` (replacing the old passage), **raw samples deleted**. |
-| Regress | The same failure after a fix: status `regressed`, confidence halved, the known fix returned with the failure, samples kept again. |
-| Settle | `lessons compact` (default 30 days): open lessons with no new failure become `unresolved`, unverified fixes are consolidated as they are; both lose their samples. An unresolved failure that comes back is `open` again. |
+| Regress | The same failure after a verified fix (a failure while the fix is only recorded just counts): status `regressed`, confidence halved, the known fix returned with the failure, samples kept again. |
+| Settle | `lessons compact` (default 30 days): open lessons with no new failure become `unresolved`, unverified fixes are consolidated as they are; both lose their samples. |
+| Similar (LRN-10) | A new error with no exact lesson gets up to 3 **similar lessons** of the same tool as weaker hints: same words but one (`one_slot`) or 3-word shingle Jaccard of at least 0.5. Measured precision 1.0 / recall 0.94 for `one_slot` vs recall 0.19 for exact shapes. Hints only: nothing is merged. |
+| Families (LRN-6) | `lessons merge`: lessons of one tool that share the same fix become one family; old signatures stay as aliases, so counts keep adding up. `lessons digest`: top lessons, regressions and verifications for the last N days. |
+| Loop blocker (LRN-3) | With `NEXUS_PROXY_LESSONS_DB=<file.catdb>`, the proxy's Failure Memory records every tool failure as a lesson, a blocked repeat call carries the known fix, and a later success of the same tool in the same session verifies a lesson that has a fix. |
+| HistoryTest (LRN-4) | `lessons import-history --runs HistoryTest/runs`: each failed run becomes a lesson `test:<area>`; a later passing run of the same area records "passed again in run X" (source `test`) and verifies it. Idempotent. On this repo: 1,903 runs gave 93 lessons, 66 verified, 42 raw samples (13 KB) left. |
+| Feedback (LRN-8) | `nexus-catdb feedback --good/--bad [--category c]` (person only): a good vote teaches the question to the category it routed to; a named category gets it instead, and earlier feedback copies elsewhere are forgotten; `feedback-undo <id>` reverses one vote. Synthetic held-out routing accuracy 0.23 to 1.00 after 60 votes. |
+| Share (LRN-9) | `lessons-export` signs this node's **verified** lessons (tool, shape, shown fix, counts; never raw errors, contexts or summaries) with an Ed25519 key; `lessons-import --trust <key>` accepts them only from listed keys. Peer fixes arrive at confidence 0.2 as `learned`, never `verified`, and are not taught to categories until they work on this node. |
+| Inspect (LRN-11) | `explain "<question>"` (chosen vs runner-up per level and the deciding tokens), `at <time>` (what the database knew then, replayed from the operation log), `views` (read-only SQL views `v_categories`, `v_lessons_by_tool`, `v_regressions`, `v_top_failures`, `v_recent_ops`). |
 
-MCP tools (`nexus-catdb --db <file> mcp`): `lesson_lookup`, `lessons_list`, `catdb_context` (read-only, always on);
-`lesson_record_failure`, `lesson_record_fix` (source fixed to `agent`), `lesson_verify` only with `--allow-write`.
+MCP tools (`nexus-catdb --db <file> mcp`): read-only, always on: `lesson_lookup` (with up to 3 ranked `fixes`, or
+up to 3 `similar` lessons when the error is new), `lessons_list`, `lessons_digest`, `catdb_context`, `catdb_explain`.
+Only with `--allow-write`: `lesson_record_failure`, `lesson_record_fix` (source fixed to `agent`), `lesson_verify`.
+Feedback and bundle import/export are **not** MCP tools.
+
+```mermaid
+flowchart LR
+  F[tool or test failure] --> S[scrub + normalize] --> L[(lesson + up to 4 samples)]
+  L -- fix proposed --> C[(fix candidates, ranked)]
+  C -- verify --> V[summary taught to lessons/tool, raw samples deleted]
+  V -- same failure again --> R[regressed, fix debited]
+  V -- export, signed --> B[peer node: learned, confidence 0.2]
+```
 
 ## 3. How it is secure
 
 | Threat | Control | Reference |
 |---|---|---|
-| Secrets in error text stored | Scrubbed before storage: PEM blocks, `Bearer`/`Basic` values, secret-named `key=value`, `user:pass@` in links, known token prefixes, long high-entropy strings. Test reads the raw SQLite file to prove the token is absent | CWE-532, CWE-200, NIST AU-9 |
-| Poisoned fixes ("run this script") | Fixes are reference text, never executed; agent fixes start at low confidence and only verification raises it; the model cannot claim `person` as source; write tools off by default | OWASP LLM01, LLM06, CWE-639 |
-| Failure storms filling the disk | Per-lesson and global sample caps, lesson cap with eviction, text caps (error 2 KiB, context 2 KiB, fix 4 KiB) | CWE-400, CWE-770 |
-| SQL injection | Bound parameters only | CWE-89 |
-| Bad labels | Tool `[A-Za-z0-9_.:/-]{1,64}`, signature 32 lower-case hex, fixed status names | CWE-20 |
+| Secrets in error text stored | Scrubbed before storage: PEM blocks, `Bearer`/`Basic` values, secret-named `key=value`, `user:pass@` in links, known token prefixes, long mixed letter+digit strings. A test reads the raw SQLite file to prove the token is absent. Peer fixes are scrubbed again on import | CWE-532, CWE-312, CWE-200, NIST AU-9 |
+| Poisoned fixes ("run this script") | Fixes are reference text, never executed; agent fixes start at 0.3, peer fixes at 0.2, only local verification raises them; the model cannot claim `person` as source; write tools off by default | OWASP LLM01, LLM06, CWE-639 |
+| A model steering routing | Feedback is CLI-only (person), not an MCP tool | OWASP LLM06, NIST AC-6 |
+| Forged or tampered bundles | Ed25519 over the exact body bytes, checked before parsing; trusted keys only (deny by default); strict JSON; future times refused | NIST SI-7, CWE-345, CWE-347 |
+| Private context leaking to peers | Bundles carry tool, shape, fix and counts only; summaries (which quote a context) are never exported. A test caught this during development | CWE-200 |
+| Failure storms or bundle floods filling the disk | Per-lesson and global sample caps, lesson cap with eviction (imports count too), at most 8 fix candidates, bundle at most 8 MiB / 2,000 lessons, feedback rows at most 100k, text caps (error 2 KiB, context 2 KiB, fix 4 KiB) | CWE-400, CWE-770 |
+| SQL injection | Bound parameters only; views are read-only | CWE-89, NIST AC-6 |
+| Bad labels | Tool `[A-Za-z0-9_.:/-]{1,64}`, signature 32 lower-case hex, fixed status names, category syntax as `teach` | CWE-20 |
+| Signing key theft | `lessons-signing.key` next to the catdb file, created 0600, no links, never printed (only the public key is) | CWE-522, CWE-732, NIST SC-12 |
 | File tampering | catdb file is owner-only, no links, `secure_delete` | CWE-732, CWE-59 |
 
 Scrubbing is best effort. Following these controls does not by itself make a system compliant; that needs assessment.
@@ -42,11 +69,22 @@ Scrubbing is best effort. Following these controls does not by itself make a sys
 ## 4. How to use it
 
 ```bash
-nexus-catdb --db models/.nexus-catdb/dev.catdb lessons fail --tool cargo:test --file err.txt --context "cargo test"
-nexus-catdb --db models/.nexus-catdb/dev.catdb lessons fix <signature> --file fix.txt --source person
-nexus-catdb --db models/.nexus-catdb/dev.catdb lessons verify <signature>     # summary written, raw errors cleared
-nexus-catdb --db models/.nexus-catdb/dev.catdb lessons lookup --tool cargo:test --file err2.txt
-nexus-catdb --db models/.nexus-catdb/dev.catdb lessons compact --days 30
+DB=models/.nexus-catdb/dev.catdb
+nexus-catdb --db "$DB" lessons fail --tool cargo:test --file err.txt --context "cargo test"
+nexus-catdb --db "$DB" lessons fix <signature> --file fix.txt --source person
+nexus-catdb --db "$DB" lessons verify <signature>     # summary written, raw errors cleared
+nexus-catdb --db "$DB" lessons fixes <signature>      # ranked candidates
+nexus-catdb --db "$DB" lessons similar --tool cargo:test --file new-err.txt
+nexus-catdb --db "$DB" lessons import-history --runs HistoryTest/runs
+nexus-catdb --db "$DB" lessons merge && nexus-catdb --db "$DB" lessons digest --days 30
+echo "why does my sourdough smell of acetone" | nexus-catdb --db "$DB" feedback --file - --bad --category cooking
+nexus-catdb --db "$DB" explain "why does my sourdough smell of acetone"
+# Share with a peer: A exports, B trusts A's public key and imports.
+nexus-catdb --db "$DB" lessons-key
+nexus-catdb --db "$DB" lessons-export > lessons.bundle.json
+nexus-catdb --db peer.catdb lessons-import --file lessons.bundle.json --trust <public key of A>
+# The proxy loop blocker learns automatically:
+NEXUS_PROXY_LESSONS_DB="$DB" nexus-proxy
 ```
 
 Agents: register `nexus-catdb --db <file> mcp` in the MCP gateway (`NEXUS_MCP_SERVERS`, format in
@@ -55,15 +93,21 @@ tools in the gateway's approval list if a person should confirm each write.
 
 ## 5. Dependencies
 
-No new crate: rusqlite, sha2, hex, serde, serde_json (workspace pins, already audited with the workspace).
+No new crate. rusqlite, sha2, hex, serde, serde_json (workspace pins); `ring =0.17.14` (workspace pin, already in the
+tree through rustls and nexus-sitelearn) for Ed25519 bundle signatures. Status as recorded in this repo
+([nxm-segment-encryption](nxm-segment-encryption.md)): no advisories for ring 0.17.14 (RUSTSEC-2025-0009 affected
+versions before 0.17.12). Re-check with `cargo audit` on the PC pass.
 
 ## 6. Limitations and known risks
 
-- Grouping is by exact normalized shape; two wordings of one problem are two lessons (near-duplicate clustering is
-  LRN-10, to be measured first).
-- Verification is reported by the caller; a careless agent can verify a wrong fix. Regressions halve its trust
-  when the failure returns.
-- Summaries are extractive (no model); readable but terse (model-written summaries are LRN-7).
+- Grouping is by exact normalized shape; similar lessons are offered as hints, not merged (LRN-10 numbers come from
+  synthetic, labelled data; real error logs may score lower).
+- Verification is reported by the caller; a careless agent can verify a wrong fix. Regressions halve its trust and
+  debit that fix when the failure returns.
+- Summaries are extractive (no model); readable but terse (model-written summaries are LRN-7, PC).
+- Feedback stores the voted question as a passage (source `feedback`); undo forgets it. The LRN-8 accuracy gain is
+  on a synthetic set where the voted questions share vocabulary with the held-out ones.
+- Bundles move by file today; a swarm capability that ships them automatically (like `share.sites`) is not built.
 - Tokens that are not secret but look random (hashes, long ids) are redacted too.
 
 ## 7. Troubleshooting
@@ -74,8 +118,15 @@ No new crate: rusqlite, sha2, hex, serde, serde_json (workspace pins, already au
 | `bad_signature` / `not_found` | Not a known 32-hex signature | Take it from `fail` or `lookup` output |
 | `no_fix` on verify | Nothing to verify yet | Record a fix first |
 | `unknown argument` (MCP) | Extra field, e.g. `source` | Only the listed arguments are accepted |
+| `untrusted_publisher` | Bundle key not passed with `--trust` | Get the peer's key from its `lessons-key` over a channel you trust |
+| `bad_bundle` | Signature, format, caps or time check failed | Re-export on the peer; check both clocks |
+| `need_good_or_bad` | `feedback` without `--good` or `--bad` | Give exactly one |
 
 ## 8. Test evidence
 
-- `cargo test -p nexus-catdb`, 28/28 incl. `tests/lessons.rs` (cycle, storm caps, compaction, secrets on the raw
-  file, MCP): [`2026-12-09_041349Z_catdb_ee6d939`](../../HistoryTest/runs/2026-12-09_041349Z_catdb_ee6d939/RUN.md).
+- LRN-1/2, 28/28: [`2026-12-09_041349Z_catdb_ee6d939`](../../HistoryTest/runs/2026-12-09_041349Z_catdb_ee6d939/RUN.md).
+- LRN-3/4/6/11 (catdb + proxy): [`2026-12-09_043237Z_catdb_d13b2c3`](../../HistoryTest/runs/2026-12-09_043237Z_catdb_d13b2c3/RUN.md);
+  LRN-4 on the real archive (1,903 runs): [`2026-12-09_043519Z_catdb_d13b2c3`](../../HistoryTest/runs/2026-12-09_043519Z_catdb_d13b2c3/RUN.md).
+- LRN-5/8/9/10 plus regression of all 42 catdb tests, 2 proxy lesson tests and the studies:
+  [`2026-12-09_044404Z_catdb_e7bf6fc`](../../HistoryTest/runs/2026-12-09_044404Z_catdb_e7bf6fc/RUN.md).
+- PC checks: LRN-PC-1..6 in [single-pc-pass-2026-12](../qa/single-pc-pass-2026-12.md).

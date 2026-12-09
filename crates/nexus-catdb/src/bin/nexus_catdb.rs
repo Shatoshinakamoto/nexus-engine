@@ -106,6 +106,51 @@ enum Cmd {
     /// Experience memory: lessons learned from failures (LRN-1).
     #[command(subcommand)]
     Lessons(LessonCmd),
+    /// Explain a routing decision: chosen vs runner-up per level and the tokens that decided it (LRN-11).
+    Explain { prompt: String },
+    /// Time travel: categories and their sizes at a past moment, from the operation log (LRN-11).
+    At {
+        /// `YYYY-MM-DDTHH:MM:SSZ` or unix seconds.
+        when: String,
+    },
+    /// Create read-only inspection views (v_categories, v_lessons_by_tool, v_regressions, ...) (LRN-11).
+    Views,
+    /// A person's vote on a routed answer: good reinforces the route, --category moves it (LRN-8).
+    /// Person-only: not offered over MCP.
+    Feedback {
+        /// The question that was routed (from a file, `-` for stdin).
+        #[arg(long)]
+        file: String,
+        /// The answer was right.
+        #[arg(long, conflicts_with = "bad")]
+        good: bool,
+        /// The answer was wrong.
+        #[arg(long)]
+        bad: bool,
+        /// The category it should have used (a/b/c).
+        #[arg(long)]
+        category: Option<String>,
+    },
+    /// Undo one feedback vote by its id (forgets the passage it taught) (LRN-8).
+    FeedbackUndo { id: i64 },
+    /// Print this node's lesson-bundle public key (hex), creating the key pair on first use (LRN-9).
+    LessonsKey,
+    /// Export verified lessons as a signed bundle (JSON to stdout) (LRN-9).
+    LessonsExport {
+        #[arg(long)]
+        tool: Option<String>,
+        #[arg(long, default_value_t = 500)]
+        limit: usize,
+    },
+    /// Import a peer's signed lesson bundle; only from keys given with --trust (LRN-9).
+    LessonsImport {
+        /// Bundle file (`-` for stdin).
+        #[arg(long)]
+        file: String,
+        /// Trusted publisher public key (hex, 64 chars); repeat for several.
+        #[arg(long = "trust")]
+        trust: Vec<String>,
+    },
     /// Serve lesson and context tools over MCP (stdio). Write tools only with --allow-write.
     Mcp {
         /// Let agents record failures, fixes and verifications.
@@ -165,8 +210,34 @@ enum LessonCmd {
     },
     /// Delete one lesson with its samples and taught passage.
     Delete { signature: String },
+    /// Learn from a HistoryTest archive: failed runs become lessons, later passes verify them (LRN-4).
+    ImportHistory {
+        /// The `HistoryTest/runs` folder.
+        #[arg(long)]
+        runs: PathBuf,
+    },
     /// Counts and stored bytes.
     Stats,
+    /// Merge lessons of one tool that share a fix into one family (LRN-6).
+    Merge,
+    /// What happened in the last N days: top lessons, regressions, verifications (LRN-6).
+    Digest {
+        #[arg(long, default_value_t = 30)]
+        days: i64,
+        #[arg(long, default_value_t = 10)]
+        top: usize,
+    },
+    /// Candidate fixes of a lesson with their success/failure record, best first (LRN-5).
+    Fixes { signature: String },
+    /// Lessons of a tool whose error shape is close to this one (from --file), as weaker hints (LRN-10).
+    Similar {
+        #[arg(long)]
+        tool: String,
+        #[arg(long)]
+        file: String,
+        #[arg(long, default_value_t = 5)]
+        k: usize,
+    },
 }
 
 fn now_secs() -> i64 {
@@ -244,6 +315,35 @@ fn read_text(file: &str) -> Result<String, CatDbError> {
             .map_err(|_| CatDbError("io"))?;
     }
     String::from_utf8(buf).map_err(|_| CatDbError("bad_text"))
+}
+
+/// Folder holding the database file; the lesson signing key lives next to it.
+fn key_dir(db: &std::path::Path) -> PathBuf {
+    match db.parent() {
+        Some(p) if !p.as_os_str().is_empty() => p.to_path_buf(),
+        _ => PathBuf::from("."),
+    }
+}
+
+/// Reads a file (or stdin for `-`) up to `cap` bytes; larger input is refused (CWE-400).
+fn read_capped(file: &str, cap: u64) -> Result<Vec<u8>, CatDbError> {
+    let mut buf = Vec::new();
+    if file == "-" {
+        std::io::stdin()
+            .take(cap + 1)
+            .read_to_end(&mut buf)
+            .map_err(|_| CatDbError("io"))?;
+    } else {
+        std::fs::File::open(file)
+            .map_err(|_| CatDbError("io"))?
+            .take(cap + 1)
+            .read_to_end(&mut buf)
+            .map_err(|_| CatDbError("io"))?;
+    }
+    if buf.len() as u64 > cap {
+        return Err(CatDbError("too_large"));
+    }
+    Ok(buf)
 }
 
 fn run(cli: Cli) -> Result<serde_json::Value, CatDbError> {
@@ -354,8 +454,76 @@ fn run(cli: Cli) -> Result<serde_json::Value, CatDbError> {
                     db.lesson_delete(&signature)?;
                     Ok(serde_json::json!({"deleted": signature}))
                 }
+                LessonCmd::ImportHistory { runs } => enc(serde_json::to_value(
+                    db.lessons_import_history(&runs, &lim)?,
+                )),
+                LessonCmd::Merge => {
+                    enc(serde_json::to_value(db.lessons_merge_families(now_secs())?))
+                }
+                LessonCmd::Digest { days, top } => enc(serde_json::to_value(
+                    db.lessons_digest(now_secs() - days.clamp(0, 3650) * 86_400, top)?,
+                )),
                 LessonCmd::Stats => enc(serde_json::to_value(db.lessons_stats()?)),
+                LessonCmd::Fixes { signature } => {
+                    enc(serde_json::to_value(db.lesson_fixes(&signature)?))
+                }
+                LessonCmd::Similar { tool, file, k } => {
+                    let err = read_text(&file)?;
+                    enc(serde_json::to_value(db.lessons_similar(&tool, &err, k)?))
+                }
             }
+        }
+        Cmd::Explain { prompt } => enc(serde_json::to_value(db.explain(&prompt)?)),
+        Cmd::At { when } => {
+            let t = match when.parse::<i64>() {
+                Ok(n) => n,
+                Err(_) => nexus_catdb::lessons::parse_utc(&when).ok_or(CatDbError("bad_time"))?,
+            };
+            enc(serde_json::to_value(db.knowledge_at(t)?))
+        }
+        Cmd::Views => Ok(serde_json::json!({"views": db.install_views()?})),
+        Cmd::Feedback {
+            file,
+            good,
+            bad,
+            category,
+        } => {
+            if good == bad {
+                return Err(CatDbError("need_good_or_bad"));
+            }
+            let prompt = read_text(&file)?;
+            enc(serde_json::to_value(db.feedback(
+                &prompt,
+                good,
+                category.as_deref(),
+                now_secs(),
+            )?))
+        }
+        Cmd::FeedbackUndo { id } => Ok(serde_json::json!({"undone": db.feedback_undo(id)?})),
+        Cmd::LessonsKey => Ok(serde_json::json!({
+            "public_key": nexus_catdb::lesson_bundle::public_key_hex(&key_dir(&cli.db))?
+        })),
+        Cmd::LessonsExport { tool, limit } => enc(serde_json::to_value(db.lessons_export_bundle(
+            &key_dir(&cli.db),
+            tool.as_deref(),
+            limit,
+            now_secs(),
+        )?)),
+        Cmd::LessonsImport { file, trust } => {
+            let raw = read_capped(
+                &file,
+                2 * nexus_catdb::lesson_bundle::MAX_BUNDLE_BYTES as u64 + 4096,
+            )?;
+            // SECURITY: strict envelope (unknown fields refused) before any signature work (CWE-20).
+            let b: nexus_catdb::lesson_bundle::SignedLessonBundle =
+                serde_json::from_slice(&raw).map_err(|_| CatDbError("bad_bundle"))?;
+            enc(serde_json::to_value(db.lessons_import_bundle(
+                &b,
+                &trust,
+                Some(&key_dir(&cli.db)),
+                now_secs(),
+                &nexus_catdb::lessons::LessonLimits::default(),
+            )?))
         }
         Cmd::Mcp { allow_write } => {
             let o = nexus_catdb::mcp::McpOptions {

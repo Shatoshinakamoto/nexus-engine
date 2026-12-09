@@ -2,8 +2,8 @@
 //!
 //! Purpose: LRN-2 (docs/roadmap/DB-SELF-LEARNING-PLAN.md). An MCP server (JSON-RPC 2.0 over stdio,
 //! `nexus-catdb --db X mcp`) so agents that use tools, run tests and debug can ask the category database
-//! "has this failed before, and what fixed it?" (`lesson_lookup`), read routed context (`catdb_context`) and list
-//! lessons (`lessons_list`). With `--allow-write` the owner also lets agents record failures, fixes and
+//! "has this failed before, and what fixed it?" (`lesson_lookup`), read routed context (`catdb_context`), see why a question routes where it does
+//! (`catdb_explain`), list lessons (`lessons_list`) and get a digest (`lessons_digest`). With `--allow-write` the owner also lets agents record failures, fixes and
 //! verifications (`lesson_record_failure`, `lesson_record_fix`, `lesson_verify`), which is how the database learns
 //! from failures and then clears the stored errors (see `lessons.rs`).
 //!
@@ -48,7 +48,7 @@ fn tools(o: &McpOptions) -> Value {
     let sig = json!({"type": "string", "pattern": "^[0-9a-f]{32}$"});
     let mut t = vec![
         json!({"name": "lesson_lookup",
-               "description": "Before retrying a failed tool call, test or query: ask whether this exact kind of failure happened before and what fixed it. Records nothing.",
+               "description": "Before retrying a failed tool call, test or query: ask whether this exact kind of failure happened before and what fixed it (with up to 3 ranked candidate fixes). When it is new, returns up to 3 similar lessons as weaker hints. Records nothing.",
                "inputSchema": schema(json!({"tool": tool, "error": {"type": "string", "maxLength": 16384}}), &["tool", "error"]),
                "annotations": ro}),
         json!({"name": "lessons_list",
@@ -58,6 +58,14 @@ fn tools(o: &McpOptions) -> Value {
         json!({"name": "catdb_context",
                "description": "Routed reference passages from the category database for a question (includes consolidated lessons under lessons/<tool>).",
                "inputSchema": schema(json!({"prompt": {"type": "string", "maxLength": 65536}, "k": {"type": "integer", "minimum": 1, "maximum": 10}}), &["prompt"]),
+               "annotations": ro}),
+        json!({"name": "catdb_explain",
+               "description": "Explain why a question routes to a category: per level the chosen and runner-up categories and the words that decided it.",
+               "inputSchema": schema(json!({"prompt": {"type": "string", "maxLength": 65536}}), &["prompt"]),
+               "annotations": ro}),
+        json!({"name": "lessons_digest",
+               "description": "Digest of the last N days of failures: most frequent lessons, regressions, how many were verified.",
+               "inputSchema": schema(json!({"days": {"type": "integer", "minimum": 1, "maximum": 365}}), &[]),
                "annotations": ro}),
     ];
     if o.allow_write {
@@ -137,6 +145,8 @@ fn call(db: &mut CatDb, o: &McpOptions, name: &str, a: &Map<String, Value>) -> V
         "lesson_lookup" => &["tool", "error"],
         "lessons_list" => &["tool", "status", "limit"],
         "catdb_context" => &["prompt", "k"],
+        "catdb_explain" => &["prompt"],
+        "lessons_digest" => &["days"],
         // SECURITY: write tools exist only with --allow-write; refused the same way if called anyway (AC-6).
         "lesson_record_failure" if o.allow_write => &["tool", "error", "context"],
         "lesson_record_fix" if o.allow_write => &["signature", "fix"],
@@ -150,11 +160,18 @@ fn call(db: &mut CatDb, o: &McpOptions, name: &str, a: &Map<String, Value>) -> V
         let enc = |v: Result<Value, serde_json::Error>| v.map_err(|_| crate::CatDbError("encode"));
         match name {
             "lesson_lookup" => {
-                let l =
-                    db.lesson_lookup(s(a, "tool").unwrap_or(""), s(a, "error").unwrap_or(""))?;
+                let (tool, err) = (s(a, "tool").unwrap_or(""), s(a, "error").unwrap_or(""));
+                let l = db.lesson_lookup(tool, err)?;
                 Ok(match l {
-                    Some(l) => json!({"known": true, "lesson": l}),
-                    None => json!({"known": false}),
+                    // LRN-5: the other candidate fixes with their records (top 3), so an agent can try the
+                    // runner-up when the shown fix does not work.
+                    Some(l) => {
+                        let mut fixes = db.lesson_fixes(&l.signature)?;
+                        fixes.truncate(3);
+                        json!({"known": true, "lesson": l, "fixes": fixes})
+                    }
+                    // LRN-10: no exact lesson; offer up to 3 near shapes as weaker hints.
+                    None => json!({"known": false, "similar": db.lessons_similar(tool, err, 3)?}),
                 })
             }
             "lessons_list" => {
@@ -177,6 +194,19 @@ fn call(db: &mut CatDb, o: &McpOptions, name: &str, a: &Map<String, Value>) -> V
                     6000,
                     2,
                 )?))
+            }
+            "catdb_explain" => enc(serde_json::to_value(
+                db.explain(s(a, "prompt").unwrap_or(""))?,
+            )),
+            "lessons_digest" => {
+                let days = a
+                    .get("days")
+                    .and_then(Value::as_i64)
+                    .unwrap_or(30)
+                    .clamp(1, 365);
+                enc(serde_json::to_value(
+                    db.lessons_digest(now() - days * 86_400, 10)?,
+                ))
             }
             "lesson_record_failure" => enc(serde_json::to_value(db.lesson_record_failure(
                 s(a, "tool").unwrap_or(""),
