@@ -108,6 +108,8 @@ pub fn router(db: Db) -> Router {
         .route("/twin/index", post(handle_twin_index))
         .route("/twin/query", post(handle_twin_query))
         .route("/twin/impact", post(handle_twin_impact))
+        .route("/bitemporal", post(handle_bitemporal))
+        .route("/migrate-dryrun", post(handle_migrate_dryrun))
         .route("/telemetry/stream", get(handle_telemetry_stream))
         .route("/telemetry/recent", get(handle_telemetry_recent))
         .layer(DefaultBodyLimit::max(DB_MAX_BODY_BYTES))
@@ -343,6 +345,48 @@ pub async fn handle_twin_query(State(db): State<Db>, Json(b): Json<TwinNameBody>
 /// `POST /v1/nexus/db/twin/impact` (CAP-539): reverse call-graph blast radius.
 pub async fn handle_twin_impact(State(db): State<Db>, Json(b): Json<TwinNameBody>) -> Response {
     run(db, move |db| Ok(serde_json::to_value(db.twin_impact(&b.tenant, &b.name, b.depth)?)?)).await
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BitemporalBody {
+    pub tenant: String,
+    pub subject: String,
+    #[serde(default)]
+    pub predicate: Option<String>,
+    /// When the fact was true in the world (ms since epoch).
+    pub valid_at: i64,
+    /// What the ledger believed at this transaction time (default: the latest state).
+    #[serde(default)]
+    pub known_at: Option<i64>,
+}
+
+/// `POST /v1/nexus/db/bitemporal` (Domain XIV grid): the claims about a subject that were true at `valid_at`
+/// according to what the ledger believed at `known_at`; read-only, tenant-scoped, bounded by the engine's validation.
+pub async fn handle_bitemporal(State(db): State<Db>, Json(b): Json<BitemporalBody>) -> Response {
+    run(db, move |db| {
+        let known = b.known_at.unwrap_or(i64::MAX - 1);
+        let claims = db.claims_as_of(&b.tenant, &b.subject, b.predicate.as_deref(), b.valid_at, known)?;
+        Ok(json!({"valid_at": b.valid_at, "known_at": known, "count": claims.len(), "claims": claims}))
+    })
+    .await
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MigrateDryrunBody {
+    /// Migration SQL; run only against an in-memory copy of the database.
+    pub sql: String,
+}
+
+/// `POST /v1/nexus/db/migrate-dryrun` (Domain XIV grid): simulates a migration on a throw-away copy and reports errors,
+/// foreign-key violations and integrity. The real database is never touched; the report token names the exact image
+/// and SQL for a later human sign-off.
+pub async fn handle_migrate_dryrun(State(db): State<Db>, Json(b): Json<MigrateDryrunBody>) -> Response {
+    if b.sql.len() > 64 * 1024 {
+        return store_error(StoreError::Validation("sql above 64 KiB".into()));
+    }
+    run(db, move |db| Ok(serde_json::to_value(db.simulate_migration(&b.sql)?)?)).await
 }
 
 /// Query for the telemetry routes: `topics=db.twin,db.hybrid` (empty = all); `after` for recent.

@@ -471,6 +471,10 @@ pub fn build_router(state: AppState) -> Router {
             "/v1/nexus/artifacts/:id/slice",
             get(crate::routes::airlock::artifact_slice_handler),
         )
+        .route(
+            "/v1/nexus/artifacts/:id/exists",
+            get(crate::routes::airlock::artifact_exists_handler),
+        )
         // Fourth mode CAP-555: direct access to the deterministic 6-section context packer.
         .route(
             "/v1/nexus/context/pack",
@@ -487,6 +491,10 @@ pub fn build_router(state: AppState) -> Router {
         )
         // Fourth mode Domain VIII: opt-in read-only MCP-NX tool listing for IDE/ADE clients (NEXUS_MCP_NX=1).
         .route("/v1/nexus/mcp/tools", get(crate::routes::mcp_nx::tools_handler))
+        .route("/v1/nexus/mcp/tools/route", post(crate::routes::mcp_nx_grid::route_handler))
+        .route("/v1/nexus/mcp/tools/pin", post(crate::routes::mcp_nx_grid::pin_handler))
+        .route("/v1/nexus/mcp/tools/pipe", post(crate::routes::mcp_nx_grid::pipe_handler))
+        .route("/v1/nexus/mcp/wasi/synthesize", post(crate::routes::mcp_nx_grid::synthesize_handler))
         .route("/nexus/tools", get(tools_list_handler))
         .route("/nexus/tools/route", get(tools_route_handler))
         .route("/nexus/tools/execute", post(tools_execute_handler))
@@ -621,10 +629,15 @@ pub fn build_router(state: AppState) -> Router {
         .layer(middleware::from_fn(localhost_cors_middleware))
 }
 
-/// Applies the SQLite-NX management gate to `/v1/nexus/db/*` before the quality layer sees the request.
+/// Applies the SQLite-NX and MCP-NX management gates to `/v1/nexus/db/*` and `/v1/nexus/mcp/*` before the quality layer sees the request.
 async fn db_outer_guard(req: axum::extract::Request, next: axum::middleware::Next) -> axum::response::Response {
     if req.uri().path().starts_with("/v1/nexus/db/") && crate::routes::db::sqlite_nx_enabled() {
         return crate::routes::db::db_guard(req, next).await;
+    }
+    if req.uri().path().starts_with("/v1/nexus/mcp/") && crate::routes::mcp_nx::mcp_nx_enabled() {
+        if let Some(refusal) = crate::routes::mcp_nx::guard(req.headers()) {
+            return refusal;
+        }
     }
     next.run(req).await
 }

@@ -10,6 +10,7 @@ pub mod airlock;
 pub mod artex;
 /// Opt-in read-only MCP-NX tool listing GET /v1/nexus/mcp/tools (NEXUS_MCP_NX=1).
 pub mod mcp_nx;
+pub mod mcp_nx_grid;
 pub mod authors;
 pub mod chat;
 pub mod context_pack;

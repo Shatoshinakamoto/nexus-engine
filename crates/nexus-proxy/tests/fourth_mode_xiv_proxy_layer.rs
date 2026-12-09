@@ -19,8 +19,15 @@ const ENDPOINTS: &[(usize, &str, &str)] = &[
     (53, "POST", "/v1/nexus/db/twin/index"),
     (54, "POST", "/v1/nexus/db/twin/impact"),
     (55, "POST", "/v1/nexus/db/query"),
+    (56, "POST", "/v1/nexus/db/bitemporal"),
+    (57, "POST", "/v1/nexus/db/migrate-dryrun"),
     (58, "POST", "/v1/nexus/airlock/ingest"),
     (59, "GET", "/v1/nexus/artifacts/{id}/slice"),
+    (60, "GET", "/v1/nexus/artifacts/{id}/exists"),
+    (61, "POST", "/v1/nexus/mcp/tools/route"),
+    (62, "POST", "/v1/nexus/mcp/tools/pin"),
+    (63, "POST", "/v1/nexus/mcp/tools/pipe"),
+    (64, "POST", "/v1/nexus/mcp/wasi/synthesize"),
 ];
 
 /// Cell id of quality column `q` (1..=25) on grid endpoint `idx`.
@@ -38,6 +45,7 @@ async fn server(_tag: &str) -> (String, ()) {
     std::env::set_var("NEXUS_XIV_BUDGET_REFILL_PER_S", "0");
     std::env::set_var("NEXUS_MANAGEMENT_TOKEN", TOKEN);
     std::env::set_var("NEXUS_SQLITE_NX", "1");
+    std::env::set_var("NEXUS_MCP_NX", "1");
     let state = AppState {
         config: ProxyConfig { mock_ollama: true, ..ProxyConfig::default() },
         store: std::sync::Arc::new(NexusStore::open_in_memory().unwrap()),
@@ -98,7 +106,7 @@ async fn runs(base: &str) -> u64 {
     serde_json::from_slice::<serde_json::Value>(&r.body).unwrap()["handler_runs"].as_u64().unwrap()
 }
 
-/// CAP-16190 CAP-16215 CAP-16240 CAP-16315 CAP-16340: Idempotency-Key deduplication and atomic replay cache on every existing grid endpoint: a retry with the same key and body returns the same status and bytes with `x-nexus-idempotent-replay: true` and the handler does not run a second time; POST endpoints refuse the same key with a different body (422); a malformed key is refused (400); without the key nothing is cached.
+/// CAP-16190 CAP-16215 CAP-16240 CAP-16315 CAP-16340 CAP-16265 CAP-16290 CAP-16365 CAP-16390 CAP-16415 CAP-16440 CAP-16465: Idempotency-Key deduplication and atomic replay cache on every existing grid endpoint: a retry with the same key and body returns the same status and bytes with `x-nexus-idempotent-replay: true` and the handler does not run a second time; POST endpoints refuse the same key with a different body (422); a malformed key is refused (400); without the key nothing is cached.
 #[tokio::test]
 async fn xiv_proxy_layer_idempotency_every_endpoint() {
     let (base, _dir) = server("idem").await;
@@ -128,7 +136,7 @@ async fn xiv_proxy_layer_idempotency_every_endpoint() {
     assert!(bad.is_empty(), "{bad:?}");
 }
 
-/// CAP-16192 CAP-16217 CAP-16242 CAP-16317: Dry-run preview mode (`?dry_run=true`) on every existing POST grid endpoint: the authenticated request is answered `200 {dry_run:true, executed:false}` with its size and SHA-256, the handler does not run (the handler counter does not change), invalid JSON is refused (400), and an unauthenticated dry run is refused (401) exactly when the real call is.
+/// CAP-16192 CAP-16217 CAP-16242 CAP-16317 CAP-16267 CAP-16292 CAP-16392 CAP-16417 CAP-16442 CAP-16467: Dry-run preview mode (`?dry_run=true`) on every existing POST grid endpoint: the authenticated request is answered `200 {dry_run:true, executed:false}` with its size and SHA-256, the handler does not run (the handler counter does not change), invalid JSON is refused (400), and an unauthenticated dry run is refused (401) exactly when the real call is.
 #[tokio::test]
 async fn xiv_proxy_layer_dry_run_every_post_endpoint() {
     let (base, _dir) = server("dry").await;
@@ -155,7 +163,7 @@ async fn xiv_proxy_layer_dry_run_every_post_endpoint() {
     assert!(bad.is_empty(), "{bad:?}");
 }
 
-/// CAP-16189 CAP-16214 CAP-16239 CAP-16314 CAP-16339: Proof-carrying execution receipt header on every existing grid endpoint: with `x-nexus-receipt-request: 1` the answer carries an Ed25519 signature over method, path, status and the SHA-256 of the exact request and response bytes; the signature verifies against the advertised public key (checked here with an independent verifier) and fails for a changed response byte.
+/// CAP-16189 CAP-16214 CAP-16239 CAP-16314 CAP-16339 CAP-16264 CAP-16289 CAP-16364 CAP-16389 CAP-16414 CAP-16439 CAP-16464: Proof-carrying execution receipt header on every existing grid endpoint: with `x-nexus-receipt-request: 1` the answer carries an Ed25519 signature over method, path, status and the SHA-256 of the exact request and response bytes; the signature verifies against the advertised public key (checked here with an independent verifier) and fails for a changed response byte.
 #[tokio::test]
 async fn xiv_proxy_layer_receipt_every_endpoint() {
     let (base, _dir) = server("receipt").await;
@@ -184,7 +192,7 @@ async fn xiv_proxy_layer_receipt_every_endpoint() {
     assert!(bad.is_empty(), "{bad:?}");
 }
 
-/// CAP-16196 CAP-16221 CAP-16246 CAP-16321 CAP-16346: Token-bucket budget accounting on every existing grid endpoint: a named budget (5 tokens, no refill in this test) admits exactly five calls with `x-nexus-budget-remaining` falling 4,3,2,1,0, refuses the sixth with 429 `budget_exhausted` and a `retry-after`, a call costing more than what is left is refused, budgets are independent per name, and an invalid cost is refused (400).
+/// CAP-16196 CAP-16221 CAP-16246 CAP-16321 CAP-16346 CAP-16271 CAP-16296 CAP-16371 CAP-16396 CAP-16421 CAP-16446 CAP-16471: Token-bucket budget accounting on every existing grid endpoint: a named budget (5 tokens, no refill in this test) admits exactly five calls with `x-nexus-budget-remaining` falling 4,3,2,1,0, refuses the sixth with 429 `budget_exhausted` and a `retry-after`, a call costing more than what is left is refused, budgets are independent per name, and an invalid cost is refused (400).
 #[tokio::test]
 async fn xiv_proxy_layer_budget_every_endpoint() {
     let (base, _dir) = server("budget").await;
@@ -210,7 +218,7 @@ async fn xiv_proxy_layer_budget_every_endpoint() {
     assert!(bad.is_empty(), "{bad:?}");
 }
 
-/// CAP-16203 CAP-16228 CAP-16253 CAP-16328 CAP-16353: W3C trace propagation and span export on every existing grid endpoint: an incoming `traceparent` is answered with the same trace id and a new span id, the span (method, path, status, parent) appears in the OTLP-shaped export `GET /v1/nexus/layer/spans` and in the Prometheus text `GET /v1/nexus/layer/metrics`, `x-nexus-trace: 1` starts a trace, and a malformed traceparent is refused (400).
+/// CAP-16203 CAP-16228 CAP-16253 CAP-16328 CAP-16353 CAP-16278 CAP-16303 CAP-16378 CAP-16403 CAP-16428 CAP-16453 CAP-16478: W3C trace propagation and span export on every existing grid endpoint: an incoming `traceparent` is answered with the same trace id and a new span id, the span (method, path, status, parent) appears in the OTLP-shaped export `GET /v1/nexus/layer/spans` and in the Prometheus text `GET /v1/nexus/layer/metrics`, `x-nexus-trace: 1` starts a trace, and a malformed traceparent is refused (400).
 #[tokio::test]
 async fn xiv_proxy_layer_trace_every_endpoint() {
     let (base, _dir) = server("trace").await;
@@ -249,7 +257,7 @@ async fn xiv_proxy_layer_trace_every_endpoint() {
 }
 
 
-/// CAP-16194 CAP-16219 CAP-16244 CAP-16319 CAP-16344: Multi-tenant `(tenant_id, workspace_id)` isolation on every existing grid endpoint: the same idempotency key under tenant A replays A's answer (handler not re-run) but is a fresh call for tenant B and for the same tenant's other workspace, the three namespaces differ, budgets of two tenants with the same budget name are independent (A exhausted, B still admitted), and a malformed tenant or workspace id is refused (400).
+/// CAP-16194 CAP-16219 CAP-16244 CAP-16319 CAP-16344 CAP-16269 CAP-16294 CAP-16369 CAP-16394 CAP-16419 CAP-16444 CAP-16469: Multi-tenant `(tenant_id, workspace_id)` isolation on every existing grid endpoint: the same idempotency key under tenant A replays A's answer (handler not re-run) but is a fresh call for tenant B and for the same tenant's other workspace, the three namespaces differ, budgets of two tenants with the same budget name are independent (A exhausted, B still admitted), and a malformed tenant or workspace id is refused (400).
 #[tokio::test]
 async fn xiv_proxy_layer_tenant_isolation_every_endpoint() {
     let (base, _dir) = server("tenant").await;

@@ -179,6 +179,19 @@ pub async fn artifact_slice_handler(
     Ok(Json(res))
 }
 
+/// `GET /v1/nexus/artifacts/{id}/exists` (Domain XIV grid): zero-BLOB existence check of an archived artifact
+/// (live and not expired); never reads or returns the payload.
+///
+/// # Security
+/// The id is bounded (CWE-400); only a boolean and the id leave the store; no internals in errors.
+pub async fn artifact_exists_handler(State(state): State<AppState>, Path(id): Path<String>) -> Result<impl IntoResponse, ProxyError> {
+    if id.is_empty() || id.len() > 128 {
+        return Err(ProxyError::BadRequest("artifact id must be 1..=128 bytes".to_string()));
+    }
+    let exists = state.store.artifact_exists(&id, now_epoch_ms()).map_err(ProxyError::Store)?;
+    Ok(Json(serde_json::json!({"artifact_id": id, "exists": exists})))
+}
+
 /// Largest body `POST /v1/nexus/airlock/ingest` accepts (16 MiB, CWE-400).
 pub const RAW_INGEST_MAX_BYTES: usize = 16 * 1024 * 1024;
 
