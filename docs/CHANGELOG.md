@@ -1,3 +1,12 @@
+## 2026-12-09 - Experience memory: the database learns from failures (LRN-0..2)
+### Added
+- Plan and brainstorm [`docs/roadmap/DB-SELF-LEARNING-PLAN.md`](roadmap/DB-SELF-LEARNING-PLAN.md) (LRN-0..11).
+- `nexus-catdb` lessons (`src/lessons.rs`): failures grouped by error shape, secrets scrubbed, fix -> verify ->
+  summary taught to `lessons/<tool>` with the raw errors deleted, regressions, caps, compaction. CLI `lessons`.
+- `nexus-catdb mcp` (`src/mcp.rs`): `lesson_lookup`, `lessons_list`, `catdb_context`; write tools with `--allow-write`.
+### Tests
+- [`2026-12-09_041349Z_catdb_ee6d939`](../HistoryTest/runs/2026-12-09_041349Z_catdb_ee6d939/RUN.md) 28/28.
+
 ## 2026-12-08 - Site learning batch 3 (SL-7b, SL-2 agent tool, SL-9)
 ### Added
 - SL-7b: swarm capability `share.sites` (`swarm.json` `share_sites`, off by default) and a sites topic; the runtime

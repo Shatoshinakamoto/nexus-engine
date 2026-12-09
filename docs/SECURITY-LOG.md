@@ -1,3 +1,12 @@
+## 2026-12-09 — Experience memory (lessons) and catdb MCP tools
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; controls for CWE-532, CWE-200, CWE-400, CWE-770, CWE-89, CWE-20, CWE-639
+- **Severity:** n/a (new opt-in feature)
+- **Affected:** crates/nexus-catdb (`lessons.rs`, `mcp.rs`, CLI)
+- **What changed:** failure text is scrubbed of secrets before storage and capped; raw samples are capped per lesson and in total and deleted on consolidation; fixes are data with confidence, never executed; MCP write tools exist only with `--allow-write` and the fix source is fixed to `agent`.
+- **Why it is secure now:** NIST AU-9 (no secrets in stored logs), SC-5 (bounded storage), AC-6 / OWASP LLM06 (no write tools by default).
+- **Verification:** `cargo test -p nexus-catdb` 28/28 incl. a raw-file check that a token is absent (HistoryTest/runs/2026-12-09_041349Z_catdb_ee6d939).
+
 ## 2026-12-08 — Site learning batch 3: swarm sharing, agent tool, .dbrt export
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; controls for CWE-347, CWE-345, CWE-400, CWE-200, CWE-639, CWE-59, CWE-367, CWE-22, CWE-732, CWE-789, CWE-190

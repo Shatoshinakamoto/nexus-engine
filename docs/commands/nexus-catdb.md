@@ -36,6 +36,14 @@ nexus-catdb --db <FILE> <COMMAND> [ARGS]
 | `research-remember <URL>` | `--category PATH` (required), `--file FILE` (required; `-` = stdin), `--title TEXT` (default empty, cut to 300), `--ttl-days N` (default 0 = never stale, ≤ 3,650) | Stores what was read from the link and learns it; a changed page replaces its old passage |
 | `bind [MODEL]` | `MODEL`: model name (≤ 256 chars); `--clear` removes the binding | Sets which model's chats get this database with `auto_bound` |
 | `export-dbrt` | `--out FILE` (required; must not exist), `--category PATH` (optional sub-tree, becomes the root), `--f32` (32-bit weights) | Compiles the tree into an arena `.dbrt` model (kind `dbrt-from-catdb-v1`, SL-9; see docs/features/site-learning.md 2.2). Created 0600 via a temp file + rename; never overwrites or follows a link. Errors `exists`, `unknown_category`, `nothing_learned`, `export_too_large`, `hash_collision` |
+| `lessons fail` | `--tool LABEL` (`[A-Za-z0-9_.:/-]{1,64}`), `--file FILE` (error text; `-` = stdin), `--context TEXT` (default empty) | Records a failure; prints signature, status, count, known fix ([experience memory](../features/experience-memory.md)) |
+| `lessons fix <SIG>` | `--file FILE` (fix text), `--source person\|agent\|test` (default `person`) | Records the fix; lesson becomes `learned` |
+| `lessons verify <SIG>` | none | Marks it verified, writes the summary, teaches it to `lessons/<tool>`, **deletes the raw errors** |
+| `lessons lookup` | `--tool LABEL`, `--file FILE` | The lesson for this error shape, without recording |
+| `lessons list` | `--tool`, `--status open\|learned\|verified\|regressed\|unresolved`, `--limit N` (default 50, ≤ 500) | Lessons, newest first |
+| `lessons compact` | `--days N` (default 30) | Settles old open/unverified lessons and clears their raw errors |
+| `lessons delete <SIG>` / `lessons stats` | none | Delete one lesson (and its passage) / counts and stored bytes |
+| `mcp` | `--allow-write` (off by default: **lets agents write lessons**) | MCP stdio server (protocol 2025-06-18, 1 MiB per line): `lesson_lookup`, `lessons_list`, `catdb_context`, and with the flag `lesson_record_failure`, `lesson_record_fix`, `lesson_verify` |
 
 Text is read from a file or stdin, never from a flag, so private text does not appear in process lists (CWE-214).
 Input files are read up to 256 KiB + 1 byte; larger text is refused (`text_too_large`).
