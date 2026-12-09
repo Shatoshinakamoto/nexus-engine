@@ -1,3 +1,19 @@
+## 2026-12-09 - Embodied databases: Windows key ACL, EMB-16 study, lab ports
+### Fixed
+- Windows: the pack signing key `embodb-signing.key` and pack files now get an owner-only ACL (one ACE for the
+  current user, inheritance off); keys made earlier are tightened on the next load. Before, they inherited the
+  folder's ACL (found by the PC run on 2026-12-09). `pack-key` creates a missing key folder.
+- Swarm labs (`embodb_swarm_lab`, `sitelearn_swarm_lab`) probe for a free UDP port instead of a fixed formula that
+  could land in a Windows (Hyper-V) reserved range (about 1 run in 6 failed on the PC).
+- Code graph JS/TS scanner (EMB-16): regex literals, nested template literals, line-ending quotes, function values
+  only when the value is a function, object-literal and one-line methods, `override`. Recall 0.893 -> 0.987,
+  precision 0.755 -> 0.997 against tree-sitter.
+### Added
+- EMB-16 study [report](research/emb16-treesitter-study.md) and script `scripts/research/emb16_treesitter_study.py`;
+  decision: no tree-sitter.
+### Tests
+- [`2026-12-09_062338Z_embodb_6a6c03d`](../HistoryTest/runs/2026-12-09_062338Z_embodb_6a6c03d/RUN.md) 54/54 (cloud).
+
 ## 2026-12-09 - Embodied packs and swarm sharing (EMB-14, EMB-15)
 ### Added
 - `nexus-embodb` signed packs (`pack.rs`, format `nexus-embodb-pack-v1`): atlas + skills segments, Ed25519 head,

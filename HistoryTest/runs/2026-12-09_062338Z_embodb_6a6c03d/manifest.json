@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1dc4d9993856fd6c4dcd9f025d3fc0cd61bf5a18792f06a6657d92d2998c99c9",
+   "size": 1970
+  },
+  "artifacts/emb16-report.json": {
+   "sha256": "152326bddef502c344cc37234768ecee11acdf5a870f4ffa4186443570f65426",
+   "size": 8746
+  },
+  "command.txt": {
+   "sha256": "b9e9f0237bdf2b3a7b9914988e291193446d33622326dee632c09623387b1936",
+   "size": 81
+  },
+  "environment.md": {
+   "sha256": "2cc5fb61c93f1785ad3f844404bd17a2233a62715cdab563c3ec5868d5d33157",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "b136323bf7cfe44fc239650646202d98f378a4610558b87d585130a138320ea6",
+   "size": 4994
+  },
+  "results/summary.txt": {
+   "sha256": "f0e40ed64d4a35c3f0491e0401e70591d3ad5340453e5709fd4468aedf596db0",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "286e4adada44d611f603cde2210a52576cada3b63cf662b07bac1c31b98ac4ed",
+  "run_id": "2026-12-09_055157Z_embodb_84f5e61"
+ },
+ "run": {
+  "area": "embodb",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "6a6c03dfb32cdfaa44c9939c6834b38b608b805d",
+  "count_unit": "tests",
+  "date_utc": "2026-12-09T06:23:38Z",
+  "dirty": true,
+  "duration_s": 163.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-09_062338Z_embodb_6a6c03d",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 54,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Design embodied-AI database architectures",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "EMB-16 scanner fixes + Windows key ACL + lab port probe (cloud)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

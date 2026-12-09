@@ -143,9 +143,11 @@ advisories for getrandom 0.2.17.
 
 ## 6. Limitations and known risks
 
-- Scanners are line-based, not full parsers: macros that generate items, Python decorators, JS regex literals with
-  quotes, and multi-line Rust `impl` headers can be missed or mis-spanned. A replace is still safe (hash-checked),
-  but a missed symbol is not editable by handle. EMB-16 (tree-sitter) only if a measured corpus shows misses.
+- Scanners are line-based, not full parsers. The EMB-16 study ([report](../research/emb16-treesitter-study.md))
+  measured them against tree-sitter on 3,594 files: Rust and Python 100% recall, Go 99.4%, JS/TS 98.7% after the
+  study's fixes, precision 99.7% or better everywhere. Still missed: JS `#private` and computed method names, Go
+  `type` declarations inside function bodies, macro-generated items. A replace is still safe (hash-checked), but a
+  missed symbol is not editable by handle.
 - Spans do not include doc comments or attributes above a symbol.
 - The atlas is only as good as the trees an executor sends; screens that differ only in text map to one state
   (by design, for privacy). Apps with no tree use picture hashes, which can confuse visually similar screens.
