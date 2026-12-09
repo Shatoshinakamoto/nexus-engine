@@ -346,3 +346,76 @@ fn mcp_write_tools_are_off_by_default_and_full_cycle_works_with_the_flag() {
     )
     .is_none());
 }
+
+/// LRN-4: a fake HistoryTest archive: fail, fail, pass, fail -> one lesson, verified by the pass, then regressed;
+/// a second import is a no-op; invalid runs and links are skipped.
+#[test]
+fn history_import_learns_from_failed_and_passing_runs() {
+    let db_path = tmp("history");
+    let runs = db_path.parent().unwrap().join("runs");
+    let run = |id: &str, date: &str, verdict: &str| {
+        let d = runs.join(id);
+        std::fs::create_dir_all(&d).unwrap();
+        let m = json!({"schema": 1, "run": {"id": id, "date_utc": date, "verdict": verdict, "area": "runtime",
+            "kind": "unit", "machine": "cloud", "title": format!("runtime tests {id}"), "commit": "abcdef0123456789",
+            "verdict_reason": "exit code 101"}});
+        std::fs::write(d.join("manifest.json"), m.to_string()).unwrap();
+        std::fs::write(
+            d.join("RUN.md"),
+            "# x\n\n## Failures and analysis\n\nthread panicked at foo.rs:12\n\n## Verdict: x\n",
+        )
+        .unwrap();
+    };
+    run(
+        "2026-12-01_000000Z_runtime_a",
+        "2026-12-01T00:00:00Z",
+        "fail",
+    );
+    run(
+        "2026-12-02_000000Z_runtime_b",
+        "2026-12-02T00:00:00Z",
+        "fail",
+    );
+    run(
+        "2026-12-03_000000Z_runtime_c",
+        "2026-12-03T00:00:00Z",
+        "pass",
+    );
+    run(
+        "2026-12-04_000000Z_runtime_d",
+        "2026-12-04T00:00:00Z",
+        "fail",
+    );
+    run(
+        "2026-12-05_000000Z_runtime_e",
+        "2026-12-05T00:00:00Z",
+        "invalid",
+    );
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(
+        runs.join("2026-12-01_000000Z_runtime_a"),
+        runs.join("zz-link"),
+    )
+    .unwrap();
+    let mut db = CatDb::open(&db_path).unwrap();
+    let lim = LessonLimits::default();
+    let rep = db.lessons_import_history(&runs, &lim).unwrap();
+    assert_eq!(
+        (rep.failures_recorded, rep.verified_by_pass, rep.skipped),
+        (3, 1, 1),
+        "{rep:?}"
+    );
+    let l = db.lessons_list(Some("test:runtime"), None, 5).unwrap();
+    assert_eq!(l.len(), 1);
+    assert_eq!(
+        (l[0].status.as_str(), l[0].occurrences, l[0].regressions),
+        ("regressed", 3, 1)
+    );
+    assert!(l[0]
+        .fix
+        .as_deref()
+        .unwrap()
+        .contains("2026-12-03_000000Z_runtime_c"));
+    let again = db.lessons_import_history(&runs, &lim).unwrap();
+    assert_eq!((again.failures_recorded, again.already_imported), (0, 5));
+}

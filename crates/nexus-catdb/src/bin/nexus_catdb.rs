@@ -165,6 +165,12 @@ enum LessonCmd {
     },
     /// Delete one lesson with its samples and taught passage.
     Delete { signature: String },
+    /// Learn from a HistoryTest archive: failed runs become lessons, later passes verify them (LRN-4).
+    ImportHistory {
+        /// The `HistoryTest/runs` folder.
+        #[arg(long)]
+        runs: PathBuf,
+    },
     /// Counts and stored bytes.
     Stats,
 }
@@ -354,6 +360,9 @@ fn run(cli: Cli) -> Result<serde_json::Value, CatDbError> {
                     db.lesson_delete(&signature)?;
                     Ok(serde_json::json!({"deleted": signature}))
                 }
+                LessonCmd::ImportHistory { runs } => enc(serde_json::to_value(
+                    db.lessons_import_history(&runs, &lim)?,
+                )),
                 LessonCmd::Stats => enc(serde_json::to_value(db.lessons_stats()?)),
             }
         }

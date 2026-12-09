@@ -65,7 +65,81 @@ CREATE TABLE IF NOT EXISTS lesson_sample(
   context TEXT NOT NULL,
   at INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS lesson_sample_sig ON lesson_sample(signature, id);
+CREATE TABLE IF NOT EXISTS lesson_import(run_id TEXT PRIMARY KEY, verdict TEXT NOT NULL, signature TEXT);
 ";
+
+/// Largest `manifest.json` read by the HistoryTest importer.
+const MAX_MANIFEST_BYTES: u64 = 1 << 20;
+/// Largest `RUN.md` read by the HistoryTest importer.
+const MAX_RUNMD_BYTES: u64 = 256 * 1024;
+/// Most run folders looked at in one import.
+const MAX_IMPORT_RUNS: usize = 100_000;
+
+/// Result of a HistoryTest import (LRN-4).
+#[derive(Debug, Clone, Serialize, Default)]
+pub struct HistoryImportReport {
+    pub runs_seen: usize,
+    pub failures_recorded: usize,
+    pub verified_by_pass: usize,
+    pub already_imported: usize,
+    /// Invalid, partial or unreadable runs.
+    pub skipped: usize,
+}
+
+/// `YYYY-MM-DDTHH:MM:SSZ` -> unix seconds (UTC); `None` when malformed.
+fn parse_utc(s: &str) -> Option<i64> {
+    let b = s.as_bytes();
+    if b.len() < 19 || b[4] != b'-' || b[7] != b'-' || b[10] != b'T' {
+        return None;
+    }
+    let n = |r: std::ops::Range<usize>| s.get(r)?.parse::<i64>().ok();
+    let (y, m, d, hh, mm, ss) = (
+        n(0..4)?,
+        n(5..7)?,
+        n(8..10)?,
+        n(11..13)?,
+        n(14..16)?,
+        n(17..19)?,
+    );
+    if !(1..=12).contains(&m) || !(1..=31).contains(&d) || hh > 23 || mm > 59 || ss > 60 {
+        return None;
+    }
+    // Days from civil (H. Hinnant), inverse of `ymd`.
+    let y2 = if m <= 2 { y - 1 } else { y };
+    let era = y2.div_euclid(400);
+    let yoe = y2 - era * 400;
+    let mp = (m + 9) % 12;
+    let doy = (153 * mp + 2) / 5 + d - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    Some((era * 146_097 + doe - 719_468) * 86_400 + hh * 3600 + mm * 60 + ss)
+}
+
+/// Reads a regular file (no links) up to `cap` bytes (CWE-59, CWE-400).
+fn read_capped(p: &std::path::Path, cap: u64) -> Option<String> {
+    use std::io::Read;
+    let md = std::fs::symlink_metadata(p).ok()?;
+    if !md.file_type().is_file() || md.len() > cap {
+        return None;
+    }
+    let mut s = String::new();
+    std::fs::File::open(p)
+        .ok()?
+        .take(cap)
+        .read_to_string(&mut s)
+        .ok()?;
+    Some(s)
+}
+
+/// The `## Failures and analysis` section of a RUN.md, if any.
+fn failures_section(run_md: &str) -> String {
+    let Some(i) = run_md.find("## Failures") else {
+        return String::new();
+    };
+    let rest = &run_md[i..];
+    let body = rest.split_once('\n').map(|x| x.1).unwrap_or("");
+    let end = body.find("\n## ").unwrap_or(body.len());
+    body[..end].trim().to_string()
+}
 
 /// Limits of the experience memory.
 #[derive(Debug, Clone)]
@@ -225,12 +299,18 @@ fn looks_secret(word: &str) -> bool {
     {
         return true;
     }
-    // Long high-entropy-looking runs (keys, tokens, signed URLs): letters AND digits, 32+ base64/hex-ish chars.
-    w.len() >= 32
-        && w.bytes()
-            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'+' | b'/' | b'=' | b'_' | b'-'))
-        && w.bytes().any(|b| b.is_ascii_digit())
-        && w.bytes().any(|b| b.is_ascii_alphabetic())
+    // Long high-entropy-looking runs (keys, tokens, signed URLs): base64/hex-ish characters with letters AND
+    // digits, and one piece between `_` / `-` / `.` separators of 20+ characters. Structured ids made of short
+    // pieces (test run ids like `2026-12-07_212345Z_area_e8d6004`, dates, versions) stay readable.
+    w.len() >= 20
+        && w.bytes().all(|b| {
+            b.is_ascii_alphanumeric() || matches!(b, b'+' | b'/' | b'=' | b'_' | b'-' | b'.')
+        })
+        && w.split(['_', '-', '.']).any(|seg| {
+            seg.len() >= 20
+                && seg.bytes().any(|b| b.is_ascii_digit())
+                && seg.bytes().any(|b| b.is_ascii_alphabetic())
+        })
 }
 
 /// Removes secrets from untrusted text before it is stored (CWE-532, CWE-200).
@@ -757,6 +837,141 @@ impl CatDb {
         Ok(rep)
     }
 
+    /// LRN-4: learns from the HistoryTest archive in `runs_dir` (`HistoryTest/runs`), oldest run first.
+    ///
+    /// A `fail` run becomes a failure of tool `test:<area>` with the shape "<kind> tests in <area> failed on
+    /// <machine>" (one lesson per area, kind and machine), its title, verdict reason and failure analysis as
+    /// context. A later `pass` of the same area/kind/machine records the fix "passed again in run <id>"
+    /// (source `test`) and verifies the lesson, which summarizes it and clears its raw samples; a fail after that
+    /// is a regression. Each run is imported once (`lesson_import` table), so running it again is a no-op.
+    ///
+    /// Security: only regular files inside run folders are read (links refused, CWE-59), with size caps
+    /// (CWE-400); text is scrubbed like any failure; the archive is never written to.
+    pub fn lessons_import_history(
+        &mut self,
+        runs_dir: &std::path::Path,
+        lim: &LessonLimits,
+    ) -> Result<HistoryImportReport, CatDbError> {
+        self.lessons_schema()?;
+        let mut dirs: Vec<std::path::PathBuf> = std::fs::read_dir(runs_dir)
+            .map_err(|_| CatDbError("io"))?
+            .filter_map(|e| e.ok())
+            .filter(|e| e.file_type().map(|t| t.is_dir()).unwrap_or(false)) // no links (CWE-59)
+            .map(|e| e.path())
+            .take(MAX_IMPORT_RUNS)
+            .collect();
+        dirs.sort(); // run ids start with the UTC time, so name order is time order
+        let mut rep = HistoryImportReport::default();
+        for d in dirs {
+            rep.runs_seen += 1;
+            let Some(m) = read_capped(&d.join("manifest.json"), MAX_MANIFEST_BYTES) else {
+                rep.skipped += 1;
+                continue;
+            };
+            let Ok(v) = serde_json::from_str::<serde_json::Value>(&m) else {
+                rep.skipped += 1;
+                continue;
+            };
+            let r = &v["run"];
+            let field = |k: &str| r[k].as_str().unwrap_or("").to_string();
+            let (id, verdict) = (field("id"), field("verdict"));
+            if id.is_empty() || id.len() > 200 {
+                rep.skipped += 1;
+                continue;
+            }
+            let done: bool = self
+                .conn()
+                .query_row(
+                    "SELECT 1 FROM lesson_import WHERE run_id = ?1",
+                    params![id],
+                    |_| Ok(true),
+                )
+                .optional()
+                .map_err(sq)?
+                .unwrap_or(false);
+            if done {
+                rep.already_imported += 1;
+                continue;
+            }
+            let Some(at) = parse_utc(&field("date_utc")) else {
+                rep.skipped += 1;
+                continue;
+            };
+            let clean = |x: String| -> String {
+                let t: String = x
+                    .chars()
+                    .map(|c| {
+                        if c.is_ascii_alphanumeric() || c == '-' || c == '_' {
+                            c
+                        } else {
+                            '_'
+                        }
+                    })
+                    .take(40)
+                    .collect();
+                if t.is_empty() {
+                    "unknown".into()
+                } else {
+                    t
+                }
+            };
+            let (area, kind, machine) = (
+                clean(field("area")),
+                clean(field("kind")),
+                clean(field("machine")),
+            );
+            let tool = format!("test:{area}");
+            let shape_text = format!("{kind} tests in {area} failed on {machine}");
+            let mut sig_done: Option<String> = None;
+            match verdict.as_str() {
+                "fail" => {
+                    let run_md =
+                        read_capped(&d.join("RUN.md"), MAX_RUNMD_BYTES).unwrap_or_default();
+                    let ctx = format!(
+                        "run {id}: {} | {} | {}",
+                        field("title"),
+                        field("verdict_reason"),
+                        failures_section(&run_md)
+                    );
+                    let o = self.lesson_record_failure(&tool, &shape_text, &ctx, at, lim)?;
+                    rep.failures_recorded += 1;
+                    sig_done = Some(o.signature);
+                }
+                "pass" => {
+                    let sig = signature(&tool, &normalize(&shape_text));
+                    if let Some(l) = self.lesson_get(&sig)? {
+                        if matches!(
+                            l.status.as_str(),
+                            "open" | "regressed" | "learned" | "unresolved"
+                        ) {
+                            let commit: String = field("commit").chars().take(12).collect();
+                            self.lesson_record_fix(
+                                &sig,
+                                &format!(
+                                    "passed again in run {id} (commit {commit}): {}",
+                                    field("title")
+                                ),
+                                "test",
+                                at,
+                            )?;
+                            self.lesson_verify(&sig, at)?;
+                            rep.verified_by_pass += 1;
+                            sig_done = Some(sig);
+                        }
+                    }
+                }
+                _ => rep.skipped += 1,
+            }
+            self.conn()
+                .execute(
+                    "INSERT INTO lesson_import(run_id, verdict, signature) VALUES (?1, ?2, ?3)",
+                    params![id, cut(&verdict, 16), sig_done],
+                )
+                .map_err(sq)?;
+        }
+        Ok(rep)
+    }
+
     /// One lesson by signature.
     pub fn lesson_get(&self, sig: &str) -> Result<Option<Lesson>, CatDbError> {
         self.lessons_schema()?;
@@ -903,5 +1118,12 @@ mod tests {
     fn ymd_is_correct() {
         assert_eq!(ymd(0), "1970-01-01");
         assert_eq!(ymd(1_765_238_400), "2025-12-09");
+        assert_eq!(parse_utc("2025-12-09T00:00:00Z"), Some(1_765_238_400));
+        assert_eq!(
+            parse_utc("2026-11-23T19:06:17Z").map(ymd).as_deref(),
+            Some("2026-11-23")
+        );
+        assert_eq!(parse_utc("2026-13-01T00:00:00Z"), None);
+        assert_eq!(parse_utc("junk"), None);
     }
 }
