@@ -1,0 +1,217 @@
+# Embodied intelligence databases: eyes, hands, voice and a working brain (`EMB-*`)
+
+Owner request (2026-12-09, thread "Design embodied-AI database architectures"): brainstorm the NEXUS database engine
+with creative freedom, add alternative database format architectures where they unlock new capabilities, and think
+about what people need from an AI that the original idea of artificial intelligence promised: something that sees,
+speaks (even sings and makes sounds others cannot), uses its hands on a real computer, programs in better ways than
+driving editor windows, and works through tasks step by step, intelligently. Also: restrictive limits of today's
+LLMs and old AI ideas that were never finished but are now possible.
+
+This page is the brainstorm and the plan. IDs are `EMB-n`. Status lives in the table in section 8. It builds on, and
+does not repeat: the category database ([catdb](../features/catdb-context.md)), `.dbrt`
+([DBRT plan](DBRT-ARCHITECTURE-PLAN.md)), site learning ([site-learning](../features/site-learning.md)), experience
+memory ([LRN plan](DB-SELF-LEARNING-PLAN.md), owned by the thread "Build self-learning database architecture"),
+SQLite-NX and federation ([sqlite-nx](../features/sqlite-nx.md), [federation](../features/federation.md)), MCP-NX
+([mcp-nx](../features/mcp-nx.md)), the knowledge mesh ([knowledge-mesh](../features/knowledge-mesh.md)), the fourth
+mode world-state and software-agent modules
+([world state](../features/fourth-mode-world-state-and-software-agents.md)), the cognitive workspace
+([cognitive-workspace](../features/cognitive-workspace.md)), realtime voice ([realtime-voice](../features/realtime-voice.md))
+and sleep-cycle consolidation ([sleep-cycle-dreaming](../features/sleep-cycle-dreaming.md)).
+
+Labels used below: **Built** (code + tests on main), **Plan** (designed, not built), **Study** (only worth building if
+a measurement shows a gain; owner rule 2026-12-06), **Speculative** (an idea, no design yet).
+
+## 1. The core idea: memory shaped like the body that uses it
+
+Today an LLM agent is a brain in a jar with a very short memory. Every turn it re-reads whole files, re-screenshots
+whole screens, re-derives the plan it lost when the context was cut, and forgets what worked last time. NEXUS
+already has strong pieces of a body (vision, OCR, audio input, realtime voice, world-state frames, tool calling,
+code auditors), but each one keeps its knowledge either nowhere or as flat text in catdb.
+
+A person does not store "how to open the settings page", "what my voice sounds like", "where `parse_header` is" and
+"what I was halfway through" in one kind of memory. They have a sense of place, motor skills, a voice, a craft and a
+working memory, each organised for the way it is used. The proposal is the same for NEXUS: **one small database
+format per faculty**, each organised for its own query, all joined by one shared spine (time, episode ids,
+content-addressed blobs), all opt-in, all local, all able to be packed into `.nxm` / `.dbrt` segments later.
+
+| Faculty | Body analogy | What the agent must answer fast | Database format (this plan) | Builds on |
+|---|---|---|---|---|
+| Sense of place in software | eyes + hippocampus | "Which screen am I on, and what gets me to Settings?" | **Screen atlas** (`EMB-1`, Built) | world-state frames, OCR, vision |
+| Working through tasks | prefrontal cortex | "What is the next thing I can do, and where was I before the crash?" | **Task ledger** (`EMB-2`, Built) | coordinator workflows, checklists |
+| Programming craft | a programmer's hands and head | "Show me `parse_header` only, replace it safely, undo it" | **Code graph workspace** (`EMB-3`, Built) | SWE auditors (CAP-481..520), cognitive workspace |
+| Tool use as one body | nervous system | one MCP surface over all of the above | **Embodied MCP server** (`EMB-4`, Built) | MCP-NX, catdb MCP |
+| Motor skills | cerebellum | "Do the whole 'export as PDF' skill in one call, with checks" | Skill library `.nxskill` (`EMB-5`, Plan) | atlas paths, MCP-NX macro recorder (CAP-320) |
+| Visual episodes | visual memory | "Have I seen this screen/picture before? what happened then?" | Keyframe episode store (`EMB-6`, Plan) | CAP-468 surprise keyframes, dHash in atlas |
+| Voice and singing | mouth, larynx | "Sing this lyric on these notes in my own consented voice" | Voice bank + score `.nxvox` (`EMB-7`, Plan) | realtime voice, native TTS |
+| Hearing | ears | "That's the build-finished chime / the user's voice" | Sound event memory (`EMB-8`, Plan) | native audio input, barge-in CAP-449 |
+| Shared thinking space | blackboard / global workspace | several specialists post partial results to one board | Blackboard tables (`EMB-9`, Plan) | latent thought bus, coordinator |
+| Self-knowledge | proprioception | "Am I any good at this app/tool? should I ask instead?" | Competence ledger (`EMB-10`, Plan) | MCP-NX competence CAP-310, proprioception vector |
+| Associative recall | Memex trails | "What else was open/used when I last solved this?" | Associative trails (`EMB-11`, Plan) | catdb, lessons |
+| Know-how of programming | programmer's apprentice | reusable "clichés" (patterns + their tests) | Cliché library (`EMB-12`, Plan) | code graph, lessons |
+
+```mermaid
+flowchart TB
+  subgraph Spine[shared spine]
+    T[timeline: ns timestamps, episode ids]
+    C[content-addressed blobs: SHA-256]
+  end
+  E[Eyes: screen atlas EMB-1 + visual episodes EMB-6] --> Spine
+  H[Hands: skills EMB-5, actions recorded on atlas edges] --> Spine
+  V[Voice: voice bank + score EMB-7, ears EMB-8] --> Spine
+  P[Craft: code graph EMB-3, clichés EMB-12] --> Spine
+  B[Working brain: task ledger EMB-2, blackboard EMB-9] --> Spine
+  L[Long-term: catdb, lessons LRN, trails EMB-11, sleep-cycle] --> Spine
+  Spine --> M[One MCP surface EMB-4: plan before acting, read symbols not files, resume after crash]
+  M --> A[Any agent: NEXUS CLI, desktop Develop tab, P2P-AI-IDE, external MCP clients]
+```
+
+## 2. Restrictive limits of today's LLM agents, and the database answer
+
+| Limit people hit today | Why it happens | Database answer | Id |
+|---|---|---|---|
+| Computer-use agents screenshot every step and still get lost | no memory of the app's layout; every screen is new | Screen atlas: screens become remembered states, actions become edges with measured success; plan the route first, look only to confirm | EMB-1 |
+| Agents redo the same exploration each session | nothing persistent between sessions | atlas + skills persist per app; shared optionally as signed bundles (as site learning does) | EMB-1, EMB-5, EMB-15 |
+| "Programming" by opening an editor or re-reading whole files | text is the only interface | Code graph: read and replace one symbol by name with a hash precondition; outline a file in a few lines; find references without opening files | EMB-3 |
+| Long tasks fall apart when the context is cut or the process crashes | the plan lives only in the prompt | Task ledger: plan, dependencies, leases and a hash-chained event log on disk; `next` tells the agent exactly where it was | EMB-2 |
+| Agents cannot tell what they are good at | no self-model | competence ledger from atlas edge reliability, lesson counts and task outcomes; low competence means "ask the person" | EMB-10 |
+| Voice is one fixed preset; no singing, no expressive sounds | TTS models have no persistent voice identity or musical score input | voice bank with consent records + a score format that aligns lyrics, notes and timing | EMB-7 |
+| Tools are a flat list the model must guess between | MCP has no memory of which tool worked for what | MCP surface backed by the databases: plans, outlines and lessons are tool results, not guesses | EMB-4 |
+| Mistakes repeat | errors are not remembered | experience memory (LRN, other thread) + failed atlas edges lower route reliability | LRN, EMB-1 |
+
+## 3. Old and unfinished AI ideas that are now possible
+
+| Idea (era) | What it wanted | What was missing then | What is possible now | Where it lands |
+|---|---|---|---|---|
+| Memex, Vannevar Bush (1945) | associative "trails" through everything a person read | storage, search, a way to follow links automatically | trails as rows over catdb passages, symbols, screens and tasks; an LLM writes the trail labels | EMB-11 (Plan) |
+| SHRDLU, Winograd (1970) | language grounded in a world the program can see and change | the world was a toy blocks table | the "world" is a real desktop; the atlas is the grounded model of it | EMB-1 (Built) |
+| STRIPS / HTN planning (1971, 1990s) | plans as operators with preconditions and effects | brittle hand-written domains | atlas edges are learned operators; the task ledger is the HTN; the LLM proposes, the database checks | EMB-1, EMB-2 (Built) |
+| Hearsay-II blackboard (1976) | many specialists cooperate on one shared board (it was a *speech* system) | compute; brittle specialists | specialists are models (vision, OCR, ASR, code) posting to one SQLite board | EMB-9 (Plan) |
+| Minsky frames (1974), Schank scripts | stereotyped situations with slots and defaults | knowledge entry by hand | screen states, skills and clichés are frames learned from use | EMB-1, EMB-5, EMB-12 |
+| Programmer's Apprentice, MIT (1980s) | a partner that knows programming "clichés" and edits at the level of plans, not characters | no robust parsing, no model to fill gaps | code graph gives structure-level edits; an LLM supplies the cliché; tests check it | EMB-3 (Built), EMB-12 (Plan) |
+| Soar chunking / ACT-R (1980s) | turn a solved sub-problem into a new rule so it is never solved slowly again | rules had to be symbolic | a successful atlas path becomes a skill; a verified fix becomes a lesson | EMB-5 (Plan), LRN |
+| Case-based reasoning (1980s-90s) | solve new problems by adapting stored cases | case retrieval was weak | catdb routing + lessons + task ledger history are the case base | LRN, EMB-2 |
+| Cyc (1984-) | common sense as a huge hand-written KB | hand entry never finished | common sense comes from the model; the database keeps only *this person's* world (their apps, code, voice) | whole plan |
+| Gibson's affordances (1979), Brooks' subsumption (1986) | perceive what an object lets you do; layered reflexes under deliberation | robots; slow perception | atlas stores affordances per state (which actions work there); reflex skills run below the LLM | EMB-1, EMB-5 |
+| Engelbart's augmentation, Smalltalk's live image (1960s-80s) | the computer as a living, inspectable, changeable environment | everything else was files | the code graph + cognitive workspace make a project a live, queryable, branchable image | EMB-3, cognitive workspace |
+| Vocaloid / concatenative singing (2000s) | sing from notes + lyrics | robotic sound, licensed voice banks | neural TTS conditioned on a score; voice banks with recorded consent | EMB-7 (Plan) |
+
+## 4. How the databases change MCP toolkits and developer environments
+
+1. **Plan before acting.** `atlas_plan` turns "go to the export dialog" into a route with a success probability.
+   The agent acts, confirms with one cheap look (structure hash or 64-bit picture hash), and records the edge. A
+   computer-use agent stops being a screenshot loop.
+2. **Read symbols, not files.** `code_outline`, `code_find`, `code_read`, `code_refs` return a few hundred bytes
+   instead of whole files (measured on this repository, section 7). `code_replace` edits one symbol with a SHA-256
+   precondition, an atomic write and an undo journal. No editor window, no whole-file rewrite, no lost concurrent
+   change.
+3. **Resume, don't restart.** `task_next` after a crash, a context cut or a new session returns the exact next
+   leaf, with the plan's history. Leases stop two agents doing the same step; expired leases come back.
+4. **Learn from outcomes.** Every atlas edge, code edit and task finish is an outcome row; experience memory (LRN)
+   and the competence ledger (EMB-10) read them.
+5. **One body, many clients.** The same MCP server serves the NEXUS CLI agent, the desktop Develop tab, P2P-AI-IDE
+   and any external MCP client. Read-only by default; write tools only with `--allow-write`.
+6. **Package and share.** Each faculty database is one SQLite file, so it can be a `.nxm` v2 segment or a `.dbrt`
+   partition (DBA-8) and shared as signed bundles over the swarm, as site learning already does (EMB-15).
+
+## 5. The three formats built now
+
+### 5.1 Screen atlas (`EMB-1`, `crates/nexus-embodb/src/atlas.rs`)
+
+- **State** = one screen of one app. Its id is SHA-256 over a canonical walk of the accessibility tree: roles and
+  *hashed, number-masked* names (so "Inbox (12)" and "Inbox (13)" are the same screen). Password fields' names are
+  dropped. No raw screen text and no pixels are stored. For apps with no accessibility tree (games, canvases,
+  remote desktops) the state can come from a 64-bit difference hash (dHash) of a grayscale frame; a new frame
+  within a Hamming radius (default 6 bits) of a known state *is* that state.
+- **Action** = an allow-listed kind (`click`, `double_click`, `right_click`, `type`, `key`, `scroll`, `open`,
+  `wait`) on a target selector. Typed text is **never** stored, only that something was typed into the target.
+- **Edge** = (state, action, next state) with success and failure counts. Reliability is the Laplace estimate
+  (ok+1)/(ok+fail+2); routes are found with Dijkstra on cost -ln(reliability), so the most reliable route wins and
+  edges under a floor are ignored.
+- **Labels** let a person or agent name a state ("export dialog") and plan to the name.
+
+### 5.2 Task ledger (`EMB-2`, `crates/nexus-embodb/src/ledger.rs`)
+
+- Tasks form a tree (parent/children) plus dependency edges (`needs`), with a cycle check on insert.
+- `next_ready` returns runnable leaves: pending, every dependency done, every ancestor's dependencies done.
+- `start` takes a lease (random 128-bit token, expiry); `finish` needs the token. `recover` returns expired leases
+  to pending, so a crash loses nothing. Failures retry up to `max_attempts`, then the task is `failed` and its
+  dependents report `blocked`.
+- A parent finishes by itself when all its children are done.
+- Every change appends to an event log where each row carries SHA-256(previous hash, row), so `verify_chain`
+  detects edits (NIST AU-9, AU-10).
+- `render_checklist` prints the same ✓ / ✱ / ○ checklist the project threads use.
+
+### 5.3 Code graph workspace (`EMB-3`, `crates/nexus-embodb/src/codegraph.rs`)
+
+- Indexes a root folder (Rust, Python, JavaScript/TypeScript, Go) into files, symbols (name, kind, line and byte
+  span, SHA-256 of the symbol text, parent) and references (lines where a defined name appears). Hand-written
+  scanners, no regex backtracking, no new parser dependency; strings and comments are skipped when matching braces.
+- `outline`, `find`, `read`, `refs` answer from the index; `read` re-checks the file hash so stale results are
+  refused, not served.
+- `replace_symbol(id, expected_sha256, new_text)` checks the symbol's current bytes match the expected hash
+  (optimistic concurrency, CWE-367), writes a temp file and renames it (atomic), keeps the old file in a bounded
+  journal and re-indexes the file. `undo(edit)` only works when the file is still exactly what the edit wrote.
+- Root confinement: every path is relative, has no `..`, and its canonical form stays under the canonical root;
+  symlinks are not followed; `.git`, `target`, `node_modules` and hidden folders are skipped; file and count caps.
+
+### 5.4 Embodied MCP server (`EMB-4`, `crates/nexus-embodb/src/mcp.rs`)
+
+`nexus-embodb mcp --atlas A.db --tasks T.db --code-root DIR` speaks MCP (JSON-RPC 2.0 over stdio). Read-only tools:
+`atlas_plan`, `atlas_stats`, `task_next`, `task_status`, `code_outline`, `code_find`, `code_read`, `code_refs`.
+With `--allow-write`: `atlas_observe`, `atlas_record`, `atlas_label`, `task_add`, `task_start`, `task_finish`,
+`code_replace`, `code_undo`. The server never executes an action on the computer and never runs code; it plans,
+remembers and edits text inside the root. Executing actions stays with the approval-gated executors
+(MCP-NX `exec_gate`, the desktop's computer-use permissions).
+
+## 6. Threat model (short)
+
+| Threat | Control |
+|---|---|
+| Screen contents (emails, passwords, chats) leak into a stored atlas | names stored only as SHA-256 of a number-masked lower-case form; password roles dropped; typed text never stored; no pixels stored (only a 64-bit hash) (CWE-200, CWE-359, NIST SC-28) |
+| Prompt injection in screen text or code steers the agent | the databases return data, not instructions; MCP results label code as file content; the server never executes (OWASP LLM01, LLM06) |
+| Agent edits outside the project | root confinement, canonical path check, no symlink following (CWE-22, CWE-59) |
+| Agent overwrites a newer change | SHA-256 precondition on every replace; undo only from the exact written state (CWE-367) |
+| Hostile or huge input (deep trees, giant files) | depth, node, file-size, file-count, journal and argument caps (CWE-400, CWE-770) |
+| Task history edited to hide what an agent did | hash-chained events + `verify_chain` (NIST AU-9, AU-10) |
+| SQL injection via names or labels | every value bound as a parameter (CWE-89) |
+| Voice cloning of a real person (EMB-7) | consent record signed by the voice owner required before a voice bank can be used; no import from arbitrary audio (plan) |
+
+## 7. Measured so far
+
+- **Symbol reads vs whole-file reads (EMB-3).** `nexus-embodb code-bench --root crates` indexes this repository's
+  own crates and compares, for every symbol, the bytes an agent reads with `code_read` against reading the whole
+  file. Result and command: [run folder](../../HistoryTest/runs/) (see section 8, EMB-3 row, and the feature page).
+- **Atlas routes vs blind exploration (EMB-1).** A deterministic simulated app (a test fixture, not a real app)
+  compares steps to reach a target screen with a learned atlas against breadth-first exploration. This shows the
+  mechanism; real-app numbers need the PC pass (EMB-PC-1).
+
+## 8. Tasks
+
+| Id | Task | Status | Done when |
+|---|---|---|---|
+| EMB-0 | This brainstorm and plan | done (2026-12-09) | page merged on main |
+| EMB-1 | Screen atlas: structure/dHash states, privacy-safe names, action edges with reliability, Dijkstra routes, labels | done (2026-12-09) | tests in `crates/nexus-embodb/tests/atlas.rs` pass; evidence in [feature page](../features/embodied-databases.md) |
+| EMB-2 | Task ledger: tree + deps, cycle check, leases, recover, retries, auto-finish parents, hash-chained events, checklist | done (2026-12-09) | tests in `tests/ledger.rs` pass |
+| EMB-3 | Code graph workspace: index, outline/find/read/refs, hash-checked atomic replace, undo journal, root confinement; `code-bench` | done (2026-12-09) | tests in `tests/codegraph.rs` pass; bench archived |
+| EMB-4 | Embodied MCP server over EMB-1..3 (read-only default, `--allow-write`) | done (2026-12-09) | tests in `tests/mcp.rs` pass |
+| EMB-5 | Skill library `.nxskill`: compile repeated successful atlas routes into named, parameterised skills with pre/post state checks (Soar chunking) | not started | a skill replays on the simulated app and refuses when the start state differs |
+| EMB-6 | Visual episode store: keyframes (surprise keyframes CAP-468) keyed by dHash, linked to atlas states and task events | not started | "seen this before?" recall test on a frame set |
+| EMB-7 | Voice bank + score format `.nxvox`: consent record, phoneme/prosody units, lyrics aligned to notes and timing; feeds native TTS | not started | score round-trip test; synthesis check on the PC (EMB-PC-4) |
+| EMB-8 | Sound event memory: audio fingerprints of known events, labelled by the person | not started | fingerprint recall test on generated tones |
+| EMB-9 | Blackboard tables: specialists post hypotheses with confidence; a controller picks | not started | [study] only if it beats a single-model baseline on a task set |
+| EMB-10 | Competence ledger: per app/tool reliability from atlas, lessons and ledger outcomes; "ask instead" threshold | not started | competence matches measured success on the simulated app |
+| EMB-11 | Associative trails across catdb passages, symbols, screens and tasks | not started | trail recall test |
+| EMB-12 | Cliché library: code patterns with their tests, applied through `code_replace` | not started | [study] measured fewer failed edits than free-form |
+| EMB-13 | Runtime routes + desktop card (opt-in, off by default) over EMB-1..4 | not started | route tests; desktop click-through on the PC |
+| EMB-14 | Pack faculty databases as `.nxm` v2 segments / `.dbrt` partitions (with DBA-8) | not started | one file carries atlas + skills; Merkle root verifies |
+| EMB-15 | Share atlas/skills as signed swarm bundles (pattern of site learning SL-7b) | not started | two-node lab: trusted import works, untrusted refused |
+| EMB-16 | Tree-sitter scanners for the code graph | not started | [study] only if hand scanners miss symbols in a measured corpus |
+
+### PC-only checks (single PC pass, A: drive; no GPU work)
+
+| Id | Check |
+|---|---|
+| EMB-PC-1 | Real app atlas: record Notepad and Windows Settings through UI Automation for 10 minutes, then plan and replay 5 routes; count looks saved vs a screenshot-every-step agent. CPU only. |
+| EMB-PC-2 | Atlas privacy check on the PC: scan the atlas file for any visible window text typed during EMB-PC-1 (must find none). |
+| EMB-PC-3 | `nexus-embodb mcp` used by the NEXUS CLI agent and by Claude Code on the PC over a real repository (A:\nexus-tests\embodb), with `code_replace` + `cargo test` round trip and `code_undo`. |
+| EMB-PC-4 | (after EMB-7) sing a short score with the native TTS, CPU only, archived audio. |

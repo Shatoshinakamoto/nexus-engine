@@ -1,0 +1,350 @@
+//! File: crates/nexus-embodb/tests/codegraph.rs
+//!
+//! Purpose: EMB-3 code graph tests: symbol scanning for Rust, Python, JS/TS and Go (strings and comments
+//! do not confuse braces), outline/find/read/refs, hash-checked replace, atomic write, undo, stale-read
+//! refresh, and root confinement.
+//!
+//! Security tests: CWE-22 (`..`, absolute paths refused), CWE-59 (symlinked files/folders not indexed or
+//! edited), CWE-367 (replace refused after a concurrent change; undo refused after a later change),
+//! CWE-400 (oversized replacement refused).
+
+use std::path::{Path, PathBuf};
+
+use nexus_embodb::codegraph::{safe_rel, scan, CodeGraph, Lang};
+
+fn tmp(name: &str) -> PathBuf {
+    let d = std::env::temp_dir().join(format!("embodb-code-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&d);
+    std::fs::create_dir_all(&d).unwrap();
+    d
+}
+
+fn write(root: &Path, rel: &str, text: &str) {
+    let p = root.join(rel);
+    std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+    std::fs::write(p, text).unwrap();
+}
+
+const RUST: &str = r##"//! module doc { not a brace
+use std::fmt;
+
+/// A thing.
+pub struct Thing {
+    pub name: String,
+}
+
+impl Thing {
+    pub fn new(name: &str) -> Self {
+        let s = "a } brace in a string { ";
+        let r = r#"raw } "quote" {"#;
+        let c = '}';
+        Thing { name: format!("{name}{s}{r}{c}") }
+    }
+
+    fn helper<'a>(&'a self) -> &'a str {
+        /* block } comment */ &self.name
+    }
+}
+
+impl fmt::Display for Thing {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}", self.name)
+    }
+}
+
+pub(crate) async fn run(t: Thing) -> [u8; 4] {
+    let _ = Thing::new("x");
+    [0; 4]
+}
+
+const LIMIT: usize = 4;
+"##;
+
+const PY: &str = r#"import os
+
+class Greeter:
+    """Docstring with def fake(): inside."""
+
+    def __init__(self, name):
+        self.name = name
+
+    def greet(self,
+              loud=False):
+        msg = "def not_a_function():"
+        return msg.upper() if loud else msg
+
+def top():
+    g = Greeter("x")
+    return g.greet()
+"#;
+
+const TS: &str = r#"// comment with function fake() {
+export interface Shape { area(): number }
+export class Circle implements Shape {
+  constructor(private r: number) {}
+  area(): number {
+    const s = "}";
+    return Math.PI * this.r * this.r;
+  }
+}
+export const double = (x: number) => {
+  return x * 2;
+};
+export function main() {
+  return new Circle(double(1)).area();
+}
+"#;
+
+const GO: &str = r#"package main
+
+type Point struct {
+	X, Y int
+}
+
+func (p *Point) Norm() int {
+	s := "}"
+	_ = s
+	return p.X + p.Y
+}
+
+func main() {
+	p := Point{1, 2}
+	_ = p.Norm()
+}
+"#;
+
+#[test]
+fn scans_rust() {
+    let syms = scan("a.rs", RUST.as_bytes(), Lang::Rust);
+    let h: Vec<(&str, &str)> = syms
+        .iter()
+        .map(|s| (s.handle.as_str(), s.kind.as_str()))
+        .collect();
+    assert!(h.contains(&("a.rs:Thing", "struct")), "{h:?}");
+    assert!(h.contains(&("a.rs:Thing::new", "method")), "{h:?}");
+    assert!(h.contains(&("a.rs:Thing::helper", "method")), "{h:?}");
+    assert!(h.contains(&("a.rs:Thing::fmt", "method")), "{h:?}");
+    assert!(h.contains(&("a.rs:run", "fn")), "{h:?}");
+    assert!(h.contains(&("a.rs:LIMIT", "const")), "{h:?}");
+    let new = syms.iter().find(|s| s.handle == "a.rs:Thing::new").unwrap();
+    let text = &RUST[new.start_byte..new.end_byte];
+    assert!(
+        text.trim_start().starts_with("pub fn new") && text.ends_with('}'),
+        "{text}"
+    );
+    assert!(
+        text.contains("Thing { name"),
+        "brace in string/raw/char must not end the fn early: {text}"
+    );
+    let run = syms.iter().find(|s| s.name == "run").unwrap();
+    assert!(RUST[run.start_byte..run.end_byte].ends_with("[0; 4]\n}"));
+}
+
+#[test]
+fn scans_python_ts_go() {
+    let py = scan("g.py", PY.as_bytes(), Lang::Python);
+    let names: Vec<&str> = py.iter().map(|s| s.handle.as_str()).collect();
+    assert_eq!(
+        names,
+        vec![
+            "g.py:Greeter",
+            "g.py:Greeter::__init__",
+            "g.py:Greeter::greet",
+            "g.py:top"
+        ]
+    );
+    let greet = &py[2];
+    assert!(PY[greet.start_byte..greet.end_byte].ends_with("else msg"));
+    assert_eq!(py[0].end_line, 12);
+
+    let ts = scan("c.ts", TS.as_bytes(), Lang::Js);
+    let names: Vec<(&str, &str)> = ts
+        .iter()
+        .map(|s| (s.handle.as_str(), s.kind.as_str()))
+        .collect();
+    for want in [
+        ("c.ts:Shape", "interface"),
+        ("c.ts:Circle", "class"),
+        ("c.ts:Circle::area", "method"),
+        ("c.ts:double", "function"),
+        ("c.ts:main", "function"),
+    ] {
+        assert!(names.contains(&want), "{want:?} missing in {names:?}");
+    }
+    assert!(!names.iter().any(|n| n.0.contains("fake")));
+
+    let go = scan("m.go", GO.as_bytes(), Lang::Go);
+    let names: Vec<(&str, &str)> = go
+        .iter()
+        .map(|s| (s.handle.as_str(), s.kind.as_str()))
+        .collect();
+    assert_eq!(
+        names,
+        vec![
+            ("m.go:Point", "type"),
+            ("m.go:Point::Norm", "method"),
+            ("m.go:main", "func")
+        ]
+    );
+    assert!(GO[go[1].start_byte..go[1].end_byte].ends_with("p.X + p.Y\n}"));
+}
+
+#[test]
+fn outline_find_read_refs_replace_undo() {
+    let root = tmp("edit");
+    write(&root, "src/a.rs", RUST);
+    write(&root, "py/g.py", PY);
+    write(&root, "target/skip.rs", "fn skipped() {}");
+    write(&root, ".hidden/skip.rs", "fn hidden() {}");
+    let g = CodeGraph::open(&root, None).unwrap();
+    let st = g.index().unwrap();
+    assert_eq!(st.files, 2);
+    assert!(g.find("skipped", 10).unwrap().is_empty() && g.find("hidden", 10).unwrap().is_empty());
+    assert_eq!(
+        g.outline("src/a.rs").unwrap().len(),
+        8,
+        "struct, 2 impls, 3 methods, fn, const"
+    );
+    let f = g.find("new", 10).unwrap();
+    assert_eq!(f.len(), 1);
+    // refs: Thing is used in many lines, its definition line excluded.
+    let refs = g.refs("Thing", 100).unwrap();
+    assert!(
+        refs.iter().any(|(p, l)| p == "src/a.rs" && *l == 29),
+        "{refs:?}"
+    );
+    assert!(
+        !refs.iter().any(|(_, l)| *l == 5),
+        "definition line is not a reference"
+    );
+
+    let r = g.read("src/a.rs:Thing::helper").unwrap();
+    assert!(r.text.contains("fn helper"));
+    let new_text = "fn helper<'a>(&'a self) -> &'a str {\n        self.name.as_str()\n    }";
+    // Wrong hash refused.
+    assert_eq!(
+        g.replace("src/a.rs:Thing::helper", &"0".repeat(64), new_text)
+            .err()
+            .unwrap()
+            .0,
+        "changed_since"
+    );
+    let e = g
+        .replace("src/a.rs:Thing::helper", &r.symbol.sha256, new_text)
+        .unwrap();
+    let on_disk = std::fs::read_to_string(root.join("src/a.rs")).unwrap();
+    assert!(on_disk.contains("self.name.as_str()") && !on_disk.contains("block } comment"));
+    assert!(
+        on_disk.contains("pub fn new") && on_disk.contains("impl fmt::Display"),
+        "rest of file untouched"
+    );
+    assert_eq!(e.symbol.unwrap().handle, "src/a.rs:Thing::helper");
+    // No temp files left behind.
+    assert!(std::fs::read_dir(root.join("src")).unwrap().all(|d| !d
+        .unwrap()
+        .file_name()
+        .to_string_lossy()
+        .contains(".tmp")));
+    // Undo restores exactly.
+    g.undo(e.edit).unwrap();
+    assert_eq!(
+        std::fs::read_to_string(root.join("src/a.rs")).unwrap(),
+        RUST
+    );
+    assert_eq!(g.undo(e.edit).err().unwrap().0, "already_undone");
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[test]
+fn concurrent_change_refused_and_stale_read_refreshed() {
+    let root = tmp("race");
+    write(&root, "m.go", GO);
+    let g = CodeGraph::open(&root, None).unwrap();
+    g.index().unwrap();
+    let r = g.read("m.go:main").unwrap();
+    // The person edits the same function in their editor.
+    let changed = GO.replace("_ = p.Norm()", "println(p.Norm())");
+    std::fs::write(root.join("m.go"), &changed).unwrap();
+    assert_eq!(
+        g.replace("m.go:main", &r.symbol.sha256, "func main() {}")
+            .err()
+            .unwrap()
+            .0,
+        "changed_since"
+    );
+    // A fresh read sees the person's change (index refreshed automatically).
+    let r2 = g.read("m.go:main").unwrap();
+    assert!(r2.text.contains("println"));
+    // Edit, then the person changes the file again: undo is refused.
+    let e = g
+        .replace(
+            "m.go:main",
+            &r2.symbol.sha256,
+            "func main() {\n\tprintln(1)\n}",
+        )
+        .unwrap();
+    std::fs::write(root.join("m.go"), "package main\n").unwrap();
+    assert_eq!(g.undo(e.edit).err().unwrap().0, "changed_since");
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[test]
+fn root_confinement() {
+    for bad in [
+        "../x.rs",
+        "/etc/passwd",
+        "a/../../x.rs",
+        "",
+        "a\\b.rs",
+        "./a.rs",
+    ] {
+        assert!(safe_rel(bad).is_err(), "{bad} must be refused");
+    }
+    assert!(safe_rel("src/a.rs").is_ok());
+    let root = tmp("confine");
+    write(&root, "ok.rs", "fn ok() {}\n");
+    #[cfg(unix)]
+    {
+        let outside = tmp("outside");
+        write(&outside, "secret.rs", "fn secret() {}\n");
+        std::os::unix::fs::symlink(outside.join("secret.rs"), root.join("link.rs")).unwrap();
+        std::os::unix::fs::symlink(&outside, root.join("linkdir")).unwrap();
+        let g = CodeGraph::open(&root, None).unwrap();
+        let s = g.index().unwrap();
+        assert_eq!(s.files, 1, "symlinked files and folders are not indexed");
+        assert!(g.find("secret", 10).unwrap().is_empty());
+        assert!(g.outline("../outside/secret.rs").is_err());
+        let _ = std::fs::remove_dir_all(&outside);
+    }
+    let g = CodeGraph::open(&root, None).unwrap();
+    g.index().unwrap();
+    let r = g.read("ok.rs:ok").unwrap();
+    assert_eq!(
+        g.replace("ok.rs:ok", &r.symbol.sha256, &"x".repeat((1 << 20) + 1))
+            .err()
+            .unwrap()
+            .0,
+        "bad_text"
+    );
+    assert_eq!(
+        g.replace("ok.rs:ok", &r.symbol.sha256, "").err().unwrap().0,
+        "bad_text"
+    );
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// EMB-3 measurement on this repository's own crates (real code, not a fixture).
+#[test]
+fn bench_on_own_crates() {
+    let crates = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+    let g = CodeGraph::open(crates, None).unwrap();
+    let s = g.index().unwrap();
+    let b = g.bench().unwrap();
+    println!("EMB-3 bench over crates/: files {} symbols {} refs {} median file/symbol ratio {:.1}x total ratio {:.1}x mean outline {:.0} B vs mean file {:.0} B",
+        s.files, s.symbols, s.refs, b.median_ratio, b.total_ratio, b.mean_outline_bytes, b.mean_file_bytes);
+    assert!(s.files > 100 && s.symbols > 1000);
+    assert!(
+        b.median_ratio > 5.0,
+        "symbol reads should be much smaller than file reads"
+    );
+}
