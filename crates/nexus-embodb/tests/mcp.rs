@@ -48,6 +48,7 @@ fn deny_by_default() {
         competence: None,
         trails: None,
         voices: None,
+        vault: None,
         allow_write: false,
     };
     let n = names(&mut s);
@@ -99,6 +100,7 @@ fn agent_flow_over_all_faculties() {
         competence: None,
         trails: None,
         voices: None,
+        vault: None,
         allow_write: true,
     };
 
@@ -269,6 +271,7 @@ fn competence_trails_vox_tools() {
         competence: Some(Competence::memory().unwrap()),
         trails: Some(Trails::memory().unwrap()),
         voices: None,
+        vault: None,
         allow_write: false,
     };
     assert!(!names(&mut s).contains(&"trail_touch".to_string()));

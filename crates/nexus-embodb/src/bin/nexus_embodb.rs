@@ -65,6 +65,12 @@ enum Cmd {
         /// Keep the code index in this file instead of memory.
         #[arg(long)]
         code_db: Option<PathBuf>,
+        /// Fact vault database (EMB-17): offers `vault_list` / `vault_check` (names and policies, never values).
+        #[arg(long)]
+        vault: Option<PathBuf>,
+        /// Folder of the vault key (`embodb-vault.key`); required with --vault.
+        #[arg(long)]
+        vault_key_dir: Option<PathBuf>,
         /// Offer the write tools (observe/record/label, task add/start/finish, code replace/undo).
         #[arg(long)]
         allow_write: bool,
@@ -134,6 +140,79 @@ enum Cmd {
         #[arg(long)]
         tasks: PathBuf,
     },
+    /// Store or replace a vault field (EMB-17). The value is read from stdin (first line), never from an argument,
+    /// so it is not visible in the process list or shell history.
+    VaultPut {
+        #[arg(long)]
+        vault: PathBuf,
+        #[arg(long)]
+        key_dir: PathBuf,
+        /// Field name, e.g. address.home.street (lower-case segments).
+        #[arg(long)]
+        name: String,
+        /// Allowed target, repeatable: app:<id>, site:<host> or site:*.<domain>.
+        #[arg(long = "allow", required = true)]
+        allow: Vec<String>,
+        /// Every use needs the person's approval.
+        #[arg(long)]
+        ask_first: bool,
+        /// Most uses per 24 hours (1..=1000).
+        #[arg(long, default_value_t = 20)]
+        max_per_day: u32,
+    },
+    /// List vault fields: names, policies and uses today; never values.
+    VaultList {
+        #[arg(long)]
+        vault: PathBuf,
+        #[arg(long)]
+        key_dir: PathBuf,
+    },
+    /// Remove a vault field.
+    VaultForget {
+        #[arg(long)]
+        vault: PathBuf,
+        #[arg(long)]
+        key_dir: PathBuf,
+        #[arg(long)]
+        name: String,
+    },
+    /// Check a template file's {vault:<name>} handles for a target (no values printed).
+    VaultCheck {
+        #[arg(long)]
+        vault: PathBuf,
+        #[arg(long)]
+        key_dir: PathBuf,
+        #[arg(long)]
+        template: PathBuf,
+        #[arg(long)]
+        target: String,
+    },
+    /// Scan a text file (transcript, log, pack) for stored vault values; prints only the names of fields
+    /// whose value appears, never the values (EMB-17 leak check).
+    VaultScan {
+        #[arg(long)]
+        vault: PathBuf,
+        #[arg(long)]
+        key_dir: PathBuf,
+        /// Regular file to scan, at most 64 KiB (same cap as templates).
+        #[arg(long)]
+        file: PathBuf,
+    },
+    /// Executor side: fill a template file for a target and print the result. PRINTS SECRET VALUES; for the
+    /// person's own scripts and executors, never for a model's tool loop.
+    VaultFill {
+        #[arg(long)]
+        vault: PathBuf,
+        #[arg(long)]
+        key_dir: PathBuf,
+        #[arg(long)]
+        template: PathBuf,
+        #[arg(long)]
+        target: String,
+        /// The person approved this fill (needed for ask-first fields).
+        #[arg(long)]
+        approved: bool,
+    },
     /// Print this machine's pack signing public key (creates the key, 0600, on first use) (EMB-14).
     PackKey {
         /// Folder that holds `embodb-signing.key`.
@@ -186,6 +265,23 @@ enum Cmd {
     },
 }
 
+/// Opens the vault database with the key from `key_dir` (created owner-only on first use).
+fn open_vault(
+    db: &std::path::Path,
+    key_dir: &std::path::Path,
+) -> Result<nexus_embodb::vault::Vault, EmbError> {
+    nexus_embodb::vault::Vault::open(db, &nexus_embodb::vault::load_or_create_key(key_dir)?)
+}
+
+/// Reads a template file (at most 64 KiB, regular file).
+fn read_template(p: &std::path::Path) -> Result<String, EmbError> {
+    let m = std::fs::symlink_metadata(p).map_err(|_| EmbError("io"))?;
+    if !m.file_type().is_file() || m.len() > 65_536 {
+        return Err(EmbError("bad_template"));
+    }
+    std::fs::read_to_string(p).map_err(|_| EmbError("bad_template"))
+}
+
 fn run(cli: Cli) -> Result<Value, EmbError> {
     Ok(match cli.cmd {
         Cmd::Mcp {
@@ -197,8 +293,18 @@ fn run(cli: Cli) -> Result<Value, EmbError> {
             voices,
             code_root,
             code_db,
+            vault,
+            vault_key_dir,
             allow_write,
         } => {
+            let vault = match (vault, vault_key_dir) {
+                (Some(db), Some(kd)) => Some(nexus_embodb::vault::Vault::open(
+                    db,
+                    &nexus_embodb::vault::load_or_create_key(&kd)?,
+                )?),
+                (None, None) => None,
+                _ => return Err(EmbError("vault_needs_key_dir")),
+            };
             let code = match code_root {
                 Some(r) => {
                     let g = CodeGraph::open(r, code_db.as_deref())?;
@@ -219,6 +325,7 @@ fn run(cli: Cli) -> Result<Value, EmbError> {
                 voices: voices
                     .map(nexus_embodb::voice::VoiceBank::open)
                     .transpose()?,
+                vault,
                 allow_write,
             };
             serve(&mut srv)?;
@@ -284,6 +391,69 @@ fn run(cli: Cli) -> Result<Value, EmbError> {
             json!({"bytes": wav.len()})
         }
         Cmd::TaskVerify { tasks } => json!({"events": Ledger::open(tasks)?.verify_chain()?}),
+        Cmd::VaultPut {
+            vault,
+            key_dir,
+            name,
+            allow,
+            ask_first,
+            max_per_day,
+        } => {
+            let v = open_vault(&vault, &key_dir)?;
+            let mut line = String::new();
+            std::io::stdin()
+                .read_line(&mut line)
+                .map_err(|_| EmbError("io"))?;
+            let value = line.trim_end_matches(['\r', '\n']);
+            v.put(
+                &name,
+                value,
+                &nexus_embodb::vault::Policy {
+                    allow,
+                    ask_first,
+                    max_per_day,
+                },
+            )?;
+            json!({"stored": name})
+        }
+        Cmd::VaultList { vault, key_dir } => {
+            json!({"fields": open_vault(&vault, &key_dir)?.list()?})
+        }
+        Cmd::VaultForget {
+            vault,
+            key_dir,
+            name,
+        } => {
+            json!({"forgotten": open_vault(&vault, &key_dir)?.forget(&name)?})
+        }
+        Cmd::VaultCheck {
+            vault,
+            key_dir,
+            template,
+            target,
+        } => {
+            let t = read_template(&template)?;
+            json!(open_vault(&vault, &key_dir)?.check(&t, &target)?)
+        }
+        Cmd::VaultScan {
+            vault,
+            key_dir,
+            file,
+        } => {
+            // SECURITY: names only; the scan result never carries a value (CWE-532).
+            let t = read_template(&file)?;
+            json!({"leaked_fields": open_vault(&vault, &key_dir)?.leak_scan(&t)?})
+        }
+        Cmd::VaultFill {
+            vault,
+            key_dir,
+            template,
+            target,
+            approved,
+        } => {
+            let t = read_template(&template)?;
+            json!({"filled": open_vault(&vault, &key_dir)?.fill(&t, &target, approved)?})
+        }
         Cmd::PackKey { key_dir } => {
             json!({"public_key": pack::public_key_hex(&pack::load_or_create_key(&key_dir)?)})
         }

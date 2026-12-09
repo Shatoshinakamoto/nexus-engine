@@ -189,6 +189,7 @@ fn open_server(dir: &Path, allow_write: bool) -> Result<Server, EmbError> {
         ))?),
         trails: Some(nexus_embodb::trails::Trails::open(f("trails.db"))?),
         voices: Some(nexus_embodb::voice::VoiceBank::open(f("voices.db"))?),
+        vault: None,
         allow_write,
     })
 }

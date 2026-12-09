@@ -36,6 +36,7 @@ pub mod pack;
 pub mod skills;
 pub mod store;
 pub mod trails;
+pub mod vault;
 pub mod voice;
 /// Owner-only file ACLs on Windows (the Unix side uses mode 0600).
 #[cfg(windows)]

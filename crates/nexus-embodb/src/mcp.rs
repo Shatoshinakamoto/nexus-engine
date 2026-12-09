@@ -44,6 +44,9 @@ pub struct Server {
     pub trails: Option<Trails>,
     /// Voice bank (EMB-7); scores can be checked without it.
     pub voices: Option<VoiceBank>,
+    /// Fact vault (EMB-17). Only `vault_list` and `vault_check` are offered: no tool ever returns a value; the
+    /// executor fills handles through the library (`Vault::fill`), outside the model's reach.
+    pub vault: Option<crate::vault::Vault>,
     /// Offer and accept the write tools.
     pub allow_write: bool,
 }
@@ -155,6 +158,12 @@ fn defs() -> Vec<ToolDef> {
             description: "Save a named, annotated trail of items (for example how a bug was tracked down).",
             input: schema(json!({"name": {"type": "string", "pattern": "^[A-Za-z0-9._-]{1,64}$"}, "title": {"type": "string", "maxLength": 256},
                 "steps": {"type": "array", "maxItems": 200, "items": {"type": "object", "properties": {"item": {"type": "string", "maxLength": 1024}, "note": {"type": "string", "maxLength": 1024}}, "required": ["item"], "additionalProperties": false}}}), &["name", "title", "steps"]) },
+        ToolDef { name: "vault_list", write: false, faculty: "vault",
+            description: "Facts the person stored for form filling: field names and policies only, never values. Write {vault:<name>} where a value belongs; the executor fills it for allowed targets.",
+            input: schema(json!({}), &[]) },
+        ToolDef { name: "vault_check", write: false, faculty: "vault",
+            description: "Before typing a template with {vault:<name>} handles into a target (app:<id> or site:<host>), see which handles are ready, which need the person's approval and which are refused. Returns no values.",
+            input: schema(json!({"template": {"type": "string", "maxLength": 65536}, "target": {"type": "string", "maxLength": 300}}), &["template", "target"]) },
         ToolDef { name: "vox_check", write: false, faculty: "always",
             description: "Validate a .nxvox singing score and return its length, syllable timing and best transposition (for a voice id when given, else the human singing range).",
             input: schema(json!({"score": {"type": "object"}, "voice": {"type": "string", "maxLength": 64}}), &["score"]) },
@@ -169,6 +178,7 @@ impl Server {
             "skills" => self.skills.is_some() && self.atlas.is_some(),
             "competence" => self.competence.is_some(),
             "trails" => self.trails.is_some(),
+            "vault" => self.vault.is_some(),
             "always" => true,
             _ => self.code.is_some(),
         }
@@ -464,6 +474,16 @@ impl Server {
                     .abort(req_s("run")?)?;
                 Ok(json!({"aborted": true}))
             }
+            "vault_list" => Ok(
+                json!({"fields": self.vault.as_ref().ok_or(EmbError("not_configured"))?.list()?}),
+            ),
+            "vault_check" => Ok(serde_json::to_value(
+                self.vault
+                    .as_ref()
+                    .ok_or(EmbError("not_configured"))?
+                    .check(req_s("template")?, req_s("target")?)?,
+            )
+            .unwrap_or(Value::Null)),
             "competence_assess" => Ok(serde_json::to_value(
                 self.competence
                     .as_ref()

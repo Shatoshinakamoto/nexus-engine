@@ -247,6 +247,7 @@ fn mcp_skill_tools() {
         competence: None,
         trails: None,
         voices: None,
+        vault: None,
         allow_write: false,
     };
     let list = s
