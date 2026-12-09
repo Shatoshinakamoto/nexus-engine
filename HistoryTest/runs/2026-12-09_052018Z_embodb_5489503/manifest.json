@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "fb085178a4d93f80a61f0f3f37534d947c2fbd59ce15d1133f35aebc4d97da94",
+   "size": 1352
+  },
+  "command.txt": {
+   "sha256": "45ee01e0ceb663b25ce80194e3ecfe378d0625d5868da404dd5004389545fd5a",
+   "size": 226
+  },
+  "environment.md": {
+   "sha256": "e95639b4a19d3d35d1f4dac7bed9c25e72d087d1caed61109d436a8ac21686d2",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "95c9138544e8c39cefce1d20c9fcba21257a1a178735eb32777ce2170aa84b4b",
+   "size": 3562
+  },
+  "results/summary.txt": {
+   "sha256": "89094844ea6d861a27a72605c16b82a0297aefbee7baf9581de569f08906c309",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "071cc443ea62b74c42fc0f107fab249bfcb56b3a4b20a382a9823f4db7d943c1",
+  "run_id": "2026-12-09_045929Z_embodb_9945885"
+ },
+ "run": {
+  "area": "embodb",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "5489503173ba5a3d5145678e4d15872bcc1597f5",
+  "count_unit": "tests",
+  "date_utc": "2026-12-09T05:20:18Z",
+  "dirty": false,
+  "duration_s": 111.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-09_052018Z_embodb_5489503",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": 48,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "EMB-13 runtime embodb routes over HTTP + full nexus-embodb suite",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+cargo test -p nexus-embodb -p nexus-runtime --test embodb_http --test atlas --test codegraph --test ledger --test mcp --test skills --test voice --test perception

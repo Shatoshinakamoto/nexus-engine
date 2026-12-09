@@ -97,6 +97,21 @@ Skills over MCP: add `--skills skills.db` (needs `--atlas`); tools `skill_list`,
 `--allow-write` `skill_compile`, `skill_begin`, `skill_observe`, `skill_abort`. Episodes, competence and trails are
 available over MCP since EMB-4b: `competence_assess`, `competence_report`, `trail_recall`, `trail_get`, `vox_check` (read-only) and `competence_record`, `trail_touch`, `trail_save` (with `--allow-write`); flags `--competence`, `--trails`, `--voices`. Episodes and sounds stay library calls for executors.
 
+### Runtime routes (EMB-13)
+
+The runtime offers the same tools over HTTP for the desktop and local agents, off by default:
+`/v1/nexus/embodb/config` (GET/POST), `/status`, `/tools`, `/tool`. They need the management token. Turn them on with
+[`embodb.json`](../configuration/embodb-json.md) (`enabled`, and `allow_write` for the write tools). Databases live in
+`<models>/.nexus-embodb/` under fixed names; the code graph is not exposed, so the runtime never edits project files.
+Skill runs stay in memory between calls.
+
+```bash
+curl -s -H "Authorization: Bearer $NEXUS_MGMT_TOKEN" -X POST localhost:PORT/v1/nexus/embodb/config \
+  -d '{"enabled":true,"allow_write":true}'
+curl -s -H "Authorization: Bearer $NEXUS_MGMT_TOKEN" -X POST localhost:PORT/v1/nexus/embodb/tool \
+  -d '{"name":"task_add","arguments":{"title":"Save the report"}}'
+```
+
 ## 5. Dependencies
 
 No new third-party crate. rusqlite 0.43.0 (bundled SQLite 3.54.1), serde, serde_json, sha2 0.10, hex, clap 4.5 are
@@ -128,6 +143,7 @@ advisories for getrandom 0.2.17.
 
 ## 8. Test evidence
 
+- [`2026-12-09_052018Z_embodb_5489503`](../../HistoryTest/runs/2026-12-09_052018Z_embodb_5489503/RUN.md): 48/48 after EMB-13 (runtime routes: token, off by default, write tools hidden, agent flow over HTTP, 0700/0600 modes).
 - [`2026-12-09_045929Z_embodb_9945885`](../../HistoryTest/runs/2026-12-09_045929Z_embodb_9945885/RUN.md): 46/46 after EMB-4b (MCP competence, trails, `vox_check`).
 - [`2026-12-09_045658Z_embodb_1afa883`](../../HistoryTest/runs/2026-12-09_045658Z_embodb_1afa883/RUN.md): 45/45 after
   EMB-5..11 (adds skills 5, voice 9, perception/competence/trails 5). Guide tone sung back through YIN within 2 % of

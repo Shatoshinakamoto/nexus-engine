@@ -1,3 +1,17 @@
+## 2026-12-09 — Embodied databases runtime routes (EMB-13)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; controls for CWE-306, CWE-284, CWE-22, CWE-732, CWE-20
+- **Severity:** n/a (new opt-in routes)
+- **Affected:** crates/nexus-runtime (`embodb_routes.rs`, `server.rs`), new config `embodb.json`
+- **What changed:** new routes are behind the runtime management token (added to both management prefix lists), off
+  by default (409 and no files created while off), write tools hidden and refused unless `allow_write`; database
+  names are fixed (no request path, CWE-22); folder 0700, files 0600; config refuses unknown keys; the code graph
+  (file edits) is not exposed over HTTP.
+- **Why it is secure now:** NIST AC-3 / IA-2 (deny by default, authenticated management), AC-6 and OWASP LLM06 (least
+  privilege for agents), SC-28-adjacent file permissions, SI-10 (input validation), AU-2 (config changes logged).
+- **Verification:** `cargo test -p nexus-embodb` (46) + `cargo test -p nexus-runtime --test embodb_http` (2):
+  HistoryTest/runs/2026-12-09_052018Z_embodb_5489503, 48/48.
+
 ## 2026-12-09 — Experience memory batch 2: lesson bundles, feedback, proxy lessons
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; controls for CWE-345, CWE-347, CWE-200, CWE-312, CWE-400, CWE-522, CWE-732, CWE-20

@@ -246,7 +246,8 @@ returns the strongest associates. Named trails are ordered, annotated paths (Mem
 | EMB-10 | Competence ledger: per app/tool reliability from atlas, skills and recorded outcomes; "ask instead" threshold (lessons from LRN: later) | done (2026-12-09) | competence matches measured success on the simulated app |
 | EMB-11 | Associative trails across catdb passages, symbols, screens and tasks | done (2026-12-09) | trail recall test |
 | EMB-12 | Cliché library: code patterns with their tests, applied through `code_replace` | not started | [study] measured fewer failed edits than free-form |
-| EMB-13 | Runtime routes + desktop card (opt-in, off by default) over EMB-1..4 | not started | route tests; desktop click-through on the PC |
+| EMB-13 | Runtime routes (opt-in, off by default) over the faculty databases: `/v1/nexus/embodb/{config,status,tools,tool}`, config [`embodb.json`](../configuration/embodb-json.md) | done 2026-12-09 | `nexus-runtime` tests/embodb_http.rs (2), run 2026-12-09_052018Z_embodb_5489503 |
+| EMB-13b | Desktop card (Runtime > Embodied memory): on/off, write switch, status, competence report | not started | desktop click-through on the PC (EMB-PC-8) |
 | EMB-14 | Pack faculty databases as `.nxm` v2 segments / `.dbrt` partitions (with DBA-8) | not started | one file carries atlas + skills; Merkle root verifies |
 | EMB-15 | Share atlas/skills as signed swarm bundles (pattern of site learning SL-7b) | not started | two-node lab: trusted import works, untrusted refused |
 | EMB-16 | Tree-sitter scanners for the code graph | not started | [study] only if hand scanners miss symbols in a measured corpus |
@@ -262,3 +263,4 @@ returns the strongest associates. Named trails are ordered, annotated paths (Mem
 | EMB-PC-5 | Compile a skill from EMB-PC-1 routes (e.g. Notepad Save As) and replay it 10 times; force one divergence (move a window) and check the replan. |
 | EMB-PC-6 | Sound memory with real sounds: label the Windows notification chime and a build-finished beep from the speakers via the microphone; check recognition and that unrelated speech is not matched. |
 | EMB-PC-7 | Voice consent + measurement with the owner's own voice (only if the owner wants to): sign a consent with a key on the PC, record a 30 s scale, check the measured range. |
+| EMB-PC-8 | Runtime routes on Windows | turn on `embodb.json` from the desktop (or POST config), run the agent flow from the route test against the real runtime; check files land under the models folder with owner-only ACLs |

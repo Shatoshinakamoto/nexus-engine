@@ -1,3 +1,11 @@
+## 2026-12-09 - Embodied databases runtime routes (EMB-13)
+### Added
+- `nexus-runtime` opt-in routes `/v1/nexus/embodb/{config,status,tools,tool}` over the faculty databases (atlas, tasks,
+  skills, competence, trails, voices), management token, off by default; config
+  [`embodb.json`](configuration/embodb-json.md). Desktop card split out as EMB-13b; PC check EMB-PC-8.
+### Tests
+- [`2026-12-09_052018Z_embodb_5489503`](../HistoryTest/runs/2026-12-09_052018Z_embodb_5489503/RUN.md) 48/48.
+
 ## 2026-12-09 - Embodied databases batch 2 (EMB-5, 6, 7, 8, 10, 11)
 ### Added
 - `nexus-embodb` skills (`skills.rs`, EMB-5): proven atlas routes compiled into parameterised one-call skills with a
