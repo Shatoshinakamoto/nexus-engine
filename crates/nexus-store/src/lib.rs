@@ -43,6 +43,7 @@
 
 /// Owner-gated connection cell: atomic transitions and SLA deadlines (fourth mode Domain VII profiles).
 pub mod conncell;
+pub mod audit_chain;
 /// Database telemetry bus (CAP-1286..1293): off by default, streamed by the proxy over SSE.
 pub mod telemetry;
 /// Multi-agent coordination on the task graph (fourth mode CAP-418..420): CAS, leases, hypothesis gate.

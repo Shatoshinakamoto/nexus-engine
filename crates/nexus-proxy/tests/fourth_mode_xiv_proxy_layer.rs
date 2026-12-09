@@ -429,3 +429,39 @@ async fn xiv_proxy_layer_mutual_ed25519_every_endpoint() {
     }
     assert!(bad.is_empty(), "{bad:?}");
 }
+
+/// CAP-16209 CAP-16234 CAP-16259 CAP-16284 CAP-16309 CAP-16334 CAP-16359 CAP-16384 CAP-16409 CAP-16434 CAP-16459 CAP-16484: Audit-log hash-chain recording in NexusStore on every proxy-served grid endpoint: with `x-nexus-audit: 1` the call is appended to a
+/// MAC-chained table inside the proxy's NexusStore database and the answer carries `x-nexus-audit-seq` / `x-nexus-audit-mac`; the sequence grows by
+/// one per audited call, an unaudited call writes nothing, `GET /v1/nexus/layer/audit/verify` re-verifies the chain, and an edited row is reported broken.
+#[tokio::test]
+async fn xiv_proxy_layer_audit_chain_every_endpoint() {
+    let dbp = std::env::temp_dir().join(format!("nexus_xiv_proxy_audit_{}.db", std::process::id()));
+    let _ = std::fs::remove_file(&dbp);
+    std::env::set_var("NEXUS_XIV_AUDIT_DB", &dbp);
+    std::env::set_var("NEXUS_XIV_AUDIT_KEY", hex::encode([0x5au8; 32]));
+    let (base, _) = server("audit").await;
+    let mut bad = Vec::new();
+    let mut expect = 0u64;
+    for (idx, m, p) in ENDPOINTS {
+        let body = body_for(m);
+        let a = call(&base, m, p, &body, &[("x-nexus-audit", "1")], "", true).await;
+        expect += 1;
+        let seq = h(&a, "x-nexus-audit-seq").and_then(|v| v.parse::<u64>().ok());
+        let mac = h(&a, "x-nexus-audit-mac").unwrap_or("");
+        let plain = call(&base, m, p, &body, &[("x-nexus-trace", "1")], "", true).await;
+        if !(seq == Some(expect) && mac.len() == 64 && h(&plain, "x-nexus-audit-seq").is_none()) {
+            bad.push(format!("{idx} {p}: seq {seq:?} status {}", a.status));
+        }
+    }
+    assert!(bad.is_empty(), "{bad:?}");
+    let v = call(&base, "GET", "/v1/nexus/layer/audit/verify", b"", &[], "", true).await;
+    let v: serde_json::Value = serde_json::from_slice(&v.body).unwrap();
+    assert_eq!(v["ok"], true, "{v}");
+    assert_eq!(v["rows"].as_u64(), Some(expect));
+    let conn = rusqlite::Connection::open(&dbp).unwrap();
+    conn.execute("UPDATE nx_audit_chain SET path = '/forged' WHERE seq = 2", []).unwrap();
+    let v = call(&base, "GET", "/v1/nexus/layer/audit/verify", b"", &[], "", true).await;
+    let v: serde_json::Value = serde_json::from_slice(&v.body).unwrap();
+    assert_eq!(v["ok"], false);
+    assert!(v["broken"].as_array().unwrap().iter().any(|x| x == 2), "{v}");
+}

@@ -658,6 +658,7 @@ fn xiv_layer_routes(layer: Arc<crate::xiv_layer::LayerState>) -> Router<AppState
         .route("/v1/nexus/layer/spans", get(crate::xiv_layer::handle_spans))
         .route("/v1/nexus/layer/metrics", get(crate::xiv_layer::handle_metrics))
         .route("/v1/nexus/layer/stats", get(crate::xiv_layer::handle_stats))
+                .route("/v1/nexus/layer/audit/verify", get(crate::xiv_layer::handle_audit_verify))
         .layer(middleware::from_fn(gate))
         .with_state(layer)
 }

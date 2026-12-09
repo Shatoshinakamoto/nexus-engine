@@ -2738,6 +2738,7 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
                 .route("/v1/nexus/layer/spans", get(crate::xiv_layer::handle_spans))
                 .route("/v1/nexus/layer/metrics", get(crate::xiv_layer::handle_metrics))
                 .route("/v1/nexus/layer/stats", get(crate::xiv_layer::handle_stats))
+                .route("/v1/nexus/layer/audit/verify", get(crate::xiv_layer::handle_audit_verify))
                 .with_state(Arc::clone(&state.xiv_layer)),
         )
         // Domain XIV grid endpoints (batch 3).

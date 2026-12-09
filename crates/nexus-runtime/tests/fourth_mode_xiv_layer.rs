@@ -109,6 +109,11 @@ fn client_headers(kp: &ring::signature::Ed25519KeyPair, m: &str, path: &str, bod
 }
 
 async fn server(tag: &str) -> (String, std::path::PathBuf) {
+    server_with(tag, false).await
+}
+
+/// Same as [`server`]; with `audit` the NexusStore audit chain is switched on (db in the temp dir, fixed test key).
+async fn server_with(tag: &str, audit: bool) -> (String, std::path::PathBuf) {
     use nexus_runtime::server::{build_router, RuntimeAppState};
     // Budget buckets: 5 tokens, no refill, so exhaustion is deterministic. Set before any router is built.
     std::env::set_var("NEXUS_XIV_CLIENT_KEYS", hex::encode(client_key(7).public_key().as_ref()));
@@ -119,6 +124,10 @@ async fn server(tag: &str) -> (String, std::path::PathBuf) {
     std::fs::create_dir_all(&dir).unwrap();
     let mut st = RuntimeAppState::new(&dir, Some(512));
     st.management_token = Some(TOKEN.into());
+    if audit {
+        let store = nexus_store::NexusStore::open(dir.join("audit.db")).unwrap();
+        assert!(st.xiv_layer.set_audit(std::sync::Arc::new(store), &[0x5a; 32]));
+    }
     let app = build_router(std::sync::Arc::new(st));
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base = format!("http://{}", listener.local_addr().unwrap());
@@ -486,4 +495,58 @@ async fn xiv_layer_mutual_ed25519_every_endpoint() {
         }
     }
     assert!(bad.is_empty(), "{bad:?}");
+}
+
+
+/// CAP-14884 CAP-14909 CAP-14934 CAP-14984 CAP-15009 CAP-15034 CAP-15059 CAP-15084 CAP-15109 CAP-15134 CAP-15159 CAP-15184 CAP-15209 CAP-15234 CAP-15259 CAP-15284 CAP-15309 CAP-15334 CAP-15359 CAP-15384 CAP-15409 CAP-15434 CAP-15459 CAP-15484 CAP-15509 CAP-15534 CAP-15559 CAP-15584 CAP-15609 CAP-15634 CAP-15659 CAP-15684 CAP-15709 CAP-15734 CAP-15759 CAP-15784 CAP-15809 CAP-15884 CAP-15834 CAP-15909 CAP-15934 CAP-15959 CAP-15984 CAP-16009 CAP-16034 CAP-16059 CAP-16084 CAP-16109 CAP-16134 CAP-16159 CAP-16184 CAP-16509 CAP-16534 CAP-16559 CAP-16584 CAP-16609 CAP-16634 CAP-16659 CAP-16684 CAP-16709 CAP-16734 CAP-16759 CAP-16784 CAP-16809 CAP-16834 CAP-16859: Audit-log hash-chain recording in NexusStore on every existing grid endpoint: with `x-nexus-audit: 1` the call is appended to a
+/// MAC-chained table inside NexusStore and the answer carries the sequence number and MAC (`x-nexus-audit-seq`, `-mac`); the sequence grows by
+/// one per audited call, a call without the header writes nothing, `GET /v1/nexus/layer/audit/verify` re-verifies the whole chain, and editing a
+/// row or deleting one in the middle is reported as broken; a server with no audit store refuses the header with 501 before the handler runs.
+#[tokio::test]
+async fn xiv_layer_audit_chain_every_endpoint() {
+    let (base, dir) = server_with("audit", true).await;
+    let verify = |b: String| async move {
+        let r = call(&b, "GET", "/v1/nexus/layer/audit/verify", b"", &[], "", true).await;
+        serde_json::from_slice::<serde_json::Value>(&r.body).unwrap()
+    };
+    let mut bad = Vec::new();
+    let mut expect = 0u64;
+    for (idx, m, p) in ENDPOINTS {
+        let body = body_for(m);
+        let a = call(&base, m, p, &body, &[("x-nexus-audit", "1")], "", true).await;
+        expect += 1;
+        let seq = h(&a, "x-nexus-audit-seq").and_then(|v| v.parse::<u64>().ok());
+        let mac = h(&a, "x-nexus-audit-mac").unwrap_or("");
+        // An unaudited call must not write a row.
+        let plain = call(&base, m, p, &body, &[("x-nexus-trace", "1")], "", true).await;
+        let ok = seq == Some(expect) && mac.len() == 64 && mac.bytes().all(|c| c.is_ascii_hexdigit()) && h(&plain, "x-nexus-audit-seq").is_none();
+        if !ok {
+            bad.push(format!("{idx} {p}: seq {seq:?} mac {mac}"));
+        }
+    }
+    assert!(bad.is_empty(), "{bad:?}");
+    let v = verify(base.clone()).await;
+    assert_eq!(v["ok"], true, "{v}");
+    assert_eq!(v["rows"].as_u64(), Some(expect));
+    assert_eq!(v["head_rows"].as_u64(), Some(expect));
+
+    // Tamper with the file behind the server: one edited row and one deleted row are both detected.
+    let conn = rusqlite::Connection::open(dir.join("audit.db")).unwrap();
+    conn.execute("UPDATE nx_audit_chain SET status = 418 WHERE seq = 2", []).unwrap();
+    let v = verify(base.clone()).await;
+    assert_eq!(v["ok"], false);
+    assert!(v["broken"].as_array().unwrap().iter().any(|x| x == 2), "{v}");
+    conn.execute("DELETE FROM nx_audit_chain WHERE seq = 3", []).unwrap();
+    let v = verify(base.clone()).await;
+    assert!(v["broken"].as_array().unwrap().iter().any(|x| x == 4), "{v}");
+
+    // No store configured: the header is refused before the handler runs.
+    let (plain_base, _d2) = server("audit_off").await;
+    let before = runs(&plain_base).await;
+    let r = call(&plain_base, "POST", "/v1/nexus/slices/configure", b"{}", &[("x-nexus-audit", "1")], "", true).await;
+    assert_eq!(r.status, 501);
+    assert!(String::from_utf8_lossy(&r.body).contains("audit_not_configured"));
+    assert_eq!(runs(&plain_base).await, before);
+    let r = call(&base, "POST", "/v1/nexus/slices/configure", b"{}", &[("x-nexus-audit", "yes")], "", true).await;
+    assert_eq!(r.status, 400);
 }
