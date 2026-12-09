@@ -547,6 +547,9 @@ const POST_FREEZE_ACTIONS: ReadonlySet<string> = new Set([
   "sitesList",
   "sitesSettingsSet",
   "sitesOp",
+  "embodbStatus",
+  "embodbTools",
+  "embodbConfigSet",
   "telemetryRecent",
   "firingRecent",
   "firingCapture",
@@ -569,6 +572,8 @@ const POST_FREEZE_BODIES: unknown[] = [
   // Site-learning bodies: allowed ops, a learn with extra keys inside `learn` that must be dropped, a non-object
   // `learn`, refused ops (export/import/tick stay CLI/API only, wrong case), and settings carrying network-trust
   // keys that must be dropped (CWE-915).
+  // Embodied-memory switch bodies: both booleans, one missing (becomes false), extra keys dropped, a string refused.
+  { enabled: true, allow_write: true, path: "../x" }, { allow_write: true }, { enabled: "yes" },
   { op: "learn", learn: { url: "https://docs.example.org/", requested_by: "me", catdb: "notes", insecure_allow_private_hosts: ["10.0.0.1"] }, path: "/x" },
   { op: "learn", learn: ["https://e.org/"] }, { op: "suggest", text: "learn this site https://e.org/" }, { op: "forget", site_id: 3, forget_passages: true },
   { op: "import", bundle: {} }, { op: "export", site_id: 1 }, { op: "tick" }, { op: "LEARN" },

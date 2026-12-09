@@ -19,6 +19,7 @@ import { useEffect, useMemo, useState } from "react";
 import registry from "../../../registry/mcp-toolkits.json";
 import { Badge, Button, Callout, Card, CodeBlock, Dialog, EmptyState, Field, Input, Page, Select, Skeleton, Switch, Tabs, TextArea, fmtNumber, TableWrap } from "../components/ui";
 import { McpStudioCard } from "../components/McpStudioCard";
+import { EmbodiedMemory } from "../components/EmbodiedMemory";
 import { ToolShare } from "../components/ToolShare";
 import { ToolResultCard } from "../components/ToolCards";
 import { cardFor, unwrapExecuteResult } from "../shared/tool-cards";
@@ -465,6 +466,7 @@ function Toolkits() {
         ) : null}
       </Dialog>
       <McpStudioCard />
+      <EmbodiedMemory />
     </>
   );
 }

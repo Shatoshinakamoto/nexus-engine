@@ -784,6 +784,13 @@ export function createMockBridge(): Bridge {
         return ok({ enabled: false, auto_bound: false });
       case "catdbList":
         return ok({ enabled: false, auto_bound: false, databases: [] });
+      case "embodbStatus":
+        // Honest preview: no runtime, so embodied memory is off and nothing is stored.
+        return ok({ enabled: false, allow_write: false, files: {} });
+      case "embodbTools":
+        return ok({ tools: [] });
+      case "embodbConfigSet":
+        return { ok: false, error: "Embodied memory runs in the NEXUS runtime; start the desktop app with the runtime to use it.", status: 503, code: "E_UPSTREAM" };
       case "sitesList":
         // Honest preview: no runtime, so site learning is off and nothing was learned.
         return ok({ config: { enabled: false, refresh_days: 30, auto_refresh: true }, sites: [], usage: { pages: 0, bytes: 0 } });

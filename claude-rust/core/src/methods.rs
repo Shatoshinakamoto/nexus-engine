@@ -172,7 +172,7 @@ pub const PROXY_ACTIONS: [&str; 47] = [
 ];
 
 /// nexus-runtime routes the window may ask the shell to call.
-pub const RUNTIME_ACTIONS: [&str; 137] = [
+pub const RUNTIME_ACTIONS: [&str; 140] = [
     "health",
     "models",
     "safeguardsGet",
@@ -330,6 +330,10 @@ pub const RUNTIME_ACTIONS: [&str; 137] = [
     "sitesList",
     "sitesSettingsSet",
     "sitesOp",
+    // Embodied memory (docs/features/embodied-databases.md, EMB-13b): status, tool list, on/off + write switch.
+    "embodbStatus",
+    "embodbTools",
+    "embodbConfigSet",
 ];
 
 /// Proxy actions that change state or run code: confirmed natively and audited.
@@ -350,7 +354,7 @@ pub const SENSITIVE_PROXY_ACTIONS: [&str; 12] = [
 ];
 
 /// Runtime actions that change state: confirmed natively and audited.
-pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 52] = [
+pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 53] = [
     "safeguardsToggle",
     "safeguardsProfile",
     "governorSet",
@@ -418,6 +422,8 @@ pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 52] = [
     "catdbConfigSet",
     // Site learning: turning it on (or raising its pace) lets the runtime fetch web pages in the background.
     "sitesSettingsSet",
+    // Embodied memory: turning it on or allowing writes lets agents keep records of screens, tasks and skills.
+    "embodbConfigSet",
 ];
 
 /// Named slots of the encrypted vault.

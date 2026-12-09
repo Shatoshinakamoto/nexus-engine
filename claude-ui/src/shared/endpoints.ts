@@ -546,6 +546,22 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
     if (body.learn !== undefined) body.learn = pick(obj(body.learn), SITES_LEARN_KEYS);
     return { method: "POST", path: "/v1/nexus/catdb/sites/op", body };
   },
+  // Embodied memory (docs/features/embodied-databases.md, EMB-13b). SECURITY: the window reads status and the tool
+  // list and can switch the feature and its write access, nothing else; it never runs a tool (agents do, with the
+  // management token). Both switches must be booleans; a missing one is false (deny by default, NIST AC-3, CWE-20);
+  // the switch is sensitive (native confirmation + audit).
+  embodbStatus: () => ({ method: "GET", path: "/v1/nexus/embodb/status" }),
+  embodbTools: () => ({ method: "GET", path: "/v1/nexus/embodb/tools" }),
+  embodbConfigSet: (b) => {
+    const o = obj(b);
+    const flag = (k: string): boolean => {
+      const v = o[k];
+      if (v === undefined) return false;
+      if (typeof v !== "boolean") throw new Error(`Invalid ${k}`);
+      return v;
+    };
+    return { method: "POST", path: "/v1/nexus/embodb/config", body: { enabled: flag("enabled"), allow_write: flag("allow_write") } };
+  },
 };
 
 /**

@@ -272,6 +272,10 @@ export const RUNTIME_ACTIONS = [
   "sitesList",
   "sitesSettingsSet",
   "sitesOp",
+  // Embodied memory (docs/features/embodied-databases.md, EMB-13b): status, tool list, on/off + write switch.
+  "embodbStatus",
+  "embodbTools",
+  "embodbConfigSet",
 ] as const;
 export type RuntimeAction = (typeof RUNTIME_ACTIONS)[number];
 
@@ -371,6 +375,8 @@ export const SENSITIVE_RUNTIME_ACTIONS: readonly RuntimeAction[] = [
   "catdbConfigSet",
   // Site learning: turning it on (or raising its pace) lets the runtime fetch web pages in the background.
   "sitesSettingsSet",
+  // Embodied memory: turning it on or allowing writes lets agents keep records of screens, tasks and skills.
+  "embodbConfigSet",
 ];
 
 /**

@@ -684,6 +684,23 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
         // Site learning (docs/features/site-learning.md). SECURITY: the same allow-lists as SITES_OPS / SITES_KEYS /
         // SITES_SETTINGS_KEYS in endpoints.ts (CWE-20, CWE-915); settings use the runtime's narrow merge route, which
         // cannot touch private-host exceptions, proxies, CAs or trusted bundle keys (CWE-918).
+        // Embodied memory (docs/features/embodied-databases.md, EMB-13b). SECURITY: same rules as endpoints.ts: status,
+        // tool list and the two switches only (the window never runs a tool); a missing switch is false, a non-boolean
+        // is refused (NIST AC-3, CWE-20).
+        "embodbStatus" => EndpointCall::get("/v1/nexus/embodb/status"),
+        "embodbTools" => EndpointCall::get("/v1/nexus/embodb/tools"),
+        "embodbConfigSet" => {
+            let mut m = Map::new();
+            for k in ["enabled", "allow_write"] {
+                let v = match o.get(k) {
+                    None => false,
+                    Some(Value::Bool(v)) => *v,
+                    Some(_) => return Err(format!("Invalid {k}")),
+                };
+                m.insert(k.into(), Value::Bool(v));
+            }
+            EndpointCall::post("/v1/nexus/embodb/config", Value::Object(m))
+        }
         "sitesList" => EndpointCall::get("/v1/nexus/catdb/sites"),
         "sitesSettingsSet" => EndpointCall::post(
             "/v1/nexus/catdb/sites/settings",
