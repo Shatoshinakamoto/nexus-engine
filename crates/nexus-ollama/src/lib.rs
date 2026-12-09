@@ -58,6 +58,8 @@ pub mod lmstudio;
 pub mod nexus_format;
 pub mod ollama;
 pub mod dbrt;
+pub mod dbrt_moe;
+pub mod nxm_dbrt_segments;
 pub mod prequant;
 pub mod quant;
 pub mod safetensors;

@@ -1,0 +1,26 @@
+---
+title: .dbrt Architecture, Partitions & Sparse MoE
+description: Interactive 3D & Structural visualizer for the NEXUS .dbrt container family (DBA-1..12): calibrated confidence gate routing, Hot/Warm/Archive SQLite partitions, mmap .dbex extents, sparse k/E MoE paging, .nxm v2 SEG 4/5 packs, and Ed25519-signed public snapshots.
+group: Database architectures
+order: 23
+scene: dbrt-architecture
+status: implemented
+status_note: Calibrated confidence routing (routing.rs), partitioned LRU tiers (partitions.rs), sealed .dbar chains (archive.rs), mmap .dbex stores (extents.rs), zero-copy CNB trees (cnb_tree.rs), sparse k/E MoE (dbrt_moe.rs), .nxm v2 SEG 4/5 carrier (nxm_dbrt_segments.rs), and signed public snapshots (catdb_snapshot_routes.rs) are built and tested.
+ref: docs/roadmap/DBRT-ARCHITECTURE-PLAN.md, docs/features/dbrt-container.md, docs/features/catdb-context.md
+lab: catdb-and-site-learning, file-formats
+---
+# .dbrt Architecture, Partitions & Sparse MoE
+
+```lab dbrt-architecture
+```
+
+:::plain In plain English
+A `.dbrt` ("database runtime") model stores tensors and catalog structures in **4 KiB-aligned, per-extent SHA-256 verified spans** instead of one giant opaque blob. Queries use a calibrated confidence margin (`p1 - p2`) so uncertain prompts fall back cleanly to the whole store instead of missing facts, while confident prompts touch only a single hot partition or the exact `top-k` of `E` sparse MoE experts. Unused partitions demote automatically (`Hot` → `Warm` → Ed25519-sealed `Archive`), and opt-in public snapshots exclude `lessons/*` and sign every manifest and extent before serving.
+:::
+
+## Core Components
+
+- **Confidence-gated routing (`DBA-1`)**: calibrated probability margin `p1 - p2` avoids losing known-item recall while boosting precision@k.
+- **Tiered Partitions & Atomic Split (`DBA-2/5`)**: bounded LRU handle pool (`Hot`), disk SQLite (`Warm`), and signed `DBAR` archives (`Archive`).
+- **mmap Extents & Sparse MoE (`DBA-3/6/7/8`)**: zero-copy `memmap2` `.dbex` BM25/vector extents, `dbrt-cnb-tree-v1` parity, sparse `k/E` MoE paging, and `.nxm` v2 SEG 4/5 carriers.
+- **Public Signed Snapshots (`DBA-11`)**: opt-in read-only endpoints with per-IP RPM limits, bounded HTTP `Range`, and automatic exclusion of `lessons/*` and raw `research` notes.

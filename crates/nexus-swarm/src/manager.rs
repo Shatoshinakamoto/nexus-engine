@@ -693,6 +693,38 @@ impl SwarmManager {
         self.subscribe_kind(topic::TopicKind::Skills, topic::SKILLS_BASE)
     }
 
+    /// Share a signed experience-memory lesson bundle (LRN-9b) on the one lessons topic. Returns its SHA-256.
+    ///
+    /// # Errors
+    /// [`ManagerError::Killed`], [`ManagerError::Disabled`] when `share_lessons` is off, or [`ManagerError::Topic`]
+    /// above 16 MiB or without room.
+    ///
+    /// # Security
+    /// The swarm does not parse bundles; receivers verify the Ed25519 signature, secret-free constraints, and their
+    /// own trusted-publisher list (`catdb.json`).
+    pub fn publish_lesson_bundle(&self, bytes: Vec<u8>) -> Result<[u8; 32], ManagerError> {
+        self.publish_kind(topic::TopicKind::Lessons, topic::LESSONS_BASE, bytes)
+    }
+
+    /// Stop sharing one lesson bundle (replaced by a newer one). Never refused.
+    pub fn unpublish_lesson_bundle(&self, sha256: &[u8; 32]) -> bool {
+        self.inner.topics.remove(&topic::TopicKind::Lessons.id(&topic::LESSONS_BASE), sha256)
+    }
+
+    /// Stop sharing every lesson bundle this node published (switch turned off). Never refused.
+    pub fn withdraw_lesson_bundles(&self) {
+        self.inner.topics.clear(&topic::TopicKind::Lessons.id(&topic::LESSONS_BASE));
+    }
+
+    /// Collect lesson bundles other nodes share (LRN-9b). Each arrives once after its SHA-256 and the 16 MiB cap
+    /// are checked; drop the receiver to stop.
+    ///
+    /// # Errors
+    /// [`ManagerError::Killed`], or [`ManagerError::Disabled`] when `share_lessons` is off.
+    pub fn subscribe_lesson_bundles(&self) -> Result<tokio::sync::mpsc::Receiver<topic::ReceivedBlob>, ManagerError> {
+        self.subscribe_kind(topic::TopicKind::Lessons, topic::LESSONS_BASE)
+    }
+
     fn publish_kind(&self, kind: topic::TopicKind, base_sha256: [u8; 32], bytes: Vec<u8>) -> Result<[u8; 32], ManagerError> {
         if kill::is_engaged() {
             return Err(ManagerError::Killed);

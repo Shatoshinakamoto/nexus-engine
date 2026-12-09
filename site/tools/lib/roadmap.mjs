@@ -54,6 +54,10 @@ export const PLANS = [
   { key: 'SWM', file: 'docs/roadmap/PEER-SWARM-PLAN.md', title: 'Peer swarm: automatic peering and slice swarms', learn: 'learn/peer-swarm.html' },
   { key: 'NT', file: 'docs/roadmap/NETWORK-TRAINING-ROADMAP.md', title: 'Network training (.nxu and .nxz)', learn: 'learn/network-training.html' },
   { key: 'SWP', file: 'docs/roadmap/SWEEP-MODES-ROADMAP.md', title: 'Sweep modes and retrieval settings', learn: 'learn/sweep-modes.html' },
+  { key: 'DBA', file: 'docs/roadmap/DBRT-ARCHITECTURE-PLAN.md', title: 'Database architectures (.dbrt, .dbex, .dbar)', learn: 'lab/dbrt-architecture.html' },
+  { key: 'LRN', file: 'docs/roadmap/DB-SELF-LEARNING-PLAN.md', title: 'Self-learning databases and experience memory', learn: 'lab/experience-memory.html' },
+  { key: 'EMB', file: 'docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md', title: 'Embodied intelligence databases (nexus-embodb)', learn: 'lab/embodied-databases.html' },
+  { key: 'ARX', file: 'docs/roadmap/ARTEX-INTEGRATION-PLAN.md', title: 'ARTEX integration and native agent safety', learn: 'reference/commands/nexus-artex.html' },
 ];
 
 /** Status keys in display order with their exact vocabulary wording. */

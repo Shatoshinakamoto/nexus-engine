@@ -73,6 +73,24 @@ so the same model sliced the same way gives the same swarm on every machine, and
 read or written. Region widths in the picture are schematic.
 :::
 
+## Database &amp; carrier formats (`.dbrt`, `.dbex`, `.dbar`, `.nxm` v2 SEG 4/5)
+
+| Format | Magic | Alignment | Integrity &amp; Privacy Controls | Source Crate |
+|---|---|---|---|---|
+| `.dbrt` (`dbrt-nexus-v1`, `dbrt-cnb-tree-v1`, `dbrt-moe-v1`) | `DBRT\0\x01\0\0` | `4096` B page boundary | Header `<= 16 MiB`, `<= 100,000` tensors, per-tensor SHA-256, extension check refuses `.nexus`/`.nxm` | `crates/nexus-ollama/src/{dbrt,dbrt_moe}.rs`, `crates/nexus-catdb/src/cnb_tree.rs` |
+| `.dbex` (hot mmap extents) | `DBEX\0\x01\0\0` | `4096` B page boundary | Header `<= 8 MiB`, BLAKE2b-64 + exact token verification, per-extent SHA-256, F32/Q8_0 vectors | `crates/nexus-catdb/src/extents.rs` |
+| `.dbar` (sealed partition archive) | `DBAR\0\x01\0\0` | `4096` B page boundary | Header `<= 4 MiB`, `prev_seal_sha256` chain, Ed25519 verified before JSON parse, refuses private partitions on `for_sharing` | `crates/nexus-catdb/src/archive.rs` |
+| `.nxm` v2 SEG 4 / SEG 5 carriers | `NXM\0\x02\0\0\0` | `4096` B page boundary | Carries `.dbrt` (SEG 4, `DBA-8`) + optional `nexus-embodb-pack-v1` (SEG 5, `EMB-14`) verified against Page 0 `global_merkle_root` | `crates/nexus-ollama/src/nxm_dbrt_segments.rs` |
+
+```gen consts names=DBRT_ALIGN,MAX_DBRT_HEADER,MAX_DBRT_TENSORS,DBRT_NEXUS_KIND file=crates/nexus-ollama/src/dbrt.rs
+```
+
+```gen consts names=DBEX_ALIGN,MAX_DBEX_HEADER,MAX_DBEX_DOCS,MAX_DBEX_TERMS file=crates/nexus-catdb/src/extents.rs
+```
+
+```gen consts names=DBAR_ALIGN,MAX_ARCHIVE_HEADER,MAX_ARCHIVE_BYTES file=crates/nexus-catdb/src/archive.rs
+```
+
 ## Related scenes
 
 ```gen lab-list group=Formats and loading

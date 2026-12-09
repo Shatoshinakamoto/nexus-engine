@@ -107,7 +107,10 @@ versions before 0.17.12). Re-check with `cargo audit` on the PC pass.
 - Summaries are extractive (no model); readable but terse (model-written summaries are LRN-7, PC).
 - Feedback stores the voted question as a passage (source `feedback`); undo forgets it. The LRN-8 accuracy gain is
   on a synthetic set where the voted questions share vocabulary with the held-out ones.
-- Bundles move by file today; a swarm capability that ships them automatically (like `share.sites`) is not built.
+- Swarm sharing (`LRN-9b`): verified lesson bundles can now sync automatically across trusted swarm peers on the
+  `share.lessons` topic (`crates/nexus-swarm`, `crates/nexus-runtime/src/lessons_share.rs`) guarded by
+  `mesh_egress` fail-closed inspection (raw secrets/paths refused before publish, imported fixes capped at candidate
+  confidence 0.2 and never auto-verified).
 - Tokens that are not secret but look random (hashes, long ids) are redacted too.
 
 ## 7. Troubleshooting

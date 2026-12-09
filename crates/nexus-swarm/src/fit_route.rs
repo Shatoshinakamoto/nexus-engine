@@ -60,7 +60,10 @@ pub struct FitSummary {
 impl FitSummary {
     /// Measured decode speed (milli tok/s) for `swarm`, if the node reported one.
     pub fn decode_for(&self, swarm: &[u8; 32]) -> Option<u64> {
-        self.decode.iter().find(|(s, _)| s == swarm).map(|(_, v)| *v)
+        self.decode
+            .iter()
+            .find(|(s, _)| s == swarm)
+            .map(|(_, v)| *v)
     }
 
     /// The advert JSON value.
@@ -78,7 +81,11 @@ impl FitSummary {
         if self.decode.len() > MAX_MODELS {
             return Err(AdvertError::TooMany);
         }
-        if self.bw_mb_s == 0 || self.bw_mb_s > MAX_BW_MB_S || self.ram_gib == 0 || self.ram_gib > MAX_RAM_GIB {
+        if self.bw_mb_s == 0
+            || self.bw_mb_s > MAX_BW_MB_S
+            || self.ram_gib == 0
+            || self.ram_gib > MAX_RAM_GIB
+        {
             return Err(AdvertError::BadShape);
         }
         let mut seen = std::collections::HashSet::new();
@@ -93,7 +100,11 @@ impl FitSummary {
 }
 
 fn hex32(s: &str) -> Option<[u8; 32]> {
-    if s.len() != 64 || !s.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)) {
+    if s.len() != 64
+        || !s
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+    {
         return None;
     }
     hex::decode(s).ok()?.try_into().ok()
@@ -107,10 +118,17 @@ fn hex32(s: &str) -> Option<[u8; 32]> {
 pub fn parse(v: &Value, advertised: &[[u8; 32]]) -> Result<FitSummary, AdvertError> {
     let m = v.as_object().ok_or(AdvertError::BadShape)?;
     // SECURITY: exact key set (CWE-20), so no extra data rides along.
-    if m.len() != 4 || !["card", "bw_mb_s", "ram_gib", "decode"].iter().all(|k| m.contains_key(*k)) {
+    if m.len() != 4
+        || !["card", "bw_mb_s", "ram_gib", "decode"]
+            .iter()
+            .all(|k| m.contains_key(*k))
+    {
         return Err(AdvertError::BadShape);
     }
-    let card = m["card"].as_str().and_then(hex32).ok_or(AdvertError::BadShape)?;
+    let card = m["card"]
+        .as_str()
+        .and_then(hex32)
+        .ok_or(AdvertError::BadShape)?;
     let bw_mb_s = m["bw_mb_s"].as_u64().ok_or(AdvertError::BadShape)?;
     let ram_gib = m["ram_gib"].as_u64().ok_or(AdvertError::BadShape)?;
     let rows = m["decode"].as_array().ok_or(AdvertError::BadShape)?;
@@ -123,11 +141,23 @@ pub fn parse(v: &Value, advertised: &[[u8; 32]]) -> Result<FitSummary, AdvertErr
         if o.len() != 2 {
             return Err(AdvertError::BadShape);
         }
-        let s = o.get("swarm").and_then(Value::as_str).and_then(hex32).ok_or(AdvertError::BadShape)?;
-        let d = o.get("milli_tok_s").and_then(Value::as_u64).ok_or(AdvertError::BadShape)?;
+        let s = o
+            .get("swarm")
+            .and_then(Value::as_str)
+            .and_then(hex32)
+            .ok_or(AdvertError::BadShape)?;
+        let d = o
+            .get("milli_tok_s")
+            .and_then(Value::as_u64)
+            .ok_or(AdvertError::BadShape)?;
         decode.push((s, d));
     }
-    let f = FitSummary { card, bw_mb_s, ram_gib, decode };
+    let f = FitSummary {
+        card,
+        bw_mb_s,
+        ram_gib,
+        decode,
+    };
     f.check(advertised)?;
     Ok(f)
 }
@@ -153,14 +183,25 @@ pub struct Ranked {
 
 /// Orders the adverts that list `swarm` for a job. Measured nodes below `floor_tok_s` go after every node that
 /// meets it; nodes without fit facts go last (in advert order). Ties break on node key, so the order is stable.
-pub fn rank(adverts: &[&Advert], swarm: &[u8; 32], job: JobWeight, floor_tok_s: f64) -> Vec<Ranked> {
-    let floor = if floor_tok_s.is_finite() && floor_tok_s > 0.0 { floor_tok_s } else { 0.0 };
+pub fn rank(
+    adverts: &[&Advert],
+    swarm: &[u8; 32],
+    job: JobWeight,
+    floor_tok_s: f64,
+) -> Vec<Ranked> {
+    let floor = if floor_tok_s.is_finite() && floor_tok_s > 0.0 {
+        floor_tok_s
+    } else {
+        0.0
+    };
     let mut rows: Vec<(u8, Ranked)> = adverts
         .iter()
         .filter(|a| a.models.iter().any(|m| &m.swarm == swarm))
         .map(|a| {
             let fit = a.fit.as_ref();
-            let tok = fit.and_then(|f| f.decode_for(swarm)).map(|v| v as f64 / 1000.0);
+            let tok = fit
+                .and_then(|f| f.decode_for(swarm))
+                .map(|v| v as f64 / 1000.0);
             let score = match (fit, tok) {
                 (Some(_), Some(t)) if job == JobWeight::Heavy => Some(t),
                 // Light: speed per GB/s of the node's bandwidth: a small node that is fast enough wins.
@@ -172,7 +213,14 @@ pub fn rank(adverts: &[&Advert], swarm: &[u8; 32], job: JobWeight, floor_tok_s: 
                 Some(_) => 1,
                 None => 2,
             };
-            (tier, Ranked { node: a.node, decode_tok_s: tok, score })
+            (
+                tier,
+                Ranked {
+                    node: a.node,
+                    decode_tok_s: tok,
+                    score,
+                },
+            )
         })
         .collect();
     rows.sort_by(|(ta, a), (tb, b)| {
@@ -198,6 +246,7 @@ mod tests {
             share_diag: true,
             share_sites: true,
             share_skills: true,
+            share_lessons: true,
             share_nxu: true,
             inference: Some(PeerScope::All),
             training: None,
@@ -211,18 +260,37 @@ mod tests {
     fn models() -> Vec<ModelEntry> {
         [BIG, SMALL]
             .iter()
-            .map(|s| ModelEntry { swarm: *s, caps: vec![Capability::ShareSlices, Capability::RunCubeStage] })
+            .map(|s| ModelEntry {
+                swarm: *s,
+                caps: vec![Capability::ShareSlices, Capability::RunCubeStage],
+            })
             .collect()
     }
 
     fn node(fit: Option<FitSummary>) -> Advert {
         let id = NodeIdentity::ephemeral().unwrap();
-        let w = advert::build_full(&id, 1, 1_000, 300, &[], &models(), &sw(), None, fit.as_ref()).unwrap();
+        let w = advert::build_full(
+            &id,
+            1,
+            1_000,
+            300,
+            &[],
+            &models(),
+            &sw(),
+            None,
+            fit.as_ref(),
+        )
+        .unwrap();
         advert::verify(&w, 1_010).unwrap()
     }
 
     fn fit(bw: u64, big: u64, small: u64) -> FitSummary {
-        FitSummary { card: [9u8; 32], bw_mb_s: bw, ram_gib: 16, decode: vec![(BIG, big), (SMALL, small)] }
+        FitSummary {
+            card: [9u8; 32],
+            bw_mb_s: bw,
+            ram_gib: 16,
+            decode: vec![(BIG, big), (SMALL, small)],
+        }
     }
 
     #[test]
@@ -239,7 +307,9 @@ mod tests {
         // Row for a swarm the advert does not list.
         let mut f = fit(38_900, 1, 1);
         f.decode.push(([3u8; 32], 5));
-        assert!(advert::build_full(&id, 1, 1_000, 300, &[], &models(), &sw(), None, Some(&f)).is_err());
+        assert!(
+            advert::build_full(&id, 1, 1_000, 300, &[], &models(), &sw(), None, Some(&f)).is_err()
+        );
         // Out-of-range bandwidth and duplicate rows.
         assert!(parse(&fit(0, 1, 1).to_json(), &[BIG, SMALL]).is_err());
         let mut d = fit(1, 1, 1);
@@ -260,11 +330,20 @@ mod tests {
         let bare = node(None);
         let ads = [&bare, &cloud, &pc];
         let heavy = rank(&ads, &BIG, JobWeight::Heavy, 10.0);
-        assert_eq!(heavy[0].node, pc.node, "heavy job on the big model -> fastest node");
+        assert_eq!(
+            heavy[0].node, pc.node,
+            "heavy job on the big model -> fastest node"
+        );
         assert_eq!(heavy[1].node, cloud.node, "below the floor but measured");
-        assert_eq!(heavy[2].node, bare.node, "no fit facts -> last, never dropped");
+        assert_eq!(
+            heavy[2].node, bare.node,
+            "no fit facts -> last, never dropped"
+        );
         let light = rank(&ads, &SMALL, JobWeight::Light, 10.0);
-        assert_eq!(light[0].node, cloud.node, "light job -> the node whose speed costs least bandwidth");
+        assert_eq!(
+            light[0].node, cloud.node,
+            "light job -> the node whose speed costs least bandwidth"
+        );
         assert_eq!(light.len(), 3);
     }
 }

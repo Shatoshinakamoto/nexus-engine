@@ -19,6 +19,7 @@ fn main() {
         share_diag: true,
         share_sites: true,
         share_skills: true,
+        share_lessons: true,
         share_nxu: true,
         inference: Some(PeerScope::All),
         training: Some(PeerScope::Trusted),
@@ -26,17 +27,36 @@ fn main() {
     };
     let models = vec![ModelEntry {
         swarm: [7u8; 32],
-        caps: vec![Capability::ShareSlices, Capability::RunEngine("llama".into()), Capability::RunOgec(Modality::Text)],
+        caps: vec![
+            Capability::ShareSlices,
+            Capability::RunEngine("llama".into()),
+            Capability::RunOgec(Modality::Text),
+        ],
     }];
-    let addrs = vec!["203.0.113.4:4433".parse().unwrap(), "[2001:db8::4]:4433".parse().unwrap()];
+    let addrs = vec![
+        "203.0.113.4:4433".parse().unwrap(),
+        "[2001:db8::4]:4433".parse().unwrap(),
+    ];
     let good = advert::build(&id, 1, 1_000, 300, &addrs, &models, &sw).expect("build");
     let text = String::from_utf8(good.clone()).unwrap();
     let write = |name: &str, b: &[u8]| std::fs::write(dir.join(name), b).expect("write");
     write("01_valid", &good);
-    write("02_bad_sig", text.replace("\"seq\":1", "\"seq\":2").as_bytes());
-    write("03_wrong_type", text.replace("\"advert\"", "\"want\"").as_bytes());
-    write("04_extra_key", text.replacen('{', "{\"x\":1,", 1).as_bytes());
-    write("05_float", text.replace("\"seq\":1", "\"seq\":1.5").as_bytes());
+    write(
+        "02_bad_sig",
+        text.replace("\"seq\":1", "\"seq\":2").as_bytes(),
+    );
+    write(
+        "03_wrong_type",
+        text.replace("\"advert\"", "\"want\"").as_bytes(),
+    );
+    write(
+        "04_extra_key",
+        text.replacen('{', "{\"x\":1,", 1).as_bytes(),
+    );
+    write(
+        "05_float",
+        text.replace("\"seq\":1", "\"seq\":1.5").as_bytes(),
+    );
     write("06_truncated", &good[..good.len() / 2]);
     write("07_empty", b"");
 }

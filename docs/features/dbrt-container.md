@@ -100,7 +100,13 @@ advisory scan in `docs/SECURITY-LOG.md`).
   unaffected (tests compare logits bit for bit).
 * Adapter generations (`NT-05`) and `.nxn` sidecars are applied to `.nexus` files only; convert back with
   `dbrt-unpack` to use them.
-* The dbrt-runtime model kinds (classifier trees, MoE expert layers) run in the Python runtime, not in the engine.
+* Rust `.dbrt` hot path (`DBA-1..8`, `DBA-11`): `nexus-catdb` now implements `extents` (memory-mapped binary BM25
+  and quantized vector packs), `cnb_tree` (`dbrt-cnb-tree-v1` inference in Rust), `partitions` & `archive`
+  (`.dbar`/`.dbex` snapshots), and `nexus-ollama` supports `.dbrt` MoE expert segments (`dbrt_moe.rs`) and `.nxm`
+  v2 `SEG 4`/`SEG 5` routing/DB carriers (`nxm_dbrt_segments.rs`). Large real-weight MoE and multi-million-passage
+  cold-NVMe verification remain PC-scoped (`DBA-9`, `DBA-10`, `DBA-13..16`).
+* Research benchmarks: [`DBA-3 Rust hot-path benchmark`](../research/dba3-rust-hot-path-benchmark.md) and
+  [`DBA-12 server runtime study`](../research/dba12-server-runtime-study.md).
 
 ## 7. Troubleshooting
 

@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+cargo run --release -j 2 -p nexus-catdb --example dba3_bench

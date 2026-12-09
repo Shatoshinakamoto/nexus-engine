@@ -175,9 +175,63 @@ const FORMATS = Object.freeze({
       { key: 'blocks', name: 'Hypothetical Paged Blocks', range: 'simulation only', color: 'muted', kind: 'eof', h: 0.58, r: 3.2, check: 'Marked runtime_verified=false; advisory planning data only, never executed directly.' },
     ],
   },
+  dbrt: {
+    name: '.dbrt Database-Runtime Container',
+    role: '4 KiB page-aligned model, classifier tree & sparse MoE extents',
+    source: 'crates/nexus-ollama/src/{dbrt,dbrt_moe}.rs · crates/nexus-catdb/src/cnb_tree.rs',
+    align: '4096 B page boundary (DBRT_ALIGN)',
+    sigScheme: 'Per-tensor FIPS 180-4 SHA-256 + ext/ allow-list',
+    formula:
+      'magic == DBRT\\0\\x01\\0\\0  ∧  H ≤ 16 MiB  ∧  tensors ≤ 100,000\n'
+      + '∀ tensor t: t.offset % 4096 == 0  ∧  t.offset + t.nbytes ≤ EOF\n'
+      + 'SHA-256(file[t.offset .. t.offset + t.nbytes]) == t.sha256',
+    strata: [
+      { key: 'magic', name: 'DBRT Magic Header', range: '0x000..0x008', color: 'violet', kind: 'magic', h: 0.58, r: 3.1, check: 'Exact magic DBRT\\0\\x01\\0\\0; .nexus/.nxm extensions rejected fail-closed (CWE-436).' },
+      { key: 'hlen', name: 'Header Length (u64)', range: '0x008..0x010', color: 'amber', kind: 'digest', h: 0.48, r: 3.15, check: 'Header length H checked 1 ≤ H ≤ 16 MiB BEFORE allocation (CWE-400).' },
+      { key: 'hdr', name: 'Tensor Directory JSON', range: '16 .. 16+H', color: 'cyan', kind: 'meta', h: 0.92, r: 3.65, check: 'Verifies dtype allow-list, ≤ 8 dims, kind tag (dbrt-nexus-v1 / cnb-tree / moe), no overlaps.' },
+      { key: 'pad', name: 'Page Alignment Pad', range: 'to align4096', color: 'muted', kind: 'align', h: 0.42, r: 3.2, check: 'Pads JSON directory to next 4096 B OS page for zero-copy mmap.' },
+      { key: 'manifest', name: 'nexus/manifest | Tree Extent', range: 'aligned page N', color: 'green', kind: 'digest', h: 0.85, r: 3.55, check: 'SHA-256 verified before parsing NexusManifest or CNB classification tree.' },
+      { key: 'weights', name: 'Page-Aligned t/* Weights', range: 'k * 4096 .. EOF', color: 'accent', kind: 'payload', h: 1.5, r: 3.7, check: 'Every weight/expert extent mapped via memmap2; per-extent SHA-256 verified before execution.' },
+    ],
+  },
+  dbex: {
+    name: '.dbex Hot Mmap Extent Store',
+    role: 'Zero-copy BM25 postings + F32/Q8_0 partition vector extents',
+    source: 'crates/nexus-catdb/src/extents.rs (DBA-3)',
+    align: '4096 B page boundary (DBEX_ALIGN)',
+    sigScheme: 'Per-extent SHA-256 digest checked on MmapExtentStore::open',
+    formula:
+      'magic == DBEX\\0\\x01\\0\\0  ∧  H ≤ 8 MiB  ∧  docs ≤ 500,000\n'
+      + 'Lookup = BLAKE2b-64(tok) -> vocab/index -> exact token verify\n'
+      + 'Cosine scan runs strictly on routed partition .dbex (up to ~19x smaller)',
+    strata: [
+      { key: 'magic', name: 'DBEX Magic + H (u64)', range: '0x000..0x010', color: 'violet', kind: 'magic', h: 0.56, r: 3.1, check: 'Magic DBEX\\0\\x01\\0\\0 and header bound check (≤ 8 MiB, no symlinks CWE-59).' },
+      { key: 'hdr', name: 'DbexHeader JSON Table', range: '16 .. 16+H', color: 'cyan', kind: 'meta', h: 0.85, r: 3.55, check: 'deny_unknown_fields; monotonic non-overlapping 4096-aligned ExtentSpans.' },
+      { key: 'vocab', name: 'vocab/index + vocab/blob', range: 'aligned pages', color: 'amber', kind: 'digest', h: 0.9, r: 3.5, check: 'Sorted BLAKE2b-64 hashes paired with exact token byte verification.' },
+      { key: 'bm25', name: 'bm25/postings + docs/meta', range: 'aligned pages', color: 'accent', kind: 'payload', h: 1.15, r: 3.6, check: 'SHA-256 verified before mmap; zero-alloc IDF*TF scoring.' },
+      { key: 'vec', name: 'Optional vec/f32 | vec/q8', range: 'aligned .. EOF', color: 'green', kind: 'payload', h: 1.0, r: 3.6, check: 'Checked vec_dim ≤ 4096 and exact Q8_0 / F32 stride bounds.' },
+    ],
+  },
+  dbar: {
+    name: '.dbar Sealed Partition Archive',
+    role: 'Hash-chained & Ed25519-signed cold/public catdb partition archive',
+    source: 'crates/nexus-catdb/src/archive.rs · catdb_snapshot_routes.rs (DBA-4, DBA-11)',
+    align: '4096 B page boundary (DBAR_ALIGN)',
+    sigScheme: 'Ed25519 over canonical body + prev_seal_sha256 + per-extent SHA-256',
+    formula:
+      'magic == DBAR\\0\\x01\\0\\0  ∧  H ≤ 4 MiB  ∧  file ≤ 1 GiB\n'
+      + 'for_sharing == true => MUST reject is_private == true (CWE-359)\n'
+      + 'ED25519.verify(pk, body) BEFORE parsing ArchiveBody JSON',
+    strata: [
+      { key: 'magic', name: 'DBAR Magic + H (u64)', range: '0x000..0x010', color: 'violet', kind: 'magic', h: 0.56, r: 3.1, check: 'Exact magic DBAR\\0\\x01\\0\\0 and envelope cap H ≤ 4 MiB.' },
+      { key: 'sig', name: 'ArchiveEnvelope + Ed25519', range: '16 .. 16+H', color: 'red', kind: 'sig', h: 0.95, r: 3.65, check: 'Verifies Ed25519 signature over raw body bytes against trusted_keys before parsing JSON.' },
+      { key: 'chain', name: 'prev_seal_sha256 Link', range: 'in ArchiveBody', color: 'amber', kind: 'digest', h: 0.65, r: 3.4, check: 'Binds cold partition snapshot into append-only seal chain.' },
+      { key: 'extents', name: 'Aligned Extent Payloads', range: '4096-aligned .. EOF', color: 'accent', kind: 'payload', h: 1.25, r: 3.65, check: 'Every extent verified against manifest_sha256 and per-extent SHA-256.' },
+    ],
+  },
 });
 
-const FORMAT_ORDER = ['nexus', 'nxm21', 'nxu', 'nxn', 'nxz', 'ir'];
+const FORMAT_ORDER = ['nexus', 'nxm21', 'nxu', 'nxn', 'nxz', 'ir', 'dbrt', 'dbex', 'dbar'];
 
 /**
  * Determine which stratum index catches a given injected tamper fault.
@@ -544,6 +598,9 @@ export default {
       { id: 'nxn', label: '.nxn (Neuro-Synaptic sparse archive)' },
       { id: 'nxz', label: '.nxz (compressed wire archive)' },
       { id: 'ir', label: '.nexus-ir (zero-copy manifest)' },
+      { id: 'dbrt', label: '.dbrt (database-runtime container)' },
+      { id: 'dbex', label: '.dbex (hot mmap extent store)' },
+      { id: 'dbar', label: '.dbar (sealed partition archive)' },
     ],
   },
   params: [

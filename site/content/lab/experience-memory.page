@@ -1,0 +1,19 @@
+---
+title: Experience Memory & Swarm Lessons
+description: Interactive 3D & Structural visualizer for Self-Learning Experience Memory (LRN-1..10, LRN-9b): normalization into SHA-256 signatures, secret scrubbing, verification-triggered sample clearing, regression detection, and share.lessons swarm exchange.
+group: Database architectures
+order: 25
+scene: experience-memory
+status: implemented
+status_note: Implemented in crates/nexus-catdb/src/{lessons.rs, lesson_bundle.rs} and crates/nexus-runtime/src/lessons_share.rs (`share.lessons` swarm topic with EgressPath::LessonBundle guard).
+ref: docs/roadmap/DB-SELF-LEARNING-PLAN.md, docs/features/experience-memory.md
+lab: catdb-and-site-learning, embodied-databases
+---
+# Experience Memory & Swarm Lessons
+
+```lab experience-memory
+```
+
+:::plain In plain English
+Instead of letting stack traces bloat SQLite forever, experience memory normalizes paths, ports, hex IDs, and line numbers into one canonical SHA-256 error signature and scrubs API tokens at intake. Once a recorded fix succeeds and is verified, the consolidated lesson is taught to `catdb` (`lessons/<tool>`) and all raw error dumps are cleared. With `share.lessons` enabled in swarm settings, trusted nodes exchange Ed25519-signed fix bundles (`peer` confidence `0.2`, guarded by `EgressPath::LessonBundle`) without leaking raw error text or re-sharing unverified peer candidates.
+:::

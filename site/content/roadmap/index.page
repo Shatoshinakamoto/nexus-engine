@@ -1,6 +1,6 @@
 ---
 title: Roadmap and status
-description: What is built, what is tested, what is partial and what is only planned across all ten feature plans, the Universal .nxm backlog, project milestones M1-M10, and desktop UI parity goals — counted from the repository plans and cross-checked against archived HistoryTest runs.
+description: What is built, what is tested, what is partial and what is only planned across all fourteen feature plans, the Universal .nxm backlog, project milestones M1-M10, and desktop UI parity goals — counted from the repository plans and cross-checked against archived HistoryTest runs.
 group: Status
 order: 1
 ---
@@ -16,14 +16,14 @@ Software projects easily lose track of what actually works versus what was only 
 
 <span class="stat"><b>{{crates.count}}</b> Rust workspace crates</span>
 <span class="stat"><b>{{routes.total}}</b> HTTP API routes</span>
-<span class="stat"><b>{{roadmap.feature_rows}}</b> feature-plan tasks across 10 plans</span>
+<span class="stat"><b>{{roadmap.feature_rows}}</b> feature-plan tasks across 14 plans</span>
 <span class="stat"><b>{{roadmap.unx_rows}}</b> Universal .nxm tasks</span>
 <span class="stat"><b>{{tests.runs}}</b> archived HistoryTest runs</span>
 <span class="stat"><b>{{roadmap.entries}}</b> total census source entries</span>
 
 </div>
 
-## Ten active feature plans (`NRT`, `NFL`, `RCR`, `NNS`, `OGEC`, `MPI`, `MPX`, `SWM`, `NT`, `SWP`)
+## Fourteen active feature plans (`NRT`, `NFL`, `RCR`, `NNS`, `OGEC`, `MPI`, `MPX`, `SWM`, `NT`, `SWP`, `DBA`, `LRN`, `EMB`, `ARX`)
 
 ```gen status-bar
 ```

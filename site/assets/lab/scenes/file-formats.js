@@ -47,8 +47,8 @@ const FORMATS = [
       { l: 'SEG 1', s: 'execution DAG JSON', w: 1.2, c: 'cyan', check: 'valid UTF-8 JSON' },
       { l: 'SEG 2', s: 'tiled weights', w: 8, c: 'accent', check: 'bounds checked; bytes kept as stored' },
       { l: 'SEG 3', s: 'SSM state templates', w: 1.2, c: 'green', check: 'bounds checked; bytes kept as stored' },
-      { l: 'SEG 4', s: 'spatial engram index', w: 1.2, c: 'green', check: 'bounds checked; bytes kept as stored' },
-      { l: 'SEG 5', s: 'verifier grammar contracts', w: 1.2, c: 'orange', check: 'bounds checked; bytes kept as stored' },
+      { l: 'SEG 4', s: 'engram index / .dbrt carrier', w: 1.4, c: 'green', check: 'bounds & Merkle-checked; carries .dbrt store in nxm_dbrt_segments (DBA-8)' },
+      { l: 'SEG 5', s: 'verifier contracts / .nxemb pack', w: 1.4, c: 'orange', check: 'bounds & Merkle-checked; carries nexus-embodb-pack-v1 (EMB-14)' },
       { l: 'SEG 6', s: 'multimodal codecs', w: 1.2, c: 'orange', check: 'bounds checked; bytes kept as stored' },
       { l: 'SEG 7', s: 'copy-on-write adapter ring', w: 1.6, c: 'amber', check: 'bounds checked; the stored Merkle root is returned, not recomputed' },
     ],
@@ -141,10 +141,41 @@ const FORMATS = [
       { l: 'manifest + body', s: 'per specification', w: 8, c: 'accent', check: 'not parsed by NEXUS today' },
     ],
   },
+  {
+    id: 'dbrt', name: '.dbrt', role: '4 KiB page-aligned model, classifier & MoE container', status: 'implemented (DBA-6, DBA-7, crates nexus-ollama & nexus-catdb)',
+    writes: 'write_dbrt / write_dbrt_moe / export_cnb_tree_dbrt', reads: 'open_dbrt_from_handle / CnbTreeDbrt::open', signed: 'per-tensor FIPS 180-4 SHA-256 checked before parsing or execution; ext/ allow-listed',
+    regions: [
+      { l: 'magic', s: 'DBRT\\0\\1\\0\\0', w: 1, c: 'violet', check: 'refuses .nexus/.nxm extension mismatches (CWE-436)' },
+      { l: 'hlen', s: '8..16 u64', w: 0.9, c: 'amber', check: 'H checked <= 16 MiB before allocation' },
+      { l: 'header JSON', s: '16..16+H', w: 2.2, c: 'cyan', check: 'dtype allow-list, <= 8 dims, kind checked, no overlaps' },
+      { l: 'pad', s: 'align4096', w: 0.8, c: 'muted', check: 'zero-padded to 4 KiB OS page boundary' },
+      { l: 't/* extents', s: 'k * 4096 .. EOF', w: 8, c: 'accent', check: 'mapped zero-copy via memmap2; SHA-256 verified' },
+    ],
+  },
+  {
+    id: 'dbex', name: '.dbex', role: 'mmap hot BM25 + F32/Q8_0 partition extent store', status: 'implemented (DBA-3 hot read path)',
+    writes: 'write_extents_file', reads: 'MmapExtentStore::open', signed: 'per-extent SHA-256 verified on open; symlinks refused (CWE-59)',
+    regions: [
+      { l: 'magic', s: 'DBEX\\0\\1\\0\\0', w: 1, c: 'violet', check: 'exact magic and <= 8 MiB header cap' },
+      { l: 'DbexHeader', s: '16..16+H', w: 2.0, c: 'cyan', check: 'deny_unknown_fields; 4 KiB-aligned non-overlapping spans' },
+      { l: 'vocab/index', s: 'BLAKE2b-64', w: 2.0, c: 'amber', check: 'sorted 64-bit hashes + exact token verify' },
+      { l: 'postings + vec', s: 'aligned pages', w: 8, c: 'accent', check: 'zero-copy BM25 postings + optional F32/Q8_0 vectors' },
+    ],
+  },
+  {
+    id: 'dbar', name: '.dbar', role: 'hash-chained Ed25519 partition & public archive', status: 'implemented (DBA-4, DBA-11 snapshots)',
+    writes: 'seal_archive / publish_snapshot', reads: 'open_archive / read_verified_extent', signed: 'Ed25519 over raw body + prev_seal_sha256 + per-extent SHA-256; private refused on sharing',
+    regions: [
+      { l: 'magic', s: 'DBAR\\0\\1\\0\\0', w: 1, c: 'violet', check: 'exact magic and <= 4 MiB envelope cap' },
+      { l: 'envelope', s: '16..16+H + sig', w: 2.6, c: 'red', check: 'Ed25519 signature verified BEFORE JSON parse' },
+      { l: 'prev_seal', s: 'SHA-256 link', w: 1.5, c: 'amber', check: 'append-only cold archive chain check' },
+      { l: 'extents', s: '4 KiB aligned .. EOF', w: 8, c: 'accent', check: 'SHA-256 per extent; private partitions refused if for_sharing' },
+    ],
+  },
 ];
 
 const TAPE = 18.5;
-const ROW = 1.35;
+const ROW = 1.05;
 
 function simulate() {
   const steps = [];

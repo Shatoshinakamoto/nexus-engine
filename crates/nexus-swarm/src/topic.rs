@@ -73,6 +73,12 @@ pub const MAX_SKILL_PACK_BYTES: u64 = 64 << 20;
 /// `TopicKind::Skills.id(&SKILLS_BASE)`.
 pub const SKILLS_BASE: [u8; 32] = [0; 32];
 
+/// Largest signed lesson bundle (16 MiB, compact JSON summary bundle in `nexus-catdb`).
+pub const MAX_LESSON_BUNDLE_BYTES: u64 = 16 << 20;
+
+/// Base of the one lessons topic (LRN-9b): `TopicKind::Lessons.id(&LESSONS_BASE)`.
+pub const LESSONS_BASE: [u8; 32] = [0; 32];
+
 /// What a topic carries; each kind has its own id domain, switch and size cap.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum TopicKind {
@@ -86,6 +92,8 @@ pub enum TopicKind {
     Sites,
     /// Signed embodied packs (screen atlas + skills), switch `share.skills` (EMB-15).
     Skills,
+    /// Signed experience-memory lesson bundles, switch `share.lessons` (LRN-9b).
+    Lessons,
 }
 
 impl TopicKind {
@@ -97,6 +105,7 @@ impl TopicKind {
             TopicKind::Diag => Capability::ShareDiag,
             TopicKind::Sites => Capability::ShareSites,
             TopicKind::Skills => Capability::ShareSkills,
+            TopicKind::Lessons => Capability::ShareLessons,
         }
     }
 
@@ -108,6 +117,7 @@ impl TopicKind {
             TopicKind::Diag => MAX_DIAG_BYTES,
             TopicKind::Sites => MAX_SITE_BYTES,
             TopicKind::Skills => MAX_SKILL_PACK_BYTES,
+            TopicKind::Lessons => MAX_LESSON_BUNDLE_BYTES,
         }
     }
 
@@ -119,6 +129,7 @@ impl TopicKind {
             TopicKind::Diag => diag_topic_id(base_sha256),
             TopicKind::Sites => sites_topic_id(base_sha256),
             TopicKind::Skills => skills_topic_id(base_sha256),
+            TopicKind::Lessons => lessons_topic_id(base_sha256),
         }
     }
 }
@@ -135,6 +146,14 @@ pub fn diag_topic_id(base: &[u8; 32]) -> [u8; 32] {
 pub fn skills_topic_id(base: &[u8; 32]) -> [u8; 32] {
     let mut h = Sha256::new();
     h.update(b"NEXUS-SWARM-V1\nskills-topic\n");
+    h.update(base);
+    h.finalize().into()
+}
+
+/// The lessons topic: `SHA-256("NEXUS-SWARM-V1\nlessons-topic\n" || base)`, `base` = [`LESSONS_BASE`] (LRN-9b).
+pub fn lessons_topic_id(base: &[u8; 32]) -> [u8; 32] {
+    let mut h = Sha256::new();
+    h.update(b"NEXUS-SWARM-V1\nlessons-topic\n");
     h.update(base);
     h.finalize().into()
 }
@@ -358,7 +377,16 @@ impl TopicServer {
         let held = self.held.read().unwrap_or_else(|p| p.into_inner());
         let Some(h) = held.get(&topic) else {
             // SECURITY: a peer allowed no topic kind is told "denied", never whether the topic exists (CWE-200).
-            let any = [TopicKind::Nxu, TopicKind::Nxn, TopicKind::Diag, TopicKind::Sites, TopicKind::Skills].iter().any(|k| self.slices.allows(&k.cap(), peer));
+            let any = [
+                TopicKind::Nxu,
+                TopicKind::Nxn,
+                TopicKind::Diag,
+                TopicKind::Sites,
+                TopicKind::Skills,
+                TopicKind::Lessons,
+            ]
+            .iter()
+            .any(|k| self.slices.allows(&k.cap(), peer));
             return err(if any { Status::UnknownSwarm } else { Status::Denied });
         };
         // SECURITY: the topic kind's own switch (`share.nxu` or `share.nxn`), scope, consent and kill checked on
@@ -595,6 +623,45 @@ mod tests {
         let s = on(false);
         s.publish_kind(TopicKind::Skills, ts, vec![1; 100]).unwrap();
         assert_eq!(decode_answer(&s.handle(&peer, &have_request(&ts))).unwrap_err(), Status::Denied);
+    }
+
+    /// LRN-9b: the lessons topic has its own switch (`share.lessons`), id domain and 16 MiB cap, and one bundle can
+    /// be withdrawn without touching the others.
+    #[test]
+    fn lessons_topic_has_its_own_switch_cap_domain_and_remove() {
+        let tl = TopicKind::Lessons.id(&LESSONS_BASE);
+        assert_eq!(tl, lessons_topic_id(&LESSONS_BASE));
+        assert_ne!(tl, skills_topic_id(&LESSONS_BASE));
+        assert_ne!(tl, sites_topic_id(&LESSONS_BASE));
+        assert_ne!(tl, diag_topic_id(&LESSONS_BASE));
+        let peer = [9; 32];
+        let on = |share_lessons: bool| {
+            let sw = CapabilitySwitches {
+                enabled: true,
+                share_nxu: true,
+                share_nxn: true,
+                share_diag: true,
+                share_sites: true,
+                share_skills: true,
+                share_lessons,
+                ..Default::default()
+            };
+            TopicServer::new(Arc::new(SliceServer::new(sw, Default::default(), 1_000_000)))
+        };
+        let s = on(true);
+        let a = s.publish_kind(TopicKind::Lessons, tl, vec![1; 100]).unwrap();
+        let b = s.publish_kind(TopicKind::Lessons, tl, vec![2; 100]).unwrap();
+        assert_eq!(parse_have(decode_answer(&s.handle(&peer, &have_request(&tl))).unwrap()).unwrap().len(), 2);
+        assert!(s.remove(&tl, &a));
+        assert_eq!(s.held(&tl).iter().map(|r| r.sha256).collect::<Vec<_>>(), vec![b]);
+        assert_eq!(
+            s.publish_kind(TopicKind::Lessons, tl, vec![0; MAX_LESSON_BUNDLE_BYTES as usize + 1]).unwrap_err(),
+            TopicError::TooLarge
+        );
+        // Every other share switch on, `share.lessons` off: denied.
+        let s = on(false);
+        s.publish_kind(TopicKind::Lessons, tl, vec![1; 100]).unwrap();
+        assert_eq!(decode_answer(&s.handle(&peer, &have_request(&tl))).unwrap_err(), Status::Denied);
     }
 
     /// SL-7b: the sites topic has its own switch (`share.sites`), id domain and 64 MiB cap, and one bundle can be

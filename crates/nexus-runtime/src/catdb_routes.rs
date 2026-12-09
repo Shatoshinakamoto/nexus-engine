@@ -54,8 +54,12 @@ const MAX_DATABASES: usize = 64;
 /// Config file name inside the catdb folder.
 pub const CONFIG_FILE: &str = "catdb.json";
 
+fn default_public_rate_limit_rpm() -> u32 {
+    60
+}
+
 /// `catdb.json`.
-#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct CatDbConfig {
     /// Master switch (default off).
@@ -64,6 +68,39 @@ pub struct CatDbConfig {
     /// Give chats with a bound model that database's context without `nexus_catdb` (default off).
     #[serde(default)]
     pub auto_bound: bool,
+    /// DBA-11: opt-in read-only public snapshot endpoint (default off).
+    #[serde(default)]
+    pub public_snapshots: bool,
+    /// DBA-11: explicit allow-list of database names exposed via public endpoints.
+    #[serde(default)]
+    pub public_dbs: Vec<String>,
+    /// DBA-11: per-IP request limit per minute on public snapshot endpoints.
+    #[serde(default = "default_public_rate_limit_rpm")]
+    pub public_rate_limit_rpm: u32,
+    /// LRN-9b: catdb database names whose verified lessons are published over `share.lessons`.
+    #[serde(default)]
+    pub share_lessons_dbs: Vec<String>,
+    /// LRN-9b: target catdb database name into which trusted peer lesson bundles are imported.
+    #[serde(default)]
+    pub swarm_import_lessons_db: Option<String>,
+    /// LRN-9b: trusted Ed25519 publisher keys (64 lowercase hex) allowed for peer lesson bundles.
+    #[serde(default)]
+    pub trusted_lesson_keys: Vec<String>,
+}
+
+impl Default for CatDbConfig {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            auto_bound: false,
+            public_snapshots: false,
+            public_dbs: Vec::new(),
+            public_rate_limit_rpm: default_public_rate_limit_rpm(),
+            share_lessons_dbs: Vec::new(),
+            swarm_import_lessons_db: None,
+            trusted_lesson_keys: Vec::new(),
+        }
+    }
 }
 
 /// The catdb folder of this runtime.
@@ -71,7 +108,7 @@ pub fn catdb_dir(models_dir: &Path) -> PathBuf {
     models_dir.join(".nexus-catdb")
 }
 
-fn ensure_dir(dir: &Path) -> Result<(), CatDbError> {
+pub(crate) fn ensure_dir(dir: &Path) -> Result<(), CatDbError> {
     std::fs::create_dir_all(dir).map_err(|_| CatDbError("io"))?;
     #[cfg(unix)]
     {
@@ -87,7 +124,7 @@ fn ensure_dir(dir: &Path) -> Result<(), CatDbError> {
 pub fn load_config(models_dir: &Path) -> Result<CatDbConfig, CatDbError> {
     let p = catdb_dir(models_dir).join(CONFIG_FILE);
     match std::fs::read(&p) {
-        Ok(b) if b.len() <= 4096 => {
+        Ok(b) if b.len() <= 8192 => {
             serde_json::from_slice(&b).map_err(|_| CatDbError("bad_config"))
         }
         Ok(_) => Err(CatDbError("bad_config")),
@@ -133,7 +170,7 @@ fn list_names(models_dir: &Path) -> Vec<String> {
 }
 
 /// Opens an existing database (never creates one: `create` does that).
-fn open_existing(models_dir: &Path, name: &str) -> Result<CatDb, CatDbError> {
+pub(crate) fn open_existing(models_dir: &Path, name: &str) -> Result<CatDb, CatDbError> {
     let p = db_path(models_dir, name)?;
     if !p.is_file() {
         return Err(CatDbError("not_found"));
@@ -159,7 +196,7 @@ fn err(e: CatDbError) -> Response {
 /// `GET /v1/nexus/catdb/config`.
 pub async fn handle_config_get(State(state): State<Arc<RuntimeAppState>>) -> Response {
     match load_config(&state.models_dir) {
-        Ok(c) => Json(json!({"enabled": c.enabled, "auto_bound": c.auto_bound})).into_response(),
+        Ok(c) => Json(json!(c)).into_response(),
         Err(e) => err(e),
     }
 }
@@ -167,17 +204,50 @@ pub async fn handle_config_get(State(state): State<Arc<RuntimeAppState>>) -> Res
 /// `POST /v1/nexus/catdb/config` body: the whole config.
 pub async fn handle_config_post(
     State(state): State<Arc<RuntimeAppState>>,
-    Json(cfg): Json<CatDbConfig>,
+    Json(mut cfg): Json<CatDbConfig>,
 ) -> Response {
+    const MAX_TRUSTED_LESSON_KEYS: usize = 32;
+    if cfg.public_dbs.len() > MAX_DATABASES || cfg.share_lessons_dbs.len() > MAX_DATABASES {
+        return err(CatDbError("too_many_databases"));
+    }
+    if cfg.trusted_lesson_keys.len() > MAX_TRUSTED_LESSON_KEYS {
+        return err(CatDbError("bad_config"));
+    }
+    for name in &cfg.public_dbs {
+        if let Err(e) = validate_db_name(name) {
+            return err(e);
+        }
+    }
+    for name in &cfg.share_lessons_dbs {
+        if let Err(e) = validate_db_name(name) {
+            return err(e);
+        }
+    }
+    if let Some(target) = cfg.swarm_import_lessons_db.as_deref() {
+        if let Err(e) = validate_db_name(target) {
+            return err(e);
+        }
+    }
+    for k in &mut cfg.trusted_lesson_keys {
+        if k.len() != 64 || !k.bytes().all(|b| b.is_ascii_hexdigit()) {
+            return err(CatDbError("bad_config"));
+        }
+        *k = k.to_ascii_lowercase();
+    }
     let _g = CATDB_LOCK.lock().await;
     match save_config(&state.models_dir, &cfg) {
         Ok(()) => {
             // NIST AU-2: switching the feature is a security-relevant change.
             eprintln!(
-                "[nexus-runtime] catdb config changed: enabled={} auto_bound={}",
-                cfg.enabled, cfg.auto_bound
+                "[nexus-runtime] catdb config changed: enabled={} auto_bound={} public_snapshots={} public_dbs={} share_lessons_dbs={} trusted_lesson_keys={}",
+                cfg.enabled,
+                cfg.auto_bound,
+                cfg.public_snapshots,
+                cfg.public_dbs.len(),
+                cfg.share_lessons_dbs.len(),
+                cfg.trusted_lesson_keys.len()
             );
-            Json(json!({"enabled": cfg.enabled, "auto_bound": cfg.auto_bound})).into_response()
+            Json(json!(cfg)).into_response()
         }
         Err(e) => err(e),
     }
@@ -197,7 +267,12 @@ pub async fn handle_list(State(state): State<Arc<RuntimeAppState>>) -> Response 
                 Err(e) => dbs.push(json!({"name": n, "error": e.0})),
             }
         }
-        Ok(json!({"enabled": cfg.enabled, "auto_bound": cfg.auto_bound, "databases": dbs}))
+        Ok(json!({
+            "enabled": cfg.enabled,
+            "auto_bound": cfg.auto_bound,
+            "public_snapshots": cfg.public_snapshots,
+            "databases": dbs
+        }))
     })
     .await
     .unwrap_or(Err(CatDbError("internal")));
@@ -244,6 +319,12 @@ pub struct OpRequest {
     /// `bind`: the model name, or `null` to clear.
     #[serde(default)]
     pub model: Option<String>,
+    /// `context`: optional routing mode (`"full"`, `"top1"`, `"top2"`, `"gated"`).
+    #[serde(default)]
+    pub routing_mode: Option<String>,
+    /// `context`: optional probability margin threshold for `gated` routing.
+    #[serde(default)]
+    pub confidence_margin: Option<f64>,
 }
 
 fn need<T>(v: Option<T>) -> Result<T, CatDbError> {
@@ -298,12 +379,35 @@ pub fn run_op(models_dir: &Path, req: OpRequest) -> Result<Value, CatDbError> {
             req.offset.unwrap_or(0),
         )?),
         "classify" => to_json(db.classify(&need(req.prompt)?, req.beam.unwrap_or(3))?),
-        "context" => to_json(db.context(
-            &need(req.prompt)?,
-            req.k.unwrap_or(4),
-            req.max_chars.unwrap_or(4000),
-            req.beam.unwrap_or(2),
-        )?),
+        "context" => {
+            if req.routing_mode.is_some() || req.confidence_margin.is_some() {
+                let mode = match req.routing_mode.as_deref().unwrap_or("gated") {
+                    "full" => nexus_catdb::routing::RoutingMode::Full,
+                    "top1" => nexus_catdb::routing::RoutingMode::Top1,
+                    "top2" => nexus_catdb::routing::RoutingMode::Top2,
+                    "gated" => nexus_catdb::routing::RoutingMode::Gated {
+                        margin_threshold: req
+                            .confidence_margin
+                            .unwrap_or(nexus_catdb::routing::DEFAULT_MARGIN_THRESHOLD),
+                        top_k: nexus_catdb::routing::DEFAULT_GATED_TOP_K,
+                    },
+                    _ => return Err(CatDbError("bad_routing_mode")),
+                };
+                to_json(db.context_with_routing(
+                    &need(req.prompt)?,
+                    req.k.unwrap_or(4),
+                    req.max_chars.unwrap_or(4000),
+                    mode,
+                )?)
+            } else {
+                to_json(db.context(
+                    &need(req.prompt)?,
+                    req.k.unwrap_or(4),
+                    req.max_chars.unwrap_or(4000),
+                    req.beam.unwrap_or(2),
+                )?)
+            }
+        }
         "research_lookup" => to_json(db.research_lookup(&need(req.url)?)?),
         "research_remember" => to_json(db.research_remember(
             &need(req.url)?,
@@ -316,6 +420,7 @@ pub fn run_op(models_dir: &Path, req: OpRequest) -> Result<Value, CatDbError> {
             db.set_bound_model(req.model.as_deref())?;
             to_json(json!({"bound_model": db.bound_model()?}))
         }
+        "publish_snapshot" => crate::catdb_snapshot_routes::publish_snapshot(models_dir, &req.db),
         _ => Err(CatDbError("unknown_op")),
     }
 }
@@ -431,6 +536,7 @@ mod tests {
             &CatDbConfig {
                 enabled: true,
                 auto_bound: false,
+                ..CatDbConfig::default()
             },
         )
         .unwrap();
@@ -455,6 +561,7 @@ mod tests {
             &CatDbConfig {
                 enabled: true,
                 auto_bound: true,
+                ..CatDbConfig::default()
             },
         )
         .unwrap();

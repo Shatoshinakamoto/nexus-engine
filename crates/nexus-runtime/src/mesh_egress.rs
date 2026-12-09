@@ -75,11 +75,13 @@ pub enum EgressPath {
     SiteBundle,
     /// A signed embodied pack on the swarm skills topic (EMB-15, `embodb_share`).
     EmbodiedPack,
+    /// A signed experience-memory lesson bundle on the swarm lessons topic (LRN-9b, `lessons_share`).
+    LessonBundle,
 }
 
 impl EgressPath {
     /// All outbound text paths, in a fixed order.
-    pub const ALL: [EgressPath; 7] = [
+    pub const ALL: [EgressPath; 8] = [
         EgressPath::MeshDelta,
         EgressPath::LedgerExport,
         EgressPath::PublicDiagnostics,
@@ -87,6 +89,7 @@ impl EgressPath {
         EgressPath::ToolShareResult,
         EgressPath::SiteBundle,
         EgressPath::EmbodiedPack,
+        EgressPath::LessonBundle,
     ];
 
     /// Fixed name used in refusals and logs.
@@ -99,6 +102,7 @@ impl EgressPath {
             EgressPath::ToolShareResult => "tool_share_result",
             EgressPath::SiteBundle => "site_bundle",
             EgressPath::EmbodiedPack => "embodied_pack",
+            EgressPath::LessonBundle => "lesson_bundle",
         }
     }
 
@@ -115,7 +119,9 @@ impl EgressPath {
             // SECURITY: a bundle is signed as built; a hit means the crawl's scrubber missed a secret: share nothing.
             | EgressPath::SiteBundle
             // SECURITY: a pack is signed as built; a hit means a label or selector carried a secret: share nothing.
-            | EgressPath::EmbodiedPack => EgressAction::Refuse,
+            | EgressPath::EmbodiedPack
+            // SECURITY: a lesson bundle is signed as built; a hit means a fix summary carried a secret: share nothing.
+            | EgressPath::LessonBundle => EgressAction::Refuse,
         }
     }
 }
@@ -130,7 +136,12 @@ pub struct EgressRefused {
 
 impl std::fmt::Display for EgressRefused {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "egress_refused: {} carries a likely secret ({})", self.path.name(), self.marker.trim())
+        write!(
+            f,
+            "egress_refused: {} carries a likely secret ({})",
+            self.path.name(),
+            self.marker.trim()
+        )
     }
 }
 
@@ -146,7 +157,10 @@ pub fn find_secret_marker(text: &str) -> Option<&'static str> {
         let mut cursor = 0usize;
         while let Some(rel) = text[cursor..].find(marker) {
             let pos = cursor + rel;
-            let at_boundary = text[..pos].chars().next_back().is_none_or(|c| !(c.is_alphanumeric() || c == '_'));
+            let at_boundary = text[..pos]
+                .chars()
+                .next_back()
+                .is_none_or(|c| !(c.is_alphanumeric() || c == '_'));
             if at_boundary {
                 return Some(marker);
             }
@@ -210,7 +224,10 @@ mod tests {
                     }
                     EgressAction::Refuse => {
                         let e = guard_text(path, &key).unwrap_err();
-                        assert!(!e.to_string().contains("AAAA"), "refusal must not echo the secret");
+                        assert!(
+                            !e.to_string().contains("AAAA"),
+                            "refusal must not echo the secret"
+                        );
                         assert!(guard_bytes(path, key.as_bytes()).is_err());
                     }
                 }
@@ -231,7 +248,9 @@ mod tests {
         let kind = "PRIVATE KEY";
         let pem = format!("key:\n-----BEGIN {kind}-----\nMIIB\n-----END {kind}-----\n");
         assert!(guard_text(EgressPath::PublicDiagnostics, &pem).is_err());
-        assert!(!guard_text(EgressPath::MeshDelta, &pem).unwrap().contains("MIIB"));
+        assert!(!guard_text(EgressPath::MeshDelta, &pem)
+            .unwrap()
+            .contains("MIIB"));
         let mut bytes = vec![0xff, 0xfe];
         bytes.extend_from_slice(b"sk-abc");
         assert!(guard_bytes(EgressPath::PublicDiagnostics, &bytes).is_err());
@@ -260,11 +279,19 @@ mod tests {
         let delta = l.compute_crdt_delta_for_peer(&Default::default());
         assert_eq!(delta.len(), 1);
         let d = &delta[0];
-        assert!(!d.failed_attempt_dpo_negative.as_deref().unwrap().contains("negsecret1"));
+        assert!(!d
+            .failed_attempt_dpo_negative
+            .as_deref()
+            .unwrap()
+            .contains("negsecret1"));
         assert!(!d.domain_tags[0].contains("tagsecret0"));
         assert_eq!(d.domain_tags[1], "rust");
         assert_eq!(d.verified_solution_dpo_positive, "ok, task-list done");
         // The stored row is not changed; only what leaves is.
-        assert!(l.rows["nxds_merged"].failed_attempt_dpo_negative.as_deref().unwrap().contains("negsecret1"));
+        assert!(l.rows["nxds_merged"]
+            .failed_attempt_dpo_negative
+            .as_deref()
+            .unwrap()
+            .contains("negsecret1"));
     }
 }

@@ -62,7 +62,7 @@ function Sidebar() {
     <nav className="sidebar" aria-label="Main">
       <div className="brand">
         <div className="brand-mark" aria-hidden="true">
-          <Icon name="zap" size={17} />
+          <img src="./logo.png" alt="" width={32} height={32} />
         </div>
         <div className="brand-text">
           NEXUS Desktop

@@ -131,7 +131,17 @@ pub fn build_with_work(
     switches: &CapabilitySwitches,
     work: Option<u64>,
 ) -> Result<Vec<u8>, AdvertError> {
-    build_full(id, seq, now, validity_secs, addrs, models, switches, work, None)
+    build_full(
+        id,
+        seq,
+        now,
+        validity_secs,
+        addrs,
+        models,
+        switches,
+        work,
+        None,
+    )
 }
 
 /// [`build_with_work`] with optional fit facts (RTM-19). Rows of `fit` must name swarms that stay in the advert
@@ -161,7 +171,12 @@ pub fn build_full(
     let mut listed = Vec::new();
     for m in models {
         // SECURITY: advertise only what the switches would allow (SWM-15).
-        let caps: Vec<String> = m.caps.iter().filter(|c| switches.advertisable(c)).map(|c| c.name()).collect();
+        let caps: Vec<String> = m
+            .caps
+            .iter()
+            .filter(|c| switches.advertisable(c))
+            .map(|c| c.name())
+            .collect();
         if caps.len() > MAX_CAPS {
             return Err(AdvertError::TooMany);
         }
@@ -192,14 +207,21 @@ pub fn build_full(
 
 /// Decode 64 lowercase hex characters.
 fn hex32(s: &str) -> Option<[u8; 32]> {
-    if s.len() != 64 || !s.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)) {
+    if s.len() != 64
+        || !s
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+    {
         return None;
     }
     hex::decode(s).ok()?.try_into().ok()
 }
 
 /// Check that `v` is an object with exactly `keys`.
-fn exact_keys<'a>(v: &'a Value, keys: &[&str]) -> Result<&'a serde_json::Map<String, Value>, AdvertError> {
+fn exact_keys<'a>(
+    v: &'a Value,
+    keys: &[&str],
+) -> Result<&'a serde_json::Map<String, Value>, AdvertError> {
     let m = v.as_object().ok_or(AdvertError::BadShape)?;
     if m.len() != keys.len() || !keys.iter().all(|k| m.contains_key(*k)) {
         return Err(AdvertError::BadShape);
@@ -214,7 +236,9 @@ pub fn verify(wire: &[u8], now: u64) -> Result<Advert, AdvertError> {
     // allowed.
     let has_work = opened.body.get("work").is_some();
     let has_fit = opened.body.get("fit").is_some();
-    let mut keys = vec!["network", "node", "seq", "issued", "expires", "addrs", "models"];
+    let mut keys = vec![
+        "network", "node", "seq", "issued", "expires", "addrs", "models",
+    ];
     if has_work {
         keys.push("work");
     }
@@ -224,7 +248,10 @@ pub fn verify(wire: &[u8], now: u64) -> Result<Advert, AdvertError> {
     let m = exact_keys(&opened.body, &keys)?;
     let work_bits = if has_work {
         // SECURITY: one hash per advert, bound to the signer's key (CWE-345).
-        crate::work::stamp_bits(&opened.node, m["work"].as_u64().ok_or(AdvertError::BadShape)?)
+        crate::work::stamp_bits(
+            &opened.node,
+            m["work"].as_u64().ok_or(AdvertError::BadShape)?,
+        )
     } else {
         0
     };
@@ -237,7 +264,10 @@ pub fn verify(wire: &[u8], now: u64) -> Result<Advert, AdvertError> {
     let seq = m["seq"].as_u64().ok_or(AdvertError::BadShape)?;
     let issued = m["issued"].as_u64().ok_or(AdvertError::BadShape)?;
     let expires = m["expires"].as_u64().ok_or(AdvertError::BadShape)?;
-    if expires <= issued || expires - issued > MAX_VALIDITY_SECS || issued > now.saturating_add(MAX_SKEW_SECS) {
+    if expires <= issued
+        || expires - issued > MAX_VALIDITY_SECS
+        || issued > now.saturating_add(MAX_SKEW_SECS)
+    {
         return Err(AdvertError::BadTime);
     }
     if now > expires {
@@ -249,7 +279,11 @@ pub fn verify(wire: &[u8], now: u64) -> Result<Advert, AdvertError> {
     }
     let mut addrs = Vec::new();
     for a in addrs_v {
-        addrs.push(a.as_str().and_then(|s| s.parse().ok()).ok_or(AdvertError::BadShape)?);
+        addrs.push(
+            a.as_str()
+                .and_then(|s| s.parse().ok())
+                .ok_or(AdvertError::BadShape)?,
+        );
     }
     let models_v = m["models"].as_array().ok_or(AdvertError::BadShape)?;
     if models_v.len() > MAX_MODELS {
@@ -259,7 +293,10 @@ pub fn verify(wire: &[u8], now: u64) -> Result<Advert, AdvertError> {
     let mut seen_swarms = HashSet::new();
     for mv in models_v {
         let mm = exact_keys(mv, &["swarm", "caps"])?;
-        let swarm = mm["swarm"].as_str().and_then(hex32).ok_or(AdvertError::BadShape)?;
+        let swarm = mm["swarm"]
+            .as_str()
+            .and_then(hex32)
+            .ok_or(AdvertError::BadShape)?;
         if !seen_swarms.insert(swarm) {
             return Err(AdvertError::BadShape);
         }
@@ -269,7 +306,10 @@ pub fn verify(wire: &[u8], now: u64) -> Result<Advert, AdvertError> {
         }
         let mut caps = Vec::new();
         for c in caps_v {
-            let cap = c.as_str().and_then(Capability::parse).ok_or(AdvertError::BadCapability)?;
+            let cap = c
+                .as_str()
+                .and_then(Capability::parse)
+                .ok_or(AdvertError::BadCapability)?;
             if caps.contains(&cap) {
                 return Err(AdvertError::BadCapability);
             }
@@ -283,7 +323,16 @@ pub fn verify(wire: &[u8], now: u64) -> Result<Advert, AdvertError> {
     } else {
         None
     };
-    Ok(Advert { node: opened.node, seq, issued, expires, addrs, models, work_bits, fit })
+    Ok(Advert {
+        node: opened.node,
+        seq,
+        issued,
+        expires,
+        addrs,
+        models,
+        work_bits,
+        fit,
+    })
 }
 
 /// The adverts a node currently knows, one per peer key, with replay protection.
@@ -296,7 +345,10 @@ pub struct AdvertBook {
 impl AdvertBook {
     /// A book holding at most `max_entries` peers (CWE-400).
     pub fn new(max_entries: usize) -> Self {
-        Self { entries: HashMap::new(), max_entries }
+        Self {
+            entries: HashMap::new(),
+            max_entries,
+        }
     }
 
     /// Verify `wire` and store it if it is newer than what is known for that key.
@@ -331,7 +383,11 @@ impl AdvertBook {
         self.entries
             .values()
             .filter(|a| a.expires >= now)
-            .filter(|a| a.models.iter().any(|m| &m.swarm == swarm && m.caps.contains(cap)))
+            .filter(|a| {
+                a.models
+                    .iter()
+                    .any(|m| &m.swarm == swarm && m.caps.contains(cap))
+            })
             .collect()
     }
 
@@ -357,6 +413,7 @@ mod tests {
             share_diag: true,
             share_sites: true,
             share_skills: true,
+            share_lessons: true,
             share_nxu: true,
             inference: Some(PeerScope::All),
             training: Some(PeerScope::Trusted),
@@ -386,11 +443,27 @@ mod tests {
         assert_eq!(ad.addrs, addrs);
         assert_eq!(ad.models[0].caps.len(), 4);
         // Only seeding switched on: only share.slices is advertised.
-        let only_seed = CapabilitySwitches { enabled: true, seed: true, ..Default::default() };
+        let only_seed = CapabilitySwitches {
+            enabled: true,
+            seed: true,
+            ..Default::default()
+        };
         let wire = build(&id, 2, 1_000, 300, &addrs, &models(), &only_seed).unwrap();
-        assert_eq!(verify(&wire, 1_000).unwrap().models[0].caps, vec![Capability::ShareSlices]);
+        assert_eq!(
+            verify(&wire, 1_000).unwrap().models[0].caps,
+            vec![Capability::ShareSlices]
+        );
         // Swarm off: the model is dropped entirely.
-        let wire = build(&id, 3, 1_000, 300, &addrs, &models(), &CapabilitySwitches::default()).unwrap();
+        let wire = build(
+            &id,
+            3,
+            1_000,
+            300,
+            &addrs,
+            &models(),
+            &CapabilitySwitches::default(),
+        )
+        .unwrap();
         assert!(verify(&wire, 1_000).unwrap().models.is_empty());
     }
 
@@ -417,7 +490,10 @@ mod tests {
     fn time_rules() {
         let id = NodeIdentity::ephemeral().unwrap();
         let sw = switches_all_on();
-        assert_eq!(build(&id, 1, 1_000, 601, &[], &[], &sw).unwrap_err(), AdvertError::BadTime);
+        assert_eq!(
+            build(&id, 1, 1_000, 601, &[], &[], &sw).unwrap_err(),
+            AdvertError::BadTime
+        );
         let wire = build(&id, 1, 1_000, 300, &[], &[], &sw).unwrap();
         assert_eq!(verify(&wire, 1_301).unwrap_err(), AdvertError::Expired);
         assert_eq!(verify(&wire, 900).unwrap_err(), AdvertError::BadTime); // issued 100 s in the future
@@ -433,8 +509,14 @@ mod tests {
                               "addrs": [], "models": []});
             envelope::seal(&id, MessageType::Advert, &body).unwrap()
         };
-        assert_eq!(verify(&mk("p2p-ai/1", id.node_id()), 1000).unwrap_err(), AdvertError::WrongNetwork);
-        assert_eq!(verify(&mk(NETWORK, other.node_id()), 1000).unwrap_err(), AdvertError::NodeMismatch);
+        assert_eq!(
+            verify(&mk("p2p-ai/1", id.node_id()), 1000).unwrap_err(),
+            AdvertError::WrongNetwork
+        );
+        assert_eq!(
+            verify(&mk(NETWORK, other.node_id()), 1000).unwrap_err(),
+            AdvertError::NodeMismatch
+        );
         let body = json!({"network": NETWORK, "node": id.node_id(), "seq": 1, "issued": 1000, "expires": 1100,
                           "addrs": [], "models": [{"swarm": "aa".repeat(32), "caps": ["root.shell"]}]});
         let wire = envelope::seal(&id, MessageType::Advert, &body).unwrap();
@@ -463,7 +545,13 @@ mod tests {
         // After a's advert expires, b fits.
         let b2 = build(&b, 2, 1_400, 300, &[], &models(), &sw).unwrap();
         assert!(book.accept(&b2, 1_400).is_ok());
-        assert_eq!(book.offering(&[7u8; 32], &Capability::RunCubeStage, 1_400).len(), 1);
-        assert!(book.offering(&[7u8; 32], &Capability::ShareNxn, 1_400).is_empty());
+        assert_eq!(
+            book.offering(&[7u8; 32], &Capability::RunCubeStage, 1_400)
+                .len(),
+            1
+        );
+        assert!(book
+            .offering(&[7u8; 32], &Capability::ShareNxn, 1_400)
+            .is_empty());
     }
 }

@@ -55,6 +55,13 @@ Low-level serving and compute kernels: 2-bit ternary Absmean zero-skipping SIMD/
 ```gen lab-list group="Inside the engine"
 ```
 
+## Database architectures
+
+`.dbrt` category-routed context &amp; sparse `k/E` MoE paging (`DBA-1..12`), self-learning experience memory &amp; `share.lessons` swarm bundles (`LRN-1..11`), `nexus-embodb` cognitive/embodied faculties (`EMB-1..34`), site-learning archives, and SQLite-NX cognitive workspaces (`DBA-13..16`).
+
+```gen lab-list group="Database architectures"
+```
+
 :::honest What the scenes are
 The scenes are deterministic JavaScript + Three.js simulations of NEXUS's Rust algorithms for teaching and systems inspection. Their state transitions, constants, and equations follow the Rust source code they cite, and measured numbers link back to archived runs in [Benchmarks](../benchmarks/index.html) and [TestHistory](../test-history/index.html).
 :::

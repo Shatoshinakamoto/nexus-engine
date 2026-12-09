@@ -1,0 +1,11 @@
+id: 2026-12-09_104446Z_dba3-rust-hot-path_bc70582
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 364.4
+commit: bc705828e8560c0b3d3585cd49213ff377eb46fb
+machine: cloud

@@ -1,0 +1,100 @@
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:69:1
+   |
+69 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:68:1
+   |
+68 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:61:1
+   |
+61 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+   Compiling typenum v1.20.1
+   Compiling shlex v2.0.1
+   Compiling proc-macro2 v1.0.107
+   Compiling find-msvc-tools v0.1.15
+   Compiling cc v1.11.2
+   Compiling version_check v0.9.5
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling generic-array v0.14.7
+   Compiling libc v0.2.191
+   Compiling syn v3.0.10
+   Compiling hybrid-array v0.4.15
+   Compiling serde_core v1.0.229
+   Compiling vcpkg v0.2.15
+   Compiling pkg-config v0.3.34
+   Compiling utf8parse v0.2.2
+   Compiling anstyle-parse v1.0.0
+   Compiling libsqlite3-sys v0.40.0
+   Compiling anstyle v1.0.14
+   Compiling colorchoice v1.0.5
+   Compiling foldhash v0.2.0
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling zmij v1.0.23
+   Compiling cmov v0.5.4
+   Compiling anstyle-query v1.1.5
+   Compiling cfg-if v1.0.5
+   Compiling ctutils v0.4.9
+   Compiling anstream v1.0.0
+   Compiling hashbrown v0.17.1
+   Compiling crypto-common v0.2.2
+   Compiling block-buffer v0.12.2
+   Compiling block-buffer v0.10.4
+   Compiling crypto-common v0.1.7
+   Compiling ring v0.17.14
+   Compiling strsim v0.11.1
+   Compiling serde v1.0.229
+   Compiling heck v0.5.0
+   Compiling serde_json v1.0.157
+   Compiling clap_lex v1.1.2
+   Compiling clap_builder v4.6.7
+   Compiling clap_derive v4.6.8
+   Compiling digest v0.10.7
+   Compiling digest v0.11.3
+   Compiling hashlink v0.12.2
+   Compiling getrandom v0.2.17
+   Compiling serde_derive v1.0.229
+   Compiling memchr v2.8.3
+   Compiling untrusted v0.9.0
+   Compiling cpufeatures v0.2.17
+   Compiling fallible-streaming-iterator v0.1.9
+   Compiling itoa v1.0.19
+   Compiling fallible-iterator v0.3.0
+   Compiling smallvec v1.16.6
+   Compiling bitflags v2.13.2
+   Compiling sha2 v0.10.9
+   Compiling blake2 v0.11.0
+   Compiling clap v4.6.8
+   Compiling memmap2 v0.9.12
+   Compiling hex v0.4.3
+   Compiling rusqlite v0.43.0
+   Compiling nexus-catdb v0.1.0 (/home/[REDACTED:username]/Shatoshinakamoto/nexus-engine/crates/nexus-catdb)
+    Finished `release` profile [optimized] target(s) in 1m 49s
+     Running `target/release/examples/dba3_bench`
+=== DBA-3 Rust Hot Read Path Benchmark (4,000 docs, 20 categories, 100 queries) ===
+Disk footprint: single_sqlite=2.51 MB | partitioned_sqlite=3.33 MB | mmap_extents=2.76 MB
+engine=sqlite-one-file   mode=full   p50=  7537.2 us p95=  9286.5 us recall@5=0.87
+engine=sqlite-partition  mode=full   p50=347492.8 us p95=375490.1 us recall@5=0.76
+engine=mmap-extents-bm25 mode=full   p50=   777.8 us p95=  1811.3 us recall@5=1.00
+engine=sqlite-one-file   mode=route1 p50=  4161.4 us p95=  5632.7 us recall@5=1.00
+engine=sqlite-partition  mode=route1 p50= 33717.1 us p95= 36140.2 us recall@5=1.00
+engine=mmap-extents-bm25 mode=route1 p50=   501.4 us p95=   602.2 us recall@5=1.00
+engine=sqlite-one-file   mode=gated  p50=  4178.1 us p95=  5236.6 us recall@5=1.00
+engine=sqlite-partition  mode=gated  p50= 50498.8 us p95= 56353.5 us recall@5=0.87
+engine=mmap-extents-bm25 mode=gated  p50=   504.3 us p95=   668.4 us recall@5=1.00
+engine=mmap-vec-f32      full_p50=  426.2 us | route1_p50=   22.2 us (speedup=19.2x)
+engine=mmap-vec-q8       full_p50=  446.1 us | route1_p50=   22.2 us (speedup=20.1x)

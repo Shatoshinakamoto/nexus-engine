@@ -106,6 +106,9 @@ pub struct SwarmSettings {
     /// Share this node's embodied packs (screen atlas + skills of the apps listed in `embodb.json` `share_apps`)
     /// and collect others' (EMB-15). Off by default; receivers import only packs from keys they listed.
     pub share_skills: bool,
+    /// Share verified lesson bundles (fix candidates / verified lessons from `catdb.json` `share_lessons_dbs`)
+    /// and collect others' (LRN-9b). Off by default; receivers import only from trusted publisher keys.
+    pub share_lessons: bool,
     /// Distributed inference.
     pub inference: ComputeSharing,
     /// Swarmed training.
@@ -148,6 +151,7 @@ impl Default for SwarmSettings {
             share_diag: false,
             share_sites: false,
             share_skills: false,
+            share_lessons: false,
             inference: ComputeSharing::default(),
             training: ComputeSharing::default(),
             stun_servers: DEFAULT_STUN_SERVERS.iter().map(|s| s.to_string()).collect(),
@@ -215,7 +219,10 @@ impl SwarmSettings {
         if self.enabled && self.consent_version != CONSENT_VERSION {
             return Err("swarm settings: turning the swarm on needs the current consent (run `nexus-runtime swarm enable`)".into());
         }
-        if self.stun_servers.len() > MAX_SERVERS || self.rendezvous.len() > MAX_SERVERS || self.relays.len() > MAX_SERVERS {
+        if self.stun_servers.len() > MAX_SERVERS
+            || self.rendezvous.len() > MAX_SERVERS
+            || self.relays.len() > MAX_SERVERS
+        {
             return Err(format!("swarm settings: at most {MAX_SERVERS} STUN servers, rendezvous servers and relays each"));
         }
         // SECURITY: relays are pinned by key like rendezvous servers, so a relay cannot be impersonated (CWE-295, SWM-12).
@@ -223,14 +230,16 @@ impl SwarmSettings {
             return Err("swarm settings: a relay entry is not <64-hex node id>@host:port".into());
         }
         // Rendezvous entries are `<node id>@host:port`: the rendezvous's key is pinned like any peer's (SWM-9).
-        if self.rendezvous.iter().any(|r| parse_rendezvous(r).is_none()) {
-            return Err("swarm settings: a rendezvous entry is not <64-hex node id>@host:port".into());
-        }
-        if let Some(bad) = self
-            .stun_servers
+        if self
+            .rendezvous
             .iter()
-            .find(|s| !valid_host_port(s))
+            .any(|r| parse_rendezvous(r).is_none())
         {
+            return Err(
+                "swarm settings: a rendezvous entry is not <64-hex node id>@host:port".into(),
+            );
+        }
+        if let Some(bad) = self.stun_servers.iter().find(|s| !valid_host_port(s)) {
             let _ = bad; // SECURITY: the bad value is not echoed (CWE-117).
             return Err("swarm settings: a server entry is not host:port".into());
         }
@@ -246,14 +255,24 @@ impl SwarmSettings {
         }
         // SECURITY: few, well-formed pinned issuers (CWE-20, CWE-347); a grant from any other key is refused.
         if self.grants.issuers.len() > crate::grant::MAX_ISSUERS {
-            return Err(format!("swarm settings: at most {} grant issuers", crate::grant::MAX_ISSUERS));
+            return Err(format!(
+                "swarm settings: at most {} grant issuers",
+                crate::grant::MAX_ISSUERS
+            ));
         }
         if !self.grants.issuers.iter().all(|p| valid_node_id(p)) {
-            return Err("swarm settings: a grant issuer is not a 64-character lowercase hex key".into());
+            return Err(
+                "swarm settings: a grant issuer is not a 64-character lowercase hex key".into(),
+            );
         }
         // SECURITY: bounded so start-up minting and the requirement stay finite (CWE-400).
-        if self.advert_work_bits > crate::work::MAX_WORK_BITS || self.min_peer_work_bits > crate::work::MAX_WORK_BITS {
-            return Err(format!("swarm settings: proof-of-work bits must be 0..={}", crate::work::MAX_WORK_BITS));
+        if self.advert_work_bits > crate::work::MAX_WORK_BITS
+            || self.min_peer_work_bits > crate::work::MAX_WORK_BITS
+        {
+            return Err(format!(
+                "swarm settings: proof-of-work bits must be 0..={}",
+                crate::work::MAX_WORK_BITS
+            ));
         }
         if self.max_disk_mb > 100 * 1024 * 1024 {
             return Err("swarm settings: max_disk_mb is above 100 TiB".into());
@@ -284,6 +303,7 @@ impl SwarmSettings {
             share_diag: on && self.share_diag,
             share_sites: on && self.share_sites,
             share_skills: on && self.share_skills,
+            share_lessons: on && self.share_lessons,
             inference: if on { scope(&self.inference) } else { None },
             training: if on { scope(&self.training) } else { None },
             ogec_gate_ready,
@@ -295,7 +315,11 @@ impl SwarmSettings {
         if !self.grants.accept {
             return Vec::new();
         }
-        self.grants.issuers.iter().filter_map(|h| hex::decode(h).ok()?.try_into().ok()).collect()
+        self.grants
+            .issuers
+            .iter()
+            .filter_map(|h| hex::decode(h).ok()?.try_into().ok())
+            .collect()
     }
 
     /// Whether grantless "head only" runs are allowed through the p2p profile: `grants.own_peering` **and** grants
@@ -447,7 +471,8 @@ mod tests {
         s.grants.accept = false;
         assert!(!s.own_peering_head(), "grants off again");
         // Older files without the field still load (serde default), as off.
-        let old: SwarmSettings = serde_json::from_str(r#"{"grants":{"accept":true,"issuers":[]}}"#).unwrap();
+        let old: SwarmSettings =
+            serde_json::from_str(r#"{"grants":{"accept":true,"issuers":[]}}"#).unwrap();
         assert!(!old.grants.own_peering);
     }
 
@@ -509,14 +534,27 @@ mod tests {
         }
         let id = "ab".repeat(32);
         let s = SwarmSettings {
-            rendezvous: vec![format!("{id}@[2001:db8::1]:443"), format!("{id}@rv.example.org:443")],
+            rendezvous: vec![
+                format!("{id}@[2001:db8::1]:443"),
+                format!("{id}@rv.example.org:443"),
+            ],
             ..Default::default()
         };
         assert!(s.validate().is_ok());
-        assert_eq!(parse_rendezvous(&s.rendezvous[1]).unwrap(), ([0xab; 32], "rv.example.org:443"));
+        assert_eq!(
+            parse_rendezvous(&s.rendezvous[1]).unwrap(),
+            ([0xab; 32], "rv.example.org:443")
+        );
         // A rendezvous without a pinned key, or with a bad key, is refused.
-        for bad in ["rv.example.org:443".to_string(), format!("{}@rv.example.org:443", "AB".repeat(32)), format!("{id}@")] {
-            let s = SwarmSettings { rendezvous: vec![bad.clone()], ..Default::default() };
+        for bad in [
+            "rv.example.org:443".to_string(),
+            format!("{}@rv.example.org:443", "AB".repeat(32)),
+            format!("{id}@"),
+        ] {
+            let s = SwarmSettings {
+                rendezvous: vec![bad.clone()],
+                ..Default::default()
+            };
             assert!(s.validate().is_err(), "{bad}");
         }
         let s = SwarmSettings {

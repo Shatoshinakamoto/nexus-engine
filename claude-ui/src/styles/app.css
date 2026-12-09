@@ -113,14 +113,20 @@ kbd,
 
 .brand-mark {
   flex: none;
-  width: 30px;
-  height: 30px;
-  border-radius: 9px;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
   display: grid;
   place-items: center;
-  color: #fff;
-  background: linear-gradient(135deg, #7b6dff 0%, #5b4bf5 45%, #2a9df4 100%);
-  box-shadow: 0 4px 14px rgba(91, 75, 245, 0.35);
+  overflow: hidden;
+  background: transparent;
+}
+
+.brand-mark img {
+  display: block;
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
 }
 
 .brand small {

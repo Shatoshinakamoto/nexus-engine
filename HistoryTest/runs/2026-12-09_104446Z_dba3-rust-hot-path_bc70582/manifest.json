@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "fa455ef668ddc68ee0f91222cc863791448b356cb8ab64894336cedaa0e26756",
+   "size": 1473
+  },
+  "command.txt": {
+   "sha256": "2d04d489bea14e21ec835b898dcfa2b38be3082367c73a1d045514458d12911e",
+   "size": 124
+  },
+  "environment.md": {
+   "sha256": "b504222a88dc394f095b8c712d4c6139e64b06c186f3f69ea400acc18f36b21a",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "2588ac02bf2d8b28aed2220817ede5dbce9596bfcb97e314f04a7c201ee5a9a8",
+   "size": 3980
+  },
+  "results/summary.txt": {
+   "sha256": "95381a7bf2d9a66530c04761527c26e1d12e97c76abcc9a7cc28e6954cde0bd9",
+   "size": 300
+  }
+ },
+ "previous": {
+  "manifest_sha256": "378cf4abbe4c3c3e165286a0bf0bd66b6f43f2eeabe9d6e631457976ee0d32a0",
+  "run_id": "2026-12-09_083712Z_embodb_5821669"
+ },
+ "run": {
+  "area": "dba3-rust-hot-path",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "bc705828e8560c0b3d3585cd49213ff377eb46fb",
+  "count_unit": "",
+  "date_utc": "2026-12-09T10:44:46Z",
+  "dirty": true,
+  "duration_s": 364.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-09_104446Z_dba3-rust-hot-path_bc70582",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "username": 1
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "DBA-3 Rust hot-path benchmark",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

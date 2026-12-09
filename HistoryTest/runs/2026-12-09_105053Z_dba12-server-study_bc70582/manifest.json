@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6720380ef8364b7333b625712f9184937b571534cc88d3ec7c2781c1e313326a",
+   "size": 1467
+  },
+  "command.txt": {
+   "sha256": "c24a81431614895952f46b30e04238aa4f313de16dd5f388c3acbb81e48074c1",
+   "size": 132
+  },
+  "environment.md": {
+   "sha256": "a27cc98a2ce7997c8d230313ecf9930bbcbea307003b95139a62912a00aaa3af",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "007aee10e14e913b85b9b2ce6668e716700c83484b3aa455b02c6496c30ab804",
+   "size": 1795
+  },
+  "results/summary.txt": {
+   "sha256": "60c99025f67009972db4c43840d44a23d19eca0dbd5870070d130f86ac684976",
+   "size": 298
+  }
+ },
+ "previous": {
+  "manifest_sha256": "73c05a0465dd32b870722304075d392b90cd5c3929892a9f31f22b98a5ea7d5b",
+  "run_id": "2026-12-09_104446Z_dba3-rust-hot-path_bc70582"
+ },
+ "run": {
+  "area": "dba12-server-study",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "bc705828e8560c0b3d3585cd49213ff377eb46fb",
+  "count_unit": "",
+  "date_utc": "2026-12-09T10:50:53Z",
+  "dirty": true,
+  "duration_s": 1.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-09_105053Z_dba12-server-study_bc70582",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "username": 1
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "DBA-12 server runtime study",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

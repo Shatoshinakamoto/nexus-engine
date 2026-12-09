@@ -40,9 +40,24 @@ const CLAUDE_SCENES = new Set([
   'sliced-execution',
   'sweep-modes',
   'tool-pipeline',
+  'rubiks-flow-topologies',
+  'cycle-modes',
+  'native-backported-runtimes',
+  'ternary-absmean-kernels',
+  'sandbox-os-airlock',
+  'omnimodal-cortex-mpx',
+  'model-detection-and-tagging',
+  'paged-kv-speculative-serving',
+  'model-growth-fusion-dp',
+  'packer-memory-and-safeguards',
+  'dbrt-architecture',
+  'catdb-and-site-learning',
+  'experience-memory',
+  'embodied-databases',
+  'sqlite-nx-cognitive-workspace',
 ]);
 
-/** Gemini 3D mathematical & runtime simulation scenes (12 dual-engine + 10 new). */
+/** Gemini 3D mathematical & runtime simulation scenes (12 dual-engine + 15 extended). */
 const GEMINI_SCENES = new Set([
   'capability-router',
   'direct-loading',
@@ -66,6 +81,11 @@ const GEMINI_SCENES = new Set([
   'paged-kv-speculative-serving',
   'model-growth-fusion-dp',
   'packer-memory-and-safeguards',
+  'dbrt-architecture',
+  'catdb-and-site-learning',
+  'experience-memory',
+  'embodied-databases',
+  'sqlite-nx-cognitive-workspace',
 ]);
 
 /** Read preferred visualizer engine ('claude' | 'gemini'), validated strictly. */

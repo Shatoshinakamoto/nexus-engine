@@ -32,14 +32,19 @@
 //! Dependencies: rusqlite, serde, serde_json, sha2, hex, clap, ring (workspace pins) and blake2 =0.11.0
 //! (already in Cargo.lock for `snow`; used only for the `.dbrt` vocabulary keys).
 
+pub mod archive;
+pub mod cnb_tree;
 pub mod db;
 pub mod dbrt_export;
+pub mod extents;
 pub mod feedback;
 pub mod insights;
 pub mod lesson_bundle;
 pub mod lessons;
 pub mod mcp;
+pub mod partitions;
 pub mod research;
+pub mod routing;
 pub mod text;
 /// Owner-only file ACLs on Windows for the signing key (the Unix side uses mode 0600).
 #[cfg(windows)]

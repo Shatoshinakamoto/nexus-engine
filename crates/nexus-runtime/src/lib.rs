@@ -382,6 +382,10 @@ pub mod mesh_routes;
 pub mod convert_repack;
 /// Opt-in category database routes (`/v1/nexus/catdb/*`) and the chat context hook (crate nexus-catdb).
 pub mod catdb_routes;
+/// DBA-11: opt-in read-only public snapshot endpoints (`/v1/nexus/public/catdb/*`).
+pub mod catdb_snapshot_routes;
+/// LRN-9b: swarm experience-memory lesson sharing worker (`share.lessons`).
+pub mod lessons_share;
 /// EMB-13: opt-in routes over the embodied intelligence databases (docs/features/embodied-databases.md).
 pub mod embodb_routes;
 pub mod embodb_share;

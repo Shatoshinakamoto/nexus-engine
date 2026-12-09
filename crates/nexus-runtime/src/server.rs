@@ -2646,6 +2646,10 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         )
         .route("/v1/nexus/catdb/list", get(crate::catdb_routes::handle_list))
         .route("/v1/nexus/catdb/op", post(crate::catdb_routes::handle_op))
+        // DBA-11: opt-in read-only public category snapshots (never under /v1/nexus/catdb/* management guard; denies by default).
+        .route("/v1/nexus/public/catdb/:db/manifest", get(crate::catdb_snapshot_routes::handle_public_manifest))
+        .route("/v1/nexus/public/catdb/:db/extent/:id", get(crate::catdb_snapshot_routes::handle_public_extent))
+        .route("/v1/nexus/public/catdb/:db/query", post(crate::catdb_snapshot_routes::handle_public_query))
         // Opt-in embodied intelligence databases (EMB-13, embodb_routes.rs, docs/features/embodied-databases.md).
         .route(
             "/v1/nexus/embodb/config",
@@ -3080,6 +3084,10 @@ pub async fn serve_runtime(config: ServerConfig) -> Result<()> {
     // EMB-15: shares this node's embodied pack / imports trusted peers' packs (does nothing until embodb.json is on,
     // apps are listed in share_apps and the swarm switch share_skills is on; NEXUS_EMBODB_SHARE_LOOP=0 turns it off).
     tokio::spawn(crate::embodb_share::run_loop(Arc::clone(&state)));
+    // LRN-9b: shares this node's verified experience fixes / imports trusted peers' lesson bundles
+    // (does nothing until catdb.json enables share_lessons_dbs / swarm_import_lessons_db and share.lessons is on;
+    // NEXUS_LESSONS_SHARE_LOOP=0 turns it off).
+    tokio::spawn(crate::lessons_share::run_loop(Arc::clone(&state)));
     // DIAG-6: shares the redacted public diagnostics report only while `share_diag` and the local log are on.
     tokio::spawn(crate::diagnostics_public::run_loop(Arc::clone(&state)));
     // CAP-421: hands idle models' weight pages back to the OS (NEXUS_IDLE_SUSPEND_SECS, default 60, 0 = off).

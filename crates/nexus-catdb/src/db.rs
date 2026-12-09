@@ -73,7 +73,7 @@ pub const MAX_TITLE_LEN: usize = 300;
 /// Longest research time-to-live.
 pub const MAX_TTL_DAYS: u32 = 3650;
 /// Laplace smoothing of the count experts.
-const ALPHA: f64 = 1.0;
+pub(crate) const ALPHA: f64 = 1.0;
 
 /// Kind label stored in `meta` so a reader can tell a catdb file from any other SQLite file.
 pub const KIND: &str = "catdb-v1";
@@ -273,14 +273,14 @@ pub struct Stats {
     pub file_bytes: u64,
 }
 
-fn now_secs() -> i64 {
+pub(crate) fn now_secs() -> i64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_secs() as i64)
         .unwrap_or(0)
 }
 
-fn sq(_: rusqlite::Error) -> CatDbError {
+pub(crate) fn sq(_: rusqlite::Error) -> CatDbError {
     // SECURITY: SQLite messages can quote values; only a fixed code leaves this crate (CWE-209).
     CatDbError("store")
 }
@@ -311,7 +311,7 @@ pub fn parse_category(path: &str) -> Result<Vec<String>, CatDbError> {
     Ok(segs)
 }
 
-fn check_text(text: &str, max: usize) -> Result<(), CatDbError> {
+pub(crate) fn check_text(text: &str, max: usize) -> Result<(), CatDbError> {
     if text.trim().is_empty() {
         return Err(CatDbError("empty_text"));
     }
@@ -324,7 +324,7 @@ fn check_text(text: &str, max: usize) -> Result<(), CatDbError> {
     Ok(())
 }
 
-fn check_label(s: &str, max: usize) -> Result<String, CatDbError> {
+pub(crate) fn check_label(s: &str, max: usize) -> Result<String, CatDbError> {
     let s = s.trim();
     if s.len() > max || s.chars().any(char::is_control) {
         return Err(CatDbError("bad_label"));
@@ -332,7 +332,7 @@ fn check_label(s: &str, max: usize) -> Result<String, CatDbError> {
     Ok(s.to_string())
 }
 
-fn truncate_chars(s: &str, max: usize) -> String {
+pub(crate) fn truncate_chars(s: &str, max: usize) -> String {
     match s.char_indices().nth(max) {
         Some((i, _)) => format!("{}…", &s[..i]),
         None => s.to_string(),
@@ -867,7 +867,7 @@ impl CatDb {
         })
     }
 
-    fn search(
+    pub(crate) fn search(
         &self,
         query: &str,
         prefix: &str,

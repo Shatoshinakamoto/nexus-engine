@@ -1,0 +1,33 @@
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:69:1
+   |
+69 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:68:1
+   |
+68 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:61:1
+   |
+61 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+   Compiling nexus-catdb v0.1.0 (/home/[REDACTED:username]/Shatoshinakamoto/nexus-engine/crates/nexus-catdb)
+    Finished `release` profile [optimized] target(s) in 0.98s
+     Running `target/release/examples/dba12_server_study`
+=== DBA-12 Database-Server Model Runtime Study (Real TCP Loopback) ===
+Per-prompt retrieval (1 RPC/prompt): p50=65.5 us p95=111.9 us (amortized over 128-tok reply = 0.51 us/tok)
+Remote MoE 32-layer step batch=1 : loopback_step_p50=2.268 ms (per-tok=2.268 ms, 440.9 agg tok/s) | WAN +15ms RTT estimate = 482.3 ms/step
+Remote MoE 32-layer step batch=4 : loopback_step_p50=2.294 ms (per-tok=0.574 ms, 1743.5 agg tok/s) | WAN +15ms RTT estimate = 482.3 ms/step
+Remote MoE 32-layer step batch=16: loopback_step_p50=3.400 ms (per-tok=0.213 ms, 4705.7 agg tok/s) | WAN +15ms RTT estimate = 483.4 ms/step
+Remote MoE 32-layer step batch=32: loopback_step_p50=4.155 ms (per-tok=0.130 ms, 7702.0 agg tok/s) | WAN +15ms RTT estimate = 484.2 ms/step

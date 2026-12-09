@@ -138,17 +138,18 @@ is in `docs/SECURITY-LOG.md`. Checked 2026-12-07.
 
 ## 6. Limitations and known risks
 
-- Count-based experts only: arena measured the tree of count experts at 72 % leaf accuracy on 20 Newsgroups vs 82 %
-  with discriminative experts and bigrams (rounds 3-6). The fill-up from the whole store limits the cost of a wrong
-  route. Next: hashed bigrams and a refit step ("compaction") for discriminative experts.
+- Native Rust hot path (`DBA-1..8`): `nexus-catdb` now includes the memory-mapped BM25/vector extent pack (`extents.rs`;
+  [`DBA-3 study`](../research/dba3-rust-hot-path-benchmark.md): 501.4 us `route1` p50 vs 4,161.4 us SQLite), native
+  `dbrt-cnb-tree-v1` inference (`cnb_tree.rs`), partition routing (`routing.rs`), and signed public snapshot archives
+  (`/v1/nexus/catdb/snapshot`, `DBA-11`).
 - Short prompts carry little signal (arena: 8-word prompts ~50 % leaf accuracy); the context search still uses the
   prompt's words directly.
 - The research cache trusts the caller to store what the link really said; it records the content digest and time,
   not a proof of origin.
 - `auto_bound` gives every chat of a bound model the context; a database built from untrusted pages can carry
   injection text. Keep it off for databases filled from the open web, or review them first.
-- Not yet: export of a category database into the `.dbrt` classifier kind (`dbrt-cnb-tree-v1`) the Python reader
-  opens, and the stage-E Rust executor of that kind (arena plan); the ten-thousand-category cap is untested at scale.
+- Multi-million-passage cold-NVMe benchmarks (`DBA-13..16`) and full 10k-category hardware stress tests remain PC-open;
+  see [`DBA-12 server study`](../research/dba12-server-runtime-study.md) for loopback vs WAN RPC measurements.
 
 ## 7. Troubleshooting
 
@@ -167,5 +168,9 @@ is in `docs/SECURITY-LOG.md`. Checked 2026-12-07.
 - [`2026-12-07_230747Z_catdb_b98b2dd`](../../HistoryTest/runs/2026-12-07_230747Z_catdb_b98b2dd/RUN.md): crate tests.
 - [`2026-12-07_230759Z_claude-ui_b98b2dd`](../../HistoryTest/runs/2026-12-07_230759Z_claude-ui_b98b2dd/RUN.md): desktop
   window and shell tests, parity fixtures.
+- DBA-3 Rust hot-path benchmark: [`2026-12-09_104446Z_dba3-rust-hot-path_bc70582`](../../HistoryTest/runs/2026-12-09_104446Z_dba3-rust-hot-path_bc70582/RUN.md)
+  ([report](../research/dba3-rust-hot-path-benchmark.md)).
+- DBA-12 server runtime study: [`2026-12-09_105053Z_dba12-server-study_bc70582`](../../HistoryTest/runs/2026-12-09_105053Z_dba12-server-study_bc70582/RUN.md)
+  ([report](../research/dba12-server-runtime-study.md)).
 - Runtime HTTP tests: see the CHANGELOG entry of 2026-12-07 ("Desktop `.dbrt` conversion and category database").
 - PC checks DBC-PC-1..4 in [`qa/single-pc-pass-2026-12.md`](../qa/single-pc-pass-2026-12.md).

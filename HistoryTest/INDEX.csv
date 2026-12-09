@@ -1934,3 +1934,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-09_072548Z_embodb_d25dbf1,2026-12-09T07:25:48Z,embodb,d25dbf1,,user PC (Windows),pass,75,0,,EMB-PC-3 re-check on Windows PC after line-ending and backslash fixes
 2026-12-09_083536Z_embodb-study_5821669,2026-12-09T08:35:36Z,embodb-study,5821669,,cloud container,pass,,,,EMB-17 fact vault study: blind form filling with Qwen2.5-Coder-1.5B Q4_K_M (nexus-runtime serve)
 2026-12-09_083712Z_embodb_5821669,2026-12-09T08:37:12Z,embodb,5821669,,cloud container,pass,57,0,0,nexus-embodb full suite after EMB-17 fact vault
+2026-12-09_104446Z_dba3-rust-hot-path_bc70582,2026-12-09T10:44:46Z,dba3-rust-hot-path,bc70582,,cloud container,pass,,,,DBA-3 Rust hot-path benchmark
+2026-12-09_105053Z_dba12-server-study_bc70582,2026-12-09T10:50:53Z,dba12-server-study,bc70582,,cloud container,pass,,,,DBA-12 server runtime study

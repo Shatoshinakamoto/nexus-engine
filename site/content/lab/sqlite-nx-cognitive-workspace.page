@@ -1,0 +1,19 @@
+---
+title: SQLite-NX & Branchable Cognitive Workspace
+description: Interactive 3D & Structural visualizer for SQLite-NX (Domain VII) and the Fourth Mode Cognitive Workspace: zero-copy Copy-on-Write branch forks, MVCC snapshot isolation, WAL Merkle lineage, and FTS5 + 64-D cosine hybrid retrieval.
+group: Database architectures
+order: 27
+scene: sqlite-nx-cognitive-workspace
+status: implemented
+status_note: Implemented in crates/nexus-store and Fourth Mode cognitive workspace APIs with O(1) Copy-on-Write branching and hybrid retrieval.
+ref: docs/features/sqlite-nx.md, docs/features/cognitive-workspace.md
+lab: embodied-databases, dbrt-architecture
+---
+# SQLite-NX & Branchable Cognitive Workspace
+
+```lab sqlite-nx-cognitive-workspace
+```
+
+:::plain In plain English
+Agents exploring multi-step code fixes or speculative plans need a workspace they can snapshot, branch, test, and roll back instantaneously. SQLite-NX pairs MVCC page snapshots with Copy-on-Write branching so forking a workspace copies zero bytes up front and isolates dirty writes per branch alongside WAL Merkle proofs and hybrid FTS5 + cosine search.
+:::

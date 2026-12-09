@@ -77,6 +77,9 @@ pub enum Capability {
     /// app's screens and skills, so other nodes need not explore it again. Receivers import only packs signed by
     /// keys they trust, with capped evidence.
     ShareSkills,
+    /// Serve signed lesson bundles (LRN-9b, docs/features/experience-memory.md): verified failure->fix summaries
+    /// stripped of secrets and private notes. Receivers import only bundles signed by trusted publisher keys.
+    ShareLessons,
     /// Run layer stages with a native per-architecture engine; the suffix is the architecture (`[a-z0-9]{1,24}`).
     RunEngine(String),
     /// Run layer stages with direct GGUF / safetensors loading.
@@ -111,6 +114,7 @@ impl Capability {
             Capability::ShareDiag => "share.diag".into(),
             Capability::ShareSites => "share.sites".into(),
             Capability::ShareSkills => "share.skills".into(),
+            Capability::ShareLessons => "share.lessons".into(),
             Capability::RunEngine(a) => format!("run.engine.{a}"),
             Capability::RunDirect => "run.direct".into(),
             Capability::RunCubeStage => "run.cube.stage".into(),
@@ -130,6 +134,7 @@ impl Capability {
             "share.diag" => Capability::ShareDiag,
             "share.sites" => Capability::ShareSites,
             "share.skills" => Capability::ShareSkills,
+            "share.lessons" => Capability::ShareLessons,
             "run.direct" => Capability::RunDirect,
             "run.cube.stage" => Capability::RunCubeStage,
             "run.nnsr.stage" => Capability::RunNnsrStage,
@@ -139,7 +144,9 @@ impl Capability {
                 if let Some(arch) = s.strip_prefix("run.engine.") {
                     if arch.is_empty()
                         || arch.len() > 24
-                        || !arch.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit())
+                        || !arch
+                            .bytes()
+                            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit())
                     {
                         return None;
                     }
@@ -160,9 +167,8 @@ impl Capability {
             | Capability::ShareNxu
             | Capability::ShareDiag
             | Capability::ShareSites
-            | Capability::ShareSkills => {
-                Group::Share
-            }
+            | Capability::ShareSkills
+            | Capability::ShareLessons => Group::Share,
             Capability::TrainLoraSlice | Capability::TrainAggregate => Group::Training,
             _ => Group::Inference,
         }
@@ -195,6 +201,8 @@ pub struct CapabilitySwitches {
     pub share_sites: bool,
     /// Share (and collect) signed embodied packs (`share.skills`, EMB-15).
     pub share_skills: bool,
+    /// Share (and collect) signed lesson bundles (`share.lessons`, LRN-9b).
+    pub share_lessons: bool,
     /// Distributed inference and its peer scope (`swarm.inference.enabled` / `swarm.inference.peers`).
     pub inference: Option<PeerScope>,
     /// Swarmed training and its peer scope.
@@ -230,11 +238,21 @@ impl CapabilitySwitches {
     ///
     /// # Security
     /// Deny by default; called on every request, not only when advertising (NIST AC-3, `SWM-SR-7`).
-    pub fn authorize(&self, cap: &Capability, peer: &[u8; 32], trusted: &HashSet<[u8; 32]>) -> Result<(), Denied> {
+    pub fn authorize(
+        &self,
+        cap: &Capability,
+        peer: &[u8; 32],
+        trusted: &HashSet<[u8; 32]>,
+    ) -> Result<(), Denied> {
         self.check(cap, Some(peer), trusted)
     }
 
-    fn check(&self, cap: &Capability, peer: Option<&[u8; 32]>, trusted: &HashSet<[u8; 32]>) -> Result<(), Denied> {
+    fn check(
+        &self,
+        cap: &Capability,
+        peer: Option<&[u8; 32]>,
+        trusted: &HashSet<[u8; 32]>,
+    ) -> Result<(), Denied> {
         if !self.enabled {
             return Err(Denied::SwarmDisabled);
         }
@@ -247,6 +265,7 @@ impl CapabilitySwitches {
                     Capability::ShareDiag => self.share_diag,
                     Capability::ShareSites => self.share_sites,
                     Capability::ShareSkills => self.share_skills,
+                    Capability::ShareLessons => self.share_lessons,
                     _ => self.share_nxu,
                 };
                 return if on { Ok(()) } else { Err(Denied::SwitchedOff) };
@@ -279,6 +298,7 @@ mod tests {
             Capability::ShareDiag,
             Capability::ShareSites,
             Capability::ShareSkills,
+            Capability::ShareLessons,
             Capability::RunEngine("deepseek2".into()),
             Capability::RunDirect,
             Capability::RunCubeStage,
@@ -289,19 +309,37 @@ mod tests {
         ] {
             assert_eq!(Capability::parse(&c.name()), Some(c));
         }
-        for bad in ["", "share", "run.engine.", "run.engine.Llama", "run.engine.a-b", "run.ogec.smell", "p2p.relay"] {
+        for bad in [
+            "",
+            "share",
+            "run.engine.",
+            "run.engine.Llama",
+            "run.engine.a-b",
+            "run.ogec.smell",
+            "p2p.relay",
+        ] {
             assert_eq!(Capability::parse(bad), None, "{bad}");
         }
-        assert_eq!(Capability::parse(&format!("run.engine.{}", "a".repeat(25))), None);
+        assert_eq!(
+            Capability::parse(&format!("run.engine.{}", "a".repeat(25))),
+            None
+        );
     }
 
     #[test]
     fn default_denies_everything() {
         let s = CapabilitySwitches::default();
         let peer = [1u8; 32];
-        for c in [Capability::ShareSlices, Capability::RunCubeStage, Capability::TrainLoraSlice] {
+        for c in [
+            Capability::ShareSlices,
+            Capability::RunCubeStage,
+            Capability::TrainLoraSlice,
+        ] {
             assert!(!s.advertisable(&c));
-            assert_eq!(s.authorize(&c, &peer, &HashSet::new()), Err(Denied::SwarmDisabled));
+            assert_eq!(
+                s.authorize(&c, &peer, &HashSet::new()),
+                Err(Denied::SwarmDisabled)
+            );
         }
     }
 
@@ -310,29 +348,58 @@ mod tests {
         let peer = [1u8; 32];
         let friend = [2u8; 32];
         let trusted: HashSet<[u8; 32]> = [friend].into_iter().collect();
-        let mut s = CapabilitySwitches { enabled: true, seed: true, ..Default::default() };
-        assert!(s.authorize(&Capability::ShareSlices, &peer, &trusted).is_ok());
-        assert_eq!(s.authorize(&Capability::ShareNxn, &peer, &trusted), Err(Denied::SwitchedOff));
-        assert_eq!(s.authorize(&Capability::RunCubeStage, &peer, &trusted), Err(Denied::SwitchedOff));
+        let mut s = CapabilitySwitches {
+            enabled: true,
+            seed: true,
+            ..Default::default()
+        };
+        assert!(s
+            .authorize(&Capability::ShareSlices, &peer, &trusted)
+            .is_ok());
+        assert_eq!(
+            s.authorize(&Capability::ShareNxn, &peer, &trusted),
+            Err(Denied::SwitchedOff)
+        );
+        assert_eq!(
+            s.authorize(&Capability::RunCubeStage, &peer, &trusted),
+            Err(Denied::SwitchedOff)
+        );
         s.inference = Some(PeerScope::Trusted);
-        assert_eq!(s.authorize(&Capability::RunCubeStage, &peer, &trusted), Err(Denied::PeerNotTrusted));
-        assert!(s.authorize(&Capability::RunCubeStage, &friend, &trusted).is_ok());
+        assert_eq!(
+            s.authorize(&Capability::RunCubeStage, &peer, &trusted),
+            Err(Denied::PeerNotTrusted)
+        );
+        assert!(s
+            .authorize(&Capability::RunCubeStage, &friend, &trusted)
+            .is_ok());
         assert!(s.advertisable(&Capability::RunCubeStage));
         s.inference = Some(PeerScope::All);
-        assert!(s.authorize(&Capability::RunCubeStage, &peer, &trusted).is_ok());
+        assert!(s
+            .authorize(&Capability::RunCubeStage, &peer, &trusted)
+            .is_ok());
         // OGEC needs the local gate even with scope All.
         assert_eq!(
             s.authorize(&Capability::RunOgec(Modality::Image), &peer, &trusted),
             Err(Denied::OgecGateMissing)
         );
         s.ogec_gate_ready = true;
-        assert!(s.authorize(&Capability::RunOgec(Modality::Image), &peer, &trusted).is_ok());
+        assert!(s
+            .authorize(&Capability::RunOgec(Modality::Image), &peer, &trusted)
+            .is_ok());
         // Training has its own switch.
-        assert_eq!(s.authorize(&Capability::TrainLoraSlice, &peer, &trusted), Err(Denied::SwitchedOff));
+        assert_eq!(
+            s.authorize(&Capability::TrainLoraSlice, &peer, &trusted),
+            Err(Denied::SwitchedOff)
+        );
         s.training = Some(PeerScope::Trusted);
-        assert!(s.authorize(&Capability::TrainLoraSlice, &friend, &trusted).is_ok());
+        assert!(s
+            .authorize(&Capability::TrainLoraSlice, &friend, &trusted)
+            .is_ok());
         // Turning the swarm off denies everything at once (kill switch).
         s.enabled = false;
-        assert_eq!(s.authorize(&Capability::ShareSlices, &friend, &trusted), Err(Denied::SwarmDisabled));
+        assert_eq!(
+            s.authorize(&Capability::ShareSlices, &friend, &trusted),
+            Err(Denied::SwarmDisabled)
+        );
     }
 }

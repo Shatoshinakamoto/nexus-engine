@@ -35,8 +35,7 @@ const ICON = {
   search: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
   theme: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>',
   menu: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
-  logo: '<svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg>',
-};
+const LOGO_IMG = (root) => `<img src="${root}assets/logo.png" alt="" class="logo-mark" width="28" height="28">`;
 
 /**
  * Sidebar HTML.
@@ -110,7 +109,8 @@ export function renderPage(page, site, groups) {
 <meta property="og:title" content="${escAttr(page.title)}">
 <meta property="og:description" content="${escAttr(page.description || site.description)}">
 <meta property="og:type" content="website">
-<link rel="icon" href="${root}favicon.svg" type="image/svg+xml">
+<link rel="icon" href="${root}favicon.png" type="image/png">
+<link rel="icon" href="${root}favicon.ico" sizes="any">
 <link rel="stylesheet" href="${root}assets/site.css">
 <script src="${root}assets/theme.js"></script>
 </head>
@@ -118,7 +118,7 @@ export function renderPage(page, site, groups) {
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <div class="top-in">
-    <a class="brand" href="${root}index.html">${ICON.logo}<span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <a class="brand" href="${root}index.html">${LOGO_IMG(root)}<span class="brand-name">NEXUS <span>Engine</span></span></a>
     <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu">${ICON.menu}</button>
     <nav class="primary" id="primary" aria-label="Primary">${nav}</nav>
     <div class="top-tools">
@@ -143,7 +143,7 @@ ${tocHtml}
 </div>
 <footer class="foot">
   <div class="foot-in">
-    <div class="foot-col"><p class="foot-brand">${ICON.logo} NEXUS Engine</p>
+    <div class="foot-col"><p class="foot-brand">${LOGO_IMG(root)} NEXUS Engine</p>
       <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
       <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="${root}roadmap/index.html#build">Build details</a>.</p></div>
     <div class="foot-col"><p class="foot-h">Learn</p><a href="${root}learn/index.html">Guides</a><a href="${root}tutorials/index.html">Tutorials</a><a href="${root}examples/index.html">Example apps</a><a href="${root}lab/index.html">Visual lab</a></div>
