@@ -1,3 +1,11 @@
+## 2026-12-09 - Embodied intelligence plan, part 2 brainstorm (EMB-17..34, EMB-40..47)
+### Added
+- `docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md` section 9: everyday asks and what is missing, sixteen new
+  capabilities (fact vault with blind form filling, saga undo journal, prospective memory, affordance manual,
+  rehearsal, preference ledger, action receipts, effector ladder, document twin, demonstration capture, device atlas,
+  vocal gestures, body schema, learned waits, sandbox curiosity, done-criteria, turn-taking, explain trace) and a
+  decentralised embodied network for P2P-AI / P2P-AI-Private (EMB-40..47). Plan rows only; nothing built yet.
+
 ## 2026-12-09 - Embodied databases: EMB-9 / EMB-12 studies, code graph fixes from the Windows PC check
 ### Fixed
 - Code graph (`nexus-embodb`): `code_replace` keeps an all-CRLF file CRLF and an all-LF file LF; paths and handles

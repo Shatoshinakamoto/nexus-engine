@@ -251,6 +251,32 @@ returns the strongest associates. Named trails are ordered, annotated paths (Mem
 | EMB-14 | Pack faculty databases into one signed file: `nexus-embodb-pack-v1` (atlas + skills segments, Ed25519 head, per-segment SHA-256, RFC 6962 Merkle root; one segment verifies alone). Carrying the pack inside an `.nxm` v2 / `.dbrt` file waits for DBA-8 | done 2026-12-09 (own pack format; `.nxm`/`.dbrt` carrier open with DBA-8) | one file carries atlas + skills; Merkle root verifies |
 | EMB-15 | Share atlas/skills as signed swarm packs: swarm capability `share.skills` (switch `share_skills`, off), runtime `embodb_share.rs` publishes one pack of `embodb.json` `share_apps`, imports only from `trusted_pack_keys` with `swarm_import`; peer counts capped at 3, imported data never re-shared | done 2026-12-09 | two-node lab: trusted import works, untrusted refused |
 | EMB-16 | Tree-sitter scanners for the code graph | study done 2026-12-09: not needed | [study] measured 3,594 files vs tree-sitter ([report](../research/emb16-treesitter-study.md)): JS/TS scanner fixed (recall 0.893 -> 0.987, precision 0.755 -> 0.997); Rust/Python 1.0, Go 0.994; tree-sitter not adopted. Run [2026-12-09_062338Z_embodb_6a6c03d](../../HistoryTest/runs/2026-12-09_062338Z_embodb_6a6c03d/RUN.md) 54/54 |
+| EMB-17 | Fact vault + blind form filling: encrypted fields with disclosure policies; the model writes vault handles, the executor resolves them | not started | measure: values never in model context, logs or packs (leak scan) on a form-filling task set |
+| EMB-18 | Saga journal for real actions: compensating action + reversibility class per effector call; irreversible steps gated by the journal | not started | measure: share of actions undone exactly in a scripted file/settings run |
+| EMB-19 | Prospective memory: signed, rate-limited event-condition triggers that create tasks | not started | trigger recall/false-fire test over recorded events |
+| EMB-20 | Affordance manual: per-control observed effects, reversibility and settle time from atlas outcomes | not started | prediction accuracy of "reversible?" on held-out uses |
+| EMB-21 | Rehearsal on an overlay/snapshot before risky batches; diff shown to the person | not started | [study] fewer bad batch outcomes vs direct runs |
+| EMB-22 | Preference ledger from corrections, with evidence and decay | not started | fewer repeated questions on a scripted session |
+| EMB-23 | Signed action receipts + daily digest | not started | receipt verify test; digest covers every receipt |
+| EMB-24 | Effector ladder: CLI -> API -> MCP -> accessibility -> pixels, with recorded cost and success | not started | [study] tokens/seconds saved vs screenshot-first on the same tasks |
+| EMB-25 | Document twin: cells, ranges, form fields, slide placeholders as hashed handles with replace + undo | not started | bytes read vs whole-file, edit success on a document task set |
+| EMB-26 | Demonstration capture -> skill (consent; typed values become vault handles) | not started | replay success after one demonstration |
+| EMB-27 | World atlas over devices (Home Assistant entities, robot poses, phone screens) | not started | [study] same planner success on a device simulator |
+| EMB-28 | Vocal gesture bank (laugh, hum, sigh, whistle, click) as parametric sound programs | not started | [study] listener tests |
+| EMB-29 | Body schema: this machine's screens, inputs, sensors, measured click accuracy and latency | not started | plan adaptation test across two profiles |
+| EMB-30 | Learned waits per atlas edge (settle-time histogram) instead of fixed sleeps | not started | [study] flaky-step rate vs fixed sleeps |
+| EMB-31 | Curiosity in a sandbox: budgeted exploration of unknown apps in a VM/overlay | not started | [study] atlas coverage per hour |
+| EMB-32 | Done-criteria library required by `task_finish` | not started | false "done" rate on a scripted task set |
+| EMB-33 | Turn-taking memory for realtime voice | not started | [study] interruption rate |
+| EMB-34 | Explain-yourself trace from task to evidence | not started | every action answers "why" in one query |
+| EMB-40 | Skill/atlas commons through P2P-AI gateways and federation | not started | needs P2P-AI side (NR) |
+| EMB-41 | Reputation by replay counts | not started | needs EMB-40 |
+| EMB-42 | App-update early warning from federated competence | not started | needs EMB-40 |
+| EMB-43 | Remote hands: scoped sandboxed tasks with signed receipts | not started | needs EMB-18, EMB-23, P2P-AI identity |
+| EMB-44 | Rehearsal service on spare nodes | not started | needs EMB-21 |
+| EMB-45 | Errand recipe commons (k-anonymity) | not started | needs EMB-40 |
+| EMB-46 | Receipt transparency log on P2P-AI-Private | not started | needs EMB-23 |
+| EMB-47 | Consent and identity across the network | not started | needs P2P-AI universal identity |
 
 ### PC-only checks (single PC pass, A: drive; no GPU work)
 
@@ -265,3 +291,98 @@ returns the strongest associates. Named trails are ordered, annotated paths (Mem
 | EMB-PC-7 | Voice consent + measurement with the owner's own voice (only if the owner wants to): sign a consent with a key on the PC, record a 30 s scale, check the measured range. |
 | EMB-PC-8 | Runtime routes + desktop card on Windows | in Tools > Toolkits > Embodied memory, switch it on (confirmation appears), then allow writes; run the agent flow from the route test against the real runtime; check files land under the models folder with owner-only ACLs |
 | EMB-PC-9 | Pack and swarm share between the PC and a cloud/LAN node | export a pack of a real app learned in EMB-PC-1 (`pack-export --app notepad`), import it on a second machine with `--trust`, replay the skill there; then share it with `share_skills` + `share_apps` and check the second node imports it and never re-shares it |
+
+## 9. Part 2 brainstorm (2026-12-09): what people actually ask an AI to do, and what the databases make possible
+
+Owner follow-up (2026-12-09 08:21Z): keep brainstorming on the original request, on top of what is built, and focus on
+the ordinary tasks people want done; what has never been done but is now possible; and a decentralised, open
+embodied network in P2P-AI and P2P-AI-Private. Rows EMB-17..EMB-34 (one machine) and EMB-40..EMB-47 (the network)
+are in the table in section 8. None is built yet; each lists the measurement that decides it.
+
+### 9.1 What an average person asks for, and what is missing today
+
+| Everyday ask | What today's agents do | What is missing | New piece |
+|---|---|---|---|
+| "Fill in this form / renew this / sign me up" | read the page, guess, type the person's data into the model's context | the model sees every private value; no record of what was sent where | blind form filling from a fact vault (EMB-17) + action receipts (EMB-23) |
+| "Do this every month" (bills, reports, backups) | nothing between sessions | a memory of *when* and *on what event* to act | prospective memory: event-condition triggers (EMB-19) |
+| "Undo what you just did" | can't, except in one editor | a cross-app undo for real actions | saga journal with compensating actions (EMB-18) |
+| "Is this safe to click?" | guesses | per-control knowledge of side effects and reversibility | affordance manual (EMB-20) |
+| "Organise my files / photos / downloads" | moves files one by one, can't explain or reverse | a plan, a dry run, and a reversible batch | dry-run rehearsal on an overlay (EMB-21) + saga journal (EMB-18) |
+| "Do it the way I like" | asks again every time | preferences learned from the person's corrections, with evidence | preference ledger (EMB-22) |
+| "Book / buy / compare" | one long screenshot session | a cheaper effector (API, CLI, MCP) when one exists | effector ladder (EMB-24) |
+| "Fix this spreadsheet / PDF / slide" | pixels or a whole-file rewrite | field-level structure, like the code graph for documents | document twin (EMB-25) |
+| "Watch how I do it, then do it" | not done | programming by demonstration that turns into a checked skill | demonstration capture (EMB-26) |
+| "What did you do today?" | chat history | a signed diary of real-world actions | action receipts + daily digest (EMB-23) |
+| "Turn off the lights when the build finishes" | separate apps | one state/action model over apps, devices and sounds | world atlas over devices (EMB-27) |
+| "Talk to me like a person" (laugh, hum, sigh, whistle) | one TTS voice | a bank of non-speech vocal gestures as small sound programs | vocal gesture bank (EMB-28) |
+
+### 9.2 Things never done before that the databases now make possible
+
+1. **The model never sees the secret it uses (EMB-17).** Facts (address, card expiry, sizes, account numbers) live
+   in an encrypted vault. Each field has a disclosure policy: which sites/apps, how often, whether to ask first.
+   The model writes `fill {vault:address.home.street}`; the *executor* resolves the handle at the last moment and
+   types it. The model's context, logs and any swarm pack carry only handles. Form filling becomes safe to delegate.
+2. **Undo for the real world (EMB-18).** Every effector call records a compensating action when one exists (file
+   move -> move back, setting change -> previous value, draft created -> delete draft) and a *reversibility class*
+   (`undoable`, `compensable`, `irreversible`). "Undo the last ten minutes" walks the saga backwards. Irreversible
+   steps (send, pay, delete without trash) always need the person's yes, enforced by the journal, not the prompt.
+3. **Prospective memory (EMB-19).** "When X happens, do Y" as stored triggers over events NEXUS already sees:
+   atlas states, sound events (EMB-8), file changes, task finishes, time. Psychology calls this prospective memory;
+   no agent has it. Triggers are signed, rate-limited and listed for the person; firing creates a task (EMB-2), it
+   never acts silently.
+4. **An operator's manual learned from use (EMB-20).** For each control in the atlas: what it did the times it was
+   used (state change, files touched, network seen), whether it could be undone, and how long the app took to
+   settle. The agent asks "is this reversible?" before acting and gets evidence, not a guess.
+5. **Rehearse before doing (EMB-21).** Risky batches (rename 2,000 photos, change 40 settings) run first on a copy:
+   a file-system overlay or a snapshot. The person sees the diff, then the real run replays the same plan.
+6. **Learn the person, with receipts (EMB-22).** Each correction ("no, put invoices in Finance") becomes a
+   preference row with the evidence that created it and a decay. The agent explains why it chose something and the
+   person can delete the reason.
+7. **The cheapest hand that works (EMB-24).** For each intent, a ladder of effectors: CLI -> local API -> MCP tool
+   -> accessibility tree -> pixels. Every success and cost is recorded; the agent climbs down only when the cheaper
+   hand fails. Screenshots become the last resort, not the default.
+8. **Documents as structures (EMB-25).** Spreadsheets, PDFs with forms, slide decks indexed like the code graph:
+   cells, named ranges, form fields, slide placeholders as handles with hashes; `doc_replace` with the same
+   precondition + undo. Office work without driving Office.
+9. **Watch once, do safely (EMB-26).** With consent, capture a demonstration as atlas edges + typed-field handles
+   (values replaced by vault handles), generalise into a skill (EMB-5) with checks, and replay it in rehearsal
+   first. Programming by demonstration (Cypher, Eager, early 1990s) failed on brittle screen matching; the atlas and
+   skills fix that.
+10. **One body for apps and rooms (EMB-27).** The atlas model (states, actions, reliability) over Home Assistant
+    entities, a robot arm's poses or a phone's screens. Same planner, same competence ledger, same undo classes.
+11. **Body schema (EMB-29).** What this machine can physically do: screens and DPI, input devices, microphone,
+    camera, speakers, GPU (with the display-safety rule), measured click accuracy and app latency. Plans fit the
+    body they run on; a skill learned on a 4K screen adapts to a laptop.
+12. **Waits that learn (EMB-30).** Per atlas edge, the measured time until the next state is stable, as a small
+    histogram. Replaces fixed sleeps (the top cause of flaky automation) with "wait for p95 or the expected state".
+13. **Curiosity in a sandbox (EMB-31).** While idle (with sleep-cycle consolidation), explore an unknown app inside a
+    throwaway VM or overlay to map its atlas: novelty-seeking with a budget, never on the real desktop.
+14. **Done means checked (EMB-32).** A library of done-criteria per task type (file exists with hash, email in Sent,
+    setting reads back, test passes) that the ledger requires before `task_finish`. Ends "I did it" without proof.
+15. **Turn-taking memory for voice (EMB-33).** How this person talks: pause length before they're done, barge-in
+    habits, words that mean "stop". Realtime voice stops cutting people off.
+16. **Explain-yourself trace (EMB-34).** For each action, the chain: task -> plan step -> route/skill -> evidence
+    (competence, preference, manual entry). One query answers "why did you do that?".
+
+### 9.3 A decentralised embodied network (P2P-AI, P2P-AI-Private)
+
+The same faculties, shared across the open P2P-AI network so every node gets more capable without sharing private
+data. Coordinated with the P2P-AI restructure work (NR ids) and P2P-AI-Private as the master/federation.
+
+- **Skill and atlas commons**: signed packs (EMB-14) per app *version*, published through P2P-AI gateways and federation, not only the NEXUS swarm (row EMB-40). *Safety:* no text or screen content in packs; per-publisher keys; peer counts capped; never re-shared.
+- **Reputation by replay**: a pack's score is how often other nodes replayed it successfully (counts only), so good skills rise and broken ones fall after an app update (row EMB-41). *Safety:* counts are signed per node; Sybil limits from P2P-AI identity.
+- **App-update early warning**: federated competence (EMB-10) shows a route breaking on many nodes right after an update; nodes switch to fallbacks before failing (row EMB-42). *Safety:* aggregate counts, k-anonymity threshold before publishing.
+- **Remote hands**: nodes advertise embodied capabilities (Windows + Excel, a phone, a robot arm, a GPU) and run scoped tasks for others in a sandbox, returning signed action receipts (row EMB-43). *Safety:* explicit per-task scope, sandbox only, irreversible steps refused, owner opt-in per capability.
+- **Rehearsal service**: a node with spare capacity runs EMB-21 dry runs in throwaway VMs for weaker nodes (row EMB-44). *Safety:* no personal data in rehearsal inputs (vault handles only).
+- **Errand recipe commons**: step lists for common errands (renew a licence, file a claim) with required documents and checkpoints, learned from many runs (row EMB-45). *Safety:* recipes carry no values; published only above a k-anonymity count.
+- **Receipt transparency log**: P2P-AI-Private keeps an append-only Merkle log of hashed action receipts so a person can prove what their agent did (and did not) do (row EMB-46). *Safety:* hashes only; the receipt body stays with the person.
+- **Consent and identity across the network**: voice consents (EMB-7), vault policies and remote-hands scopes signed with the P2P-AI universal identity, revocable everywhere (row EMB-47). *Safety:* revocation list on the Private master; signature checked on every use.
+
+### 9.4 What to build first (recommended order)
+
+1. EMB-17 fact vault with blind form filling: largest safety gain for the most common delegated task.
+2. EMB-18 saga journal with reversibility classes: makes every other effector safer; pairs with EMB-20.
+3. EMB-24 effector ladder: measurable cost saving (tokens, seconds) on the same tasks.
+4. EMB-30 learned waits: measurable flakiness drop in the swarm/atlas labs.
+5. EMB-19 prospective memory, then EMB-25 document twin.
+Network rows start with EMB-40/41 (reuse EMB-14/15 packs through P2P-AI federation) once the P2P-AI side agrees.
