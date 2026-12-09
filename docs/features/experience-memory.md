@@ -132,4 +132,6 @@ versions before 0.17.12). Re-check with `cargo audit` on the PC pass.
   LRN-4 on the real archive (1,903 runs): [`2026-12-09_043519Z_catdb_d13b2c3`](../../HistoryTest/runs/2026-12-09_043519Z_catdb_d13b2c3/RUN.md).
 - LRN-5/8/9/10 plus regression of all 42 catdb tests, 2 proxy lesson tests and the studies:
   [`2026-12-09_044404Z_catdb_e7bf6fc`](../../HistoryTest/runs/2026-12-09_044404Z_catdb_e7bf6fc/RUN.md).
+- LRN-9b (`share.lessons` swarm capability, `lessons_share` runtime worker, `mesh_egress` guard, two-node loopback lab, 127/127 passed):
+  [`2026-12-09_203453Z_lrn9b-lessons-swarm_25e7a17`](../../HistoryTest/runs/2026-12-09_203453Z_lrn9b-lessons-swarm_25e7a17/RUN.md).
 - PC checks: LRN-PC-1..6 in [single-pc-pass-2026-12](../qa/single-pc-pass-2026-12.md).

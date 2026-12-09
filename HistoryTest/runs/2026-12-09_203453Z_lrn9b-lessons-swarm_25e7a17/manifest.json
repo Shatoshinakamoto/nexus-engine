@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8700c6cadb60d6adf936feb0e8bcce93ba9d7ad2db76c597adc871a1a6446abd",
+   "size": 1482
+  },
+  "command.txt": {
+   "sha256": "7278d5ae5d96101007de2ec65a29ff6b36ac62e0fb8559df15b5d2afe42c754e",
+   "size": 342
+  },
+  "environment.md": {
+   "sha256": "34b2c57ef3c168c1d9bf5a6b142520ec2b41ee719bcd28677f544d1ca1e07a2e",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "98d67491a9ff9c53f0a6f926bf9d9d58f79e544b7951705c1beb69df53561daf",
+   "size": 18619
+  },
+  "results/summary.txt": {
+   "sha256": "db3e31862f1d27e7632a5c60cfaf8cd70a90e286bbaff30b28d02663369e5d4c",
+   "size": 263
+  }
+ },
+ "previous": {
+  "manifest_sha256": "889b5e22db98071c1e50887155b7e0419b0065a19c8317f2cbc24e7033639c75",
+  "run_id": "2026-12-09_105449Z_dbrt-architecture_bc70582"
+ },
+ "run": {
+  "area": "lrn9b-lessons-swarm",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "25e7a17d79da56af4534dd608e53247c52ba0f5f",
+  "count_unit": "tests",
+  "date_utc": "2026-12-09T20:34:53Z",
+  "dirty": true,
+  "duration_s": 469.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-09_203453Z_lrn9b-lessons-swarm_25e7a17",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 127,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "username": 7
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "LRN-9b share.lessons swarm and egress guard tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

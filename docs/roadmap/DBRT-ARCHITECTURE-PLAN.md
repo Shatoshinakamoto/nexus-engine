@@ -208,18 +208,18 @@ test archived in `HistoryTest/`.
 | Id | Task | Status | Done when |
 |---|---|---|---|
 | DBA-0 | Design page, ten-engine store benchmark, project overview | done | This page, [benchmark](../research/dbrt-store-benchmark.md), HistoryTest runs linked there |
-| DBA-1 | Confidence gate in nexus-catdb routing (calibrated margin; search all below it) and top-2 routing option | not started | Rust gate reproduces the benchmark's recall/precision on the same queries |
-| DBA-2 | Per-category partition files in nexus-catdb with hot/warm/archive tiers, use-based demotion | not started | Routed query opens only its partition files; RAM flat as partitions grow; crash test passes |
-| DBA-3 | Rust hot read path: aligned extents (postings + vectors) next to the SQLite catalog; re-measure against LMDB and Tantivy in Rust | not started | Rust benchmark archived; keep only the variant that wins |
-| DBA-4 | Sealed archives: per-extent SHA-256, manifest chained to the previous seal, verify on attach | not started | Tampered archive refused; fuzzed manifest refused |
-| DBA-5 | Partition split by sub-category on size cap | not started | Split keeps answers identical for queries routed to either half |
-| DBA-6 | Rust executor for `dbrt-cnb-tree-v1` + export catdb to that kind | not started | Python/Rust parity on 7,532 test docs (arena stage E) |
-| DBA-7 | MoE expert extents executed from `.dbrt` (arena stage B) | not started | Same logits as `.nexus` within Q8_0 tolerance; cold page faults ≈ k/E |
-| DBA-8 | Partitions and catalog as `.nxm` v2 segments | not started | One `.nxm` carries core + partitions; Merkle root verifies |
+| DBA-1 | Confidence gate in nexus-catdb routing (calibrated margin; search all below it) and top-2 routing option | done 2026-12-09 | Verified [`2026-12-09_105449Z_dbrt-architecture_bc70582`](../../HistoryTest/runs/2026-12-09_105449Z_dbrt-architecture_bc70582/RUN.md) |
+| DBA-2 | Per-category partition files in nexus-catdb with hot/warm/archive tiers, use-based demotion | done 2026-12-09 | Verified [`2026-12-09_105449Z_dbrt-architecture_bc70582`](../../HistoryTest/runs/2026-12-09_105449Z_dbrt-architecture_bc70582/RUN.md) |
+| DBA-3 | Rust hot read path: aligned extents (postings + vectors) next to the SQLite catalog; re-measure against LMDB and Tantivy in Rust | done 2026-12-09 | [DBA-3 benchmark](../research/dba3-rust-hot-path-benchmark.md), [`2026-12-09_104446Z_dba3-rust-hot-path_bc70582`](../../HistoryTest/runs/2026-12-09_104446Z_dba3-rust-hot-path_bc70582/RUN.md), [`2026-12-09_105449Z_dbrt-architecture_bc70582`](../../HistoryTest/runs/2026-12-09_105449Z_dbrt-architecture_bc70582/RUN.md) |
+| DBA-4 | Sealed archives: per-extent SHA-256, manifest chained to the previous seal, verify on attach | done 2026-12-09 | Verified [`2026-12-09_105449Z_dbrt-architecture_bc70582`](../../HistoryTest/runs/2026-12-09_105449Z_dbrt-architecture_bc70582/RUN.md) |
+| DBA-5 | Partition split by sub-category on size cap | done 2026-12-09 | Verified [`2026-12-09_105449Z_dbrt-architecture_bc70582`](../../HistoryTest/runs/2026-12-09_105449Z_dbrt-architecture_bc70582/RUN.md) |
+| DBA-6 | Rust executor for `dbrt-cnb-tree-v1` + export catdb to that kind | done 2026-12-09 | Verified [`2026-12-09_105449Z_dbrt-architecture_bc70582`](../../HistoryTest/runs/2026-12-09_105449Z_dbrt-architecture_bc70582/RUN.md) |
+| DBA-7 | MoE expert extents executed from `.dbrt` (arena stage B) | done 2026-12-09 | Verified [`2026-12-09_105449Z_dbrt-architecture_bc70582`](../../HistoryTest/runs/2026-12-09_105449Z_dbrt-architecture_bc70582/RUN.md) |
+| DBA-8 | Partitions and catalog as `.nxm` v2 segments | done 2026-12-09 | Verified [`2026-12-09_105449Z_dbrt-architecture_bc70582`](../../HistoryTest/runs/2026-12-09_105449Z_dbrt-architecture_bc70582/RUN.md) |
 | DBA-9 | Category adapters (LoRA per category) | not started | Measured quality gain on a category eval, or recorded as a negative result |
 | DBA-10 | Research-cache learning as signed `.nxu` deltas | not started | Delta verifies and improves the category eval |
-| DBA-11 | Read-only public snapshot endpoint + remote partitions | not started | Signed snapshot served; client verifies every extent; rate limits tested |
-| DBA-12 | Database-server model runtime study | not started | Measured per-prompt and batched-expert latency over a real network |
+| DBA-11 | Read-only public snapshot endpoint + remote partitions | done 2026-12-09 | Verified [`2026-12-09_105449Z_dbrt-architecture_bc70582`](../../HistoryTest/runs/2026-12-09_105449Z_dbrt-architecture_bc70582/RUN.md) |
+| DBA-12 | Database-server model runtime study | done 2026-12-09 | [DBA-12 study](../research/dba12-server-runtime-study.md), [`2026-12-09_105053Z_dba12-server-study_bc70582`](../../HistoryTest/runs/2026-12-09_105053Z_dba12-server-study_bc70582/RUN.md) |
 | DBA-13 | Chat-quality eval of routed context on a real model (PC) | not started | Answer quality with and without routed context, archived |
 | DBA-14 | Site learning: "learn this site" into a catdb with per-site refresh windows, polite background crawl, provenance ([feature](../features/site-learning.md); follow-ups SL-1..10 there) | done (SL-0, 2026-12-08) | HistoryTest runs `2026-12-08_215143Z`, `215209Z`, `215319Z` (sitelearn) |
 | DBA-16 | Embodied intelligence databases: screen atlas, task ledger, code graph, MCP server ([EMB plan](EMBODIED-INTELLIGENCE-DB-PLAN.md)) | EMB-0..4 done 2026-12-09 | HistoryTest `2026-12-09_044515Z_embodb_2a887d0` |

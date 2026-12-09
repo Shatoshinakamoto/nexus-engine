@@ -1,0 +1,509 @@
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:69:1
+   |
+69 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:68:1
+   |
+68 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:61:1
+   |
+61 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+    Finished `test` profile [unoptimized] target(s) in 0.55s
+     Running unittests src/lib.rs (target/debug/build/nexus-catdb/df126d072f427601/out/nexus_catdb-df126d072f427601)
+
+running 17 tests
+test archive::tests::seal_chain_tamper_fuzz_and_privacy_controls ... ok
+test dbrt_export::tests::lindex_finds_every_key_within_eps ... ok
+test dbrt_export::tests::token_hash_matches_python_blake2b_64 ... ok
+test extents::tests::mmap_extents_bm25_vector_and_tamper_verification ... ok
+test lessons::tests::normalize_groups_value_variants ... ok
+test lessons::tests::scrub_removes_common_secrets ... ok
+test lessons::tests::ymd_is_correct ... ok
+test partitions::tests::routed_query_opens_only_its_partition_and_tiers_demote_and_restore ... ok
+test partitions::tests::split_partition_preserves_exact_top_k_query_answers_and_survives_stale_tmp ... ok
+test research::tests::hostile_urls_are_refused ... ok
+test research::tests::spellings_of_one_page_share_a_key ... ok
+test routing::tests::calibrate_threshold_finds_target_precision ... ok
+test routing::tests::gated_routing_lifts_precision_while_keeping_known_item_recall ... ok
+test text::tests::fts_query_quotes_every_token ... ok
+test text::tests::long_runs_are_dropped_and_count_capped ... ok
+test text::tests::tokens_are_lowercase_alnum_without_stopwords ... ok
+test cnb_tree::tests::rust_executor_parity_over_1200_docs_and_20_categories ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 25.74s
+
+     Running unittests src/bin/nexus_catdb.rs (target/debug/build/nexus-catdb/7ed0d781a3b4fa33/out/nexus_catdb-7ed0d781a3b4fa33)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/catdb_contracts.rs (target/debug/build/nexus-catdb/13143069211a1924/out/catdb_contracts-13143069211a1924)
+
+running 9 tests
+test database_file_is_owner_only ... ok
+test foreign_sqlite_files_are_not_adopted ... ok
+test context_prefers_the_routed_category_and_fills_from_global ... ok
+test hostile_categories_and_sizes_are_refused ... ok
+test injection_text_is_data ... ok
+test research_cache_answers_without_a_second_fetch ... ok
+test routes_prompts_to_the_taught_category ... ok
+test tampered_counts_do_not_drain_other_categories ... ok
+test teach_then_forget_restores_counts_exactly ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.74s
+
+     Running tests/dbrt_export.rs (target/debug/build/nexus-catdb/b46ad57589142396/out/dbrt_export-b46ad57589142396)
+
+running 4 tests
+test sub_tree_export_reroots_and_f32_halves_the_weights ... ok
+test token_hash_is_arena_blake2b_64_little_endian ... ok
+test refusals_hold ... ok
+test whole_tree_export_is_equal_depth_with_self_and_pad_leaves ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.22s
+
+     Running tests/feedback_bundles.rs (target/debug/build/nexus-catdb/7effdbfca063d252/out/feedback_bundles-7effdbfca063d252)
+
+running 5 tests
+test bad_vote_without_category_only_removes_earlier_reinforcement ... ok
+test feedback_moves_a_question_and_undo_restores_the_route ... ok
+test imported_fix_on_a_known_lesson_is_a_candidate_and_secrets_are_scrubbed ... ok
+test lesson_bundles_share_fixes_with_trusted_peers_only ... ok
+test measured_feedback_raises_held_out_routing_accuracy ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.86s
+
+     Running tests/fix_ranking.rs (target/debug/build/nexus-catdb/14f0892cf81a661c/out/fix_ranking-14f0892cf81a661c)
+
+running 5 tests
+test alternative_fix_on_a_verified_lesson_does_not_unverify_it ... ok
+test failed_fix_loses_to_a_new_candidate_and_success_keeps_it ... ok
+test mcp_lookup_returns_ranked_fixes_or_similar_hints ... ok
+test candidates_are_bounded_and_the_newest_is_kept ... ok
+test similar_lessons_are_hints_for_new_shapes ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.63s
+
+     Running tests/insights.rs (target/debug/build/nexus-catdb/51f91cb365e8bc27/out/insights-51f91cb365e8bc27)
+
+running 3 tests
+test explain_names_the_deciding_words_and_matches_classify ... ok
+test time_travel_and_read_only_views ... ok
+test families_merge_shapes_with_one_fix_and_aliases_keep_counting ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.97s
+
+     Running tests/key_permissions.rs (target/debug/build/nexus-catdb/7dd81a3e37a86787/out/key_permissions-7dd81a3e37a86787)
+
+running 1 test
+test signing_key_is_owner_only_and_folder_is_created ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/lessons.rs (target/debug/build/nexus-catdb/d2f74fc73091c72b/out/lessons-d2f74fc73091c72b)
+
+running 6 tests
+test compaction_settles_old_lessons ... ok
+test failure_fix_verify_clears_errors_and_regression_is_caught ... ok
+test mcp_write_tools_are_off_by_default_and_full_cycle_works_with_the_flag ... ok
+test history_import_learns_from_failed_and_passing_runs ... ok
+test secrets_never_reach_the_file_and_labels_are_checked ... ok
+test storm_stays_bounded has been running for over 60 seconds
+test storm_stays_bounded ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 229.24s
+
+   Doc-tests nexus_catdb
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:69:1
+   |
+69 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:68:1
+   |
+68 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:61:1
+   |
+61 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+warning: use of deprecated method `std::sync::atomic::Atomic::<u64>::fetch_update`: renamed to `try_update` for consistency
+   --> crates/nexus-ollama/src/hot_cache.rs:123:14
+    |
+123 |             .fetch_update(Ordering::AcqRel, Ordering::Acquire, |u| {
+    |              ^^^^^^^^^^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+help: replace the use of the deprecated method
+    |
+123 -             .fetch_update(Ordering::AcqRel, Ordering::Acquire, |u| {
+123 +             .try_update(Ordering::AcqRel, Ordering::Acquire, |u| {
+    |
+
+warning: `nexus-ollama` (lib) generated 1 warning (run `cargo fix --lib -p nexus-ollama` to apply 1 suggestion)
+warning: `nexus-ollama` (lib test) generated 1 warning (1 duplicate)
+    Finished `test` profile [unoptimized] target(s) in 0.40s
+     Running unittests src/lib.rs (target/debug/build/nexus-ollama/1dedd66109e3eccd/out/nexus_ollama-1dedd66109e3eccd)
+
+running 5 tests
+test dbrt::tests::hostile_headers_are_refused ... ok
+test dbrt::tests::short_or_foreign_files_are_refused ... ok
+test dbrt_moe::tests::moe_f32_and_q8_parity_touches_strictly_topk_of_e ... ok
+test nxm_dbrt_segments::tests::nxm_v2_carries_core_dbrt_and_embodb_pack_with_merkle_verification ... ok
+test dbrt::tests::mutated_real_headers_never_panic ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 159 filtered out; finished in 0.45s
+
+     Running unittests src/main.rs (target/debug/build/nexus-ollama/d27b11ec52d21c73/out/nexus_ollama-d27b11ec52d21c73)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/compiler_integration.rs (target/debug/build/nexus-ollama/034fc1a34a569614/out/compiler_integration-034fc1a34a569614)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.00s
+
+     Running tests/convert_write_guard.rs (target/debug/build/nexus-ollama/0fc2184563e90e60/out/convert_write_guard-0fc2184563e90e60)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+     Running tests/fourth_mode_cap_contracts.rs (target/debug/build/nexus-ollama/6de2067b7db849ae/out/fourth_mode_cap_contracts-6de2067b7db849ae)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.00s
+
+     Running tests/ggml_ternary_bridge_integration.rs (target/debug/build/nexus-ollama/3fe02ad76e2ce699/out/ggml_ternary_bridge_integration-3fe02ad76e2ce699)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests/golden_container_corpus.rs (target/debug/build/nexus-ollama/af0610bf97b2e6ad/out/golden_container_corpus-af0610bf97b2e6ad)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/nxm_cmp_batch_integration.rs (target/debug/build/nexus-ollama/e252342e5c4c2e93/out/nxm_cmp_batch_integration-e252342e5c4c2e93)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 17 filtered out; finished in 0.00s
+
+     Running tests/nxm_compile_integration.rs (target/debug/build/nexus-ollama/816604078b22298a/out/nxm_compile_integration-816604078b22298a)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+     Running tests/nxm_composite_v21_integration.rs (target/debug/build/nexus-ollama/f64ef4aa649a9bb9/out/nxm_composite_v21_integration-f64ef4aa649a9bb9)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests/nxm_con02_con03_integration.rs (target/debug/build/nexus-ollama/309e5b890fe0c4d5/out/nxm_con02_con03_integration-309e5b890fe0c4d5)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests/nxm_v21_universal_open.rs (target/debug/build/nexus-ollama/c341357794f09e8e/out/nxm_v21_universal_open-c341357794f09e8e)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests/prequant_formats.rs (target/debug/build/nexus-ollama/c33cae904184f433/out/prequant_formats-c33cae904184f433)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.00s
+
+     Running tests/real_tq_bridge.rs (target/debug/build/nexus-ollama/cee9d5f0f8a50deb/out/real_tq_bridge-cee9d5f0f8a50deb)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests/universal_container_integration.rs (target/debug/build/nexus-ollama/7142aee2dac8afa3/out/universal_container_integration-7142aee2dac8afa3)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.00s
+
+   Doc-tests nexus_ollama
+
+running 1 test
+test crates/nexus-ollama/src/dbrt.rs - dbrt (line 39) - compile ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.08s
+
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:69:1
+   |
+69 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:68:1
+   |
+68 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:61:1
+   |
+61 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+warning: use of deprecated method `std::sync::atomic::Atomic::<u64>::fetch_update`: renamed to `try_update` for consistency
+   --> crates/nexus-ollama/src/hot_cache.rs:123:14
+    |
+123 |             .fetch_update(Ordering::AcqRel, Ordering::Acquire, |u| {
+    |              ^^^^^^^^^^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+help: replace the use of the deprecated method
+    |
+123 -             .fetch_update(Ordering::AcqRel, Ordering::Acquire, |u| {
+123 +             .try_update(Ordering::AcqRel, Ordering::Acquire, |u| {
+    |
+
+warning: `nexus-ollama` (lib) generated 1 warning (run `cargo fix --lib -p nexus-ollama` to apply 1 suggestion)
+   Compiling nexus-runtime v0.1.0 (/home/[REDACTED:username]/Shatoshinakamoto/nexus-engine/crates/nexus-runtime)
+warning: use of deprecated method `std::sync::atomic::Atomic::<u32>::fetch_update`: renamed to `try_update` for consistency
+   --> crates/nexus-runtime/src/qos.rs:115:29
+    |
+115 |         let _ = INTERACTIVE.fetch_update(Ordering::AcqRel, Ordering::Acquire, |n| n.checked_sub(1));
+    |                             ^^^^^^^^^^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+help: replace the use of the deprecated method
+    |
+115 -         let _ = INTERACTIVE.fetch_update(Ordering::AcqRel, Ordering::Acquire, |n| n.checked_sub(1));
+115 +         let _ = INTERACTIVE.try_update(Ordering::AcqRel, Ordering::Acquire, |n| n.checked_sub(1));
+    |
+
+warning: use of deprecated method `std::sync::atomic::Atomic::<usize>::fetch_update`: renamed to `try_update` for consistency
+  --> crates/nexus-runtime/src/realtime_ws.rs:94:14
+   |
+94 |             .fetch_update(Ordering::AcqRel, Ordering::Acquire, |n| {
+   |              ^^^^^^^^^^^^
+   |
+help: replace the use of the deprecated method
+   |
+94 -             .fetch_update(Ordering::AcqRel, Ordering::Acquire, |n| {
+94 +             .try_update(Ordering::AcqRel, Ordering::Acquire, |n| {
+   |
+
+warning: `nexus-runtime` (lib) generated 2 warnings (run `cargo fix --lib -p nexus-runtime` to apply 2 suggestions)
+    Finished `test` profile [unoptimized] target(s) in 1m 05s
+     Running tests/catdb_snapshot_http.rs (target/debug/build/nexus-runtime/a655aaccddddccc5/out/catdb_snapshot_http-a655aaccddddccc5)
+
+running 1 test
+test public_snapshot_lifecycle_signing_range_rate_limit_and_privacy ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.81s
+
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:69:1
+   |
+69 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:68:1
+   |
+68 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:61:1
+   |
+61 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+warning: use of deprecated method `std::sync::atomic::Atomic::<u64>::fetch_update`: renamed to `try_update` for consistency
+   --> crates/nexus-ollama/src/hot_cache.rs:123:14
+    |
+123 |             .fetch_update(Ordering::AcqRel, Ordering::Acquire, |u| {
+    |              ^^^^^^^^^^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+help: replace the use of the deprecated method
+    |
+123 -             .fetch_update(Ordering::AcqRel, Ordering::Acquire, |u| {
+123 +             .try_update(Ordering::AcqRel, Ordering::Acquire, |u| {
+    |
+
+warning: `nexus-ollama` (lib) generated 1 warning (run `cargo fix --lib -p nexus-ollama` to apply 1 suggestion)
+warning: use of deprecated method `std::sync::atomic::Atomic::<u32>::fetch_update`: renamed to `try_update` for consistency
+   --> crates/nexus-runtime/src/qos.rs:115:29
+    |
+115 |         let _ = INTERACTIVE.fetch_update(Ordering::AcqRel, Ordering::Acquire, |n| n.checked_sub(1));
+    |                             ^^^^^^^^^^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+help: replace the use of the deprecated method
+    |
+115 -         let _ = INTERACTIVE.fetch_update(Ordering::AcqRel, Ordering::Acquire, |n| n.checked_sub(1));
+115 +         let _ = INTERACTIVE.try_update(Ordering::AcqRel, Ordering::Acquire, |n| n.checked_sub(1));
+    |
+
+warning: use of deprecated method `std::sync::atomic::Atomic::<usize>::fetch_update`: renamed to `try_update` for consistency
+  --> crates/nexus-runtime/src/realtime_ws.rs:94:14
+   |
+94 |             .fetch_update(Ordering::AcqRel, Ordering::Acquire, |n| {
+   |              ^^^^^^^^^^^^
+   |
+help: replace the use of the deprecated method
+   |
+94 -             .fetch_update(Ordering::AcqRel, Ordering::Acquire, |n| {
+94 +             .try_update(Ordering::AcqRel, Ordering::Acquire, |n| {
+   |
+
+warning: `nexus-runtime` (lib) generated 2 warnings (run `cargo fix --lib -p nexus-runtime` to apply 2 suggestions)
+   Compiling nexus-runtime v0.1.0 (/home/[REDACTED:username]/Shatoshinakamoto/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 6.62s
+     Running tests/convert_dbrt_catdb_http.rs (target/debug/build/nexus-runtime/0507ca957601aa8f/out/convert_dbrt_catdb_http-0507ca957601aa8f)
+
+running 2 tests
+test desktop_convert_to_dbrt_and_repack_between_nexus_containers ... ok
+test catdb_is_opt_in_and_adds_routed_context_to_chats ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.20s
+
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:69:1
+   |
+69 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:68:1
+   |
+68 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:61:1
+   |
+61 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+warning: use of deprecated method `std::sync::atomic::Atomic::<u64>::fetch_update`: renamed to `try_update` for consistency
+   --> crates/nexus-ollama/src/hot_cache.rs:123:14
+    |
+123 |             .fetch_update(Ordering::AcqRel, Ordering::Acquire, |u| {
+    |              ^^^^^^^^^^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+help: replace the use of the deprecated method
+    |
+123 -             .fetch_update(Ordering::AcqRel, Ordering::Acquire, |u| {
+123 +             .try_update(Ordering::AcqRel, Ordering::Acquire, |u| {
+    |
+
+warning: `nexus-ollama` (lib) generated 1 warning (run `cargo fix --lib -p nexus-ollama` to apply 1 suggestion)
+warning: use of deprecated method `std::sync::atomic::Atomic::<u32>::fetch_update`: renamed to `try_update` for consistency
+   --> crates/nexus-runtime/src/qos.rs:115:29
+    |
+115 |         let _ = INTERACTIVE.fetch_update(Ordering::AcqRel, Ordering::Acquire, |n| n.checked_sub(1));
+    |                             ^^^^^^^^^^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+help: replace the use of the deprecated method
+    |
+115 -         let _ = INTERACTIVE.fetch_update(Ordering::AcqRel, Ordering::Acquire, |n| n.checked_sub(1));
+115 +         let _ = INTERACTIVE.try_update(Ordering::AcqRel, Ordering::Acquire, |n| n.checked_sub(1));
+    |
+
+warning: use of deprecated method `std::sync::atomic::Atomic::<usize>::fetch_update`: renamed to `try_update` for consistency
+  --> crates/nexus-runtime/src/realtime_ws.rs:94:14
+   |
+94 |             .fetch_update(Ordering::AcqRel, Ordering::Acquire, |n| {
+   |              ^^^^^^^^^^^^
+   |
+help: replace the use of the deprecated method
+   |
+94 -             .fetch_update(Ordering::AcqRel, Ordering::Acquire, |n| {
+94 +             .try_update(Ordering::AcqRel, Ordering::Acquire, |n| {
+   |
+
+warning: `nexus-runtime` (lib) generated 2 warnings (run `cargo fix --lib -p nexus-runtime` to apply 2 suggestions)
+   Compiling nexus-runtime v0.1.0 (/home/[REDACTED:username]/Shatoshinakamoto/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 3.49s
+     Running tests/dbrt_load.rs (target/debug/build/nexus-runtime/26297fa125b062ca/out/dbrt_load-26297fa125b062ca)
+
+running 12 tests
+test direct_sources_pack_and_match_direct_load ... ok
+test flipped_manifest_byte_is_refused_at_open ... ok
+test flipped_weight_byte_is_refused_by_the_engine ... ok
+test dense_transformer_every_dtype ... ok
+test gemma4_moe_from_direct_load ... ok
+test nexus_extension_on_dbrt_bytes_is_refused ... ok
+test other_kinds_and_stray_extents_are_refused ... ok
+test output_never_overwrites_its_input ... ok
+test moe_architectures ... ok
+test state_space_and_hybrid ... ok
+test qwen35_gated_delta_variants ... ok
+test transformer_variants ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.59s
+

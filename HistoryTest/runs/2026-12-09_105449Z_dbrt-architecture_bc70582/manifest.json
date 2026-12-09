@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "418eb217ea6f81642bc991b4f5afc5e7040bc2de10f132c984f2ea3997cd8d30",
+   "size": 1465
+  },
+  "command.txt": {
+   "sha256": "e306d2f07438b847e51c5dbd2caf57d08f1228ae9ec94f3a11d3b8737fbe2f67",
+   "size": 547
+  },
+  "environment.md": {
+   "sha256": "ca73a7507f565a97be6bd261f68a368aaeffdd15a4f20824d6dfdbfdaf14e0c2",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "6e818ae3c17b5394861222ec0dd4e25a296e0ddb17c74650314e922d48c0e2de",
+   "size": 22585
+  },
+  "results/summary.txt": {
+   "sha256": "e3d17340b135440a07b450462171b28c1d629ee4f340a0b73445cdb15cd2ec95",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e522f08084e5e72f09c0f7ce67e4dcb4632732834c6514b1a90f8ade952df901",
+  "run_id": "2026-12-09_105053Z_dba12-server-study_bc70582"
+ },
+ "run": {
+  "area": "dbrt-architecture",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "bc705828e8560c0b3d3585cd49213ff377eb46fb",
+  "count_unit": "tests",
+  "date_utc": "2026-12-09T10:54:49Z",
+  "dirty": false,
+  "duration_s": 357.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-09_105449Z_dbrt-architecture_bc70582",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 71,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "username": 3
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "DBA-1..8,11 DBRT architecture tests (catdb, ollama, snapshot HTTP)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

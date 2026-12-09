@@ -1,3 +1,9 @@
+## 2026-12-09 - `.dbrt` Architecture (`DBA-1..8`, `DBA-11`, `DBA-3`, `DBA-12`) & `share.lessons` Swarm (`LRN-9b`)
+
+- **`.dbrt` category database hot path & MoE segments (`crates/nexus-catdb`, `crates/nexus-ollama`, `crates/nexus-runtime`)**: Implemented calibrated margin confidence-gate routing (`DBA-1`), hot/warm/archive tiered partition files (`DBA-2`) with sub-category split (`DBA-5`), memory-mapped aligned `.dbex` posting & vector extents (`DBA-3`), chained SHA-256 `.dbar` sealed archives (`DBA-4`), Rust `dbrt-cnb-tree-v1` executor (`DBA-6`), sparse `k/E` MoE `.dbrt` expert paging (`DBA-7`), `.nxm` v2 `SEG 4`/`SEG 5` routing/DB carriers (`DBA-8`), and opt-in Ed25519-signed read-only public snapshot HTTP routes (`DBA-11`), alongside the remote database-server runtime study (`DBA-12`).
+- **`share.lessons` swarm capability (`LRN-9b`, `crates/nexus-swarm`, `crates/nexus-runtime`)**: Added automatic `share.lessons` topic/capability exchange with signed lesson bundle sync (`lessons_share.rs`) and `mesh_egress` sanitization/trust-store verification.
+- **Evidence**: Benchmarks & suites [`2026-12-09_104446Z_dba3-rust-hot-path_bc70582`](../HistoryTest/runs/2026-12-09_104446Z_dba3-rust-hot-path_bc70582/RUN.md), [`2026-12-09_105053Z_dba12-server-study_bc70582`](../HistoryTest/runs/2026-12-09_105053Z_dba12-server-study_bc70582/RUN.md), [`2026-12-09_105449Z_dbrt-architecture_bc70582`](../HistoryTest/runs/2026-12-09_105449Z_dbrt-architecture_bc70582/RUN.md) (71/71), and [`2026-12-09_203453Z_lrn9b-lessons-swarm_25e7a17`](../HistoryTest/runs/2026-12-09_203453Z_lrn9b-lessons-swarm_25e7a17/RUN.md) (127/127); reports [`dba3-rust-hot-path-benchmark.md`](research/dba3-rust-hot-path-benchmark.md) and [`dba12-server-runtime-study.md`](research/dba12-server-runtime-study.md).
+
 ## 2026-12-09 - Fact vault with blind form filling (EMB-17)
 ### Added
 - `nexus-embodb` vault (`src/vault.rs`): AES-256-GCM facts with per-field allow-list, ask-first and daily cap;

@@ -1,3 +1,9 @@
+## 2026-12-09 — `.dbrt` archive verification, public snapshot redaction & `share.lessons` egress guard (`DBA-4/11`, `LRN-9b`)
+
+- **Sealed archive & extent verification (`DBA-4`, CWE-345 / NIST SI-7)**: Every `.dbar` extent carries SHA-256 hashes inside a chained manifest verified on attach; tampered extents or manifests fail closed.
+- **Public read-only snapshot endpoint (`DBA-11`, CWE-200 / CWE-400)**: Disabled by default; enforces opt-in per-DB publication, strips `lessons/*` and raw `research` notes before snapshot export, signs manifests with Ed25519, caps HTTP `Range` spans, and applies per-IP RPM rate limiting (HTTP `429` preserved cleanly).
+- **`share.lessons` swarm sync (`LRN-9b`, CWE-345 / CWE-200)**: Enforces explicit `share.lessons` capability consent, `mesh_egress` sanitization, and Ed25519 trust-key verification before ingesting remote lesson bundles ([`2026-12-09_203453Z_lrn9b-lessons-swarm_25e7a17`](../HistoryTest/runs/2026-12-09_203453Z_lrn9b-lessons-swarm_25e7a17/RUN.md)).
+
 ## 2026-12-09 — Fact vault keeps personal values out of the model (EMB-17)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-200, CWE-312, CWE-359, CWE-214, OWASP LLM01/LLM02/LLM06)

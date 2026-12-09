@@ -1,0 +1,11 @@
+id: 2026-12-09_105449Z_dbrt-architecture_bc70582
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 71
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 357.1
+commit: bc705828e8560c0b3d3585cd49213ff377eb46fb
+machine: cloud

@@ -172,5 +172,6 @@ is in `docs/SECURITY-LOG.md`. Checked 2026-12-07.
   ([report](../research/dba3-rust-hot-path-benchmark.md)).
 - DBA-12 server runtime study: [`2026-12-09_105053Z_dba12-server-study_bc70582`](../../HistoryTest/runs/2026-12-09_105053Z_dba12-server-study_bc70582/RUN.md)
   ([report](../research/dba12-server-runtime-study.md)).
+- DBA-1..8, 11 `.dbrt` architecture suite: [`2026-12-09_105449Z_dbrt-architecture_bc70582`](../../HistoryTest/runs/2026-12-09_105449Z_dbrt-architecture_bc70582/RUN.md) (71 passed, 0 failed).
 - Runtime HTTP tests: see the CHANGELOG entry of 2026-12-07 ("Desktop `.dbrt` conversion and category database").
 - PC checks DBC-PC-1..4 in [`qa/single-pc-pass-2026-12.md`](../qa/single-pc-pass-2026-12.md).

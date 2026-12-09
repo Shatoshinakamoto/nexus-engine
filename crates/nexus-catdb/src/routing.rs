@@ -367,7 +367,10 @@ mod tests {
     fn temp_db() -> PathBuf {
         let mut p = std::env::temp_dir();
         let n = SEQ.fetch_add(1, Ordering::Relaxed);
-        p.push(format!("nexus_catdb_routing_{}_{n}.catdb", std::process::id()));
+        p.push(format!(
+            "nexus_catdb_routing_{}_{n}.catdb",
+            std::process::id()
+        ));
         let _ = std::fs::remove_file(&p);
         p
     }

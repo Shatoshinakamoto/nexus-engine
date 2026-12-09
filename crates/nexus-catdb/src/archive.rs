@@ -123,9 +123,9 @@ fn check_extent_name(name: &str) -> Result<&str, CatDbError> {
         || name == "."
         || name == ".."
         || name.contains("..")
-        || !name.bytes().all(|b| {
-            b.is_ascii_alphanumeric() || b == b'_' || b == b'-' || b == b'.'
-        })
+        || !name
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-' || b == b'.')
     {
         return Err(CatDbError("bad_name"));
     }
@@ -278,7 +278,9 @@ pub fn seal_archive(
     fs::create_dir_all(parent).map_err(|_| CatDbError("io"))?;
     let tmp_name = format!(
         ".{}.{}.dbar.tmp",
-        out.file_name().and_then(|s| s.to_str()).unwrap_or("archive"),
+        out.file_name()
+            .and_then(|s| s.to_str())
+            .unwrap_or("archive"),
         std::process::id()
     );
     let tmp = parent.join(tmp_name);
@@ -576,14 +578,14 @@ mod tests {
 
         // Trusted verify succeeds along the seal chain.
         let (v2, payload) =
-            read_verified_extent(&a2, "extents.dbex", Some(&r1.seal_sha256), &[pk.clone()]).unwrap();
+            read_verified_extent(&a2, "extents.dbex", Some(&r1.seal_sha256), &[pk.clone()])
+                .unwrap();
         assert_eq!(v2.seal_sha256, r2.seal_sha256);
         assert_eq!(payload, vec![42u8; 5000]);
 
         // Untrusted key refused.
         assert_eq!(
-            verify_and_attach_archive(&a2, Some(&r1.seal_sha256), &["00".repeat(32)])
-                .unwrap_err(),
+            verify_and_attach_archive(&a2, Some(&r1.seal_sha256), &["00".repeat(32)]).unwrap_err(),
             CatDbError("untrusted_publisher")
         );
         // Wrong previous seal refused.

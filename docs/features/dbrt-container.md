@@ -105,8 +105,7 @@ advisory scan in `docs/SECURITY-LOG.md`).
   (`.dbar`/`.dbex` snapshots), and `nexus-ollama` supports `.dbrt` MoE expert segments (`dbrt_moe.rs`) and `.nxm`
   v2 `SEG 4`/`SEG 5` routing/DB carriers (`nxm_dbrt_segments.rs`). Large real-weight MoE and multi-million-passage
   cold-NVMe verification remain PC-scoped (`DBA-9`, `DBA-10`, `DBA-13..16`).
-* Research benchmarks: [`DBA-3 Rust hot-path benchmark`](../research/dba3-rust-hot-path-benchmark.md) and
-  [`DBA-12 server runtime study`](../research/dba12-server-runtime-study.md).
+* Research & verified runs: [`DBA-3 Rust hot-path benchmark`](../research/dba3-rust-hot-path-benchmark.md), [`DBA-12 server runtime study`](../research/dba12-server-runtime-study.md), and the `.dbrt` integration suite [`2026-12-09_105449Z_dbrt-architecture_bc70582`](../../HistoryTest/runs/2026-12-09_105449Z_dbrt-architecture_bc70582/RUN.md) (71 passed, 0 failed).
 
 ## 7. Troubleshooting
 

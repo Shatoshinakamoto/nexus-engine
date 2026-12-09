@@ -1,0 +1,11 @@
+id: 2026-12-09_203453Z_lrn9b-lessons-swarm_25e7a17
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 127
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 469.8
+commit: 25e7a17d79da56af4534dd608e53247c52ba0f5f
+machine: cloud

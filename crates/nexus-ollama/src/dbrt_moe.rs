@@ -120,7 +120,9 @@ pub fn write_dbrt_moe(
     if layers.is_empty() || hidden_size == 0 || inter_size == 0 {
         return fmt_err("dbrt-moe dimensions must be non-zero");
     }
-    if dtype == MoeDtype::Q8_0 && (!hidden_size.is_multiple_of(32) || !inter_size.is_multiple_of(32)) {
+    if dtype == MoeDtype::Q8_0
+        && (!hidden_size.is_multiple_of(32) || !inter_size.is_multiple_of(32))
+    {
         return fmt_err("dbrt-moe Q8_0 requires hidden_size and inter_size divisible by 32");
     }
     let num_experts = layers[0].len();
@@ -143,9 +145,17 @@ pub fn write_dbrt_moe(
                 return fmt_err(format!("dbrt-moe L{l_idx}/E{e_idx} wrong weight count"));
             }
             for (proj, data, shape) in [
-                ("gate", &ex.gate, vec![inter_size as u64, hidden_size as u64]),
+                (
+                    "gate",
+                    &ex.gate,
+                    vec![inter_size as u64, hidden_size as u64],
+                ),
                 ("up", &ex.up, vec![inter_size as u64, hidden_size as u64]),
-                ("down", &ex.down, vec![hidden_size as u64, inter_size as u64]),
+                (
+                    "down",
+                    &ex.down,
+                    vec![hidden_size as u64, inter_size as u64],
+                ),
             ] {
                 let (dt_str, raw_bytes, stored_shape) = match dtype {
                     MoeDtype::F32 => ("<f4", encode_f32(data), shape),
@@ -156,7 +166,13 @@ pub fn write_dbrt_moe(
                     }
                 };
                 let sha = hex::encode(Sha256::digest(&raw_bytes));
-                payloads.push((format!("e/L{l_idx}/E{e_idx}/{proj}"), dt_str, stored_shape, raw_bytes, sha));
+                payloads.push((
+                    format!("e/L{l_idx}/E{e_idx}/{proj}"),
+                    dt_str,
+                    stored_shape,
+                    raw_bytes,
+                    sha,
+                ));
             }
         }
     }
@@ -302,8 +318,8 @@ impl DbrtMoeModel {
         }
         let mut hbuf = vec![0u8; hlen as usize];
         f.read_exact(&mut hbuf)?;
-        let hdr: MoeHeader =
-            serde_json::from_slice(&hbuf).map_err(|_| Error::Format("invalid dbrt-moe JSON".into()))?;
+        let hdr: MoeHeader = serde_json::from_slice(&hbuf)
+            .map_err(|_| Error::Format("invalid dbrt-moe JSON".into()))?;
         if hdr.format != DBRT_FORMAT || hdr.meta.kind != DBRT_MOE_KIND {
             return fmt_err("not a dbrt-moe-v1 container");
         }
@@ -362,7 +378,10 @@ impl DbrtMoeModel {
         let s = tm.offset as usize;
         let e = (tm.offset + tm.nbytes) as usize;
         let bytes = &self.mmap[s..e];
-        let mut cache = self.verified.lock().map_err(|_| Error::Format("lock".into()))?;
+        let mut cache = self
+            .verified
+            .lock()
+            .map_err(|_| Error::Format("lock".into()))?;
         if !cache.contains(name) {
             let actual = hex::encode(Sha256::digest(bytes));
             if actual != tm.sha256 {
@@ -379,7 +398,9 @@ impl DbrtMoeModel {
 
     fn read_proj_f32(&self, name: &str, rows: usize, cols: usize) -> Result<Vec<f32>> {
         let bytes = self.verify_and_slice(name)?;
-        let n = rows.checked_mul(cols).ok_or_else(|| Error::Format("overflow".into()))?;
+        let n = rows
+            .checked_mul(cols)
+            .ok_or_else(|| Error::Format("overflow".into()))?;
         match self.meta.dtype {
             MoeDtype::F32 => {
                 if bytes.len() != n * 4 {
@@ -495,7 +516,10 @@ mod tests {
     fn temp_path(tag: &str) -> PathBuf {
         let mut p = std::env::temp_dir();
         let n = SEQ.fetch_add(1, Ordering::Relaxed);
-        p.push(format!("nexus_dbrt_moe_{tag}_{}_{n}.dbrt", std::process::id()));
+        p.push(format!(
+            "nexus_dbrt_moe_{tag}_{}_{n}.dbrt",
+            std::process::id()
+        ));
         let _ = fs::remove_file(&p);
         p
     }
