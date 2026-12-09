@@ -1921,3 +1921,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-09_062923Z_fourth-mode-caps_126076e,2026-12-09T06:29:23Z,fourth-mode-caps,126076e,,cloud container,pass,7,0,0,Domain XIV batch 7 proxy layer grid
 2026-12-09_063340Z_embodb_7ce0c49,2026-12-09T06:33:40Z,embodb,7ce0c49,,user PC (Windows),pass,63,0,,"Embodied databases on Windows PC, rerun after key ACL + lab port fixes"
 2026-12-09_063611Z_fourth-mode-caps_6ac3d12,2026-12-09T06:36:11Z,fourth-mode-caps,6ac3d12,,cloud container,pass,15,0,0,Domain XIV batch 8 error envelope
+2026-12-09_064238Z_fourth-mode-caps_108d5e6,2026-12-09T06:42:38Z,fourth-mode-caps,108d5e6,,cloud container,pass,17,0,0,Domain XIV batch 9 mutual Ed25519
