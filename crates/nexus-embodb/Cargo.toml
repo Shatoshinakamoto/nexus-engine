@@ -36,3 +36,10 @@ hex.workspace = true
 clap.workspace = true
 # CSPRNG for task lease tokens (OS entropy). Same 0.2.17 already in Cargo.lock (nexus-p2p-core).
 getrandom = "=0.2.17"
+# Ed25519 signature verification for voice consent records (EMB-7); workspace pin =0.17.14, FIPS 186-5 EdDSA.
+ring.workspace = true
+
+[dev-dependencies]
+# Tests sign consent records with a fresh Ed25519 key (workspace pin).
+ring.workspace = true
+hex.workspace = true

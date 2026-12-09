@@ -11,6 +11,8 @@
 //! - [`codegraph`] (EMB-3): a code graph workspace. Symbols are indexed, read and replaced by name
 //!   with a SHA-256 precondition, atomic writes and undo, inside a confined root.
 //! - [`skills`] (EMB-5): proven atlas routes compiled into one-call skills with per-step screen checks.
+//! - [`voice`] (EMB-7): singing score format `.nxvox` (timeline, pitch contour, guide tone) and a consent-signed
+//!   voice bank that stores pitch statistics, never audio.
 //! - [`mcp`] (EMB-4): one MCP server (JSON-RPC 2.0 over stdio) over all three, read-only by default.
 //!
 //! Trust boundaries: every argument may come from a model (untrusted). Nothing in this crate
@@ -27,5 +29,6 @@ pub mod ledger;
 pub mod mcp;
 pub mod skills;
 pub mod store;
+pub mod voice;
 
 pub use store::EmbError;

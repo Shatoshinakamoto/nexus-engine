@@ -104,6 +104,20 @@ enum Cmd {
         #[arg(long, default_value_t = 3)]
         max_attempts: i64,
     },
+    /// Validate a `.nxvox` score and print its timeline, syllables and fit to a range (EMB-7).
+    VoxInfo {
+        #[arg(long)]
+        score: PathBuf,
+    },
+    /// Render a `.nxvox` score as a guide-tone WAV (EMB-7). Refuses to overwrite an existing file.
+    VoxRender {
+        #[arg(long)]
+        score: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long, default_value_t = 22050)]
+        sample_rate: u32,
+    },
     /// Check the plan's event hash chain.
     TaskVerify {
         #[arg(long)]
@@ -176,8 +190,41 @@ fn run(cli: Cli) -> Result<Value, EmbError> {
             }
             json!({"id": id})
         }
+        Cmd::VoxInfo { score } => {
+            let sc = read_score(&score)?;
+            let (notes, syl) = sc.timeline()?;
+            json!({"notes": notes.len(), "seconds": notes.last().map_or(0.0, |n| n.start_s + n.dur_s), "syllables": syl,
+                   "human_range_fit": nexus_embodb::voice::fit_range(&sc, nexus_embodb::voice::HUMAN_LOW_HZ, nexus_embodb::voice::HUMAN_HIGH_HZ)?})
+        }
+        Cmd::VoxRender {
+            score,
+            out,
+            sample_rate,
+        } => {
+            let sc = read_score(&score)?;
+            let wav = nexus_embodb::voice::wav_bytes(&sc.render_guide(sample_rate)?, sample_rate)?;
+            // SECURITY: create_new never overwrites or follows an existing file or link (CWE-59).
+            let mut f = std::fs::OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(&out)
+                .map_err(|_| EmbError("io"))?;
+            f.write_all(&wav).map_err(|_| EmbError("io"))?;
+            json!({"bytes": wav.len()})
+        }
         Cmd::TaskVerify { tasks } => json!({"events": Ledger::open(tasks)?.verify_chain()?}),
     })
+}
+
+/// Reads a score file with a 4 MiB cap (CWE-400).
+fn read_score(p: &std::path::Path) -> Result<nexus_embodb::voice::Score, EmbError> {
+    let mut buf = String::new();
+    std::fs::File::open(p)
+        .map_err(|_| EmbError("io"))?
+        .take(4 << 20)
+        .read_to_string(&mut buf)
+        .map_err(|_| EmbError("io"))?;
+    nexus_embodb::voice::Score::parse(&buf)
 }
 
 /// Reads one JSON-RPC message per line from stdin and answers on stdout.

@@ -279,11 +279,7 @@ fn mcp_skill_tools() {
     );
     let run = st["run"].as_str().unwrap().to_string();
     for id in &ids[1..=4] {
-        st = call(
-            &mut s,
-            "skill_observe",
-            json!({"run": run, "observed": id}),
-        );
+        st = call(&mut s, "skill_observe", json!({"run": run, "observed": id}));
     }
     assert_eq!(st["status"], json!("done"));
     assert_eq!(
