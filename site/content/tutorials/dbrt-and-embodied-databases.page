@@ -1,0 +1,64 @@
+---
+title: .dbrt Database Containers & Embodied Memory
+description: Pack models and knowledge into 4 KiB-aligned .dbrt containers, route queries with calibrated confidence margins, run nexus-embodb cognitive faculties, and sync signed lessons across peers.
+group: Run and shape models
+order: 42
+---
+# .dbrt Database Containers & Embodied Memory
+
+This tutorial walks through the **`.dbrt` database-runtime architecture** (`DBA-1`..`DBA-11`), **`.nxm` v2 `SEG 4`/`SEG 5` carriers**, **`nexus-embodb`** embodied intelligence faculties (`EMB-1`..`EMB-34`), and **`share.lessons`** peer swarm synchronization (`LRN-9b`).
+
+:::plain In plain English
+Instead of loading one giant opaque weights file and a flat text prompt, `.dbrt` stores tensors and knowledge partitions in 4 KiB-aligned, SHA-256-verified extents. Confident queries hit only the exact hot partition or `top-k` MoE experts; uncertain queries fall back cleanly to the full store so recall never silently drops.
+:::
+
+## 1. Inspect `.dbrt` architecture in the Visual Lab
+
+Before running commands, open the interactive 3D visualizers to see how extents, partitions, and embodied databases fit together:
+
+- [`.dbrt` Architecture, Partitions & Sparse MoE](../lab/dbrt-architecture.html)
+- [Embodied Intelligence Databases (`EMB-1..34`)](../lab/embodied-databases.html)
+- [Category Database & Site Learning (`catdb`)](../lab/catdb-and-site-learning.html)
+
+## 2. Convert a model to `.dbrt` via the runtime
+
+```sh
+# Convert a local GGUF or SafeTensors model into a .dbrt container
+curl -s http://127.0.0.1:11436/v1/nexus/jobs/convert \
+  -H 'Content-Type: application/json' \
+  -H "Authorization: Bearer $NEXUS_MGMT_TOKEN" \
+  -d '{
+    "source": "/path/to/qwen2.5-0.5b.gguf",
+    "output_name": "qwen2.5-0.5b.dbrt",
+    "policy": "q8_0"
+  }'
+```
+
+The runtime compiles the model under the **`UNX-QA-12` fidelity threshold gate**, hashes every 4 KiB-aligned extent with SHA-256, and writes a verifiable `.dbrt` container.
+
+## 3. Query embodied intelligence faculties (`nexus-embodb`)
+
+`nexus-embodb` exposes 34 cognitive faculties—including episodic/prospective memory (`EMB-19`), blind AES-256-GCM fact vault (`EMB-17`), document twins (`EMB-25`), and explainability traces (`EMB-34`):
+
+```sh
+# Check blind vault rules (values are never exposed to the model)
+nexus-embodb vault-check --db ./state/embodb.sqlite
+
+# List active sagas, prospective reminders, and preference constraints
+nexus-embodb explain --db ./state/embodb.sqlite --limit 10
+```
+
+## 4. Opt-in signed public snapshots (`DBA-11`) & `share.lessons` (`LRN-9b`)
+
+When you enable public read-only snapshots, `catdb_snapshot_routes.rs` automatically strips `lessons/*` and raw research notes and signs every manifest with Ed25519:
+
+```sh
+# Fetch the signed snapshot manifest from a local runtime
+curl -s http://127.0.0.1:11436/v1/nexus/catdb/snapshot/manifest
+```
+
+:::secure Security invariants
+- Every `.dbrt` extent is verified against its SHA-256 digest before mmap paging (`CWE-345`).
+- Public snapshots exclude private `lessons/*` and enforce per-IP rate limits and bounded HTTP `Range` (`CWE-400`).
+- `share.lessons` bundles are scrubbed for secrets and verified against trusted Ed25519 peer keys before import.
+:::

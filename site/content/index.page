@@ -88,3 +88,24 @@ Every count above is computed from the repository when the site is built (commit
 Every "recorded from a real run" block came from a real engine and says which model, when and at which commit.
 Gallery screenshots are captured from live local desktop and runtime runs with mock mode off; throughput, model size and GPU numbers come from archived benchmark runs.
 :::
+
+## The NEXUS Ecosystem
+
+NEXUS Engine is the core local-first runtime and model engine of the NEXUS family. Explore the companion repositories, live documentation sites, and full project credits:
+
+<div class="cards">
+
+<a class="card" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/"><span class="card-kicker">Peer Network</span><span class="card-title">NEXUS P2P Network</span><span class="card-text">Federated Go gateways, multi-language compute nodes, NAT traversal, universal sandboxes, and distributed sharded inference. Live docs &amp; visual lab.</span></a>
+<a class="card" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/"><span class="card-kicker">Agentic IDE</span><span class="card-title">NEXUS P2P IDE</span><span class="card-text">Rust + Tauri + Monaco code editor with built-in AI agents, diff-before-write review, sandboxed test runs, and Open VSX extensions.</span></a>
+<a class="card" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-private"><span class="card-kicker">Private Core</span><span class="card-title">NEXUS P2P Private</span><span class="card-text">Private infrastructure, release signing workflows, and internal research modules backing the NEXUS network.</span></a>
+<a class="card" href="learn/credits.html"><span class="card-kicker">Attribution</span><span class="card-title">Credits &amp; Licences</span><span class="card-text">Full acknowledgments, research citations, open-source notices, and inspirations across NEXUS Engine and its sister repositories.</span></a>
+
+</div>
+
+| Repository | Live Docs (Vercel) | GitHub Source | Licence |
+|---|---|---|---|
+| **NEXUS Engine** | [nexus-engine-docs-sigma.vercel.app](https://nexus-engine-docs-sigma.vercel.app/) | [Shatoshinakamoto/nexus-engine](https://github.com/Shatoshinakamoto/nexus-engine) | MIT OR Apache-2.0 |
+| **NEXUS P2P Network** | [p2p-ai-docs.vercel.app](https://p2p-ai-docs.vercel.app/) | [Shatoshinakamoto/nexus-p2p-network](https://github.com/Shatoshinakamoto/nexus-p2p-network) | Apache-2.0 |
+| **NEXUS P2P IDE** | [nexus-p2p-ide-docs.vercel.app](https://nexus-p2p-ide-docs.vercel.app/) | [Shatoshinakamoto/nexus-p2p-ide](https://github.com/Shatoshinakamoto/nexus-p2p-ide) | Apache-2.0 |
+| **NEXUS P2P Private** | Private repository | [Shatoshinakamoto/nexus-p2p-private](https://github.com/Shatoshinakamoto/nexus-p2p-private) | Private |
+

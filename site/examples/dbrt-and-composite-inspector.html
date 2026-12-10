@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>.dbrt &amp; Composite Model Inspector Script · NEXUS Engine</title>
+<meta name="description" content="A zero-dependency Node.js script that queries your local NEXUS runtime for installed models, .dbrt/.nxm capability explanations, fit estimates, and the declared API surface.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content=".dbrt &amp; Composite Model Inspector Script">
+<meta property="og:description" content="A zero-dependency Node.js script that queries your local NEXUS runtime for installed models, .dbrt/.nxm capability explanations, fit estimates, and the declared API surface.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.png" type="image/png">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="examples" data-notoc>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><img src="../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html">Learn</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html" aria-current="true">Examples</a><a href="../lab/index.html">Visual Lab</a><a href="../api/index.html">API</a><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a><a href="../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Examples <span class="count">1</span></summary><ul><li><a href="../examples/index.html">Overview</a></li></ul></details>
+<details class="side-group" open><summary>Web pages that call the engine <span class="count">8</span></summary><ul><li><a href="../examples/hello.html">"Hello: list models and ask one question"</a></li><li><a href="../examples/chat-stream.html">"Streaming chat window"</a></li><li><a href="../examples/fullstack-console.html">"Full-stack runtime + proxy developer console"</a></li><li><a href="../examples/runtime-inspector.html">"Native runtime, direct-load, retrieval &amp; swarm inspector"</a></li><li><a href="../examples/router-and-tuner.html">"MCP tool router, speculative preview, and roofline tuner"</a></li><li><a href="../examples/mid-prompt-inject.html">"Change the question mid-answer"</a></li><li><a href="../examples/semantic-search.html">"Search notes by meaning"</a></li><li><a href="../examples/sweep.html">"Sweep a long document"</a></li></ul></details>
+<details class="side-group" open><summary>Scripts <span class="count">4</span></summary><ul><li><a href="../examples/stream-chat-python.html">"Python: stream a chat answer"</a></li><li><a href="../examples/inject-shell.html">"Shell: inject into a running answer with curl"</a></li><li><a href="../examples/capture-tool.html">"Node: record real transcripts (capture.mjs)"</a></li><li><a href="../examples/dbrt-and-composite-inspector.html" aria-current="page">.dbrt &amp; Composite Model Inspector Script</a></li></ul></details></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../examples/index.html">Examples</a><span class="sep">/</span><span>Scripts</span><span class="sep">/</span><span>.dbrt &amp; Composite Model Inspector Script</span></p>
+<article class="content prose">
+<h1 id="dbrt--composite-model-inspector-script">.dbrt &amp; Composite Model Inspector Script</h1>
+<p>A self-contained Node.js 22 script (zero external packages) that inspects a local <code>nexus-runtime</code> instance on <code>127.0.0.1:11436</code>, lists installed models (<code>.nexus</code>, <code>.nxm</code>, <code>.dbrt</code>, GGUF), fetches each model's Universal TagRecord explanation, and summarizes the declared HTTP API surface.</p>
+<div class="code" data-lang="js" data-title="js"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment">// inspect-nexus.mjs — run with: node inspect-nexus.mjs</span>
+<span class="hljs-keyword">const</span> <span class="hljs-variable constant_">BASE</span> = <span class="hljs-string">&#x27;http://127.0.0.1:11436&#x27;</span>;
+
+<span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">getJson</span>(<span class="hljs-params">path</span>) {
+  <span class="hljs-keyword">const</span> res = <span class="hljs-keyword">await</span> <span class="hljs-title function_">fetch</span>(<span class="hljs-string">`<span class="hljs-subst">${BASE}</span><span class="hljs-subst">${path}</span>`</span>, { <span class="hljs-attr">signal</span>: <span class="hljs-title class_">AbortSignal</span>.<span class="hljs-title function_">timeout</span>(<span class="hljs-number">5000</span>) });
+  <span class="hljs-keyword">if</span> (!res.<span class="hljs-property">ok</span>) <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Error</span>(<span class="hljs-string">`<span class="hljs-subst">${path}</span> returned HTTP <span class="hljs-subst">${res.status}</span>`</span>);
+  <span class="hljs-keyword">return</span> res.<span class="hljs-title function_">json</span>();
+}
+
+<span class="hljs-keyword">const</span> health = <span class="hljs-keyword">await</span> <span class="hljs-title function_">getJson</span>(<span class="hljs-string">&#x27;/health&#x27;</span>);
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&#x27;Runtime health:&#x27;</span>, health.<span class="hljs-property">status</span> ?? <span class="hljs-string">&#x27;ok&#x27;</span>);
+
+<span class="hljs-keyword">const</span> surface = <span class="hljs-keyword">await</span> <span class="hljs-title function_">getJson</span>(<span class="hljs-string">&#x27;/v1/nexus/api/surface&#x27;</span>);
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&#x27;Declared API routes:&#x27;</span>, <span class="hljs-title class_">Array</span>.<span class="hljs-title function_">isArray</span>(surface.<span class="hljs-property">routes</span>) ? surface.<span class="hljs-property">routes</span>.<span class="hljs-property">length</span> : <span class="hljs-string">&#x27;available&#x27;</span>);
+
+<span class="hljs-keyword">const</span> models = <span class="hljs-keyword">await</span> <span class="hljs-title function_">getJson</span>(<span class="hljs-string">&#x27;/v1/models&#x27;</span>);
+<span class="hljs-keyword">for</span> (<span class="hljs-keyword">const</span> m <span class="hljs-keyword">of</span> models.<span class="hljs-property">data</span> ?? []) {
+  <span class="hljs-keyword">const</span> id = <span class="hljs-title class_">String</span>(m.<span class="hljs-property">id</span> ?? <span class="hljs-string">&#x27;&#x27;</span>);
+  <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">`\nModel: <span class="hljs-subst">${id}</span>`</span>);
+  <span class="hljs-keyword">try</span> {
+    <span class="hljs-keyword">const</span> info = <span class="hljs-keyword">await</span> <span class="hljs-title function_">getJson</span>(<span class="hljs-string">`/nexus/models/explain?path=<span class="hljs-subst">${<span class="hljs-built_in">encodeURIComponent</span>(id)}</span>`</span>);
+    <span class="hljs-keyword">const</span> caps = (info.<span class="hljs-property">record</span>?.<span class="hljs-property">tasks</span> ?? []).<span class="hljs-title function_">map</span>(<span class="hljs-function">(<span class="hljs-params">t</span>) =&gt;</span> t.<span class="hljs-property">id</span>).<span class="hljs-title function_">join</span>(<span class="hljs-string">&#x27;, &#x27;</span>) || <span class="hljs-string">&#x27;none&#x27;</span>;
+    <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&#x27;  Format:&#x27;</span>, info.<span class="hljs-property">record</span>?.<span class="hljs-property">format</span>?.<span class="hljs-property">container</span> ?? <span class="hljs-string">&#x27;unknown&#x27;</span>);
+    <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&#x27;  Capabilities:&#x27;</span>, caps);
+  } <span class="hljs-keyword">catch</span> (err) {
+    <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&#x27;  Explain unavailable:&#x27;</span>, err.<span class="hljs-property">message</span>);
+  }
+}</code></pre></div>
+<h2 id="run-it-locally">Run it locally</h2>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># 1. Start nexus-runtime on loopback</span>
+nexus-runtime serve --models-dir ~/models
+
+<span class="hljs-comment"># 2. Run the inspector script</span>
+node inspect-nexus.mjs</code></pre></div>
+<aside class="callout secure"><p class="callout-title">Loopback-only &amp; bounded timeouts</p><div class="callout-body">
+<p>The script connects only to <code>http://127.0.0.1:11436</code> with a 5-second <code>AbortSignal.timeout</code> (<code>CWE-400</code>, <code>NIST SC-7</code>) and sends no credentials over the network.</p>
+</div></aside>
+
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../examples/capture-tool.html"><span>Previous</span>"Node: record real transcripts (capture.mjs)"</a><span></span></nav>
+</main>
+
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Example apps</a><a href="../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../api/index.html">HTTP API</a><a href="../reference/index.html">Documentation</a><a href="../reference/configuration/environment-variables.html">Environment variables</a><a href="../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory archive</a><a href="../roadmap/index.html">Roadmap and status</a><a href="../gallery/index.html">Screenshots</a><a href="../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col"><p class="foot-h">NEXUS Ecosystem</p><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">NEXUS P2P Network (Docs)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">NEXUS P2P Network (GitHub)</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">NEXUS P2P IDE (Docs)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">NEXUS P2P IDE (GitHub)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-private">NEXUS P2P Private (GitHub)</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+</body>
+</html>

@@ -9,6 +9,7 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/benchmarks/runtime-and-slicing</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/examples/capture-tool</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/examples/chat-stream</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/examples/dbrt-and-composite-inspector</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/examples/fullstack-console</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/examples/hello</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/examples/</loc></url>
@@ -51,6 +52,7 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/lab/tool-pipeline</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/learn/big-models</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/learn/configuration-master-guide</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/learn/credits</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/learn/desktop-cogentic-and-safeguards</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/learn/direct-loading</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/learn/engine</loc></url>
@@ -81,6 +83,7 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/test-history/real-run-waves</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/test-history/recent-runs</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/test-history/runs-by-area</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/tutorials/dbrt-and-embodied-databases</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/tutorials/direct-native-formats</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/tutorials/first-chat</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/tutorials/fullstack-web-dashboard</loc></url>
@@ -93,6 +96,7 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/tutorials/quorums-cogentic-and-provenance</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/tutorials/rubiks-and-sliced-runtime</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/tutorials/run-the-runtime</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/tutorials/sandboxed-conversion-and-desktop-parity</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/tutorials/semantic-search</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/tutorials/speculative-decoding-and-batching</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/tutorials/streaming-chat</loc></url>

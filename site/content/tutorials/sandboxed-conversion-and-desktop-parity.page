@@ -1,0 +1,53 @@
+---
+title: Sandboxed Model Conversion & Desktop Parity
+description: Convert untrusted checkpoints inside a Linux seccomp-BPF child sandbox (UNX-SEC-03), enforce fidelity thresholds (UNX-QA-12), and use all 52 Universal .nxm desktop parity surfaces (DR-01..DR-52).
+group: Advanced runtime
+order: 55
+---
+# Sandboxed Model Conversion & Desktop Parity
+
+This tutorial shows how NEXUS converts untrusted third-party model checkpoints safely using **`UNX-SEC-03` child-side seccomp-BPF hardening**, enforces **`UNX-QA-12` fidelity thresholds**, and exposes the complete **`DR-01`..`DR-52` Universal `.nxm` desktop parity** surface.
+
+:::plain In plain English
+Third-party model files (especially pickle-based `.pt`/`.bin` checkpoints) are treated as untrusted input. Before the converter parses a single byte of checkpoint data, the child process installs a Linux seccomp-BPF filter that permanently blocks `execve`, networking, file deletion, and write/create `openat` calls at the kernel boundary.
+:::
+
+## 1. Run the sandboxed converter test suite
+
+```sh
+# Verify live kernel seccomp-BPF enforcement in a forked child process
+cargo test -p nexus-runtime --lib sandboxed_converter -- --nocapture
+```
+
+What the live kernel test proves (`HistoryTest/runs/2026-12-10_021339Z_unx-sec03-child-hardening_b253fe1`):
+- `PR_SET_NO_NEW_PRIVS` + `SECCOMP_SET_MODE_FILTER` installs cleanly.
+- `execve("/bin/true")` fails with `EPERM`.
+- `openat(..., O_WRONLY | O_CREAT)` fails with `EPERM`.
+- `unlink(...)` fails with `EPERM`.
+- `socket(AF_INET, SOCK_STREAM, 0)` fails with `EPERM`.
+
+## 2. Inspect model capabilities, fit, and composite parts
+
+```sh
+# Explain any local model's detected format, roles, and capability chips (DR-01..DR-08)
+curl -s "http://127.0.0.1:11436/nexus/models/explain?path=my-model.nxm"
+
+# Inspect the declared runtime HTTP API surface (DR-37)
+curl -s http://127.0.0.1:11436/v1/nexus/api/surface
+```
+
+## 3. Desktop Parity Contracts (`DR-01`..`DR-52`)
+
+All 52 desktop parity requirements are backed by strictly-typed, fail-closed contracts in `claude-ui/src/lib/unxParity.ts`, `runtimeLoad.ts`, `links.ts`, `setup.ts`, and `documentAnswer.ts`:
+
+```sh
+cd claude-ui
+npm test          # 458+ unit & contract tests including DR-09..DR-52
+npm run build     # TypeScript strict check + Vite production bundle
+```
+
+Key desktop safeguards verified by the contract suite:
+- **Off-loopback API exposure (`DR-17`)**: off by default; binding outside `127.0.0.1`/`localhost`/`::1` requires a 16+ character API key and displays an explicit warning.
+- **`nexus://` link handler (`DR-50`)**: off until enabled in Settings; rejects `..` and `%2e` before URL normalization and shows a read-only proposal before any action runs.
+- **Voice & identifiable-people consent (`DR-25`, `DR-43`)**: fail-closed without explicit recorded consent, with revocation quarantine tracking.
+- **Unverified productions (`DR-46`)**: always badged `"produced here, not verified"` until a conformance run passes.

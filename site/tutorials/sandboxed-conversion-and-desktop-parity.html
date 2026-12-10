@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sandboxed Model Conversion &amp; Desktop Parity · NEXUS Engine</title>
+<meta name="description" content="Convert untrusted checkpoints inside a Linux seccomp-BPF child sandbox (UNX-SEC-03), enforce fidelity thresholds (UNX-QA-12), and use all 52 Universal .nxm desktop parity surfaces (DR-01..DR-52).">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Sandboxed Model Conversion &amp; Desktop Parity">
+<meta property="og:description" content="Convert untrusted checkpoints inside a Linux seccomp-BPF child sandbox (UNX-SEC-03), enforce fidelity thresholds (UNX-QA-12), and use all 52 Universal .nxm desktop parity surfaces (DR-01..DR-52).">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.png" type="image/png">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="tutorials">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><img src="../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html">Learn</a><a href="../tutorials/index.html" aria-current="true">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html">Visual Lab</a><a href="../api/index.html">API</a><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a><a href="../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Tutorials <span class="count">1</span></summary><ul><li><a href="../tutorials/index.html">Overview</a></li></ul></details>
+<details class="side-group" open><summary>First steps <span class="count">2</span></summary><ul><li><a href="../tutorials/run-the-runtime.html">Start the NEXUS runtime</a></li><li><a href="../tutorials/first-chat.html">Your first chat request</a></li></ul></details>
+<details class="side-group" open><summary>Build with the API <span class="count">6</span></summary><ul><li><a href="../tutorials/web-page-hello.html">Your first web page that calls NEXUS</a></li><li><a href="../tutorials/streaming-chat.html">Stream answers into a web page</a></li><li><a href="../tutorials/fullstack-web-dashboard.html">Build a full-stack web dashboard (HTML + JS)</a></li><li><a href="../tutorials/mcp-airlock-and-sandbox.html">Route MCP tools &amp; slice huge outputs with the Data Airlock</a></li><li><a href="../tutorials/mid-prompt-injection.html">Change the question mid-answer</a></li><li><a href="../tutorials/semantic-search.html">Search by meaning with embeddings</a></li></ul></details>
+<details class="side-group" open><summary>Run and shape models <span class="count">4</span></summary><ul><li><a href="../tutorials/sweep-long-documents.html">Answer questions over long documents</a></li><li><a href="../tutorials/direct-native-formats.html">Run native GGUF, safetensors, Ollama &amp; LM Studio models without converting</a></li><li><a href="../tutorials/model-workshop-lora-and-fusion.html">Model Workshop — native growth, fusion, DP-SGD LoRA, and Byzantine aggregation</a></li><li><a href="../tutorials/dbrt-and-embodied-databases.html">.dbrt Database Containers &amp; Embodied Memory</a></li></ul></details>
+<details class="side-group" open><summary>Advanced runtime <span class="count">5</span></summary><ul><li><a href="../tutorials/rubiks-and-sliced-runtime.html">Dynamic big-model slicing, cycle modes &amp; Rubik's Cube scheduling</a></li><li><a href="../tutorials/mid-prompt-extensions-and-omnimodal.html">Mid-prompt extensions (MPX): context updates, queued follow-ups &amp; budget extension</a></li><li><a href="../tutorials/speculative-decoding-and-batching.html">Speculative decoding, continuous batching, and roofline tuning</a></li><li><a href="../tutorials/quorums-cogentic-and-provenance.html">Quorums, Cogentic proof sessions, domain safeguards, and signed media provenance</a></li><li><a href="../tutorials/sandboxed-conversion-and-desktop-parity.html" aria-current="page">Sandboxed Model Conversion &amp; Desktop Parity</a></li></ul></details>
+<details class="side-group" open><summary>The peer network <span class="count">1</span></summary><ul><li><a href="../tutorials/peer-swarm-and-network-training.html">Inspect peer swarms &amp; federated network training (.nxu / .nxz)</a></li></ul></details></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../tutorials/index.html">Tutorials</a><span class="sep">/</span><span>Advanced runtime</span><span class="sep">/</span><span>Sandboxed Model Conversion &amp; Desktop Parity</span></p>
+<article class="content prose">
+<h1 id="sandboxed-model-conversion--desktop-parity">Sandboxed Model Conversion &amp; Desktop Parity</h1>
+<p>This tutorial shows how NEXUS converts untrusted third-party model checkpoints safely using <strong><code>UNX-SEC-03</code> child-side seccomp-BPF hardening</strong>, enforces <strong><code>UNX-QA-12</code> fidelity thresholds</strong>, and exposes the complete <strong><code>DR-01</code>..<code>DR-52</code> Universal <code>.nxm</code> desktop parity</strong> surface.</p>
+<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
+<p>Third-party model files (especially pickle-based <code>.pt</code>/<code>.bin</code> checkpoints) are treated as untrusted input. Before the converter parses a single byte of checkpoint data, the child process installs a Linux seccomp-BPF filter that permanently blocks <code>execve</code>, networking, file deletion, and write/create <code>openat</code> calls at the kernel boundary.</p>
+</div></aside>
+<h2 id="1-run-the-sandboxed-converter-test-suite">1. Run the sandboxed converter test suite</h2>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Verify live kernel seccomp-BPF enforcement in a forked child process</span>
+cargo <span class="hljs-built_in">test</span> -p nexus-runtime --lib sandboxed_converter -- --nocapture</code></pre></div>
+<p>What the live kernel test proves (<code>HistoryTest/runs/2026-12-10_021339Z_unx-sec03-child-hardening_b253fe1</code>):</p>
+<ul>
+<li><code>PR_SET_NO_NEW_PRIVS</code> + <code>SECCOMP_SET_MODE_FILTER</code> installs cleanly.</li>
+<li><code>execve(&quot;/bin/true&quot;)</code> fails with <code>EPERM</code>.</li>
+<li><code>openat(..., O_WRONLY | O_CREAT)</code> fails with <code>EPERM</code>.</li>
+<li><code>unlink(...)</code> fails with <code>EPERM</code>.</li>
+<li><code>socket(AF_INET, SOCK_STREAM, 0)</code> fails with <code>EPERM</code>.</li>
+</ul>
+<h2 id="2-inspect-model-capabilities-fit-and-composite-parts">2. Inspect model capabilities, fit, and composite parts</h2>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Explain any local model&#x27;s detected format, roles, and capability chips (DR-01..DR-08)</span>
+curl -s <span class="hljs-string">&quot;http://127.0.0.1:11436/nexus/models/explain?path=my-model.nxm&quot;</span>
+
+<span class="hljs-comment"># Inspect the declared runtime HTTP API surface (DR-37)</span>
+curl -s http://127.0.0.1:11436/v1/nexus/api/surface</code></pre></div>
+<h2 id="3-desktop-parity-contracts-dr-01dr-52">3. Desktop Parity Contracts (<code>DR-01</code>..<code>DR-52</code>)</h2>
+<p>All 52 desktop parity requirements are backed by strictly-typed, fail-closed contracts in <code>claude-ui/src/lib/unxParity.ts</code>, <code>runtimeLoad.ts</code>, <code>links.ts</code>, <code>setup.ts</code>, and <code>documentAnswer.ts</code>:</p>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-built_in">cd</span> claude-ui
+npm <span class="hljs-built_in">test</span>          <span class="hljs-comment"># 458+ unit &amp; contract tests including DR-09..DR-52</span>
+npm run build     <span class="hljs-comment"># TypeScript strict check + Vite production bundle</span></code></pre></div>
+<p>Key desktop safeguards verified by the contract suite:</p>
+<ul>
+<li><strong>Off-loopback API exposure (<code>DR-17</code>)</strong>: off by default; binding outside <code>127.0.0.1</code>/<code>localhost</code>/<code>::1</code> requires a 16+ character API key and displays an explicit warning.</li>
+<li><strong><code>nexus://</code> link handler (<code>DR-50</code>)</strong>: off until enabled in Settings; rejects <code>..</code> and <code>%2e</code> before URL normalization and shows a read-only proposal before any action runs.</li>
+<li><strong>Voice &amp; identifiable-people consent (<code>DR-25</code>, <code>DR-43</code>)</strong>: fail-closed without explicit recorded consent, with revocation quarantine tracking.</li>
+<li><strong>Unverified productions (<code>DR-46</code>)</strong>: always badged <code>&quot;produced here, not verified&quot;</code> until a conformance run passes.</li>
+</ul>
+
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../tutorials/quorums-cogentic-and-provenance.html"><span>Previous</span>Quorums, Cogentic proof sessions, domain safeguards, and signed media provenance</a><a class="pager-next" href="../tutorials/peer-swarm-and-network-training.html"><span>Next</span>Inspect peer swarms &amp; federated network training (.nxu / .nxz)</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-run-the-sandboxed-converter-test-suite">1. Run the sandboxed converter test suite</a></li><li class="toc-l2"><a href="#2-inspect-model-capabilities-fit-and-composite-parts">2. Inspect model capabilities, fit, and composite parts</a></li><li class="toc-l2"><a href="#3-desktop-parity-contracts-dr-01dr-52">3. Desktop Parity Contracts (DR-01..DR-52)</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Example apps</a><a href="../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../api/index.html">HTTP API</a><a href="../reference/index.html">Documentation</a><a href="../reference/configuration/environment-variables.html">Environment variables</a><a href="../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory archive</a><a href="../roadmap/index.html">Roadmap and status</a><a href="../gallery/index.html">Screenshots</a><a href="../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col"><p class="foot-h">NEXUS Ecosystem</p><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">NEXUS P2P Network (Docs)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">NEXUS P2P Network (GitHub)</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">NEXUS P2P IDE (Docs)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">NEXUS P2P IDE (GitHub)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-private">NEXUS P2P Private (GitHub)</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+</body>
+</html>

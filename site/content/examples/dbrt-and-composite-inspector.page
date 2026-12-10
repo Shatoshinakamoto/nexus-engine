@@ -1,0 +1,54 @@
+---
+title: .dbrt & Composite Model Inspector Script
+description: A zero-dependency Node.js script that queries your local NEXUS runtime for installed models, .dbrt/.nxm capability explanations, fit estimates, and the declared API surface.
+group: Scripts
+order: 35
+---
+# .dbrt & Composite Model Inspector Script
+
+A self-contained Node.js 22 script (zero external packages) that inspects a local `nexus-runtime` instance on `127.0.0.1:11436`, lists installed models (`.nexus`, `.nxm`, `.dbrt`, GGUF), fetches each model's Universal TagRecord explanation, and summarizes the declared HTTP API surface.
+
+```js
+// inspect-nexus.mjs — run with: node inspect-nexus.mjs
+const BASE = 'http://127.0.0.1:11436';
+
+async function getJson(path) {
+  const res = await fetch(`${BASE}${path}`, { signal: AbortSignal.timeout(5000) });
+  if (!res.ok) throw new Error(`${path} returned HTTP ${res.status}`);
+  return res.json();
+}
+
+const health = await getJson('/health');
+console.log('Runtime health:', health.status ?? 'ok');
+
+const surface = await getJson('/v1/nexus/api/surface');
+console.log('Declared API routes:', Array.isArray(surface.routes) ? surface.routes.length : 'available');
+
+const models = await getJson('/v1/models');
+for (const m of models.data ?? []) {
+  const id = String(m.id ?? '');
+  console.log(`\nModel: ${id}`);
+  try {
+    const info = await getJson(`/nexus/models/explain?path=${encodeURIComponent(id)}`);
+    const caps = (info.record?.tasks ?? []).map((t) => t.id).join(', ') || 'none';
+    console.log('  Format:', info.record?.format?.container ?? 'unknown');
+    console.log('  Capabilities:', caps);
+  } catch (err) {
+    console.log('  Explain unavailable:', err.message);
+  }
+}
+```
+
+## Run it locally
+
+```sh
+# 1. Start nexus-runtime on loopback
+nexus-runtime serve --models-dir ~/models
+
+# 2. Run the inspector script
+node inspect-nexus.mjs
+```
+
+:::secure Loopback-only & bounded timeouts
+The script connects only to `http://127.0.0.1:11436` with a 5-second `AbortSignal.timeout` (`CWE-400`, `NIST SC-7`) and sends no credentials over the network.
+:::

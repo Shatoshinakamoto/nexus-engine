@@ -1,0 +1,47 @@
+---
+title: Credits, Licences & Acknowledgments
+description: Full credits, research citations, open-source notices, and ecosystem attributions for NEXUS Engine and its companion repositories.
+group: Desktop, security and operations
+order: 95
+---
+# Credits, Licences & Acknowledgments
+
+NEXUS Engine is dual-licensed under **MIT OR Apache-2.0** (`Copyright NEXUS Engine Contributors`). It builds on open research, community standards, and ideas from projects across the local-AI and systems ecosystem.
+
+:::plain In plain English
+Unless a row explicitly says code or a dependency is bundled, **only ideas, specifications, or published algorithms were followed**—every NEXUS crate is written natively in Rust and TypeScript. Bundled third-party dependencies keep their own licences in `NOTICE`, `third_party/`, and Cargo/npm lockfiles.
+:::
+
+## 1. AI Development Tools
+
+| Tool | Maker | Role in NEXUS Engine | Link |
+|---|---|---|---|
+| **Claude** (Claude Code, Opus & Sonnet) | Anthropic | Primary coding assistant across crates, tests, documentation, and `HistoryTest/` evidence, directed and reviewed by the project owner. | [claude.com/claude-code](https://claude.com/claude-code) |
+| **Google Antigravity** | Google | Agentic development platform used for end-to-end verification, cloud builds, visualizers, and documentation updates. | [antigravity.google](https://antigravity.google/) |
+| **Arena** (arena.ai) | Arena | Model comparison and validation diagnostics; proposed singleflight loading (`AR-01`), late prefix-cache lookup (`AR-02`), and field-split + rANS exact weight compression (`AR-C2`). | [arena.ai](https://arena.ai/) |
+
+## 2. Research Papers & Systems Designs Followed
+
+| Project / Paper | Licence | What Informed NEXUS Engine | Link |
+|---|---|---|---|
+| **Cogentic** (Google Research, arXiv:2609.40324) | Apache-2.0 (papers) | Multi-agent proof discovery harness (`crates/nexus-runtime/src/cogentic.rs`): directions, rounds, prove/verify consensus, and verified ledgers. | [arxiv.org/abs/2609.40324](https://arxiv.org/abs/2609.40324) |
+| **OpenAI Codex** (`codex-rs`) | Apache-2.0 | Process isolation and Linux `PR_SET_NO_NEW_PRIVS` + seccomp-BPF sandbox architecture (`isolation.rs`, `sandboxed_converter.rs`), plus diff-review task cards. | [github.com/openai/codex](https://github.com/openai/codex) |
+| **OpenCode** | MIT | Terminal coding-agent workflow and tool permission model. | [github.com/anomalyco/opencode](https://github.com/anomalyco/opencode) |
+| **Model Context Protocol (MCP)** | MIT / Apache-2.0 | Standardized tool/resource/prompt gateway (`2025-06-18` revision) and OAuth 2.1 remote connector authorization. | [modelcontextprotocol.io](https://modelcontextprotocol.io/) |
+| **BitNet b1.58 / Absmean Ternary** | Research | Ternary weight quantization (`-1, 0, +1`) and packed SIMD kernels (`crates/nexus-ternary-kernels`). | [arxiv.org/abs/2402.17764](https://arxiv.org/abs/2402.17764) |
+| **llama.cpp / GGUF & SafeTensors** | MIT / Apache-2.0 | Interoperable direct-loading readers and format inspection (`crates/nexus-detect`, `crates/nexus-ollama`). | [github.com/ggml-org/llama.cpp](https://github.com/ggml-org/llama.cpp) |
+| **Hermes Agent Kanban** (Nous Research) | MIT | Model-driven board states and evidence-before-done workflow (`develop_read` / `develop_act`). | [hermes-agent.nousresearch.com](https://hermes-agent.nousresearch.com/docs/user-guide/features/kanban) |
+| **FocusQueue**, **models.dev**, **9router**, **bubblewrap** | MIT / LGPL-2.0 | Ordered focus queue, provider catalog metadata, multi-provider routing presets, and system Linux sandboxing. | [models.dev](https://models.dev/) |
+
+## 3. Core Open-Source Rust & Web Stack
+
+NEXUS Engine builds on mature open-source libraries including **Rust** (`tokio`, `axum`, `candle`, `rusqlite`, `ring`, `ed25519-dalek`, `zstd`, `memmap2`, `wgpu`, `quinn`), **React + Vite + TypeScript**, **Tauri**, and **Three.js** (for the Visual Lab). Full dependency inventories and licences are recorded in `CREDITS.md`, `NOTICE`, `CITATION.cff`, and `docs/references/references.bib`.
+
+## 4. NEXUS Ecosystem Repositories & Credits
+
+| Repository | Role | Live Site | Credits & Source |
+|---|---|---|---|
+| **NEXUS Engine** | Local-first AI runtime, proxy, `.nxm`/`.dbrt` formats, desktop app | [nexus-engine-docs-sigma.vercel.app](https://nexus-engine-docs-sigma.vercel.app/) | [CREDITS.md on GitHub](https://github.com/Shatoshinakamoto/nexus-engine/blob/main/CREDITS.md) |
+| **NEXUS P2P Network** | Federated gateways, Go/Python/Rust/C++20 nodes, distributed inference | [p2p-ai-docs.vercel.app](https://p2p-ai-docs.vercel.app/) | [Credits on P2P Docs](https://p2p-ai-docs.vercel.app/learn/credits.html) · [GitHub](https://github.com/Shatoshinakamoto/nexus-p2p-network) |
+| **NEXUS P2P IDE** | Rust + Tauri + Monaco agentic IDE with diff review & Open VSX | [nexus-p2p-ide-docs.vercel.app](https://nexus-p2p-ide-docs.vercel.app/) | [Credits on IDE Docs](https://nexus-p2p-ide-docs.vercel.app/credits/) · [GitHub](https://github.com/Shatoshinakamoto/nexus-p2p-ide) |
+| **NEXUS P2P Private** | Private infrastructure & release tooling | Private | [GitHub](https://github.com/Shatoshinakamoto/nexus-p2p-private) |
