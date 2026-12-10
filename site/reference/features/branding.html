@@ -50,38 +50,68 @@
 <p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/features/index.html">Features</a><span class="sep">/</span><span>Canonical Branding &amp; Multi-App Badge Hierarchy (nexus-engine/branding/)</span></p>
 <article class="content prose">
 <h1 id="canonical-branding--multi-app-badge-hierarchy-nexus-enginebranding">Canonical Branding &amp; Multi-App Badge Hierarchy (<code>nexus-engine/branding/</code>)</h1>
-<p>NEXUS Engine, NEXUS Desktop, and the NEXUS P2P ecosystem share one unified brain-network icon system generated deterministically from the canonical master artwork at <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/branding/nexus-logo.png" rel="noopener noreferrer" class="src-link"><code>branding/nexus-logo.png</code></a> (<code>SHA-256: 99eb1b4426dda69a5a3571ff945cbd21f68a1475624d81037c638e3eb24876d4</code>).</p>
-<h2 id="1-logo-hierarchy">1. Logo Hierarchy</h2>
+<h2 id="1-overview">1. Overview</h2>
+<p>NEXUS Engine, NEXUS Desktop, and the sibling NEXUS P2P applications share one unified brain-network icon system generated deterministically from the canonical master artwork at <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/branding/nexus-logo.png" rel="noopener noreferrer" class="src-link"><code>branding/nexus-logo.png</code></a> (<code>SHA-256: 99eb1b4426dda69a5a3571ff945cbd21f68a1475624d81037c638e3eb24876d4</code>). Keeping one master asset and deterministic generator prevents logo drift across desktop installers, browser favicons, documentation sites, and IDE extensions while ensuring NEXUS Engine displays the primary unbadged emblem and each satellite app carries a distinct semantic corner badge.</p>
+<h2 id="2-how-it-works">2. How it works</h2>
+<h3 id="logo-hierarchy">Logo hierarchy</h3>
 <ul>
 <li><strong>NEXUS Engine &amp; NEXUS Desktop (Main Official Logo — Clean, Unbadged):</strong>
 Because NEXUS Engine is the core application and flagship desktop/runtime, its icon uses the <strong>clean, unbadged</strong> official brain-network emblem without corner overlays across <code>claude-ui/</code>, <code>claude-rust/</code>, and <code>site/</code>.</li>
 <li><strong>Sibling Ecosystem Applications (Corner-Badged Variants):</strong>
 Each satellite component renders the same base mark with a high-contrast rounded-square badge (<code>rgba(15, 23, 42, 0.92)</code> border + semantic accent fill) in the bottom-right corner (<code>branding/variants/*.png</code>):
 <ul>
-<li><strong>NEXUS P2P Desktop (<code>p2p-desktop</code>):</strong> Monitor glyph badge (<code>#0EA5E9</code>) → <code>P2P-AI/P2P-AI-Desktop/</code></li>
-<li><strong>NEXUS P2P Network Web &amp; Docs (<code>web</code>):</strong> Globe glyph badge (<code>#2563EB</code>) → <code>P2P-AI/P2P-AI-Web/</code> and <code>P2P-AI/site/</code></li>
-<li><strong>NEXUS P2P Node / Tray (<code>node</code>):</strong> Server-stack badge (<code>#C026D3</code>) → <code>P2P-AI/branding/</code></li>
-<li><strong>NEXUS P2P IDE (<code>p2p-ide</code>):</strong> Code <code>&lt;/&gt;</code> badge (<code>#7C3AED</code>) → <code>P2P-AI-IDE/</code></li>
-<li><strong>TandemForge (<code>tandemforge</code>):</strong> Anvil glyph badge (<code>#EA580C</code>) → <code>branding/variants/tandemforge.png</code></li>
+<li><strong>NEXUS P2P Desktop (<code>p2p-desktop</code>):</strong> Monitor glyph badge (<code>#0EA5E9</code>) -&gt; <code>P2P-AI/P2P-AI-Desktop/</code> (<code>nexus-p2p-network</code>)</li>
+<li><strong>NEXUS P2P Network Web &amp; Docs (<code>web</code>):</strong> Globe glyph badge (<code>#2563EB</code>) -&gt; <code>P2P-AI/P2P-AI-Web/</code> and <code>P2P-AI/site/</code></li>
+<li><strong>NEXUS P2P Node / Tray (<code>node</code>):</strong> Server-stack badge (<code>#C026D3</code>) -&gt; <code>P2P-AI/branding/</code></li>
+<li><strong>NEXUS P2P IDE (<code>p2p-ide</code>):</strong> Code <code>&lt;/&gt;</code> badge (<code>#7C3AED</code>) -&gt; <code>P2P-AI-IDE/</code> (<code>nexus-p2p-ide</code>)</li>
+<li><strong>TandemForge (<code>tandemforge</code>):</strong> Anvil glyph badge (<code>#EA580C</code>) -&gt; <code>branding/variants/tandemforge.png</code></li>
 </ul>
 </li>
 </ul>
-<h2 id="2-deterministic-asset-pipeline">2. Deterministic Asset Pipeline</h2>
-<p>The generator <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/branding/make_icons.py" rel="noopener noreferrer" class="src-link"><code>branding/make_icons.py</code></a> derives <code>.png</code>, <code>.ico</code> (multi-size Windows icon), and <code>.icns</code> (macOS iconset via <code>ICON</code> chunks) directly from <code>nexus-logo.png</code> using Pillow + clean vector anti-aliased corner badges, and propagates the checked icon sets across <code>nexus-engine</code>, <code>P2P-AI</code> (<code>nexus-p2p-network</code>), and <code>P2P-AI-IDE</code> (<code>nexus-p2p-ide</code>).</p>
-<p>Verify generated assets and CSP compliance (zero inline data URIs required, same-origin <code>'self'</code> PNGs/ICOs) with:</p>
-<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">python3 -I branding/make_icons.py --check --p2p-root ../P2P-AI --ide-root ../P2P-AI-IDE
-python3 -I branding/verify_icons.py</code></pre></div>
-<h2 id="3-ui-integration-notes">3. UI Integration Notes</h2>
+<h3 id="deterministic-asset-pipeline">Deterministic asset pipeline</h3>
+<p><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/branding/make_icons.py" rel="noopener noreferrer" class="src-link"><code>branding/make_icons.py</code></a> derives <code>.png</code>, <code>.ico</code> (multi-size Windows icon), and <code>.icns</code> (macOS iconset via <code>ICON</code> chunks) directly from <code>branding/nexus-logo.png</code> using Pillow + vector anti-aliased corner badges, and propagates the checked icon sets across <code>nexus-engine</code>, <code>nexus-p2p-network</code> (<code>../P2P-AI</code>), and <code>nexus-p2p-ide</code> (<code>../P2P-AI-IDE</code>).</p>
+<h3 id="ui-integration">UI integration</h3>
 <ul>
-<li><code>claude-ui</code>: <code>index.html</code> links <code>./favicon.png</code>, and both <code>Shell.tsx</code> and <code>Setup.tsx</code> render <code>&lt;img src=&quot;./logo.png&quot; alt=&quot;&quot; width={32} height={32} /&gt;</code> inside <code>.brand-mark</code> without inline <code>&lt;style&gt;</code> attributes (<code>style-src 'self'</code>, CWE-79 / OWASP ASVS V14.4).</li>
-<li><code>site/</code> (<code>nexus-engine</code> and <code>P2P-AI</code>): <code>tools/lib/shell.mjs</code> embeds the unbadged <code>assets/logo.png</code> in NEXUS Engine docs and the globe-badged <code>assets/logo.png</code> in NEXUS P2P Network docs, alongside matching <code>favicon.png</code> and <code>favicon.ico</code>.</li>
+<li><code>claude-ui</code>: <code>index.html</code> links <code>./favicon.png</code>, and <code>Shell.tsx</code> / <code>Setup.tsx</code> render <code>&lt;img src=&quot;./logo.png&quot; alt=&quot;&quot; width={32} height={32} /&gt;</code> inside <code>.brand-mark</code>.</li>
+<li><code>site/</code> (<code>nexus-engine</code> and <code>nexus-p2p-network</code>): <code>tools/lib/shell.mjs</code> embeds the unbadged <code>assets/logo.png</code> in NEXUS Engine docs and the globe-badged <code>assets/logo.png</code> in NEXUS P2P Network docs, alongside matching <code>favicon.png</code> and <code>favicon.ico</code>.</li>
+</ul>
+<h2 id="3-how-it-is-secure">3. How it is secure</h2>
+<ul>
+<li><strong>Strict Content-Security-Policy (<code>style-src 'self'</code>, <code>img-src 'self'</code>, CWE-79 / OWASP ASVS V14.4):</strong> All web and desktop UI views load same-origin static PNG/ICO files with zero inline <code>&lt;style&gt;</code> attributes and zero <code>data:</code> SVG script vectors.</li>
+<li><strong>Deterministic integrity (NIST SP 800-53 SI-7):</strong> Master artwork is hashed (<code>SHA-256</code> recorded above) and <code>branding/verify_icons.py</code> checks dimensions, RGBA transparency corners, ICO/ICNS multi-size frames, unbadged bottom-right alpha for NEXUS Engine, and exact RGB badge colours for sibling apps.</li>
+<li><strong>No network or arbitrary file writes (CWE-22, CWE-427):</strong> Both <code>make_icons.py</code> and <code>verify_icons.py</code> run offline with <code>python3 -I</code> and write only to fixed allow-listed asset paths inside explicitly specified repository roots.</li>
+</ul>
+<h2 id="4-how-to-use-it">4. How to use it</h2>
+<p>Regenerate or check all branding assets from the repository root:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">python3 -I branding/make_icons.py --check --p2p-root ../P2P-AI --ide-root ../P2P-AI-IDE
+python3 -I branding/verify_icons.py . ../P2P-AI ../P2P-AI-IDE</code></pre></div>
+<p>To regenerate assets after updating <code>branding/nexus-logo.png</code>, omit <code>--check</code>.</p>
+<h2 id="5-dependencies">5. Dependencies</h2>
+<ul>
+<li><strong>Python 3.12+</strong> (standard library: <code>pathlib</code>, <code>struct</code>, <code>argparse</code>, <code>hashlib</code>).</li>
+<li><strong>Pillow (<code>PIL</code>)</strong> — dev/build-time image processing only (not shipped in runtime binaries). Run <code>pip-audit</code> in the build environment before publishing release binaries.</li>
+</ul>
+<h2 id="6-limitations--known-risks">6. Limitations &amp; known risks</h2>
+<ul>
+<li><strong>Cross-repo sibling paths:</strong> Passing <code>--p2p-root</code> and <code>--ide-root</code> assumes the sibling checkouts are present locally; single-repo checkouts can verify <code>nexus-engine</code> alone with <code>python3 -I branding/verify_icons.py .</code>.</li>
+<li><strong>Platform icon caches:</strong> Windows Explorer and macOS Finder may cache old <code>.ico</code>/<code>.icns</code> thumbnails after an update until the icon cache is refreshed or the installer is rebuilt.</li>
+</ul>
+<h2 id="7-troubleshooting">7. Troubleshooting</h2>
+<ul>
+<li><strong><code>verify_icons.py</code> reports a badge colour or alpha mismatch:</strong> Re-run <code>python3 -I branding/make_icons.py --p2p-root ../P2P-AI --ide-root ../P2P-AI-IDE</code> and rebuild the affected frontend (<code>claude-ui</code>, <code>P2P-AI-Desktop</code>, <code>P2P-AI-Web</code>, or <code>P2P-AI-IDE</code>) so bundled copies under <code>public/</code> and <code>site/</code> stay in sync.</li>
+<li><strong>Missing Pillow (<code>ModuleNotFoundError: No module named 'PIL'</code>):</strong> Install Pillow in your local Python tooling environment (<code>pip install pillow</code>) before running <code>make_icons.py</code> or <code>verify_icons.py</code>.</li>
+</ul>
+<h2 id="test-evidence">Test evidence</h2>
+<ul>
+<li><code>python3 -I branding/verify_icons.py . ../P2P-AI ../P2P-AI-IDE</code> — <code>passed 43 failed 0</code> (2026-12-09).</li>
+<li><code>python3 -I ../P2P-AI/branding/verify_icons.py ../P2P-AI ../P2P-AI-IDE</code> — <code>passed 29 failed 0</code> (2026-12-09).</li>
 </ul>
 
 </article>
 <p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/branding.md"><code>docs/features/branding.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
 <nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/features/c2pa-content-credentials.html"><span>Previous</span>C2PA Content Credentials on generated media</a><a class="pager-next" href="../../reference/features/catdb-context.html"><span>Next</span>Category database (catdb) for .dbrt and NEXUS models</a></nav>
 </main>
-<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-logo-hierarchy">1. Logo Hierarchy</a></li><li class="toc-l2"><a href="#2-deterministic-asset-pipeline">2. Deterministic Asset Pipeline</a></li><li class="toc-l2"><a href="#3-ui-integration-notes">3. UI Integration Notes</a></li></ul></nav>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-overview">1. Overview</a></li><li class="toc-l2"><a href="#2-how-it-works">2. How it works</a></li><li class="toc-l3"><a href="#logo-hierarchy">Logo hierarchy</a></li><li class="toc-l3"><a href="#deterministic-asset-pipeline">Deterministic asset pipeline</a></li><li class="toc-l3"><a href="#ui-integration">UI integration</a></li><li class="toc-l2"><a href="#3-how-it-is-secure">3. How it is secure</a></li><li class="toc-l2"><a href="#4-how-to-use-it">4. How to use it</a></li><li class="toc-l2"><a href="#5-dependencies">5. Dependencies</a></li><li class="toc-l2"><a href="#6-limitations--known-risks">6. Limitations &amp; known risks</a></li><li class="toc-l2"><a href="#7-troubleshooting">7. Troubleshooting</a></li><li class="toc-l2"><a href="#test-evidence">Test evidence</a></li></ul></nav>
 </div>
 <footer class="foot">
   <div class="foot-in">

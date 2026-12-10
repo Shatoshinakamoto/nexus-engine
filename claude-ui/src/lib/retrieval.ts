@@ -1,6 +1,6 @@
 /**
  * File: claude-ui/src/lib/retrieval.ts
- * Purpose: Shapes and form helpers for sweep modes and retrieval settings (owner 2026-11-30). Converts the
+ * Purpose: Shapes and form helpers for sweep modes and retrieval settings (owner 2026-11-30; DR-16). Converts the
  *          Runtime → Retrieval form to the runtime's exact `RetrievalProfile` JSON and back, validates it with
  *          the runtime's own ranges (crates/nexus-runtime/src/sweep_exec.rs `SweepOptions::validate`), and
  *          builds `sweepRun` bodies.

@@ -1579,7 +1579,7 @@ mod tests {
         }
         assert!(s.contains("db.example.org") && s.ends_with("ok"), "{s}");
         assert_eq!(
-            scrub("x -----BEGIN PRIVATE KEY----- abc"),
+            scrub(concat!("x -----BEGIN ", "PRIVATE KEY----- abc")),
             "x <redacted pem>"
         );
     }

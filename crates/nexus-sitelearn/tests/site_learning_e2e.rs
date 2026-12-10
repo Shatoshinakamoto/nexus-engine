@@ -66,7 +66,7 @@ fn start_site() -> (u16, Log) {
                     ("/docs/a.html", (200, "text/html", "<title>Turbopumps</title><p>A turbopump feeds propellant into the combustion chamber at high pressure.</p>".to_string(), Some("\"v1\""))),
                     ("/docs/b.html", page("<title>Nozzles</title><p>The de Laval nozzle accelerates exhaust gases to supersonic speed.</p><a href=\"deep/c.html\">C</a>")),
                     ("/docs/deep/c.html", page("<title>Cooling</title><p>Regenerative cooling routes fuel around the nozzle walls.</p>")),
-                    ("/docs/secret.html", page("<title>Config</title><p>Our staging key was AKIAABCDEFGHIJKLMNOP and password=correcthorsebattery do not copy.</p>")),
+                    ("/docs/secret.html", page(concat!("<title>Config</title><p>Our staging key was AKIA", "ABCDEFGHIJKLMNOP and password=correcthorsebattery do not copy.</p>"))),
                     ("/docs/noindex.html", page(r#"<meta name="robots" content="noindex"><p>Do not learn this text about zebras.</p>"#)),
                     ("/docs/big.html", page(&format!("<p>{}</p>", "x".repeat(10_000)))),
                 ]);

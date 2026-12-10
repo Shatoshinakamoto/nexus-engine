@@ -41,7 +41,7 @@ Evidence: `crates/nexus-runtime/tests/fourth_mode_deep_i_ii_caps.rs` is generate
 | Threat | Control |
 |---|---|
 | Oversized input (CWE-400) | `MAX_INPUT` 1 MiB per call; harness caps state at 256 MiB |
-| Malformed or foreign state (CWE-20, CWE-502) | magic, domain/topic/copy bytes, exact lengths, finite floats checked before any field changes; no code-carrying formats |
+| Malformed or foreign state (CWE-20, CWE-502, NIST SP 800-53 SI-10) | magic, domain/topic/copy bytes, exact lengths, finite floats checked before any field changes; no code-carrying formats |
 | Out-of-range indices (CWE-129) | every id is reduced modulo a size; no input can panic an engine |
 | SQL injection (CWE-89) | `SweepCursor::persist/resume` use bound parameters only (tested with a quote payload) |
 | Temp-file abuse (CWE-22, CWE-377) | prefetch files go to a caller-chosen private dir, names built from numbers only, removed after use |

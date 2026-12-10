@@ -72,7 +72,7 @@ adds the hop's own part. Exact for independent terms.</li>
 <h2 id="3-how-it-is-secure">3. How it is secure</h2>
 <p>Inputs are checked finite, probabilities non-negative and summing to 1 (±1e-3), sizes capped (4,096 slices,
 2^20 dimensions) (CWE-20, CWE-400). Errors are typed; nothing panics on bad input. f64 accumulation, variances
-clamped at 0 against rounding (CWE-682).</p>
+clamped at 0 against rounding (CWE-682, NIST SP 800-53 SI-10).</p>
 <h2 id="4-how-to-use-it">4. How to use it</h2>
 <div class="code" data-lang="rust" data-title="rust"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-keyword">use</span> nexus_runtime::uncertainty::*;
 <span class="hljs-keyword">let</span> <span class="hljs-variable">u</span> = <span class="hljs-title function_ invoke__">decompose</span>(&amp;[Estimate { mean: <span class="hljs-number">1.0</span>, var: <span class="hljs-number">0.2</span> }, Estimate { mean: <span class="hljs-number">1.4</span>, var: <span class="hljs-number">0.1</span> }])?;

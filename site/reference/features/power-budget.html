@@ -90,7 +90,7 @@ measured optima.</p>
 <h2 id="3-how-it-is-secure">3. How it is secure</h2>
 <p>Read-only (never writes cooling or power limits). Each file read is capped at 4 KiB, at most 64 zones and 16
 supplies (CWE-400); numbers parsed strictly and absurd temperatures ignored (CWE-20); paths are fixed names under
-the root (CWE-22).</p>
+the root (CWE-22, NIST SP 800-53 SI-10).</p>
 <h2 id="4-how-to-use-it">4. How to use it</h2>
 <div class="code" data-lang="rust" data-title="rust"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-keyword">let</span> <span class="hljs-variable">s</span> = nexus_runtime::power_budget::<span class="hljs-title function_ invoke__">current_scale</span>();
 <span class="hljs-keyword">let</span> <span class="hljs-variable">branches</span> = s.<span class="hljs-title function_ invoke__">allowed</span>(<span class="hljs-number">8</span>); <span class="hljs-comment">// fewer when RAM, heat or battery are short</span>

@@ -31,7 +31,7 @@ flowchart LR
 ## 3. How it is secure
 | Threat | Control |
 |---|---|
-| Faulty sensor steering decoding (CWE-20, CWE-682) | every reading must be finite and in range; NaN/inf refused |
+| Faulty sensor steering decoding (CWE-20, CWE-682, NIST SP 800-53 SI-10) | every reading must be finite and in range; NaN/inf refused |
 | Resource exhaustion (CWE-400) | modulation only reduces work; token count capped at 65,536 per call |
 | Display disruption (GPU rule 2026-12-01) | never probes a GPU; VRAM and queue default to 0 |
 | Information exposure (CWE-200) | telemetry carries the pressure number only |

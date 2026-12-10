@@ -170,47 +170,47 @@ developer's own step and responsibility.</p>
 <tr>
 <td>ARX-1</td>
 <td>Identify ARTEX, licence, nature; decide approach</td>
-<td>✅ done</td>
+<td>done</td>
 </tr>
 <tr>
 <td>ARX-2</td>
 <td><code>mcp_nx::guardrail</code> native run-level safety profile + audit trail</td>
-<td>✅ built on <code>main</code></td>
+<td>done — built on <code>main</code></td>
 </tr>
 <tr>
 <td>ARX-3</td>
 <td><code>artex.rs</code> arm's-length adapter (env-gated, authorized-use-only, no AGPL code)</td>
-<td>✅ built on <code>main</code></td>
+<td>done — built on <code>main</code></td>
 </tr>
 <tr>
 <td>ARX-4</td>
 <td>Docs: this plan, feature pages, CREDITS, CHANGELOG, SECURITY-LOG</td>
-<td>✅ this change</td>
+<td>done — built on <code>main</code></td>
 </tr>
 <tr>
 <td>ARX-5</td>
 <td>Opt-in <code>/v1/nexus/artex/*</code> route + <code>nexus-artex</code> CLI for the adapter (behind <code>NEXUS_ARTEX=1</code>)</td>
-<td>✅ built on <code>main</code></td>
+<td>done — built on <code>main</code></td>
 </tr>
 <tr>
 <td>ARX-6</td>
 <td>Wire the guardrail into the tool-execute path as an opt-in gate (<code>mcp_nx::tool_gate</code>, <code>NEXUS_GUARDRAIL=1</code>)</td>
-<td>✅ built on <code>main</code></td>
+<td>done — built on <code>main</code></td>
 </tr>
 <tr>
 <td>ARX-7</td>
 <td>Adapter wire-up verified end-to-end over a real socket in-cloud (loopback HTTP double): bearer header, body shape, parse, byte cap, fail-closed non-2xx — <code>tests/artex_adapter_e2e.rs</code></td>
-<td>✅ built on <code>main</code> (live acceptance vs a real ARTEX = ARX-PC-1)</td>
+<td>done in cloud (<code>tests/artex_adapter_e2e.rs</code>; live acceptance vs a real ARTEX = ARX-PC-1)</td>
 </tr>
 <tr>
 <td>ARX-8</td>
 <td><code>mcp_nx::engagement</code> clean-room gated orchestrator (dry-run executor; human approval for active steps)</td>
-<td>✅ built on <code>main</code></td>
+<td>done — built on <code>main</code></td>
 </tr>
 <tr>
 <td>ARX-9</td>
 <td><code>artex::download_pinned</code> opt-in installer (pinned + SHA-256 verified; no auto-run)</td>
-<td>✅ built on <code>main</code></td>
+<td>done — built on <code>main</code></td>
 </tr>
 </tbody>
 </table></div>

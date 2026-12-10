@@ -222,8 +222,8 @@ test archived in `HistoryTest/`.
 | DBA-12 | Database-server model runtime study | done 2026-12-09 | [DBA-12 study](../research/dba12-server-runtime-study.md), [`2026-12-09_105053Z_dba12-server-study_bc70582`](../../HistoryTest/runs/2026-12-09_105053Z_dba12-server-study_bc70582/RUN.md) |
 | DBA-13 | Chat-quality eval of routed context on a real model (PC) | not started | Answer quality with and without routed context, archived |
 | DBA-14 | Site learning: "learn this site" into a catdb with per-site refresh windows, polite background crawl, provenance ([feature](../features/site-learning.md); follow-ups SL-1..10 there) | done (SL-0, 2026-12-08) | HistoryTest runs `2026-12-08_215143Z`, `215209Z`, `215319Z` (sitelearn) |
-| DBA-16 | Embodied intelligence databases: screen atlas, task ledger, code graph, MCP server ([EMB plan](EMBODIED-INTELLIGENCE-DB-PLAN.md)) | EMB-0..4 done 2026-12-09 | HistoryTest `2026-12-09_044515Z_embodb_2a887d0` |
-| DBA-15 | Experience memory: learn from failures, clear raw errors once learned ([LRN plan](DB-SELF-LEARNING-PLAN.md)) | LRN-0..2 done 2026-12-09 | HistoryTest `2026-12-09_041349Z_catdb_ee6d939` |
+| DBA-16 | Embodied intelligence databases: screen atlas, task ledger, code graph, MCP server, Part 2 faculties ([EMB plan](EMBODIED-INTELLIGENCE-DB-PLAN.md)) | done 2026-12-09 (`EMB-0..34` cloud done; `EMB-40..47` P2P / `EMB-PC-*` PC) | HistoryTest `2026-12-09_044515Z_embodb_2a887d0`, `2026-12-09_205840Z_emb-part2_dd4a5f1` |
+| DBA-15 | Experience memory: learn from failures, clear raw errors once learned ([LRN plan](DB-SELF-LEARNING-PLAN.md)) | done 2026-12-09 (`LRN-0..12` cloud done; `LRN-13` PC-only) | HistoryTest `2026-12-09_041349Z_catdb_ee6d939` |
 
 ## 8. Threat model (short)
 

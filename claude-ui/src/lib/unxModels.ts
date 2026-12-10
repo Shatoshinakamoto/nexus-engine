@@ -1,7 +1,7 @@
 /**
  * File: claude-ui/src/lib/unxModels.ts
  * Purpose: Pure helpers for Universal Multi-Modal `.nxm` model cards (`DR-01..DR-08`,
- *          `DR-28`), Convert / Fuse / Compose `.nxm` v2.1 bundles (`UNX-P2`), and
+ *          `DR-28`), Convert / Fuse / Compose `.nxm` v2.1 bundles (`UNX-P2`, `DR-22`, `DR-33`), and
  *          Model Production Provenance & Inherited License checks (`UNX-P9`).
  * Security & Honesty:
  *   - `UNX-SR-09` / `DR-03`: User-entered labels always carry `trust === "user_label"`

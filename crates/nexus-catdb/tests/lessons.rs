@@ -181,7 +181,7 @@ fn secrets_never_reach_the_file_and_labels_are_checked() {
     let path = tmp("secrets");
     let mut db = CatDb::open(&path).unwrap();
     let lim = LessonLimits::default();
-    let secret = "ghp_0123456789abcdefABCDEF0123456789abcd";
+    let secret = concat!("ghp_", "0123456789abcdefABCDEF0123456789abcd");
     let r = db
         .lesson_record_failure(
             "git.push",

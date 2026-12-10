@@ -119,15 +119,15 @@ developer's own step and responsibility.
 
 | id | task | status |
 |----|------|--------|
-| ARX-1 | Identify ARTEX, licence, nature; decide approach | ✅ done |
-| ARX-2 | `mcp_nx::guardrail` native run-level safety profile + audit trail | ✅ built on `main` |
-| ARX-3 | `artex.rs` arm's-length adapter (env-gated, authorized-use-only, no AGPL code) | ✅ built on `main` |
-| ARX-4 | Docs: this plan, feature pages, CREDITS, CHANGELOG, SECURITY-LOG | ✅ this change |
-| ARX-5 | Opt-in `/v1/nexus/artex/*` route + `nexus-artex` CLI for the adapter (behind `NEXUS_ARTEX=1`) | ✅ built on `main` |
-| ARX-6 | Wire the guardrail into the tool-execute path as an opt-in gate (`mcp_nx::tool_gate`, `NEXUS_GUARDRAIL=1`) | ✅ built on `main` |
-| ARX-7 | Adapter wire-up verified end-to-end over a real socket in-cloud (loopback HTTP double): bearer header, body shape, parse, byte cap, fail-closed non-2xx — `tests/artex_adapter_e2e.rs` | ✅ built on `main` (live acceptance vs a real ARTEX = ARX-PC-1) |
-| ARX-8 | `mcp_nx::engagement` clean-room gated orchestrator (dry-run executor; human approval for active steps) | ✅ built on `main` |
-| ARX-9 | `artex::download_pinned` opt-in installer (pinned + SHA-256 verified; no auto-run) | ✅ built on `main` |
+| ARX-1 | Identify ARTEX, licence, nature; decide approach | done |
+| ARX-2 | `mcp_nx::guardrail` native run-level safety profile + audit trail | done — built on `main` |
+| ARX-3 | `artex.rs` arm's-length adapter (env-gated, authorized-use-only, no AGPL code) | done — built on `main` |
+| ARX-4 | Docs: this plan, feature pages, CREDITS, CHANGELOG, SECURITY-LOG | done — built on `main` |
+| ARX-5 | Opt-in `/v1/nexus/artex/*` route + `nexus-artex` CLI for the adapter (behind `NEXUS_ARTEX=1`) | done — built on `main` |
+| ARX-6 | Wire the guardrail into the tool-execute path as an opt-in gate (`mcp_nx::tool_gate`, `NEXUS_GUARDRAIL=1`) | done — built on `main` |
+| ARX-7 | Adapter wire-up verified end-to-end over a real socket in-cloud (loopback HTTP double): bearer header, body shape, parse, byte cap, fail-closed non-2xx — `tests/artex_adapter_e2e.rs` | done in cloud (`tests/artex_adapter_e2e.rs`; live acceptance vs a real ARTEX = ARX-PC-1) |
+| ARX-8 | `mcp_nx::engagement` clean-room gated orchestrator (dry-run executor; human approval for active steps) | done — built on `main` |
+| ARX-9 | `artex::download_pinned` opt-in installer (pinned + SHA-256 verified; no auto-run) | done — built on `main` |
 
 Explicitly **out of scope / not planned:** any ARTEX support in P2P-AI nodes or gateways; any
 offensive capability built into NEXUS itself; any vendoring of ARTEX source.

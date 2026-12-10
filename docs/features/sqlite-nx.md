@@ -26,6 +26,8 @@ separate databases drifting apart:
 | Session / tenant boundaries | NexusStore sessions and SQLite-NX tenants never see each other's rows | CAP-262 |
 | Page codec | AES-256-GCM per SQLite page for an exported database image | none (CAP-280 also promises OS keychain / TPM key sealing, not built) |
 
+## 2. How it works
+
 ### Part 2 (2026-12-08)
 
 | Part | What it gives | CAP ids |

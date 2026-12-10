@@ -1,6 +1,6 @@
 /**
  * File: claude-ui/src/shared/approval-pages.ts
- * Purpose: Lays out the detail lines of a native confirmation dialog (plan section 4.3, PR 4c) so that everything
+ * Purpose: Lays out the detail lines of a native confirmation dialog (plan section 4.3, PR 4c; DR-48, DR-52) so that everything
  *          that decides what runs is shown: long lines are wrapped instead of cut, and long requests are split into
  *          pages of 12 lines, with the allow button only on the last page. A request that would need more than 8
  *          pages is not shown at all; the shell refuses it, so nobody is asked to approve something they cannot

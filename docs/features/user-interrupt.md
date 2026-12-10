@@ -22,7 +22,7 @@ the same session continue, or resume the snapshot as if it was never stopped.
 | Threat | Control | Reference |
 |---|---|---|
 | Half-executed tool call leaves partial writes | open savepoint rolled back on interrupt and on drop | CWE-460, CWE-662 |
-| SQL injection through savepoint names | names built from a `u32` only | CWE-89 |
+| SQL injection through savepoint names | names built from a `u32` only | CWE-89, NIST SP 800-53 SI-10 |
 | Oversized correction | injection mailbox cap `MAX_INJECT_TOKENS`, `MAX_PROMPT_BYTES` | CWE-400 |
 | Control markup in the correction | tokenized as ordinary text, never as control tokens | CWE-74 |
 | Races on the flag | one atomic, cleared only by the generating side after acting | CWE-362 |

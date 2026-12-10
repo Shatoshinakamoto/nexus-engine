@@ -56,6 +56,11 @@ pub const MAX_NAME_BYTES: usize = 512;
 pub fn run_converter_main() -> i32 {
     let result = std::panic::catch_unwind(|| -> Result<usize, (i32, String)> {
         let input = input_path().map_err(|e| (3, format!("input: {e}")))?;
+        // SECURITY: lock down the converter child post-exec before parsing a single
+        // untrusted byte (UNX-SEC-03: denies execve, fork/clone, network, fs mutation,
+        // and write/create open/openat flags on Linux x86_64; CWE-250, NIST SC-39).
+        crate::sandboxed_converter::apply_child_hardening()
+            .map_err(|e| (3, format!("child-hardening: {e}")))?;
         let out = std::io::stdout();
         let mut w = BufWriter::with_capacity(1 << 20, out.lock());
         let n = convert(&input, &mut w).map_err(|e| (2, e))?;

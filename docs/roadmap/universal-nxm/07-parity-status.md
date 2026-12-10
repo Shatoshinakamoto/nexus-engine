@@ -5,7 +5,7 @@ script header: BR rows take the state of the page-09 tasks they name, DR rows ne
 that claims done plus desktop code and tests that cite the id, PAR rows take the state of the BR and
 DR rows that cite them. `claims-done` is the source's own claim, not independent verification.
 
-Totals: claims-done 73, partial 102, unmarked 6
+Totals: claims-done 105, partial 70, unmarked 6
 
 | Id | Derived state | Basis |
 |---|---|---|
@@ -21,7 +21,7 @@ Totals: claims-done 73, partial 102, unmarked 6
 | `BR-10` | claims-done | tasks UNX-CMP-01 |
 | `BR-11` | claims-done | tasks UNX-CMP-02, UNX-CMP-08, UNX-CON-07 |
 | `BR-12` | claims-done | tasks UNX-SEC-04, UNX-SEC-05 |
-| `BR-13` | partial | tasks UNX-SEC-03; open: UNX-SEC-03 |
+| `BR-13` | claims-done | tasks UNX-SEC-03 |
 | `BR-14` | claims-done | tasks UNX-CMP-07 |
 | `BR-15` | claims-done | tasks UNX-RUN-01, UNX-RUN-02, UNX-RUN-03 |
 | `BR-16` | claims-done | tasks UNX-RUN-04 |
@@ -75,83 +75,83 @@ Totals: claims-done 73, partial 102, unmarked 6
 | `DR-10` | partial | handover UNX-DSK-02 (claims done); desktop code cites it: no; desktop tests cite it: no |
 | `DR-11` | partial | handover UNX-DSK-02 (claims done); desktop code cites it: no; desktop tests cite it: no |
 | `DR-12` | partial | handover UNX-DSK-02 (claims done); desktop code cites it: no; desktop tests cite it: no |
-| `DR-13` | partial | handover UNX-DSK-03 (claims done); desktop code cites it: yes; desktop tests cite it: no |
-| `DR-14` | partial | handover UNX-DSK-03 (claims done); desktop code cites it: no; desktop tests cite it: no |
-| `DR-15` | partial | handover UNX-DSK-03 (claims done); desktop code cites it: yes; desktop tests cite it: no |
-| `DR-16` | partial | handover UNX-DSK-03 (claims done); desktop code cites it: no; desktop tests cite it: no |
-| `DR-17` | partial | handover UNX-DSK-03 (claims done); desktop code cites it: no; desktop tests cite it: no |
-| `DR-18` | partial | handover UNX-DSK-04 (claims done); desktop code cites it: no; desktop tests cite it: no |
-| `DR-19` | partial | handover UNX-DSK-04 (claims done); desktop code cites it: no; desktop tests cite it: no |
-| `DR-20` | partial | handover UNX-DSK-05 (claims done); desktop code cites it: no; desktop tests cite it: no |
-| `DR-21` | partial | handover UNX-DSK-05 (claims done); desktop code cites it: no; desktop tests cite it: no |
-| `DR-22` | partial | handover UNX-DSK-05 (claims done); desktop code cites it: no; desktop tests cite it: no |
-| `DR-23` | partial | handover UNX-DSK-05 (claims done); desktop code cites it: no; desktop tests cite it: no |
-| `DR-24` | partial | handover UNX-DSK-05 (claims done); desktop code cites it: no; desktop tests cite it: no |
-| `DR-25` | partial | handover UNX-DSK-05 (claims done); desktop code cites it: no; desktop tests cite it: no |
-| `DR-26` | partial | handover UNX-DSK-06 (claims done); desktop code cites it: no; desktop tests cite it: no |
-| `DR-27` | partial | handover UNX-DSK-06 (claims done); desktop code cites it: no; desktop tests cite it: no |
+| `DR-13` | claims-done | handover UNX-DSK-03 (claims done); desktop code cites it: yes; desktop tests cite it: yes |
+| `DR-14` | partial | handover UNX-DSK-03 (claims done); desktop code cites it: no; desktop tests cite it: yes |
+| `DR-15` | claims-done | handover UNX-DSK-03 (claims done); desktop code cites it: yes; desktop tests cite it: yes |
+| `DR-16` | claims-done | handover UNX-DSK-03 (claims done); desktop code cites it: yes; desktop tests cite it: yes |
+| `DR-17` | partial | handover UNX-DSK-03 (claims done); desktop code cites it: no; desktop tests cite it: yes |
+| `DR-18` | claims-done | handover UNX-DSK-04 (claims done); desktop code cites it: yes; desktop tests cite it: yes |
+| `DR-19` | claims-done | handover UNX-DSK-04 (claims done); desktop code cites it: yes; desktop tests cite it: yes |
+| `DR-20` | partial | handover UNX-DSK-05 (claims done); desktop code cites it: no; desktop tests cite it: yes |
+| `DR-21` | partial | handover UNX-DSK-05 (claims done); desktop code cites it: no; desktop tests cite it: yes |
+| `DR-22` | claims-done | handover UNX-DSK-05 (claims done); desktop code cites it: yes; desktop tests cite it: yes |
+| `DR-23` | partial | handover UNX-DSK-05 (claims done); desktop code cites it: no; desktop tests cite it: yes |
+| `DR-24` | partial | handover UNX-DSK-05 (claims done); desktop code cites it: no; desktop tests cite it: yes |
+| `DR-25` | partial | handover UNX-DSK-05 (claims done); desktop code cites it: no; desktop tests cite it: yes |
+| `DR-26` | partial | handover UNX-DSK-06 (claims done); desktop code cites it: no; desktop tests cite it: yes |
+| `DR-27` | partial | handover UNX-DSK-06 (claims done); desktop code cites it: no; desktop tests cite it: yes |
 | `DR-28` | claims-done | handover UNX-DSK-01 (claims done); desktop code cites it: yes; desktop tests cite it: yes |
 | `DR-29` | claims-done | handover UNX-DSK-07 (claims done); desktop code cites it: yes; desktop tests cite it: yes |
-| `DR-30` | partial | handover UNX-DSK-07 (claims done); desktop code cites it: no; desktop tests cite it: yes |
-| `DR-31` | partial | handover UNX-DSK-02 (claims done); desktop code cites it: yes; desktop tests cite it: no |
-| `DR-32` | partial | handover UNX-DSK-02 (claims done); desktop code cites it: no; desktop tests cite it: no |
-| `DR-33` | partial | handover UNX-DSK-02 (claims done); desktop code cites it: no; desktop tests cite it: no |
-| `DR-34` | partial | handover UNX-DSK-03 (claims done); desktop code cites it: yes; desktop tests cite it: no |
-| `DR-35` | partial | handover UNX-DSK-03 (claims done); desktop code cites it: no; desktop tests cite it: no |
-| `DR-36` | partial | handover UNX-DSK-03 (claims done); desktop code cites it: no; desktop tests cite it: no |
-| `DR-37` | partial | handover UNX-DSK-03 (claims done); desktop code cites it: yes; desktop tests cite it: no |
-| `DR-38` | partial | handover UNX-DSK-04 (claims done); desktop code cites it: no; desktop tests cite it: no |
-| `DR-39` | partial | handover UNX-DSK-05 (claims done); desktop code cites it: no; desktop tests cite it: no |
-| `DR-40` | partial | handover UNX-DSK-06 (claims done); desktop code cites it: no; desktop tests cite it: no |
-| `DR-41` | partial | handover UNX-DSK-09 (claims done); desktop code cites it: no; desktop tests cite it: no |
-| `DR-42` | partial | handover UNX-DSK-09 (claims done); desktop code cites it: no; desktop tests cite it: no |
-| `DR-43` | partial | handover UNX-DSK-09 (claims done); desktop code cites it: no; desktop tests cite it: no |
-| `DR-44` | partial | handover UNX-DSK-09 (claims done); desktop code cites it: no; desktop tests cite it: no |
-| `DR-45` | partial | handover UNX-DSK-09 (claims done); desktop code cites it: no; desktop tests cite it: no |
-| `DR-46` | partial | handover UNX-DSK-09 (claims done); desktop code cites it: no; desktop tests cite it: no |
-| `DR-47` | partial | handover UNX-DSK-09 (claims done); desktop code cites it: no; desktop tests cite it: no |
-| `DR-48` | partial | handover UNX-DSK-08 (claims done); desktop code cites it: no; desktop tests cite it: no |
-| `DR-49` | partial | handover UNX-DSK-08 (claims done); desktop code cites it: no; desktop tests cite it: no |
-| `DR-50` | partial | handover UNX-DSK-08 (claims done); desktop code cites it: no; desktop tests cite it: no |
-| `DR-51` | partial | handover UNX-DSK-08 (claims done); desktop code cites it: no; desktop tests cite it: no |
-| `DR-52` | partial | handover UNX-DSK-08 (claims done); desktop code cites it: no; desktop tests cite it: no |
+| `DR-30` | claims-done | handover UNX-DSK-07 (claims done); desktop code cites it: yes; desktop tests cite it: yes |
+| `DR-31` | claims-done | handover UNX-DSK-02 (claims done); desktop code cites it: yes; desktop tests cite it: yes |
+| `DR-32` | partial | handover UNX-DSK-02 (claims done); desktop code cites it: no; desktop tests cite it: yes |
+| `DR-33` | claims-done | handover UNX-DSK-02 (claims done); desktop code cites it: yes; desktop tests cite it: yes |
+| `DR-34` | claims-done | handover UNX-DSK-03 (claims done); desktop code cites it: yes; desktop tests cite it: yes |
+| `DR-35` | partial | handover UNX-DSK-03 (claims done); desktop code cites it: no; desktop tests cite it: yes |
+| `DR-36` | partial | handover UNX-DSK-03 (claims done); desktop code cites it: no; desktop tests cite it: yes |
+| `DR-37` | claims-done | handover UNX-DSK-03 (claims done); desktop code cites it: yes; desktop tests cite it: yes |
+| `DR-38` | partial | handover UNX-DSK-04 (claims done); desktop code cites it: no; desktop tests cite it: yes |
+| `DR-39` | partial | handover UNX-DSK-05 (claims done); desktop code cites it: no; desktop tests cite it: yes |
+| `DR-40` | partial | handover UNX-DSK-06 (claims done); desktop code cites it: no; desktop tests cite it: yes |
+| `DR-41` | partial | handover UNX-DSK-09 (claims done); desktop code cites it: no; desktop tests cite it: yes |
+| `DR-42` | partial | handover UNX-DSK-09 (claims done); desktop code cites it: no; desktop tests cite it: yes |
+| `DR-43` | partial | handover UNX-DSK-09 (claims done); desktop code cites it: no; desktop tests cite it: yes |
+| `DR-44` | partial | handover UNX-DSK-09 (claims done); desktop code cites it: no; desktop tests cite it: yes |
+| `DR-45` | partial | handover UNX-DSK-09 (claims done); desktop code cites it: no; desktop tests cite it: yes |
+| `DR-46` | partial | handover UNX-DSK-09 (claims done); desktop code cites it: no; desktop tests cite it: yes |
+| `DR-47` | partial | handover UNX-DSK-09 (claims done); desktop code cites it: no; desktop tests cite it: yes |
+| `DR-48` | claims-done | handover UNX-DSK-08 (claims done); desktop code cites it: yes; desktop tests cite it: yes |
+| `DR-49` | partial | handover UNX-DSK-08 (claims done); desktop code cites it: no; desktop tests cite it: yes |
+| `DR-50` | partial | handover UNX-DSK-08 (claims done); desktop code cites it: no; desktop tests cite it: yes |
+| `DR-51` | partial | handover UNX-DSK-08 (claims done); desktop code cites it: no; desktop tests cite it: yes |
+| `DR-52` | claims-done | handover UNX-DSK-08 (claims done); desktop code cites it: yes; desktop tests cite it: yes |
 | `PAR-A1` | claims-done | from BR-01, DR-04 |
 | `PAR-B1` | unmarked | no BR or DR row cites it |
-| `PAR-C1` | partial | from BR-20, DR-16, DR-35; open: DR-16, DR-35 |
+| `PAR-C1` | partial | from BR-20, DR-16, DR-35; open: DR-35 |
 | `PAR-D1` | unmarked | no BR or DR row cites it |
-| `PAR-E1` | partial | from BR-18, DR-15; open: DR-15 |
-| `PAR-F1` | partial | from BR-21, DR-18; open: DR-18 |
+| `PAR-E1` | claims-done | from BR-18, DR-15 |
+| `PAR-F1` | claims-done | from BR-21, DR-18 |
 | `PAR-G1` | partial | from BR-23, BR-24, DR-20; open: BR-24, DR-20 |
 | `PAR-H1` | partial | from BR-28, DR-26; open: DR-26 |
 | `PAR-I1` | partial | from BR-11, DR-27; open: DR-27 |
-| `PAR-J1` | partial | from BR-32, DR-37; open: DR-37 |
-| `PAR-K1` | partial | from BR-15, DR-13; open: DR-13 |
+| `PAR-J1` | claims-done | from BR-32, DR-37 |
+| `PAR-K1` | claims-done | from BR-15, DR-13 |
 | `PAR-L1` | partial | from BR-45, BR-46, DR-41; open: DR-41 |
 | `PAR-A2` | claims-done | from BR-02, BR-04, BR-05, DR-01, DR-02, DR-03, DR-04 |
 | `PAR-B2` | claims-done | from BR-05 |
-| `PAR-C2` | partial | from BR-20, DR-16; open: DR-16 |
+| `PAR-C2` | claims-done | from BR-20, DR-16 |
 | `PAR-D2` | claims-done | from BR-02, DR-01 |
-| `PAR-E2` | partial | from BR-18, DR-15; open: DR-15 |
-| `PAR-F2` | partial | from BR-21, DR-19; open: DR-19 |
+| `PAR-E2` | claims-done | from BR-18, DR-15 |
+| `PAR-F2` | claims-done | from BR-21, DR-19 |
 | `PAR-G2` | partial | from DR-21; open: DR-21 |
 | `PAR-H2` | partial | from DR-26; open: DR-26 |
 | `PAR-I2` | partial | from BR-31, DR-27; open: DR-27 |
-| `PAR-J2` | partial | from BR-23, DR-22, DR-48; open: DR-22, DR-48 |
-| `PAR-K2` | partial | from BR-15, DR-13; open: DR-13 |
+| `PAR-J2` | claims-done | from BR-23, DR-22, DR-48 |
+| `PAR-K2` | claims-done | from BR-15, DR-13 |
 | `PAR-L2` | partial | from BR-46, BR-51, DR-42; open: DR-42 |
 | `PAR-A3` | claims-done | from BR-03, DR-05 |
 | `PAR-B3` | claims-done | from BR-32 |
 | `PAR-C3` | partial | from BR-40, DR-35; open: DR-35 |
 | `PAR-D3` | partial | from BR-27, DR-24; open: DR-24 |
 | `PAR-E3` | partial | from BR-42, DR-38; open: DR-38 |
-| `PAR-F3` | partial | from BR-22, BR-29, DR-19; open: DR-19 |
+| `PAR-F3` | claims-done | from BR-22, BR-29, DR-19 |
 | `PAR-G3` | partial | from DR-39; open: DR-39 |
 | `PAR-H3` | partial | from BR-28, DR-26; open: DR-26 |
 | `PAR-I3` | partial | from BR-31, DR-40; open: DR-40 |
 | `PAR-J3` | partial | from BR-19, DR-17; open: DR-17 |
-| `PAR-K3` | partial | from BR-33, DR-28, DR-48, DR-50; open: DR-48, DR-50 |
+| `PAR-K3` | partial | from BR-33, DR-28, DR-48, DR-50; open: DR-50 |
 | `PAR-L3` | partial | from BR-45, BR-47, DR-41; open: DR-41 |
-| `PAR-A4` | partial | from BR-14, DR-31, DR-50; open: DR-31, DR-50 |
+| `PAR-A4` | partial | from BR-14, DR-31, DR-50; open: DR-50 |
 | `PAR-B4` | claims-done | from BR-32 |
 | `PAR-C4` | claims-done | from BR-41 |
 | `PAR-D4` | unmarked | no BR or DR row cites it |
@@ -162,31 +162,31 @@ Totals: claims-done 73, partial 102, unmarked 6
 | `PAR-K4` | claims-done | from DR-28 |
 | `PAR-L4` | partial | from BR-45, BR-48, DR-43; open: DR-43 |
 | `PAR-A5` | partial | from BR-06, DR-06, DR-51; open: DR-51 |
-| `PAR-B5` | partial | from BR-17, DR-16; open: DR-16 |
+| `PAR-B5` | claims-done | from BR-17, DR-16 |
 | `PAR-C5` | unmarked | no BR or DR row cites it |
 | `PAR-D5` | unmarked | no BR or DR row cites it |
 | `PAR-G5` | partial | from BR-16, DR-14; open: DR-14 |
 | `PAR-K5` | unmarked | no BR or DR row cites it |
 | `PAR-L5` | partial | from BR-49, DR-44; open: DR-44 |
 | `PAR-A6` | partial | from BR-34, DR-32, DR-51; open: DR-32, DR-51 |
-| `PAR-B6` | partial | from BR-17, DR-16; open: DR-16 |
+| `PAR-B6` | claims-done | from BR-17, DR-16 |
 | `PAR-G6` | partial | from BR-25, DR-23; open: BR-25, DR-23 |
-| `PAR-K6` | partial | from BR-26, DR-25, DR-48; open: DR-25, DR-48 |
+| `PAR-K6` | partial | from BR-26, DR-25, DR-48; open: DR-25 |
 | `PAR-L6` | partial | from BR-50, DR-45; open: BR-50, DR-45 |
 | `PAR-A7` | partial | from BR-09, BR-11, DR-09, DR-10, DR-11; open: DR-09, DR-10, DR-11 |
-| `PAR-B7` | partial | from BR-36, DR-37; open: DR-37 |
+| `PAR-B7` | claims-done | from BR-36, DR-37 |
 | `PAR-G7` | partial | from BR-43, DR-39; open: DR-39 |
 | `PAR-K7` | claims-done | from BR-12, DR-07 |
 | `PAR-L7` | partial | from BR-51, DR-42; open: DR-42 |
 | `PAR-A8` | partial | from BR-10, DR-11, DR-12, DR-49; open: DR-11, DR-12, DR-49 |
-| `PAR-B8` | partial | from BR-38, DR-34; open: DR-34 |
+| `PAR-B8` | claims-done | from BR-38, DR-34 |
 | `PAR-G8` | partial | from BR-44, DR-39; open: DR-39 |
 | `PAR-L8` | partial | from BR-52, BR-53, DR-46; open: DR-46 |
 | `PAR-A9` | claims-done | from BR-07, DR-07 |
-| `PAR-B9` | partial | from BR-37, DR-34; open: DR-34 |
+| `PAR-B9` | claims-done | from BR-37, DR-34 |
 | `PAR-L9` | partial | from BR-45, BR-54, DR-47; open: DR-47 |
-| `PAR-A10` | partial | from BR-13, DR-07; open: BR-13 |
-| `PAR-B10` | partial | from BR-37, DR-34; open: DR-34 |
+| `PAR-A10` | claims-done | from BR-13, DR-07 |
+| `PAR-B10` | claims-done | from BR-37, DR-34 |
 | `PAR-A11` | claims-done | from BR-09, BR-12, DR-07 |
 | `PAR-B11` | partial | from BR-16, DR-14; open: DR-14 |
-| `PAR-A12` | partial | from BR-35, DR-33; open: DR-33 |
+| `PAR-A12` | claims-done | from BR-35, DR-33 |

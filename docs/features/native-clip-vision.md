@@ -29,7 +29,7 @@ only ranked vectors that a caller had computed elsewhere. That mode still works.
 
 | Threat | Control | Reference |
 |---|---|---|
-| Path traversal through `model` | plain folder names only (`[A-Za-z0-9-_.]`, no leading dot), direct sub-folders, symlinks skipped | CWE-22, CWE-59 |
+| Path traversal through `model` | plain folder names only (`[A-Za-z0-9-_.]`, no leading dot), direct sub-folders, symlinks skipped | CWE-22, CWE-59, NIST SP 800-53 SI-10 |
 | Wrong results from an unsupported model | only `model_type: clip` with `quick_gelu` loads; anything else is refused by name | CWE-20 |
 | Oversized inputs | weight file at most 2.5 GB; config values range-checked; at most 64 labels of 256 characters; text 4096 characters; picture through the capped decoder; request body at most 4 MiB | CWE-400, CWE-409 |
 | Unsafe weight formats | safetensors only | CWE-502 |

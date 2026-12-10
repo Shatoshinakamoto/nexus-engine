@@ -43,7 +43,7 @@ flowchart LR
 
 | Threat | Control | Reference |
 |---|---|---|
-| Decompression bombs, huge canvases | Caps: 64 MiB base64, 48 MiB bytes, 10,000 source frames, sides up to 4096, 16.7 M pixels, 600 s, per-frame GIF memory limit | CWE-400, CWE-409 |
+| Decompression bombs, huge canvases | Caps: 64 MiB base64, 48 MiB bytes, 10,000 source frames, sides up to 4096, 16.7 M pixels, 600 s, per-frame GIF memory limit | CWE-400, CWE-409, NIST SP 800-53 SI-10 |
 | Out-of-bounds reads in the RIFF walk | Checked offsets and sizes on every chunk, truncation refused, bounded LIST nesting | CWE-125, CWE-787 |
 | Format confusion | Format chosen by magic bytes; the label only passes an allow-list (`gif`, `avi`) | CWE-20 |
 | Ambiguous sampling | `fps` and `frames` together are refused (`sampling-ambiguous`), fps range and frame-count bounds from `av.rs` | CWE-20 |

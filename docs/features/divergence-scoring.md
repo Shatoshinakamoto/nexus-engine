@@ -23,7 +23,7 @@ stated bounds are calibrated.
 ## 3. How it is secure
 Inputs are checked finite, probabilities non-negative and summing to 1 (±1e-3), sizes capped (4,096 slices,
 2^20 dimensions) (CWE-20, CWE-400). Errors are typed; nothing panics on bad input. f64 accumulation, variances
-clamped at 0 against rounding (CWE-682).
+clamped at 0 against rounding (CWE-682, NIST SP 800-53 SI-10).
 
 ## 4. How to use it
 ```rust

@@ -1,6 +1,6 @@
 /**
  * File: claude-ui/src/lib/voice.ts
- * Purpose: dictation and read aloud for Develop chats (plan DEV-29, DEV-29b). Records the microphone while the person keeps a recording
+ * Purpose: dictation and read aloud for Develop chats (plan DEV-29, DEV-29b; DR-18, DR-19). Records the microphone while the person keeps a recording
  *          open (at most two minutes), turns it into 16 kHz mono 16-bit WAV and hands it to the shell, which sends
  *          it to the local NEXUS runtime's speech-to-text and returns the text.
  * Inputs: microphone samples from the web view (only after the shell opened the microphone window, `voice.arm`).

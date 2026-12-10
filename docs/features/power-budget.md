@@ -26,7 +26,7 @@ measured optima.
 ## 3. How it is secure
 Read-only (never writes cooling or power limits). Each file read is capped at 4 KiB, at most 64 zones and 16
 supplies (CWE-400); numbers parsed strictly and absurd temperatures ignored (CWE-20); paths are fixed names under
-the root (CWE-22).
+the root (CWE-22, NIST SP 800-53 SI-10).
 
 ## 4. How to use it
 ```rust

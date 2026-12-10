@@ -157,16 +157,28 @@ row j and the response factorises into `(r_j . r_t) * (x_j . x_t)` with `r = W x
   the mapped key column. With `hidden` (length d) it returns `fused_hidden = h + g * sum_i softmax(h.v_i/sqrt d) v_i`
   with `g = sigmoid(mean logit + gate_bias)`.
 
-### Security (growth plane)
+## How it is secure
 
-- Management routes (CWE-306, CWE-352); names `[a-z0-9._-]{1,64}` without a leading dot and files only under
+- Management routes (CWE-306, CWE-352, NIST SP 800-53 AC-3); names `[a-z0-9._-]{1,64}` without a leading dot and files only under
   `.growth/` and `.engrams/` (CWE-22); sizes, rows, epochs, cells (256), packs (16), traces and schedules capped
   (CWE-400); 64 MiB trainer budget fails closed.
 - Packs are bound to their meta by SHA-256 and layout-checked before any lookup (CWE-345, CWE-125, NIST SI-7);
   overlay records are hash-chained.
 - SECURITY-WARNING: a mounted pack is a read-only memory map; a process that rewrites the file while it is mounted
   could change bytes under the reader. Unmount before replacing a pack; packs are re-verified on every mount.
+
+## How to use it
+
+Start `nexus-runtime` on loopback (with `NEXUS_MANAGEMENT_TOKEN` set on shared hosts) and call the `/v1/nexus/*` routes documented in each `CAP-530`..`CAP-558` subsection above.
+
+## Dependencies
+
+Workspace-pinned `nexus-runtime`, `axum`, `serde_json`, `sha2`, and `memmap2` (no extra third-party crates added).
+
+## Limitations & known risks
+
 - Plane state (cells, answers, traces, schedules) is in memory; the overlay file is the durable record.
+- Unmount `.nxengram` packs before replacing files on disk to avoid TOCTOU read hazards.
 
 ## Test evidence
 

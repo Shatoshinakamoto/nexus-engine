@@ -37,7 +37,7 @@ flowchart LR
 
 | Threat | Control | Reference |
 |---|---|---|
-| Path traversal through the model name | Plain folder names only (`A-Z a-z 0-9 - _ .`), symlinks not followed | CWE-22, CWE-59 |
+| Path traversal through the model name | Plain folder names only (`A-Z a-z 0-9 - _ .`), symlinks not followed | CWE-22, CWE-59, NIST SP 800-53 SI-10 |
 | Oversized pages, endless decoding | Bounded picture decoder, page side <= 8192, <= 64 lines, <= 96 tokens per line, weights <= 2.5 GB, config ranges checked | CWE-400 |
 | Wrong model silently giving wrong text | Only a `vision-encoder-decoder` with a `vit` encoder, a `trocr` decoder and exact GELU loads | CWE-20 |
 | Error details leaking | Fixed refusal codes (`ocr-model-name-invalid`, `ocr-model-not-found`, `image-invalid`, `image-page-no-text`, ...) | CWE-209 |

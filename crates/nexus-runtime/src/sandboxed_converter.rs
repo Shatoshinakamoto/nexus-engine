@@ -312,6 +312,132 @@ mod linux {
         });
         p
     }
+
+    /// `BPF_JMP | BPF_JSET | BPF_K`: jump if `(A & k) != 0`.
+    pub const BPF_JMP_JSET_K: u16 = 0x45;
+    /// Linux `O_WRONLY | O_RDWR | O_CREAT | O_TRUNC | O_APPEND` bitmask (`0x643`).
+    pub const OPEN_WRITE_FLAGS_MASK: u32 = 0x0001 | 0x0002 | 0x0040 | 0x0200 | 0x0400;
+
+    /// Builds the post-exec **target-side** seccomp-BPF filter (`UNX-SEC-03`) installed by the
+    /// converter child itself (`--sandboxed-converter-v1`) immediately before parsing untrusted
+    /// checkpoint bytes.
+    ///
+    /// Unlike `build_seccomp_program` (which runs pre-exec and must permit dynamic linking),
+    /// this filter runs after the binary has started and closes the residual `execve` /
+    /// filesystem-write gap:
+    /// - Denies `execve`, `execveat`, `fork`, `vfork`, `clone`, `clone3`, `ptrace`, `unshare`.
+    /// - Denies all network syscalls (`socket`, `socketpair`, `connect`, `accept`, `accept4`,
+    ///   `bind`, `listen`).
+    /// - Denies filesystem mutations (`creat`, `unlink*`, `rename*`, `mkdir*`, `rmdir`,
+    ///   `chmod*`, `chown*`, `symlink*`, `link*`, `mknod*`, `mount`, `umount2`, `pivot_root`,
+    ///   `chroot`, `openat2`).
+    /// - Inspects `open` (`args[1]`) and `openat` (`args[2]`): denies any call with write,
+    ///   create, truncate, or append flags (`OPEN_WRITE_FLAGS_MASK`), while permitting
+    ///   read-only opens such as `/proc/self/fd/0`.
+    #[allow(clippy::vec_init_then_push)]
+    pub fn build_child_seccomp_program() -> Vec<SockFilter> {
+        const CHILD_DENIED: &[u32] = &[
+            41,  // socket
+            42,  // connect
+            43,  // accept
+            49,  // bind
+            50,  // listen
+            53,  // socketpair
+            56,  // clone
+            57,  // fork
+            58,  // vfork
+            59,  // execve
+            82,  // rename
+            83,  // mkdir
+            84,  // rmdir
+            85,  // creat
+            86,  // link
+            87,  // unlink
+            88,  // symlink
+            90,  // chmod
+            91,  // fchmod
+            92,  // chown
+            93,  // fchown
+            94,  // lchown
+            101, // ptrace
+            133, // mknod
+            155, // pivot_root
+            161, // chroot
+            165, // mount
+            166, // umount2
+            258, // mkdirat
+            259, // mknodat
+            260, // fchownat
+            263, // unlinkat
+            264, // renameat
+            265, // linkat
+            266, // symlinkat
+            268, // fchmodat
+            272, // unshare
+            288, // accept4
+            316, // renameat2
+            322, // execveat
+            435, // clone3
+            437, // openat2
+        ];
+        let mut p = Vec::new();
+        // SECURITY: verify architecture is x86_64 and reject x32 ABI (CWE-693).
+        p.push(SockFilter { code: BPF_LD_W_ABS, jt: 0, jf: 0, k: 4 });
+        p.push(SockFilter { code: BPF_JMP_JEQ_K, jt: 1, jf: 0, k: AUDIT_ARCH_X86_64 });
+        p.push(SockFilter { code: BPF_RET_K, jt: 0, jf: 0, k: SECCOMP_RET_ERRNO_EPERM });
+        p.push(SockFilter { code: BPF_LD_W_ABS, jt: 0, jf: 0, k: 0 });
+        p.push(SockFilter { code: BPF_JMP_JGE_K, jt: 0, jf: 1, k: X32_SYSCALL_BIT });
+        p.push(SockFilter { code: BPF_RET_K, jt: 0, jf: 0, k: SECCOMP_RET_ERRNO_EPERM });
+
+        for nr in CHILD_DENIED {
+            p.push(SockFilter { code: BPF_JMP_JEQ_K, jt: 0, jf: 1, k: *nr });
+            p.push(SockFilter { code: BPF_RET_K, jt: 0, jf: 0, k: SECCOMP_RET_ERRNO_EPERM });
+        }
+
+        // SECURITY: deny `open` (nr=2) if args[1] (offset 24) has any write/create flag (CWE-250).
+        p.push(SockFilter { code: BPF_JMP_JEQ_K, jt: 0, jf: 3, k: 2 });
+        p.push(SockFilter { code: BPF_LD_W_ABS, jt: 0, jf: 0, k: 24 });
+        p.push(SockFilter { code: BPF_JMP_JSET_K, jt: 0, jf: 1, k: OPEN_WRITE_FLAGS_MASK });
+        p.push(SockFilter { code: BPF_RET_K, jt: 0, jf: 0, k: SECCOMP_RET_ERRNO_EPERM });
+        // Reload nr in case `open` matched read-only (falls through to allow).
+        p.push(SockFilter { code: BPF_LD_W_ABS, jt: 0, jf: 0, k: 0 });
+
+        // SECURITY: deny `openat` (nr=257) if args[2] (offset 32) has any write/create flag (CWE-250).
+        p.push(SockFilter { code: BPF_JMP_JEQ_K, jt: 0, jf: 3, k: 257 });
+        p.push(SockFilter { code: BPF_LD_W_ABS, jt: 0, jf: 0, k: 32 });
+        p.push(SockFilter { code: BPF_JMP_JSET_K, jt: 0, jf: 1, k: OPEN_WRITE_FLAGS_MASK });
+        p.push(SockFilter { code: BPF_RET_K, jt: 0, jf: 0, k: SECCOMP_RET_ERRNO_EPERM });
+
+        // default: allow
+        p.push(SockFilter { code: BPF_RET_K, jt: 0, jf: 0, k: SECCOMP_RET_ALLOW });
+        p
+    }
+
+    /// Installs the post-exec child-side seccomp-BPF filter (`UNX-SEC-03`).
+    pub fn apply_child_hardening_linux() -> std::io::Result<()> {
+        let program = build_child_seccomp_program();
+        // SAFETY: `program` is a valid cBPF array that outlives the syscall; `PR_SET_NO_NEW_PRIVS`
+        // is required before unprivileged `SECCOMP_SET_MODE_FILTER`.
+        unsafe {
+            if prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) != 0 {
+                return Err(std::io::Error::last_os_error());
+            }
+            let prog = SockFProg {
+                len: program.len() as u16,
+                filter: program.as_ptr(),
+            };
+            if syscall(
+                SYS_SECCOMP,
+                SECCOMP_SET_MODE_FILTER,
+                0u64,
+                &prog as *const SockFProg,
+            ) != 0
+            {
+                return Err(std::io::Error::last_os_error());
+            }
+        }
+        Ok(())
+    }
 }
 
 /// Which platform profile the runner can apply. Fail closed: anything but
@@ -1436,5 +1562,89 @@ def sc(n,*a):\n r=libc.syscall(n,*[ctypes.c_long(x) for x in a])\n return -ctype
             let got = rx.recv_timeout(std::time::Duration::from_secs(45));
             assert_eq!(got, Ok(true), "{label}: the sandbox did not cut the converter off within 45 s");
         }
+    }
+
+    #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+    #[test]
+    fn child_hardening_seccomp_filter_blocks_exec_write_unlink_and_network() {
+        let prog = linux::build_child_seccomp_program();
+        assert!(prog.len() > 80, "child filter must cover exec, fs-mutation, and open/openat write flags");
+        assert_eq!(prog.last().unwrap().k, linux::SECCOMP_RET_ALLOW);
+
+        // Live kernel enforcement check in an isolated forked child so the test runner
+        // process itself is not restricted by the irreversible seccomp filter.
+        extern "C" {
+            fn fork() -> i32;
+            fn _exit(status: i32) -> !;
+            fn waitpid(pid: i32, status: *mut i32, options: i32) -> i32;
+            fn execve(path: *const i8, argv: *const *const i8, envp: *const *const i8) -> i32;
+            fn unlink(path: *const i8) -> i32;
+            fn socket(domain: i32, ty: i32, protocol: i32) -> i32;
+        }
+        let tmp = std::env::temp_dir().join(format!("nexus-sec03-child-{}", std::process::id()));
+        std::fs::write(&tmp, b"read-ok").unwrap();
+        let write_target = std::env::temp_dir().join(format!("nexus-sec03-write-{}", std::process::id()));
+
+        // SAFETY: forked child immediately installs seccomp and calls only simple syscalls + `_exit`.
+        let pid = unsafe { fork() };
+        assert!(pid >= 0, "fork failed");
+        if pid == 0 {
+            if linux::apply_child_hardening_linux().is_err() {
+                unsafe { _exit(10) };
+            }
+            // 1. Read-only open must still work (needed for `/proc/self/fd/0`).
+            if std::fs::read(&tmp).map(|b| b == b"read-ok").unwrap_or(false) == false {
+                unsafe { _exit(11) };
+            }
+            // 2. Write/create open must fail with EPERM (errno = 1).
+            match std::fs::OpenOptions::new().write(true).create(true).open(&write_target) {
+                Err(e) if e.raw_os_error() == Some(1) => {}
+                _ => unsafe { _exit(12) },
+            }
+            // 3. execve must fail with EPERM.
+            let bin = std::ffi::CString::new("/bin/true").unwrap();
+            let argv = [bin.as_ptr(), std::ptr::null()];
+            let envp = [std::ptr::null()];
+            let r = unsafe { execve(bin.as_ptr(), argv.as_ptr(), envp.as_ptr()) };
+            if r != -1 || std::io::Error::last_os_error().raw_os_error() != Some(1) {
+                unsafe { _exit(13) };
+            }
+            // 4. unlink must fail with EPERM.
+            let p_c = std::ffi::CString::new(tmp.to_string_lossy().as_bytes()).unwrap();
+            let r = unsafe { unlink(p_c.as_ptr()) };
+            if r != -1 || std::io::Error::last_os_error().raw_os_error() != Some(1) {
+                unsafe { _exit(14) };
+            }
+            // 5. socket must fail with EPERM.
+            let r = unsafe { socket(2, 1, 0) };
+            if r != -1 || std::io::Error::last_os_error().raw_os_error() != Some(1) {
+                unsafe { _exit(15) };
+            }
+            unsafe { _exit(0) };
+        }
+        let mut status: i32 = 0;
+        let w = unsafe { waitpid(pid, &mut status, 0) };
+        let _ = std::fs::remove_file(&tmp);
+        let _ = std::fs::remove_file(&write_target);
+        assert_eq!(w, pid, "waitpid failed");
+        assert_eq!(status, 0, "child hardening check failed with wait status {status} (exit {})", (status >> 8) & 0xff);
+    }
+}
+
+/// Installs target-side child hardening (`UNX-SEC-03`) inside the converter process
+/// (`--sandboxed-converter-v1`) immediately before untrusted checkpoint bytes are parsed.
+///
+/// On Linux x86_64 this installs a post-exec seccomp-BPF filter denying `execve`, process
+/// creation, networking, filesystem mutations, and write/create `open`/`openat` flags while
+/// keeping read-only input reads working. On Windows the parent enforces AppContainer +
+/// Job Object confinement (`sandbox_windows.rs`).
+pub fn apply_child_hardening() -> std::io::Result<()> {
+    #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+    {
+        return linux::apply_child_hardening_linux();
+    }
+    #[cfg(not(all(target_os = "linux", target_arch = "x86_64")))]
+    {
+        Ok(())
     }
 }

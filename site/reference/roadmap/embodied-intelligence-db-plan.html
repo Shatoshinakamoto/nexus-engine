@@ -599,9 +599,9 @@ actions over 39 goals (15.3x fewer). This shows the mechanism; real-app numbers 
 </tr>
 <tr>
 <td>EMB-14</td>
-<td>Pack faculty databases into one signed file: <code>nexus-embodb-pack-v1</code> (atlas + skills segments, Ed25519 head, per-segment SHA-256, RFC 6962 Merkle root; one segment verifies alone). Carrying the pack inside an <code>.nxm</code> v2 / <code>.dbrt</code> file waits for DBA-8</td>
-<td>done 2026-12-09 (own pack format; <code>.nxm</code>/<code>.dbrt</code> carrier open with DBA-8)</td>
-<td>one file carries atlas + skills; Merkle root verifies</td>
+<td>Pack faculty databases into one signed file: <code>nexus-embodb-pack-v1</code> (atlas + skills segments, Ed25519 head, per-segment SHA-256, RFC 6962 Merkle root; one segment verifies alone) + <code>.nxm</code> v2 segment-5 carrier (<code>crates/nexus-ollama/src/nxm_dbrt_segments.rs</code>, <code>DBA-8</code>)</td>
+<td>done 2026-12-09</td>
+<td>one file carries atlas + skills and verifies inside <code>.nxm</code> v2 SEG 5 (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-09_105449Z_dbrt-architecture_bc70582/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-09_105449Z_dbrt-architecture_bc70582</code></a>)</td>
 </tr>
 <tr>
 <td>EMB-15</td>

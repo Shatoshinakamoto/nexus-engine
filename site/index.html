@@ -50,7 +50,7 @@
 <span class="stat"><b>27</b> interactive 3D scenes</span>
 <span class="stat"><b>16</b> tutorials with real recorded runs</span>
 <span class="stat"><b>11</b> example apps and scripts</span>
-<span class="stat"><b>1942</b> archived test runs</span>
+<span class="stat"><b>1943</b> archived test runs</span>
 <span class="stat"><b>430</b> documents published</span></p>
 </div>
 <aside class="callout plain"><p class="callout-title">What this is, in plain English</p><div class="callout-body">
@@ -66,7 +66,7 @@ already downloaded for Ollama or LM Studio without converting them.</p>
 <a class="card" href="learn/index.html"><span class="card-kicker">Curious</span><span class="card-title">Learn how it works</span><span class="card-text">Each part explained in plain English and in full technical detail, with the math and the measured numbers.</span></a>
 <a class="card" href="lab/index.html"><span class="card-kicker">Visual</span><span class="card-title">Visual Lab (27 3D scenes)</span><span class="card-text">Step through Rubik's Cube flow topologies, dynamic slicing, cycle modes, backported runtimes, ternary kernels, <code>.dbrt</code>/database architectures, OS sandboxes and swarms in Three.js — with live Claude vs Gemini visualizer switching.</span></a>
 <a class="card" href="benchmarks/index.html"><span class="card-kicker">Measured</span><span class="card-title">Benchmarks (83 runs)</span><span class="card-text">Inspect real concurrent batching throughput (RCR-14), dynamic size-ladder slicing under RAM ceilings, native CPU/HTTP trials, and N9/N10 hardware rooflines.</span></a>
-<a class="card" href="test-history/index.html"><span class="card-kicker">Evidence</span><span class="card-title">TestHistory (1942 runs)</span><span class="card-text">Search and filter the complete archived HistoryTest ledger by commit, area, verdict, or task ID across all 469 subsystems.</span></a>
+<a class="card" href="test-history/index.html"><span class="card-kicker">Evidence</span><span class="card-title">TestHistory (1943 runs)</span><span class="card-text">Search and filter the complete archived HistoryTest ledger by commit, area, verdict, or task ID across all 470 subsystems.</span></a>
 <a class="card" href="roadmap/index.html"><span class="card-kicker">Status</span><span class="card-title">Roadmap</span><span class="card-text">What is verified, tested, partial and planned across all 14 feature plans, M1–M10 milestones, UIP-01..13 desktop parity and the Universal .nxm backlog.</span></a></p>
 </div>
 <h2 id="what-makes-nexus-different">What makes NEXUS different</h2>
@@ -126,7 +126,7 @@ curl -s http://127.0.0.1:11436/api/chat -d <span class="hljs-string">&#x27;{&quo
 });
 <span class="hljs-keyword">const</span> answer = (<span class="hljs-keyword">await</span> r.<span class="hljs-title function_">json</span>()).<span class="hljs-property">choices</span>[<span class="hljs-number">0</span>].<span class="hljs-property">message</span>.<span class="hljs-property">content</span>;</code></pre></div>
 <aside class="callout honest"><p class="callout-title">About the numbers on this site</p><div class="callout-body">
-<p>Every count above is computed from the repository when the site is built (commit <code>f3eeb992</code>, 2026-12-09).
+<p>Every count above is computed from the repository when the site is built (commit <code>b253fe14</code>, 2026-12-09).
 Every &quot;recorded from a real run&quot; block came from a real engine and says which model, when and at which commit.
 Gallery screenshots are captured from live local desktop and runtime runs with mock mode off; throughput, model size and GPU numbers come from archived benchmark runs.</p>
 </div></aside>

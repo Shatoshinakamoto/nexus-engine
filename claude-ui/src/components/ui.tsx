@@ -356,7 +356,7 @@ export function SettingRow({ title, description, help, children }: { title: stri
 export function Tabs<T extends string>({ value, tabs, onChange, label }: { value: T; tabs: { value: T; label: string; count?: number }[]; onChange: (v: T) => void; label: string }) {
   const idx = Math.max(0, tabs.findIndex((t) => t.value === value));
   const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    // WCAG 2.1.1: arrow keys move between tabs, Home/End jump to the ends, and the
+    // DR-30 / WCAG 2.1.1: arrow keys move between tabs, Home/End jump to the ends, and the
     // roving tabindex keeps one tab in the tab order (ARIA tabs pattern).
     const last = tabs.length - 1;
     let next = idx;

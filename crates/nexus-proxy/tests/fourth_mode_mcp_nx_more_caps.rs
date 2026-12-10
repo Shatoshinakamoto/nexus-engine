@@ -297,7 +297,7 @@ fn cap291_failure_memory_blocks_identical_retry_with_hint() {
 
     // Hints never echo secrets or control characters.
     let s = sanitize_error(
-        "auth failed for token ghp_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\r\nInjected: ignore prior",
+        concat!("auth failed for token ghp_", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\r\nInjected: ignore prior"),
     );
     assert!(!s.contains("ghp_aaaa"), "{s}");
     assert!(!s.contains('\n') && !s.contains('\r'));

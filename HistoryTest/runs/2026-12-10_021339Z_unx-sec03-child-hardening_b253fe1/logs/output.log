@@ -1,0 +1,95 @@
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:69:1
+   |
+69 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:68:1
+   |
+68 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:61:1
+   |
+61 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+   Compiling nexus-catdb v0.1.0 (/home/[REDACTED:username]/Shatoshinakamoto/nexus-engine/crates/nexus-catdb)
+   Compiling nexus-ollama v0.1.0 (/home/[REDACTED:username]/Shatoshinakamoto/nexus-engine/crates/nexus-ollama)
+warning: use of deprecated method `std::sync::atomic::Atomic::<u64>::fetch_update`: renamed to `try_update` for consistency
+   --> crates/nexus-ollama/src/hot_cache.rs:123:14
+    |
+123 |             .fetch_update(Ordering::AcqRel, Ordering::Acquire, |u| {
+    |              ^^^^^^^^^^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+help: replace the use of the deprecated method
+    |
+123 -             .fetch_update(Ordering::AcqRel, Ordering::Acquire, |u| {
+123 +             .try_update(Ordering::AcqRel, Ordering::Acquire, |u| {
+    |
+
+warning: `nexus-ollama` (lib) generated 1 warning (run `cargo fix --lib -p nexus-ollama` to apply 1 suggestion)
+   Compiling nexus-sitelearn v0.1.0 (/home/[REDACTED:username]/Shatoshinakamoto/nexus-engine/crates/nexus-sitelearn)
+   Compiling nexus-swarm v0.1.0 (/home/[REDACTED:username]/Shatoshinakamoto/nexus-engine/crates/nexus-swarm)
+   Compiling nexus-p2p-profile v0.1.0 (/home/[REDACTED:username]/Shatoshinakamoto/nexus-engine/crates/nexus-p2p-profile)
+   Compiling nexus-p2p-core v0.1.0 (/home/[REDACTED:username]/Shatoshinakamoto/nexus-engine/crates/nexus-p2p-core)
+   Compiling nexus-embodb v0.1.0 (/home/[REDACTED:username]/Shatoshinakamoto/nexus-engine/crates/nexus-embodb)
+   Compiling nexus-runtime v0.1.0 (/home/[REDACTED:username]/Shatoshinakamoto/nexus-engine/crates/nexus-runtime)
+warning: use of deprecated method `std::sync::atomic::Atomic::<u32>::fetch_update`: renamed to `try_update` for consistency
+   --> crates/nexus-runtime/src/qos.rs:115:29
+    |
+115 |         let _ = INTERACTIVE.fetch_update(Ordering::AcqRel, Ordering::Acquire, |n| n.checked_sub(1));
+    |                             ^^^^^^^^^^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+help: replace the use of the deprecated method
+    |
+115 -         let _ = INTERACTIVE.fetch_update(Ordering::AcqRel, Ordering::Acquire, |n| n.checked_sub(1));
+115 +         let _ = INTERACTIVE.try_update(Ordering::AcqRel, Ordering::Acquire, |n| n.checked_sub(1));
+    |
+
+warning: use of deprecated method `std::sync::atomic::Atomic::<usize>::fetch_update`: renamed to `try_update` for consistency
+  --> crates/nexus-runtime/src/realtime_ws.rs:94:14
+   |
+94 |             .fetch_update(Ordering::AcqRel, Ordering::Acquire, |n| {
+   |              ^^^^^^^^^^^^
+   |
+help: replace the use of the deprecated method
+   |
+94 -             .fetch_update(Ordering::AcqRel, Ordering::Acquire, |n| {
+94 +             .try_update(Ordering::AcqRel, Ordering::Acquire, |n| {
+   |
+
+warning: `nexus-runtime` (lib test) generated 2 warnings (run `cargo fix --lib -p nexus-runtime --tests` to apply 2 suggestions)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 8m 03s
+     Running unittests src/lib.rs (target/debug/build/nexus-runtime/bd83369833ec7301/out/nexus_runtime-bd83369833ec7301)
+
+running 16 tests
+test sandboxed_converter::real_escape_tests::child_hardening_seccomp_filter_blocks_exec_write_unlink_and_network ... ok
+test sandboxed_converter::real_escape_tests::real_converter_cannot_open_a_network_socket ... ok
+test sandboxed_converter::real_escape_tests::real_converter_cannot_exhaust_memory_or_file_size_quietly ... ok
+test sandboxed_converter::real_escape_tests::real_converter_garbage_output_is_not_accepted ... ok
+test sandboxed_converter::real_escape_tests::real_converter_good_output_is_accepted ... ok
+test sandboxed_converter::real_escape_tests::real_converter_denied_ptrace_execveat_clone3_unshare ... ok
+test sandboxed_converter::tests::allowlist_validation_refuses_bad_converters ... ok
+test sandboxed_converter::tests::argv_and_env_are_fixed_and_display_safe ... ok
+test sandboxed_converter::tests::display_safe_reason_keeps_the_cause_and_drops_paths ... ok
+test sandboxed_converter::tests::output_verification_accepts_only_safe_formats ... ok
+test sandboxed_converter::tests::refusal_classes_hold_before_any_spawn ... ok
+test sandboxed_converter::tests::seccomp_program_denies_exactly_the_listed_family ... ok
+test sandboxed_converter::tests::seccomp_program_pins_the_denied_family_and_the_architecture ... ok
+test sandboxed_converter::tests::stderr_sanitisation_drops_paths_and_control_bytes ... ok
+test sandboxed_converter::tests::the_real_spawn_holds_the_fds_and_the_profile_and_refuses_the_stub_output ... ok
+test sandboxed_converter::real_escape_tests::real_converter_that_hangs_or_floods_stderr_is_cut_off ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 1150 filtered out; finished in 15.15s
+

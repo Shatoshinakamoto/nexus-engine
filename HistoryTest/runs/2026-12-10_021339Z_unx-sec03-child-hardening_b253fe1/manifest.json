@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0fae3aab79527368661489bb953588f1eeb6a2999da1c28ddc5d2156c716f637",
+   "size": 1469
+  },
+  "command.txt": {
+   "sha256": "d5a8caddb66a85da1ea97d9a3de7230baa812f36c0728cb4a068ed9d2e6bc3cd",
+   "size": 132
+  },
+  "environment.md": {
+   "sha256": "5756fcc8adeb60e36dacecae6afa2654f6a25c0f62878ada46cd1e58618ddb5b",
+   "size": 205
+  },
+  "logs/output.log": {
+   "sha256": "213eb54c1f297d600dbeba3adebbbe712681e93d04fc58116e7b33b87334a11c",
+   "size": 5531
+  },
+  "results/summary.txt": {
+   "sha256": "d2e746712fcce1a392f9127971bb217fc7674e6b78652ba3e142b1f1a98146b8",
+   "size": 268
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8cb1b7f6836f5437df73c33f8e433e5d8db738455d65e8c3d6d7cd1fae81273b",
+  "run_id": "2026-12-09_205840Z_emb-part2_dd4a5f1"
+ },
+ "run": {
+  "area": "unx-sec03-child-hardening",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "b253fe14cd922eb8ba6e36d0ee2ce5e58e0774e4",
+  "count_unit": "tests",
+  "date_utc": "2026-12-10T02:13:39Z",
+  "dirty": true,
+  "duration_s": 500.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-10_021339Z_unx-sec03-child-hardening_b253fe1",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": 16,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "username": 8
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "unx-sec03-child-hardening",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

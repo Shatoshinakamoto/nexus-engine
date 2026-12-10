@@ -155,6 +155,18 @@ depends on the workspace crate `nexus-store`).
   RUSTSEC-2026-0626 fixed in 0.10.2).
 - **Limits:** the Tauri tray client is a PC check (FM-PC-XI-16); queues are in memory.
 
+## How it is secure
+
+Each Domain XI capability enforces strict input validation, bounded queues/budgets (`CWE-20`, `CWE-400`), cryptographic provenance/AEAD where external devices or overlays are touched (`NIST SP 800-53 SC-8, SC-13, SI-7`), and fail-closed refusals on untrusted signers or mismatched base weights.
+
+## How to use it
+
+Invoke the Domain XI Rust modules directly via `nexus-runtime` / `nexus-packer` APIs or the mounted loopback management routes (`/v1/nexus/notify/*`, etc.) documented in each capability subsection above.
+
+## Limitations & known risks
+
+Individual capability limits are recorded inline above (for example, in-memory notification queues and PC-only tray client verification `FM-PC-XI-16`).
+
 ## Troubleshooting
 - `goal runner: provenance: untrusted signer`: the envelope was signed by another key.
 - `shadow clone: ... overlay belongs to a different base file`: the `.nxdelta` was made for other weights.

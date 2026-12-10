@@ -1,3 +1,13 @@
+## 2026-12-10 — Sandboxed S2 converter target-side child seccomp-BPF hardening (`UNX-SEC-03`)
+
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (`CWE-250`, `CWE-502`, `CWE-693`, NIST SP 800-53 SC-39 / SI-7)
+- **Severity:** n/a (defense-in-depth hardening of `--sandboxed-converter-v1`)
+- **Affected:** `crates/nexus-runtime/src/sandboxed_converter.rs`, `crates/nexus-runtime/src/torch_convert.rs`
+- **What changed:** Added `build_child_seccomp_program()` and `apply_child_hardening()` and wired them into `torch_convert::run_converter_main()` immediately before untrusted checkpoint bytes are parsed. On Linux x86_64, the post-exec filter denies `execve`, `execveat`, `fork`/`vfork`/`clone`/`clone3`, `ptrace`, `unshare`, all network syscalls, filesystem mutation syscalls (`creat`, `unlink*`, `rename*`, `mkdir*`, `rmdir`, `chmod*`, `chown*`, `symlink*`, `link*`, `mknod*`, `mount`, `umount2`, `pivot_root`, `chroot`, `openat2`), and any `open`/`openat` call with write/create/truncate/append flags (`0x643`) with `EPERM`, while keeping read-only `/proc/self/fd/0` access working.
+- **Why it is secure now:** Closes the pre-exec residual gap where `execve` and filesystem writes had to remain permitted for dynamic linking; an attacker who compromises the converter parser still cannot spawn binaries, open network sockets, or modify/create files.
+- **Verification:** [`HistoryTest/runs/2026-12-10_021339Z_unx-sec03-child-hardening_b253fe1`](../HistoryTest/runs/2026-12-10_021339Z_unx-sec03-child-hardening_b253fe1/RUN.md) (`16 passed; 0 failed`, including live forked kernel test `child_hardening_seccomp_filter_blocks_exec_write_unlink_and_network`) + `torch_convert` (`2/2`).
+
 ## 2026-12-09 — Embodied DB Part 2 (`EMB-18..34`) enforcement gates & HTTP exposure boundary
 
 - **Human gates & sandbox isolation (`EMB-18/19/21/26/31/32`, CWE-862 / OWASP LLM06)**: `SagaJournal` refuses `Irreversible` actions without `approved_by_person=true`; `ProspectiveMemory` verifies Ed25519 trigger signatures and rate limits; `RehearsalStore` blocks commits on conflict or missing approval; `DemoCapture` requires consent and scrubs literal vault values via `{vault:...}`; `CuriosityExplorer` fails closed without `in_sandbox=true`; `DoneCriteria` blocks `task_finish` until registered proof passes.

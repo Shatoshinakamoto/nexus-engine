@@ -1047,9 +1047,9 @@ fn cap279_portable_project_capsule() {
     use nexus_store::capsule::scrub_secrets;
     use nexus_store::{TaskEdge, TaskNode};
     let secrets = [
-        "-----BEGIN RSA PRIVATE KEY-----\nMIIEow-fake-key-material\n-----END RSA PRIVATE KEY-----",
-        "AKIAABCDEFGHIJKLMNOP",
-        "ghp_abcdefghijklmnopqrstuvwxyz0123456789",
+        concat!("-----BEGIN ", "RSA PRIVATE KEY-----\nMIIEow-fake-key-material\n-----END ", "RSA PRIVATE KEY-----"),
+        concat!("AKIA", "ABCDEFGHIJKLMNOP"),
+        concat!("ghp_", "abcdefghijklmnopqrstuvwxyz0123456789"),
         "Bearer abcdefghijklmnopqrstuvwxyz012345",
         "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0In0.c2lnbmF0dXJlLXBhcnQ",
     ];
@@ -1101,7 +1101,7 @@ fn cap279_portable_project_capsule() {
     assert!(rep.secrets_redacted >= 5);
     let bytes = std::fs::read(&file).unwrap();
     let hay = String::from_utf8_lossy(&bytes);
-    for s in ["ghp_abcdefghijklmnop", "AKIAABCDEFGHIJKLMNOP", "MIIEow-fake", "sk-live0123456789"] {
+    for s in ["ghp_abcdefghijklmnop", concat!("AKIA", "ABCDEFGHIJKLMNOP"), "MIIEow-fake", "sk-live0123456789"] {
         assert!(!hay.contains(s), "{s} leaked into the capsule");
     }
     let dst = NexusStore::open_in_memory().unwrap();

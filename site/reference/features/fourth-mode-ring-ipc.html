@@ -70,7 +70,7 @@ is the shared memory); commit sequence is written last, CRC-32 (zlib) guards eve
 <h2 id="3-how-it-is-secure">3. How it is secure</h2>
 <p>Directory must be owned by the caller with mode 0700, ring files O_EXCL|O_NOFOLLOW mode 0600 (CWE-276, CWE-59);
 header and size validated before mapping (CWE-20/400); a torn or forged slot (CRC/length) is dropped and counted,
-never returned (CWE-345); the producer never overwrites an unconsumed slot (CWE-787); client ids <code>[a-z0-9-]</code> (CWE-22).
+never returned (CWE-345, NIST SP 800-53 SI-7); the producer never overwrites an unconsumed slot (CWE-787); client ids <code>[a-z0-9-]</code> (CWE-22).
 Over the ring the runtime's middleware still applies (management token required; tested: 401 without, 200 with
 the forwarded <code>Authorization</code> header); only GET and POST, origin-form paths (no absolute URL, no <code>//host</code>), allow-listed
 headers, 10 s call cap so a streaming route answers 504 (CWE-918, CWE-113, CWE-400).</p>

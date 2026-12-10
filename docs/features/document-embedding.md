@@ -41,7 +41,7 @@ flowchart LR
 
 | Threat | Control | Reference |
 |---|---|---|
-| Mixed vector spaces give wrong, silently degraded answers | `space_id` recorded; mismatches refused by name; a new space drops every old vector | UNX-RUN-26, UNX-SR-11, CWE-20 |
+| Mixed vector spaces give wrong, silently degraded answers | `space_id` recorded; mismatches refused by name; a new space drops every old vector | UNX-RUN-26, UNX-SR-11, CWE-20, NIST SP 800-53 SI-10 |
 | Path tricks in the model name | `validate_model_name` before anything loads | CWE-22 |
 | Unknown scope values | allow-list `documents` / `memories` / `all`; anything else is 400 | CWE-20 |
 | Resource exhaustion | index caps (`MAX_VECTORS` 8192, chunk and document caps), batches of 16, query at most 8192 characters, cancel between batches | CWE-400 |
