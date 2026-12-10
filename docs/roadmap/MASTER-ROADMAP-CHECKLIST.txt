@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 15670.
+      field: only 3 item(s) are marked independently verified, not 15733.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -511,7 +511,7 @@ docs/roadmap/universal-nxm/03-capability-and-tag-taxonomy.md | checkbox-only | t
 docs/roadmap/universal-nxm/04-automatic-detection-and-tagging.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/universal-nxm/05-composite-nxm-container.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/universal-nxm/06-ecosystem-software-catalog.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/roadmap/universal-nxm/07-nexus-parity-map.md | checkboxes + parity rows | total=181 | source-claimed complete=105 | needs review=76 | independently verified=0 | not independently verified=181
+docs/roadmap/universal-nxm/07-nexus-parity-map.md | checkboxes + parity rows | total=181 | source-claimed complete=168 | needs review=13 | independently verified=0 | not independently verified=181
 docs/roadmap/universal-nxm/07-parity-status.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/universal-nxm/08-security-and-supply-chain.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md | checkboxes + UNX backlog | total=191 | source-claimed complete=188 | needs review=3 | independently verified=3 | not independently verified=188
@@ -2125,23 +2125,23 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] docs/track2/universal-model-design.md:578 | Add evidence-based configuration search and actual cross-backend execution,
     source=docs/track2/universal-model-design.md:578 | source-unmarked | independently-verified=no | section=8. Suggested incremental milestones
 
-===== UNX parity/backend/desktop requirements | total=181 | source-claimed complete=105 | needs review=76 | independently verified=0 | not independently verified=181 =====
+===== UNX parity/backend/desktop requirements | total=181 | source-claimed complete=168 | needs review=13 | independently verified=0 | not independently verified=181 =====
 [x] PAR-A1 | Recognise models by content, not extension
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:53 | source-claims-done | independently-verified=no
 [x] PAR-A2 | Capability labels per model
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:54 | source-claims-done | independently-verified=no
 [x] PAR-A3 | Import from other tools' stores
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:55 | source-claims-done | independently-verified=no
-[ ] PAR-A4 | Search and download from a hub
-    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:56 | source-partial | independently-verified=no
-[ ] PAR-A5 | "Does it fit" guidance
-    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:57 | source-partial | independently-verified=no
-[ ] PAR-A6 | Choose a size or quantisation in plain words
-    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:58 | source-partial | independently-verified=no
-[ ] PAR-A7 | Models as separate typed parts
-    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:59 | source-partial | independently-verified=no
-[ ] PAR-A8 | One shared copy of common parts
-    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:60 | source-partial | independently-verified=no
+[x] PAR-A4 | Search and download from a hub
+    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:56 | source-claims-done | independently-verified=no
+[x] PAR-A5 | "Does it fit" guidance
+    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:57 | source-claims-done | independently-verified=no
+[x] PAR-A6 | Choose a size or quantisation in plain words
+    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:58 | source-claims-done | independently-verified=no
+[x] PAR-A7 | Models as separate typed parts
+    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:59 | source-claims-done | independently-verified=no
+[x] PAR-A8 | One shared copy of common parts
+    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:60 | source-claims-done | independently-verified=no
 [x] PAR-A9 | Licence shown and respected
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:61 | source-claims-done | independently-verified=no
 [x] PAR-A10 | Safe handling of unsafe formats
@@ -2170,14 +2170,14 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:78 | source-claims-done | independently-verified=no
 [x] PAR-B10 | Adapters applied without reload
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:79 | source-claims-done | independently-verified=no
-[ ] PAR-B11 | Several models behind one server
-    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:80 | source-partial | independently-verified=no
-[ ] PAR-C1 | Chat with documents and citations
-    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:86 | source-partial | independently-verified=no
+[x] PAR-B11 | Several models behind one server
+    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:80 | source-claims-done | independently-verified=no
+[x] PAR-C1 | Chat with documents and citations
+    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:86 | source-claims-done | independently-verified=no
 [x] PAR-C2 | Hybrid search with reranking
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:87 | source-claims-done | independently-verified=no
-[ ] PAR-C3 | Text recognition for scanned pages
-    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:88 | source-partial | independently-verified=no
+[x] PAR-C3 | Text recognition for scanned pages
+    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:88 | source-claims-done | independently-verified=no
 [x] PAR-C4 | Memory across chats
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:89 | source-claims-done | independently-verified=no
 [ ] PAR-C5 | Workspaces
@@ -2186,8 +2186,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:96 | source-unmarked | independently-verified=no
 [x] PAR-D2 | Tool calling
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:97 | source-claims-done | independently-verified=no
-[ ] PAR-D3 | Media tools for agents
-    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:98 | source-partial | independently-verified=no
+[x] PAR-D3 | Media tools for agents
+    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:98 | source-claims-done | independently-verified=no
 [ ] PAR-D4 | Agent builder, scheduled tasks
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:99 | source-unmarked | independently-verified=no
 [ ] PAR-D5 | Web search
@@ -2196,86 +2196,86 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:106 | source-claims-done | independently-verified=no
 [x] PAR-E2 | Image description, visual questions
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:107 | source-claims-done | independently-verified=no
-[ ] PAR-E3 | Audio and video as input to a language model
-    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:108 | source-partial | independently-verified=no
-[ ] PAR-E4 | Image embeddings, zero-shot labels
-    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:109 | source-partial | independently-verified=no
+[x] PAR-E3 | Audio and video as input to a language model
+    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:108 | source-claims-done | independently-verified=no
+[x] PAR-E4 | Image embeddings, zero-shot labels
+    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:109 | source-claims-done | independently-verified=no
 [x] PAR-F1 | Speech to text
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:115 | source-claims-done | independently-verified=no
 [x] PAR-F2 | Text to speech
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:116 | source-claims-done | independently-verified=no
 [x] PAR-F3 | Voice conversation
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:117 | source-claims-done | independently-verified=no
-[ ] PAR-F4 | Voice cloning
-    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:118 | source-partial | independently-verified=no
+[x] PAR-F4 | Voice cloning
+    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:118 | source-claims-done | independently-verified=no
 [ ] PAR-G1 | Text to image
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:124 | source-partial | independently-verified=no
-[ ] PAR-G2 | Image to image, inpainting, outpainting
-    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:125 | source-partial | independently-verified=no
-[ ] PAR-G3 | Instruction editing
-    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:126 | source-partial | independently-verified=no
+[x] PAR-G2 | Image to image, inpainting, outpainting
+    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:125 | source-claims-done | independently-verified=no
+[x] PAR-G3 | Instruction editing
+    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:126 | source-claims-done | independently-verified=no
 [ ] PAR-G4 | Adapters, control models, upscalers
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:127 | source-partial | independently-verified=no
-[ ] PAR-G5 | Memory sharing with a loaded language model
-    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:128 | source-partial | independently-verified=no
+[x] PAR-G5 | Memory sharing with a loaded language model
+    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:128 | source-claims-done | independently-verified=no
 [ ] PAR-G6 | Gallery with settings stored in the result
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:129 | source-partial | independently-verified=no
-[ ] PAR-G7 | Batches, grids, parameter sweeps
-    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:130 | source-partial | independently-verified=no
-[ ] PAR-G8 | Prompt help from a language model
-    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:131 | source-partial | independently-verified=no
-[ ] PAR-H1 | Text or image to video
-    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:137 | source-partial | independently-verified=no
-[ ] PAR-H2 | Music and sound generation
-    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:138 | source-partial | independently-verified=no
-[ ] PAR-H3 | Frame interpolation, video upscaling
-    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:139 | source-partial | independently-verified=no
-[ ] PAR-I1 | Pipelines as saved, shareable data
-    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:145 | source-partial | independently-verified=no
-[ ] PAR-I2 | Free-form node editor for generative media
-    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:146 | source-partial | independently-verified=no
-[ ] PAR-I3 | Reading another tool's workflow files
-    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:147 | source-partial | independently-verified=no
+[x] PAR-G7 | Batches, grids, parameter sweeps
+    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:130 | source-claims-done | independently-verified=no
+[x] PAR-G8 | Prompt help from a language model
+    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:131 | source-claims-done | independently-verified=no
+[x] PAR-H1 | Text or image to video
+    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:137 | source-claims-done | independently-verified=no
+[x] PAR-H2 | Music and sound generation
+    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:138 | source-claims-done | independently-verified=no
+[x] PAR-H3 | Frame interpolation, video upscaling
+    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:139 | source-claims-done | independently-verified=no
+[x] PAR-I1 | Pipelines as saved, shareable data
+    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:145 | source-claims-done | independently-verified=no
+[x] PAR-I2 | Free-form node editor for generative media
+    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:146 | source-claims-done | independently-verified=no
+[x] PAR-I3 | Reading another tool's workflow files
+    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:147 | source-claims-done | independently-verified=no
 [x] PAR-J1 | One port, several dialects
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:153 | source-claims-done | independently-verified=no
 [x] PAR-J2 | Asynchronous jobs with progress
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:154 | source-claims-done | independently-verified=no
-[ ] PAR-J3 | Keys and host rules for the local API
-    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:155 | source-partial | independently-verified=no
+[x] PAR-J3 | Keys and host rules for the local API
+    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:155 | source-claims-done | independently-verified=no
 [x] PAR-J4 | Capability discovery by clients
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:156 | source-claims-done | independently-verified=no
 [x] PAR-K1 | Daemon separate from window
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:162 | source-claims-done | independently-verified=no
 [x] PAR-K2 | Pluggable engines
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:163 | source-claims-done | independently-verified=no
-[ ] PAR-K3 | Offline switch
-    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:164 | source-partial | independently-verified=no
+[x] PAR-K3 | Offline switch
+    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:164 | source-claims-done | independently-verified=no
 [x] PAR-K4 | No telemetry by default
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:165 | source-claims-done | independently-verified=no
 [ ] PAR-K5 | Multi-user with roles
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:166 | source-unmarked | independently-verified=no
-[ ] PAR-K6 | Content safeguards for generated media
-    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:167 | source-partial | independently-verified=no
+[x] PAR-K6 | Content safeguards for generated media
+    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:167 | source-claims-done | independently-verified=no
 [x] PAR-K7 | Signed installers and signed models
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:168 | source-claims-done | independently-verified=no
-[ ] PAR-L1 | Fine-tune language models: LoRA, QLoRA and full fine-tuning
-    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:176 | source-partial | independently-verified=no
-[ ] PAR-L2 | Preference tuning and reinforcement learning (DPO, KTO, ORPO, GRPO)
-    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:177 | source-partial | independently-verified=no
-[ ] PAR-L3 | Image and video adapters and fine-tunes (LoRA, LoHa, LoKr, OFT, DreamBooth, textual inversion)
-    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:178 | source-partial | independently-verified=no
-[ ] PAR-L4 | Train or fine-tune a voice
-    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:179 | source-partial | independently-verified=no
-[ ] PAR-L5 | Merge models
-    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:180 | source-partial | independently-verified=no
+[x] PAR-L1 | Fine-tune language models: LoRA, QLoRA and full fine-tuning
+    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:176 | source-claims-done | independently-verified=no
+[x] PAR-L2 | Preference tuning and reinforcement learning (DPO, KTO, ORPO, GRPO)
+    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:177 | source-claims-done | independently-verified=no
+[x] PAR-L3 | Image and video adapters and fine-tunes (LoRA, LoHa, LoKr, OFT, DreamBooth, textual inversion)
+    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:178 | source-claims-done | independently-verified=no
+[x] PAR-L4 | Train or fine-tune a voice
+    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:179 | source-claims-done | independently-verified=no
+[x] PAR-L5 | Merge models
+    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:180 | source-claims-done | independently-verified=no
 [ ] PAR-L6 | Quantise and convert with calibration data
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:181 | source-partial | independently-verified=no
-[ ] PAR-L7 | Training datasets
-    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:182 | source-partial | independently-verified=no
-[ ] PAR-L8 | A record of how a model was produced, and its evaluation
-    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:183 | source-partial | independently-verified=no
-[ ] PAR-L9 | Control of long production jobs
-    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:184 | source-partial | independently-verified=no
+[x] PAR-L7 | Training datasets
+    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:182 | source-claims-done | independently-verified=no
+[x] PAR-L8 | A record of how a model was produced, and its evaluation
+    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:183 | source-claims-done | independently-verified=no
+[x] PAR-L9 | Control of long production jobs
+    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:184 | source-claims-done | independently-verified=no
 [x] BR-01 | Signature-based format detection and bounded header readers for every wave-1 format
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:194 | source-claims-done | independently-verified=no
 [x] BR-02 | Tag Record generation, storage and re-derivation
@@ -2400,44 +2400,44 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:265 | source-claims-done | independently-verified=no
 [x] DR-08 | Filters by task and modality using the taxonomy served by the backend, never a hard-coded list
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:266 | source-claims-done | independently-verified=no
-[ ] DR-09 | A composition view: parts of a composite, their roles, what is bound, what is missing to unlock a capability
-    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:267 | source-partial | independently-verified=no
-[ ] DR-10 | "Add to this model" flow that shows the capability diff before the change is made, and a history with roll back
-    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:268 | source-partial | independently-verified=no
-[ ] DR-11 | Linked versus packed is shown in plain words with the disk cost
-    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:269 | source-partial | independently-verified=no
-[ ] DR-12 | Deleting a shared part warns which pipelines lose a capability
-    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:270 | source-partial | independently-verified=no
+[x] DR-09 | A composition view: parts of a composite, their roles, what is bound, what is missing to unlock a capability
+    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:267 | source-claims-done | independently-verified=no
+[x] DR-10 | "Add to this model" flow that shows the capability diff before the change is made, and a history with roll back
+    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:268 | source-claims-done | independently-verified=no
+[x] DR-11 | Linked versus packed is shown in plain words with the disk cost
+    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:269 | source-claims-done | independently-verified=no
+[x] DR-12 | Deleting a shared part warns which pipelines lose a capability
+    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:270 | source-claims-done | independently-verified=no
 [x] DR-13 | Backends page: installed engines, versions, health, isolation state, what each unlocks, and every process that is running
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:271 | source-claims-done | independently-verified=no
-[ ] DR-14 | Loaded-components panel: what is in GPU memory and main memory, what will be evicted next, pin and unload
-    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:272 | source-partial | independently-verified=no
+[x] DR-14 | Loaded-components panel: what is in GPU memory and main memory, what will be evicted next, pin and unload
+    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:272 | source-claims-done | independently-verified=no
 [x] DR-15 | Image attach, paste and drag in chat, with a clear indicator when the chosen model cannot see
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:273 | source-claims-done | independently-verified=no
 [x] DR-16 | Embedding and rerank model choice in retrieval settings; sources shown under answers
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:274 | source-claims-done | independently-verified=no
-[ ] DR-17 | Exposure settings for the local API: keys, hosts, off by default, with a warning when leaving loopback
-    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:275 | source-partial | independently-verified=no
+[x] DR-17 | Exposure settings for the local API: keys, hosts, off by default, with a warning when leaving loopback
+    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:275 | source-claims-done | independently-verified=no
 [x] DR-18 | Microphone input with an always-visible recording state; file transcription
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:276 | source-claims-done | independently-verified=no
 [x] DR-19 | Read-aloud and a voice picker; hands-free conversation mode
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:277 | source-claims-done | independently-verified=no
-[ ] DR-20 | A create surface for images: prompt, negative prompt, size, steps, seed, sampler, with only compatible adapters and control models offered
-    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:278 | source-partial | independently-verified=no
-[ ] DR-21 | Canvas with mask brush for inpainting and outpainting
-    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:279 | source-partial | independently-verified=no
+[x] DR-20 | A create surface for images: prompt, negative prompt, size, steps, seed, sampler, with only compatible adapters and control models offered
+    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:278 | source-claims-done | independently-verified=no
+[x] DR-21 | Canvas with mask brush for inpainting and outpainting
+    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:279 | source-claims-done | independently-verified=no
 [x] DR-22 | Job list with progress, previews, cancel and retry
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:280 | source-claims-done | independently-verified=no
-[ ] DR-23 | Gallery: outputs with their full settings, "reuse settings", compare, export with or without embedded record
-    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:281 | source-partial | independently-verified=no
-[ ] DR-24 | Media results inline in chat when a tool produces them
-    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:282 | source-partial | independently-verified=no
-[ ] DR-25 | Safeguard toggles for generated media with plain explanations; consent step for voice cloning that cannot be skipped
-    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:283 | source-partial | independently-verified=no
-[ ] DR-26 | Video and audio generation views with duration, frame rate and preview, and post-processing steps such as frame interpolation and upscaling
-    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:284 | source-partial | independently-verified=no
-[ ] DR-27 | Pipeline shown as a simple read-only graph; later a node editor
-    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:285 | source-partial | independently-verified=no
+[x] DR-23 | Gallery: outputs with their full settings, "reuse settings", compare, export with or without embedded record
+    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:281 | source-claims-done | independently-verified=no
+[x] DR-24 | Media results inline in chat when a tool produces them
+    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:282 | source-claims-done | independently-verified=no
+[x] DR-25 | Safeguard toggles for generated media with plain explanations; consent step for voice cloning that cannot be skipped
+    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:283 | source-claims-done | independently-verified=no
+[x] DR-26 | Video and audio generation views with duration, frame rate and preview, and post-processing steps such as frame interpolation and upscaling
+    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:284 | source-claims-done | independently-verified=no
+[x] DR-27 | Pipeline shown as a simple read-only graph; later a node editor
+    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:285 | source-claims-done | independently-verified=no
 [x] DR-28 | One offline switch and a visible indicator; no telemetry, stated plainly
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:286 | source-claims-done | independently-verified=no
 [x] DR-29 | Help pages for every new term: component, role, linked, packed, trust level
@@ -2446,46 +2446,46 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:288 | source-claims-done | independently-verified=no
 [x] DR-31 | Hub search with the same task filters; licence, size and safety class shown before a download starts; downloads show progress and can resume
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:289 | source-claims-done | independently-verified=no
-[ ] DR-32 | A size choice in plain words (small, balanced, large) with the numbers on demand
-    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:290 | source-partial | independently-verified=no
+[x] DR-32 | A size choice in plain words (small, balanced, large) with the numbers on demand
+    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:290 | source-claims-done | independently-verified=no
 [x] DR-33 | A conversion wizard that shows the lineage and the fidelity report before the result is used
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:291 | source-claims-done | independently-verified=no
 [x] DR-34 | Per model: the adapters that fit it, a draft-model choice and a concurrency setting
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:292 | source-claims-done | independently-verified=no
-[ ] DR-35 | Documents dropped into a chat, with extraction progress and a plain note for pages that could not be read; scanned pages are recognised automatically when a text-recognition capability is available
-    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:293 | source-partial | independently-verified=no
-[ ] DR-36 | Search images by text
-    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:294 | source-partial | independently-verified=no
+[x] DR-35 | Documents dropped into a chat, with extraction progress and a plain note for pages that could not be read; scanned pages are recognised automatically when a text-recognition capability is available
+    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:293 | source-claims-done | independently-verified=no
+[x] DR-36 | Search images by text
+    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:294 | source-claims-done | independently-verified=no
 [x] DR-37 | A schema field for constrained output, and the API playground kept in step with new routes and dialects
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:295 | source-claims-done | independently-verified=no
-[ ] DR-38 | Audio and video attached in chat, with a clear indicator when the chosen model cannot hear or watch
-    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:296 | source-partial | independently-verified=no
-[ ] DR-39 | "Edit this image" with a text field; a sweep builder for batches and grids; "improve my prompt" and "describe this image"
-    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:297 | source-partial | independently-verified=no
-[ ] DR-40 | Workflow import dialog with a compatibility report that names every step that cannot be mapped
-    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:298 | source-partial | independently-verified=no
-[ ] DR-41 | A fine-tune wizard: choose the base model, the dataset, the method (adapter or full) and a preset; see a time, memory and disk estimate and the tool that will run it before starting
-    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:299 | source-partial | independently-verified=no
-[ ] DR-42 | A dataset library: licence, size, row count, consent state and the production runs that used each dataset; preference data shown as chosen and rejected pairs
-    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:300 | source-partial | independently-verified=no
-[ ] DR-43 | A consent step before every speech-synthesis job (voice-conversion training is not in `UNX-P9`, `UNX-D14`), and image or video jobs the user marks as containing identifiable people, and a quality check of the recordings; revoking consent shows which outputs are quarantined
-    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:301 | source-partial | independently-verified=no
-[ ] DR-44 | A merge editor: parents, method, weights and base, with the licence result shown before the merge runs
-    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:302 | source-partial | independently-verified=no
-[ ] DR-45 | The size choice of `DR-32` extended with "calibrate on my data", showing the calibration set and the fidelity report
-    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:303 | source-partial | independently-verified=no
-[ ] DR-46 | Each produced model shows its production record (base, data, recipe, tool, consent) and a comparison with its base from the evaluation report, and is marked "produced here, not verified" until a conformance run
-    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:304 | source-partial | independently-verified=no
-[ ] DR-47 | Production jobs in the activity view with progress, resource use (disk, memory, GPU, temperature), sample previews where the tool provides them, and stop and resume
-    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:305 | source-partial | independently-verified=no
+[x] DR-38 | Audio and video attached in chat, with a clear indicator when the chosen model cannot hear or watch
+    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:296 | source-claims-done | independently-verified=no
+[x] DR-39 | "Edit this image" with a text field; a sweep builder for batches and grids; "improve my prompt" and "describe this image"
+    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:297 | source-claims-done | independently-verified=no
+[x] DR-40 | Workflow import dialog with a compatibility report that names every step that cannot be mapped
+    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:298 | source-claims-done | independently-verified=no
+[x] DR-41 | A fine-tune wizard: choose the base model, the dataset, the method (adapter or full) and a preset; see a time, memory and disk estimate and the tool that will run it before starting
+    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:299 | source-claims-done | independently-verified=no
+[x] DR-42 | A dataset library: licence, size, row count, consent state and the production runs that used each dataset; preference data shown as chosen and rejected pairs
+    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:300 | source-claims-done | independently-verified=no
+[x] DR-43 | A consent step before every speech-synthesis job (voice-conversion training is not in `UNX-P9`, `UNX-D14`), and image or video jobs the user marks as containing identifiable people, and a quality check of the recordings; revoking consent shows which outputs are quarantined
+    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:301 | source-claims-done | independently-verified=no
+[x] DR-44 | A merge editor: parents, method, weights and base, with the licence result shown before the merge runs
+    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:302 | source-claims-done | independently-verified=no
+[x] DR-45 | The size choice of `DR-32` extended with "calibrate on my data", showing the calibration set and the fidelity report
+    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:303 | source-claims-done | independently-verified=no
+[x] DR-46 | Each produced model shows its production record (base, data, recipe, tool, consent) and a comparison with its base from the evaluation report, and is marked "produced here, not verified" until a conformance run
+    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:304 | source-claims-done | independently-verified=no
+[x] DR-47 | Production jobs in the activity view with progress, resource use (disk, memory, GPU, temperature), sample previews where the tool provides them, and stop and resume
+    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:305 | source-claims-done | independently-verified=no
 [x] DR-48 | Every one of these actions asks for a native, allow-once approval before it starts, and the dialog names the action, the target and the tool involved: a model download, a conversion, a backend install, a capability probe, a microphone recording, and any exposure of the local API beyond loopback; a timeout declines, and every decision lands in the audit log
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:306 | source-claims-done | independently-verified=no
-[ ] DR-49 | A storage view in plain words: what is on disk per store (models, outputs, datasets, caches) with sizes, linked versus packed, and delete actions that warn which pipelines lose a capability before anything is removed
-    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:307 | source-partial | independently-verified=no
-[ ] DR-50 | An optional link handler: opening a `nexus://`-style link proposes one action (fetch metadata, download a model, or open a local file), the proposal is shown read-only before anything runs, and the handler stays off in Settings until it is enabled on purpose
-    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:308 | source-partial | independently-verified=no
-[ ] DR-51 | A first-run hardware check that states what the machine has (RAM, VRAM, CPU, disk) and what that means for the installed models - read-only, re-run from Settings, and never a benchmark without consent
-    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:309 | source-partial | independently-verified=no
+[x] DR-49 | A storage view in plain words: what is on disk per store (models, outputs, datasets, caches) with sizes, linked versus packed, and delete actions that warn which pipelines lose a capability before anything is removed
+    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:307 | source-claims-done | independently-verified=no
+[x] DR-50 | An optional link handler: opening a `nexus://`-style link proposes one action (fetch metadata, download a model, or open a local file), the proposal is shown read-only before anything runs, and the handler stays off in Settings until it is enabled on purpose
+    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:308 | source-claims-done | independently-verified=no
+[x] DR-51 | A first-run hardware check that states what the machine has (RAM, VRAM, CPU, disk) and what that means for the installed models - read-only, re-run from Settings, and never a benchmark without consent
+    source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:309 | source-claims-done | independently-verified=no
 [x] DR-52 | A contract test per requirement group above: approvals (one test per gated action, covering dialog shape, timeout decline and the audit entry), storage (delete warnings), link handler (off until enabled, read-only proposal) and first-run (read-only, no benchmark); the desktop core runs them headlessly on every change
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:310 | source-claims-done | independently-verified=no
 

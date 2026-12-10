@@ -341,3 +341,46 @@ export function approxSize(bytes: number): string {
   if (bytes >= 1e6) return `${Math.round(bytes / 1e6)} MB`;
   return `${Math.max(1, Math.round(bytes / 1e3))} kB`;
 }
+
+/* ------------------------------------------------------------ hardware check (DR-51) */
+
+export interface HardwareSnapshot {
+  ramBytes: number;
+  vramBytes: number;
+  cpuCores: number;
+  freeDiskBytes: number;
+  /** Always false for the first-run check: benchmarks never run without explicit consent. */
+  benchmarkRan: false;
+}
+
+export interface HardwareModelVerdict {
+  name: string;
+  fit: "gpu-fit" | "ram-fit" | "too-large";
+  summary: string;
+}
+
+/**
+ * `DR-51`: First-run read-only hardware check summarizing RAM, VRAM, CPU, and free disk space
+ * and what that means for installed models without running any benchmark.
+ */
+export function assessHardwareForModels(
+  hw: HardwareSnapshot,
+  models: readonly { name: string; sizeBytes: number | null }[],
+): { headline: string; verdicts: HardwareModelVerdict[] } {
+  const headline = `RAM ${approxSize(hw.ramBytes)}, VRAM ${hw.vramBytes > 0 ? approxSize(hw.vramBytes) : "none"}, ${hw.cpuCores} CPU cores, ${approxSize(hw.freeDiskBytes)} free disk (read-only check; no benchmark run).`;
+  const verdicts: HardwareModelVerdict[] = models.map((m) => {
+    const need = (m.sizeBytes ?? 0) * 1.2;
+    if (m.sizeBytes === null) {
+      return { name: m.name, fit: "ram-fit", summary: "Size unknown; verify memory before loading." };
+    }
+    if (hw.vramBytes > 0 && need <= hw.vramBytes) {
+      return { name: m.name, fit: "gpu-fit", summary: `Fits in VRAM (${approxSize(m.sizeBytes)}).` };
+    }
+    if (need <= hw.ramBytes) {
+      return { name: m.name, fit: "ram-fit", summary: `Fits in main RAM (${approxSize(m.sizeBytes)}).` };
+    }
+    return { name: m.name, fit: "too-large", summary: `Exceeds available RAM (${approxSize(m.sizeBytes)}).` };
+  });
+  return { headline, verdicts };
+}
+

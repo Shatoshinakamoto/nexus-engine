@@ -103,3 +103,71 @@ export const LINKS = {
   ollamaSearch: "https://ollama.com/search",
   nodeDownload: "https://nodejs.org/en/download",
 } as const;
+
+/* ------------------------------------------------------------ nexus:// link handler (DR-50) */
+
+export type NexusLinkAction = "fetch-metadata" | "download-model" | "open-local-file";
+
+export interface NexusLinkProposal {
+  action: NexusLinkAction;
+  target: string;
+  readOnlySummary: string;
+  requiresApproval: true;
+}
+
+const NEXUS_LINK_ACTIONS: Readonly<Record<string, NexusLinkAction>> = {
+  metadata: "fetch-metadata",
+  download: "download-model",
+  open: "open-local-file",
+};
+
+/**
+ * `DR-50`: Parses an optional `nexus://` link into a single read-only action proposal.
+ * Security: stays off until `handlerEnabled` is explicitly turned on in Settings; rejects
+ * control characters, oversized URLs, traversal segments (`..`), and unknown actions (CWE-20, CWE-22).
+ */
+export function parseNexusLinkProposal(
+  raw: unknown,
+  handlerEnabled: boolean,
+): { ok: true; proposal: NexusLinkProposal } | { ok: false; error: string } {
+  if (!handlerEnabled) {
+    return { ok: false, error: "The nexus:// link handler is off in Settings until enabled on purpose." };
+  }
+  if (typeof raw !== "string" || raw.length === 0 || raw.length > MAX_EXTERNAL_URL) {
+    return { ok: false, error: "The nexus:// link is empty or exceeds the length limit." };
+  }
+  if (/[\u0000-\u001f\u007f]/.test(raw)) {
+    return { ok: false, error: "The nexus:// link contains control characters." };
+  }
+  if (raw.includes("..") || /%2e/i.test(raw)) {
+    return { ok: false, error: "The nexus:// link contains an unsafe path traversal segment." };
+  }
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    return { ok: false, error: "Malformed nexus:// link." };
+  }
+  if (url.protocol !== "nexus:") {
+    return { ok: false, error: "Only nexus:// links are handled here." };
+  }
+  const action = NEXUS_LINK_ACTIONS[url.hostname.toLowerCase()];
+  if (!action) {
+    return { ok: false, error: `Unsupported nexus:// action '${url.hostname}'.` };
+  }
+  const target = decodeURIComponent(url.pathname.replace(/^\/+/, "")).trim();
+  if (!target || target.includes("..") || /[\u0000-\u001f\u007f]/.test(target)) {
+    return { ok: false, error: "The nexus:// target is empty or contains an unsafe path segment." };
+  }
+  const verb = action === "fetch-metadata" ? "Fetch metadata for" : action === "download-model" ? "Download model" : "Open local file";
+  return {
+    ok: true,
+    proposal: {
+      action,
+      target,
+      readOnlySummary: `${verb} ${target}`,
+      requiresApproval: true,
+    },
+  };
+}
+

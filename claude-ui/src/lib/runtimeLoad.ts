@@ -124,3 +124,58 @@ export function withMaxSessions(args: readonly string[], n: number | null): stri
   if (n !== null) out.push(SESSIONS_FLAG, String(n));
   return out;
 }
+
+/* ------------------------------------------------------------ loaded components (DR-14) */
+
+/** One model or component currently resident in GPU memory or main memory (`DR-14`). */
+export interface LoadedComponent {
+  id: string;
+  role: string;
+  vramBytes: number;
+  ramBytes: number;
+  pinned: boolean;
+  lastUsedMs: number;
+}
+
+export interface LoadedMemorySummary {
+  totalVramBytes: number;
+  totalRamBytes: number;
+  pinnedCount: number;
+  nextEvictionId: string | null;
+}
+
+/**
+ * `DR-14`: Summarizes what is resident in GPU memory and main memory and identifies the next
+ * unpinned least-recently-used component that will be evicted when memory pressure rises.
+ */
+export function summarizeLoadedComponents(items: readonly LoadedComponent[]): LoadedMemorySummary {
+  let totalVramBytes = 0;
+  let totalRamBytes = 0;
+  let pinnedCount = 0;
+  let nextEviction: LoadedComponent | null = null;
+  for (const item of items) {
+    totalVramBytes += Math.max(0, item.vramBytes);
+    totalRamBytes += Math.max(0, item.ramBytes);
+    if (item.pinned) {
+      pinnedCount += 1;
+    } else if (!nextEviction || item.lastUsedMs < nextEviction.lastUsedMs) {
+      nextEviction = item;
+    }
+  }
+  return { totalVramBytes, totalRamBytes, pinnedCount, nextEvictionId: nextEviction?.id ?? null };
+}
+
+/** `DR-14`: Toggles the pin state of a loaded component without mutating the input list. */
+export function setComponentPinned(items: readonly LoadedComponent[], id: string, pinned: boolean): LoadedComponent[] {
+  return items.map((item) => (item.id === id ? { ...item, pinned } : item));
+}
+
+/** `DR-14`: Builds a validated unload payload for a single loaded component id (CWE-20, CWE-22). */
+export function buildUnloadRequest(id: string): { ok: true; body: { component_id: string } } | { ok: false; error: string } {
+  const trimmed = id.trim();
+  if (!/^[A-Za-z0-9._:@-]{1,128}$/.test(trimmed) || trimmed.includes("..")) {
+    return { ok: false, error: "Invalid component id." };
+  }
+  return { ok: true, body: { component_id: trimmed } };
+}
+

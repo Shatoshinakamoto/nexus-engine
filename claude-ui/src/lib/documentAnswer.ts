@@ -35,3 +35,41 @@ export function documentAnswerText(report: SweepReport, documentName: string): s
   }
   return `The document does not seem to answer this (${read}).`;
 }
+
+/* ------------------------------------------------------------ document drop extraction (DR-35) */
+
+export interface DocumentExtractionProgress {
+  fileName: string;
+  totalPages: number;
+  extractedPages: number;
+  unreadablePages: readonly number[];
+  scannedPages: readonly number[];
+  ocrCapabilityAvailable: boolean;
+}
+
+/**
+ * `DR-35`: Summarizes extraction progress for a document dropped into chat, including a plain note
+ * for unreadable pages and automatic OCR status when text recognition is available.
+ */
+export function summarizeDocumentExtraction(p: DocumentExtractionProgress): {
+  progressPct: number;
+  ocrAutoTriggered: boolean;
+  note: string;
+} {
+  const total = Math.max(1, p.totalPages);
+  const progressPct = Math.min(100, Math.round((Math.max(0, p.extractedPages) / total) * 100));
+  const ocrAutoTriggered = p.scannedPages.length > 0 && p.ocrCapabilityAvailable;
+  const parts = [`Extracted ${p.extractedPages} of ${p.totalPages} pages from ${p.fileName || "document"} (${progressPct}%).`];
+  if (p.unreadablePages.length > 0) {
+    parts.push(`Could not read page(s): ${p.unreadablePages.join(", ")}.`);
+  }
+  if (p.scannedPages.length > 0) {
+    parts.push(
+      ocrAutoTriggered
+        ? `Recognising ${p.scannedPages.length} scanned page(s) automatically with OCR.`
+        : `${p.scannedPages.length} scanned page(s) need a text-recognition (OCR) model to read.`,
+    );
+  }
+  return { progressPct, ocrAutoTriggered, note: parts.join(" ") };
+}
+

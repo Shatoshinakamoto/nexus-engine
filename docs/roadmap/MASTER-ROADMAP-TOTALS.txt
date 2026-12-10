@@ -4,12 +4,12 @@ Reachable Markdown documents: 517
 
 SOURCE_ENTRIES_TOTAL = 18295
 SOURCE_CHECKED_CHECKBOXES = 15028
-SOURCE_CLAIMS_DONE_ROWS = 642
-SOURCE_PARTIAL_ROWS = 153
+SOURCE_CLAIMS_DONE_ROWS = 705
+SOURCE_PARTIAL_ROWS = 90
 SOURCE_UNCHECKED_CHECKBOXES = 2368
 SOURCE_UNMARKED_ENTRIES = 104
-SOURCE_CHECKED_OR_CLAIMED_DONE = 15670
-SOURCE_PARTIAL_UNCHECKED_OR_UNMARKED = 2625
+SOURCE_CHECKED_OR_CLAIMED_DONE = 15733
+SOURCE_PARTIAL_UNCHECKED_OR_UNMARKED = 2562
 FEATURE_PLAN_TASK_ROWS = 473
 FEATURE_PLAN_ROWS_CLAIMED_DONE = 329
 FEATURE_PLAN_ROWS_PARTIAL = 71
@@ -31,7 +31,7 @@ Fourth Mode CAP catalog: total=16860; checked=14676; claims-done=0; partial=0; u
 Historical/deprecated checkboxes: total=27; checked=27; claims-done=0; partial=0; unchecked=0; unmarked=0; independently-verified=0
 Other linked document checkboxes: total=348; checked=253; claims-done=0; partial=0; unchecked=95; unmarked=0; independently-verified=0
 Release checkboxes: total=87; checked=72; claims-done=0; partial=0; unchecked=15; unmarked=0; independently-verified=0
-UNX parity/backend/desktop requirements: total=181; checked=0; claims-done=105; partial=70; unchecked=0; unmarked=6; independently-verified=0
+UNX parity/backend/desktop requirements: total=181; checked=0; claims-done=168; partial=7; unchecked=0; unmarked=6; independently-verified=0
 UNX task backlog: total=191; checked=0; claims-done=188; partial=3; unchecked=0; unmarked=0; independently-verified=3
 Unmarked plan actions and milestones: total=115; checked=0; claims-done=20; partial=9; unchecked=0; unmarked=86; independently-verified=0
 
@@ -77,7 +77,7 @@ docs/roadmap/RUNTIME-METHODS-PLAN.md: total=20; checked-or-claimed=4; partial-un
 docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md: total=30; checked-or-claimed=20; partial-unchecked-or-unmarked=10
 docs/roadmap/SWEEP-MODES-ROADMAP.md: total=46; checked-or-claimed=30; partial-unchecked-or-unmarked=16
 docs/roadmap/VERIFICATION-AND-DEBUG-GOALS.md: total=41; checked-or-claimed=41; partial-unchecked-or-unmarked=0
-docs/roadmap/universal-nxm/07-nexus-parity-map.md: total=181; checked-or-claimed=105; partial-unchecked-or-unmarked=76
+docs/roadmap/universal-nxm/07-nexus-parity-map.md: total=181; checked-or-claimed=168; partial-unchecked-or-unmarked=13
 docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md: total=191; checked-or-claimed=188; partial-unchecked-or-unmarked=3
 docs/roadmap/universal-nxm/10-handoff-and-next-steps.md: total=2; checked-or-claimed=2; partial-unchecked-or-unmarked=0
 docs/security/audit-2026-12-05.md: total=6; checked-or-claimed=5; partial-unchecked-or-unmarked=1
