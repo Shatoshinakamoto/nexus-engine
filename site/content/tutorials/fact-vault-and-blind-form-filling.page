@@ -1,0 +1,85 @@
+---
+title: Blind Fact Vault & Embodied Faculties (EMB-17..34)
+description: Store sensitive personal or workspace facts in AES-256-GCM encrypted fields, enforce allow-list/ask-first/daily-cap policies, fill forms blindly with {vault:name} handles, and inspect Part-2 embodied faculties.
+group: Advanced runtime
+order: 52
+---
+# Blind Fact Vault & Embodied Faculties (EMB-17..34)
+
+This tutorial walks through **`nexus-embodb`'s Blind Fact Vault (`EMB-17`)** and **Part-2 everyday-task faculties (`EMB-18..34`)**, showing how an agent can complete real workflows without ever seeing your raw secrets or personal data in its prompt or output.
+
+:::plain In plain English
+Normally, asking an AI to fill out a form or reference an account means pasting sensitive details into the prompt—where the model can repeat or leak them. With `EMB-17`, raw values live encrypted with AES-256-GCM inside your local `nexus-embodb` database. The model only ever sees opaque handles like `{vault:billing_email}` and policy rules (`allow-list`, `ask-first`, `daily-cap`). The runtime substitutes the real value only at the final verified sink—never in model context.
+:::
+
+## 1. Explore the architecture in the 3D Visual Lab
+
+Open the interactive Visual Lab scene to see how the Blind Fact Vault plugs into the Screen Atlas, Task Ledger, and Code Graph on one SHA-256 spine:
+
+- [Embodied Intelligence Databases (`EMB-1..34`)](../lab/embodied-databases.html)
+- [Experience Memory & Undo Sagas](../lab/experience-memory.html)
+- [SQLite-NX Cognitive Workspace](../lab/sqlite-nx-cognitive-workspace.html)
+
+## 2. Store encrypted facts with explicit policies (`vault-put`)
+
+```sh
+# Store an AES-256-GCM encrypted fact with an allow-list and daily usage cap
+nexus-embodb vault-put \
+  --db ./state/embodb.sqlite \
+  --name billing_email \
+  --policy allow-list \
+  --allow-domain example.org \
+  --daily-cap 3
+
+# Store a high-sensitivity field that always requires human confirmation
+nexus-embodb vault-put \
+  --db ./state/embodb.sqlite \
+  --name tax_id \
+  --policy ask-first
+```
+
+## 3. Let the model inspect handles—never values (`vault_list` / `vault_check`)
+
+Over MCP, `nexus-embodb` exposes only **`vault_list`** and **`vault_check`**. Neither tool can ever return raw field values:
+
+```sh
+# List handles and active policies (values are omitted)
+nexus-embodb vault-list --db ./state/embodb.sqlite
+
+# Check whether a handle is permitted for a target form/domain
+nexus-embodb vault-check \
+  --db ./state/embodb.sqlite \
+  --name billing_email \
+  --target https://example.org/checkout
+```
+
+## 4. Blind form filling with `{vault:name}` handles (`vault-fill` & `vault-scan`)
+
+The model emits structured form actions containing `{vault:billing_email}`. The runtime verifies the policy, refuses bare `vault:` look-alikes, and substitutes the decrypted value only at the target sink:
+
+```sh
+# Scan an outgoing payload or model reply to confirm 0 raw vault values leaked
+nexus-embodb vault-scan --db ./state/embodb.sqlite --input ./draft-reply.txt
+
+# Execute blind substitution against an approved target
+nexus-embodb vault-fill \
+  --db ./state/embodb.sqlite \
+  --target https://example.org/checkout \
+  --template '{"email":"{vault:billing_email}"}'
+
+# Permanently forget a stored fact
+nexus-embodb vault-forget --db ./state/embodb.sqlite --name tax_id
+```
+
+In the `EMB-17` verification study (`HistoryTest/`), blind vault filling achieved **0 personal values in model output** (compared to 31 without the vault) while improving form completion from **10/12 to 11/12**.
+
+## 5. Pair with the NEXUS Ecosystem
+
+- **[NEXUS P2P Network](https://p2p-ai-docs.vercel.app/)**: Route inference across trusted federated gateways while keeping your `embodb.sqlite` vault strictly local.
+- **[NEXUS P2P IDE](https://nexus-p2p-ide-docs.vercel.app/)**: Combine read-only MCP-NX tools (`HX-17`) and diff-before-write review with local NEXUS Engine faculties.
+
+:::secure Security invariants
+- Values are encrypted at rest with **AES-256-GCM** (`CWE-312`) and never injected into model prompts or tool outputs.
+- Bare `vault:` look-alike strings without proper `{vault:name}` handles are rejected fail-closed.
+- `ask-first` and `daily-cap` policies enforce bounded, auditable use with append-only receipts (`EMB-34`).
+:::
