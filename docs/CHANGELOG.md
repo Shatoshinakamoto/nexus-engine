@@ -3,7 +3,8 @@
 - **MDC-9 multi-device executor scaffolding (planning-only, deny-by-default).** Added
   `crates/nexus-runtime/src/placement_executor.rs`: `ExecutionGate` (defaults false: `owner_gpu_consent`,
   `parity_proven`, `per_device_safety_approved` — MDC-D5 still pending owner approval) and
-  `ExecutionRoutingPlan::from_plan()` which produces per-layer `LayerRouteDecision`s from a `PlacementPlan`.
+  `ExecutionRoutingPlan::from_plan()` which produces per-layer `LayerRouteDecision`s and contiguous
+  `DeviceExecutionGroup`s (per-device handoff shape for a future executor) from a `PlacementPlan`.
   GPU-resident layers are reported as `BlockedByGate` when any gate is closed; even a fully-satisfied gate
   remains scaffolding-only (`execution_consumed` is always false, no device is created, no tensors uploaded,
   legacy `assignments`/single-tensor `gpu_q8` path remains authoritative). No wgpu/device handles.
@@ -13,13 +14,14 @@
 - **Security:** deny-by-default gates (NIST AC-3/CM-7/CWE-693); display/ineligible devices never routable
   (MDC-SR-4); parity proof required before any GPU route (MDC-SR-5); per-device safety approval required
   (MDC-D5). No GPU work, no device creation.
-- **Tests:** 5 new unit tests (`gate_defaults_closed`, `routing_plan_blocks_gpu_layers_when_gate_closed`,
-  `routing_plan_keeps_cpu_only_legacy`, `routing_plan_none_is_safe`,
-  `even_open_gate_does_not_consume_in_scaffolding`) — `cargo test -p nexus-runtime --lib placement` 27 passed;
-  `server::` 51 passed; full `nexus-runtime` lib 1185 passed / 0 failed / 7 ignored.
+- **Tests:** 6 executor unit tests (`gate_defaults_closed`, `routing_plan_blocks_gpu_layers_when_gate_closed`,
+  `routing_plan_keeps_cpu_only_legacy`, `routing_plan_none_is_safe`, `device_groups_are_contiguous_per_device`,
+  `even_open_gate_does_not_consume_in_scaffolding`) — `cargo test -p nexus-runtime --lib placement` 28 passed;
+  full `nexus-runtime` lib 1186 passed / 0 failed / 7 ignored.
 - **HistoryTest:** [`2026-12-11_101439Z_runtime_5005d38`](../HistoryTest/runs/2026-12-11_101439Z_runtime_5005d38/RUN.md)
-  (placement/executor tests, pass). An earlier mis-invoked run was marked invalid:
+  (placement/executor tests, pass, 27). Earlier mis-invoked run (invalid):
   [`2026-12-11_101235Z_runtime_5005d38`](../HistoryTest/runs/2026-12-11_101235Z_runtime_5005d38/RUN.md).
+  Follow-up device-group evidence: [`2026-12-11_104435Z_runtime_ec3811b`](../HistoryTest/runs/2026-12-11_104435Z_runtime_ec3811b/RUN.md) (28 pass).
 
 ## 2026-12-11 - MDC-7 bounded GPU parity re-run (owner-authorized, real adapter)
 

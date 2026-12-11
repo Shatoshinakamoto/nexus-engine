@@ -101,6 +101,18 @@ pub struct LayerRoute {
     pub decision: LayerRouteDecision,
 }
 
+/// A contiguous run of layers assigned to one device in the placement plan.
+/// Advisory only; a real executor would use this to drive per-device uploads.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DeviceExecutionGroup {
+    pub device_id: String,
+    pub placement: PlacementKind,
+    /// Layer indices in this group, in plan order.
+    pub layer_indices: Vec<usize>,
+    /// Sum of layer bytes in this group (saturating).
+    pub total_bytes: u64,
+}
+
 /// Advisory execution routing plan. Never creates devices or moves tensors.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ExecutionRoutingPlan {
@@ -115,6 +127,8 @@ pub struct ExecutionRoutingPlan {
     pub gate_blocking_reasons: Vec<String>,
     /// Per-layer decisions.
     pub routes: Vec<LayerRoute>,
+    /// Contiguous per-device groups derived from the plan (advisory handoff).
+    pub device_groups: Vec<DeviceExecutionGroup>,
     /// Count of layers that would use GPU if gates were satisfied.
     pub gpu_candidate_layers: usize,
     /// Count of layers kept on legacy path.
@@ -134,6 +148,7 @@ impl ExecutionRoutingPlan {
                 gate,
                 gate_blocking_reasons,
                 routes: Vec::new(),
+                device_groups: Vec::new(),
                 gpu_candidate_layers: 0,
                 legacy_layers: 0,
                 note: "no placement plan available; legacy execution path authoritative".to_string(),
@@ -174,6 +189,8 @@ impl ExecutionRoutingPlan {
             });
         }
 
+        let device_groups = Self::build_device_groups(plan);
+
         let note = if gpu_candidate_layers == 0 {
             "advisory: no GPU-resident layers in plan; legacy CPU path authoritative".to_string()
         } else if !gpu_allowed {
@@ -196,10 +213,36 @@ impl ExecutionRoutingPlan {
             gate,
             gate_blocking_reasons,
             routes,
+            device_groups,
             gpu_candidate_layers,
             legacy_layers,
             note,
         }
+    }
+
+    /// Group contiguous plan assignments by (device_id, placement). Pure planning
+    /// metadata for a future executor; no device access.
+    fn build_device_groups(plan: &PlacementPlan) -> Vec<DeviceExecutionGroup> {
+        let mut groups: Vec<DeviceExecutionGroup> = Vec::new();
+        for a in &plan.assignments {
+            let same = groups.last().is_some_and(|g: &DeviceExecutionGroup| {
+                g.device_id == a.device_id && g.placement == a.placement
+            });
+            if same {
+                if let Some(g) = groups.last_mut() {
+                    g.layer_indices.push(a.layer_index);
+                    g.total_bytes = g.total_bytes.saturating_add(a.layer_bytes);
+                }
+            } else {
+                groups.push(DeviceExecutionGroup {
+                    device_id: a.device_id.clone(),
+                    placement: a.placement,
+                    layer_indices: vec![a.layer_index],
+                    total_bytes: a.layer_bytes,
+                });
+            }
+        }
+        groups
     }
 }
 
@@ -268,6 +311,51 @@ mod tests {
         let routing = ExecutionRoutingPlan::from_plan(None, ExecutionGate::default());
         assert!(!routing.execution_consumed);
         assert!(routing.routes.is_empty());
+    }
+
+    #[test]
+    fn device_groups_are_contiguous_per_device() {
+        let m = model(6, 1024 * 1024 * 1024);
+        let devs = vec![gpu("wgpu:0", "7900 XT", 24, 100.0), DeviceBudget::cpu(32 * 1024 * 1024 * 1024)];
+        let plan = plan_placement(&devs, &m, 32 * 1024 * 1024 * 1024);
+        let routing = ExecutionRoutingPlan::from_plan(Some(&plan), ExecutionGate::default());
+        assert!(!routing.device_groups.is_empty());
+        // Each group is contiguous in the plan and sums to its layer bytes.
+        for g in &routing.device_groups {
+            assert!(!g.layer_indices.is_empty());
+            let expect: u64 = g
+                .layer_indices
+                .iter()
+                .map(|&i| m.layers[i].bytes)
+                .sum();
+            assert_eq!(g.total_bytes, expect, "group byte sum mismatch");
+            // No other group may interleave the same device + placement.
+            let same_device: Vec<usize> = plan
+                .assignments
+                .iter()
+                .filter(|a| a.device_id == g.device_id && a.placement == g.placement)
+                .map(|a| a.layer_index)
+                .collect();
+            assert_eq!(same_device, g.layer_indices);
+        }
+        // Combined group layer coverage equals the plan.
+        let mut covered: Vec<usize> = routing
+            .device_groups
+            .iter()
+            .flat_map(|g| g.layer_indices.iter().copied())
+            .collect();
+        covered.sort_unstable();
+        let mut plan_indices: Vec<usize> = plan.assignments.iter().map(|a| a.layer_index).collect();
+        plan_indices.sort_unstable();
+        assert_eq!(covered, plan_indices);
+        // GPU group exists when there are GPU candidate layers.
+        let gpu_groups = routing
+            .device_groups
+            .iter()
+            .filter(|g| matches!(g.placement, PlacementKind::GpuResident))
+            .count();
+        let expect_gpu_groups = if routing.gpu_candidate_layers > 0 { 1usize } else { 0usize };
+        assert_eq!(gpu_groups, expect_gpu_groups);
     }
 
     #[test]

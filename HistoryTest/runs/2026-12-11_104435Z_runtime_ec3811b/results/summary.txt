@@ -1,0 +1,11 @@
+id: 2026-12-11_104435Z_runtime_ec3811b
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 28
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 1.2
+commit: ec3811b684136abf33b9e3e2faeabd51da40311e
+machine: cloud
