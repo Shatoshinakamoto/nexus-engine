@@ -22,10 +22,14 @@
   filtered out` (0.30 s). Full `cargo test -p nexus-runtime --lib` → `1180 passed; 0 failed; 7 ignored`
   (7.15 s). `cargo check -p nexus-runtime --all-targets` (dev) exit 0.
 - **Docs:** `docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md` MDC-9 row records the advisory execution-wiring step.
+- **Server inspect follow-up:** `GET /v1/nexus/models/inspect` now also returns `placement_routing` (the
+  advisory `PlacementRoutingReport`) alongside `tier_plan` for nxm-v2/dbrt/nexus-v1 models, so desktop/clients
+  can see the handoff surface without recomputing. No device creation, no routing change.
 - **Remaining (not claimed):** a parity-gated, owner-consented multi-device executor that actually routes by
   the plan; desktop Devices panel (MDC-16); owner-PC two-GPU split run (one model over 7900 XT + RX 580 vs
   each alone), archived. RX 580 parity remains blocked by MDC-19.
 - **HistoryTest:** [`2026-12-11_075906Z_runtime_01bf96c`](../HistoryTest/runs/2026-12-11_075906Z_runtime_01bf96c/RUN.md) (22 passed; 0 failed, placement filter; full lib 1180 passed / 0 failed / 7 ignored).
+- **HistoryTest (inspect follow-up):** [`2026-12-11_081529Z_runtime_4126a97`](../HistoryTest/runs/2026-12-11_081529Z_runtime_4126a97/RUN.md) (22 passed; 0 failed).
 
 ## 2026-12-11 - MDC-9 helper follow-up: MoE expert-heat and replica placement (`nexus-runtime/src/placement.rs`)
 

@@ -1,0 +1,54 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "315659144981fa4f02f1adc4123474dd6fa56bdc1143a7c023612380e6c3c97f",
+   "size": 1641
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "a6ac87893f387e90746d75bbc7e8aae3dbfe8e38425b9a50ee70ad9986016b53",
+   "size": 120
+  },
+  "results/summary.txt": {
+   "sha256": "cc17748ce342ba67e1a576cbfd23a8bcecb84e7f49fe53604d04b351cb3942fd",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "923441e76b90589acf2e8ff809f70abe450af5e6e15b0768759291f779b2b0fe",
+  "run_id": "2026-12-11_080628Z_runtime_a77377c"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-11T08:15:29Z",
+  "commit": "4126a977812660e5505bbc5b5365aebd25573f46",
+  "count_unit": "",
+  "date_utc": "2026-12-11T08:15:29Z",
+  "dirty": true,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-11_081529Z_runtime_4126a97",
+  "kind": "unit",
+  "machine": "ci",
+  "passed": 22,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "owner: MDC-9 execution wiring follow-up",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "MDC-9 server inspect exposes placement_routing advisory report",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

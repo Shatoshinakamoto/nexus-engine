@@ -5684,15 +5684,20 @@ async fn handle_nexus_models_inspect(
             if let Some(ref nf) = opened.embedded_nexus {
                 let tier_plan =
                     TierPlanner::plan(&state.hardware, state.ram_budget_mb, nf.manifest());
+                let routing =
+                    crate::placement::PlacementRoutingReport::from_plan(tier_plan.placement.as_ref());
                 body["manifest"] =
                     serde_json::to_value(nf.manifest()).unwrap_or(serde_json::Value::Null);
                 body["tier_plan"] =
                     serde_json::to_value(tier_plan).unwrap_or(serde_json::Value::Null);
+                body["placement_routing"] =
+                    serde_json::to_value(routing).unwrap_or(serde_json::Value::Null);
             }
             Ok(Json(body))
         }
         UniversalContainer::Dbrt(dm) => {
             let tier_plan = TierPlanner::plan(&state.hardware, state.ram_budget_mb, dm.file().manifest());
+            let routing = crate::placement::PlacementRoutingReport::from_plan(tier_plan.placement.as_ref());
             Ok(Json(serde_json::json!({
                 "model": clean,
                 "format": "dbrt",
@@ -5701,6 +5706,7 @@ async fn handle_nexus_models_inspect(
                 "dbrt_meta": dm.header().meta,
                 "manifest": dm.file().manifest(),
                 "tier_plan": tier_plan,
+                "placement_routing": routing,
                 "tag_record": tag_record,
             })))
         }
@@ -5710,6 +5716,7 @@ async fn handle_nexus_models_inspect(
             extension_mismatch,
         } => {
             let tier_plan = TierPlanner::plan(&state.hardware, state.ram_budget_mb, nf.manifest());
+            let routing = crate::placement::PlacementRoutingReport::from_plan(tier_plan.placement.as_ref());
             Ok(Json(serde_json::json!({
                 "model": clean,
                 "format": "nexus-v1",
@@ -5717,6 +5724,7 @@ async fn handle_nexus_models_inspect(
                 "extension_mismatch": extension_mismatch,
                 "manifest": nf.manifest(),
                 "tier_plan": tier_plan,
+                "placement_routing": routing,
                 "tag_record": tag_record,
             })))
         }
