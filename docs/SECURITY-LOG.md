@@ -65,11 +65,12 @@
   0 failed`. `cargo test -p nexus-runtime --lib`: `1158 passed; 0 failed; 7 ignored`.
   `cargo build --release --workspace`: EXIT 0. `cargo audit` (2026-12-11, 1 640-advisory DB): the wgpu/naga
   pair is clean; the two pre-existing crypto findings (p521 0.14.0, rsa 0.9.10) are unrelated to this change
-  and are tracked for a future `cargo audit` cleanup. GPU unit tests (`#[ignore]`d Q8 parity on the
-  RX 7900 XT) and the RX 580 parity are still open pending owner consent + the MDC-19 580 Vulkan driver
-  fault (the 580 is still blocked by a Vulkan driver fault on this machine; the 7900 XT is visible via
-  `nexus-gpu-backends::list_devices` and the MDC-6 inventory, so the 7900 XT half of the parity acceptance
-  is runnable once consent is given).
+  and are tracked for a future `cargo audit` cleanup. **Owner-consented bounded GPU run (2026-12-11):**
+  `cargo test -p nexus-ternary-kernels --lib -- --ignored --nocapture prepared_q8_reuses_resources_for_distinct_inputs`
+  on the AMD Radeon RX 7900 XT (Vulkan, DiscreteGpu) → **1 passed; 0 failed; 0.31 s**; CPU vs GPU Q8_0 matvec
+  abs error <= 1e-3 across 4 input factors, reuse + bad-input checks exercised; no display glitch reported.
+  Evidence: `HistoryTest/runs/2026-12-11_051741Z_runtime_77acc30`. The RX 580 half remains open (MDC-19 Vulkan
+  driver fault on this machine); the 7900 XT half of the "both GPUs" acceptance is evidenced.
 
 ## 2026-12-10 — MDC-6 device enumeration and inventory: read-only listing, no device created
 
