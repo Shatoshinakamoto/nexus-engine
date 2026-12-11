@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c85401b8786789400ff7ba69ee2c89d5497c48d6c9d9ff4bbffe3f2b55da07f5",
+   "size": 1831
+  },
+  "command.txt": {
+   "sha256": "c774631f897db0e994cb0e32010113d1e2f5482b26b617f525cb8a2853c28e3c",
+   "size": 105
+  },
+  "environment.md": {
+   "sha256": "e3ccec9a6798a516abae61d7661707180e8585bdd1160458e4f792a61e95c46f",
+   "size": 160
+  },
+  "logs/output.log": {
+   "sha256": "ea5b6c362b8b4459f4d03ee3c35b8d5fd2adb72ab4d6ea4400c13ed058d47f5e",
+   "size": 2033
+  },
+  "results/summary.txt": {
+   "sha256": "27dbc1b09dfc02798ee528b7d0cfa9f8e5223f16a3f808ce0769d97e1cc7798f",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "feb8e3f194613ef2387cdba2e579cf27e826bfcdf37012e7c7db5c9f24bf92c4",
+  "run_id": "2026-12-10_232218Z_runtime_83ce968"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "83f5e6f8cfac3d364f49f5a9a640fb5e0cde06b6",
+  "count_unit": "",
+  "date_utc": "2026-12-11T03:05:30Z",
+  "dirty": true,
+  "duration_s": 1.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-11_030530Z_runtime_83f5e6f",
+  "kind": "unit",
+  "machine": "ci",
+  "passed": 13,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "assistant MDC-4",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "MDC-4 compute backend: cpu-only parity suite tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

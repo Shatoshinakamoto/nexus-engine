@@ -1,3 +1,27 @@
+## 2026-12-10 - MDC-4 compute backend interface (`nexus-runtime/src/compute.rs`, `nexus-gpu-backends`)
+
+- **New `Compute` trait and CPU reference backend (`crates/nexus-runtime/src/compute.rs`, MDC-4).** One trait for
+  buffers, matvec/matmul, attention and copies: `matvec_f32/f16/q8_0/q4_0/ternary_grouped` plus `gqa_attention_step`.
+  `CpuBackend` is always available and forwards to the existing `nexus_ternary_kernels` SIMD kernels (bit-identical
+  to today's CPU path). `GpuCompute` is behind the new opt-in `gpu-backends` feature (so the default CPU-only runtime
+  still builds with no wgpu/CubeCL tree) and reports only what the `nexus_gpu_backends` layer can actually do today:
+  Q8_0 matvec and single-head GQA attention via `attention_decode`; every other dtype/attention shape forwards to
+  `CpuBackend` instead of pretending the GPU did it. A `parity::run_all` suite (the MDC-SR-5 gate) runs every kernel
+  against the CPU reference in one pass, so a backend that misses tolerance cannot join a device pool.
+- **`nexus-gpu-backends` workspace entry** (`[workspace.dependencies]`) and the optional `gpu-backends` feature on
+  `nexus-runtime` (`dep:nexus-gpu-backends`, CM-7 least functionality). No behaviour change for existing users: the
+  default build compiles and runs the same code paths as before the MDC-4 work.
+- **Bug found by the new tests:** the Q8_0/Q4_0 fixtures wrote the f16 scale as `rng % 0x8000`, which produced
+  non-finite f16 values (inf/NaN, exponent 0x1F) in ~3% of blocks and made the CPU reference itself return NaN.
+  Fixtures now use 0x4000..0x6000 (8.0..24.0), a valid positive normal range, so the kernel's F16C conversion
+  never yields a non-finite scale. This is a test-only fixture fix; model weights on disk are untouched.
+- **Docs:** `docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md` §7 MDC-4 row → `[~]` with the build date and the remaining
+  owner PC pass (wgpu device-side parity with `gpu-backends`); `docs/SECURITY-LOG.md` entry below.
+- **Test evidence:** [`2026-12-11_030530Z_runtime_83f5e6f`](../HistoryTest/runs/2026-12-11_030530Z_runtime_83f5e6f/RUN.md)
+  — `cargo test -p nexus-runtime --lib compute`: 13 passed, 0 failed (includes the six compute tests: parity suite,
+  capabilities, Q8 determinism, dtype round-trip, shape rejection, case labels). `cargo build -p nexus-runtime`,
+  `cargo build -p nexus-runtime --features gpu-backends` and `cargo build --release --workspace` all EXIT 0.
+
 ## 2026-12-10 - SWP-R10 answer-relevance gate on grounded evidence (`sweep_exec`, `sweep_plus`)
 
 - **SWP-R10 gate (`crates/nexus-runtime/src/sweep_exec.rs`, `sweep_plus.rs`, `fourth_mode_nli.rs`)**: Before the

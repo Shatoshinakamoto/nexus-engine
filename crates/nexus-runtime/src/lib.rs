@@ -182,6 +182,10 @@ pub mod generation_schema;
 pub mod gpu_diagnostic;
 mod gpu_inference;
 pub mod gpu_model_check;
+// MDC-4: one compute backend interface (CPU baseline + optional GPU backends)
+// for a placement planner (MDC-9) to compare dtypes, caps and matrix units
+// before choosing which device a layer or expert runs on.
+pub mod compute;
 pub mod grow_native;
 pub mod grow_nxm;
 /// LIC-6: opt-in licence gate for the model loader (`NEXUS_LICENCE_ACCEPTED`).

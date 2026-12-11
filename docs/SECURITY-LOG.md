@@ -41,7 +41,36 @@
   that the crate and its tests build on Windows and the 5 engine-only tests pass — is `5 passed, 3 failed` where
   all 3 failures are the documented missing-server precondition. CI (which has the servers) exercises those three.
 
-## 2026-12-10 — Sandboxed S2 converter target-side child seccomp-BPF hardening (`UNX-SEC-03`)
+## 2026-12-10 — MDC-4 compute backend interface: trait, CPU reference, opt-in GPU backend, parity suite
+
+- **Type:** hardening (interface addition, default-off GPU path, no behaviour change)
+- **CVE / CWE / advisory:** none (`CWE-125`/`CWE-787`/`CWE-20`/`CWE-400`/`CWE-682`: validated shapes before any
+  kernel read, capability caps respected by the trait contract, honest "CPU fallback" instead of a false GPU claim,
+  shared CPU reference for parity); NIST SP 800-53 AC-3 (consent before device creation), CM-7 (default build
+  carries no GPU kernel tree), SI-7 (parity as the MDC-SR-5 gate), SSDF PW.5.1 (testable interface)
+- **Severity:** n/a (new opt-in interface; the default build is unchanged)
+- **Affected:** `crates/nexus-runtime/src/compute.rs` (new), `crates/nexus-runtime/src/lib.rs` (module declaration),
+  `crates/nexus-runtime/Cargo.toml` (optional `nexus-gpu-backends` dep + `gpu-backends` feature),
+  root `Cargo.toml` (workspace dependency entry), `docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md` (MDC-4 row), CHANGELOG
+- **What changed:** The `Compute` trait declares matvec f32/f16/q8_0/q4_0/ternary-grouped and the full GQA attention
+  step with capabilities (dtypes, max MACs, max attention elements, matrix-unit flag, single-head flag, GPU flag).
+  `CpuBackend` always implements it via the existing kernels. `GpuCompute` (feature `gpu-backends`) holds a
+  `Mutex<Option<GpuQ8>>` (the kernel needs `&mut` while the trait is `Sync`) and uploads one validated `Q8Matrix`
+  per device; `matvec_q8_0` uses it, and everything else (including non-single-head GQA) falls back to `CpuBackend`
+  so the trait always returns a correct answer rather than a wrong one. `parity::run_all` is the shared MDC-SR-5
+  gate. The Q8/Q4 fixtures' f16 scales are now restricted to 0x4000..0x6000 (valid positive normals) because the
+  kernel reads the scale with F16C and the old `rng % 0x8000` pattern produced ~3% non-finite values that made the
+  CPU reference return NaN.
+- **Why it is secure now:** device creation stays behind the caller's consent (GS-1; `list`/`open` never create a
+  device for the parity path), every backend answer is checked against the same CPU reference before it can join a
+  pool, and the default build remains CPU-only (CM-7). The fixture fix removes a class of false failures caused by
+  non-finite test data — no model bytes are generated or loaded by these tests.
+- **Verification:** `HistoryTest/runs/2026-12-11_030530Z_runtime_83f5e6f` (`13 passed; 0 failed` for the compute
+  module; `cargo build --release --workspace` EXIT 0 with the new module; `cargo build -p nexus-runtime
+  --features gpu-backends` EXIT 0 clean). The wgpu device-side parity run is deferred to the owner PC pass: the GPU
+  safety rule stops any device-creating test here without the owner's explicit yes. `scripts/history_test.py verify`
+  reports 1945 runs, 0 problem groups; the built-in secret scan of the new run reports 0 hits (gitleaks is not
+  installed on this machine).
 
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (`CWE-250`, `CWE-502`, `CWE-693`, NIST SP 800-53 SC-39 / SI-7)

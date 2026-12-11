@@ -5524,6 +5524,7 @@ dependencies = [
  "nexus-detect",
  "nexus-embodb",
  "nexus-fm-sys",
+ "nexus-gpu-backends",
  "nexus-mesh",
  "nexus-ollama",
  "nexus-p2p-core",

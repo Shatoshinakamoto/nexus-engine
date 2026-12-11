@@ -1,0 +1,43 @@
+warning: struct `Scratch` is never constructed
+   --> crates\nexus-runtime\src\energy.rs:145:12
+    |
+145 |     struct Scratch(PathBuf);
+    |            ^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: associated function `new` is never used
+   --> crates\nexus-runtime\src\energy.rs:147:12
+    |
+146 |     impl Scratch {
+    |     ------------ associated function in this implementation
+147 |         fn new(tag: &str) -> Self {
+    |            ^^^
+
+warning: function `zone` is never used
+   --> crates\nexus-runtime\src\energy.rs:160:8
+    |
+160 |     fn zone(root: &Path, dir: &str, name: &str, uj: u64, range: Option<u64>) {
+    |        ^^^^
+
+warning: `nexus-runtime` (lib test) generated 3 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.93s
+     Running unittests src\lib.rs (target\debug\deps\nexus_runtime-e216bf71ff1088d6.exe)
+
+running 13 tests
+test auto_plan::tests::compute_bound_or_unknown_keeps_drafting_off ... ok
+test compute::tests::dtype_round_trips_through_nexus_tensor_dtype ... ok
+test compute::tests::cpu_backend_capabilities_report_no_matrix_units_and_all_dtypes ... ok
+test modification_record::tests::nexus_computes_no_ratio_and_shows_no_pass_or_fail ... ok
+test compute::tests::bad_shapes_are_refused_on_the_cpu_backend ... ok
+test modification_record::tests::a_record_that_computes_a_ratio_is_refused ... ok
+test compute::tests::cpu_q8_matches_its_own_reference ... ok
+test batch::tests::preemption_requeues_the_victim_for_recompute ... ok
+test fourth_mode::tests::test_typed_output_ports_compute_trap_copy_span_and_abstain ... ok
+test decode_loop::tests::preemption_and_recompute_reach_the_same_output ... ok
+test compute::tests::parity_suite_records_every_case_label ... ok
+test compute::tests::cpu_backend_passes_its_own_parity_suite ... ok
+test hardware::tests::test_tier_planner_computes_sparse_moe_active_ratio ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 1149 filtered out; finished in 0.08s
+
