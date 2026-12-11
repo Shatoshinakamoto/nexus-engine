@@ -14,14 +14,17 @@
 - **Security:** deny-by-default gates (NIST AC-3/CM-7/CWE-693); display/ineligible devices never routable
   (MDC-SR-4); parity proof required before any GPU route (MDC-SR-5); per-device safety approval required
   (MDC-D5). No GPU work, no device creation.
-- **Tests:** 6 executor unit tests (`gate_defaults_closed`, `routing_plan_blocks_gpu_layers_when_gate_closed`,
+- **Tests:** 8 executor unit tests (`gate_defaults_closed`, `routing_plan_blocks_gpu_layers_when_gate_closed`,
   `routing_plan_keeps_cpu_only_legacy`, `routing_plan_none_is_safe`, `device_groups_are_contiguous_per_device`,
-  `even_open_gate_does_not_consume_in_scaffolding`) — `cargo test -p nexus-runtime --lib placement` 28 passed;
-  full `nexus-runtime` lib 1186 passed / 0 failed / 7 ignored.
+  `even_open_gate_does_not_consume_in_scaffolding`, `from_report_never_consumes_and_keeps_routes_blocked`,
+  `from_report_empty_plan_is_safe`) — `cargo test -p nexus-runtime --lib placement` 30 passed;
+  full `nexus-runtime` lib 1188 passed / 0 failed / 7 ignored.
 - **HistoryTest:** [`2026-12-11_101439Z_runtime_5005d38`](../HistoryTest/runs/2026-12-11_101439Z_runtime_5005d38/RUN.md)
   (placement/executor tests, pass, 27). Earlier mis-invoked run (invalid):
   [`2026-12-11_101235Z_runtime_5005d38`](../HistoryTest/runs/2026-12-11_101235Z_runtime_5005d38/RUN.md).
   Follow-up device-group evidence: [`2026-12-11_104435Z_runtime_ec3811b`](../HistoryTest/runs/2026-12-11_104435Z_runtime_ec3811b/RUN.md) (28 pass).
+  Follow-up `from_report` compatibility surface (consumes `PlacementRoutingReport`, still no execution):
+  [`2026-12-11_211643Z_runtime_6457b11`](../HistoryTest/runs/2026-12-11_211643Z_runtime_6457b11/RUN.md) (30 pass).
 
 ## 2026-12-11 - MDC-7 bounded GPU parity re-run (owner-authorized, real adapter)
 

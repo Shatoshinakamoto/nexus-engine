@@ -1,0 +1,60 @@
+warning: struct `Scratch` is never constructed
+   --> crates\nexus-runtime\src\energy.rs:145:12
+    |
+145 |     struct Scratch(PathBuf);
+    |            ^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: associated function `new` is never used
+   --> crates\nexus-runtime\src\energy.rs:147:12
+    |
+146 |     impl Scratch {
+    |     ------------ associated function in this implementation
+147 |         fn new(tag: &str) -> Self {
+    |            ^^^
+
+warning: function `zone` is never used
+   --> crates\nexus-runtime\src\energy.rs:160:8
+    |
+160 |     fn zone(root: &Path, dir: &str, name: &str, uj: u64, range: Option<u64>) {
+    |        ^^^^
+
+warning: `nexus-runtime` (lib test) generated 3 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.83s
+     Running unittests src\lib.rs (target\debug\deps\nexus_runtime-c5401233ebc42abb.exe)
+
+running 30 tests
+test placement::tests::expert_heat_handles_non_finite_and_empty ... ok
+test placement::tests::empty_model_is_stable ... ok
+test placement::tests::cpu_only_when_no_gpu ... ok
+test placement::tests::cpu_only_fixture ... ok
+test placement::tests::expert_heat_refuses_display_and_ineligible ... ok
+test placement::tests::expert_heat_places_hottest_on_fastest_gpu ... ok
+test placement::tests::ineligible_device_is_refused ... ok
+test placement::tests::four_80gb_gpus_single_device_wins ... ok
+test placement::tests::replicas_refuse_display_and_ineligible ... ok
+test placement::tests::pipeline_across_two_mixed_gpus_when_one_cannot_hold_all ... ok
+test placement::tests::pipeline_across_two_gpus_when_they_fit_together ... ok
+test placement::tests::replicas_use_other_eligible_gpus_only ... ok
+test placement::tests::routing_report_cpu_only_plan_is_explicit ... ok
+test placement::tests::routing_report_is_advisory_and_never_marks_execution_consumed ... ok
+test placement::tests::routing_report_none_plan_defaults_safe ... ok
+test placement::tests::saturating_arithmetic_on_huge_sizes ... ok
+test placement::tests::two_24gb_gpus_fit_large_model_as_pipeline ... ok
+test placement::tests::whole_model_on_one_gpu_when_it_fits ... ok
+test placement_executor::tests::from_report_empty_plan_is_safe ... ok
+test placement_executor::tests::even_open_gate_does_not_consume_in_scaffolding ... ok
+test placement::tests::display_gpu_is_never_assigned ... ok
+test placement_executor::tests::device_groups_are_contiguous_per_device ... ok
+test placement_executor::tests::gate_defaults_closed ... ok
+test placement_executor::tests::from_report_never_consumes_and_keeps_routes_blocked ... ok
+test placement_executor::tests::routing_plan_keeps_cpu_only_legacy ... ok
+test placement_executor::tests::routing_plan_blocks_gpu_layers_when_gate_closed ... ok
+test placement_executor::tests::routing_plan_none_is_safe ... ok
+test stream::tests::stop_can_match_the_replacement_character_on_final_flush ... ok
+test hardware::tests::tier_plan_includes_mdc9_placement_plan_cpu_only ... ok
+test hardware::tests::tier_plan_includes_mdc9_placement_plan_gpu_candidate ... ok
+
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 1165 filtered out; finished in 0.29s
+

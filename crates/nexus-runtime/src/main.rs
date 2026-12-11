@@ -3462,6 +3462,12 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             let placement_routing = engine.placement_routing_report();
             let placement_execution =
                 engine.placement_execution_plan(nexus_runtime::placement_executor::ExecutionGate::default());
+            // RTM-14: the report surfaces the advisory routing plan AND the
+            // compatibility view derived from the PlacementRoutingReport
+            // (placement_routing), so clients that consume the legacy handoff
+            // type see the same plan without re-deriving it. Execution remains
+            // scaffolding-only: execution_consumed is false and no device is
+            // created (MDC-9 / MDC-SR-4/5, AC-3).
 
             let prompt_token_ids = engine.prompt_token_ids(&prompt)?;
             let report = serde_json::json!({

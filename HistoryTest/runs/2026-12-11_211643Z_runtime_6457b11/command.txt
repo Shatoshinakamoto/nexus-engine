@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+C:/Users/[REDACTED:username]/.cargo/bin/cargo.exe test -p nexus-runtime --lib placement
