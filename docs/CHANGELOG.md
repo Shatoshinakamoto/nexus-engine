@@ -1,3 +1,32 @@
+## 2026-12-11 - MDC-9 execution wiring (advisory): PlacementPlan surfaced to engine/CLI (`nexus-runtime`)
+
+- **MDC-9 planning-to-execution handoff (advisory, no device created).** `nexus-runtime` now exposes the
+  computed N-device `PlacementPlan` through the engine and CLI without changing execution:
+  - `crates/nexus-runtime/src/placement.rs`: added `PlacementRoutingReport` +
+    `PlacementRoutingReport::from_plan(Option<&PlacementPlan>)`, the planning-to-routing handoff surface.
+    It counts GPU-resident / CPU-pinned / CPU-streamed assignments and the distinct device ids, and it
+    **always** sets `execution_consumed = false` (planning-only). Notes state explicitly that legacy
+    `tier_plan.assignments` and the single-tensor `gpu_q8` path remain authoritative until a parity-gated,
+    owner-consented multi-device executor consumes the plan.
+  - `crates/nexus-runtime/src/engine.rs`: added `NexusEngine::placement_plan()` and
+    `NexusEngine::placement_routing_report()` (read-only accessors; no device creation, no routing change).
+  - `crates/nexus-runtime/src/main.rs`: the `nexus-runtime run --json` report now includes `placement_plan`
+    and `placement_routing` alongside the existing `tier_plan` fields (`tier_plan_is_advisory: true` remains).
+- **Security / safety:** no GPU device is created, no `Maintain::Wait`, no GL/WebGPU backends, no CUDA/ROCm
+  path; display/ineligible refusal remains in the planner (MDC-SR-4, NIST AC-3/CM-7). The routing report is
+  derived data only (CWE-200: device ids/labels already in the plan). Saturating arithmetic unchanged
+  (CWE-190). Legacy execution is unchanged.
+- **Tests:** 3 new unit tests in `placement.rs` (`routing_report_is_advisory_and_never_marks_execution_consumed`,
+  `routing_report_cpu_only_plan_is_explicit`, `routing_report_none_plan_defaults_safe`) and a strengthened
+  `cpu_only_fixture` assertion. `cargo test -p nexus-runtime --lib -- placement` → `22 passed; 0 failed; 1165
+  filtered out` (0.30 s). Full `cargo test -p nexus-runtime --lib` → `1180 passed; 0 failed; 7 ignored`
+  (7.15 s). `cargo check -p nexus-runtime --all-targets` (dev) exit 0.
+- **Docs:** `docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md` MDC-9 row records the advisory execution-wiring step.
+- **Remaining (not claimed):** a parity-gated, owner-consented multi-device executor that actually routes by
+  the plan; desktop Devices panel (MDC-16); owner-PC two-GPU split run (one model over 7900 XT + RX 580 vs
+  each alone), archived. RX 580 parity remains blocked by MDC-19.
+- **HistoryTest:** [`2026-12-11_075906Z_runtime_01bf96c`](../HistoryTest/runs/2026-12-11_075906Z_runtime_01bf96c/RUN.md) (22 passed; 0 failed, placement filter; full lib 1180 passed / 0 failed / 7 ignored).
+
 ## 2026-12-11 - MDC-9 helper follow-up: MoE expert-heat and replica placement (`nexus-runtime/src/placement.rs`)
 
 - **MDC-9 planning helpers (no execution change, no device created).** `crates/nexus-runtime/src/placement.rs`

@@ -657,6 +657,96 @@ pub fn plan_replicas(
     out
 }
 
+/// MDC-9: advisory routing report derived from a [`PlacementPlan`].
+///
+/// This is the planning-to-execution handoff surface. It is intentionally
+/// advisory: `execution_consumed` is false until a parity-gated, owner-consented
+/// multi-device executor actually routes work by this plan. Legacy single-tensor
+/// `gpu_q8` execution remains authoritative.
+///
+/// # Security
+/// - NIST SP 800-53 CM-7 / MDC-SR-4: the report only reflects a plan that already
+///   refused display/ineligible devices; it does not create devices or perform GPU work.
+/// - CWE-200: contains only device ids/labels already present in the plan, no secrets.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PlacementRoutingReport {
+    /// Whether an execution path consumed this plan. Always false in this build.
+    pub execution_consumed: bool,
+    /// Strategy selected by the planner, if any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub strategy: Option<PlacementStrategy>,
+    /// Device ids that hold at least one resident GPU layer in the plan.
+    pub planned_gpu_device_ids: Vec<String>,
+    /// Device ids that hold pinned/streamed CPU work in the plan.
+    pub planned_cpu_device_ids: Vec<String>,
+    /// Number of layers planned as GPU-resident.
+    pub planned_gpu_layers: usize,
+    /// Number of layers planned as CPU-pinned.
+    pub planned_cpu_pinned_layers: usize,
+    /// Number of layers planned as CPU-streamed.
+    pub planned_cpu_streamed_layers: usize,
+    /// Human-readable routing note (advisory).
+    pub note: String,
+}
+
+impl PlacementRoutingReport {
+    /// Build an advisory report from an optional plan.
+    pub fn from_plan(plan: Option<&PlacementPlan>) -> Self {
+        let Some(plan) = plan else {
+            return Self {
+                execution_consumed: false,
+                strategy: None,
+                planned_gpu_device_ids: Vec::new(),
+                planned_cpu_device_ids: Vec::new(),
+                planned_gpu_layers: 0,
+                planned_cpu_pinned_layers: 0,
+                planned_cpu_streamed_layers: 0,
+                note: "no placement plan computed; legacy tier assignments are authoritative".to_string(),
+            };
+        };
+        let mut gpu_ids = std::collections::BTreeSet::new();
+        let mut cpu_ids = std::collections::BTreeSet::new();
+        let mut gpu_layers = 0usize;
+        let mut cpu_pinned = 0usize;
+        let mut cpu_streamed = 0usize;
+        for a in &plan.assignments {
+            match a.placement {
+                PlacementKind::GpuResident => {
+                    gpu_layers += 1;
+                    gpu_ids.insert(a.device_id.clone());
+                }
+                PlacementKind::CpuPinned => {
+                    cpu_pinned += 1;
+                    cpu_ids.insert(a.device_id.clone());
+                }
+                PlacementKind::CpuStreamed => {
+                    cpu_streamed += 1;
+                    cpu_ids.insert(a.device_id.clone());
+                }
+            }
+        }
+        let note = if gpu_layers == 0 {
+            "advisory: plan is CPU-only; execution remains on CPU/legacy path".to_string()
+        } else {
+            format!(
+                "advisory: plan selects {} GPU-resident layer(s) on {} device(s); execution still uses legacy assignments/single-tensor gpu_q8 until a parity-gated multi-device executor consumes this plan",
+                gpu_layers,
+                gpu_ids.len()
+            )
+        };
+        Self {
+            execution_consumed: false,
+            strategy: Some(plan.strategy.clone()),
+            planned_gpu_device_ids: gpu_ids.into_iter().collect(),
+            planned_cpu_device_ids: cpu_ids.into_iter().collect(),
+            planned_gpu_layers: gpu_layers,
+            planned_cpu_pinned_layers: cpu_pinned,
+            planned_cpu_streamed_layers: cpu_streamed,
+            note,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -759,6 +849,11 @@ mod tests {
         let plan = plan_placement(&[DeviceBudget::cpu(8 * 1024 * 1024 * 1024)], &m, 8 * 1024 * 1024 * 1024);
         assert_eq!(plan.strategy, PlacementStrategy::CpuOnly);
         assert_eq!(plan.assignments.len(), 8);
+        let report = PlacementRoutingReport::from_plan(Some(&plan));
+        assert!(!report.execution_consumed);
+        assert_eq!(report.strategy, Some(PlacementStrategy::CpuOnly));
+        assert_eq!(report.planned_gpu_layers, 0);
+        assert!(report.note.contains("CPU-only"));
     }
 
     #[test]
@@ -872,5 +967,39 @@ mod tests {
         let devs = vec![gpu("wgpu:0", "Primary", 24, 100.0), display, bad];
         let reps = plan_replicas(&devs, 1024, "wgpu:0", 8);
         assert!(reps.is_empty());
+    }
+
+    #[test]
+    fn routing_report_is_advisory_and_never_marks_execution_consumed() {
+        let m = model(4, 1024 * 1024 * 1024, 0);
+        let devs = vec![gpu("wgpu:0", "7900 XT", 24, 100.0), DeviceBudget::cpu(32 * 1024 * 1024 * 1024)];
+        let plan = plan_placement(&devs, &m, 32 * 1024 * 1024 * 1024);
+        let report = PlacementRoutingReport::from_plan(Some(&plan));
+        assert!(!report.execution_consumed, "planning-only: execution must not be marked consumed");
+        assert_eq!(report.strategy, Some(PlacementStrategy::SingleDevice));
+        assert_eq!(report.planned_gpu_layers, 4);
+        assert_eq!(report.planned_cpu_pinned_layers, 0);
+        assert_eq!(report.planned_gpu_device_ids, vec!["wgpu:0".to_string()]);
+        assert!(report.note.contains("advisory"));
+    }
+
+    #[test]
+    fn routing_report_cpu_only_plan_is_explicit() {
+        let m = model(2, 100, 0);
+        let plan = plan_placement(&[DeviceBudget::cpu(1024)], &m, 1024);
+        let report = PlacementRoutingReport::from_plan(Some(&plan));
+        assert!(!report.execution_consumed);
+        assert_eq!(report.planned_gpu_layers, 0);
+        assert!(report.planned_cpu_pinned_layers > 0 || report.planned_cpu_streamed_layers > 0);
+        assert!(report.note.contains("CPU-only"));
+    }
+
+    #[test]
+    fn routing_report_none_plan_defaults_safe() {
+        let report = PlacementRoutingReport::from_plan(None);
+        assert!(!report.execution_consumed);
+        assert_eq!(report.strategy, None);
+        assert!(report.planned_gpu_device_ids.is_empty());
+        assert!(report.note.contains("legacy tier assignments are authoritative"));
     }
 }

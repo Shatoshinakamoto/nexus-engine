@@ -1,0 +1,11 @@
+id: 2026-12-11_075906Z_runtime_01bf96c
+verdict: pass
+verdict_reason: not recorded
+passed: 22
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 01bf96cbdfa21eb4ba4d1738c5f705fe6edd3acc
+machine: ci

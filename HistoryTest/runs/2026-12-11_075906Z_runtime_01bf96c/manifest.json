@@ -1,0 +1,54 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "061ef690a67fe2ca8c9b60c0c3642ed4da9a34236c45f42b982a5a316d916ff1",
+   "size": 1958
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "6f9480d914fc740f8b5200266aadb8b17adc1607ee9f4bff17995be4ca20b963",
+   "size": 120
+  },
+  "results/summary.txt": {
+   "sha256": "3f54fbd5cbd9139278241f09eabccf6c59a2337fc8352115fd2d88f40828c24f",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0d62557ac56bdf02aea672bfb6b99a5b11eab9cfd19b8312b65782c3f3a1d0a8",
+  "run_id": "2026-12-11_064911Z_runtime_bd1771b"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-11T07:59:06Z",
+  "commit": "01bf96cbdfa21eb4ba4d1738c5f705fe6edd3acc",
+  "count_unit": "",
+  "date_utc": "2026-12-11T07:59:06Z",
+  "dirty": true,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-11_075906Z_runtime_01bf96c",
+  "kind": "unit",
+  "machine": "ci",
+  "passed": 22,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "owner: MDC-9 execution wiring",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "MDC-9 advisory execution wiring: PlacementRoutingReport + engine/CLI accessors",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

@@ -2698,6 +2698,23 @@ impl NexusEngine {
         &self.tier_plan
     }
 
+    /// MDC-9: advisory N-device placement plan (planning-only).
+    ///
+    /// This is derived from read-only device facts at load time and is surfaced
+    /// for diagnostics/routing decisions. It does NOT create a GPU device and it
+    /// does NOT change execution: legacy `tier_plan.assignments` and the existing
+    /// single-tensor `gpu_q8` path remain authoritative until an owner-consented,
+    /// parity-gated multi-device executor consumes it.
+    pub fn placement_plan(&self) -> Option<&crate::placement::PlacementPlan> {
+        self.tier_plan.placement.as_ref()
+    }
+
+    /// MDC-9: compact advisory routing report for logs/CLI/server.
+    /// `execution_consumed` is always false in this build (planning-only wiring).
+    pub fn placement_routing_report(&self) -> crate::placement::PlacementRoutingReport {
+        crate::placement::PlacementRoutingReport::from_plan(self.tier_plan.placement.as_ref())
+    }
+
     /// Allocates a fresh [`InferenceState`] with KV caches ONLY for Attention layers
     /// and persistent $O(1)$ [`SsmLayerState`]s ONLY for `MambaSsm` layers.
     pub fn new_state(&self) -> Result<InferenceState> {
