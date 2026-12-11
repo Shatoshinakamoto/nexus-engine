@@ -490,6 +490,122 @@ fn finalize(
     PlacementPlan { strategy, assignments, device_loads, rationale, refused }
 }
 
+/// MDC-9 helper: place MoE experts by observed heat (pure planning, no device created).
+///
+/// Experts are assigned hottest-first to the fastest eligible non-display GPU with remaining
+/// budget; overflow goes to CPU (pinned when budget allows, else streamed). This gives the
+/// `nns_moe` / `neuro_elastic` heat signal a deterministic placement target without wiring it
+/// into execution yet.
+///
+/// # Security
+/// - NIST SP 800-53 CM-7 / MDC-SR-4: ineligible or display devices are never assigned.
+/// - NIST SP 800-53 SC-5 / CWE-190: byte accounting is saturating; heat values are treated
+///   as opaque scores (non-finite values sort last).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ExpertPlacement {
+    pub expert_index: usize,
+    pub device_id: String,
+    pub bytes: u64,
+    /// The heat score supplied by the caller (0.0 when unknown).
+    pub heat: f64,
+    pub placement: PlacementKind,
+}
+
+pub fn plan_expert_placement(
+    devices: &[DeviceBudget],
+    expert_bytes: u64,
+    expert_heat: &[f64],
+) -> Vec<ExpertPlacement> {
+    let mut candidates: Vec<DeviceBudget> = Vec::new();
+    for d in devices {
+        if d.eligible && !d.is_display {
+            candidates.push(d.clone());
+        }
+    }
+    // Ensure a CPU fallback exists.
+    if !candidates.iter().any(|d| d.is_cpu) {
+        candidates.push(DeviceBudget::cpu(u64::MAX / 4));
+    }
+    candidates.sort_by_key(device_order_key);
+    let mut states: Vec<DeviceState> = candidates.into_iter().map(DeviceState::new).collect();
+
+    // Sort experts hottest-first; stable tiebreak on index.
+    let mut order: Vec<usize> = (0..expert_heat.len()).collect();
+    order.sort_by(|&a, &b| {
+        let ha = expert_heat.get(a).copied().unwrap_or(0.0);
+        let hb = expert_heat.get(b).copied().unwrap_or(0.0);
+        let ha = if ha.is_finite() { ha } else { f64::NEG_INFINITY };
+        let hb = if hb.is_finite() { hb } else { f64::NEG_INFINITY };
+        hb.partial_cmp(&ha).unwrap_or(std::cmp::Ordering::Equal).then(a.cmp(&b))
+    });
+
+    let mut out = Vec::with_capacity(expert_heat.len());
+    // Pre-fill in original order with defaults; then assign by heat order.
+    let mut assigned: Vec<Option<ExpertPlacement>> = vec![None; expert_heat.len()];
+    for idx in order {
+        let heat = expert_heat.get(idx).copied().unwrap_or(0.0);
+        let mut placed = false;
+        // Prefer non-CPU eligible devices first (states already sorted).
+        for s in &mut states {
+            if s.budget.is_cpu {
+                continue;
+            }
+            if s.can_fit(expert_bytes) {
+                s.take(expert_bytes);
+                assigned[idx] = Some(ExpertPlacement {
+                    expert_index: idx,
+                    device_id: s.budget.id.clone(),
+                    bytes: expert_bytes,
+                    heat,
+                    placement: PlacementKind::GpuResident,
+                });
+                placed = true;
+                break;
+            }
+        }
+        if !placed {
+            // CPU pinned or streamed.
+            if let Some(cpu) = states.iter_mut().find(|s| s.budget.is_cpu) {
+                let placement = if cpu.can_fit(expert_bytes) {
+                    cpu.take(expert_bytes);
+                    PlacementKind::CpuPinned
+                } else {
+                    PlacementKind::CpuStreamed
+                };
+                assigned[idx] = Some(ExpertPlacement {
+                    expert_index: idx,
+                    device_id: cpu.budget.id.clone(),
+                    bytes: expert_bytes,
+                    heat,
+                    placement,
+                });
+            } else {
+                assigned[idx] = Some(ExpertPlacement {
+                    expert_index: idx,
+                    device_id: "cpu".to_string(),
+                    bytes: expert_bytes,
+                    heat,
+                    placement: PlacementKind::CpuStreamed,
+                });
+            }
+        }
+    }
+    for (i, a) in assigned.into_iter().enumerate() {
+        if let Some(p) = a {
+            out.push(p);
+        } else {
+            out.push(ExpertPlacement {
+                expert_index: i,
+                device_id: "cpu".to_string(),
+                bytes: expert_bytes,
+                heat: expert_heat.get(i).copied().unwrap_or(0.0),
+                placement: PlacementKind::CpuStreamed,
+            });
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -645,5 +761,41 @@ mod tests {
         let m = ModelShape { layers: vec![], shared_bytes: 0 };
         let plan = plan_placement(&[DeviceBudget::cpu(1024)], &m, 1024);
         assert!(plan.assignments.is_empty());
+    }
+
+    #[test]
+    fn expert_heat_places_hottest_on_fastest_gpu() {
+        // 4 experts * 1 GiB, heat favors experts 2 and 0. GPU has 2 GiB budget.
+        let devs = vec![
+            gpu("wgpu:0", "7900 XT", 2, 120.0),
+            DeviceBudget::cpu(64 * 1024 * 1024 * 1024),
+        ];
+        let out = plan_expert_placement(&devs, 1024 * 1024 * 1024, &[0.1, 0.0, 0.9, -1.0]);
+        assert_eq!(out.len(), 4);
+        let by_idx: std::collections::BTreeMap<usize, _> = out.iter().map(|e| (e.expert_index, e.clone())).collect();
+        assert_eq!(by_idx[&2].placement, PlacementKind::GpuResident);
+        assert_eq!(by_idx[&0].placement, PlacementKind::GpuResident);
+        assert_eq!(by_idx[&1].device_id, "cpu");
+        assert_eq!(by_idx[&3].device_id, "cpu");
+        assert!(by_idx[&2].device_id == "wgpu:0");
+    }
+
+    #[test]
+    fn expert_heat_refuses_display_and_ineligible() {
+        let mut display = gpu("wgpu:0", "Display", 24, 200.0);
+        display.is_display = true;
+        let mut bad = gpu("cuda:0", "Bad", 24, 500.0);
+        bad.eligible = false;
+        let out = plan_expert_placement(&[display, bad, DeviceBudget::cpu(1024)], 128, &[1.0, 2.0]);
+        assert!(out.iter().all(|e| e.device_id == "cpu"));
+    }
+
+    #[test]
+    fn expert_heat_handles_non_finite_and_empty() {
+        let out = plan_expert_placement(&[DeviceBudget::cpu(1024)], 64, &[]);
+        assert!(out.is_empty());
+        let out2 = plan_expert_placement(&[DeviceBudget::cpu(1024)], 64, &[f64::NAN, 1.0]);
+        assert_eq!(out2.len(), 2);
+        assert!(out2.iter().any(|e| e.expert_index == 1 && e.placement == PlacementKind::CpuPinned));
     }
 }

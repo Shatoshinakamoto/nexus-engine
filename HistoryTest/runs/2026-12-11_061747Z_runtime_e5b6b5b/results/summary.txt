@@ -1,0 +1,11 @@
+id: 2026-12-11_061747Z_runtime_e5b6b5b
+verdict: pass
+verdict_reason: All placement tests pass including 3 new expert-heat cases.
+passed: 17
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: e5b6b5b59e1c77ef72fef05c8a360f4be2634f80
+machine: cloud

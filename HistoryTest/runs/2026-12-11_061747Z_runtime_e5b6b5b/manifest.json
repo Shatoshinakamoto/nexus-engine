@@ -1,0 +1,54 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6d47b9d26b4f4be0024d116317ac938e93998356998a1a4ded2e08aed31f60e1",
+   "size": 1630
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "b3ce24874a275b7f383c241650add3b64cbeecab17dc6ac9e2049682554b73ed",
+   "size": 126
+  },
+  "results/summary.txt": {
+   "sha256": "0a2319beecee79764f951fc20206c8cb76119443695c502cc2415251eabcf892",
+   "size": 299
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6cfab53656d8810b41feebe8973df0385370672f82e2b23a128e5d61d87db3d6",
+  "run_id": "2026-12-11_060435Z_runtime_3d07f08"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-11T06:17:47Z",
+  "commit": "e5b6b5b59e1c77ef72fef05c8a360f4be2634f80",
+  "count_unit": "",
+  "date_utc": "2026-12-11T06:17:47Z",
+  "dirty": true,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-11_061747Z_runtime_e5b6b5b",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 17,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "owner goal session",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "MDC-9: MoE expert-heat placement helper (planning-only)",
+  "verdict": "pass",
+  "verdict_reason": "All placement tests pass including 3 new expert-heat cases."
+ },
+ "schema": 1
+}

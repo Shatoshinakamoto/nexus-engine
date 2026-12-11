@@ -1950,3 +1950,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-11_051741Z_runtime_77acc30,2026-12-11T05:17:41Z,runtime,77acc30,,other,pass,1,0,0,"MDC-7 GPU parity (RX 7900 XT, Vulkan) - prepared Q8 matvec"
 2026-12-11_054907Z_runtime_0fdc9ca,2026-12-11T05:49:07Z,runtime,0fdc9ca,,cloud container,pass,16,0,0,MDC-9 wiring: TierPlan carries the N-device placement plan
 2026-12-11_060435Z_runtime_3d07f08,2026-12-11T06:04:35Z,runtime,3d07f08,,cloud container,pass,17,0,0,MDC-9 follow-up: enumerate all WGPU adapters for placement; mark non-hardware ineligible
+2026-12-11_061747Z_runtime_e5b6b5b,2026-12-11T06:17:47Z,runtime,e5b6b5b,,cloud container,pass,17,0,0,MDC-9: MoE expert-heat placement helper (planning-only)
