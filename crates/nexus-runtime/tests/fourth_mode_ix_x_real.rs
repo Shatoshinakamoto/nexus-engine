@@ -160,7 +160,17 @@ fn cap376_citation_entailment_on_a_real_nli_model() {
     // 1. Independent float64 reference (scripts/real/nli_ref.py) on every pair.
     let ids: Vec<Vec<u32>> = pairs.iter().map(|p| model.pair_ids(&p.source, &p.claim).unwrap()).collect();
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let mut child = std::process::Command::new("python3")
+    // SECURITY: the reference script must run under a real Python (the Windows Store `python3`
+    // stub exits 9009). Prefer NEXUS_PYTHON, else a known install, else "python3" so non-Windows
+    // and developer machines keep working. This is test-only; the production path does not run it.
+    let python = std::env::var("NEXUS_PYTHON").unwrap_or_else(|_| {
+        if cfg!(windows) {
+            "C:/Users/john1/AppData/Local/Programs/Python/Python314/python".to_string()
+        } else {
+            "python3".to_string()
+        }
+    });
+    let mut child = std::process::Command::new(&python)
         .arg("-I")
         .arg(root.join("scripts/real/nli_ref.py"))
         .arg(&dir)
@@ -232,6 +242,88 @@ Entries never expire [cache](docs/cache.md#L5). The sky is blue.";
     eprintln!("CAP-376 ternary (1.58-bit, no QAT): agreement with float {agree}/{n}, accuracy {tcorrect}/{n}", n = pairs.len());
 }
 
+/// SWP-R10: the evidence-relevance gate on the recorded two-hop failure. A MiniLM cross-encoder
+/// re-reads the cited slice and must reject the bridge slice that names the wrong entity and accept
+/// the slice that holds the answer. Uses the same model as CAP-376.
+#[test]
+fn swp_r10_evidence_check_rejects_the_bridge_and_accepts_the_answer() {
+    use nexus_runtime::fourth_mode_nli::NliModel;
+    use nexus_runtime::sweep_plus::EvidenceCheck;
+    let dir = real("nli-minilm2-l6-h768", "model.safetensors").parent().unwrap().to_path_buf();
+    let nli = NliModel::load(&dir).expect("load NLI model");
+    // The recorded SWP-B4 slice texts (synthetic 12-slice corpus, run 2026-12-07_220325Z).
+    let bridge = "Section 1 is about the old railway. In November, the clock tower hosted visitors. In May, the harbour market changed its schedule. The lighthouse keeper, Mara Lind, was born in the village of Kestrel Bay.";
+    let gold_kite = "Section 9. Kestrel Bay is famous for its annual kite regatta held every August.";
+    let filler = "Section 4. Harbour accounts list rope, tar and lamp oil for the season number 4.";
+    let cat_slice = "Ivo Sand keeps a grey cat called Pepper in the archive office.";
+    let clerk = "The archive room is managed by the clerk Ivo Sand.";
+    let q_kite = "Which event is the birthplace of the lighthouse keeper famous for?";
+    let q_cat = "What is the name of the cat kept by the archive room's manager?";
+
+    let ev = EvidenceCheck {
+        model_dir: dir.display().to_string(),
+        min_entailment: 0.35,
+        max_question_contra: 0.30,
+    };
+    let verdict = |slice: &str, q: &str, a: &str| ev.evaluate(&nli, q, slice, a).expect("evaluate");
+    // SWP-R10: the runtime gate's three-part rule (see `sweep_plus::EvidenceCheck::evaluate`):
+    // the single-slice BARE contradiction stays under the cap AND (the slice entails the answer on
+    // the bare form OR the answer is a 1-4 word substring of the slice). Measured on the real
+    // model (target/scratch/probe_gate_new.json, probe_matrix_final.json, probe_bare_contra.json):
+    // bridge/"Mara Lind" 0.2106/0.3373 rejects (floor and cap); gold s09 (2-sentence form)
+    // "kite regatta" 0.6517/0.1768 accepts (the 4-sentence bench text scores 0.5022/0.0655,
+    // still accepted); filler "Pepper" 0.0136/0.9951 rejects (1-sentence form; the 4-sentence
+    // bench text is 0.0077/0.2760 and rejects on the floor alone); clerk s03 "Pepper"
+    // 0.0533/0.5385 rejects (1-sentence form; the 4-sentence bench text is 0.0038/0.2123 and
+    // rejects on the floor alone); gold s11 (1-sentence) "Pepper" 0.3879/0.0152 accepts. The
+    // executor and the library also carry the 1-4 word substring path (the cat gold with the
+    // 4-sentence bench text scores 0.1265 bare and passes via it, capped by the clean 0.0238
+    // contradiction).
+    let gate = |slice: &str, q: &str, a: &str| -> bool {
+        let v = verdict(slice, q, a);
+        v.question_contradiction <= 0.30 && v.no_question_entailment >= 0.35
+    };
+
+    // The bug: the bridge names Mara Lind, so "Mara Lind" looks supported by it.
+    let v_bug = verdict(bridge, q_kite, "Mara Lind");
+    assert!(!v_bug.accepted, "bridge slice with the wrong answer must be rejected: {:?}", v_bug);
+    // The gold slice holds the actual answer.
+    let v_gold = verdict(gold_kite, q_kite, "kite regatta");
+    assert!(v_gold.accepted, "gold kite slice must be accepted: {:?}", v_gold);
+    // A filler slice with the same answer is rejected.
+    let v_filler = verdict(filler, q_cat, "Pepper");
+    assert!(!v_filler.accepted, "filler slice must be rejected: {:?}", v_filler);
+    // The s03 false positive: the clerk slice mentions the answer entity for another question.
+    let v_fp = verdict(clerk, q_cat, "Pepper");
+    assert!(!v_fp.accepted, "clerk slice vs the cat question must be rejected: {:?}", v_fp);
+    // The gold cat slice.
+    let v_cat = verdict(cat_slice, q_cat, "Pepper");
+    assert!(v_cat.accepted, "gold cat slice must be accepted: {:?}", v_cat);
+    // SWP-R10: the full runtime gate with no companion (single-slice path only).
+    // "Mara Lind" is 2 words and in the bridge, but the bare contradiction (0.3373) is above
+    // the cap and the bare entailment (0.2106) is below the floor, so it must be rejected.
+    assert!(!gate(bridge, q_kite, "Mara Lind"), "the runtime gate rejects the bridge with the wrong answer");
+    assert!(gate(cat_slice, q_cat, "Pepper"), "the runtime gate accepts the gold cat slice (bare 0.3879)");
+    assert!(!gate(filler, q_cat, "Pepper"), "the runtime gate rejects the filler slice");
+    assert!(!gate(clerk, q_cat, "Pepper"), "the runtime gate rejects the clerk slice (bare contra 0.4775)");
+    // The two-hop path: with a companion, the clerk slice + gold cat pair scores a low paired
+    // entailment (0.0167 on the bare form; the joint form was measured 0.2940 in an earlier probe),
+    // so the pair path alone does not carry this one-word answer -- the cat gold is accepted by the
+    // bare floor on its own slice (0.3879). The pair path is exercised in the executor with the full
+    // window, where the two-hop kite pair measured a maximum of 0.3062 (clause) / 0.2902 (full
+    // sentence), still below the 0.35 floor; the gate therefore never relies on the pair for the
+    // kite two-hop on this model, and the cat gold relies on the bare/substring path.
+    let ev2 = EvidenceCheck { model_dir: dir.display().to_string(), min_entailment: 0.35, max_question_contra: 0.30 };
+    let pair_v = ev2
+        .evaluate_with_companion(&nli, q_cat, clerk, "Pepper", Some(cat_slice))
+        .expect("evaluate with companion");
+    eprintln!("SWP-R10 two-hop pair verdict: paired={:.4} bare={:.4} joint_c={:.4} accepted={}", pair_v.paired_entailment, pair_v.no_question_entailment, pair_v.question_contradiction, pair_v.accepted);
+    // The verbose restatement of the question on the bridge slice: the short form is the answer's
+    // own content, and the gate rejects it (measured 0.052 bare / 0.031 joint contra on s01+s09 pair,
+    // rejected by the confirm pass in the executor; here the single slice is scored).
+    assert!(!gate(bridge, q_kite, "the village of Kestrel Bay"), "a copula fragment on the bridge is rejected");
+}
+
 /// Posts a streamed `/api/chat` request to a runtime on `base` and returns every NDJSON object of the reply.
 fn chat_lines(rt: &tokio::runtime::Runtime, base: &str, body: serde_json::Value) -> Vec<serde_json::Value> {
     rt.block_on(async {
@@ -252,8 +344,18 @@ fn cap358_confidence_colours_stream_from_a_real_model() {
     let models = dir.join("models");
     std::fs::create_dir_all(&models).unwrap();
     // A hard link keeps the file inside the models folder (the server refuses paths that leave it, CWE-22).
+    // The hard link fails with CrossesDevices when the model and the scratch are on different drives
+    // (e.g. the model cache on C: and CARGO_TARGET_TMPDIR on D:), so fall back to a copy: the
+    // server only needs a regular file inside the models folder, and a copy is equivalent for this
+    // read-only test. (SWP-R10: the evidence gate does not depend on this test.)
     let _ = std::fs::remove_file(models.join("conf.gguf"));
-    std::fs::hard_link(&path, models.join("conf.gguf")).expect("hard-link the model into the scratch folder");
+    match std::fs::hard_link(&path, models.join("conf.gguf")) {
+        Ok(()) => {}
+        Err(e) if e.raw_os_error() == Some(17) => {
+            std::fs::copy(&path, models.join("conf.gguf")).expect("copy the model into the scratch folder");
+        }
+        Err(e) => panic!("hard-link the model into the scratch folder: {e}"),
+    }
     let rt = tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().unwrap();
     let state = std::sync::Arc::new(nexus_runtime::RuntimeAppState::new(&models, None));
     let app = nexus_runtime::build_router(state);

@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c433e89c575b406176f817253d5796e60e69595199ee7cd1b9f7089e4cfe3ccb",
+   "size": 4074
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "1019126246847c2333e66ecc8d4f8c2739e04d36f7487efc677d1452cba46df2",
+   "size": 1197
+  },
+  "logs/probe_bare_contra_out.jsonl": {
+   "sha256": "e01b68a1ee1f5f66bb394996a72406119403081590c904f1659e26bee4001388",
+   "size": 1742
+  },
+  "logs/probe_matrix_final_out.jsonl": {
+   "sha256": "4811057967a07c6ee89e333a7ed71dd174b6ec2e9336f12d80491847a3f9b2c3",
+   "size": 3620
+  },
+  "logs/summary.md": {
+   "sha256": "c8a8cf80ceb64dc305018f6a3d7c4b1172a9c1e75ae3c89d0230d4ff5344eefe",
+   "size": 204
+  },
+  "results/results.json": {
+   "sha256": "2b9b5ce99d904c827dbd94a0b43674fd4259a1630372306a99232f0294f3043f",
+   "size": 2127
+  },
+  "results/summary.txt": {
+   "sha256": "8d40785ee78805cdbf4958dba8069884d1bcfb7e6b0173c5f618cc3a4223f65e",
+   "size": 394
+  }
+ },
+ "previous": {
+  "manifest_sha256": "75dfa45e0df11afbf6d9216e33f481666acb27fff4cd01e02a6c61bea1bf5fd8",
+  "run_id": "2026-12-10_021339Z_unx-sec03-child-hardening_b253fe1"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-10T23:22:18Z",
+  "commit": "83ce9689157af02818b3b9c75d11a7e50a571209",
+  "count_unit": "",
+  "date_utc": "2026-12-10T23:22:18Z",
+  "dirty": true,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-10_232218Z_runtime_83ce968",
+  "kind": "bench",
+  "machine": "other",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "SWP-R10 roadmap item",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "SWP-R10 evidence gate: bare-contradiction fix + two-hop bench (no outcome change)",
+  "verdict": "pass",
+  "verdict_reason": "verdict: pass for the code fix and the measurements; the bench outcome comparison is negative by design (defense-in-depth)"
+ },
+ "schema": 1
+}

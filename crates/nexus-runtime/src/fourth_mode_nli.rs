@@ -122,6 +122,10 @@ pub struct NliModel {
     /// label name per output index (from config `id2label`).
     pub labels: Vec<String>,
     entail_idx: usize,
+    /// SWP-R10: the evidence-gate thresholds (defaults 0.35 / 0.30). The executor reads these so
+    /// a caller can pass custom thresholds and still have them take effect on the gate.
+    pub min_entailment: f32,
+    pub max_question_contra: f32,
 }
 
 /// Reads a safetensors file into named f32 tensors (F32 / F16 / BF16 accepted).
@@ -249,7 +253,25 @@ impl NliModel {
         };
         // RoBERTa positions start after the padding index (padding_idx + 1).
         let pos_offset = if prefix == "roberta" { cfg["pad_token_id"].as_u64().unwrap_or(1) as usize + 1 } else { 0 };
-        Ok(NliModel { tok, word, pos, ttype, ln_emb, layers, head_dense, head_out, hidden, heads, max_pos, pos_offset, labels, entail_idx })
+        Ok(NliModel {
+            tok,
+            word,
+            pos,
+            ttype,
+            ln_emb,
+            layers,
+            head_dense,
+            head_out,
+            hidden,
+            heads,
+            max_pos,
+            pos_offset,
+            labels,
+            entail_idx,
+            // SWP-R10 defaults; EvidenceCheck::open sets them from the extras.
+            min_entailment: crate::sweep_plus::DEFAULT_MIN_EVIDENCE_ENTAILMENT,
+            max_question_contra: crate::sweep_plus::DEFAULT_MAX_QUESTION_CONTRADICTION,
+        })
     }
 
     /// Replaces every encoder projection with its ternary (1.58-bit) version.

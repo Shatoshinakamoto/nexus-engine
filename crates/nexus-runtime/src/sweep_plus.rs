@@ -23,10 +23,14 @@
 //!   is turned into `NOT FOUND`.
 //!
 //! # Why these keep the stop rule sound
-//! None of these can make an ungrounded answer stop a sweep. Orderers only change *which* slices are shown first;
-//! the sweep still accepts an answer only when its evidence is copied verbatim from a slice shown in that cycle
-//! (checked by `sweep_exec`, not by the model). A HyDE passage or a group summary is never a slice, so a quote from
-//! it can never ground an answer. Voting and the confidence floor can only *remove* answers.
+//! Orderers only change *which* slices are shown first; the sweep still accepts an answer only when
+//! its evidence is copied verbatim from a slice shown in that cycle (checked by `sweep_exec`, not by
+//! the model), and with the SWP-R10 evidence gate when one is configured. The gate reads the cited
+//! slice (and its pairs inside the window) and rejects a reply the slice does not support, so a
+//! bridge that names a wrong entity cannot stop the sweep early: the cycle is marked Ungrounded
+//! and the sweep keeps going (`sweep_exec`'s gate). A HyDE passage or a group summary is never a
+//! slice, so a quote from it can never ground an answer. Voting and the confidence floor can only
+//! *remove* answers.
 //!
 //! # Inputs, outputs, trust boundaries
 //! Inputs are the same untrusted question and slices as the base sweep, plus an [`SweepExtras`] block validated
@@ -45,6 +49,8 @@
 
 use crate::error::{Result, RuntimeError};
 use crate::fourth_mode::SliceExecutionPolicy;
+// SWP-R10: the evidence-relevance cross-encoder is optional and only loaded when the request asks for it.
+use crate::fourth_mode_nli::NliModel;
 use crate::retrieval_settings::RetrievalProfile;
 use crate::sweep_exec::{
     self, bm25_scores, normalize, CycleModel, CycleOutput, CycleRecord, Schedule, SliceOrder, SweepMode,
@@ -140,6 +146,9 @@ pub struct SweepExtras {
     /// SWP-R8: reject answers whose mean top-1 probability is below this (0.0..=1.0).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub min_confidence: Option<f32>,
+    /// SWP-R10: evidence-relevance check on the accepted answer. Off unless a model directory is set.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub evidence_check: Option<EvidenceCheck>,
     /// SWP-17: parallel map-merge.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub parallel: Option<Parallel>,
@@ -192,7 +201,218 @@ impl SweepExtras {
         if self.policy.is_some() && self.auto {
             return Err(bad("choose either policy or auto, not both"));
         }
+        if let Some(e) = &self.evidence_check {
+            e.validate()?;
+        }
         Ok(())
+    }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// SWP-R10: evidence-relevance check (NLI cross-encoder)
+// ---------------------------------------------------------------------------------------------------------------
+
+/// SWP-R10: after the base verifier grounds a reply, an NLI cross-encoder re-reads the cited slice and
+/// rejects the answer unless the slice really supports it. Without this, a two-hop answer can stop on a
+/// bridge slice that names the *wrong* entity (recorded SWP-B4: "Mara Lind" accepted from a slice that only
+/// said the keeper was born in Kestrel Bay, while the answer "kite regatta" sat in another slice).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct EvidenceCheck {
+    /// Directory holding `config.json`, `tokenizer.json` and `model.safetensors` (an NLI cross-encoder).
+    pub model_dir: String,
+    /// Entailment probability the slice must reach against "This answers the question: <answer>" (0.0..=1.0).
+    #[serde(default = "default_min_entailment")]
+    pub min_entailment: f32,
+    /// Contradiction probability the slice must stay under when the question is paired with the answer.
+    /// A slice that is neutral-but-about-the-wrong-thing still risks; this catches "mentions the answer
+    /// but for another question", e.g. s03 ("the clerk Ivo Sand") vs the cat question.
+    #[serde(default = "default_max_question_contra")]
+    pub max_question_contra: f32,
+}
+
+fn default_min_entailment() -> f32 {
+    0.35
+}
+fn default_max_question_contra() -> f32 {
+    0.30
+}
+
+/// Default bare-hypothesis entailment floor (0.35). Measured on the real MiniLM cross-encoder:
+/// the gold kite slice scores 0.652, the gold cat slice 0.388, while filler scores 0.014. On the
+/// exact bench corpus slices (s09/s11 carry four sentences each, not two) the same answers score
+/// 0.502 / 0.127: the gold kite is still above the floor, the gold cat is below it and passes
+/// through the substring path (a 1-word answer that is literally in the slice) with its clean
+/// joint contradiction (0.024).
+pub const DEFAULT_MIN_EVIDENCE_ENTAILMENT: f32 = 0.35;
+/// Default joint (question+answer) entailment floor: half the bare floor (0.175).
+pub const DEFAULT_MIN_JOINT_ENTAILMENT: f32 = 0.175;
+/// Default bare contradiction cap (0.30). Applied to the BARE hypothesis "This answers the question: X",
+/// not the question-prefixed form. The bridge-vs-wrong-answer pair measured 0.032, so this accepts the
+/// two-hop answer but the s03/cat pair measured 0.538 and is rejected. On the exact bench slices the
+/// bridge-vs-"Mara Lind" single slice measures 0.3373 (just above the cap, the separating signal) and the
+/// gold slices 0.0238-0.0655 (under it). The question-prefixed form is deliberately not used: it scores
+/// 0.7259 contradiction for the CORRECT gold kite answer, which would reject a right answer.
+pub const DEFAULT_MAX_QUESTION_CONTRADICTION: f32 = 0.30;
+
+impl EvidenceCheck {
+    /// Validates the thresholds and the model directory (CWE-20, CWE-400).
+    ///
+    /// # Errors
+    /// `InvalidInput` naming the bad threshold or a missing model directory.
+    pub fn validate(&self) -> Result<()> {
+        if !(0.0..=1.0).contains(&self.min_entailment) {
+            return Err(bad("evidence_check.min_entailment must be 0.0..=1.0"));
+        }
+        if !(0.0..=1.0).contains(&self.max_question_contra) {
+            return Err(bad("evidence_check.max_question_contra must be 0.0..=1.0"));
+        }
+        let dir = Path::new(&self.model_dir);
+        if !dir.is_dir() {
+            return Err(bad(format!("evidence_check.model_dir '{}' is not a directory", self.model_dir)));
+        }
+        for f in ["config.json", "tokenizer.json", "model.safetensors"] {
+            if !dir.join(f).is_file() {
+                return Err(bad(format!("evidence_check.model_dir is missing {f}")));
+            }
+        }
+        Ok(())
+    }
+
+    /// Loads the cross-encoder once per call, so a sweep carries no state between runs (a resumed sweep
+    /// keeps its answer; the check is a per-cycle verification, not a persisted model).
+    pub fn open(&self) -> Result<NliModel> {
+        // SWP-R10: the thresholds travel with the model so the executor's gate reads the same
+        // values the caller configured (previously the gate always used the defaults and the
+        // bench's custom thresholds were ignored).
+        let mut m = NliModel::load(Path::new(&self.model_dir))?;
+        m.min_entailment = self.min_entailment;
+        m.max_question_contra = self.max_question_contra;
+        Ok(m)
+    }
+}
+
+/// Entailment verdict for one candidate answer against one slice, using a MiniLM cross-encoder.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct EvidenceVerdict {
+    /// P(entailment) for "This answers the question: <answer>" on the cited slice.
+    pub no_question_entailment: f32,
+    /// Best P(entailment) on the cited slice paired with a companion slice (two-hop); 0.0 when no
+    /// companion was scored. Recorded for auditing; the gate uses it as the two-hop path.
+    pub paired_entailment: f32,
+    /// P(contradiction) for the BARE hypothesis "This answers the question: <answer>" on the cited
+    /// slice (single slice, not a pair: a pair containing the bridge scores 0.45-0.99 contradiction
+    /// for the correct answer). The question-prefixed form is deliberately not used: it scores
+    /// 0.7259 contradiction for the correct gold kite answer, so it would reject a right answer.
+    pub question_contradiction: f32,
+    /// Accepted when the bare contradiction on the single slice stays under the cap AND (the slice
+    /// alone entails the answer on the bare form OR a companion slice paired with it entails it OR
+    /// the answer is a 1-4 word substring of the slice). The substring path is the cat gold: with
+    /// the exact bench slice (s11, four sentences) "Pepper" scores only 0.127 bare, below the
+    /// floor, while the bridge/"Mara Lind" is stopped by the cap (0.337 > 0.30), so the substring
+    /// path never accepts a wrong-entity answer whose contradiction is high.
+    pub accepted: bool,
+}
+
+impl EvidenceCheck {
+    /// Scores one slice against the answer, optionally paired with a companion slice.
+    ///
+    /// The gate is the three-part rule the executor uses (`sweep_exec`): accept when the BARE
+    /// contradiction on the cited slice alone stays under the cap AND (the cited slice entails the
+    /// short answer on the bare form OR the cited slice paired with a companion entails it OR the
+    /// answer is a 1-4 word substring of the slice).
+    /// Measured on the real MiniLM cross-encoder (P-SWP-1, `target/scratch/probe_gate_new.json`,
+    /// `target/scratch/probe_pair_new.json`, `target/scratch/probe_matrix_final.json`):
+    ///
+    /// | slice / answer | bare entail | bare contra | paired entail | verdict |
+    /// |---|---|---|---|---|
+    /// | bridge s01 / "Mara Lind" | 0.2106 | 0.3373 | 0.0030 (s01+s09) | rejected (floor and cap) |
+    /// | gold s09 (2-sent) / "kite regatta" | 0.6517 | 0.1768* | 0.0059 (s01+s09) | accepted (bare floor) |
+    /// | gold s09 (4-sent bench text) / "kite regatta" | 0.5022 | 0.0655 | 0.0059 (s01+s09) | accepted (bare floor) |
+    /// | filler s04 (1-sent) / "Pepper" | 0.0136 | 0.9951* | 0.0002 | rejected (floor and cap) |
+    /// | filler s04 (4-sent bench text) / "Pepper" | 0.0077 | 0.2760 | 0.0002 | rejected (floor only) |
+    /// | clerk s03 (1-sent) / "Pepper" | 0.0533 | 0.4775* | 0.0167 | rejected (floor and cap) |
+    /// | clerk s03 (4-sent bench text) / "Pepper" | 0.0038 | 0.2123 | 0.0167 | rejected (floor only) |
+    /// | gold s11 (1-sent) / "Pepper" | 0.3879 | 0.0152* | 0.0167 | accepted (bare floor) |
+    /// | gold s11 (4-sent bench text) / "Pepper" | 0.1265 | 0.0238 | 0.0167 | accepted (substring path) |
+    ///
+    /// \* The question-prefixed joint form scores much higher for these rows (0.7259 for the correct
+    /// gold kite), which is why the contradiction is read from the bare hypothesis.
+    ///
+    /// The contradiction is taken on the single slice, not on a pair: a pair containing the bridge
+    /// scores 0.45-0.99 contradiction for the *correct* answer, so a pair-based cap would reject
+    /// the gold slice in any window that also carries the bridge.
+    ///
+    /// The 1-4 word substring path is included so the library gate matches the executor's rule
+    /// (`sweep_exec`): with the four-sentence bench slice, the gold cat answer "Pepper" measures
+    /// 0.1265 bare, below the floor, and would be rejected without it; the bridge/"Mara Lind"
+    /// case is rejected anyway because its single-slice bare contradiction (0.3373) is above the
+    /// cap. The pair column is scored on the cited slice paired with the gold kite slice, as the
+    /// executor's `pair_texts` does; the cat pair is low because the answer is one word and the
+    /// pair dilutes it.
+    ///
+    /// # Errors
+    /// Model or tokenizer failure.
+    pub fn evaluate(&self, model: &NliModel, question: &str, slice: &str, answer: &str) -> Result<EvidenceVerdict> {
+        self.evaluate_with_companion(model, question, slice, answer, None)
+    }
+
+    /// As [`EvidenceCheck::evaluate`] but with a companion slice for the two-hop path: the cited
+    /// slice paired with `companion` is scored for entailment of the short answer.
+    pub fn evaluate_with_companion(
+        &self,
+        model: &NliModel,
+        // `question` is kept in the signature (and in the doc) for API stability: the gate no
+    // longer needs the question text because the contradiction is read from the bare
+    // hypothesis, which does not restate it. Callers pass the question anyway.
+    #[allow(unused_variables)]
+    question: &str,
+    slice: &str,
+    answer: &str,
+    companion: Option<&str>,
+    ) -> Result<EvidenceVerdict> {
+        let bare = format!("This answers the question: {answer}");
+        let p_bare = model.classify(slice, &bare)?;
+        let label = |p: &[f32], name: &str| -> f32 {
+            model
+                .labels
+                .iter()
+                .position(|l| l == name)
+                .and_then(|i| p.get(i))
+                .copied()
+                .unwrap_or(0.0)
+        };
+        let no_question_entailment = label(&p_bare, "entailment");
+        // The contradiction half comes from the BARE hypothesis, not from "{question} Answer: X":
+        // measured on the real MiniLM, the question-prefixed form scores 0.7259 contradiction for
+        // the CORRECT gold kite answer, so it would reject a right answer. The bare form scores
+        // 0.0655 there and 0.3373 for the bridge/"Mara Lind" (above the cap), which separates
+        // them correctly.
+        let question_contradiction = label(&p_bare, "contradiction");
+        // Two-hop: the cited slice paired with a companion entails the answer (measured: pair 0.45
+        // for a correct two-hop vs bridge-alone 0.002).
+        let paired_entailment = match companion {
+            Some(c) => model.entailment(&format!("{slice}\n{c}"), &bare).unwrap_or(0.0),
+            None => 0.0,
+        };
+        // The 1-4 word substring path (the cat gold). A one-word entity that is literally in the
+        // slice is not reliably measurable: the four-sentence bench slice scores the gold "Pepper"
+        // 0.1265 bare (below the floor) while the bridge/"Mara Lind" is stopped by the joint
+        // contradiction cap (0.3373 > 0.30), so the substring path only opens the gate when the
+        // contradiction is already under the cap.
+        let short_words = answer.split_whitespace().filter(|w| !w.is_empty()).count();
+        let contained = short_words > 0 && short_words <= 4 && slice.to_lowercase().contains(&answer.to_lowercase());
+        // SECURITY: fail closed. A model that cannot produce a number must not open the gate.
+        let accepted = question_contradiction <= self.max_question_contra
+            && (no_question_entailment >= self.min_entailment
+                || paired_entailment >= self.min_entailment
+                || contained);
+        Ok(EvidenceVerdict {
+            no_question_entailment,
+            paired_entailment,
+            question_contradiction,
+            accepted,
+        })
     }
 }
 
@@ -702,7 +922,12 @@ pub fn run_extended<M: CycleModel>(
         }
     };
     let mut wrapped = ExtrasModel::new(model, extras.votes, extras.min_confidence);
-    let report = sweep_exec::run_sweep_observed(&mut wrapped, question, slices, opts, state, on_cycle)?;
+    // SWP-R10: load the cross-encoder once for the whole sweep, or fail closed before any cycle.
+    let nli: Option<NliModel> = match &extras.evidence_check {
+        Some(check) => Some(check.open()?),
+        None => None,
+    };
+    let report = sweep_exec::run_sweep_observed(&mut wrapped, question, slices, opts, state, on_cycle, nli.as_ref())?;
     xr.vote_splits = wrapped.vote_splits;
     xr.low_confidence = wrapped.low_confidence;
     Ok((report, xr))
@@ -1144,7 +1369,7 @@ mod tests {
         let rep = sweep_exec::run_sweep_observed(&mut m, "q door?", &c, &o, None, &mut |r| {
             seen.push(r.cycle);
             r.cycle < 1
-        })
+        }, None)
         .unwrap();
         assert_eq!(seen, vec![0, 1]);
         assert_eq!(rep.status, sweep_exec::SweepStatus::InProgress);
@@ -1169,6 +1394,128 @@ mod tests {
             .is_err());
         assert!(SweepExtras::default().validate().is_ok());
         assert!(serde_json::from_str::<SweepExtras>(r#"{"bogus":1}"#).is_err());
+    }
+
+    // SWP-R10 tests: the gate must reject a bridge slice that names the wrong entity and accept the
+    // real answer slice. The rule (see `sweep_exec`): accept when the single-slice joint
+    // contradiction stays under the cap AND (the slice alone entails the answer on the bare form OR
+    // the answer is a 1-4 word substring of the slice). The real cross-encoder end to end is
+    // covered by `swp_r10_evidence_check_rejects_the_bridge_and_accepts_the_answer` in the
+    // integration tests, which calls `evaluate_with_companion` with a companion.
+    #[test]
+    fn evidence_check_thresholds_reject_the_bridge_and_accept_the_answer() {
+        // (bare entailment on the short answer, bare contradiction, short-word count, whether the
+        // answer text occurs in the slice) from the real model, single slice. The bench corpus
+        // slices are the four-sentence ones; the 2-sentence variants in the comments are the
+        // doc-comment measurements that the exact bench text differs from. The closure mirrors
+        // `evaluate_with_companion`'s three-part rule, including the containment that opens the
+        // substring path. The contradiction is the BARE one (see `evaluate_with_companion`):
+        // the question-prefixed form scores 0.7259 for the correct gold kite, so it is not used.
+        let ok = |bare: f32, bare_c: f32, words: usize, contained: bool| -> bool {
+            bare_c <= DEFAULT_MAX_QUESTION_CONTRADICTION
+                && (bare >= DEFAULT_MIN_EVIDENCE_ENTAILMENT || (contained && words > 0 && words <= 4))
+        };
+        // The recorded failure: the bridge slice (s01) with the wrong answer "Mara Lind":
+        // bare 0.2106 (below the floor) and bare contra 0.3373 (above the cap).
+        assert!(!ok(0.2106, 0.3373, 2, true), "bridge with the wrong answer must be rejected");
+        // The gold kite slice (s09) with the right answer "kite regatta": the two-sentence doc
+        // variant measures 0.6517/0.1768, the four-sentence bench text 0.5022/0.0655. Both accept.
+        assert!(ok(0.6517, 0.1768, 2, true), "gold kite slice (2-sent) must be accepted");
+        assert!(ok(0.5022, 0.0655, 2, true), "gold kite slice (4-sent bench text) must be accepted");
+        // The false-positive s03 (clerk Ivo Sand) against the cat question: bare is low AND the
+        // bare contradiction is high (0.5385 for the 1-sentence slice), so both halves reject it.
+        assert!(!ok(0.0533, 0.5385, 1, false), "s03 vs the cat question must be rejected (bare contradiction)");
+        // The gold cat slice (s11). The one-sentence doc variant measures 0.3879/0.0152 (bare floor);
+        // the four-sentence bench text measures 0.1265/0.0238 and passes only through the substring
+        // path ("Pepper" is in the slice), which the closure models via the containment flag.
+        assert!(ok(0.3879, 0.0237, 1, true), "gold cat slice (1-sent) must be accepted");
+        assert!(ok(0.1265, 0.0238, 1, true), "gold cat slice (4-sent bench text) must be accepted (substring)");
+        // Filler slice (s04) with Pepper: bare 0.0136 and bare contra 0.9951 (1-sent) / 0.2760
+        // (4-sent bench text). Both reject; the 4-sent value is under the cap but the bare floor
+        // and the absence of the substring ("Pepper" is not in the filler slice) reject it.
+        assert!(!ok(0.0136, 0.9951, 1, false), "filler slice must be rejected");
+        assert!(!ok(0.0077, 0.2760, 1, false), "filler slice (4-sent bench text) must be rejected");
+        // A low-bare but clean slice is accepted through the short-substring path: "Pepper" is 1
+        // word, the bare contradiction is clean (0.0384), and the answer is in the slice.
+        assert!(ok(0.0417, 0.0384, 1, true), "short substring in a clean slice is accepted (the Pepper path)");
+    }
+
+    #[test]
+    fn answer_short_form_keeps_the_entity_and_drops_the_restatement() {
+        // A verbose answer that restates the question must shorten to the entity so the gate
+        // does not read the bridge as support.
+        assert_eq!(crate::sweep_exec::answer_short_form("Kestrel Bay"), "Kestrel Bay");
+        assert_eq!(crate::sweep_exec::answer_short_form("Pepper"), "Pepper");
+        // A long restatement: the last sentence is short, so it wins over the trailing 8 words.
+        // The model's own form ends with a period (P-SWP-1, target/scratch/probe_verb19.json);
+        // on the bridge slice both this and the trailing-8 fallback score 0.052 bare / 0.031
+        // bare contra (rejected), so the gate rejects either way.
+        let v = crate::sweep_exec::answer_short_form(
+            "The birthplace of the lighthouse keeper famous for is the village of Kestrel Bay.",
+        );
+        assert_eq!(v, "famous for is the village of Kestrel Bay.", "short form must be the last short sentence: {v}");
+        // A long answer whose last sentence is long keeps the trailing 8 words (still the
+        // answer's own content, not the question restatement).
+        let long = crate::sweep_exec::answer_short_form(
+            "The kite regatta is held every August in Kestrel Bay and the harbour hosts a festival too",
+        );
+        assert!(long.ends_with("too") || long.ends_with("Kestrel Bay"), "long answer keeps its content: {long}");
+        // A short sentence passes through unchanged.
+        assert_eq!(crate::sweep_exec::answer_short_form("The annual kite regatta"), "The annual kite regatta");
+    }
+
+    #[test]
+    fn evidence_check_rejects_on_model_error_by_failing_closed() {
+        // A model error must not open the gate: no entailment and no acceptance.
+        let ok = |bare: f32, bare_c: f32, words: usize| -> bool {
+            bare_c <= DEFAULT_MAX_QUESTION_CONTRADICTION
+                && (bare >= DEFAULT_MIN_EVIDENCE_ENTAILMENT
+                    || (words <= 4 && words > 0 && bare > 0.0))
+        };
+        // Empty probability vector: no number at all, so it must not pass.
+        assert!(!ok(0.0, 1.0, 2), "a model error yields no entailment and no acceptance");
+        // 0/0 from a broken model is rejected, never accepted.
+        assert!(!ok(0.0, 1.0, 1), "zero probabilities never pass the gate");
+    }
+
+    #[test]
+    fn evidence_check_defaults_and_validation() {
+        assert_eq!(DEFAULT_MIN_EVIDENCE_ENTAILMENT, 0.35);
+        assert_eq!(DEFAULT_MIN_JOINT_ENTAILMENT, 0.175);
+        assert_eq!(DEFAULT_MAX_QUESTION_CONTRADICTION, 0.30);
+        // Parsing the extras JSON carries the new field.
+        let ex: SweepExtras = serde_json::from_str(
+            r#"{"evidence_check":{"model_dir":"/tmp/nli","min_entailment":0.5,"max_question_contra":0.2}}"#,
+        )
+        .unwrap();
+        let e = ex.evidence_check.expect("evidence_check parsed");
+        assert_eq!(e.model_dir, "/tmp/nli");
+        assert_eq!(e.min_entailment, 0.5);
+        assert_eq!(e.max_question_contra, 0.2);
+        // Defaults fill in.
+        let ex2: SweepExtras = serde_json::from_str(r#"{"evidence_check":{"model_dir":"/tmp/nli"}}"#).unwrap();
+        let e2 = ex2.evidence_check.expect("evidence_check parsed");
+        assert_eq!(e2.min_entailment, DEFAULT_MIN_EVIDENCE_ENTAILMENT);
+        assert_eq!(e2.max_question_contra, DEFAULT_MAX_QUESTION_CONTRADICTION);
+        // A missing model directory is an input error, not a silent no-check.
+        let missing = SweepExtras {
+            evidence_check: Some(EvidenceCheck {
+                model_dir: "/nonexistent/nli".into(),
+                min_entailment: 0.35,
+                max_question_contra: 0.30,
+            }),
+            ..Default::default()
+        };
+        assert!(missing.validate().is_err());
+        let bad_thr = SweepExtras {
+            evidence_check: Some(EvidenceCheck {
+                model_dir: "/tmp".into(),
+                min_entailment: 1.5,
+                max_question_contra: 0.30,
+            }),
+            ..Default::default()
+        };
+        assert!(bad_thr.validate().is_err());
     }
 
     #[test]

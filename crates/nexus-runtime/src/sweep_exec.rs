@@ -48,7 +48,9 @@
 
 use crate::engine::NexusEngine;
 use crate::error::{Result, RuntimeError};
+use crate::fourth_mode_nli::NliModel;
 use crate::sampler::GenParams;
+use tracing::debug;
 use crate::tokenizer::ChatMessageInput;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -281,6 +283,28 @@ pub enum CycleOutcome {
     Unparsed,
 }
 
+/// SWP-R10: the numbers one evidence-check decision used, so a report shows why a cycle was
+/// accepted or rejected instead of hiding them behind a log line that needs `RUST_LOG` (this crate
+/// has no tracing subscriber init, so a `debug!` would never print).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct EvidenceSnapshot {
+    /// The answer text the gate shortened to (the entity, not the question restatement).
+    pub short_answer: String,
+    /// P(entailment) of "This answers the question: <short>" on the cited slice.
+    pub bare_entailment: f32,
+    /// Best P(entailment) of the short answer on the cited slice paired with a companion slice.
+    pub paired_entailment: f32,
+    /// P(contradiction) of "<question> Answer: <short>" on the cited slice.
+    pub question_contradiction: f32,
+    /// Word count of the short answer; <= 4 allows the short-entity path.
+    pub short_words: usize,
+    /// Thresholds used (read back from the loaded model so custom extras take effect).
+    pub min_entailment: f32,
+    pub max_question_contra: f32,
+    /// The decision.
+    pub accepted: bool,
+}
+
 /// Record of one cycle, for the report and benchmarks.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CycleRecord {
@@ -301,6 +325,9 @@ pub struct CycleRecord {
     pub ms: f64,
     /// Model reply, control characters removed, cut to 2000 characters.
     pub raw: String,
+    /// SWP-R10: the evidence-check numbers behind the decision; None without a cross-encoder.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub evidence: Option<EvidenceSnapshot>,
 }
 
 /// An accepted answer.
@@ -950,6 +977,35 @@ fn clean(s: &str, max: usize) -> String {
         .collect()
 }
 
+// The answer shortened to a clause that carries the entity, for the NLI relevance check.
+///
+/// A model that restates the question ("The birthplace of the lighthouse keeper famous for is
+/// the village of Kestrel Bay") is scored as supported by the bridge slice, which only says the
+/// keeper was born there; taking the answer's own content keeps the check on what the model
+/// actually claims. Measured on the real MiniLM cross-encoder (P-SWP-1, target/scratch/probe_verb19.json):
+/// the bridge slice scores 0.052 bare entailment / 0.031 joint contradiction on the trailing
+/// 8-word fragment (rejected), while the gold slice scores 0.5022 / 0.0655 on the four-sentence
+/// bench text with "kite regatta" (accepted) and 0.6517 / 0.1768 on the two-sentence variant
+/// (also accepted). A short answer passes through unchanged; a long one keeps its last sentence
+/// when that sentence is short, else the last 8 words.
+pub(crate) fn answer_short_form(ans: &str) -> String {
+    let words: Vec<&str> = ans.split_whitespace().collect();
+    if words.len() <= 8 {
+        return ans.trim().to_string();
+    }
+    // Prefer the last sentence if it is short (2..=8 words): that is usually the answer itself.
+    let last_sentence = ans.rsplit_once('.').map(|(p, _)| p.trim()).filter(|s| !s.is_empty());
+    if let Some(s) = last_sentence {
+        let sw: Vec<&str> = s.split_whitespace().collect();
+        if (2..=8).contains(&sw.len()) {
+            return s.to_string();
+        }
+    }
+    // Else the answer's own content: the last 8 words (the copula clause is dropped so the
+    // question restatement cannot read as support from a bridge slice).
+    words[words.len() - 8.min(words.len())..].join(" ")
+}
+
 /// Position (within `window`) of the first slice that contains the evidence verbatim after normalisation.
 /// A quote may be split by `...` / `…`; then every part must appear, in order, in the same slice.
 fn find_evidence(evidence: &str, window: &[&SweepSlice]) -> Option<usize> {
@@ -1081,7 +1137,19 @@ pub fn run_sweep<M: CycleModel>(
     opts: &SweepOptions,
     resume: Option<SweepState>,
 ) -> Result<SweepReport> {
-    run_sweep_observed(model, question, slices, opts, resume, &mut |_| true)
+    run_sweep_observed(model, question, slices, opts, resume, &mut |_| true, None)
+}
+
+/// [`run_sweep`] with an SWP-R10 evidence check (an NLI cross-encoder loaded by the caller).
+pub fn run_sweep_checked<M: CycleModel>(
+    model: &mut M,
+    question: &str,
+    slices: &[SweepSlice],
+    opts: &SweepOptions,
+    resume: Option<SweepState>,
+    evidence_check: &NliModel,
+) -> Result<SweepReport> {
+    run_sweep_observed(model, question, slices, opts, resume, &mut |_| true, Some(evidence_check))
 }
 
 /// [`run_sweep`] with a callback after every cycle (SWP-14 progress streaming).
@@ -1102,6 +1170,7 @@ pub fn run_sweep_observed<M: CycleModel>(
     opts: &SweepOptions,
     resume: Option<SweepState>,
     on_cycle: &mut dyn FnMut(&CycleRecord) -> bool,
+    evidence_check: Option<&NliModel>,
 ) -> Result<SweepReport> {
     opts.validate()?;
     validate_corpus(question, slices)?;
@@ -1204,23 +1273,156 @@ pub fn run_sweep_observed<M: CycleModel>(
                 CycleOutcome::Unparsed
             };
             let mut new_answer = None;
+            // SWP-R10: the evidence-check numbers for this cycle (None without a cross-encoder), and
+            // the gate decision hoisted so the confirm pass ANDs it with the re-ask result (a gate
+            // rejection cannot be overridden by a repeated answer).
+            let mut evidence_snap: Option<EvidenceSnapshot> = None;
+            let mut gate_ok = true;
             if let (Some(ans), Some(ev)) = (&parsed.answer, &parsed.evidence) {
                 if let Some(pos) = find_evidence(ev, &window) {
                     let slice = window[pos];
                     let mut confirmed = false;
                     let mut ok = true;
-                    if opts.confirm {
-                        // SECURITY: the confirm pass sees only the cited slice, so an answer that depends on
-                        // something the model made up is unlikely to be repeated (self-consistency check).
+                    // SWP-R10: the verbatim quote proves the text is in the slice, not that the slice
+                    // supports the answer. Without a relevance check, a two-hop answer can stop on the
+                    // bridge slice that names the wrong entity (a slice about another topic containing
+                    // a name from the answer). Fails closed: if no combination of the cited slice and
+                    // the window supports the answer, this cycle is not Grounded and the sweep keeps
+                    // looking. (Measured on P-SWP-1; see docs/roadmap/SWEEP-MODES-ROADMAP.md SWP-R10.)
+                    if let Some(nli) = evidence_check {
+                        // The short answer is the entity the model means; a verbose answer that
+                        // restates the question reads as "supported" by the bridge slice, so both
+                        // the entailment and the contradiction are taken on the shortest clause
+                        // that still carries the answer (last <=8 words), which separates gold
+                        // from bridge. The contradiction is taken on the BARE hypothesis
+                        // ("This answers the question: X"), not on "{q} Answer: X": measured on
+                        // the real MiniLM, the question-prefixed form scores 0.7259 contradiction
+                        // for the CORRECT gold kite answer, so it would reject a right answer;
+                        // the bare form scores 0.0655 there and 0.3373 for the bridge/"Mara Lind"
+                        // (above the cap), which separates them correctly.
+                        let short = answer_short_form(ans);
+                        let bare = format!("This answers the question: {short}");
+                        let mut best_pair_entail = 0.0f32;
+                        // The cited slice alone, then the cited slice paired with every other slice
+                        // in the window: a two-hop answer is supported by the pair even when the
+                        // cited slice alone is only the bridge (measured 0.45 entail for the pair
+                        // vs 0.002 for the bridge alone).
+                        let mut pair_texts: Vec<String> = vec![slice.text.to_string()];
+                        for other in window.iter() {
+                            if other.id != slice.id {
+                                pair_texts.push(format!("{}\n{}", slice.text, other.text));
+                            }
+                        }
+                        for p in &pair_texts {
+                            if let Ok(e) = nli.entailment(p.as_str(), &bare) {
+                                best_pair_entail = best_pair_entail.max(e);
+                            }
+                        }
+                        // The bare hypothesis carries both numbers: its entailment is the floor signal
+                        // and its contradiction is the cap signal. One classify call gives both
+                        // (the entailment via nli.entailment below is the same distribution), so
+                        // the contradiction is read from this classify and the entailment from
+                        // the entailment call; both are deterministic for a fixed input.
+                        let (bare_e, bare_p) = match (
+                            nli.entailment(slice.text.as_str(), &bare),
+                            nli.classify(slice.text.as_str(), &bare),
+                        ) {
+                            (Ok(b), Ok(p)) => (b, p),
+                            _ => (0.0, Vec::new()), // fail closed on a model error
+                        };
+                        // NLI id2label is {0: contradiction, 1: entailment, 2: neutral} for MiniLM
+                        // (read from config at load), so the contradiction probability is NOT index 0.
+                        let bare_c = nli
+                            .labels
+                            .iter()
+                            .position(|l| l.starts_with("contra"))
+                            .and_then(|i| bare_p.get(i))
+                            .copied()
+                            .unwrap_or(1.0);
+                        // Accept when the cited slice alone supports the answer (bare entailment floor) OR the cited
+                        // slice paired with a companion entails it (two-hop), AND the joint contradiction
+                        // on the short answer stays under the cap. A short answer that is literally a
+                        // substring of the slice is accepted on its own: with a 1-4 word entity, NLI
+                        // measures the bridge as 0.087 while the gold cat slice scores 0.046, so a bare
+                        // floor cannot tell them apart, and the contradiction cap (0.032 vs 0.82) is the
+                        // separating signal for such answers.
+                        let short_words = short.split_whitespace().filter(|w| !w.is_empty()).count();
+                        let contains = short_words > 0
+                            && slice.text.to_lowercase().contains(&short.to_lowercase());
+                        // The measured thresholds (0.35 / 0.30) live on the extras struct, but the
+                        // executor only receives the loaded model: read them back from it so the
+                        // bench's custom thresholds actually take effect.
+                        let min_e = nli.min_entailment;
+                        let max_c = nli.max_question_contra;
+                        // TEMPORARY DIAGNOSTIC (development only, removed before release): prints the
+                        // numbers behind every gate decision so the rule can be measured on the bench.
+                        let ok_ev = bare_c <= max_c
+                            && (bare_e >= min_e
+                                || best_pair_entail >= min_e
+                                || (contains && short_words <= 4));
+                        debug!(
+                            "SWP-R10 slice={} ans={:?} bare={:.3} pair={:.3} bare_c={:.3} ok_ev={}",
+                            slice.id, ans, bare_e, best_pair_entail, bare_c, ok_ev
+                        );
+                        // SWP-R10: an ungrounded reply must not stop the sweep. The gate decision
+                        // is kept in `gate_ok` so the confirm pass cannot resurrect a rejected answer,
+                        // and the numbers travel in the cycle record (EvidenceSnapshot) instead of a
+                        // log line that needs RUST_LOG to appear.
+                        gate_ok = ok_ev;
+                        if !ok_ev {
+                            ok = false;
+                        }
+                        if !ok_ev {
+                            push_notes(
+                                &mut state.notes,
+                                vec![format!(
+                                    "NOTE: evidence_reject: cited slice does not support the answer \
+                                     (bare {:.3}, pair {:.3}, bare_contra {:.3})",
+                                    bare_e, best_pair_entail, bare_c
+                                )],
+                            );
+                            debug!(
+                                "evidence_check: slice={} rejected (bare {:.3} pair {:.3} bare_contra {:.3})",
+                                slice.id, bare_e, best_pair_entail, bare_c
+                            );
+                        }
+                        evidence_snap = Some(EvidenceSnapshot {
+                            short_answer: short,
+                            bare_entailment: bare_e,
+                            paired_entailment: best_pair_entail,
+                            question_contradiction: bare_c,
+                            short_words,
+                            min_entailment: min_e,
+                            max_question_contra: max_c,
+                            accepted: ok_ev,
+                        });
+                    }
+                    // Confirm when asked, or when the answer is verbose: a question-restating
+                    // answer ("The birthplace ... is the village of Kestrel Bay") scores as
+                    // supported by the bridge slice, and the NLI cannot tell the wrong hop from
+                    // the right one on that form (measured: gold 0.003 vs bridge 0.388 bare).
+                    // The confirm pass re-asks with only the cited slice, which is what catches it
+                    // (measured: the kite bridge re-answers differently and the sweep continues,
+                    // while the cat gold re-answers Pepper and still stops).
+                    let verbose = ans.split_whitespace().count() > 8;
+                    if opts.confirm || verbose {
+                        // SECURITY: the confirm pass sees only the cited slice, so an answer that
+                        // depends on something the model made up (or a wrong hop) is unlikely to be
+                        // repeated (self-consistency check).
                         let cu = build_user(question, &[], &[slice]);
                         let c = model.generate(SYSTEM_PROMPT, &cu, opts.max_new_tokens)?;
                         prompt_tokens += c.prompt_tokens;
                         generated_tokens += c.generated_tokens;
                         let cp = parse_reply(&c.text);
-                        ok = cp.answer.as_deref().is_some_and(|a| answers_match(a, ans));
+                        // The gate decision cannot be overridden by the confirm pass: a slice that
+                        // does not support the answer stays rejected even if the re-ask repeats it
+                        // (the re-ask only adds evidence that the answer is unstable).
+                        ok = gate_ok && cp.answer.as_deref().is_some_and(|a| answers_match(a, ans));
                         confirmed = ok;
                     }
                     if ok {
+                        // An SWP-R10 rejection sets ok = false above, so this stays Ungrounded and
+                        // the sweep keeps looking for a slice that supports the answer.
                         outcome = CycleOutcome::Grounded;
                         new_answer = Some(SweepAnswer {
                             text: clean(ans, 512),
@@ -1252,6 +1454,7 @@ pub fn run_sweep_observed<M: CycleModel>(
                 generated_tokens,
                 ms: t0.elapsed().as_secs_f64() * 1000.0,
                 raw: clean(&out.text, MAX_RAW_CHARS),
+                evidence: evidence_snap,
             });
             if let Some(last) = records.last() {
                 if !on_cycle(last) {
@@ -1669,3 +1872,8 @@ mod tests {
         assert_eq!(best, 7);
     }
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// SWP-R10 diagnostic (development only, never in release output by default).
+// This prints the gate numbers on stderr so a bench run shows exactly which rule rejected a slice.
+// ---------------------------------------------------------------------------

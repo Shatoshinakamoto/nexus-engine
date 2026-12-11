@@ -1,3 +1,27 @@
+## 2026-12-10 - SWP-R10 answer-relevance gate on grounded evidence (`sweep_exec`, `sweep_plus`)
+
+- **SWP-R10 gate (`crates/nexus-runtime/src/sweep_exec.rs`, `sweep_plus.rs`, `fourth_mode_nli.rs`)**: Before the
+  executor accepts a cycle answer it now runs the evidence check when an `evidence_check` cross-encoder model is
+  configured: the bare hypothesis `This answers the question: <answer>` is scored against the cited slice and
+  every pair of the cited slice with a companion slice in the window; the cycle is accepted only when the bare
+  contradiction stays under the cap (0.30) **and** the slice or a pair entails the answer (bare entailment ≥
+  0.35) **or** the answer is a 1-4 word substring of the slice. A rejection marks the cycle `Ungrounded`, adds a
+  `NOTE: evidence_reject` line, and cannot be overridden by a repeated answer; the numbers are recorded in the
+  cycle's `evidence` snapshot. The contradiction is read from the **bare** hypothesis because the
+  question-prefixed form scores 0.7259 contradiction for the correct gold kite answer on MiniLM. The check is
+  opt-in (no model = `evidence: null`, old behavior) and the bench config `gate1_k3` enables it. Honest bench
+  result on the 2-question two-hop set: the gate changed no outcome (the verbose confirm pass catches the kite
+  restatement either way; the cat answers both ways); it adds recorded rejection evidence and defense-in-depth.
+  Test: `sweep_plus` 16/16; `fourth_mode_ix_x_real::swp_r10_evidence_check_rejects_the_bridge_and_accepts_the_answer`
+  passes on the real MiniLM. Evidence:
+  [`2026-12-10_232218Z_runtime_83ce968`](../HistoryTest/runs/2026-12-10_232218Z_runtime_83ce968/RUN.md).
+- **Test fixes from the same pass**: `fourth_mode_ix_x_real` `cap358` now falls back to a copy when the model
+  folder and `CARGO_TARGET_TMPDIR` are on different drives (`CrossesDevices`/raw 17) instead of failing the
+  hard link; `cap376` resolves a real Python (`NEXUS_PYTHON`, else the Windows Python314 install, else `python3`)
+  so the reference script does not hit the Windows Store stub (exit 9009).
+- **Docs**: `docs/roadmap/SWEEP-MODES-ROADMAP.md` §C SWP-R10 row → Built (opt-in) plus a design note; §9.2 of
+  `docs/features/sweep-modes.md` documents the gate, its thresholds and the measured matrix.
+
 ## 2026-12-10 - Universal `.nxm` Hardening (`UNX-SEC-03`), Desktop Parity Contracts (`DR-13..DR-52`), & Governance Checks
 
 - **Sandboxed S2 converter child-side hardening (`UNX-SEC-03`, `crates/nexus-runtime`)**: Added post-exec Linux x86_64 seccomp-BPF filter (`sandboxed_converter::apply_child_hardening` wired into `torch_convert::run_converter_main`) blocking `execve`, process/thread creation, networking, filesystem mutations, and write/create `open`/`openat` flags with `EPERM` before untrusted bytes are parsed. Archived evidence: [`2026-12-10_021339Z_unx-sec03-child-hardening_b253fe1`](../HistoryTest/runs/2026-12-10_021339Z_unx-sec03-child-hardening_b253fe1/RUN.md) (`16/16` passed) + `torch_convert` (`2/2`).

@@ -1,0 +1,88 @@
+[
+ {
+  "set": "twohop",
+  "question": "Which event is the birthplace of the lighthouse keeper famous for?",
+  "expected": "kite regatta",
+  "config": "until_ranked_k3",
+  "status": "exhausted",
+  "answer": null,
+  "grounded_slice": null,
+  "correct": false,
+  "unverified_candidate": "The birthplace of the lighthouse keeper famous for is the village of Kestrel Bay.",
+  "cycles": 4,
+  "coverage": 1.0,
+  "prompt_tokens": 1408,
+  "generated_tokens": 111,
+  "wall_s": 28.4,
+  "model_ms": 27423,
+  "outcomes": [
+   "confirm_failed",
+   "not_found",
+   "not_found",
+   "not_found"
+  ]
+ },
+ {
+  "set": "twohop",
+  "question": "Which event is the birthplace of the lighthouse keeper famous for?",
+  "expected": "kite regatta",
+  "config": "gate1_k3",
+  "status": "exhausted",
+  "answer": null,
+  "grounded_slice": null,
+  "correct": false,
+  "unverified_candidate": "The birthplace of the lighthouse keeper famous for is the village of Kestrel Bay.",
+  "cycles": 4,
+  "coverage": 1.0,
+  "prompt_tokens": 1558,
+  "generated_tokens": 111,
+  "wall_s": 31.7,
+  "model_ms": 30998,
+  "outcomes": [
+   "confirm_failed",
+   "not_found",
+   "not_found",
+   "not_found"
+  ]
+ },
+ {
+  "set": "twohop",
+  "question": "What is the name of the cat kept by the archive room's manager?",
+  "expected": "Pepper",
+  "config": "until_ranked_k3",
+  "status": "answered",
+  "answer": "Pepper",
+  "grounded_slice": "s11",
+  "correct": true,
+  "unverified_candidate": null,
+  "cycles": 1,
+  "coverage": 0.25,
+  "prompt_tokens": 310,
+  "generated_tokens": 24,
+  "wall_s": 5.8,
+  "model_ms": 5238,
+  "outcomes": [
+   "grounded"
+  ]
+ },
+ {
+  "set": "twohop",
+  "question": "What is the name of the cat kept by the archive room's manager?",
+  "expected": "Pepper",
+  "config": "gate1_k3",
+  "status": "answered",
+  "answer": "Pepper",
+  "grounded_slice": "s11",
+  "correct": true,
+  "unverified_candidate": null,
+  "cycles": 1,
+  "coverage": 0.25,
+  "prompt_tokens": 310,
+  "generated_tokens": 24,
+  "wall_s": 6.4,
+  "model_ms": 5747,
+  "outcomes": [
+   "grounded"
+  ]
+ }
+]

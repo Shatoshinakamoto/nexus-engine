@@ -1942,3 +1942,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-09_205645Z_emb-part2_dd4a5f1,2026-12-09T20:56:45Z,emb-part2,dd4a5f1,,cloud container,fail,28,1,0,"EMB-18..34 Part 2 faculties, MCP and runtime HTTP tests"
 2026-12-09_205840Z_emb-part2_dd4a5f1,2026-12-09T20:58:40Z,emb-part2,dd4a5f1,,cloud container,pass,65,0,0,"EMB-18..34 Part 2 faculties, MCP and runtime HTTP tests"
 2026-12-10_021339Z_unx-sec03-child-hardening_b253fe1,2026-12-10T02:13:39Z,unx-sec03-child-hardening,b253fe1,,cloud container,pass,16,0,0,unx-sec03-child-hardening
+2026-12-10_232218Z_runtime_83ce968,2026-12-10T23:22:18Z,runtime,83ce968,,other,pass,,,,SWP-R10 evidence gate: bare-contradiction fix + two-hop bench (no outcome change)

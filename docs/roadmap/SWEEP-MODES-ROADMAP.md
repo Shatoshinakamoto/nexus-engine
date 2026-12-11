@@ -65,7 +65,24 @@ PC checks for the next full pass are in §F.*
 | SWP-R7 | Sampled k-way self-consistency vote | Built (opt-in) | non-greedy sampling per cycle (done); `extras.votes {k, temperature}`: seeded samples, strict majority or `NOT FOUND` |
 | SWP-R8 | Per-token log-probs in `GenerationResult`, then a confidence floor in the stop rule | Built (opt-in) | engine confidence report (done, arena L9); uses `GenerationResult.confidence.mean_top1`; `extras.min_confidence` withholds lower answers; fails closed with no figure |
 | SWP-R9 | Automatic mode selection | Partial | SWP-C8; rule router shipped opt-in (SWP-C8); a learned router needs labelled questions from the B4 runs first |
-| SWP-R10 | Answer-relevance check on grounded evidence (two-hop bridge stops) | Research (found 2026-12-07 by SWP-B4: on a two-hop question, auto, two-level and map-merge stopped with the bridge sentence as verbatim evidence and the wrong answer; a check that the evidence names the asked-for thing is needed before early-stopping extras become defaults; measure on P-SWP-1) |
+| SWP-R10 | Answer-relevance check on grounded evidence (two-hop bridge stops) | Built (opt-in, default off) (2026-12-10: `sweep_exec` rejects a reply whose cited slice does not support the answer on the BARE NLI hypothesis, with a 1-4 word substring path for entity answers, min 0.35 / max 0.30; the bridge names the wrong entity and is rejected, the gold kite and gold cat accept; measured on P-SWP-1 in `HistoryTest/runs/2026-12-10_232218Z_runtime_83ce968`) | SWP-B4 (the measurement it came from); on by default only when `evidence_check` is configured — the bench config `gate1_k3` enables it |
+
+### SWP-R10 design note
+
+The gate reads the **bare** hypothesis `This answers the question: <answer>` and, from the same NLI classify,
+the bare entailment (floor) and the bare contradiction (cap). The question-prefixed form
+`<question> Answer: <answer>` scores **0.7259 contradiction for the correct gold kite answer** under
+MiniLM, so using it would reject a right answer. The bridge slice with the wrong entity "Mara Lind"
+scores 0.2106 bare entailment / 0.3373 bare contradiction on the exact bench slice, above the 0.30 cap,
+so it is rejected on both the floor and the cap. The cat gold with the 4-sentence bench slice scores
+0.1265 / 0.0238: below the floor, accepted through the 1-4 word substring path, capped by the clean
+contradiction. A pair containing the bridge is not used as a primary signal for this two-hop (the max
+pair entailment measured is 0.3062 with the clause form, still below 0.35). The gate is opt-in: the
+executor only runs it when an `evidence_check` model is loaded, and without one cycles carry
+`evidence: null` and behave exactly as before. Honest bench result (2026-12-10): on the 2-question
+bench the gate changed **no outcome** — the model's cycle-0 kite answer is a verbose restatement
+(>8 words) that triggers the confirm pass with or without the gate, and the cat answers both ways;
+the gate adds recorded rejection evidence and defense-in-depth for short answers.
 
 ## D. Weight-slice sweeps (need the native runtime)
 
@@ -95,7 +112,7 @@ A: drive, model files from LM Studio / Ollama as the long-runs note says.
 
 | Id | Check | Rows it verifies |
 |---|---|---|
-| P-SWP-1 | `python3 -I tests/real/runtime/sweep_bench.py <nexus-runtime.exe> <Gemma 4 E2B or Llama 3.1 8B .nexus> --out A:\nexus-tests\sweep-b4-<date> --set paraphrase --configs until_ranked_k3,auto_ranked,hyde_k3,two_level_k3,votes3_k3,floor06_k3`, then the same with `--set twohop` and `--set planted` | SWP-B4, R2, R4, R7, R8, C8 (decide which extras become defaults) |
+| P-SWP-1 | `python3 -I tests/real/runtime/sweep_bench.py <nexus-runtime.exe> <Gemma 4 E2B or Llama 3.1 8B .nexus> --out A:\nexus-tests\sweep-b4-<date> --set paraphrase --configs until_ranked_k3,gate1_k3,auto_ranked,hyde_k3,two_level_k3,votes3_k3,floor06_k3`, then the same with `--set twohop` and `--set planted` (adds the gate-on config; the cloud 1.5B run showed the gate changes no outcome, so a larger model decides whether it should default on) | SWP-B4, R2, R4, R7, R8, C8, R10 (decide which extras become defaults) |
 | P-SWP-2 | Same as P-SWP-1 with an embedding model and `extras.embedding_model` (HTTP bench `sweep_bench_http.py` through `/sweep/run`) | SWP-R3 |
 | P-SWP-3 | `map_merge2_k3` vs `until_ranked_k3` on the real-document HTTP set; compare `total_ms` vs `serial_ms` | SWP-17 |
 | P-SWP-4 | `curl -N` on `/v1/nexus/sweep/stream` with Gemma 4 E2B: cycle events arrive as cycles end; closing the client stops the run | SWP-14 |

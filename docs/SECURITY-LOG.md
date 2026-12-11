@@ -1,3 +1,31 @@
+## 2026-12-10 — SWP-R10 evidence gate: bare contradiction fix + test fixes on Windows
+
+- **Type:** hardening
+- **CVE / CWE / advisory:** none new (CWE-693 / OWASP ASVS V6.2 and V8.4: an answer is accepted only when the
+  evidence slice supports it; fail closed on a model error)
+- **Severity:** n/a (opt-in default-off defense-in-depth; the bug fix was blocking a correct answer)
+- **Affected:** `crates/nexus-runtime/src/sweep_exec.rs`, `crates/nexus-runtime/src/sweep_plus.rs`,
+  `crates/nexus-runtime/tests/fourth_mode_ix_x_real.rs`, `crates/nexus-runtime/examples/nli_gate_probe.rs`
+- **What changed:** The gate now computes the contradiction from the **bare** hypothesis
+  (`This answers the question: <answer>`) instead of the question-prefixed form (`<question> Answer: <answer>`),
+  which scored 0.7259 contradiction for the correct gold kite answer on the real MiniLM and would have rejected
+  a right answer. The accept rule is `bare_contra <= 0.30 AND (bare_entailment >= 0.35 OR pair_entailment >=
+  0.35 OR (answer is a 1-4 word substring of the slice))`; a rejection sets `ok = false` so the cycle is
+  `Ungrounded` and the sweep keeps looking, and the confirm pass cannot resurrect a rejected answer. Also
+  `cap358` falls back to a copy when the hard link crosses drives (`CrossesDevices`, raw 17) and `cap376`
+  resolves a real Python (`NEXUS_PYTHON`, else the Windows Python314 install, else `python3`) so it does not
+  run through the Store stub that exits 9009.
+- **Why it is secure now:** the two-hop bridge that names the wrong entity is rejected on the measured signals
+  (0.2106 bare entailment / 0.3373 bare contradiction) and the gold kite/cat are accepted (0.5022 / 0.0655 and
+  0.1265 / 0.0238, the cat through the substring path), so early-stopping extras cannot stop on a bridge that
+  names a wrong entity. Measured on the real cross-encoder, deterministic per input pair.
+- **Verification:** [`2026-12-10_232218Z_runtime_83ce968`](../HistoryTest/runs/2026-12-10_232218Z_runtime_83ce968/RUN.md)
+  (bench: kite exhausted both configs, cat answered 1 cycle with "Pepper"; the gate changed no outcome on this
+  2-question bench — the verbose confirm pass catches the kite restatement either way; recorded rejection
+  evidence and defense-in-depth), `sweep_plus` 16/16 unit tests, `fourth_mode_ix_x_real` 5/5 (after the two test
+  fixes), full non-cap_contracts suite: only pre-existing failures (`cap547`, flaky `grid_xi`, `lora_deepseek`,
+  `mpi_inject_http`, `sitelearn_http`), all verified by stash to fail at baseline too.
+
 ## 2026-12-10 — Sandboxed S2 converter target-side child seccomp-BPF hardening (`UNX-SEC-03`)
 
 - **Type:** hardening

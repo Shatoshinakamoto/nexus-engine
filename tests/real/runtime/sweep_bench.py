@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import random
 import subprocess
 import sys
@@ -87,6 +88,13 @@ CONFIGS = {
     "incremental_ranked_k3": ["--mode", "incremental", "--order", "ranked", "--slices-per-cycle", "3"],
 }
 
+# SWP-R10: evidence check on with the real MiniLM cross-encoder. The model path is
+# NEXUS_EVIDENCE_CHECK_DIR (default: the cached nli-minilm2-l6-h768 folder).
+EVIDENCE_DIR = os.environ.get("NEXUS_EVIDENCE_CHECK_DIR", str(Path.home() / ".cache/nexus-real-models/nli-minilm2-l6-h768"))
+def with_gate(extra: dict) -> dict:
+    """Adds the evidence check to an extras dict; the model directory comes from NEXUS_EVIDENCE_CHECK_DIR."""
+    return {**extra, "evidence_check": {"model_dir": EVIDENCE_DIR}}
+
 # 2026-12-07: opt-in extras (sweep_plus.rs). Each name maps to (CLI options, extras JSON).
 EXTRA_CONFIGS = {
     "auto_ranked": ([], {"auto": True}),
@@ -98,6 +106,9 @@ EXTRA_CONFIGS = {
                    {"min_confidence": 0.6}),
     "map_merge2_k3": (["--mode", "until-answered", "--order", "ranked", "--slices-per-cycle", "3"],
                       {"parallel": {"shards": 2}}),
+    # SWP-R10: evidence check on with the real MiniLM cross-encoder. The model path is
+    # NEXUS_EVIDENCE_CHECK_DIR (default: the cached nli-minilm2-l6-h768 folder).
+    "gate1_k3": (["--mode", "until-answered", "--order", "ranked", "--slices-per-cycle", "3"], with_gate({})),
 }
 ALL_CONFIGS = list(CONFIGS) + list(EXTRA_CONFIGS)
 
@@ -124,8 +135,22 @@ def corpus(two_hop: bool = False) -> list[dict]:
 
 
 def run_cli(binary: str, model: str, question: str, slices: Path, opts: list[str], extra: list[str]) -> dict:
-    """Runs one CLI sweep call and returns its parsed JSON output."""
-    cmd = [binary, "sweep", "--model", model, "--question", question, "--slices-json", str(slices),
+    """Runs one CLI sweep call and returns its parsed JSON output.
+
+    Paths are resolved to absolute form first: on Windows the repo lives on another drive than the
+    shell cwd, and a relative path would make CreateProcess fail (CWE-73: no shell, only an argv).
+    """
+    import os as _os
+    def _abs(p: str) -> str:
+        return _os.path.abspath(p)
+    binary = _abs(binary)
+    if not binary.endswith(".exe"):
+        # On Windows the linker emits <name>.exe; on Linux the bare name exists too.
+        if _os.name == "nt" and not _os.path.exists(binary):
+            binary = binary + ".exe"
+    model = _abs(model)
+    slices = _abs(str(slices))
+    cmd = [binary, "sweep", "--model", model, "--question", question, "--slices-json", slices,
            "--no-settings", *opts, *extra]
     # SECURITY: argument list, no shell (CWE-78); bounded run time (CWE-400).
     p = subprocess.run(cmd, capture_output=True, text=True, timeout=6 * 3600)
@@ -244,21 +269,30 @@ def main() -> int:
                 "model_ms": round(sum(c["ms"] for c in cycles)),
                 "outcomes": [c["outcome"] for c in cycles],
             }
+            # SWP-R10: when the gate ran, carry the evidence snapshot into the row so a summary or a
+            # report shows what the gate saw (the cycle files already hold the full cycles).
+            ev = next((c.get("evidence") for c in cycles if c.get("evidence")), None)
+            if ev is not None:
+                row["evidence"] = ev
             rows.append(row)
             # Keep every cycle's raw reply so ungrounded or wrong answers can be analysed later.
             (out / f"cycles-{len(rows) - 1:03d}-{name}.json").write_text(json.dumps(cycles, indent=1), encoding="utf-8")
             print(json.dumps(row), flush=True)
             (out / "results.json").write_text(json.dumps(rows, indent=1), encoding="utf-8")
-    # Summary per configuration.
-    lines = ["| config | correct | stopped wrong | mean cycles | mean prompt tokens | mean model s |", "|---|---|---|---|---|---|"]
+    # Summary per configuration. SWP-R10: a column counting rows whose cited slice the gate rejected;
+    # rows whose config ran without the gate show "-", so the column is honest about which runs used it.
+    lines = ["| config | correct | stopped wrong | mean cycles | mean prompt tokens | mean model s | rejected evidence |",
+             "|---|---|---|---|---|---|---|"]
     for name in a.configs.split(","):
         rs = [x for x in rows if x["config"] == name]
         if not rs:
             continue
         wrong_stop = sum(1 for x in rs if x["status"] == "answered" and not x["correct"])
+        rejected = sum(1 for x in rs if x.get("evidence") and not x["evidence"].get("accepted"))
+        rejected_col = f"{rejected}/{len(rs)}" if any(x.get("evidence") for x in rs) else "-"
         lines.append(f"| {name} | {sum(x['correct'] for x in rs)}/{len(rs)} | {wrong_stop} | "
                      f"{sum(x['cycles'] for x in rs)/len(rs):.1f} | {sum(x['prompt_tokens'] for x in rs)/len(rs):.0f} | "
-                     f"{sum(x['model_ms'] for x in rs)/len(rs)/1000:.0f} |")
+                     f"{sum(x['model_ms'] for x in rs)/len(rs)/1000:.0f} | {rejected_col} |")
     (out / "summary.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     write_standard_metrics(out / "metrics.json", rows, a.configs.split(","))
     print("\n".join(lines))

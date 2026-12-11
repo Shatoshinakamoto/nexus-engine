@@ -1,0 +1,11 @@
+id: 2026-12-10_232218Z_runtime_83ce968
+verdict: pass
+verdict_reason: verdict: pass for the code fix and the measurements; the bench outcome comparison is negative by design (defense-in-depth)
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 83ce9689157af02818b3b9c75d11a7e50a571209
+machine: other

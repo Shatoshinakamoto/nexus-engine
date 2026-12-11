@@ -359,8 +359,10 @@ What it shows: ranking put the right slice in front for most paraphrased questio
 quote. Every wrong stop is the same two-hop question ("Which event is the birthplace of the lighthouse keeper famous
 for?"), answered "Mara Lind" with the bridge sentence as evidence: verbatim, but not an answer. The configs that stop
 sooner (auto, two-level, map-merge) hit it; the baseline read on and did not. No extra improved on the baseline here,
-so none becomes a default (owner rule 2026-12-06). Follow-ups: SWP-R10 (answer-relevance check) and PC check P-SWP-1
-with a larger model.
+so none becomes a default (owner rule 2026-12-06). Follow-ups: SWP-R10 (answer-relevance check, built
+2026-12-10 and measured on the 2-question bench) and PC check P-SWP-1 with a larger model and the
+`gate1_k3` config added to the list (the gate changes no outcome on the 1.5B cloud bench; a larger model
+decides whether it should default on).
 
 ## 9. 2026-12-07 additions: extras, sources, streaming, model defaults, chat
 
@@ -397,6 +399,24 @@ Rule router (`extras.auto`, first match wins; the request's own options always w
 Orderers (HyDE, dense, two-level, governor policies) only change which slices come first. Voting and the confidence
 floor only remove answers. A drafted passage or a group summary is never a slice, so a quote from it never matches.
 The executor still accepts an answer only when its evidence is copied word for word from a slice shown in that cycle.
+
+**SWP-R10 answer-relevance check (opt-in, 2026-12-10).** The verbatim quote proves the text is in the slice, not that
+the slice supports the answer: a two-hop question can stop on the bridge slice that names the wrong entity. When an
+`evidence_check` cross-encoder model is configured, the executor scores the bare hypothesis
+`This answers the question: <answer>` against the cited slice (and the slice paired with every other slice in the
+window) and accepts only when the bare contradiction stays under the cap (0.30) **and** one of: the slice alone
+entails the answer (bare entailment ≥ 0.35), a paired slice does, or the answer is a 1-4 word substring of the
+slice. A rejection marks the cycle `Ungrounded` (the sweep keeps looking) and is recorded in the cycle's
+`evidence` snapshot; a gate rejection cannot be overridden by a repeated answer. The contradiction is read from
+the **bare** hypothesis on purpose: the question-prefixed form `<question> Answer: <answer>` scores 0.7259
+contradiction for the correct gold kite answer on MiniLM, which would reject a right answer. Measured on the
+2-question two-hop bench (`HistoryTest/runs/2026-12-10_232218Z_runtime_83ce968`): the bridge "Mara Lind" rejects
+(0.2106 / 0.3373), the gold kite accepts (0.6517 / 0.1768 on the 2-sentence form, 0.5022 / 0.0655 on the
+4-sentence bench text), the gold cat accepts via the substring path (0.1265 / 0.0238 on the 4-sentence text),
+and the clerk/filler slices reject. On this 2-question bench the gate changed **no outcome** — the model's
+cycle-0 kite answer is a verbose restatement that triggers the confirm pass with or without the gate, and the
+cat answers both ways; the gate is defense-in-depth and its rejection evidence is recorded. Default off until
+a larger-model PC check (P-SWP-1) shows a gain.
 
 ### 9.3 Use
 
