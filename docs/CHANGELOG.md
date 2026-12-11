@@ -25,11 +25,16 @@
 - **Server inspect follow-up:** `GET /v1/nexus/models/inspect` now also returns `placement_routing` (the
   advisory `PlacementRoutingReport`) alongside `tier_plan` for nxm-v2/dbrt/nexus-v1 models, so desktop/clients
   can see the handoff surface without recomputing. No device creation, no routing change.
+- **Server placement endpoint (advisory, read-only):** `GET /v1/nexus/gpu/placement` lists the read-only
+  device inventory and the advisory `PlacementRoutingReport` for each mounted engine (from the already-computed
+  `TierPlan.placement`). Returns `execution_consumed: false`; no device is created and no GPU work runs.
+  Route is under the existing `/v1/nexus/gpu/` management-read prefix (MDC-SR-1/AC-3).
 - **Remaining (not claimed):** a parity-gated, owner-consented multi-device executor that actually routes by
   the plan; desktop Devices panel (MDC-16); owner-PC two-GPU split run (one model over 7900 XT + RX 580 vs
   each alone), archived. RX 580 parity remains blocked by MDC-19.
 - **HistoryTest:** [`2026-12-11_075906Z_runtime_01bf96c`](../HistoryTest/runs/2026-12-11_075906Z_runtime_01bf96c/RUN.md) (22 passed; 0 failed, placement filter; full lib 1180 passed / 0 failed / 7 ignored).
 - **HistoryTest (inspect follow-up):** [`2026-12-11_081529Z_runtime_4126a97`](../HistoryTest/runs/2026-12-11_081529Z_runtime_4126a97/RUN.md) (22 passed; 0 failed).
+- **HistoryTest (placement endpoint):** [`2026-12-11_083458Z_runtime_6b880db`](../HistoryTest/runs/2026-12-11_083458Z_runtime_6b880db/RUN.md) (1180 passed; 0 failed; 7 ignored; server 46/0).
 
 ## 2026-12-11 - MDC-9 helper follow-up: MoE expert-heat and replica placement (`nexus-runtime/src/placement.rs`)
 

@@ -1,0 +1,54 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "03981ef5ce69f8a392c7e9e77868c6547b8f919f6a0edae11e94fd186eb01808",
+   "size": 1693
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "3373ceaca1739126ca99b93f403e03d8e0e569bef16ca871422b6344e13d5538",
+   "size": 120
+  },
+  "results/summary.txt": {
+   "sha256": "a6781fea12b8d6c41144869ba09006f2d46d195d6ffd6d092b05e3d740bc136f",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e899f9bfc212accc03b3e1a6b252a66a372981228c424a6e698f6695c0fdc14a",
+  "run_id": "2026-12-11_081529Z_runtime_4126a97"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-11T08:34:58Z",
+  "commit": "6b880db9b0a8edd5c810c11380158158826027d3",
+  "count_unit": "",
+  "date_utc": "2026-12-11T08:34:58Z",
+  "dirty": true,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-11_083458Z_runtime_6b880db",
+  "kind": "unit",
+  "machine": "ci",
+  "passed": 1180,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "owner: MDC-9 execution wiring follow-up",
+  "shortened_logs": [],
+  "skipped": 7,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "MDC-9 GET /v1/nexus/gpu/placement advisory endpoint",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

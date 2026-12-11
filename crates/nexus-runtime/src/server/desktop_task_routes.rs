@@ -544,6 +544,46 @@ pub(super) async fn handle_gpu_adapters() -> Response {
 /// a value that does not match a compiled-in backend name is ignored, not
 /// a 404, so the desktop's Hardware page degrades gracefully when a backend
 /// is not in this build.
+/// `GET /v1/nexus/gpu/placement`: advisory N-device placement routing report for
+/// loaded engines (planning-only).
+///
+/// Surfaces the `PlacementRoutingReport` already carried by each mounted engine's
+/// `TierPlan`. No device is created, no GPU work runs, and legacy
+/// `tier_plan.assignments` remain authoritative (MDC-9 / MDC-SR-4, NIST AC-3).
+pub(super) async fn handle_gpu_placement(
+    State(state): State<Arc<RuntimeAppState>>,
+) -> std::result::Result<Json<serde_json::Value>, ApiError> {
+    // SECURITY (MDC-SR-1, AC-3): read-only. Uses plans already computed at load
+    // time (no device creation) and the read-only device inventory.
+    let inventory = serde_json::to_value(
+        crate::device_inventory::inventory_body(None).unwrap_or(serde_json::Value::Null),
+    )
+    .unwrap_or(serde_json::Value::Null);
+    // SECURITY: the engines map is private and guarded; clone the Arc handles
+    // (cheap) and hold the read guard only while serializing the cheap plan.
+    let engines = state.engines.read().await;
+    let mut models = Vec::new();
+    for (name, arc) in engines.iter() {
+        let tier = arc.tier_plan();
+        let routing = crate::placement::PlacementRoutingReport::from_plan(tier.placement.as_ref());
+        let routing_val = serde_json::to_value(&routing).unwrap_or(serde_json::Value::Null);
+        // SECURITY: only the advisory routing fields are serialized; the full
+        // tier plan (and its Option placement) stays out of the HTTP body.
+        models.push(serde_json::json!({
+            "model": name,
+            "placement_routing": routing_val,
+            "tier_plan_is_advisory": true,
+        }));
+    }
+    models.sort_by(|a, b| a["model"].as_str().cmp(&b["model"].as_str()));
+    Ok(Json(serde_json::json!({
+        "execution_consumed": false,
+        "note": "advisory: planning-only; legacy tier assignments and single-tensor gpu_q8 remain authoritative until a parity-gated, owner-consented multi-device executor consumes this plan",
+        "inventory": inventory,
+        "models": models,
+    })))
+}
+
 pub(super) async fn handle_gpu_inventory(
     axum::extract::Query(params): axum::extract::Query<std::collections::BTreeMap<String, String>>,
 ) -> Response {

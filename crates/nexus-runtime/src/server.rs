@@ -2450,6 +2450,7 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/gpu/adapters", get(desktop_task_routes::handle_gpu_adapters))
         // MDC-6: read-only device inventory (no device created, no kernel run).
         .route("/v1/nexus/gpu/inventory", get(desktop_task_routes::handle_gpu_inventory))
+        .route("/v1/nexus/gpu/placement", get(desktop_task_routes::handle_gpu_placement))
         .route("/v1/nexus/tasks/gpu-bench", post(desktop_task_routes::handle_task_gpu_bench))
         .route("/v1/nexus/tasks/nxu-sign", post(desktop_task_routes::handle_task_nxu_sign))
         .route("/v1/nexus/tasks/music", post(desktop_task_routes::handle_task_music))

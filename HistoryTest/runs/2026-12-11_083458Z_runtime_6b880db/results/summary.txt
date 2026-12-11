@@ -1,0 +1,11 @@
+id: 2026-12-11_083458Z_runtime_6b880db
+verdict: pass
+verdict_reason: not recorded
+passed: 1180
+failed: 0
+skipped: 7
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 6b880db9b0a8edd5c810c11380158158826027d3
+machine: ci
