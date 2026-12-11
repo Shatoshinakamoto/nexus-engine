@@ -1,3 +1,14 @@
+## 2026-12-11 - MDC-7 bounded GPU parity re-run (owner-authorized, real adapter)
+
+- **Owner-authorized bounded GPU execution (no display glitch reported).** Re-ran the wgpu 30 Q8_0 parity
+  test `prepared_q8_reuses_resources_for_distinct_inputs` (ignored, real hardware adapter) on this PC via the
+  existing `gpu_safety` path (one-job lock, bounded wait, GS-1..GS-6 unchanged). Result: **1 passed; 0 failed;
+  0 ignored; 66 filtered out; finished in 0.21 s**. Also confirmed `gpu_safety` unit tests 4/4 pass and full
+  `nexus-ternary-kernels` lib suite 66 passed / 0 failed / 1 ignored.
+- **Roadmap:** MDC-7 row updated with this session's evidence. RX 580 parity remains blocked by MDC-19
+  (known Vulkan driver fault); "both GPUs" acceptance still not closed.
+- **HistoryTest:** [`2026-12-11_094058Z_runtime_f36b4e5`](../HistoryTest/runs/2026-12-11_094058Z_runtime_f36b4e5/RUN.md).
+
 ## 2026-12-11 - MDC-9 execution wiring (advisory): PlacementPlan surfaced to engine/CLI (`nexus-runtime`)
 
 - **MDC-9 planning-to-execution handoff (advisory, no device created).** `nexus-runtime` now exposes the

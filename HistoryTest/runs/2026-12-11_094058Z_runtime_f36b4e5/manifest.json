@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e1c374ac87c386ef3c694199dec1ca3fb3ad71155c1b330c45bbcb9ac4dde8dd",
+   "size": 2043
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "93652a56c8493fa710590dfc98ba3a73027f9d52c68debaebc5664e5cb5d1032",
+   "size": 128
+  },
+  "logs/mdc7_parity_7900xt.txt": {
+   "sha256": "0029bef2438dc2d106a4c47bcb60a1bc94c1d94e7edd36993319312e9f3242e5",
+   "size": 359
+  },
+  "results/summary.txt": {
+   "sha256": "56ba22ee7cb699e7eb85c117cbcebe1e0f695ca1ad20d1db789acc9d27e46058",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "dbb2ea66e1c20e25acac735bc2d9ce8d0d4c796db318d057184c81bc27e03e83",
+  "run_id": "2026-12-11_083458Z_runtime_6b880db"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-11T09:40:58Z",
+  "commit": "f36b4e57acdffb9e762279082b84f18b271e4a62",
+  "count_unit": "",
+  "date_utc": "2026-12-11T09:40:58Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-11_094058Z_runtime_f36b4e5",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 1,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "owner: /goal authorized GPU execution",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "MDC-7 GPU parity (wgpu 30) - prepared Q8 matvec on real adapter (owner-authorized)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

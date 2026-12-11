@@ -1956,3 +1956,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-11_080628Z_runtime_a77377c,2026-12-11T08:06:28Z,runtime,a77377c,,CI runner,pass,1180,0,7,MDC-9 advisory execution wiring: full lib suite re-run after commit
 2026-12-11_081529Z_runtime_4126a97,2026-12-11T08:15:29Z,runtime,4126a97,,CI runner,pass,22,0,0,MDC-9 server inspect exposes placement_routing advisory report
 2026-12-11_083458Z_runtime_6b880db,2026-12-11T08:34:58Z,runtime,6b880db,,CI runner,pass,1180,0,7,MDC-9 GET /v1/nexus/gpu/placement advisory endpoint
+2026-12-11_094058Z_runtime_f36b4e5,2026-12-11T09:40:58Z,runtime,f36b4e5,,user PC (Windows),pass,1,0,0,MDC-7 GPU parity (wgpu 30) - prepared Q8 matvec on real adapter (owner-authorized)

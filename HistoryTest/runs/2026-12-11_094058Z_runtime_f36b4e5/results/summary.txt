@@ -1,0 +1,11 @@
+id: 2026-12-11_094058Z_runtime_f36b4e5
+verdict: pass
+verdict_reason: not recorded
+passed: 1
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: f36b4e57acdffb9e762279082b84f18b271e4a62
+machine: pc
