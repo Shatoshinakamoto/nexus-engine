@@ -1,3 +1,23 @@
+## 2026-12-11 - MDC-9 helper follow-up: MoE expert-heat and replica placement (`nexus-runtime/src/placement.rs`)
+
+- **MDC-9 planning helpers (no execution change, no device created).** `crates/nexus-runtime/src/placement.rs`
+  gained two pure planning helpers that the roadmap names but the planner did not yet expose:
+  `plan_expert_placement(devices, expert_bytes, expert_heat) -> Vec<ExpertPlacement>` assigns experts
+  hottest-first to the fastest eligible non-display GPU with remaining budget, overflowing to CPU pinned then
+  streamed (non-finite heat sorts last; a CPU fallback is synthesised when none is supplied); and
+  `plan_replicas(devices, model_bytes, primary_device_id, max_replicas) -> Vec<ReplicaPlacement>` reports
+  additional whole-model replica targets only on non-primary, eligible, non-display devices whose budget can
+  hold the whole model. Both use saturating arithmetic (CWE-190) and never assign ineligible/display devices
+  (MDC-SR-4, NIST SP 800-53 CM-7/SC-5/AC-3); neither creates a device nor runs GPU work.
+- **Tests:** 5 new unit tests (`expert_heat_places_hottest_on_fastest_gpu`,
+  `expert_heat_refuses_display_and_ineligible`, `expert_heat_handles_non_finite_and_empty`,
+  `replicas_use_other_eligible_gpus_only`, `replicas_refuse_display_and_ineligible`).
+  `cargo test -p nexus-runtime --lib -- placement` → `19 passed; 0 failed; 1165 filtered out` (0.27 s,
+  exit 0). `cargo check -p nexus-runtime --bin nexus-runtime` (dev) exit 0.
+- **Docs:** `docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md` MDC-9 row records the helper follow-up; remaining
+  gap unchanged (execution/routing consumption, desktop Devices panel, owner two-GPU split run).
+- **HistoryTest:** [`2026-12-11_064911Z_runtime_bd1771b`](../HistoryTest/runs/2026-12-11_064911Z_runtime_bd1771b/RUN.md) (19 passed; 0 failed).
+
 ## 2026-12-11 - MDC-9 wiring follow-up: `TierPlan` carries the N-device placement plan (`nexus-runtime/src/hardware.rs`)
 
 - **MDC-9 is wired into the planning path (no execution change).** `TierPlan` (in

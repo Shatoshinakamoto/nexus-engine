@@ -1,0 +1,54 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e24abc1a6ad27132ea9a41cfd85526858ae010aadbc7f0541f228bb03ec80202",
+   "size": 1857
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "fb214e846f15b70c820bca0d79dfba0b4298d3cca9dcd6abb03be976551020ae",
+   "size": 116
+  },
+  "results/summary.txt": {
+   "sha256": "48e7c9447b58b5ac54bc086675ca5cae662bda0baa6396d70730ee81f958289f",
+   "size": 232
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c5a4f1180bac491574fcfe3fe5aa11f7e697695acbd8bb8c8b03d175a991e069",
+  "run_id": "2026-12-11_061747Z_runtime_e5b6b5b"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "main",
+  "collected_utc": "2026-12-11T06:49:11Z",
+  "commit": "bd1771b09",
+  "count_unit": "",
+  "date_utc": "2026-12-11T06:49:11Z",
+  "dirty": false,
+  "duration_s": 1.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-11_064911Z_runtime_bd1771b",
+  "kind": "unit",
+  "machine": "other",
+  "passed": 19,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "claude (NEXUS project)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "MDC-9 helper follow-up: MoE expert-heat + replica placement, 19 placement tests pass",
+  "verdict": "pass",
+  "verdict_reason": "All new tests pass; no failures."
+ },
+ "schema": 1
+}

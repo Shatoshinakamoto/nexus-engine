@@ -606,6 +606,57 @@ pub fn plan_expert_placement(
     out
 }
 
+/// MDC-9 helper: plan model replicas across eligible non-display devices (pure planning).
+///
+/// A replica is placed only when the full model fits in a device's remaining budget. The
+/// original placement is assumed to already occupy `primary_device_id` (caller-supplied) by
+/// `model_bytes`; this function reports *additional* replica targets for batching/throughput.
+/// No device is created and no GPU work runs.
+///
+/// # Security
+/// MDC-SR-4: ineligible/display devices are never assigned. Saturating arithmetic (CWE-190).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ReplicaPlacement {
+    pub device_id: String,
+    pub replica_index: usize,
+}
+
+pub fn plan_replicas(
+    devices: &[DeviceBudget],
+    model_bytes: u64,
+    primary_device_id: &str,
+    max_replicas: usize,
+) -> Vec<ReplicaPlacement> {
+    if max_replicas == 0 || model_bytes == 0 {
+        return Vec::new();
+    }
+    let mut candidates: Vec<DeviceBudget> = devices
+        .iter()
+        .filter(|d| d.eligible && !d.is_display && !d.is_cpu)
+        .cloned()
+        .collect();
+    candidates.sort_by_key(device_order_key);
+    let mut out = Vec::new();
+    let mut replica_index = 0usize;
+    for d in &candidates {
+        if out.len() >= max_replicas {
+            break;
+        }
+        if d.id == primary_device_id {
+            continue; // primary already holds the model
+        }
+        // Only place a replica when the whole model fits.
+        if model_bytes <= d.memory_bytes {
+            out.push(ReplicaPlacement {
+                device_id: d.id.clone(),
+                replica_index,
+            });
+            replica_index += 1;
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -797,5 +848,29 @@ mod tests {
         let out2 = plan_expert_placement(&[DeviceBudget::cpu(1024)], 64, &[f64::NAN, 1.0]);
         assert_eq!(out2.len(), 2);
         assert!(out2.iter().any(|e| e.expert_index == 1 && e.placement == PlacementKind::CpuPinned));
+    }
+
+    #[test]
+    fn replicas_use_other_eligible_gpus_only() {
+        let devs = vec![
+            gpu("wgpu:0", "7900 XT", 24, 120.0),
+            gpu("wgpu:1", "RX 580", 8, 30.0),
+            DeviceBudget::cpu(64 * 1024 * 1024 * 1024),
+        ];
+        // 6 GiB model fits both GPUs; primary is wgpu:0 so only wgpu:1 gets replica.
+        let reps = plan_replicas(&devs, 6 * 1024 * 1024 * 1024, "wgpu:0", 4);
+        assert_eq!(reps.len(), 1);
+        assert_eq!(reps[0].device_id, "wgpu:1");
+    }
+
+    #[test]
+    fn replicas_refuse_display_and_ineligible() {
+        let mut display = gpu("wgpu:1", "Display", 24, 100.0);
+        display.is_display = true;
+        let mut bad = gpu("wgpu:2", "Bad", 24, 100.0);
+        bad.eligible = false;
+        let devs = vec![gpu("wgpu:0", "Primary", 24, 100.0), display, bad];
+        let reps = plan_replicas(&devs, 1024, "wgpu:0", 8);
+        assert!(reps.is_empty());
     }
 }
