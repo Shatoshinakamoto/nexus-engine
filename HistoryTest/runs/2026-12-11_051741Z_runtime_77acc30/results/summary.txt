@@ -1,0 +1,11 @@
+id: 2026-12-11_051741Z_runtime_77acc30
+verdict: pass
+verdict_reason: Bounded, single submission-class test; no TDR; no display glitch reported. RX 580 not exercised (known Vulkan driver fault, MDC-19).
+passed: 1
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 77acc3064
+machine: other

@@ -1,0 +1,54 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "111f2b7410604dbac1bd8759337eebad878d351df0ab721cf48f80ed6ae9342f",
+   "size": 2055
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "a705558e0e72c40fdd25261d2054031639a41224b5ee8d3a31c21de25758d050",
+   "size": 116
+  },
+  "results/summary.txt": {
+   "sha256": "bd586ea2d093be6d395b9151d89d92cb5ea4f124679c5be5db9d805847f87d0e",
+   "size": 340
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8788765340814fd677f31554e228575a17b4834cd14e6216d3f713d890e368af",
+  "run_id": "2026-12-11_045435Z_runtime_07b1965"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-11T05:17:41Z",
+  "commit": "77acc3064",
+  "count_unit": "",
+  "date_utc": "2026-12-11T05:17:41Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-11_051741Z_runtime_77acc30",
+  "kind": "unit",
+  "machine": "other",
+  "passed": 1,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "MDC-7 GPU parity (RX 7900 XT, Vulkan) - prepared Q8 matvec",
+  "verdict": "pass",
+  "verdict_reason": "Bounded, single submission-class test; no TDR; no display glitch reported. RX 580 not exercised (known Vulkan driver fault, MDC-19)."
+ },
+ "schema": 1
+}

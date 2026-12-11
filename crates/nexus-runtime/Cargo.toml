@@ -102,7 +102,10 @@ futures-util = "0.3"
 reqwest.workspace = true
 # SECURITY: wgpu 30.0.2 (MDC-7): the upgrade is the API migration 0.20 -> 30, and 30.0.2 is the line cubecl already
 # pulls, so no new crate or transitive supply chain is added to the lock. Every gpu_safety rule is kept.
-wgpu = { version = "30", default-features = false, features = ["wgsl"] }
+# Backend features: wgpu 30 panics at Instance::new if no platform backend feature is compiled in. We enable
+# Vulkan (primary, GS-1) and DX12 (Windows) and Metal (macOS) so the real adapter path works; we do NOT enable
+# `gles` (OpenGL backend is banned by GS-1) or `webgpu`.
+wgpu = { version = "30", default-features = false, features = ["wgsl", "vulkan", "dx12", "metal"] }
 pollster = "0.3"
 hmac = "0.12"
 # Real media backends (W5-F12): native CPU Whisper transcription and text/image classifiers.
