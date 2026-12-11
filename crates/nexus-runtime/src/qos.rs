@@ -112,7 +112,7 @@ impl Drop for InteractiveGuard {
         // SECURITY: saturating decrement under the park mutex, then wake every parked thread
         // (CWE-362: no lost wake-up between a parker's check and its wait).
         let _g = PARK.0.lock().unwrap_or_else(|p| p.into_inner());
-        let _ = INTERACTIVE.fetch_update(Ordering::AcqRel, Ordering::Acquire, |n| n.checked_sub(1));
+        let _ = INTERACTIVE.try_update(Ordering::AcqRel, Ordering::Acquire, |n| n.checked_sub(1));
         PARK.1.notify_all();
     }
 }

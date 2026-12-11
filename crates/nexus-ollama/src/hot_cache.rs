@@ -118,9 +118,10 @@ impl HotCache {
         let words_len = len.div_ceil(8);
         let need = (words_len as u64).saturating_mul(8);
         // SECURITY: reserve before allocating, so the budget holds under concurrency (CWE-400).
+        // `try_update` is the stable, non-deprecated spelling of `fetch_update` (same semantics).
         let reserved = self
             .used
-            .fetch_update(Ordering::AcqRel, Ordering::Acquire, |u| {
+            .try_update(Ordering::AcqRel, Ordering::Acquire, |u| {
                 u.checked_add(need).filter(|t| *t <= self.budget)
             })
             .is_ok();

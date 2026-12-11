@@ -456,18 +456,32 @@ pub struct BrowserSession {
     session: String,
 }
 
+/// Creates a private browser profile directory under the system temp directory.
+///
+/// # Returns
+/// A freshly created absolute path; the caller removes it when the session ends.
+///
+/// # Security
+/// The name is 12 CSPRNG bytes (`getrandom`), so a guesser cannot pre-create or link into it, and creation
+/// fails if the path already exists (`DirBuilder::create`), so a planted directory cannot be reused. On Unix
+/// the mode is `0700` so other local users cannot read the profile (CWE-276); on Windows there are no mode
+/// bits, so the directory is still created exclusively and the caller is the only writer.
+// Called only from the `#[cfg(unix)]` block of `BrowserSession::launch`, so a `pub(crate)` attribute
+// suppresses the dead-code warning on non-Unix targets without widening the API.
+#[cfg_attr(not(unix), allow(dead_code))]
 fn fresh_profile() -> Result<PathBuf> {
+    // SECURITY: 12 CSPRNG bytes; the profile holds browsing cookies and the in-memory cache.
     let mut r = [0u8; 12];
     getrandom::getrandom(&mut r).map_err(|_| McpNxError::Io("random".into()))?;
     let p = std::env::temp_dir().join(format!("nexus-browser-{}", hex::encode(r)));
-    let mut b = std::fs::DirBuilder::new();
     #[cfg(unix)]
     {
         use std::os::unix::fs::DirBuilderExt;
         // SECURITY: private profile dir (CWE-276); create fails if it already exists.
-        b.mode(0o700);
+        std::fs::DirBuilder::new().mode(0o700).create(&p).map_err(|_| McpNxError::Io("profile dir".into()))?;
     }
-    b.create(&p).map_err(|_| McpNxError::Io("profile dir".into()))?;
+    #[cfg(not(unix))]
+    std::fs::DirBuilder::new().create(&p).map_err(|_| McpNxError::Io("profile dir".into()))?;
     Ok(p)
 }
 
@@ -485,6 +499,7 @@ impl BrowserSession {
         #[cfg(unix)]
         {
             let proxy = EgressProxy::start(policy.clone(), resolver)?;
+            // SECURITY: private profile (0700 on Unix), then Chromium; a spawn failure removes the profile again.
             let profile = fresh_profile()?;
             let (child, writer, reader) = match spawn_chromium(&cfg, &profile, proxy.addr) {
                 Ok(x) => x,

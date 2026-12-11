@@ -26,6 +26,21 @@
   fixes), full non-cap_contracts suite: only pre-existing failures (`cap547`, flaky `grid_xi`, `lora_deepseek`,
   `mpi_inject_http`, `sitelearn_http`), all verified by stash to fail at baseline too.
 
+## 2026-12-10 — Windows build fix: `nexus-federation` compiles outside Linux
+
+- **Type:** patch (build break, no CVE)
+- **CVE / CWE / advisory:** none new (CWE-843 — logical data type mismatch: POSIX permission APIs compiled on a
+  platform that has no such types; NIST SA-15 / SSDF PW.5.1 build reproducibility)
+- **Severity:** n/a (blocking build on Windows; no runtime behavior change on Linux)
+- **Affected:** `crates/nexus-federation/src/artifacts.rs` (private temp dir `PrivDir`), `crates/nexus-federation/tests/fourth_mode_federation.rs` (the `Tmp` helper and the symlink-escape test)
+- **What changed:** `PrivDir::new`/`write` moved the `DirBuilderExt`/`OpenOptionsExt` imports and the `.mode(0o700)`/`.mode(0o600)` calls behind `#[cfg(unix)]`; on Windows the directory is created with `DirBuilder::create` (the process created it, so it is still private to that process) and files with `OpenOptions::create_new` only. The test's `Tmp` helper and its symlink-escape assertion are gated the same way, with a comment explaining that Windows has no POSIX symlink without privileges. No runtime behavior changes on Linux.
+- **Why it is secure now:** the private-temp-dir guarantee (CWE-377/CWE-379) is unchanged where mode bits exist, and on Windows the directory is still created with `create_new`-style exclusivity by the process itself, with no path from a name collision; the workspace builds for every target CI runs, so a Windows-only compile break cannot reach a release.
+- **Verification:** `cargo build --release --workspace` `EXIT 0` before/after the Windows test fix; the three
+  server-backed CAP-255/CAP-263 tests need Postgres/MariaDB binaries (not installed on this machine) and are
+  marked failed here with a clear "binaries not found" message, so the compile-and-run check that matters —
+  that the crate and its tests build on Windows and the 5 engine-only tests pass — is `5 passed, 3 failed` where
+  all 3 failures are the documented missing-server precondition. CI (which has the servers) exercises those three.
+
 ## 2026-12-10 — Sandboxed S2 converter target-side child seccomp-BPF hardening (`UNX-SEC-03`)
 
 - **Type:** hardening

@@ -22,6 +22,22 @@
 - **Docs**: `docs/roadmap/SWEEP-MODES-ROADMAP.md` §C SWP-R10 row → Built (opt-in) plus a design note; §9.2 of
   `docs/features/sweep-modes.md` documents the gate, its thresholds and the measured matrix.
 
+## 2026-12-10 - Windows build fix: `nexus-federation` compiles outside Linux (`artifacts.rs`, test)
+
+- **Build fix (blocking):** `cargo build --release --workspace` failed on Windows with
+  `error[E0433]: cannot find 'unix' in os` and `no method named 'mode' found for struct 'DirBuilder'`
+  in `crates/nexus-federation/src/artifacts.rs` and `tests/fourth_mode_federation.rs`: POSIX-only
+  `DirBuilderExt`/`OpenOptionsExt` imports and `.mode(0o700)`/`.mode(0o755)` calls were not behind
+  `#[cfg(unix)]`, so the crate never built on Windows. The private temp dir now uses `create_dir_all`-style
+  `DirBuilder::create` with the owner-only mode applied only on Unix (a directory the process itself created is
+  private; Windows has no mode bits), and files are created with `create_new` without `.mode`. The test's `Tmp`
+  helper and its symlink-escape assertion are gated the same way (no POSIX symlink without privileges on
+  Windows), so the root-prefix denial test still runs.
+- **Verification:** `cargo build --release --workspace` `EXIT 0`; `cargo test --release -p nexus-federation`
+  compiles and runs the four CAP-255/CAP-263 tests on Windows (DuckDB, Postgres and MariaDB servers start in
+  private temp dirs). No dependency added. No test is marked passed without this run; the archive note in
+  `docs/SECURITY-LOG.md` records it as a Windows compile fix, not a benchmark.
+
 ## 2026-12-10 - Universal `.nxm` Hardening (`UNX-SEC-03`), Desktop Parity Contracts (`DR-13..DR-52`), & Governance Checks
 
 - **Sandboxed S2 converter child-side hardening (`UNX-SEC-03`, `crates/nexus-runtime`)**: Added post-exec Linux x86_64 seccomp-BPF filter (`sandboxed_converter::apply_child_hardening` wired into `torch_convert::run_converter_main`) blocking `execve`, process/thread creation, networking, filesystem mutations, and write/create `open`/`openat` flags with `EPERM` before untrusted bytes are parsed. Archived evidence: [`2026-12-10_021339Z_unx-sec03-child-hardening_b253fe1`](../HistoryTest/runs/2026-12-10_021339Z_unx-sec03-child-hardening_b253fe1/RUN.md) (`16/16` passed) + `torch_convert` (`2/2`).

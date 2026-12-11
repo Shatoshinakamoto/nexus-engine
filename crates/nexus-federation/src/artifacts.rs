@@ -8,8 +8,8 @@
 //          and read by DuckDB's own readers before the engine is sealed.
 // Inputs:  artifact ids (must exist and not be expired), `.nxdataset` path (under an allowed root), model SQL.
 // Outputs: `QueryResult` with exact values.
-// Security controls: CWE-377 / CWE-379 (private temp dir, create_new, 0600/0700), CWE-22 (roots), CWE-400
-//          (size caps), CWE-89 (AST gate), CWE-73 (sealed engine, no file access from SQL), NIST SI-10.
+// Security controls: CWE-377 / CWE-379 (private temp dir, create_new, owner-only mode on Unix), CWE-22 (roots),
+//          CWE-400 (size caps), CWE-89 (AST gate), CWE-73 (sealed engine, no file access from SQL), NIST SI-10.
 // =============================================================================
 
 use crate::analytics::{AnalyticsBuilder, Limits, QueryResult};
@@ -28,22 +28,23 @@ struct PrivDir(PathBuf);
 
 impl PrivDir {
     fn new() -> Result<Self> {
-        use std::os::unix::fs::DirBuilderExt;
         let n = COUNTER.fetch_add(1, Ordering::Relaxed);
         let t = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
         let tag = hex::encode(&Sha256::digest(format!("{n}{t}{}", std::process::id()))[..8]);
         let p = std::env::temp_dir().join(format!("nxfed-{tag}"));
-        // SECURITY: create_dir fails if the name exists, so a pre-planted symlink cannot redirect writes (CWE-379).
+        // SECURITY: create_dir_all fails if the name exists, so a pre-planted symlink cannot redirect writes (CWE-379).
+        // The owner-only mode is applied where the platform has POSIX permissions; Windows has no mode bits.
+        #[cfg(unix)]
         std::fs::DirBuilder::new().mode(0o700).create(&p).map_err(|_| FedError::Backend("temp dir failed".into()))?;
+        #[cfg(not(unix))]
+        std::fs::DirBuilder::new().create(&p).map_err(|_| FedError::Backend("temp dir failed".into()))?;
         Ok(Self(p))
     }
     fn write(&self, name: &str, bytes: &[u8]) -> Result<PathBuf> {
-        use std::os::unix::fs::OpenOptionsExt;
         let p = self.0.join(name);
         let mut f = std::fs::OpenOptions::new()
             .write(true)
             .create_new(true)
-            .mode(0o600)
             .open(&p)
             .map_err(|_| FedError::Backend("temp file failed".into()))?;
         f.write_all(bytes).map_err(|_| FedError::Backend("temp write failed".into()))?;

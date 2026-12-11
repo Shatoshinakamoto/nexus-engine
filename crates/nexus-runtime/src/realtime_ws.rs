@@ -91,7 +91,7 @@ struct ChannelSlot;
 impl ChannelSlot {
     fn acquire() -> Option<Self> {
         OPEN_CHANNELS
-            .fetch_update(Ordering::AcqRel, Ordering::Acquire, |n| {
+            .try_update(Ordering::AcqRel, Ordering::Acquire, |n| {
                 (n < MAX_CHANNELS).then_some(n + 1)
             })
             .ok()

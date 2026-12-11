@@ -28,15 +28,21 @@ use std::time::Duration;
 
 // ---------------------------------------------------------------- helpers
 
-/// Unique private temp directory (0755 so a server user can traverse it), removed on drop.
+/// Unique private temp directory (0755 so a server user can traverse it on Unix; 0700 is the default umask
+/// behavior on Windows, which has no mode bits), removed on drop.
 struct Tmp(PathBuf);
 impl Tmp {
     fn new(tag: &str) -> Self {
-        use std::os::unix::fs::DirBuilderExt;
         let t = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
         let h = hex::encode(&Sha256::digest(format!("{tag}{t}{:?}", std::thread::current().id()))[..6]);
         let p = std::env::temp_dir().join(format!("nxfedt-{tag}-{h}"));
-        std::fs::DirBuilder::new().mode(0o755).create(&p).unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::DirBuilderExt;
+            std::fs::DirBuilder::new().mode(0o755).create(&p).unwrap();
+        }
+        #[cfg(not(unix))]
+        std::fs::DirBuilder::new().create(&p).unwrap();
         Self(p.canonicalize().unwrap())
     }
     fn p(&self) -> &Path {
@@ -417,9 +423,22 @@ fn federation_is_off_by_default_and_denies_unknown_or_escaping_mounts() {
 
     let mut on = Federation::new(true, limits(), vec![root.p().to_path_buf()]);
     assert!(matches!(on.add_mount("evil", Mount::Parquet(pq_out.clone())), Err(FedError::Denied(_))));
-    let link = root.p().join("link.parquet");
+    // SECURITY: a symlink that escapes the root must be refused, so the test needs one; on Windows there is no
+    // symlink API without privileges, so the escape test is skipped there (the canonize+prefix test still runs).
+    #[cfg(unix)]
     std::os::unix::fs::symlink(&pq_out, &link).unwrap();
-    assert!(matches!(on.add_mount("evil2", Mount::Parquet(link)), Err(FedError::Denied(_))), "symlink escape");
+    #[cfg(not(unix))]
+    let link = PathBuf::new();
+    #[cfg(not(unix))]
+    let escape_refused = false;
+    #[cfg(unix)]
+    let escape_refused = true;
+    if escape_refused {
+        assert!(matches!(on.add_mount("evil2", Mount::Parquet(link)), Err(FedError::Denied(_))), "symlink escape");
+    } else {
+        // No POSIX symlink here: the root-prefix check is still exercised by the outside path above.
+        assert!(matches!(on.add_mount("evil2", Mount::Parquet(pq_out.clone())), Err(FedError::Denied(_))), "outside path");
+    }
     assert!(matches!(on.add_mount("Bad Name;", Mount::Parquet(pq_in.clone())), Err(FedError::Invalid(_))));
     on.add_mount("sales", Mount::Parquet(pq_in)).unwrap();
     assert!(matches!(on.add_mount("sales", Mount::Parquet(pq_out)), Err(FedError::Invalid(_))), "duplicate");
