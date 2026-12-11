@@ -1,0 +1,54 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5c9796a62ac04030e6302ad1660cd5e3ca1ce7cddeafa97b35612d215ea6295e",
+   "size": 1884
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "2b30250b6e5d458ffc83e0422cf5867d331adfebd063386d9bbb05b25ac04036",
+   "size": 116
+  },
+  "results/summary.txt": {
+   "sha256": "005f58bb02842984837040d29b911e7dd4b33bd61ec65a3ec7aff409e4a56364",
+   "size": 316
+  }
+ },
+ "previous": {
+  "manifest_sha256": "745c44cd6a58a0d131e6803c41e0329cf292afef4ebada7220e5ae1a588fedd0",
+  "run_id": "2026-12-11_043147Z_runtime_a8248ac"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-11T04:54:35Z",
+  "commit": "07b1965b5",
+  "count_unit": "",
+  "date_utc": "2026-12-11T04:54:35Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-11_045435Z_runtime_07b1965",
+  "kind": "unit",
+  "machine": "other",
+  "passed": 12,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "MDC-9 placement planner (N devices, pure planning, no GPU)",
+  "verdict": "pass",
+  "verdict_reason": "Pure planning logic; no GPU device created (MDC-SR-1). Owner PC split run over both real GPUs remains open."
+ },
+ "schema": 1
+}

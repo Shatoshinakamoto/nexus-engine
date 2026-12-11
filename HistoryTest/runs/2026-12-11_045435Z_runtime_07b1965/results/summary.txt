@@ -1,0 +1,11 @@
+id: 2026-12-11_045435Z_runtime_07b1965
+verdict: pass
+verdict_reason: Pure planning logic; no GPU device created (MDC-SR-1). Owner PC split run over both real GPUs remains open.
+passed: 12
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 07b1965b5
+machine: other

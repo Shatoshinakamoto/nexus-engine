@@ -198,6 +198,9 @@ pub mod licence_gate;
 pub mod growth_limits;
 pub mod handoff;
 pub mod hardware;
+/// MDC-9 (MULTI-DEVICE-COMPUTE-PLAN): pure placement planner for N devices (pipeline/cpu+gpu split,
+/// per-device byte budgets, display-GPU refusal, rationale). No device is created.
+pub mod placement;
 // MDC-1 / RTM-1 CPU topology probe (sockets, cores, caches, NUMA). Opt-out: delete this line,
 // the file, and the `cpu_topology` field in hardware.rs.
 pub mod cpu_topology;
