@@ -33,6 +33,11 @@
 
 use serde::{Deserialize, Serialize};
 
+/// Conservative GPU budget when VRAM is not reported by the inventory (bytes).
+/// Matches the legacy TierPlanner 512 MiB default so MDC-9 planning stays
+/// consistent until per-device VRAM is wired from `device_inventory` (MDC-6).
+pub const DEFAULT_GPU_BUDGET_BYTES: u64 = 512 * 1024 * 1024;
+
 /// A device the planner may consider. Built from inventory/capability facts;
 /// never from a live device handle.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

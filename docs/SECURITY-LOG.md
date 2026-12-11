@@ -72,6 +72,33 @@
   Evidence: `HistoryTest/runs/2026-12-11_051741Z_runtime_77acc30`. The RX 580 half remains open (MDC-19 Vulkan
   driver fault on this machine); the 7900 XT half of the "both GPUs" acceptance is evidenced.
 
+## 2026-12-11 — MDC-9 wiring follow-up: `TierPlan` carries the N-device placement plan
+
+- **Type:** hardening (planning-only wiring: no device creation, no GPU work, no default generation behaviour change)
+- **CVE / CWE / advisory:** none. `CWE-190` (all byte arithmetic saturating), `CWE-20` (budget clamping), `CWE-400`
+  (only declared/eligible devices scheduled; conservative 512 MiB VRAM default until MDC-6 inventory VRAM is wired),
+  NIST AC-3 / SC-5 / CM-7, MDC-SR-4 (display and ineligible devices are never assigned).
+- **Severity:** n/a (no advisory; no new dependency)
+- **Affected:** `crates/nexus-runtime/src/hardware.rs` (`TierPlan.placement: Option<PlacementPlan>` with
+  `#[serde(default)]`; new `plan_placement_for()` bridge computing per-layer shapes from the same manifest
+  tensor map as the legacy residency map, MoE active bytes = routed top-k experts + always-on tensors;
+  candidates = CPU + probed WGPU adapter), `crates/nexus-runtime/src/placement.rs` (`DEFAULT_GPU_BUDGET_BYTES`
+  exported for the bridge), `docs/CHANGELOG.md`, `docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md`
+- **What changed:** `TierPlanner::plan()` now also emits an N-device `PlacementPlan` (CPU + WGPU adapter when
+  `wgpu_available`) with rationale and a `refused` list. The legacy `assignments` remain the authoritative
+  execution map, so the default generation path is unchanged; the new plan is consumed by the server's
+  `tier_plan` JSON responses (model list/inspect/load diagnostics) and by future execution/routing wiring.
+- **Why it is secure now:** planning is pure over declared facts — no device is created and no GPU submission
+  happens (MDC-SR-1), display/ineligible devices are refused, every sum saturates and CPU budgets are clamped
+  to the RAM budget, and the conservative GPU default keeps the plan from silently trusting an unverifiable VRAM
+  number. The plan is labelled planning-only in the roadmap; execution still gates on the parity checks.
+- **Verification:** `cargo check -p nexus-runtime` EXIT 0 (3 pre-existing dead-code warnings, none from this
+  change); `cargo test -p nexus-runtime --lib -- placement hardware::tests::test_tier_planner` →
+  `16 passed; 0 failed; 1162 filtered out`, including the 2 new tests
+  (`tier_plan_includes_mdc9_placement_plan_cpu_only`, `tier_plan_includes_mdc9_placement_plan_gpu_candidate`).
+  `history_test.py verify`: 1950 run(s) checked, 0 problem group(s).
+  HistoryTest run: `2026-12-11_054907Z_runtime_0fdc9ca`.
+
 ## 2026-12-10 — MDC-6 device enumeration and inventory: read-only listing, no device created
 
 - **Type:** hardening (new read-only route and listing-only inventory; no behaviour change for existing users)

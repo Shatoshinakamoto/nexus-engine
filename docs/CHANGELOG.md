@@ -1,3 +1,23 @@
+## 2026-12-11 - MDC-9 wiring follow-up: `TierPlan` carries the N-device placement plan (`nexus-runtime/src/hardware.rs`)
+
+- **MDC-9 is wired into the planning path (no execution change).** `TierPlan` (in
+  `crates/nexus-runtime/src/hardware.rs`) gained `placement: Option<placement::PlacementPlan>` with
+  `#[serde(default)]`, and `TierPlanner::plan()` now computes it via `plan_placement_for()`:
+  the per-layer shapes come from the same tensor-size map the legacy residency map uses (so the plan and
+  the execution map agree on weights, no double counting), MoE active bytes are routed top-k experts plus
+  always-on tensors, and candidate devices are the CPU (RAM budget) plus the probed WGPU adapter when
+  `wgpu_available` (`DEFAULT_GPU_BUDGET_BYTES`, 512 MiB, until MDC-6 inventory VRAM is wired). The planner
+  still refuses display/ineligible devices (MDC-SR-4) and uses saturating arithmetic (`CWE-190`); it creates
+  no device and runs no GPU work. Legacy `assignments` remain the authoritative execution map, so default
+  generation behavior is unchanged.
+- **Tests:** `tier_plan_includes_mdc9_placement_plan_cpu_only` and `tier_plan_includes_mdc9_placement_plan_gpu_candidate`
+  pass (the 7900 XT candidate yields a single-device, all-`GpuResident` plan); combined with the existing
+  placement tests, `cargo test -p nexus-runtime --lib -- placement hardware::tests::test_tier_planner` →
+  `16 passed; 0 failed; 1162 filtered out`.
+- **Docs:** `docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md` MDC-9 row records the wiring and the remaining gap
+  (execution/routing consumption + desktop Devices panel + owner two-GPU split run).
+- **HistoryTest:** [`2026-12-11_054907Z_runtime_0fdc9ca`](../HistoryTest/runs/2026-12-11_054907Z_runtime_0fdc9ca/RUN.md) (16 passed; 0 failed).
+
 ## 2026-12-11 - MDC-7 wgpu 0.20 → 30 upgrade (`nexus-ternary-kernels`, `nexus-runtime`)
 
 - **API migration to wgpu 30.0.2 / naga 30.0.2 in `nexus-ternary-kernels` and `nexus-runtime`.** Both

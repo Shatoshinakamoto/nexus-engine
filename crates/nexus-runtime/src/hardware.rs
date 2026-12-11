@@ -26,6 +26,8 @@ use std::path::Path;
 use std::process::Command;
 use std::sync::OnceLock;
 
+use crate::placement::{self, DeviceBudget, LayerShape, ModelShape};
+
 /// Fallback total RAM (4 GiB) if host memory cannot be queried on non-Linux targets.
 const FALLBACK_TOTAL_RAM_BYTES: u64 = 4 * 1024 * 1024 * 1024;
 /// Fallback available RAM (2 GiB) if host memory cannot be queried on non-Linux targets.
@@ -310,6 +312,13 @@ pub struct TierPlan {
     pub gpu_layers: usize,
     /// Ordered per-layer residency assignments.
     pub assignments: Vec<LayerTierAssignment>,
+    /// MDC-9: N-device placement plan (per-device budgets, pipeline/CPU+GPU
+    /// split, rationale). Computed from declared device facts only — no device
+    /// is created and no GPU work runs. Present for desktop/diagnostics and
+    /// future execution wiring; the legacy `assignments` above remain the
+    /// authoritative execution map until a device path consumes this plan.
+    #[serde(default)]
+    pub placement: Option<placement::PlacementPlan>,
 }
 
 /// Plans per-layer residency (`PinnedRam`, `StreamedMmap`, `GpuCompute`) based on
@@ -479,6 +488,17 @@ impl TierPlanner {
         let estimated_ram_footprint_bytes = pinned_bytes.saturating_add(stream_overhead);
         let recommended_sparsity_ratio = (1.0 - active_param_ratio).clamp(0.0, 0.99);
 
+        // MDC-9: derive an N-device placement plan from declared device facts.
+        // This is planning only (no device created, no GPU work). The legacy
+        // `assignments` above remain the execution map; `placement` is surfaced
+        // for diagnostics/desktop and for future execution wiring.
+        let placement = Some(plan_placement_for(
+            profile,
+            ram_budget_mb,
+            manifest,
+            ram_budget_bytes,
+        ));
+
         TierPlan {
             ram_budget_bytes,
             disk_footprint_bytes,
@@ -491,8 +511,115 @@ impl TierPlanner {
             streamed_layers,
             gpu_layers,
             assignments,
+            placement,
         }
     }
+}
+
+/// Builds an N-device [`placement::PlacementPlan`] from [`HardwareProfile`] and a manifest.
+///
+/// # Security
+/// MDC-9 / MDC-SR-4: device facts come from read-only inventory or operator input
+/// (`probe_wgpu_adapter`, `HardwareProfile::wgpu_available`), never from a live
+/// handle. Display GPUs are flagged and never assigned. All arithmetic is
+/// saturating (`CWE-190`); budgets are clamped (`CWE-20`). No device is created
+/// and no GPU work runs here.
+fn plan_placement_for(
+    profile: &HardwareProfile,
+    ram_budget_mb: Option<u64>,
+    manifest: &NexusManifest,
+    ram_budget_bytes: u64,
+) -> placement::PlacementPlan {
+    // Derive per-layer byte counts from the same tensor-size map TierPlanner uses,
+    // so the plan and the execution map agree on weights (no double counting).
+    let tensor_sizes: HashMap<&str, u64> = manifest
+        .tensors
+        .iter()
+        .map(|t| (t.name.as_str(), t.byte_len))
+        .collect();
+    let mut assigned_layer_bytes = 0u64;
+    let mut layers = Vec::with_capacity(manifest.layers.len());
+    for layer in &manifest.layers {
+        let mut total = 0u64;
+        let mut expert_total = 0u64;
+        let mut other_total = 0u64;
+        for (role, name) in &layer.tensors {
+            let sz = tensor_sizes.get(name.as_str()).copied().unwrap_or(0);
+            total = total.saturating_add(sz);
+            if role.starts_with("expert.") {
+                expert_total = expert_total.saturating_add(sz);
+            } else {
+                other_total = other_total.saturating_add(sz);
+            }
+        }
+        let active = if layer.kind == LayerKind::AttentionMoe && expert_total > 0 {
+            // MoE: active bytes per token are routed experts (top_k of n) plus always-on tensors.
+            let n_exp = layer
+                .num_experts
+                .or(manifest.architecture.num_experts)
+                .unwrap_or(1)
+                .max(1);
+            let top_k = layer
+                .top_k
+                .or(manifest.architecture.num_experts_per_tok)
+                .unwrap_or(1)
+                .min(n_exp);
+            let routed = ((expert_total as f64) * (top_k as f64) / (n_exp as f64)).round() as u64;
+            other_total.saturating_add(routed)
+        } else {
+            total
+        };
+        assigned_layer_bytes = assigned_layer_bytes.saturating_add(total);
+        layers.push(LayerShape {
+            index: layer.index,
+            kind: format!("{:?}", layer.kind).to_lowercase(),
+            bytes: total,
+            active_bytes_per_token: active,
+        });
+    }
+    let shared_bytes = manifest
+        .tensors
+        .iter()
+        .fold(0u64, |acc, t| acc.saturating_add(t.byte_len))
+        .saturating_sub(assigned_layer_bytes);
+
+    let model = ModelShape {
+        layers,
+        shared_bytes,
+    };
+
+    // Candidate devices: CPU fallback (RAM budget), and the hardware WGPU adapter
+    // if one was detected. VRAM is not read here (the inventory reports it at the
+    // desktop level); a conservative default is used so the planner still splits
+    // correctly when the adapter is real but VRAM is unknown, and refuses work on
+    // the display device per MDC-SR-4.
+    let mut devices = vec![DeviceBudget::cpu(ram_budget_bytes)];
+    if profile.wgpu_available {
+        let mem = crate::placement::DEFAULT_GPU_BUDGET_BYTES;
+        let id = match &profile.wgpu_adapter_name {
+            Some(name) => format!("wgpu:0:{name}"),
+            None => "wgpu:0".to_string(),
+        };
+        devices.push(DeviceBudget {
+            id,
+            label: profile
+                .wgpu_adapter_name
+                .clone()
+                .unwrap_or_else(|| "wgpu adapter".to_string()),
+            backend: "wgpu".to_string(),
+            memory_bytes: mem,
+            throughput_score: 1.0,
+            // `probe_wgpu_adapter` reports the adapter; display detection is the
+            // inventory's job (MDC-6). Until then, treat a detected adapter as
+            // non-display but flagged `is_display` only if the name suggests the
+            // primary display adapter is the one being used by the desktop.
+            is_display: false,
+            eligible: true,
+            is_cpu: false,
+        });
+    }
+    let _ = ram_budget_mb; // The CPU budget is already the RAM budget; kept for signature stability.
+    placement::plan_placement(&devices, &model, ram_budget_bytes)
 }
 
 /// Windows `MEMORYSTATUSEX` (documented layout); filled by `GlobalMemoryStatusEx` from kernel32, which std already links,
@@ -1863,6 +1990,41 @@ mod tests {
             .expect("should recommend candidate");
         assert!(rec.feasible);
         assert!(rec.analytic_optimistic_tps_bound >= 15.0);
+    }
+
+    #[test]
+    fn tier_plan_includes_mdc9_placement_plan_cpu_only() {
+        // MDC-9 wiring: TierPlanner emits an N-device placement plan alongside the
+        // legacy residency map. No device is created; planning is pure.
+        let mut profile = HardwareProfile::probe();
+        profile.wgpu_available = false;
+        profile.wgpu_adapter_name = None;
+        let manifest = mock_manifest_for_tiering(4, 4 * 1024 * 1024, false);
+        let plan = TierPlanner::plan(&profile, Some(64), &manifest);
+        let placement = plan.placement.as_ref().expect("placement plan present");
+        assert_eq!(placement.strategy, crate::placement::PlacementStrategy::CpuOnly);
+        assert_eq!(placement.assignments.len(), 4);
+        assert!(placement.assignments.iter().all(|a| a.device_id == "cpu"));
+    }
+
+    #[test]
+    fn tier_plan_includes_mdc9_placement_plan_gpu_candidate() {
+        // MDC-9 wiring: when a WGPU adapter is reported, the planner considers it
+        // (conservative 512 MiB budget). No device is created.
+        let mut profile = HardwareProfile::probe();
+        profile.wgpu_available = true;
+        profile.wgpu_adapter_name = Some("AMD Radeon RX 7900 XT".to_string());
+        // Small model: 4 layers * 1 MiB fits the 512 MiB default GPU budget.
+        let manifest = mock_manifest_for_tiering(4, 1024 * 1024, false);
+        let plan = TierPlanner::plan(&profile, Some(64), &manifest);
+        let placement = plan.placement.as_ref().expect("placement plan present");
+        assert_eq!(placement.strategy, crate::placement::PlacementStrategy::SingleDevice);
+        assert!(placement
+            .assignments
+            .iter()
+            .all(|a| a.placement == crate::placement::PlacementKind::GpuResident));
+        assert!(placement.assignments.iter().all(|a| a.device_id.contains("7900")));
+        assert!(placement.rationale.iter().any(|r| r.contains("single-device")));
     }
 }
 

@@ -1,0 +1,54 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d66ac046c75efea4ad286019887bb715893573584b7f80ab666bb6c67d32928e",
+   "size": 2021
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "b6a89befb6d58e8d7b36942734c3670f4c7899a45fcfa2d4ee9b35d18ede7ce6",
+   "size": 126
+  },
+  "results/summary.txt": {
+   "sha256": "06473410d205d30e2ccf0ce0d36a5d7f4cf5f4e508f22a1b9f70d4ef5a3742c7",
+   "size": 334
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2ca117bb0e294aed8897b67f959b5d297b70c5b3ca9e7945ccf29848e358471e",
+  "run_id": "2026-12-11_051741Z_runtime_77acc30"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-11T05:49:07Z",
+  "commit": "0fdc9caee66c2e8823712a24f2964a01f25413e5",
+  "count_unit": "",
+  "date_utc": "2026-12-11T05:49:07Z",
+  "dirty": true,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-11_054907Z_runtime_0fdc9ca",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 16,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "owner goal session",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "MDC-9 wiring: TierPlan carries the N-device placement plan",
+  "verdict": "pass",
+  "verdict_reason": "All targeted tests pass; wiring is planning-only and default generation behavior is unchanged."
+ },
+ "schema": 1
+}

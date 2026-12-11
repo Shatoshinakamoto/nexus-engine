@@ -1948,3 +1948,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-11_043147Z_runtime_a8248ac,2026-12-11T04:31:47Z,runtime,a8248ac,,other,pass,66,0,1,MDC-7 wgpu 0.20 -> 30 API migration (nexus-ternary-kernels + nexus-runtime)
 2026-12-11_045435Z_runtime_07b1965,2026-12-11T04:54:35Z,runtime,07b1965,,other,pass,12,0,0,"MDC-9 placement planner (N devices, pure planning, no GPU)"
 2026-12-11_051741Z_runtime_77acc30,2026-12-11T05:17:41Z,runtime,77acc30,,other,pass,1,0,0,"MDC-7 GPU parity (RX 7900 XT, Vulkan) - prepared Q8 matvec"
+2026-12-11_054907Z_runtime_0fdc9ca,2026-12-11T05:49:07Z,runtime,0fdc9ca,,cloud container,pass,16,0,0,MDC-9 wiring: TierPlan carries the N-device placement plan

@@ -1,0 +1,11 @@
+id: 2026-12-11_054907Z_runtime_0fdc9ca
+verdict: pass
+verdict_reason: All targeted tests pass; wiring is planning-only and default generation behavior is unchanged.
+passed: 16
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 0fdc9caee66c2e8823712a24f2964a01f25413e5
+machine: cloud
