@@ -1,4 +1,33 @@
-## 2026-12-10 — SWP-R10 evidence gate: bare contradiction fix + test fixes on Windows
+## 2026-12-10 — MDC-6 device enumeration and inventory: read-only listing, no device created
+
+- **Type:** hardening (new read-only route and listing-only inventory; no behaviour change for existing users)
+- **CVE / CWE / advisory:** none (`CWE-400` bounded backend walk, `CWE-20` allow-listed query filter,
+  `CWE-532` no secrets/driver strings that could leak hostnames, NIST AC-3 / CM-7 / MDC-SR-1)
+- **Severity:** n/a (listing only; no kernel runs, no device created)
+- **Affected:** `crates/nexus-runtime/src/device_inventory.rs` (new), `crates/nexus-runtime/src/server/desktop_task_routes.rs`
+  (the `GET /v1/nexus/gpu/inventory` handler), `crates/nexus-runtime/src/server.rs` (route registration),
+  `crates/nexus-runtime/Cargo.toml` and root `Cargo.toml` (`nexus-gpu-backends` becomes a plain dependency so the
+  inventory compiles on the default build; the `gpu-backends` feature now gates only MDC-4's kernel side),
+  `docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md` (MDC-6 row)
+- **What changed:** `build_inventory` walks every backend in `BackendKind::ALL`, skips (with an honest
+  `backends_not_compiled` entry) the ones not compiled in, and on a driver error records a `device_count = 0`
+  backend row instead of dropping it. Each wgpu device re-reads its `AdapterInfo` for vendor/device ids; CUDA/HIP
+  names do not carry PCI ids yet, so their entries report 0 and identify themselves by label. The route takes an
+  optional `?backend=` filter: an unknown value returns an empty device list rather than a 404, so the desktop's
+  Hardware page degrades instead of erroring. VRAM and the display flag are deliberately absent: wgpu 0.20 does not
+  expose them, and inventing numbers would be worse than an honest gap.
+- **Why it is secure now:** listing cannot create a device or context (MDC-SR-1, AC-3), so the route needs no consent
+  gate and cannot freeze the display; every loop is bounded by the backend list (4 entries) and the driver's own
+  adapter count; the filter is an exact string match against compiled-in names (CWE-20), so a hostile query can only
+  change which rows are returned, never what the server does. No RAM, driver or adapter string is logged or echoed
+  beyond the fields the OS itself returns.
+- **Verification:** `HistoryTest/runs/2026-12-11_033802Z_runtime_a7ce4ed` (`3 passed; 0 failed` for the
+  `device_inventory` unit tests: builds without a GPU driver, filter allow-list, bogus name tolerated;
+  `cargo build --release --workspace` EXIT 0 after one flaky `STATUS_ACCESS_VIOLATION` in rustc from wasmi's
+  auto-dispatch on Windows — the same known issue documented in `Cargo.toml`, and a re-run of the identical build
+  passed clean). Full `cargo test -p nexus-runtime --lib`: `1158 passed; 0 failed; 7 ignored`.
+  The owner PC pass (list the 7900 XT and the RX 580 with correct VRAM and the display flag) is still open; that
+  physical-card check is what closes MDC-6, and it also needs the `MDC-7` wgpu upgrade to expose VRAM/display.
 
 - **Type:** hardening
 - **CVE / CWE / advisory:** none new (CWE-693 / OWASP ASVS V6.2 and V8.4: an answer is accepted only when the

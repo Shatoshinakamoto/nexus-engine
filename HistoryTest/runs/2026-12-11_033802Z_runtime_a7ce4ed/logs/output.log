@@ -1,0 +1,33 @@
+warning: struct `Scratch` is never constructed
+   --> crates\nexus-runtime\src\energy.rs:145:12
+    |
+145 |     struct Scratch(PathBuf);
+    |            ^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: associated function `new` is never used
+   --> crates\nexus-runtime\src\energy.rs:147:12
+    |
+146 |     impl Scratch {
+    |     ------------ associated function in this implementation
+147 |         fn new(tag: &str) -> Self {
+    |            ^^^
+
+warning: function `zone` is never used
+   --> crates\nexus-runtime\src\energy.rs:160:8
+    |
+160 |     fn zone(root: &Path, dir: &str, name: &str, uj: u64, range: Option<u64>) {
+    |        ^^^^
+
+warning: `nexus-runtime` (lib test) generated 3 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.90s
+     Running unittests src\lib.rs (target\debug\deps\nexus_runtime-bcc79dd1ab60c331.exe)
+
+running 3 tests
+test device_inventory::tests::an_unknown_backend_name_is_ignored_not_an_error ... ok
+test device_inventory::tests::filter_returns_only_the_requested_backend ... ok
+test device_inventory::tests::inventory_builds_without_creating_a_device ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 1162 filtered out; finished in 0.12s
+

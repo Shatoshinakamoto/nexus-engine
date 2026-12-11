@@ -1,0 +1,11 @@
+id: 2026-12-11_033802Z_runtime_a7ce4ed
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 3
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: 0
+duration_s: 1.2
+commit: a7ce4ed210e2475dcb196b45cc06e50475152097
+machine: ci

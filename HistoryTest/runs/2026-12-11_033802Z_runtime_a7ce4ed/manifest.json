@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d068a3d1ed5183845034877ba70a5545ac92de0fd7bc1585f1ebb23d9ccde26a",
+   "size": 2239
+  },
+  "command.txt": {
+   "sha256": "073d119b055792a5802d534cb67af0b199c4dfb84bb37763e72b6b00dbc3a6fd",
+   "size": 114
+  },
+  "environment.md": {
+   "sha256": "93e665a8e300e176aa84bb8a38e6df8fcb0a737f277c24f56fee8c0467d99f19",
+   "size": 160
+  },
+  "logs/output.log": {
+   "sha256": "d1ec94d6f21a8ed7352f24fafbd412240dcef172caf5f4bae48001a42b362d72",
+   "size": 1279
+  },
+  "results/summary.txt": {
+   "sha256": "f32db102f649d795d2b2e21a0d208f645549520458584c874a9edb251c72b8ae",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a6f413ffdc0f337cacb83c1e5395d69599adadabf805ba1a0e5b661e8ec500bd",
+  "run_id": "2026-12-11_030530Z_runtime_83f5e6f"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "a7ce4ed210e2475dcb196b45cc06e50475152097",
+  "count_unit": "",
+  "date_utc": "2026-12-11T03:38:02Z",
+  "dirty": true,
+  "duration_s": 1.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-11_033802Z_runtime_a7ce4ed",
+  "kind": "unit",
+  "machine": "ci",
+  "passed": 3,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "assistant MDC-6",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "MDC-6 device inventory: read-only listing + route tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

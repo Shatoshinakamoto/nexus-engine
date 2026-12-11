@@ -151,10 +151,13 @@ xts-mode = { version = "=0.5.1", default-features = false }
 # desktop's 30-day banner. Parse only (no verification, no network). Already in Cargo.lock (c2pa's tree); exact pin;
 # OSV.dev query 2026-12-08: no advisories for x509-parser.
 x509-parser = { version = "=0.18.1", default-features = false }
-# MDC-4: the GPU-side of `compute::GpuCompute`. Optional so the default
-# CPU-only runtime build does not link the wgpu 0.20 WGSL + CubeCL kernel
-# trees (CM-7 least functionality); enabling `gpu-backends` turns it on.
-nexus-gpu-backends = { workspace = true, optional = true }
+# MDC-4 / MDC-6: GPU compute backend interface and read-only device inventory.
+# MDC-6's `device_inventory` module (the MDC-G2/G3 facts the desktop Hardware
+# page shows) needs this crate on every default build, so it is a plain
+# dependency; the `gpu-backends` feature below still gates the *kernel*
+# side (MDC-4's `GpuCompute` and `GpuQ8`) so a planner that only wants to
+# *list* devices does not have to pull in a specific CubeCL backend.
+nexus-gpu-backends = { workspace = true }
 
 [features]
 # Opt-in FUSE mount of .nxm projections (CAP-200); Linux/macOS only.
@@ -162,9 +165,11 @@ fuse-mount = ["dep:fuser"]
 # Opt-in C2PA Content Credentials on generated media (UNX-SEC-08); see docs/features/c2pa-content-credentials.md.
 c2pa = ["dep:c2pa", "dep:rcgen"]
 # MDC-4: enables the `compute` module's GPU `Compute` implementations
-# (`GpuCompute` over `nexus_gpu_backends`). Off by default so the CPU-only
-# runtime does not pull in the wgpu 0.20 / CubeCL kernel tree (CM-7).
-gpu-backends = ["dep:nexus-gpu-backends"]
+# (`GpuCompute` over `nexus_gpu_backends`). The default build (no feature)
+# still compiles the read-only inventory and the CPU reference; this feature
+# adds the actual GPU kernel paths so a placement planner can compare a
+# device's measured parity, not just its listed capabilities.
+gpu-backends = []
 
 [dev-dependencies]
 reqwest.workspace = true

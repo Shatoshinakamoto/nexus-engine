@@ -80,11 +80,12 @@ nexus-fm-sys = { path = "crates/nexus-fm-sys" }
 nexus-router9 = { path = "crates/nexus-router9" }
 nexus-p2pg = { path = "crates/nexus-p2pg" }
 nexus-p2p-core = { path = "crates/nexus-p2p-core" }
-# MDC-4: selectable compute backend trait (`nexus_runtime::compute`); the GPU
-# implementations delegate to this crate's existing wgpu 0.20 + optional CubeCL
-# kernels. Added as a workspace entry so `nexus-runtime` can declare it as an
-# optional dependency (`feature = "gpu-backends"`) without forcing a CubeCL
-# build on the default CPU-only runtime (CM-7 least functionality).
+# MDC-4 / MDC-6: the selectable compute backend trait and the read-only device
+# inventory. `nexus-runtime` links it on every default build for the inventory
+# (no device created; just `list_devices` on each compiled-in backend); the
+# kernel side (MDC-4 `GpuCompute`, `GpuQ8`) stays behind `nexus-runtime`'s
+# `gpu-backends` feature so a default build that only lists devices does not
+# force a specific CubeCL backend (CM-7).
 nexus-gpu-backends = { path = "crates/nexus-gpu-backends" }
 
 # SECURITY: rusqlite bundled compiles SQLite C amalgamation with FTS5 enabled and memory-safe parameterized bindings (CWE-89).

@@ -186,6 +186,10 @@ pub mod gpu_model_check;
 // for a placement planner (MDC-9) to compare dtypes, caps and matrix units
 // before choosing which device a layer or expert runs on.
 pub mod compute;
+// MDC-6: read-only device enumeration and inventory (listing only, no device
+// creation): every compiled-in GPU backend, every adapter it sees, plus the
+// CPU baseline row; served at GET /v1/nexus/gpu/inventory.
+pub mod device_inventory;
 pub mod grow_native;
 pub mod grow_nxm;
 /// LIC-6: opt-in licence gate for the model loader (`NEXUS_LICENCE_ACCEPTED`).

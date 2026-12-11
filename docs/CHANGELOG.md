@@ -1,3 +1,26 @@
+## 2026-12-10 - MDC-6 device enumeration and inventory (`nexus-runtime/src/device_inventory.rs`)
+
+- **New read-only device inventory route (`crates/nexus-runtime/src/device_inventory.rs`, MDC-6, MDC-G2).**
+  `build_inventory` walks every compiled-in backend from `nexus_gpu_backends::BackendKind::ALL` with `list_devices`
+  (no device is created — MDC-SR-1, NIST AC-3), and re-reads the wgpu `AdapterInfo` for the real `vendor_id`/`device_id`
+  of each wgpu entry. Backends that are not compiled in are reported in `backends_not_compiled` rather than silently
+  dropped (CM-7, an honest capability report). A CPU baseline row (`logical_cpus`, total RAM) is always present so a
+  planner that wants the CPU in the pool does not need a second probe. VRAM and the display flag are not reported yet —
+  wgpu 0.20 does not expose them; both land with the `MDC-7` upgrade to a newer wgpu.
+- **`GET /v1/nexus/gpu/inventory` route** (`crates/nexus-runtime/src/server/desktop_task_routes.rs`): no consent gate
+  (listing only, no kernel runs), an optional allow-listed `?backend=` filter, served from a `spawn_blocking` thread so
+  the async runtime is not blocked on the OS queries.
+- **Cargo change:** `nexus-gpu-backends` is now a plain (non-optional) dependency of `nexus-runtime` so the inventory
+  compiles on every default build; the `gpu-backends` feature now gates only the MDC-4 *kernel* side (`GpuCompute`),
+  not the read-only listing. No new third-party crate.
+- **Docs:** `docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md` §7 MDC-6 row → `[~]` with the build date and the remaining
+  owner PC pass (list both the 7900 XT and the RX 580; VRAM and display flag are still pending MDC-7);
+  `docs/SECURITY-LOG.md` entry below.
+- **Test evidence:** [`2026-12-11_033802Z_runtime_a7ce4ed`](../HistoryTest/runs/2026-12-11_033802Z_runtime_a7ce4ed/RUN.md)
+  — `cargo test -p nexus-runtime --lib device_inventory`: 3 passed, 0 failed (inventory builds without a driver; the
+  `?backend=` filter allow-lists; a bogus backend name degrades to an empty list, not an error). `cargo build --release
+  --workspace` EXIT 0.
+
 ## 2026-12-10 - MDC-4 compute backend interface (`nexus-runtime/src/compute.rs`, `nexus-gpu-backends`)
 
 - **New `Compute` trait and CPU reference backend (`crates/nexus-runtime/src/compute.rs`, MDC-4).** One trait for

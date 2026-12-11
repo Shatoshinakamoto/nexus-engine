@@ -534,6 +534,34 @@ pub(super) async fn handle_gpu_adapters() -> Response {
     }
 }
 
+/// `GET /v1/nexus/gpu/inventory`: MDC-6 — every compiled-in backend, every
+/// adapter it sees (no device created), and the CPU baseline row. No consent
+/// gate: listing only, no kernel runs.
+///
+/// SECURITY (MDC-SR-1, NIST AC-3): this route is read-only; the wgpu
+/// enumeration and any CUDA/HIP name lookups never create a device or
+/// submit work. The optional `?backend=` query parameter is allow-listed —
+/// a value that does not match a compiled-in backend name is ignored, not
+/// a 404, so the desktop's Hardware page degrades gracefully when a backend
+/// is not in this build.
+pub(super) async fn handle_gpu_inventory(
+    axum::extract::Query(params): axum::extract::Query<std::collections::BTreeMap<String, String>>,
+) -> Response {
+        // Clone the filter value before the closure so `spawn_blocking`'s
+    // `'static` bound is satisfied; the map is dropped right after this
+    // line, and the closure owns its own copy.
+    let backend: Option<String> = params.get("backend").cloned();
+    let job = move || match crate::device_inventory::inventory_body(backend.as_deref()) {
+        Ok(v) => Ok(v),
+        Err(e) => Err(e.to_string()),
+    };
+    match tokio::task::spawn_blocking(job).await {
+        Ok(Ok(v)) => (StatusCode::OK, Json(v)).into_response(),
+        Ok(Err(e)) => refuse(StatusCode::SERVICE_UNAVAILABLE, short(&e)),
+        Err(_) => refuse(StatusCode::INTERNAL_SERVER_ERROR, "the device inventory stopped unexpectedly"),
+    }
+}
+
 /// `POST /v1/nexus/tasks/gpu-check` body.
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
