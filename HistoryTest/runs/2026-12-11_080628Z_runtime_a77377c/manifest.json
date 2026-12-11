@@ -1,0 +1,54 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4cf05d371efb909bba14a504fe1adb4442055f5691aafa343b8aa35ee9b3f4a8",
+   "size": 1635
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "a6b752d6c89e936265075deb05eea642ad3dff6a4a58484dc76687af790e5809",
+   "size": 120
+  },
+  "results/summary.txt": {
+   "sha256": "7f01386eb636af21e7e71ed034eadb74455ed56dabd043dbd3686383fe9dc224",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "28408d7308ab346df93effdf76a37f064db241dd530a3b6c1f584fa372258969",
+  "run_id": "2026-12-11_075906Z_runtime_01bf96c"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-11T08:06:28Z",
+  "commit": "a77377c8c8a51ad194f3c026ef5cde9a8e984bb3",
+  "count_unit": "",
+  "date_utc": "2026-12-11T08:06:28Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-11_080628Z_runtime_a77377c",
+  "kind": "unit",
+  "machine": "ci",
+  "passed": 1180,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "owner: MDC-9 execution wiring",
+  "shortened_logs": [],
+  "skipped": 7,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "MDC-9 advisory execution wiring: full lib suite re-run after commit",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

@@ -1,0 +1,11 @@
+id: 2026-12-11_080628Z_runtime_a77377c
+verdict: pass
+verdict_reason: not recorded
+passed: 1180
+failed: 0
+skipped: 7
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: a77377c8c8a51ad194f3c026ef5cde9a8e984bb3
+machine: ci

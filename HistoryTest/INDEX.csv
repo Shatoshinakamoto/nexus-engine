@@ -1953,3 +1953,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-11_061747Z_runtime_e5b6b5b,2026-12-11T06:17:47Z,runtime,e5b6b5b,,cloud container,pass,17,0,0,MDC-9: MoE expert-heat placement helper (planning-only)
 2026-12-11_064911Z_runtime_bd1771b,2026-12-11T06:49:11Z,runtime,bd1771b,main,other,pass,19,0,0,"MDC-9 helper follow-up: MoE expert-heat + replica placement, 19 placement tests pass"
 2026-12-11_075906Z_runtime_01bf96c,2026-12-11T07:59:06Z,runtime,01bf96c,,CI runner,pass,22,0,0,MDC-9 advisory execution wiring: PlacementRoutingReport + engine/CLI accessors
+2026-12-11_080628Z_runtime_a77377c,2026-12-11T08:06:28Z,runtime,a77377c,,CI runner,pass,1180,0,7,MDC-9 advisory execution wiring: full lib suite re-run after commit
