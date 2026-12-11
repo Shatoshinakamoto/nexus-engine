@@ -567,11 +567,19 @@ pub(super) async fn handle_gpu_placement(
         let tier = arc.tier_plan();
         let routing = crate::placement::PlacementRoutingReport::from_plan(tier.placement.as_ref());
         let routing_val = serde_json::to_value(&routing).unwrap_or(serde_json::Value::Null);
-        // SECURITY: only the advisory routing fields are serialized; the full
-        // tier plan (and its Option placement) stays out of the HTTP body.
+        // MDC-9 scaffolding: advisory per-layer routing decision under the default
+        // closed gate (no owner consent, no parity proof, per-device safety not
+        // approved). This never creates a device and never consumes execution.
+        let exec_plan = crate::placement_executor::ExecutionRoutingPlan::from_plan(
+            tier.placement.as_ref(),
+            crate::placement_executor::ExecutionGate::default(),
+        );
+        let exec_val = serde_json::to_value(&exec_plan).unwrap_or(serde_json::Value::Null);
+        // SECURITY: only advisory routing fields are serialized; no paths/secrets.
         models.push(serde_json::json!({
             "model": name,
             "placement_routing": routing_val,
+            "placement_execution": exec_val,
             "tier_plan_is_advisory": true,
         }));
     }

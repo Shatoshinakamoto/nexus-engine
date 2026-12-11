@@ -3460,6 +3460,8 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             let tier = engine.tier_plan();
             let hw = engine.hardware();
             let placement_routing = engine.placement_routing_report();
+            let placement_execution =
+                engine.placement_execution_plan(nexus_runtime::placement_executor::ExecutionGate::default());
 
             let prompt_token_ids = engine.prompt_token_ids(&prompt)?;
             let report = serde_json::json!({
@@ -3478,6 +3480,7 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                 "gpu_layers": tier.gpu_layers,
                 "placement_plan": tier.placement,
                 "placement_routing": placement_routing,
+                "placement_execution": placement_execution,
                 "simd": hw.active_simd,
                 "cpu_logical_cores": hw.cpu_logical_cores,
                 "prompt_tokens": res.prompt_tokens,

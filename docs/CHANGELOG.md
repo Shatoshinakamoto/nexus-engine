@@ -1,3 +1,26 @@
+## 2026-12-11 - MDC-9 execution scaffolding (parity-gated, advisory-only; no device creation)
+
+- **MDC-9 multi-device executor scaffolding (planning-only, deny-by-default).** Added
+  `crates/nexus-runtime/src/placement_executor.rs`: `ExecutionGate` (defaults false: `owner_gpu_consent`,
+  `parity_proven`, `per_device_safety_approved` — MDC-D5 still pending owner approval) and
+  `ExecutionRoutingPlan::from_plan()` which produces per-layer `LayerRouteDecision`s from a `PlacementPlan`.
+  GPU-resident layers are reported as `BlockedByGate` when any gate is closed; even a fully-satisfied gate
+  remains scaffolding-only (`execution_consumed` is always false, no device is created, no tensors uploaded,
+  legacy `assignments`/single-tensor `gpu_q8` path remains authoritative). No wgpu/device handles.
+- **Surfaces:** `NexusEngine::placement_execution_plan(gate)`; `placement_execution` added to
+  `GET /v1/nexus/gpu/placement` (per-model, default closed gate), `GET /v1/nexus/models/inspect`
+  (nxm-v2/dbrt/nexus-v1), and `nexus-runtime run --json`.
+- **Security:** deny-by-default gates (NIST AC-3/CM-7/CWE-693); display/ineligible devices never routable
+  (MDC-SR-4); parity proof required before any GPU route (MDC-SR-5); per-device safety approval required
+  (MDC-D5). No GPU work, no device creation.
+- **Tests:** 5 new unit tests (`gate_defaults_closed`, `routing_plan_blocks_gpu_layers_when_gate_closed`,
+  `routing_plan_keeps_cpu_only_legacy`, `routing_plan_none_is_safe`,
+  `even_open_gate_does_not_consume_in_scaffolding`) — `cargo test -p nexus-runtime --lib placement` 27 passed;
+  `server::` 51 passed; full `nexus-runtime` lib 1185 passed / 0 failed / 7 ignored.
+- **HistoryTest:** [`2026-12-11_101439Z_runtime_5005d38`](../HistoryTest/runs/2026-12-11_101439Z_runtime_5005d38/RUN.md)
+  (placement/executor tests, pass). An earlier mis-invoked run was marked invalid:
+  [`2026-12-11_101235Z_runtime_5005d38`](../HistoryTest/runs/2026-12-11_101235Z_runtime_5005d38/RUN.md).
+
 ## 2026-12-11 - MDC-7 bounded GPU parity re-run (owner-authorized, real adapter)
 
 - **Owner-authorized bounded GPU execution (no display glitch reported).** Re-ran the wgpu 30 Q8_0 parity

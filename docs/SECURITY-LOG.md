@@ -6564,3 +6564,30 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** opt-in HMAC-SHA256 chained audit rows in NexusStore; verify route; header refused (501) when no store/key is configured.
 - **Why it is secure now:** NIST AU-9/AU-10/SI-7: any edit, deletion or reordering breaks the chain; the key stays in memory and is never stored; fields are validated and bound as SQL parameters (CWE-89).
 - **Verification:** `cargo test -p nexus-runtime --test fourth_mode_xiv_layer` and `-p nexus-proxy --test fourth_mode_xiv_proxy_layer` pass; HistoryTest run 2026-12-09_065053Z_fourth-mode-caps_b70368a. No new dependencies.
+
+## 2026-12-11 — MDC-9 execution scaffolding (advisory routing, deny-by-default gates)
+
+- **Type:** hardening (planning-to-execution handoff surface; no new device/GPU execution)
+- **CVE / CWE / advisory:** none (no dependency change). Controls: NIST SP 800-53 AC-3 (owner consent gate),
+  CM-7 (deny-by-default / least functionality), SI-7 (parity proof required before GPU routing, MDC-SR-5),
+  SC-5/SI-10 (bounded/saturating plan arithmetic preserved). MDC-SR-4 (display/ineligible devices never
+  routable). CWE-693 (fail closed) — default gate blocks all GPU-resident routing. CWE-200 — responses expose
+  only advisory plan/device ids already in the plan, no secrets/paths.
+- **Affected:** `crates/nexus-runtime/src/placement_executor.rs` (new), `crates/nexus-runtime/src/lib.rs`,
+  `crates/nexus-runtime/src/engine.rs`, `crates/nexus-runtime/src/server/desktop_task_routes.rs`,
+  `crates/nexus-runtime/src/server.rs`, `crates/nexus-runtime/src/main.rs`, MDC-9 docs.
+- **What changed:** Added `ExecutionGate` (all false by default: `owner_gpu_consent`, `parity_proven`,
+  `per_device_safety_approved` — MDC-D5 owner approval still required) and `ExecutionRoutingPlan::from_plan()`
+  producing per-layer `LayerRouteDecision`s. GPU-resident layers become `BlockedByGate` when any gate is
+  closed; even a fully-satisfied gate remains scaffolding-only and `execution_consumed` is always false.
+  No wgpu/device handle is created, no tensor is uploaded, and the legacy `tier_plan.assignments` /
+  single-tensor `gpu_q8` path remains authoritative. Surfaced as `placement_execution` (default closed gate)
+  in `/v1/nexus/gpu/placement`, model inspect, and `run --json`.
+- **Why it is secure now:** fail-closed gates prevent accidental multi-device GPU execution before consent,
+  parity proof, and per-device safety (MDC-D5) exist; the code path cannot create a device or mark execution
+  consumed. Display/ineligible refusal stays in the planner (MDC-SR-4).
+- **Verification:** `cargo test -p nexus-runtime --lib placement` 27 passed; `server::` 51 passed; full
+  `nexus-runtime` lib 1185 passed / 0 failed / 7 ignored. `cargo check -p nexus-runtime --all-targets` clean
+  (pre-existing dead-code warnings only). HistoryTest
+  [`2026-12-11_101439Z_runtime_5005d38`](../HistoryTest/runs/2026-12-11_101439Z_runtime_5005d38/RUN.md)
+  (pass, 27). No live SCA/CVE scan performed (no dependency added); no secrets/PII in logs (CWE-532).

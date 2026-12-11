@@ -201,6 +201,11 @@ pub mod hardware;
 /// MDC-9 (MULTI-DEVICE-COMPUTE-PLAN): pure placement planner for N devices (pipeline/cpu+gpu split,
 /// per-device byte budgets, display-GPU refusal, rationale). No device is created.
 pub mod placement;
+/// MDC-9 execution scaffolding: plans per-layer routing from a
+/// [`placement::PlacementPlan`] under an explicit gate (owner consent,
+/// parity proof, per-device safety). Advisory only; never creates a device
+/// and never marks execution consumed in this build.
+pub mod placement_executor;
 // MDC-1 / RTM-1 CPU topology probe (sockets, cores, caches, NUMA). Opt-out: delete this line,
 // the file, and the `cpu_topology` field in hardware.rs.
 pub mod cpu_topology;

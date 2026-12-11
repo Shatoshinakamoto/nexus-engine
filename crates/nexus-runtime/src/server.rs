@@ -5687,18 +5687,28 @@ async fn handle_nexus_models_inspect(
                     TierPlanner::plan(&state.hardware, state.ram_budget_mb, nf.manifest());
                 let routing =
                     crate::placement::PlacementRoutingReport::from_plan(tier_plan.placement.as_ref());
+                let exec_plan = crate::placement_executor::ExecutionRoutingPlan::from_plan(
+                    tier_plan.placement.as_ref(),
+                    crate::placement_executor::ExecutionGate::default(),
+                );
                 body["manifest"] =
                     serde_json::to_value(nf.manifest()).unwrap_or(serde_json::Value::Null);
                 body["tier_plan"] =
                     serde_json::to_value(tier_plan).unwrap_or(serde_json::Value::Null);
                 body["placement_routing"] =
                     serde_json::to_value(routing).unwrap_or(serde_json::Value::Null);
+                body["placement_execution"] =
+                    serde_json::to_value(exec_plan).unwrap_or(serde_json::Value::Null);
             }
             Ok(Json(body))
         }
         UniversalContainer::Dbrt(dm) => {
             let tier_plan = TierPlanner::plan(&state.hardware, state.ram_budget_mb, dm.file().manifest());
             let routing = crate::placement::PlacementRoutingReport::from_plan(tier_plan.placement.as_ref());
+            let exec_plan = crate::placement_executor::ExecutionRoutingPlan::from_plan(
+                tier_plan.placement.as_ref(),
+                crate::placement_executor::ExecutionGate::default(),
+            );
             Ok(Json(serde_json::json!({
                 "model": clean,
                 "format": "dbrt",
@@ -5708,6 +5718,7 @@ async fn handle_nexus_models_inspect(
                 "manifest": dm.file().manifest(),
                 "tier_plan": tier_plan,
                 "placement_routing": routing,
+                "placement_execution": exec_plan,
                 "tag_record": tag_record,
             })))
         }
@@ -5718,6 +5729,10 @@ async fn handle_nexus_models_inspect(
         } => {
             let tier_plan = TierPlanner::plan(&state.hardware, state.ram_budget_mb, nf.manifest());
             let routing = crate::placement::PlacementRoutingReport::from_plan(tier_plan.placement.as_ref());
+            let exec_plan = crate::placement_executor::ExecutionRoutingPlan::from_plan(
+                tier_plan.placement.as_ref(),
+                crate::placement_executor::ExecutionGate::default(),
+            );
             Ok(Json(serde_json::json!({
                 "model": clean,
                 "format": "nexus-v1",
@@ -5726,6 +5741,7 @@ async fn handle_nexus_models_inspect(
                 "manifest": nf.manifest(),
                 "tier_plan": tier_plan,
                 "placement_routing": routing,
+                "placement_execution": exec_plan,
                 "tag_record": tag_record,
             })))
         }

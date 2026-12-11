@@ -1,0 +1,289 @@
+// =============================================================================
+// File: crates/nexus-runtime/src/placement_executor.rs
+// Purpose: MDC-9 execution scaffolding. Consumes a `PlacementPlan` /
+//          `PlacementRoutingReport` and produces an advisory per-layer routing
+//          decision. This is the planning-to-execution handoff: it decides what
+//          WOULD run where, but it never creates a GPU device, never uploads
+//          tensors, and never routes live matvecs off the legacy path until
+//          every safety gate is satisfied.
+// Inputs: a `PlacementPlan` (pure planning output) plus an `ExecutionGate`
+//         describing owner consent, parity proof, and per-device safety status.
+// Outputs: `ExecutionRoutingPlan` with per-layer `LayerRouteDecision`s and
+//          an honest `execution_consumed` flag (false until a real executor
+//          consumes it under a satisfied gate).
+// Trust boundaries: plan data is internal (derived from manifest + inventory);
+//         gate flags are set by the caller and default to false (deny by
+//         default, NIST AC-6 / CM-7). No untrusted network input.
+// Security controls:
+//   - MDC-SR-4: display/ineligible devices are never routable; decisions for
+//     them fall back to legacy CPU.
+//   - MDC-SR-5: GPU routing is refused unless `parity_proven` is true for the
+//     target device/kernels.
+//   - MDC-D5 / GPU rule 5: multi-device execution is refused unless
+//     `per_device_safety_approved` is true (owner approval required; not
+//     granted by default).
+//   - NIST SP 800-53 AC-3: `owner_gpu_consent` must be true before any GPU
+//     execution path is considered; default false.
+//   - CWE-693: fail closed — any missing gate forces legacy CPU path.
+// Dependencies: std + serde only. No wgpu, no device handles.
+// =============================================================================
+
+use serde::{Deserialize, Serialize};
+
+use crate::placement::{PlacementKind, PlacementPlan, PlacementStrategy};
+
+/// Safety/consent gates that must all be satisfied before a plan may be
+/// executed on GPU devices. All default to false (deny by default).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ExecutionGate {
+    /// Owner explicitly consented to GPU execution for this run (AC-3).
+    pub owner_gpu_consent: bool,
+    /// A parity probe passed for the target backend/device/kernels (MDC-SR-5).
+    pub parity_proven: bool,
+    /// Per-device GPU safety (locks/caps/deadline/display exclusion) is
+    /// approved and active (MDC-D5 / GPU safety rule 5). False until owner
+    /// approves the per-device rule change.
+    pub per_device_safety_approved: bool,
+}
+
+impl Default for ExecutionGate {
+    fn default() -> Self {
+        Self {
+            owner_gpu_consent: false,
+            parity_proven: false,
+            per_device_safety_approved: false,
+        }
+    }
+}
+
+impl ExecutionGate {
+    /// True only when every required gate is satisfied.
+    pub fn allows_gpu_execution(&self) -> bool {
+        self.owner_gpu_consent && self.parity_proven && self.per_device_safety_approved
+    }
+
+    /// Human-readable reasons the gate is closed (empty when open).
+    pub fn blocking_reasons(&self) -> Vec<String> {
+        let mut r = Vec::new();
+        if !self.owner_gpu_consent {
+            r.push("owner GPU consent not granted (AC-3)".to_string());
+        }
+        if !self.parity_proven {
+            r.push("parity probe not proven for target device/kernels (MDC-SR-5)".to_string());
+        }
+        if !self.per_device_safety_approved {
+            r.push("per-device GPU safety not approved/active (MDC-D5 pending owner approval)".to_string());
+        }
+        r
+    }
+}
+
+/// The runtime action selected for one layer.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LayerRouteDecision {
+    /// Use the existing legacy CPU/single-tensor gpu_q8 path.
+    UseLegacy,
+    /// The plan would place this layer on a GPU device, but execution is
+    /// blocked by gates; legacy path remains authoritative.
+    BlockedByGate { device_id: String, reason: String },
+    /// Reserved for a future parity-gated executor. Not produced by this
+    /// scaffolding because gates cannot be fully satisfied in this build.
+    PlannedGpu { device_id: String },
+}
+
+/// One layer's routing decision.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LayerRoute {
+    pub layer_index: usize,
+    pub planned_placement: PlacementKind,
+    pub planned_device_id: String,
+    pub decision: LayerRouteDecision,
+}
+
+/// Advisory execution routing plan. Never creates devices or moves tensors.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ExecutionRoutingPlan {
+    /// Always false in this build: no executor consumes this for real GPU work.
+    pub execution_consumed: bool,
+    /// Strategy from the source placement plan, if any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub strategy: Option<PlacementStrategy>,
+    /// Gate snapshot used for this decision.
+    pub gate: ExecutionGate,
+    /// Gate reasons preventing GPU execution (empty only when gate open).
+    pub gate_blocking_reasons: Vec<String>,
+    /// Per-layer decisions.
+    pub routes: Vec<LayerRoute>,
+    /// Count of layers that would use GPU if gates were satisfied.
+    pub gpu_candidate_layers: usize,
+    /// Count of layers kept on legacy path.
+    pub legacy_layers: usize,
+    /// Honest status note.
+    pub note: String,
+}
+
+impl ExecutionRoutingPlan {
+    /// Build an advisory routing plan. This performs no I/O and no GPU work.
+    pub fn from_plan(plan: Option<&PlacementPlan>, gate: ExecutionGate) -> Self {
+        let gate_blocking_reasons = gate.blocking_reasons();
+        let Some(plan) = plan else {
+            return Self {
+                execution_consumed: false,
+                strategy: None,
+                gate,
+                gate_blocking_reasons,
+                routes: Vec::new(),
+                gpu_candidate_layers: 0,
+                legacy_layers: 0,
+                note: "no placement plan available; legacy execution path authoritative".to_string(),
+            };
+        };
+
+        let gpu_allowed = gate.allows_gpu_execution();
+        let mut routes = Vec::with_capacity(plan.assignments.len());
+        let mut gpu_candidate_layers = 0usize;
+        let mut legacy_layers = 0usize;
+
+        for a in &plan.assignments {
+            let decision = match a.placement {
+                PlacementKind::GpuResident => {
+                    gpu_candidate_layers += 1;
+                    // Scaffolding: even with every gate satisfied we do not execute. A real
+                    // executor must replace this branch with actual device work only after
+                    // MDC-D5 lands and parity is proven per device (MDC-SR-4/MDC-SR-5).
+                    let reason = if gpu_allowed {
+                        "multi-device executor not implemented; legacy path authoritative (scaffolding)".to_string()
+                    } else if gate_blocking_reasons.is_empty() {
+                        "gate closed".to_string()
+                    } else {
+                        gate_blocking_reasons.join("; ")
+                    };
+                    LayerRouteDecision::BlockedByGate { device_id: a.device_id.clone(), reason }
+                }
+                PlacementKind::CpuPinned | PlacementKind::CpuStreamed => {
+                    legacy_layers += 1;
+                    LayerRouteDecision::UseLegacy
+                }
+            };
+            routes.push(LayerRoute {
+                layer_index: a.layer_index,
+                planned_placement: a.placement,
+                planned_device_id: a.device_id.clone(),
+                decision,
+            });
+        }
+
+        let note = if gpu_candidate_layers == 0 {
+            "advisory: no GPU-resident layers in plan; legacy CPU path authoritative".to_string()
+        } else if !gpu_allowed {
+            format!(
+                "advisory: {} GPU-resident layer(s) blocked by safety gates; legacy path authoritative ({})",
+                gpu_candidate_layers,
+                gate_blocking_reasons.join("; ")
+            )
+        } else {
+            format!(
+                "advisory: {} GPU-resident layer(s) planned but multi-device executor is scaffolding-only; legacy path authoritative",
+                gpu_candidate_layers
+            )
+        };
+
+        // execution_consumed is ALWAYS false in this scaffolding.
+        Self {
+            execution_consumed: false,
+            strategy: Some(plan.strategy),
+            gate,
+            gate_blocking_reasons,
+            routes,
+            gpu_candidate_layers,
+            legacy_layers,
+            note,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::placement::{plan_placement, DeviceBudget, LayerShape, ModelShape, PlacementKind};
+
+    fn gpu(id: &str, label: &str, mem_gib: u64, tput: f64) -> DeviceBudget {
+        DeviceBudget {
+            id: id.to_string(),
+            label: label.to_string(),
+            backend: "wgpu".to_string(),
+            memory_bytes: mem_gib * 1024 * 1024 * 1024,
+            throughput_score: tput,
+            eligible: true,
+            is_display: false,
+            is_cpu: false,
+        }
+    }
+    fn model(n: usize, layer_bytes: u64) -> ModelShape {
+        ModelShape {
+            layers: (0..n)
+                .map(|i| LayerShape {
+                    index: i,
+                    kind: "attention_mlp".to_string(),
+                    bytes: layer_bytes,
+                    active_bytes_per_token: layer_bytes,
+                })
+                .collect(),
+            shared_bytes: 0,
+        }
+    }
+
+    #[test]
+    fn gate_defaults_closed() {
+        let g = ExecutionGate::default();
+        assert!(!g.allows_gpu_execution());
+        assert!(g.blocking_reasons().len() >= 3);
+    }
+
+    #[test]
+    fn routing_plan_blocks_gpu_layers_when_gate_closed() {
+        let m = model(4, 1024 * 1024 * 1024);
+        let devs = vec![gpu("wgpu:0", "7900 XT", 24, 100.0), DeviceBudget::cpu(32 * 1024 * 1024 * 1024)];
+        let plan = plan_placement(&devs, &m, 32 * 1024 * 1024 * 1024);
+        let routing = ExecutionRoutingPlan::from_plan(Some(&plan), ExecutionGate::default());
+        assert!(!routing.execution_consumed);
+        assert_eq!(routing.gpu_candidate_layers, 4);
+        assert!(routing.routes.iter().all(|r| matches!(r.decision, LayerRouteDecision::BlockedByGate { .. })));
+        assert!(routing.note.contains("blocked by safety gates"));
+    }
+
+    #[test]
+    fn routing_plan_keeps_cpu_only_legacy() {
+        let m = model(2, 100);
+        let plan = plan_placement(&[DeviceBudget::cpu(1024)], &m, 1024);
+        let routing = ExecutionRoutingPlan::from_plan(Some(&plan), ExecutionGate::default());
+        assert!(!routing.execution_consumed);
+        assert_eq!(routing.gpu_candidate_layers, 0);
+        assert!(routing.routes.iter().all(|r| matches!(r.decision, LayerRouteDecision::UseLegacy)));
+    }
+
+    #[test]
+    fn routing_plan_none_is_safe() {
+        let routing = ExecutionRoutingPlan::from_plan(None, ExecutionGate::default());
+        assert!(!routing.execution_consumed);
+        assert!(routing.routes.is_empty());
+    }
+
+    #[test]
+    fn even_open_gate_does_not_consume_in_scaffolding() {
+        let m = model(2, 1024 * 1024 * 1024);
+        let devs = vec![gpu("wgpu:0", "7900 XT", 24, 100.0), DeviceBudget::cpu(32 * 1024 * 1024 * 1024)];
+        let plan = plan_placement(&devs, &m, 32 * 1024 * 1024 * 1024);
+        let gate = ExecutionGate {
+            owner_gpu_consent: true,
+            parity_proven: true,
+            per_device_safety_approved: true,
+        };
+        let routing = ExecutionRoutingPlan::from_plan(Some(&plan), gate);
+        // Scaffolding: still not consumed/executed.
+        assert!(!routing.execution_consumed);
+        assert!(routing.routes.iter().all(|r| matches!(r.decision, LayerRouteDecision::BlockedByGate { .. })));
+        assert!(routing.note.contains("scaffolding-only"));
+    }
+}

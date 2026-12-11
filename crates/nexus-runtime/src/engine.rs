@@ -2715,6 +2715,23 @@ impl NexusEngine {
         crate::placement::PlacementRoutingReport::from_plan(self.tier_plan.placement.as_ref())
     }
 
+    /// MDC-9: advisory per-layer execution routing plan (scaffolding).
+    ///
+    /// Consumes the placement plan under an explicit [`ExecutionGate`] and returns
+    /// per-layer decisions. This NEVER creates a GPU device, never uploads tensors,
+    /// and never marks execution consumed: every GPU-resident layer is blocked by
+    /// gate checks / the scaffolding until a parity-gated, owner-consented
+    /// per-device executor is implemented (MDC-D5/MDC-SR-4/MDC-SR-5).
+    pub fn placement_execution_plan(
+        &self,
+        gate: crate::placement_executor::ExecutionGate,
+    ) -> crate::placement_executor::ExecutionRoutingPlan {
+        crate::placement_executor::ExecutionRoutingPlan::from_plan(
+            self.tier_plan.placement.as_ref(),
+            gate,
+        )
+    }
+
     /// Allocates a fresh [`InferenceState`] with KV caches ONLY for Attention layers
     /// and persistent $O(1)$ [`SsmLayerState`]s ONLY for `MambaSsm` layers.
     pub fn new_state(&self) -> Result<InferenceState> {
