@@ -1,0 +1,54 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5d378acc1e00bffb2d929621197c1fee9cf71954d0f8cf5401c1b5c65ce3ef56",
+   "size": 2165
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "5cf98ffd2395ca3fd14d0ac50779d32376a3492ae1a0c57ac6f36e6f160a4fc0",
+   "size": 126
+  },
+  "results/summary.txt": {
+   "sha256": "d3ab0ea5477911e8f0f7ae26449101cab25f81d1573b7bb507170dc58689815f",
+   "size": 331
+  }
+ },
+ "previous": {
+  "manifest_sha256": "dd230311323815f68162e052bd97f0249a7558fda6b10255bc1aa61585571df8",
+  "run_id": "2026-12-11_054907Z_runtime_0fdc9ca"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-11T06:04:35Z",
+  "commit": "3d07f08c93e38dc3791cabc4b7f5b4a7f4641533",
+  "count_unit": "",
+  "date_utc": "2026-12-11T06:04:35Z",
+  "dirty": true,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-11_060435Z_runtime_3d07f08",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 17,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "owner goal session",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "MDC-9 follow-up: enumerate all WGPU adapters for placement; mark non-hardware ineligible",
+  "verdict": "pass",
+  "verdict_reason": "All targeted tests pass; change is planning-only and uses listing-only adapter enumeration."
+ },
+ "schema": 1
+}

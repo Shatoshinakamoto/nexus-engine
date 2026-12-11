@@ -588,38 +588,74 @@ fn plan_placement_for(
         shared_bytes,
     };
 
-    // Candidate devices: CPU fallback (RAM budget), and the hardware WGPU adapter
-    // if one was detected. VRAM is not read here (the inventory reports it at the
-    // desktop level); a conservative default is used so the planner still splits
-    // correctly when the adapter is real but VRAM is unknown, and refuses work on
-    // the display device per MDC-SR-4.
+    // Candidate devices: CPU fallback (RAM budget), and every hardware WGPU adapter
+    // the read-only inventory can see. Listing adapters never creates a device
+    // (MDC-SR-1, NIST AC-3). VRAM is not reported by wgpu's adapter info today;
+    // a conservative default is used so the planner still splits correctly when
+    // an adapter is real but VRAM is unknown. Display-GPU detection is not
+    // available from wgpu adapter info, so we do NOT guess: adapters are marked
+    // `is_display=false` and only `hardware`-eligible adapters are considered
+    // (MDC-SR-4 still refuses any device the caller marks display/ineligible).
     let mut devices = vec![DeviceBudget::cpu(ram_budget_bytes)];
     if profile.wgpu_available {
-        let mem = crate::placement::DEFAULT_GPU_BUDGET_BYTES;
-        let id = match &profile.wgpu_adapter_name {
-            Some(name) => format!("wgpu:0:{name}"),
-            None => "wgpu:0".to_string(),
-        };
-        devices.push(DeviceBudget {
-            id,
-            label: profile
-                .wgpu_adapter_name
-                .clone()
-                .unwrap_or_else(|| "wgpu adapter".to_string()),
-            backend: "wgpu".to_string(),
-            memory_bytes: mem,
-            throughput_score: 1.0,
-            // `probe_wgpu_adapter` reports the adapter; display detection is the
-            // inventory's job (MDC-6). Until then, treat a detected adapter as
-            // non-display but flagged `is_display` only if the name suggests the
-            // primary display adapter is the one being used by the desktop.
-            is_display: false,
-            eligible: true,
-            is_cpu: false,
-        });
+        let enumerated = enumerate_wgpu_device_budgets();
+        if enumerated.is_empty() {
+            // Fallback to the probed adapter name when enumeration is unavailable.
+            devices.push(DeviceBudget {
+                id: match &profile.wgpu_adapter_name {
+                    Some(name) => format!("wgpu:0:{name}"),
+                    None => "wgpu:0".to_string(),
+                },
+                label: profile
+                    .wgpu_adapter_name
+                    .clone()
+                    .unwrap_or_else(|| "wgpu adapter".to_string()),
+                backend: "wgpu".to_string(),
+                memory_bytes: crate::placement::DEFAULT_GPU_BUDGET_BYTES,
+                throughput_score: 1.0,
+                is_display: false,
+                eligible: true,
+                is_cpu: false,
+            });
+        } else {
+            devices.extend(enumerated);
+        }
     }
     let _ = ram_budget_mb; // The CPU budget is already the RAM budget; kept for signature stability.
     placement::plan_placement(&devices, &model, ram_budget_bytes)
+}
+
+/// Read-only adapter enumeration mapped to planner device budgets (no device created).
+fn enumerate_wgpu_device_budgets() -> Vec<DeviceBudget> {
+    let Ok(adapters) = nexus_ternary_kernels::gpu_safety::enumerate_adapters() else {
+        return Vec::new();
+    };
+    adapters
+        .iter()
+        .enumerate()
+        .map(|(index, adapter)| {
+            let info = adapter.get_info();
+            let hardware = nexus_ternary_kernels::gpu_safety::is_hardware(&info);
+            let name = if info.name.trim().is_empty() {
+                format!("wgpu adapter {index}")
+            } else {
+                info.name.clone()
+            };
+            DeviceBudget {
+                id: format!("wgpu:{index}:{name}"),
+                label: name,
+                backend: "wgpu".to_string(),
+                memory_bytes: crate::placement::DEFAULT_GPU_BUDGET_BYTES,
+                throughput_score: 1.0,
+                // SECURITY (MDC-SR-4): display status is not provable from wgpu info alone.
+                // Planning-only: mark non-hardware adapters ineligible so software rasterizers
+                // are never scheduled; execution still requires parity/safety gates.
+                is_display: false,
+                eligible: hardware,
+                is_cpu: false,
+            }
+        })
+        .collect()
 }
 
 /// Windows `MEMORYSTATUSEX` (documented layout); filled by `GlobalMemoryStatusEx` from kernel32, which std already links,
@@ -2025,6 +2061,41 @@ mod tests {
             .all(|a| a.placement == crate::placement::PlacementKind::GpuResident));
         assert!(placement.assignments.iter().all(|a| a.device_id.contains("7900")));
         assert!(placement.rationale.iter().any(|r| r.contains("single-device")));
+    }
+
+    #[test]
+    fn mdc9_enumerated_device_budget_marks_software_ineligible() {
+        // MDC-SR-4 guard (pure planner contract): a device explicitly marked ineligible
+        // (as the wgpu bridge does for non-hardware adapters via gpu_safety::is_hardware)
+        // must never receive GPU-resident layers. This pins the bridge's eligibility rule
+        // without constructing wgpu::AdapterInfo (its fields vary across wgpu versions).
+        let model = crate::placement::ModelShape {
+            layers: (0..4)
+                .map(|i| crate::placement::LayerShape {
+                    index: i,
+                    kind: "attention_mlp".to_string(),
+                    bytes: 256 * 1024 * 1024,
+                    active_bytes_per_token: 256 * 1024 * 1024,
+                })
+                .collect(),
+            shared_bytes: 0,
+        };
+        let devices = vec![
+            crate::placement::DeviceBudget::cpu(8 * 1024 * 1024 * 1024),
+            crate::placement::DeviceBudget {
+                id: "wgpu:0:llvmpipe".to_string(),
+                label: "llvmpipe".to_string(),
+                backend: "wgpu".to_string(),
+                memory_bytes: crate::placement::DEFAULT_GPU_BUDGET_BYTES,
+                throughput_score: 1.0,
+                is_display: false,
+                eligible: false, // software rasterizer / not hardware-eligible
+                is_cpu: false,
+            },
+        ];
+        let plan = crate::placement::plan_placement(&devices, &model, 8 * 1024 * 1024 * 1024);
+        assert!(plan.assignments.iter().all(|a| a.device_id == "cpu"));
+        assert!(plan.refused.iter().any(|(id, _)| id.contains("llvmpipe")));
     }
 }
 
