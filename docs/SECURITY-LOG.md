@@ -1,3 +1,76 @@
+## 2026-12-11 — MDC-7 wgpu 0.20 → 30 upgrade: API migration, no new supply chain
+
+- **Type:** hardening + dependency upgrade (API migration `wgpu` 0.20.1 → 30.0.2 / `naga` 0.20.0 → 30.0.2;
+  no behaviour change for existing users; every `gpu_safety` rule GS-1..GS-6 is kept)
+- **CVE / CWE / advisory:** none new. `cargo audit` on 2026-12-11 (RustSec advisory DB, 1 640 advisories, 928
+  crates in `Cargo.lock`) found **no findings for `wgpu` or `naga`** at 30.0.2 / 30.0.2. Two pre-existing
+  vulnerabilities in unrelated crypto deps surface in the same audit output and are recorded here for
+  completeness (both were already in the lock before this change):
+  * `p521 0.14.0` — RUSTSEC-2026-0662, "p521 can potentially leak private keys used with digest/prehash
+    signing APIs", fixed in 0.14.1.
+  * `rsa 0.9.10` — RUSTSEC-2023-0071, "Marvin Attack: potential key recovery through timing sidechannels",
+    CVSS 5.9 (medium), fixed in 0.10.0.
+  Neither crate is used by any code path the runtime runs; both are reachable only through optional crypto
+  dependencies.
+- **Severity:** n/a for the wgpu/naga bump (no advisory). The two crypto findings are pre-existing and out of
+  scope for MDC-7; tracked under `LRN` / future `cargo audit` cleanup.
+- **Affected:** `crates/nexus-ternary-kernels/Cargo.toml` (`wgpu`/`naga` 0.20 → 30),
+  `crates/nexus-runtime/Cargo.toml` (`wgpu` 0.20 → 30), `crates/nexus-ternary-kernels/src/gpu_safety.rs`
+  (`instance()`, `enumerate_adapters()`, `wait_for_map` — `Maintain::Poll` → `PollType::Poll`;
+  `enumerate_adapters` is now async and is bridged on a current-thread runtime so the caller contract stays
+  synchronous), `crates/nexus-ternary-kernels/src/gpu_q8.rs` (single-arg `request_device`;
+  `DeviceDescriptor` gains `experimental_features`/`memory_hints`/`trace`; `ComputePipelineDescriptor.entry_point`
+  → `Some("main")` and `cache: None`; `get_mapped_range` now returns `Result<BufferView, MapRangeError>`),
+  `crates/nexus-ternary-kernels/src/lib.rs` (the same `request_device` / descriptor / `get_mapped_range`
+  changes; `RequestAdapterOptions` gains `apply_limit_buckets: true`; `request_adapter` now returns a
+  `Result`), `crates/nexus-runtime/src/hardware.rs` (`probe_wgpu_adapter` updated to the new
+  `Result`-returning `request_adapter`), `crates/nexus-ternary-kernels/tests/wgsl_validate.rs` (regression
+  sentinel: `signed` is not reserved in current WGSL, so the invalid-identifier test now uses `var`),
+  `docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md` (MDC-7 row → `[~]`)
+- **What changed:** both `nexus-ternary-kernels` and `nexus-runtime` move from `wgpu 0.20.1` / `naga 0.20.0`
+  to `wgpu 30.0.2` / `naga 30.0.2`. These are the same versions `cubecl` already locks, so the upgrade adds
+  **no new crate or transitive supply chain** to `Cargo.lock` — the dependency resolution is already vetted in
+  the workspace, and the 30 line is the only one the registry offers between 0.20.1 and 31.0.1. The API surface
+  that changed:
+  1. `DeviceDescriptor` is now built with its fields explicitly set (`experimental_features: disabled()`,
+     `memory_hints: Performance`, `trace: Off`) instead of the old `..Default::default()`; `request_device` is
+     single-argument (no trace path).
+  2. `RequestAdapterOptions` gained `apply_limit_buckets: true` (GS-6 trusted-code fingerprinting guard;
+     `force_fallback_adapter: false` is kept so software rasterizers are still excluded).
+  3. `request_adapter` and `enumerate_adapters` are now async (return `Result` / `Future`). The kernel crate
+     uses `pollster::block_on` (already a dependency), and `gpu_safety::enumerate_adapters` is wrapped in a
+     current-thread runtime so the caller contract stays synchronous.
+  4. `Maintain::Poll` is gone; `device.poll(wgpu::PollType::Poll)` replaces it. The `wait_for_map` deadline
+     loop (GS-4) is otherwise unchanged.
+  5. `entry_point` in `ComputePipelineDescriptor` is now `Option<&str>`; `cache` is a new field (`None` —
+     pipeline caching is off by default, GS-5).
+  6. `get_mapped_range` now returns `Result<BufferView, MapRangeError>`; the kernel crate errors out on
+     `MapRangeError` instead of treating it as a silent zero-length slice.
+  7. `InstanceDescriptor` no longer implements `Default`; it is built with `new_without_display_handle()`
+     and the `backends` / `flags` fields are set explicitly (GS-1 is unchanged: no GL backend, no flags).
+- **Why it is secure now:** the supply-chain surface is *smaller* than the 0.20 tree: wgpu 30.0.2 and
+  naga 30.0.2 are already in `Cargo.lock` through `cubecl`'s transitive dependency, and every checksum is
+  the same (verified by `cargo build` succeeding on the 30 line without re-downloading). Every
+  `gpu_safety` rule (GS-1..GS-6) is preserved: the backend allow-list (`VULKAN | DX12 | METAL`, no GL),
+  the one-process lock, the 256 Mi MAC cap, the 1 500 ms `wait_for_map` deadline, the hardware-only
+  adapter check, and the downlevel-limits-only device request. New features the 30 API enables
+  (subgroups, f16 compute) are deliberately not turned on: the kernel's `required_features` is still
+  `Features::empty()`, so no capability check is needed for anything that is not yet used. The WGSL
+  regression test (`wgsl_validate.rs`) was updated because `signed` is no longer a reserved identifier in
+  naga 30; the sentinel now uses `var` (a reserved keyword in every WGSL revision) and still fails to
+  parse, which is the point.
+- **Verification:** `cargo test -p nexus-ternary-kernels --lib`: `66 passed; 0 failed; 1 ignored`
+  (the ignored test is the GPU-side `prepared_q8_reuses_resources_for_distinct_inputs`, still gated on
+  the owner PC + the GPU consent). `cargo test -p nexus-ternary-kernels --test wgsl_validate`: `2 passed;
+  0 failed`. `cargo test -p nexus-runtime --lib`: `1158 passed; 0 failed; 7 ignored`.
+  `cargo build --release --workspace`: EXIT 0. `cargo audit` (2026-12-11, 1 640-advisory DB): the wgpu/naga
+  pair is clean; the two pre-existing crypto findings (p521 0.14.0, rsa 0.9.10) are unrelated to this change
+  and are tracked for a future `cargo audit` cleanup. GPU unit tests (`#[ignore]`d Q8 parity on the
+  RX 7900 XT) and the RX 580 parity are still open pending owner consent + the MDC-19 580 Vulkan driver
+  fault (the 580 is still blocked by a Vulkan driver fault on this machine; the 7900 XT is visible via
+  `nexus-gpu-backends::list_devices` and the MDC-6 inventory, so the 7900 XT half of the parity acceptance
+  is runnable once consent is given).
+
 ## 2026-12-10 — MDC-6 device enumeration and inventory: read-only listing, no device created
 
 - **Type:** hardening (new read-only route and listing-only inventory; no behaviour change for existing users)

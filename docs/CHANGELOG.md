@@ -1,3 +1,36 @@
+## 2026-12-11 - MDC-7 wgpu 0.20 → 30 upgrade (`nexus-ternary-kernels`, `nexus-runtime`)
+
+- **API migration to wgpu 30.0.2 / naga 30.0.2 in `nexus-ternary-kernels` and `nexus-runtime`.** Both
+  crates move from `wgpu 0.20.1` / `naga 0.20.0` to `wgpu 30.0.2` / `naga 30.0.2`. These are the versions
+  `cubecl` already locks, so the upgrade adds **no new crate or transitive supply chain** to `Cargo.lock`
+  (no new checksums, no new downloads). Migration surface: `XxxDescriptor { … }` literals → `::new(…)`
+  (BufferDescriptor and CommandEncoderDescriptor keep the struct form; the ones with new fields now set them
+  explicitly), single-argument `request_device` (no trace path), `DeviceDescriptor` fields
+  `experimental_features`/`memory_hints`/`trace` set explicitly (GS-5: no features, performance memory
+  hint, `Trace::Off`), `entry_point: Option<&str>` plus the new `cache: None` on
+  `ComputePipelineDescriptor`, `device.poll(Maintain::Poll)` → `PollType::Poll`,
+  `RequestAdapterOptions.apply_limit_buckets: true` (GS-6 trusted code; `force_fallback_adapter: false`
+  still keeps software rasterizers out), and the now-`Result`/async `request_adapter` /
+  `enumerate_adapters` (bridged on a current-thread runtime by `gpu_safety::enumerate_adapters`).
+  `gpu_safety::wait_for_map` keeps its 1 500 ms deadline loop; every `gpu_safety` rule GS-1..GS-6 is
+  unchanged.
+- **Test fix:** the `wgsl_validate` regression sentinel used `signed`, which is no longer reserved in WGSL
+  / naga 30, so it no longer fails to parse. The sentinel now uses `var` (reserved in every WGSL revision),
+  and the kernel itself is still fully validated by the same test.
+- **OSV/RustSec (MDC-7 acceptance):** `cargo audit` (2026-12-11, 1 640-advisory DB, 928 crates) reports
+  **no wgpu/naga findings**; two pre-existing crypto findings (p521 0.14.0 / RUSTSEC-2026-0662 fixed in
+  0.14.1; rsa 0.9.10 / RUSTSEC-2023-0071 Marvin attack, fixed in 0.10.0) are unrelated to this change and
+  are recorded in `docs/SECURITY-LOG.md` for completeness.
+- **Docs:** `docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md` §7 MDC-7 row → `[~]` with the build date and the
+  remaining owner PC parity runs; `docs/SECURITY-LOG.md` entry below.
+- **Test evidence:** [`2026-12-11_030530Z_runtime_83f5e6f`](../HistoryTest/runs/2026-12-11_030530Z_runtime_83f5e6f/RUN.md)
+  is the MDC-4 run; this MDC-7 change adds a new run (`2026-12-11_…runtime_…`) recorded below:
+  `cargo test -p nexus-ternary-kernels --lib` `66 passed; 0 failed; 1 ignored` (the ignored test is the
+  `#[ignore]`d GPU Q8 parity, still gated on the owner PC + consent), `--test wgsl_validate` `2 passed`;
+  `cargo test -p nexus-runtime --lib` `1158 passed; 0 failed; 7 ignored`; `cargo build --release --workspace`
+  EXIT 0. GPU parity on the 7900 XT and RX 580 remains open pending owner consent (device creation is GPU
+  work) and the RX 580's Vulkan driver fault (MDC-19).
+
 ## 2026-12-10 - MDC-6 device enumeration and inventory (`nexus-runtime/src/device_inventory.rs`)
 
 - **New read-only device inventory route (`crates/nexus-runtime/src/device_inventory.rs`, MDC-6, MDC-G2).**

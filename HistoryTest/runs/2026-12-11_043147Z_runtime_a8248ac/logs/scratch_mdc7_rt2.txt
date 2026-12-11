@@ -1,0 +1,2 @@
+   Compiling nexus-runtime v0.1.0 (D:\Github\nexus-engine\crates\nexus-runtime)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3m 32s

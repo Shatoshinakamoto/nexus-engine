@@ -1945,3 +1945,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-10_232218Z_runtime_83ce968,2026-12-10T23:22:18Z,runtime,83ce968,,other,pass,,,,SWP-R10 evidence gate: bare-contradiction fix + two-hop bench (no outcome change)
 2026-12-11_030530Z_runtime_83f5e6f,2026-12-11T03:05:30Z,runtime,83f5e6f,,CI runner,pass,13,0,0,MDC-4 compute backend: cpu-only parity suite tests
 2026-12-11_033802Z_runtime_a7ce4ed,2026-12-11T03:38:02Z,runtime,a7ce4ed,,CI runner,pass,3,0,0,MDC-6 device inventory: read-only listing + route tests
+2026-12-11_043147Z_runtime_a8248ac,2026-12-11T04:31:47Z,runtime,a8248ac,,other,pass,66,0,1,MDC-7 wgpu 0.20 -> 30 API migration (nexus-ternary-kernels + nexus-runtime)

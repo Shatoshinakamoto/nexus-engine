@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e75606ded4aa0be08c7675f0bcfaac5e2265c8331fd24815f8d87a5f64ad1475",
+   "size": 2658
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "5b2c2d0c865890d86044a8342a9f38c664efc7aedcaa24492190ac1b41657845",
+   "size": 116
+  },
+  "logs/scratch_mdc7_rt2.txt": {
+   "sha256": "a1fc35fbe5b9a2c438ef6f01f50f50bdab9901889067cbc1fd771d7d65f00a04",
+   "size": 153
+  },
+  "logs/scratch_mdc7_ws.txt": {
+   "sha256": "e616834cd051a0d4489095d93a6ae65fcbe2310941e511afb9649592f2fd5972",
+   "size": 4364
+  },
+  "results/summary.txt": {
+   "sha256": "06807179b1b7c4f0c46673f5fb0ba36ee2951d988e1e0f310bce1172e8177630",
+   "size": 407
+  }
+ },
+ "previous": {
+  "manifest_sha256": "943d0f47ff8c5e06415542c09dd43d82a8be6254e7d25393263cfeb0dabccbf3",
+  "run_id": "2026-12-11_033802Z_runtime_a7ce4ed"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-11T04:31:47Z",
+  "commit": "a8248ac62",
+  "count_unit": "",
+  "date_utc": "2026-12-11T04:31:47Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-11_043147Z_runtime_a8248ac",
+  "kind": "build",
+  "machine": "other",
+  "passed": 66,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "MDC-7 wgpu 0.20 -> 30 API migration (nexus-ternary-kernels + nexus-runtime)",
+  "verdict": "pass",
+  "verdict_reason": "GPU parity on the RX 7900 XT and RX 580 is not run in this run: creating a device is GPU work and the owner has not consented in this turn. This run covers the CPU/compile and supply-chain evidence."
+ },
+ "schema": 1
+}

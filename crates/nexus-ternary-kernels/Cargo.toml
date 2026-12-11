@@ -21,7 +21,9 @@ serde_json.workspace = true
 thiserror.workspace = true
 sha2.workspace = true
 clap = { workspace = true }
-wgpu = { version = "0.20", default-features = false, features = ["wgsl"] }
+# SECURITY: wgpu 30.0.2 (the only line cubecl already pulls, so this upgrade adds no new crate to the lock
+# and no new transitive supply chain). MDC-7 is the API migration 0.20 -> 30; every gpu_safety rule is kept.
+wgpu = { version = "30", default-features = false, features = ["wgsl"] }
 pollster = "0.3"
 
 [[bin]]
@@ -30,5 +32,6 @@ path = "src/main.rs"
 
 [dev-dependencies]
 # SECURITY/QA: parses and validates every WGSL kernel without a GPU, so a reserved-word or type error is caught in CI
-# (RR-W7: `signed` was a reserved keyword and panicked every Q8_0 GPU kernel). Already in Cargo.lock via wgpu 0.20.
-naga = { version = "0.20", features = ["wgsl-in"] }
+# (RR-W7: `signed` was a reserved keyword and panicked every Q8_0 GPU kernel). 30.0.2 is the naga line cubecl already
+# pulls (MDC-7), so it re-enters the lock through the same checksum as wgpu 30's own naga dependency — no new crate.
+naga = { version = "30", features = ["wgsl-in"] }

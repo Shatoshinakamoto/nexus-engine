@@ -421,12 +421,17 @@ impl QuantizedTernaryMatrix {
     pub fn matmul_wgpu(&self, x: &[f32]) -> Result<Vec<f32>, String> {
         // SECURITY (GPU safety GS-1): primary backends only, never the OpenGL backend.
         let instance = gpu_safety::instance();
+        // MDC-7 (wgpu 0.20 -> 30): `RequestAdapterOptions` gained `apply_limit_buckets`, and
+        // `request_adapter` now returns a `Result` (a fallback adapter can still exist). `apply_limit_buckets` is
+        // `true` unconditionally because NEXUS is trusted native code (GS-6: hardware adapters only), and
+        // `force_fallback_adapter: false` keeps software rasterizers out.
         let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
             power_preference: wgpu::PowerPreference::HighPerformance,
             compatible_surface: None,
             force_fallback_adapter: false,
+            apply_limit_buckets: true,
         }))
-        .ok_or_else(|| "No compatible WGPU adapter found".to_string())?;
+        .map_err(|e| format!("no compatible WGPU adapter: {e}"))?;
         self.matmul_wgpu_on_adapter(x, &adapter)
     }
 
@@ -482,15 +487,16 @@ impl QuantizedTernaryMatrix {
             return Err("Matrix exceeds GPU buffer or dispatch limits".to_string());
         }
 
-        let (device, queue) = pollster::block_on(adapter.request_device(
-            &wgpu::DeviceDescriptor {
-                label: Some("nexus-ternary-device"),
-                required_features: wgpu::Features::empty(),
-                // SECURITY (GS-5): downlevel limits raised only for buffer sizes and workgroup counts.
-                required_limits: gpu_safety::device_limits(adapter),
-            },
-            None,
-        ))
+        // MDC-7 (wgpu 0.20 -> 30): single-arg `request_device`; descriptor gains experimental_features/memory_hints/trace.
+        let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
+            label: Some("nexus-ternary-device"),
+            required_features: wgpu::Features::empty(),
+            // SECURITY (GS-5): downlevel limits raised only for buffer sizes and workgroup counts.
+            required_limits: gpu_safety::device_limits(adapter),
+            experimental_features: wgpu::ExperimentalFeatures::disabled(),
+            memory_hints: wgpu::MemoryHints::Performance,
+            trace: wgpu::Trace::Off,
+        }))
         .map_err(|e| format!("WGPU request_device failed: {}", e))?;
         let device_limits = device.limits();
         let max_buffer = device_limits
@@ -614,8 +620,9 @@ impl QuantizedTernaryMatrix {
             label: Some("nexus-ternary-pipeline"),
             layout: None,
             module: &shader,
-            entry_point: "main",
+            entry_point: Some("main"),
             compilation_options: Default::default(),
+            cache: None,
         });
 
         let bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
@@ -667,7 +674,9 @@ impl QuantizedTernaryMatrix {
         // SECURITY (GS-4): bounded wait; a hung or reset device is released instead of held forever.
         gpu_safety::wait_for_map(&device, &receiver, gpu_safety::SUBMISSION_TIMEOUT)?;
 
-        let data = buffer_slice.get_mapped_range();
+        let data = buffer_slice
+            .get_mapped_range()
+            .map_err(|e| format!("GPU readback map failed: {e}"))?;
         let result: &[f32] = bytemuck::cast_slice(&data[..output_size as usize]);
         let vec = result.to_vec();
         drop(data);

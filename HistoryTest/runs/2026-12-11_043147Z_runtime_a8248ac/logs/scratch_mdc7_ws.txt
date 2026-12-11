@@ -1,0 +1,107 @@
+   Compiling smallvec v1.16.6
+   Compiling bytemuck v1.25.2
+   Compiling arrayvec v0.7.8
+   Compiling rustc-hash v1.1.0
+   Compiling naga v30.0.2
+   Compiling bit-vec v0.9.1
+   Compiling codespan-reporting v0.13.1
+   Compiling raw-window-handle v0.6.2
+   Compiling wgpu-hal v30.0.2
+   Compiling wgpu-core v30.0.2
+   Compiling wgpu v30.0.2
+   Compiling naga-types v30.0.2
+   Compiling parking_lot_core v0.9.12
+   Compiling rusqlite v0.43.0
+   Compiling icu_normalizer v2.4.0
+   Compiling unicode-normalization-alignments v0.1.12
+   Compiling blake3 v1.8.9
+   Compiling blake2s_simd v1.0.5
+   Compiling bit-set v0.10.0
+   Compiling half v2.7.1
+   Compiling num-complex v0.4.6
+   Compiling dyn-stack v0.13.2
+   Compiling parking_lot v0.12.5
+   Compiling wgpu-types v30.0.2
+   Compiling tokenizers v0.23.2
+   Compiling symphonia-core v0.6.1
+   Compiling pulp v0.22.3
+   Compiling bellman v0.15.0
+   Compiling num v0.4.3
+   Compiling tokio v1.54.1
+   Compiling nexus-store v0.1.0 (D:\Github\nexus-engine\crates\nexus-store)
+   Compiling nexus-catdb v0.1.0 (D:\Github\nexus-engine\crates\nexus-catdb)
+   Compiling nexus-detect v0.1.0 (D:\Github\nexus-engine\crates\nexus-detect)
+   Compiling nexus-embodb v0.1.0 (D:\Github\nexus-engine\crates\nexus-embodb)
+   Compiling symphonia-metadata v0.6.1
+   Compiling symphonia-bundle-mp3 v0.6.1
+   Compiling symphonia-codec-pcm v0.6.1
+   Compiling idna_adapter v1.2.2
+   Compiling symphonia-common v0.6.1
+   Compiling arrow-buffer v60.2.0
+   Compiling idna v1.1.0
+   Compiling float8 v0.7.0
+   Compiling ciborium-ll v0.2.2
+   Compiling symphonia-format-riff v0.6.1
+   Compiling symphonia-codec-vorbis v0.6.1
+   Compiling symphonia-format-isomp4 v0.6.1
+   Compiling symphonia-format-ogg v0.6.1
+   Compiling symphonia-codec-aac v0.6.1
+   Compiling symphonia-bundle-flac v0.6.1
+   Compiling url v2.5.9
+   Compiling ciborium v0.2.2
+   Compiling gemm-common v0.19.0
+   Compiling arrow-data v60.2.0
+   Compiling symphonia v0.6.1
+   Compiling mysql v28.0.4
+   Compiling groth16 v0.2.2
+   Compiling arrow-array v60.2.0
+   Compiling nexus-zk-audit v0.1.0 (D:\Github\nexus-engine\crates\nexus-zk-audit)
+   Compiling gemm-f32 v0.19.0
+   Compiling gemm-f64 v0.19.0
+   Compiling gemm-c64 v0.19.0
+   Compiling gemm-c32 v0.19.0
+   Compiling hyper v1.12.0
+   Compiling tokio-util v0.7.20
+   Compiling tower v0.5.3
+   Compiling tokio-rustls v0.26.6
+   Compiling tokio-tungstenite v0.24.0
+   Compiling gemm-f16 v0.19.0
+   Compiling hyper-util v0.1.21
+   Compiling tower-http v0.6.11
+   Compiling gemm v0.19.0
+   Compiling quinn v0.11.12
+   Compiling arrow-cmp v60.2.0
+   Compiling nexus-airlock v0.1.0 (D:\Github\nexus-engine\crates\nexus-airlock)
+   Compiling nexus-swarm v0.1.0 (D:\Github\nexus-engine\crates\nexus-swarm)
+   Compiling hyper-rustls v0.27.10
+   Compiling reqwest v0.12.28
+   Compiling wgpu-naga-bridge v30.0.2
+   Compiling axum v0.7.9
+   Compiling nexus-mesh v0.1.0 (D:\Github\nexus-engine\crates\nexus-mesh)
+   Compiling nexus-packer v0.1.0 (D:\Github\nexus-engine\crates\nexus-packer)
+   Compiling arrow-select v60.2.0
+   Compiling candle-core v0.11.1
+   Compiling wgpu-core-deps-windows-linux-android v30.0.2
+   Compiling nexus-sitelearn v0.1.0 (D:\Github\nexus-engine\crates\nexus-sitelearn)
+   Compiling nexus-p2p-profile v0.1.0 (D:\Github\nexus-engine\crates\nexus-p2p-profile)
+   Compiling nexus-router9 v0.1.0 (D:\Github\nexus-engine\crates\nexus-router9)
+   Compiling arrow-ord v60.2.0
+   Compiling arrow-string v60.2.0
+   Compiling arrow-ipc v60.2.0
+   Compiling candle-nn v0.11.1
+   Compiling nexus-ternary-kernels v0.1.0 (D:\Github\nexus-engine\crates\nexus-ternary-kernels)
+   Compiling nexus-gpu-backends v0.1.0 (D:\Github\nexus-engine\crates\nexus-gpu-backends)
+   Compiling nexus-ollama v0.1.0 (D:\Github\nexus-engine\crates\nexus-ollama)
+   Compiling candle-transformers v0.11.1
+   Compiling arrow-cast v60.2.0
+   Compiling arrow-row v60.2.0
+   Compiling arrow-arith v60.2.0
+   Compiling nexus-proxy v0.1.0 (D:\Github\nexus-engine\crates\nexus-proxy)
+   Compiling tokio-postgres v0.7.19
+   Compiling arrow v60.2.0
+   Compiling duckdb v1.20001.0
+   Compiling postgres v0.19.15
+   Compiling nexus-federation v0.1.0 (D:\Github\nexus-engine\crates\nexus-federation)
+   Compiling nexus-runtime v0.1.0 (D:\Github\nexus-engine\crates\nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 5m 15s
+EXIT:0

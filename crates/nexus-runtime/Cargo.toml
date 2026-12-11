@@ -100,7 +100,9 @@ futures-util = "0.3"
 # Opt-in live Hub transport (UNX-DET-10, NEXUS_HUB_TRANSPORT=https): already a
 # workspace dependency of nexus-proxy and of these tests; rustls, no native TLS.
 reqwest.workspace = true
-wgpu = { version = "0.20", default-features = false, features = ["wgsl"] }
+# SECURITY: wgpu 30.0.2 (MDC-7): the upgrade is the API migration 0.20 -> 30, and 30.0.2 is the line cubecl already
+# pulls, so no new crate or transitive supply chain is added to the lock. Every gpu_safety rule is kept.
+wgpu = { version = "30", default-features = false, features = ["wgsl"] }
 pollster = "0.3"
 hmac = "0.12"
 # Real media backends (W5-F12): native CPU Whisper transcription and text/image classifiers.

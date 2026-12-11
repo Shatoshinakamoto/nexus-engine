@@ -107,15 +107,18 @@ impl PreparedQ8Matvec {
         }
         // SECURITY (GS-2): device creation and the weight upload count as GPU work too.
         let _gpu = crate::gpu_safety::lock();
-        let (device, queue) = pollster::block_on(adapter.request_device(
-            &wgpu::DeviceDescriptor {
-                label: Some("nexus-q8-diagnostic-device"),
-                required_features: wgpu::Features::empty(),
-                // SECURITY (GS-5): downlevel limits raised only for buffer sizes and workgroup counts.
-                required_limits: crate::gpu_safety::device_limits(adapter),
-            },
-            None,
-        ))
+        // MDC-7 (wgpu 0.20 -> 30): `request_device` takes a single descriptor (no trace path) and `DeviceDescriptor`
+        // gained `experimental_features`, `memory_hints` and `trace`. GS-5 is kept: no extra features, performance
+        // memory hint, and no API trace.
+        let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
+            label: Some("nexus-q8-diagnostic-device"),
+            required_features: wgpu::Features::empty(),
+            // SECURITY (GS-5): downlevel limits raised only for buffer sizes and workgroup counts.
+            required_limits: crate::gpu_safety::device_limits(adapter),
+            experimental_features: wgpu::ExperimentalFeatures::disabled(),
+            memory_hints: wgpu::MemoryHints::Performance,
+            trace: wgpu::Trace::Off,
+        }))
         .map_err(|e| format!("WGPU request_device failed: {e}"))?;
         let limits = device.limits();
         let max_storage = limits
@@ -174,6 +177,8 @@ impl PreparedQ8Matvec {
             usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
+        // MDC-7 (wgpu 0.20 -> 30): `ShaderSource` was renamed `WgpuShaderSource` and `BufferDescriptor` is now
+        // built with `new()` (its mapped_at_creation default is false).
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("q8-matvec"),
             source: wgpu::ShaderSource::Wgsl(SHADER.into()),
@@ -182,8 +187,13 @@ impl PreparedQ8Matvec {
             label: Some("q8-matvec-pipeline"),
             layout: None,
             module: &shader,
-            entry_point: "main",
+            // MDC-7: `entry_point` is now `Option<&str>`; the compiled shader has exactly one entry point, so
+            // the option is `Some("main")`.
+            entry_point: Some("main"),
             compilation_options: Default::default(),
+            // MDC-7: the new `cache` field is `None` — pipeline caching is off by default here (GS-5: no extra
+            // driver work, and the pipeline is rebuilt per job rather than persisted).
+            cache: None,
         });
         let group = device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("q8-matvec-bindings"),
@@ -264,7 +274,10 @@ impl PreparedQ8Matvec {
         // with it the device, which releases the GPU.
         crate::gpu_safety::wait_for_map(device, &receiver, crate::gpu_safety::SUBMISSION_TIMEOUT)
             .map_err(|e| format!("Q8_0: {e}"))?;
-        let mapped = slice.get_mapped_range();
+        // MDC-7 (wgpu 30): `get_mapped_range()` returns `Result<BufferView, MapRangeError>` instead of a view.
+        let mapped = slice
+            .get_mapped_range()
+            .map_err(|e| format!("Q8_0 readback map failed: {e}"))?;
         let readback = bytemuck::try_cast_slice::<u8, f32>(&mapped)
             .map(|values| result.copy_from_slice(values))
             .map_err(|e| format!("Q8_0 readback alignment: {e}"));

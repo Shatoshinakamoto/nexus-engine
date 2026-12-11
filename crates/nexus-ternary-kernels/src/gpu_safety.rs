@@ -37,18 +37,24 @@ pub const SUBMISSION_TIMEOUT: Duration = Duration::from_millis(1_500);
 ///
 /// @returns a new instance; callers keep it only as long as they need the adapters it lists.
 pub fn instance() -> wgpu::Instance {
-    wgpu::Instance::new(wgpu::InstanceDescriptor {
-        backends: BACKENDS,
-        // SECURITY: no debug/validation layers (they add driver work and logging the user did not ask for).
-        flags: wgpu::InstanceFlags::empty(),
-        ..Default::default()
-    })
+    // SECURITY (GS-1, GS-5): primary backends only (Vulkan/DX12/Metal, never GL), no debug/validation flags.
+    // MDC-7 (wgpu 0.20 -> 30): `InstanceDescriptor` no longer implements `Default`; build from the documented
+    // constructor and set only the fields we need so no other backend or flag is enabled implicitly.
+    let mut desc = wgpu::InstanceDescriptor::new_without_display_handle();
+    desc.backends = BACKENDS;
+    desc.flags = wgpu::InstanceFlags::empty();
+    wgpu::Instance::new(desc)
 }
 
 /// Lists the adapters of the primary backends. Panics inside a driver are caught and reported as an error.
 pub fn enumerate_adapters() -> Result<Vec<wgpu::Adapter>, String> {
-    std::panic::catch_unwind(|| instance().enumerate_adapters(BACKENDS))
-        .map_err(|_| "WGPU adapter enumeration panicked".to_string())
+    // MDC-7 (wgpu 30): `enumerate_adapters` returns a Future (not the Vec directly). List the adapters on a
+    // current-thread runtime so this function stays synchronous and never pulls in a tokio dependency. No device
+    // is created (MDC-SR-1). Panics inside the driver are caught and reported as an error.
+    match std::panic::catch_unwind(|| instance()) {
+        Ok(inst) => Ok(pollster::block_on(inst.enumerate_adapters(BACKENDS))),
+        Err(_) => Err("WGPU adapter enumeration panicked".to_string()),
+    }
 }
 
 /// GS-6: true for a real GPU (discrete, integrated or virtual); software rasterizers and unknown types are false.
@@ -97,7 +103,7 @@ pub fn device_limits(adapter: &wgpu::Adapter) -> wgpu::Limits {
     }
 }
 
-/// GS-4: waits for a `map_async` callback with a deadline instead of `Maintain::Wait`.
+/// GS-4: waits for a `map_async` callback with a deadline instead of a blocking wait.
 ///
 /// @param device the device the buffer belongs to; @param receiver the callback's channel; @param timeout the deadline.
 /// @returns the callback's result, or an error when the deadline passes (the caller then drops the device, which
@@ -109,8 +115,9 @@ pub fn wait_for_map(
 ) -> Result<(), String> {
     let deadline = Instant::now() + timeout;
     loop {
-        // Non-blocking poll: the GPU keeps its own schedule, and this thread never blocks inside the driver.
-        let _ = device.poll(wgpu::Maintain::Poll);
+        // SECURITY (GS-4): non-blocking poll — the GPU keeps its own schedule and this thread never blocks inside the
+        // driver. MDC-7 (wgpu 30): `Maintain::Poll` became `PollType::Poll`.
+        let _ = device.poll(wgpu::PollType::Poll);
         match receiver.try_recv() {
             Ok(r) => return r.map_err(|e| format!("GPU readback failed: {e}")),
             Err(std::sync::mpsc::TryRecvError::Disconnected) => return Err("GPU readback channel closed".into()),

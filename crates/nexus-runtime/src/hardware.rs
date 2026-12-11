@@ -653,10 +653,14 @@ fn probe_wgpu_adapter() -> (bool, Option<String>, Option<String>, Option<String>
         // SECURITY (GPU safety GS-1): primary backends only (never OpenGL); only an adapter is requested, no device,
         // so this probe puts no work on any GPU.
         let instance = nexus_ternary_kernels::gpu_safety::instance();
+        // MDC-7 (wgpu 0.20 -> 30): `RequestAdapterOptions` gained `apply_limit_buckets`, and `request_adapter`
+        // now returns a `Result` (not `Option`). `apply_limit_buckets: true` is unconditional (GS-6 trusted code);
+        // `force_fallback_adapter: false` keeps software rasterizers out.
         let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
             power_preference: wgpu::PowerPreference::HighPerformance,
             compatible_surface: None,
             force_fallback_adapter: false,
+            apply_limit_buckets: true,
         }));
         adapter.map(|a| {
             let info = a.get_info();
@@ -676,7 +680,8 @@ fn probe_wgpu_adapter() -> (bool, Option<String>, Option<String>, Option<String>
     });
 
     match probe {
-        Ok(Some((is_hw_gpu, name, backend, dev_type))) => {
+        // MDC-7: wgpu 30 returns Result<Adapter, RequestAdapterError> (was Option<Adapter>).
+        Ok(Ok((is_hw_gpu, name, backend, dev_type))) => {
             (is_hw_gpu, Some(name), Some(backend), Some(dev_type))
         }
         _ => (false, None, None, None),

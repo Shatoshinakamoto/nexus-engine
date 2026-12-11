@@ -1,0 +1,11 @@
+id: 2026-12-11_043147Z_runtime_a8248ac
+verdict: pass
+verdict_reason: GPU parity on the RX 7900 XT and RX 580 is not run in this run: creating a device is GPU work and the owner has not consented in this turn. This run covers the CPU/compile and supply-chain evidence.
+passed: 66
+failed: 0
+skipped: 1
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: a8248ac62
+machine: other

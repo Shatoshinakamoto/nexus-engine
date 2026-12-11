@@ -27,7 +27,9 @@ fn every_wgsl_kernel_parses_and_validates() {
 
 #[test]
 fn reserved_word_regression_is_caught() {
-    // The pre-fix kernel used `signed` as a variable name; naga must refuse it.
-    let bad = "@compute @workgroup_size(1) fn main() { let signed = 1; }";
+    // RR-W7: a pre-fix kernel used `signed` as a variable name and crashed at runtime. Naga must refuse a
+    // reserved/invalid identifier. MDC-7 note: `signed` is not reserved in naga 30 / current WGSL, so the
+    // regression sentinel uses `var` (a reserved keyword in every WGSL revision) as the identifier instead.
+    let bad = "@compute @workgroup_size(1) fn main() { let var = 1; }";
     assert!(naga::front::wgsl::parse_str(bad).is_err());
 }
