@@ -331,4 +331,26 @@ mod tests {
         assert!(parse_held("not json").is_none());
         assert!(is_held_id(ID) && !is_held_id("../x") && !is_held_id(&format!("{ID}0")));
     }
+
+    /// NTI-86: the list the REAL MCP gateway returns parses field by field. Run by
+    /// scripts/research/nti86_real_gateway_check.mjs, which holds two calls at a real gateway and saves its answer to
+    /// the file named by NEXUS_REAL_GATEWAY_APPROVALS (no token is in that file).
+    #[test]
+    #[ignore = "needs a list saved from the real MCP gateway (scripts/research/nti86_real_gateway_check.mjs)"]
+    fn a_list_from_the_real_gateway_parses() {
+        let path = std::env::var("NEXUS_REAL_GATEWAY_APPROVALS").expect("NEXUS_REAL_GATEWAY_APPROVALS names the file");
+        let text = std::fs::read_to_string(path).expect("the saved list can be read");
+        let held = parse_held(&text).expect("the real gateway's list parses");
+        assert_eq!(held.len(), 2, "both held calls are listed");
+        assert!(held
+            .iter()
+            .all(|h| h.server == "fixture" && h.tool == "echo_read" && is_held_id(&h.id)));
+        let long = arguments_text(&held[0].arguments);
+        assert!(
+            long.contains(&"~".repeat(3000)) && long.contains("ünïcødé ✓"),
+            "whole arguments, as sent"
+        );
+        // The gateway holds a call for five minutes (APPROVAL_TTL_MS); the desktop shows "stops waiting in N min".
+        assert!(held.iter().all(|h| h.expires_at - h.created_at == 300_000.0));
+    }
 }
