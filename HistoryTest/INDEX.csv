@@ -2128,4 +2128,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_175042Z_runtime-vision_7cfac75,2026-12-12T17:50:42Z,runtime-vision,7cfac75,,cloud container,pass,1,0,0,"Ministral 3 3B native: float64 HF text logits (offset 0 and 16384), HF picture span, llama.cpp greedy answer"
 2026-12-12_175120Z_runtime_7cfac75,2026-12-12T17:51:20Z,runtime,7cfac75,,cloud container,pass,287,0,1,"Ministral 3 change: Pixtral 12B real test again, runtime lib (tokenizer/vision/audio/engine), vision_native, mpi_inject_"
 2026-12-12_180611Z_runtime-gemma3n_a206420,2026-12-12T18:06:11Z,runtime-gemma3n,a206420,,cloud container,pass,1,0,0,PRC-21b Gemma 3n E2B text graph native vs float64 Hugging Face decoder layers
+2026-12-12_182822Z_lmstudio-api_d18d327,2026-12-12T18:28:22Z,lmstudio-api,d18d327,,cloud container,pass,16,0,0,NTI-79 unit tests: LM Studio SDK WebSocket subset + NTI-14 REST layer + API surface table
+2026-12-12_182835Z_lmstudio-api_d18d327,2026-12-12T18:28:35Z,lmstudio-api,d18d327,,cloud container,pass,75,0,3,"NTI-79 WebSocket end-to-end tests + NTI-14 REST rerun + runtime_integration regression (synthetic model, loopback)"
+2026-12-12_183929Z_lmstudio-sdk_d18d327,2026-12-12T18:39:29Z,lmstudio-sdk,d18d327,,cloud container,pass,,,,NTI-79 gate: the real @lmstudio/sdk 2.1.0 runs LM Studio's documented TypeScript examples against the native runtime
 2026-12-12_184533Z_drive-safeguards_331c775,2026-12-12T18:45:33Z,drive-safeguards,331c775,,cloud container,pass,179,0,0,DRV-16 follow-up: drive-latency stall probe and mem-soak RAM check

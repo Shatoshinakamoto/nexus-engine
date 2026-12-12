@@ -1,5 +1,8 @@
 # NTI item 08: the LM Studio SDK protocol (`NTI-79` study)
 
+> **Built 2026-12-12:** the subset decided in section 4 is in `crates/nexus-runtime/src/lmstudio_ws.rs`; see
+> [features/lmstudio-api.md section 9](../../features/lmstudio-api.md#9-sdk-websocket-protocol-subset-nti-79) for what is served and the gate result.
+
 Date: 2026-12-12. Plan rows: [`NTI-14`](../../roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md) (REST, done) and `NTI-79`
 (this study). Related feature: [LM Studio-compatible REST API](../../features/lmstudio-api.md).
 

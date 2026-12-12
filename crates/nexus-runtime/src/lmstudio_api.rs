@@ -98,7 +98,7 @@ fn refuse(message: &str) -> Refusal {
 // ----------------------------------------------------------------------------- model list
 
 /// Nominal bits per weight for a quantization name (LM Studio reports the nominal width, e.g. 4 for Q4_K_M).
-fn bits_for(q: &str) -> Option<u32> {
+pub(crate) fn bits_for(q: &str) -> Option<u32> {
     let u = q.to_ascii_uppercase();
     if u.starts_with("BF16") || u.starts_with("F16") {
         return Some(16);
@@ -192,31 +192,32 @@ fn model_entry(
     m
 }
 
-/// `GET /api/v1/models`.
-pub async fn handle_models(State(state): State<Arc<RuntimeAppState>>) -> Response {
-    if !enabled() {
-        return not_enabled();
-    }
-    let engines = state.engines.read().await;
-    let loaded = |name: &str| {
-        engines.get(name).map(|e| {
-            let a = &e.manifest().architecture;
-            (a.family.clone(), a.max_seq_len, a.num_experts)
-        })
-    };
+/// A model in the models folder, as both LM Studio layers list it.
+#[derive(Debug, Clone)]
+pub(crate) struct LocalModel {
+    /// The name the runtime loads it by (validated model name).
+    pub key: String,
+    /// The file or folder label (relative, never an absolute host path).
+    pub label: String,
+    pub size: u64,
+    /// `gguf` for GGUF files, `None` when the format has no LM Studio name (native `.nexus`/`.nxm`).
+    pub format: Option<&'static str>,
+}
+
+/// Every model in the models folder: native `.nexus`/`.nxm` files first, then direct GGUF/safetensors/LM Studio/
+/// Ollama models not already listed.
+pub(crate) fn local_models(state: &RuntimeAppState) -> Vec<LocalModel> {
     let mut out = Vec::new();
     let mut seen = std::collections::BTreeSet::new();
     for (name, path) in state.discover_models() {
         let size = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
-        let l = loaded(&name);
-        out.push(model_entry(
-            &name,
-            &name,
+        seen.insert(name.clone());
+        out.push(LocalModel {
+            label: name.clone(),
+            key: name,
             size,
-            None,
-            l.as_ref().map(|(f, c, e)| (f.as_str(), *c, *e)),
-        ));
-        seen.insert(name);
+            format: None,
+        });
     }
     for d in crate::direct_load::list_direct_models(&state.models_dir) {
         if !seen.insert(d.name.clone()) {
@@ -233,15 +234,41 @@ pub async fn handle_models(State(state): State<Arc<RuntimeAppState>>) -> Respons
             }
             _ => None,
         };
-        let l = loaded(&d.name);
-        out.push(model_entry(
-            &d.name,
-            &d.label,
-            d.size_bytes,
+        out.push(LocalModel {
+            key: d.name,
+            label: d.label,
+            size: d.size_bytes,
             format,
-            l.as_ref().map(|(f, c, e)| (f.as_str(), *c, *e)),
-        ));
+        });
     }
+    out
+}
+
+/// `GET /api/v1/models`.
+pub async fn handle_models(State(state): State<Arc<RuntimeAppState>>) -> Response {
+    if !enabled() {
+        return not_enabled();
+    }
+    let engines = state.engines.read().await;
+    let loaded = |name: &str| {
+        engines.get(name).map(|e| {
+            let a = &e.manifest().architecture;
+            (a.family.clone(), a.max_seq_len, a.num_experts)
+        })
+    };
+    let out: Vec<Value> = local_models(&state)
+        .iter()
+        .map(|m| {
+            let l = loaded(&m.key);
+            model_entry(
+                &m.key,
+                &m.label,
+                m.size,
+                m.format,
+                l.as_ref().map(|(f, c, e)| (f.as_str(), *c, *e)),
+            )
+        })
+        .collect();
     Json(json!({"models": out})).into_response()
 }
 
@@ -859,7 +886,7 @@ fn remember(plan: &ChatPlan, answer_full: &str) -> Option<String> {
 }
 
 /// Loads the model when it is not in memory yet; returns the load time when it loaded now.
-async fn ensure_loaded(
+pub(crate) async fn ensure_loaded(
     state: &Arc<RuntimeAppState>,
     model: &str,
 ) -> Result<Option<f64>, RuntimeError> {
@@ -934,6 +961,95 @@ pub async fn handle_chat(
     Json(out).into_response()
 }
 
+/// One item of the runtime's own streamed chat answer (see [`openai_stream`]).
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) enum GenItem {
+    /// A piece of answer text (may hold `<think>` tags; callers split them).
+    Text(String),
+    /// The `nexus_usage` object from the last chunk: prompt/completion tokens, ttft and total ms.
+    Usage(Value),
+    /// The OpenAI `finish_reason` (`stop`, `length`, ...).
+    Finish(String),
+}
+
+/// Runs a streamed OpenAI-shaped chat request through the runtime's own chat handler (so every gate and limit
+/// applies) and forwards the answer as [`GenItem`]s. Shared by the REST stream and the SDK WebSocket layer.
+///
+/// Returns `Err(error object {type, message})` when the handler refuses the request before any text. Dropping the
+/// receiver drops the runtime's response body, which stops generation (same as a client disconnect).
+///
+/// Security: the SSE line buffer is capped at 4 MiB (CWE-400); malformed lines are skipped, never trusted.
+pub(crate) async fn openai_stream(
+    state: Arc<RuntimeAppState>,
+    mut openai: Value,
+) -> Result<tokio::sync::mpsc::Receiver<GenItem>, Value> {
+    openai["stream"] = json!(true);
+    let req: OpenAiChatRequest = serde_json::from_value(openai).map_err(
+        |_| json!({"type": "invalid_request", "message": "request could not be mapped"}),
+    )?;
+    let resp = match handle_v1_chat_completions(State(state), Json(req)).await {
+        Ok(r) => r,
+        Err(e) => e.into_response(),
+    };
+    if !resp.status().is_success() {
+        let status = resp.status();
+        let b = axum::body::to_bytes(resp.into_body(), 64 * 1024)
+            .await
+            .unwrap_or_default();
+        let v: Value = serde_json::from_slice(&b).unwrap_or(Value::Null);
+        let e = v.get("error").filter(|e| e.is_object()).cloned();
+        return Err(e.unwrap_or_else(|| json!({"type": "error", "message": status.to_string()})));
+    }
+    let (tx, rx) = tokio::sync::mpsc::channel::<GenItem>(64);
+    tokio::spawn(async move {
+        let mut body = resp.into_body().into_data_stream();
+        let mut buf = String::new();
+        while let Some(chunk) = body.next().await {
+            let Ok(chunk) = chunk else { return };
+            buf.push_str(&String::from_utf8_lossy(&chunk));
+            // SECURITY: bounded line buffer (CWE-400).
+            if buf.len() > 4 * 1024 * 1024 {
+                return;
+            }
+            while let Some(i) = buf.find("\n\n") {
+                let block = buf[..i].to_string();
+                buf.drain(..i + 2);
+                for line in block.lines() {
+                    let Some(data) = line.strip_prefix("data:") else {
+                        continue;
+                    };
+                    let data = data.trim();
+                    if data == "[DONE]" {
+                        return;
+                    }
+                    let Ok(v) = serde_json::from_str::<Value>(data) else {
+                        continue;
+                    };
+                    let mut items = Vec::new();
+                    if let Some(t) = v["choices"][0]["delta"]["content"]
+                        .as_str()
+                        .filter(|t| !t.is_empty())
+                    {
+                        items.push(GenItem::Text(t.to_string()));
+                    }
+                    if let Some(f) = v["choices"][0]["finish_reason"].as_str() {
+                        items.push(GenItem::Finish(f.to_string()));
+                    }
+                    if let Some(u) = v.get("nexus_usage").filter(|u| u.is_object()) {
+                        items.push(GenItem::Usage(u.clone()));
+                    }
+                    for it in items {
+                        if tx.send(it).await.is_err() {
+                            return;
+                        }
+                    }
+                }
+            }
+        }
+    });
+    Ok(rx)
+}
+
 fn ev(kind: &str, mut data: Value) -> Event {
     data["type"] = json!(kind);
     Event::default().event(kind).data(data.to_string())
@@ -978,30 +1094,14 @@ fn stream_chat(
             }
         }
         let _ = send(ev("prompt_processing.start", json!({}))).await;
-        let req: Result<OpenAiChatRequest, _> = serde_json::from_value(plan.openai.clone());
-        let resp = match req {
-            Ok(r) => handle_v1_chat_completions(State(Arc::clone(&state)), Json(r))
-                .await
-                .map_err(|e| e.into_response()),
-            Err(_) => Err(bad("request could not be mapped")),
-        };
-        let resp = match resp {
-            Ok(r) if r.status().is_success() => r,
-            Ok(r) | Err(r) => {
-                let status = r.status();
-                let b = axum::body::to_bytes(r.into_body(), 64 * 1024)
-                    .await
-                    .unwrap_or_default();
-                let v: Value = serde_json::from_slice(&b).unwrap_or_else(
-                    |_| json!({"error": {"type": "error", "message": status.to_string()}}),
-                );
-                let _ = send(ev("error", json!({"error": v["error"].clone()}))).await;
+        let mut items_rx = match openai_stream(Arc::clone(&state), plan.openai.clone()).await {
+            Ok(rx) => rx,
+            Err(error) => {
+                let _ = send(ev("error", json!({ "error": error }))).await;
                 let _ = send(ev("chat.end", json!({"result": {"model_instance_id": model, "output": [], "stats": stats(0, 0, 0.0, 0.0, load)}}))).await;
                 return;
             }
         };
-        let mut body = resp.into_body().into_data_stream();
-        let mut buf = String::new();
         let mut split = ThinkSplitter::default();
         let (mut started_prompt_end, mut in_reasoning, mut in_message) = (false, false, false);
         let mut full = String::new();
@@ -1031,46 +1131,26 @@ fn stream_chat(
                 }
             }
         };
-        'outer: while let Some(chunk) = body.next().await {
-            let Ok(chunk) = chunk else { break };
-            buf.push_str(&String::from_utf8_lossy(&chunk));
-            // SECURITY: bounded line buffer (CWE-400).
-            if buf.len() > 4 * 1024 * 1024 {
-                break;
+        while let Some(item) = items_rx.recv().await {
+            let piece = match item {
+                GenItem::Usage(u) => {
+                    usage = u;
+                    continue;
+                }
+                GenItem::Finish(_) => continue,
+                GenItem::Text(t) => t,
+            };
+            let mut out = Vec::new();
+            if !started_prompt_end {
+                started_prompt_end = true;
+                out.push(ev("prompt_processing.end", json!({})));
             }
-            while let Some(i) = buf.find("\n\n") {
-                let block = buf[..i].to_string();
-                buf.drain(..i + 2);
-                for line in block.lines() {
-                    let Some(data) = line.strip_prefix("data:") else {
-                        continue;
-                    };
-                    let data = data.trim();
-                    if data == "[DONE]" {
-                        break 'outer;
-                    }
-                    let Ok(v) = serde_json::from_str::<Value>(data) else {
-                        continue;
-                    };
-                    if v.get("nexus_usage").is_some() {
-                        usage = v["nexus_usage"].clone();
-                    }
-                    let piece = v["choices"][0]["delta"]["content"].as_str().unwrap_or("");
-                    if piece.is_empty() {
-                        continue;
-                    }
-                    let mut out = Vec::new();
-                    if !started_prompt_end {
-                        started_prompt_end = true;
-                        out.push(ev("prompt_processing.end", json!({})));
-                    }
-                    full.push_str(piece);
-                    emit(split.push(piece), &mut out);
-                    for e in out {
-                        if !send(e).await {
-                            return;
-                        }
-                    }
+            full.push_str(&piece);
+            emit(split.push(&piece), &mut out);
+            for e in out {
+                if !send(e).await {
+                    // Dropping the receiver stops the runtime's generation (client went away).
+                    return;
                 }
             }
         }

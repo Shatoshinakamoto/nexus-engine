@@ -1,0 +1,5 @@
+# Notes for 2026-12-12_183929Z_lmstudio-sdk_d18d327
+
+## 2026-12-12 18:41 UTC
+
+Counts (from results/gate-report.json, which the recorder does not parse): 21 of 21 counted checks passed with @lmstudio/sdk 2.1.0, including the two expected refusals (load-second-instance: custom instance identifiers are not supported by NEXUS; wrong-token-refused: Failed to authenticate). 1 check excluded and not counted: get-model-info-as-documented, because the docs example calls model.getInfo(), which SDK 2.1.0 does not have (TypeError inside the SDK before any request); the same example with getModelInfo() passed (contextLength 32768). The model recalled 'blue' in the multi-turn example. Before this run, a first try on an uncommitted build of the same code (not archived as evidence) gave 20 of 21, the miss being that same docs example, which led to the as-written/SDK-names split. results/gate-report.json line 98 (modelKey = the public model file name) matches gitleaks generic-api-key; reviewed entry added to .gitleaksignore and docs/files/gitleaks-ignore.md the same day.

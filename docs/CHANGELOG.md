@@ -11,6 +11,21 @@
 
 ### Evidence
 - `HistoryTest/runs/2026-12-12_184533Z_drive-safeguards_331c775` (cloud: unit tests, two-pass compare, 2 GiB soak with 0 errors).
+## 2026-12-12 - LM Studio SDK WebSocket protocol subset on the native runtime (NTI-79)
+### Added
+- `crates/nexus-runtime/src/lmstudio_ws.rs`: opt-in (same switch, `NEXUS_LMSTUDIO_API=1`) WebSocket namespaces `/llm`,
+  `/embedding` and `/system` speaking the frames `@lmstudio/sdk` sends (auth packet, `rpcCall`/`rpcResult`/`rpcError`,
+  `channelCreate`/`channelSend`/`channelClose`/`channelError`, `keepAlive`). Serves `getOrLoad`, `loadModel`, `unloadModel`,
+  `listLoaded`, `getModelInfo` (also the "any loaded model" query), `getLoadConfig` (context length), `getBasePredictionConfig`,
+  `applyPromptTemplate`, `predict` (fragments, stats, `cancel`), `tokenize`, `countTokens`, `embedString`,
+  `listDownloadedModels`, `version`; everything else answers "not supported by NEXUS".
+- `crates/nexus-runtime/tests/nti79_lmstudio_ws.rs` (6 end-to-end tests) and 4 unit tests.
+- `scripts/research/nti79_sdk_examples.mjs`: runs the SDK README and LM Studio's TypeScript docs examples with the real SDK.
+- Docs: [features/lmstudio-api.md](features/lmstudio-api.md) section 9; plan row NTI-79 (built); gitleaks ignore entry for the gate
+  report's `modelKey` line ([files/gitleaks-ignore.md](files/gitleaks-ignore.md)).
+### Changed
+- The REST chat stream (`/api/v1/chat`) and `predict` share `lmstudio_api::openai_stream`; `api_surface` has rows for the three
+  namespaces; `server::constant_time_eq` is `pub(crate)`.
 
 ## 2026-12-12 - LM Studio-compatible REST API on the native runtime (NTI-14)
 ### Added

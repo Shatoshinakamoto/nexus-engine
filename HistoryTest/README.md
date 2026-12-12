@@ -166,6 +166,9 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-12 18:45:33 | drive-safeguards | `331c775` | pass | [DRV-16 follow-up: drive-latency stall probe and mem-soak RAM check](runs/2026-12-12_184533Z_drive-safeguards_331c775/RUN.md) |
+| 2026-12-12 18:39:29 | lmstudio-sdk | `d18d327` | pass | [NTI-79 gate: the real @lmstudio/sdk 2.1.0 runs LM Studio's documented TypeScript examples against the native runtime](runs/2026-12-12_183929Z_lmstudio-sdk_d18d327/RUN.md) |
+| 2026-12-12 18:28:35 | lmstudio-api | `d18d327` | pass | [NTI-79 WebSocket end-to-end tests + NTI-14 REST rerun + runtime_integration regression (synthetic model, loopback)](runs/2026-12-12_182835Z_lmstudio-api_d18d327/RUN.md) |
+| 2026-12-12 18:28:22 | lmstudio-api | `d18d327` | pass | [NTI-79 unit tests: LM Studio SDK WebSocket subset + NTI-14 REST layer + API surface table](runs/2026-12-12_182822Z_lmstudio-api_d18d327/RUN.md) |
 | 2026-12-12 18:06:11 | runtime-gemma3n | `a206420` | pass | [PRC-21b Gemma 3n E2B text graph native vs float64 Hugging Face decoder layers](runs/2026-12-12_180611Z_runtime-gemma3n_a206420/RUN.md) |
 | 2026-12-12 17:51:20 | runtime | `7cfac75` | pass | [Ministral 3 change: Pixtral 12B real test again, runtime lib (tokenizer/vision/audio/engine), vision_native, mpi_inject_](runs/2026-12-12_175120Z_runtime_7cfac75/RUN.md) |
 | 2026-12-12 17:50:42 | runtime-vision | `7cfac75` | pass | [Ministral 3 3B native: float64 HF text logits (offset 0 and 16384), HF picture span, llama.cpp greedy answer](runs/2026-12-12_175042Z_runtime-vision_7cfac75/RUN.md) |
