@@ -96,6 +96,11 @@ impl PageTable {
         self.uploads += uploads.len() as u64;
         Ok(uploads)
     }
+    /// Drops a page from the table (its slot becomes free).
+    pub fn forget(&mut self, page: u32) -> bool {
+        self.last_use.remove(&page);
+        self.resident.remove(&page).is_some()
+    }
     pub fn slot_of(&self, page: u32) -> Option<u32> {
         self.resident.get(&page).copied()
     }
@@ -355,4 +360,62 @@ pub fn gpu_paged_bytes(bytes: &[u8]) -> Result<Vec<u8>> {
     }
     let words = pool.gather(0, bytes.len() / 4)?;
     Ok(words.iter().flat_map(|w| w.to_le_bytes()).collect())
+}
+
+/// Waterfall-cache L1 tier kept in a real GPU storage-buffer page pool (one 4 KiB page per cell). Cells are written
+/// through the host-visible upload path and read back through the page-table gather kernel. PC only (opt-in).
+pub struct GpuTier {
+    pool: GpuPagePool,
+    lens: HashMap<u32, usize>,
+}
+
+/// Highest cell id the GPU tier accepts (the gather table is sized by the id).
+pub const MAX_TIER_ID: u32 = 1 << 16;
+
+impl GpuTier {
+    pub fn open(slots: usize) -> Result<Self> {
+        Ok(Self { pool: GpuPagePool::open(slots)?, lens: HashMap::new() })
+    }
+    pub fn adapter_name(&self) -> &str {
+        &self.pool.adapter_name
+    }
+}
+
+impl crate::fourth_mode_pcie::DeviceTier for GpuTier {
+    fn contains(&self, id: u32) -> bool {
+        self.lens.contains_key(&id)
+    }
+    fn read(&mut self, id: u32) -> Result<Vec<u8>> {
+        let n = *self.lens.get(&id).ok_or_else(|| bad("cell not in GPU tier"))?;
+        let words = self.pool.gather(id as usize * PAGE_WORDS, PAGE_WORDS)?;
+        let mut b: Vec<u8> = words.iter().flat_map(|w| w.to_le_bytes()).collect();
+        b.truncate(n);
+        Ok(b)
+    }
+    fn write(&mut self, id: u32, bytes: &[u8]) -> Result<()> {
+        // SECURITY: one page per cell and a bounded id, so the gather table stays small (CWE-770).
+        if bytes.is_empty() || bytes.len() > PAGE_BYTES || id >= MAX_TIER_ID {
+            return Err(bad("GPU tier cells are 1..=4096 bytes with id < 65536"));
+        }
+        let mut page = bytes.to_vec();
+        page.resize(PAGE_BYTES, 0);
+        self.pool.table.forget(id);
+        self.pool.page_in(&[id], &|_| Ok(page.clone()))?;
+        self.lens.insert(id, bytes.len());
+        Ok(())
+    }
+    fn take(&mut self, id: u32) -> Result<Vec<u8>> {
+        let b = self.read(id)?;
+        self.pool.table.forget(id);
+        self.lens.remove(&id);
+        Ok(b)
+    }
+    fn ids(&self) -> Vec<u32> {
+        let mut v: Vec<u32> = self.lens.keys().copied().collect();
+        v.sort_unstable();
+        v
+    }
+    fn len(&self) -> usize {
+        self.lens.len()
+    }
 }

@@ -112,6 +112,11 @@ Runs `HistoryTest/runs/2026-12-12_122645Z_fourth-mode-caps_8ba8583` and post-mer
   airlock scrubber before signing, caching or sending; fail closed on non-text or residue. See
   [feature page](features/fourth-mode-domain-xiv-quality-layer.md#quality-10-pre-egress-airlock-scrubbing-of-answers-2026-12-12).
   Run [`2026-12-12_124318Z_fourth-mode-caps_e5daa7c`](../HistoryTest/runs/2026-12-12_124318Z_fourth-mode-caps_e5daa7c/RUN.md): runtime 13/13 + proxy 12/12, +75 CAP ids.
+## 2026-12-12 - Fourth mode: PC tests for CAP-021, CAP-022 and the VRAM-backed waterfall tier
+### Added
+- `WaterfallCache` gained a `DeviceTier` L1 trait, with `HostTier` for the cloud and `GpuTier`, a GPU page pool, for
+  the PC.
+- `tests/fourth_mode_pcie_pc.rs` holds three PC-only tests. FM-PC-33 now lists the exact commands.
 
 ## 2026-12-12 - Fourth mode XIV quality 22: WebAssembly policy hooks
 - **Added** operator-installed, import-free WebAssembly pre/post policy hooks in the Domain XIV quality layer (`x-nexus-hook`,
