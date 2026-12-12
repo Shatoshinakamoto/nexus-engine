@@ -1,0 +1,25 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.21s
+     Running tests/nti97_header_fit.rs (target/debug/deps/nti97_header_fit-2cf41ab48c35b0bc)
+
+running 1 test
+qwen2.5-0.5b-instruct-q4_k_m.gguf: arch qwen2 resident 669763072 kv/token 24576 header 5947741 bytes
+smollm2-1.7b-instruct-q4_k_m.gguf: arch llama resident 1818632192 kv/token 393216 header 1782458 bytes
+qwen2.5-1.5b-instruct-q4_k_m.gguf: arch qwen2 resident 1888581632 kv/token 57344 header 5950493 bytes
+qwen2.5-coder-1.5b-instruct-q4_k_m.gguf: arch qwen2 resident 1888581632 kv/token 57344 header 5950506 bytes
+Phi-4-mini-instruct-Q4_K_M.gguf: arch phi3 resident 4076360064 kv/token 262144 header 8250946 bytes
+Qwen3-4B-Q4_K_M.gguf: arch qwen3 resident 4274448384 kv/token 294912 header 5956328 bytes
+qwen2.5-coder-7b-instruct-q4_k_m.gguf: arch qwen2 resident 8092571648 kv/token 114688 header 5953528 bytes
+qwen2.5-7b-instruct-q4_k_m-00001-of-00002.gguf: arch qwen2 resident 6926417920 kv/token 94208 header 5950142 bytes
+qwen2.5-7b-instruct-q4_k_m-00002-of-00002.gguf: arch unknown resident 1166153728 kv/token 20480 header 3479 bytes
+Qwen3-8B-Q4_K_M.gguf: arch qwen3 resident 8703561728 kv/token 294912 header 5956403 bytes
+granite-3.3-8b-instruct-Q4_K_M.gguf: arch granite resident 8682518272 kv/token 327680 header 1746698 bytes
+Qwen3-14B-Q4_K_M.gguf: arch qwen3 resident 15692574720 kv/token 327680 header 5959013 bytes
+qwen2.5-coder-14b-instruct-q4_k_m.gguf: arch qwen2 resident 15695630336 kv/token 393216 header 5967286 bytes
+Qwen3-30B-A3B-Q4_K_M.gguf: arch qwen3moe resident 32477962240 kv/token 196608 header 5969389 bytes
+Qwen3-32B-Q4_K_M.gguf: arch qwen3 resident 34811744256 kv/token 524288 header 5974661 bytes
+nomic-embed-text-v1.5.Q8_0.gguf: arch nomic-bert resident 145389792 kv/token 73728 header 756635 bytes
+checked 16 files, 78075706 header bytes read in total
+test shelf_header_facts_equal_nexus_fit ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.52s
+

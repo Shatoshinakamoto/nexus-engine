@@ -2220,3 +2220,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_224134Z_claude-rust_69e6455,2026-12-12T22:41:34Z,claude-rust,69e6455,,cloud container,pass,10,0,1,NTI-94 lean_check unit tests incl. lake_project_folders_are_found_without_running_lake
 2026-12-12_224455Z_agent-transcripts_fa5f6c7,2026-12-12T22:44:55Z,agent-transcripts,fa5f6c7,,cloud container,pass,,,,NTI-84/NTI-46 gate: Claude Code + Codex transcripts into catdb with 20 planted secrets; lessons recalled in a later run
 2026-12-12_224511Z_agent-transcripts_fa5f6c7,2026-12-12T22:45:11Z,agent-transcripts,fa5f6c7,,cloud container,pass,579,0,2,"NTI-84 regression: nexus-redact, nexus-catdb, claude-rust-core lib + pack window + parity, NTI-5 pack secret comparison"
+2026-12-12_225008Z_nti97-header-fit_3dadf63,2026-12-12T22:50:08Z,nti97-header-fit,3dadf63,,cloud container,pass,1,0,0,"NTI-97 gate: desktop GGUF header facts vs nexus-runtime fit_facts, 16 shelf files (real Hub)"
+2026-12-12_225014Z_claude-rust-core_3dadf63,2026-12-12T22:50:14Z,claude-rust-core,3dadf63,,cloud container,pass,504,0,6,claude-rust-core tests after NTI-96/97
+2026-12-12_225054Z_claude-rust-tauri_3dadf63,2026-12-12T22:50:54Z,claude-rust-tauri,3dadf63,,cloud container,pass,15,0,0,NTI-96: src-tauri build + unit tests with tauri-plugin-deep-link
+2026-12-12_225118Z_claude-ui_3dadf63,2026-12-12T22:51:18Z,claude-ui,3dadf63,,cloud container,pass,509,0,2,claude-ui tests after NTI-96/97

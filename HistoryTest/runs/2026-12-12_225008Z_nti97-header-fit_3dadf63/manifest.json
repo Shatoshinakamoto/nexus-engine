@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "25341a94e1beb0c49119184812a41edd68259b9d05c037ae32ca40292ac8a562",
+   "size": 1411
+  },
+  "command.txt": {
+   "sha256": "a015dc8aa59d7f738f1ad20ad0b23c45b45c112acf5e1c4e6920d38fae9b7e1e",
+   "size": 153
+  },
+  "environment.md": {
+   "sha256": "65c74326064b88dc101bc0f1ef2744b775710873743c09ab1e4649ac4da15139",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "716fa029c05b546d367678f0ecad806d5faf84f65fa2a7b0f6f35910ac5a7543",
+   "size": 2011
+  },
+  "results/summary.txt": {
+   "sha256": "e381cd634247979b9df807fe27fa789d4961ab3d7ba332638eef2e742afa5125",
+   "size": 256
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c1b83f17145eff45acb40da7267dd00c36278ee75ec5b5778e5e69240581783d",
+  "run_id": "2026-12-12_224511Z_agent-transcripts_fa5f6c7"
+ },
+ "run": {
+  "area": "nti97-header-fit",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "3dadf63c9303561b6fc8fcd9defeca57941de6d3",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T22:50:08Z",
+  "dirty": false,
+  "duration_s": 5.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_225008Z_nti97-header-fit_3dadf63",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-97 gate: desktop GGUF header facts vs nexus-runtime fit_facts, 16 shelf files (real Hub)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
