@@ -2835,7 +2835,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/qa/single-pc-pass-2026-12.md:253 | source-unchecked | independently-verified=no | section=Fourth mode Domains XII–XIII: world state and software agents (added 2026-12-07)
 [ ] docs/qa/single-pc-pass-2026-12.md:257 | FM-PC-XII-4: extended XII topic 7 (CAP-1638, 1646, 1654, 1662, 1670, 1678, 1686, 1694, 1702; tests
     source=docs/qa/single-pc-pass-2026-12.md:257 | source-unchecked | independently-verified=no | section=Fourth mode Domains XII–XIII: world state and software agents (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:263 | FM-PC-XII-5: deep-grid column 16 (WebGPU / Vulkan host-visible buffer co-execution) for Domain XII: 40 ids
+[ ] docs/qa/single-pc-pass-2026-12.md:263 | FM-PC-XII-5: deep-grid column 16 (WebGPU / Vulkan host-visible buffer co-execution) for Domain XII deep topics
     source=docs/qa/single-pc-pass-2026-12.md:263 | source-unchecked | independently-verified=no | section=Fourth mode Domains XII–XIII: world state and software agents (added 2026-12-07)
 [ ] docs/qa/single-pc-pass-2026-12.md:268 | FM-PC-XII-6: the Domain XII GPU test commands (owner's PC, on the A: drive checkout, PowerShell):
     source=docs/qa/single-pc-pass-2026-12.md:268 | source-unchecked | independently-verified=no | section=Fourth mode Domains XII–XIII: world state and software agents (added 2026-12-07)

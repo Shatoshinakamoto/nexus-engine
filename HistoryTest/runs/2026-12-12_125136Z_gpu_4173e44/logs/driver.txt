@@ -1,0 +1,7 @@
+neg exit=101 secs=1.2 :: test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 34 filtered out; finished in 0.01s
+Blt copy 1: Security violation: GPU co-execution needs the owner's yes: set NEXUS_GPU_CELLS=1 (GPU work can disturb the display)
+one exit=0 secs=0.5 :: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 34 filtered out; finished in 0.46s
+gpu1 exit=0 secs=4.4 :: test result: ok. 35 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.34s
+proxy-vii exit=0 secs=3.1 :: test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 121 filtered out; finished in 2.37s
+proxy-viii exit=-1073741819 secs=1.2 :: 
+STOP unexpected outcome in proxy-viii
