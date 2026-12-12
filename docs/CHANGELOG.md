@@ -22,6 +22,15 @@
 - Tests `xiv_profile_tenant_convert_harvest_graft`, `xiv_profile_epistemic_slicer`. Rows CAP-1837 and CAP-1857 verified. Run `HistoryTest/runs/2026-12-12_160553Z_fourth-mode-caps_dc493b0` (45/45).
 ### Changed
 - `xiv_layer_streamed_endpoints_qualities` places its convert source in each tenant folder (conversions are tenant-scoped now).
+## 2026-12-12 - Native Pixtral vision (PRC-18)
+
+- **Added** projector `pixtral` (`vision_pixtral.rs`, `arch.rs`, `compiler.rs`, `engine.rs` `VisionTower::Pixtral`):
+  an axial 2-D RoPE vision tower with RMSNorm/SwiGLU blocks, the Llava projector and `[IMG_BREAK]` rows. Also the
+  Pixtral chat format in `tokenizer.rs` (also used for text-only chats with that template) and the `pixtral`
+  pre-tokenizer name (Tekken split). Fetch id `pixtral-12b-gguf` (Apache-2.0, large).
+- **Tests:** `tests/vision_pixtral_real.rs` checks prompt ids and the vision span against float64 Hugging Face, and
+  checks that the greedy answer equals llama.cpp's. There is also a grid unit test. Runs `171427Z` and `171729Z`.
+
 ## 2026-12-12 - Native Qwen3-VL (PRC-18)
 
 - **Added** projector `qwen3vl_merger` (`vision_qwen2vl.rs`, `arch.rs`, `compiler.rs`), which brings a learned position

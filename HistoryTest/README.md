@@ -169,6 +169,9 @@ runs.
 | 2026-12-12 17:35:28 | lmstudio-api | `9992786` | pass | [NTI-14 regression: existing streamed chat suites after the nexus_usage stamp](runs/2026-12-12_173528Z_lmstudio-api_9992786/RUN.md) |
 | 2026-12-12 17:35:19 | lmstudio-api | `9992786` | pass | [NTI-14 unit tests + touched route lists (qos, api_surface, management predicate)](runs/2026-12-12_173519Z_lmstudio-api_9992786/RUN.md) |
 | 2026-12-12 17:35:12 | lmstudio-api | `9992786` | pass | [NTI-14 LM Studio-compatible API: end-to-end tests on a synthetic model](runs/2026-12-12_173512Z_lmstudio-api_9992786/RUN.md) |
+| 2026-12-12 17:17:29 | runtime | `67724af` | pass | [Pixtral change: runtime lib (tokenizer/vision/audio/engine), vision_native, mpi_inject_image, nexus-ollama lib](runs/2026-12-12_171729Z_runtime_67724af/RUN.md) |
+| 2026-12-12 17:14:27 | runtime-vision | `67724af` | pass | [Pixtral 12B native vision: HF ids + float64 span + llama.cpp greedy answer](runs/2026-12-12_171427Z_runtime-vision_67724af/RUN.md) |
+| 2026-12-12 17:14:14 | runtime-vision | `67724af` | invalid | [INVALID (Harness path error: cargo runs the test in crates/nexus-runtime, so the repository-relative model paths did not resolve (NotFound before any model code ran). Re-run with crate-relative paths](runs/2026-12-12_171414Z_runtime-vision_67724af/RUN.md) |
 | 2026-12-12 17:03:08 | browser-agent-gate | `eb3fdc7` | partial | [NTI-10 gate smoke: 3 of the 20 tasks with Qwen2.5-1.5B-Instruct Q4_K_M (not the gate model)](runs/2026-12-12_170308Z_browser-agent-gate_eb3fdc7/RUN.md) |
 | 2026-12-12 16:55:50 | browser-agent | `eb3fdc7` | fail | [CAP-306 broker and other MCP-NX caps after the NTI-10 broker changes](runs/2026-12-12_165550Z_browser-agent_eb3fdc7/RUN.md) |
 | 2026-12-12 16:55:36 | browser-agent | `eb3fdc7` | pass | [NTI-10 browser agent unit tests (parser, risk rules, approvals, text caps)](runs/2026-12-12_165536Z_browser-agent_eb3fdc7/RUN.md) |

@@ -413,7 +413,8 @@ pub fn gguf_embedding_spec(gguf: &GgufFile, family: &str, hidden: usize, ctx: us
 /// linear layer, NRT-5). [`VisionSpec::validate`] refuses anything else and any geometry outside fixed bounds.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct VisionSpec {
-    /// Projector type (`clip.projector_type`): `"gemma3"` or `"idefics3"`.
+    /// Projector type (`clip.projector_type`): one of [`SUPPORTED_VISION_PROJECTORS`]. Pixtral (PRC-18) keeps one
+    /// token per 16 x 16 patch (no merging), so its `tokens_per_image` is the full `(image_size / patch_size)^2` grid.
     pub projector: String,
     /// Square input image side in pixels (Gemma 3: 896).
     pub image_size: usize,
@@ -449,8 +450,8 @@ pub struct VisionSpec {
 }
 
 /// Vision projector types (`clip.projector_type`) with a native implementation.
-pub const SUPPORTED_VISION_PROJECTORS: [&str; 5] =
-    ["gemma3", "idefics3", "qwen2vl_merger", "qwen2.5vl_merger", "qwen3vl_merger"];
+pub const SUPPORTED_VISION_PROJECTORS: [&str; 6] =
+    ["gemma3", "idefics3", "qwen2vl_merger", "qwen2.5vl_merger", "qwen3vl_merger", "pixtral"];
 
 impl VisionSpec {
     /// Side of the square window each soft token covers, in patches (Gemma 3: 4x4 average pool; Idefics3: the
@@ -520,7 +521,11 @@ impl VisionSpec {
                 || (self.projector == "qwen3vl_merger"
                     && self.deepstack.len() <= 8
                     && self.deepstack.windows(2).all(|w| w[0] < w[1])
-                    && self.deepstack.iter().all(|&i| i < self.layers)));
+                    && self.deepstack.iter().all(|&i| i < self.layers)))
+            // SECURITY: Pixtral has no patch merging (one token per patch) and needs a head width the axial 2-D
+            // rotary split covers (four equal quarters, CWE-20).
+            && (self.projector != "pixtral"
+                || (pooled_side == patches_side && (self.hidden / self.heads) % 4 == 0));
         if !ok {
             return fmt_err("vision encoder geometry is outside the supported bounds");
         }

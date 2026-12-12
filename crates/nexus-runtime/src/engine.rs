@@ -1374,6 +1374,8 @@ pub(crate) enum VisionTower {
     Siglip(crate::vision_gemma3::Gemma3Vision),
     /// Qwen2-VL: dynamic resolution, a `rows x cols` token grid per picture.
     Qwen2Vl(crate::vision_qwen2vl::Qwen2VlVision),
+    /// Pixtral (PRC-18): one token per patch of a size-dependent grid, `[IMG_BREAK]` after every row but the last.
+    Pixtral(crate::vision_pixtral::PixtralVision),
 }
 
 /// NRT-5 multimodal RoPE for one token: rotary pair `i` (NeoX split-half pairing over `spec.rope_dim`) takes its
@@ -3548,12 +3550,13 @@ impl NexusEngine {
         if suffix == 0 || prefix + suffix >= a.len().min(b.len()) || start_a < a.len() - suffix {
             return Err(no_markers());
         }
-        let tail = a[a.len() - suffix..].to_vec();
+        let mut tail = a[a.len() - suffix..].to_vec();
         let offset = start_a - (a.len() - suffix);
         if start_b - (b.len() - suffix) != offset || offset + n_tokens > tail.len() {
             return Err(no_markers());
         }
         let (embeds, grid, deepstack) = self.encode_image_full(image)?;
+        self.pixtral_mark_breaks(&mut tail, offset, image)?;
         Ok((tail, vec![ImageSpan { start: offset, embeds, grid, deepstack }]))
     }
 
@@ -3566,6 +3569,28 @@ impl NexusEngine {
         Ok(self.encode_image_span(img)?.0)
     }
 
+    /// Pixtral (PRC-18): writes `[IMG_BREAK]` at the end of every patch row but the last inside the placeholder run
+    /// that starts at `start`, so the prompt ids are exactly the reference processor's. The span's embeddings already
+    /// carry the break vectors; this only makes the ids (and anything that reads them) agree. A no-op for every other
+    /// tower.
+    ///
+    /// # Security
+    /// Every index is checked against the run length and `ids` (CWE-129); a mismatch is refused, not skipped.
+    fn pixtral_mark_breaks(&self, ids: &mut [u32], start: usize, img: &crate::image_codec::Rgb) -> Result<()> {
+        let (VisionTower::Pixtral(v), Some(brk)) = (self.vision_tower()?, self.tokenizer.pixtral_break_id()) else {
+            return Ok(());
+        };
+        let (rows, cols) = v.grid_for(img.width as usize, img.height as usize)?;
+        let n = rows * cols + rows - 1;
+        if start.checked_add(n).is_none_or(|end| end > ids.len()) {
+            return Err(RuntimeError::Format("picture placeholders do not fit the prompt".into()));
+        }
+        for r in 0..rows.saturating_sub(1) {
+            ids[start + r * (cols + 1) + cols] = brk;
+        }
+        Ok(())
+    }
+
     /// The vision tower, built on first use (NRT-1, NRT-5).
     fn vision_tower(&self) -> Result<&VisionTower> {
         let arch = &self.file.manifest().architecture;
@@ -3574,7 +3599,9 @@ impl NexusEngine {
         })?;
         let enc = self.vision.get_or_init(|| {
             // SECURITY: the projector type is one of the validated allow-list; each tower checks its own tensors.
-            let tower = if spec.dynamic_resolution() {
+            let tower = if spec.projector == "pixtral" {
+                crate::vision_pixtral::PixtralVision::load(&self.file, spec, arch.hidden_size).map(VisionTower::Pixtral)
+            } else if spec.dynamic_resolution() {
                 crate::vision_qwen2vl::Qwen2VlVision::load(&self.file, spec, arch.hidden_size).map(VisionTower::Qwen2Vl)
             } else {
                 crate::vision_gemma3::Gemma3Vision::load(&self.file, spec, arch.hidden_size).map(VisionTower::Siglip)
@@ -3593,6 +3620,7 @@ impl NexusEngine {
                 let (r, c) = v.grid_for(img.width as usize, img.height as usize)?;
                 Ok(r * c)
             }
+            VisionTower::Pixtral(v) => v.span_len(img.width as usize, img.height as usize),
         }
     }
 
@@ -3615,7 +3643,8 @@ impl NexusEngine {
             }
         }
         let grid = match tower {
-            VisionTower::Siglip(_) => None,
+            // Pixtral's span is fed as plain 1-D positions (its text model is Mistral Nemo, no M-RoPE).
+            VisionTower::Siglip(_) | VisionTower::Pixtral(_) => None,
             VisionTower::Qwen2Vl(v) => Some(v.grid_for(img.width as usize, img.height as usize)?),
         };
         // NNS-11: a near-duplicate of a recent frame (every 32 x 32 patch within the tolerance, same size, so the
@@ -3636,6 +3665,7 @@ impl NexusEngine {
             || match tower {
                 VisionTower::Siglip(v) => v.encode(img).map(std::sync::Arc::new),
                 VisionTower::Qwen2Vl(v) => v.encode(img).map(|(t, _)| std::sync::Arc::new(t)),
+                VisionTower::Pixtral(v) => v.encode(img).map(|(t, _)| std::sync::Arc::new(t)),
             },
         )?;
         if let Ok(mut f) = self.nns_frames.lock() {
@@ -3730,7 +3760,7 @@ impl NexusEngine {
     pub fn set_token_reuse(&self, tolerance: Option<f32>) -> Result<()> {
         match self.vision_tower()? {
             VisionTower::Siglip(v) => v.set_token_reuse(tolerance),
-            VisionTower::Qwen2Vl(_) => {
+            VisionTower::Qwen2Vl(_) | VisionTower::Pixtral(_) => {
                 Err(RuntimeError::InvalidInput("patch-level reuse covers SigLIP encoders only".into()))
             }
         }
@@ -7772,7 +7802,7 @@ impl NexusEngine {
         } else {
             self.tokenizer.encode_chat_with_images(messages, &counts, &n_tokens)
         };
-        let (ids, starts) = encoded.ok_or_else(|| {
+        let (mut ids, starts) = encoded.ok_or_else(|| {
             RuntimeError::InvalidInput("this model's chat format has no image markers".into())
         })?;
         if starts.len() != expanded.len() {
@@ -7785,6 +7815,7 @@ impl NexusEngine {
             if embeds.len() != n {
                 return Err(RuntimeError::Format("picture token count does not match its placeholders".into()));
             }
+            self.pixtral_mark_breaks(&mut ids, start, &img)?;
             spans.push(ImageSpan { start, embeds, grid, deepstack });
         }
         Ok((ids, spans))

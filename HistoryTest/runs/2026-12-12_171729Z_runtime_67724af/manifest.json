@@ -1,0 +1,63 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "dc19d8840b88e66ec59e88bc4adb47bea13ef9a21eed776da1335aeaadb35a2b",
+   "size": 1487
+  },
+  "command.txt": {
+   "sha256": "b791572e3a21cf08cb4cff405938ff9138e007b13aea47e77c7218de35e933b7",
+   "size": 287
+  },
+  "environment.md": {
+   "sha256": "90d9ee382e0acf7764defddb6295b630b64329891afb86a54ae6f467ac7fe80c",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "115570d0bb9b97c1566a7b49503877f596b95b2a917c859f7ebf18f56455acda",
+   "size": 21131
+  },
+  "results/summary.txt": {
+   "sha256": "a03d04d412aa8cfb7f4e9d9f19bcf73daaa8aa31a129f1faa8c526d0b5e55fae",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "82dd846b2ee8eb5d63cff116332ffe7149d9238c97db7483d1000d473e56cad0",
+  "run_id": "2026-12-12_171427Z_runtime-vision_67724af"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "67724af94b8b5f7b58596157ad4936d63def2a75",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T17:17:29Z",
+  "dirty": false,
+  "duration_s": 330.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_171729Z_runtime_67724af",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 286,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "hostname": 3,
+    "secret": 45
+   }
+  },
+  "requested_by": "PRC-18 Pixtral regressions",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Pixtral change: runtime lib (tokenizer/vision/audio/engine), vision_native, mpi_inject_image, nexus-ollama lib",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
