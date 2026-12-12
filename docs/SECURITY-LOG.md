@@ -14,6 +14,22 @@
   `usage_summary_reads_fixed_files_and_refuses_bad_input` (`HistoryTest/runs/2026-12-12_222942Z_claude-rust_4844f5e`);
   UI test "NTI-89: only python/js/sh blocks get a Run button" (`..._223047Z_claude-ui_4844f5e`).
 
+## 2026-12-12 — Agent memories: writes gated, secrets scrubbed, rollback never deletes (NTI-58)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (new feature); CWE-532, CWE-20, CWE-74, CWE-89, CWE-362, CWE-400, CWE-770; OWASP LLM01, LLM06
+- **Severity:** n/a
+- **Affected:** `crates/nexus-catdb/src/memory.rs` (new), `mcp.rs`, `bin/nexus_catdb.rs`
+- **What changed:** agents can store and roll back memories over MCP. `remember` / `rollback` exist only with
+  `--allow-write`; text is scrubbed of secrets before SQLite sees it and the number of redactions is returned; keys,
+  tags and agent labels are allow-listed; FTS5 queries use allow-listed tokens; each write is one `BEGIN IMMEDIATE`
+  transaction; caps (32 KiB text, 16 tags, 50 results, 50,000 versions; a full store refuses rather than evicting);
+  rollback appends a copy and never deletes; deletion is person-only on the CLI with `secure_delete`; results are
+  labelled as reference data.
+- **Why it is secure now:** deny-by-default writes (NIST AC-6), append-only history with per-version SHA-256 (NIST
+  AU-10), input allow-lists (ASVS V5), no secrets at rest from agent text (CWE-532, best effort, see the feature page).
+- **Verification:** unit tests (hostile inputs, raw file has no planted secret), MCP tests (tools absent and refused
+  without the flag, fixed error codes), gate 22/22 including a planted secret redacted and a read-only server
+  refusing writes: `HistoryTest/runs/2026-12-12_223207Z_agent-memory_8439687`, `HistoryTest/runs/2026-12-12_223214Z_agent-memory_8439687`.
 ## 2026-12-12 — Tool arguments are shown whole before a yes on the `nexus` terminal (NTI-86, terminal part)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-451 (user interface misrepresentation of critical information)

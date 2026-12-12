@@ -8,6 +8,20 @@
 - `HistoryTest/runs/2026-12-12_222942Z_claude-rust_4844f5e` (lib 443 + parity 13 passed),
   `..._223047Z_claude-ui_4844f5e` (UI 483 passed).
 
+## 2026-12-12 - Agent memory contract on `nexus-catdb mcp` (NTI-58)
+### Added
+- `crates/nexus-catdb/src/memory.rs`: versioned agent memories in the catdb file (keys, append-only versions, head
+  pointer, FTS5 index); `remember`, `recall`, `search`, `rollback` (to a version, to the newest earlier version with
+  a tag such as `known-good`, or to the previous one) and person-only `forget`.
+- MCP tools `recall` and `search` (always) and `remember` and `rollback` (with `--allow-write`) on
+  `nexus-catdb mcp`, the contract the agency-agents "Memory Integration" pattern expects; `search` also returns
+  routed catdb passages.
+- CLI `nexus-catdb memory list|history|forget`.
+- Gate `scripts/research/nti58_memory_gate.py` (Agency `workflow-with-memory` over the official MCP Python SDK);
+  feature page `docs/features/agent-memory.md`; plan row `NTI-58` done, PC check `NTI-PC-8` added.
+### Tests
+- `HistoryTest/runs/2026-12-12_223207Z_agent-memory_8439687`: gate 22/22.
+- `HistoryTest/runs/2026-12-12_223214Z_agent-memory_8439687`: nexus-catdb 82 passed, 0 failed.
 ## 2026-12-12 - Long approvals are paged on the `nexus` terminal, never cut (NTI-86, terminal part)
 ### Changed
 - `agent_cli::ask_paged`: the `nexus` terminal shows a long approval detail whole, 40 lines a page, lines over 160

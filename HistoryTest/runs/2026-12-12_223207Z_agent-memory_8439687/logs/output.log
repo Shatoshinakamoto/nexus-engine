@@ -1,0 +1,23 @@
+PASS contract: remember, recall, rollback, search offered
+PASS step 1: sprint plan remembered
+PASS step 2: research brief remembered
+PASS step 3: architect recalls sprint plan AND research brief
+PASS step 3: schema remembered, planted secret redacted
+PASS step 3: API spec v1 remembered
+PASS step 4 (new session): frontend recalls API spec and schema tagged for it
+PASS step 4: planted secret never comes back
+PASS API spec v2 is a new version of the same key
+PASS step 5: reality checker sees all 5 deliverables (sprint, brief, schema, API, progress)
+PASS step 5: only the current API version is recalled
+PASS step 6: growth hacker recalls the reality checker verdict
+PASS step 7: final check sees everything (7 memories incl. verdict and launch plan)
+PASS rollback: architect finds the reality checker's feedback via search
+PASS rollback: search shows both API versions with the current one marked
+PASS rollback: to the known-good checkpoint
+PASS rollback: frontend now recalls API v1 again
+PASS rollback: updated deliverable stored as the next version
+PASS rollback is reversible (back to v2 by version id)
+PASS read-only server does not offer remember/rollback
+PASS read-only server refuses remember
+PASS read-only server still recalls (persistence across 4 server processes)
+22/22 checks passed

@@ -1,0 +1,11 @@
+id: 2026-12-12_223207Z_agent-memory_8439687
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 1.4
+commit: 8439687ef26fe91d9c4012ce5e3f52f98b2e6593
+machine: cloud

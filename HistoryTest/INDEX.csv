@@ -2209,3 +2209,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_222635Z_approval-pager_4efaec8,2026-12-12T22:26:35Z,approval-pager,4efaec8,,cloud container,pass,457,0,2,NTI-86 terminal pager: claude-rust-core suite
 2026-12-12_222942Z_claude-rust_4844f5e,2026-12-12T22:29:42Z,claude-rust,4844f5e,,cloud container,pass,456,0,1,"NTI-88/89 bridge: usage.summary + code.run (native dialog, real bubblewrap run), claude-rust-core lib + parity"
 2026-12-12_223047Z_claude-ui_4844f5e,2026-12-12T22:30:47Z,claude-ui,4844f5e,,cloud container,pass,483,0,3,"NTI-88/89 UI: Usage panel, chat Run button, bridge allow-list"
+2026-12-12_223207Z_agent-memory_8439687,2026-12-12T22:32:07Z,agent-memory,8439687,,cloud container,pass,,,,NTI-58 gate: Agency workflow-with-memory against nexus-catdb mcp (official MCP Python SDK 2.3.0)
+2026-12-12_223214Z_agent-memory_8439687,2026-12-12T22:32:14Z,agent-memory,8439687,,cloud container,pass,82,0,0,"NTI-58: nexus-catdb tests (memory unit, nti58 MCP contracts, lessons, all targets)"
