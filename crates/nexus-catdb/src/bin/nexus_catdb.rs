@@ -227,6 +227,21 @@ enum LessonCmd {
         #[arg(long, default_value_t = 10)]
         top: usize,
     },
+    /// Ask a LOCAL model (OpenAI-compatible, loopback only) to rewrite verified lessons' summaries in plain words;
+    /// answers that add commands, versions or paths the lesson does not have are refused (LRN-7).
+    Summarize {
+        /// e.g. http://127.0.0.1:11436 (NEXUS runtime), http://127.0.0.1:8080 (llama.cpp server).
+        #[arg(long)]
+        endpoint: String,
+        /// Model name as the endpoint knows it.
+        #[arg(long)]
+        model: String,
+        #[arg(long, default_value_t = 20)]
+        limit: usize,
+        /// Seconds per model call (5..600).
+        #[arg(long, default_value_t = 120)]
+        timeout: u64,
+    },
     /// Candidate fixes of a lesson with their success/failure record, best first (LRN-5).
     Fixes { signature: String },
     /// Lessons of a tool whose error shape is close to this one (from --file), as weaker hints (LRN-10).
@@ -464,6 +479,20 @@ fn run(cli: Cli) -> Result<serde_json::Value, CatDbError> {
                     db.lessons_digest(now_secs() - days.clamp(0, 3650) * 86_400, top)?,
                 )),
                 LessonCmd::Stats => enc(serde_json::to_value(db.lessons_stats()?)),
+                LessonCmd::Summarize {
+                    endpoint,
+                    model,
+                    limit,
+                    timeout,
+                } => {
+                    let m =
+                        nexus_catdb::model_summary::LoopbackChat::new(&endpoint, &model, timeout)?;
+                    enc(serde_json::to_value(db.lessons_model_summarize(
+                        &m,
+                        limit,
+                        now_secs(),
+                    )?))
+                }
                 LessonCmd::Fixes { signature } => {
                     enc(serde_json::to_value(db.lesson_fixes(&signature)?))
                 }
