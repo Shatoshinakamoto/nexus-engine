@@ -300,6 +300,7 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [Runbook team templates: `nexus team` deploys a playbook as Develop plan items (NTI-55)](../features/runbook-team-templates.md)
 - [NTI-76 role routing study: held-out set, lexical and small-LLM pickers](../research/nti76-role-routing-study.md)
 - [NTI-47 scanned-PDF OCR study: Tesseract 5 vs ocrs](../research/nti47-ocr-study.md)
+- [NTI-60 front matter study: rules vs local model with grounding](../research/nti60-front-matter-study.md)
 - [`nexus lean`: Lean 4 proof checker, MCP tool and Cogentic receipts (NTI-23, NTI-51)](../features/lean-checker.md)
 - [`nexus --challenge`: frozen challenge and independent checkers for agent runs (NTI-52)](../features/nexus-challenge.md)
 - [`nexus run-code`: run a chat code block in the sandbox after a yes (NTI-64)](../features/nexus-run-code.md)

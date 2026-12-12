@@ -2234,3 +2234,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_225608Z_approval-desktop_b1281ff,2026-12-12T22:56:08Z,approval-desktop,b1281ff,,cloud container,pass,508,0,7,NTI-86 desktop after merging main: claude-rust-core full suite
 2026-12-12_225709Z_approval-desktop_b1281ff,2026-12-12T22:57:09Z,approval-desktop,b1281ff,,cloud container,pass,514,0,3,"NTI-86 desktop after merging main: claude-ui suite, typecheck, i18n"
 2026-12-12_225848Z_ocr-study_51fa454,2026-12-12T22:58:48Z,ocr-study,51fa454,,cloud container,pass,,,,"NTI-47 study: OCR CER, tesseract 5.3.4 vs ocrs 0.14.0 (Rust), 8 repo docs x 2 pages, clean 300 dpi and scan-like 200 dpi"
+2026-12-12_232258Z_front-matter-study_a54c17c,2026-12-12T23:22:58Z,front-matter-study,a54c17c,,cloud container,pass,,,,NTI-60 front matter: rules vs local Qwen2.5-1.5B vs model+grounding
