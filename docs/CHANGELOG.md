@@ -1,3 +1,12 @@
+## 2026-12-12 - Experience memory: fixes from the PC checks (LRN-PC-2, LRN-PC-4)
+### Changed
+- Error shapes keep quoted test/symbol names and file names (paths lose folders and `:line:col`), so different failing
+  tests are different lessons. Lessons stored earlier keep their old shapes.
+- Similar-lesson hints: Jaccard removed, one-slot only for ordinary words, off by default in MCP
+  (`nexus-catdb mcp --similar-hints` to turn on).
+### Fixed
+- Proxy loop blocker: a fix recorded after a session's first failure now shows on that session's blocked retry.
+
 ## 2026-12-12 - Peer swarm: ring scheduler, expert-sharded MoE stages, robust aggregation of trainers (PRC-33/35/37)
 
 ### Added

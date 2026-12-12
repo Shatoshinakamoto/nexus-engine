@@ -405,7 +405,7 @@ Feature page: [experience-memory](../features/experience-memory.md). All cloud t
 | ID | Check | How |
 |---|---|---|
 | LRN-PC-1 | Real agent with and without lessons | Same failing task (e.g. a build with a missing linker) twice with a real local model through the MCP gateway: once without, once with `nexus-catdb --db A:\nexus-tests\lrn\dev.catdb mcp --allow-write`; archive steps to success and tokens |
-| LRN-PC-2 | LRN-10 on real error logs | Collect ~300 real tool/test errors (cargo, npm, pip logs under A:), label groups by hand, run `lessons similar` per error; archive precision/recall and keep or change the 0.5 threshold |
+| LRN-PC-2 | LRN-10 on real error logs | First run 2026-12-12_131431Z (fail: hints precision 0.064; 73/300 errors in mixed shapes, largest 38 errors / 13 problems). **Re-run** with a build at or after the 2026-12-12 shape change, same 300 errors and labels: report (a) errors in mixed shapes and the largest mixed shape, (b) `lessons similar` precision/recall. Pass: mixed shapes clearly fewer than 73 (target under 15); hints stay off unless precision ≥ 0.8 |
 | LRN-PC-3 | Feedback on real questions | Teach a few real categories, route 50 of the person's own questions, vote with `nexus-catdb feedback`, re-route a held-out 50; archive accuracy before/after |
 | LRN-PC-4 | Proxy loop blocker learns | Start `nexus-proxy` with `NEXUS_PROXY_LESSONS_DB=A:\nexus-tests\lrn\proxy.catdb`, make a tool fail twice (blocked call shows the known fix), then succeed; `nexus-catdb lessons list` shows it verified with 0 samples |
 | LRN-PC-5 | Two-node lesson bundle | Export on the PC, import on a second machine with `--trust`; check `untrusted_publisher` without it, and that the peer fix arrives `learned` at 0.2 |

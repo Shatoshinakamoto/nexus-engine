@@ -224,8 +224,7 @@ impl AppState {
         // SECURITY: the optional runtime upstream gets the same checks as the Ollama one (HTTP(S), no
         // credentials/query/fragment, loopback by default) so it cannot become an SSRF target (CWE-918, NIST SC-7).
         if let Some(rt) = &config.runtime_url {
-            validate_upstream_ollama_url(rt)
-                .map_err(|e| format!("runtime_url: {e}"))?;
+            validate_upstream_ollama_url(rt).map_err(|e| format!("runtime_url: {e}"))?;
         }
         let store = Arc::new(NexusStore::open(&config.db_path)?);
         let airlock = Arc::new(Airlock::with_threshold(config.airlock_threshold));
@@ -492,11 +491,26 @@ pub fn build_router(state: AppState) -> Router {
             )),
         )
         // Fourth mode Domain VIII: opt-in read-only MCP-NX tool listing for IDE/ADE clients (NEXUS_MCP_NX=1).
-        .route("/v1/nexus/mcp/tools", get(crate::routes::mcp_nx::tools_handler))
-        .route("/v1/nexus/mcp/tools/route", post(crate::routes::mcp_nx_grid::route_handler))
-        .route("/v1/nexus/mcp/tools/pin", post(crate::routes::mcp_nx_grid::pin_handler))
-        .route("/v1/nexus/mcp/tools/pipe", post(crate::routes::mcp_nx_grid::pipe_handler))
-        .route("/v1/nexus/mcp/wasi/synthesize", post(crate::routes::mcp_nx_grid::synthesize_handler))
+        .route(
+            "/v1/nexus/mcp/tools",
+            get(crate::routes::mcp_nx::tools_handler),
+        )
+        .route(
+            "/v1/nexus/mcp/tools/route",
+            post(crate::routes::mcp_nx_grid::route_handler),
+        )
+        .route(
+            "/v1/nexus/mcp/tools/pin",
+            post(crate::routes::mcp_nx_grid::pin_handler),
+        )
+        .route(
+            "/v1/nexus/mcp/tools/pipe",
+            post(crate::routes::mcp_nx_grid::pipe_handler),
+        )
+        .route(
+            "/v1/nexus/mcp/wasi/synthesize",
+            post(crate::routes::mcp_nx_grid::synthesize_handler),
+        )
         .route("/nexus/tools", get(tools_list_handler))
         .route("/nexus/tools/route", get(tools_route_handler))
         .route("/nexus/tools/execute", post(tools_execute_handler))
@@ -512,26 +526,36 @@ pub fn build_router(state: AppState) -> Router {
         // Same path shape as the runtime's route; the id is a 128-bit capability (see routes/inject.rs).
         .route(
             "/api/nexus/sessions/:id/inject",
-            post(crate::routes::inject::inject_handler)
-                .layer(DefaultBodyLimit::max(crate::routes::inject::INJECT_MAX_BODY_BYTES + 64 * 1024)),
+            post(crate::routes::inject::inject_handler).layer(DefaultBodyLimit::max(
+                crate::routes::inject::INJECT_MAX_BODY_BYTES + 64 * 1024,
+            )),
         )
         .route(
             "/v1/nexus/sessions/:id/inject",
-            post(crate::routes::inject::inject_handler)
-                .layer(DefaultBodyLimit::max(crate::routes::inject::INJECT_MAX_BODY_BYTES + 64 * 1024)),
+            post(crate::routes::inject::inject_handler).layer(DefaultBodyLimit::max(
+                crate::routes::inject::INJECT_MAX_BODY_BYTES + 64 * 1024,
+            )),
         )
         // RCR-6 follow-up: take back the last added message of a native stream (same capability id as inject;
         // no body, so the default body limit applies).
-        .route("/api/nexus/sessions/:id/undo", post(crate::routes::inject::undo_handler))
-        .route("/v1/nexus/sessions/:id/undo", post(crate::routes::inject::undo_handler))
+        .route(
+            "/api/nexus/sessions/:id/undo",
+            post(crate::routes::inject::undo_handler),
+        )
+        .route(
+            "/v1/nexus/sessions/:id/undo",
+            post(crate::routes::inject::undo_handler),
+        )
         // MPX-12: authors and context feeds (owner adds / lists / revokes; authors inject with their own ids).
         .route(
             "/api/nexus/sessions/:id/authors",
-            post(crate::routes::authors::add_author_handler).get(crate::routes::authors::list_authors_handler),
+            post(crate::routes::authors::add_author_handler)
+                .get(crate::routes::authors::list_authors_handler),
         )
         .route(
             "/v1/nexus/sessions/:id/authors",
-            post(crate::routes::authors::add_author_handler).get(crate::routes::authors::list_authors_handler),
+            post(crate::routes::authors::add_author_handler)
+                .get(crate::routes::authors::list_authors_handler),
         )
         .route(
             "/api/nexus/sessions/:id/authors/:author",
@@ -543,45 +567,53 @@ pub fn build_router(state: AppState) -> Router {
         )
         .route(
             "/api/nexus/authors/:author/inject",
-            post(crate::routes::authors::author_inject_handler)
-                .layer(DefaultBodyLimit::max(crate::routes::inject::MAX_INJECT_BYTES + 4 * 1024)),
+            post(crate::routes::authors::author_inject_handler).layer(DefaultBodyLimit::max(
+                crate::routes::inject::MAX_INJECT_BYTES + 4 * 1024,
+            )),
         )
         .route(
             "/v1/nexus/authors/:author/inject",
-            post(crate::routes::authors::author_inject_handler)
-                .layer(DefaultBodyLimit::max(crate::routes::inject::MAX_INJECT_BYTES + 4 * 1024)),
+            post(crate::routes::authors::author_inject_handler).layer(DefaultBodyLimit::max(
+                crate::routes::inject::MAX_INJECT_BYTES + 4 * 1024,
+            )),
         )
         // MPX-11: rewind (edited prompt) and branch of a running native stream (capped bodies).
         .route(
             "/api/nexus/sessions/:id/rewind",
-            post(crate::routes::inject::rewind_handler)
-                .layer(DefaultBodyLimit::max(crate::routes::inject::REWIND_MAX_BODY_BYTES)),
+            post(crate::routes::inject::rewind_handler).layer(DefaultBodyLimit::max(
+                crate::routes::inject::REWIND_MAX_BODY_BYTES,
+            )),
         )
         .route(
             "/v1/nexus/sessions/:id/rewind",
-            post(crate::routes::inject::rewind_handler)
-                .layer(DefaultBodyLimit::max(crate::routes::inject::REWIND_MAX_BODY_BYTES)),
+            post(crate::routes::inject::rewind_handler).layer(DefaultBodyLimit::max(
+                crate::routes::inject::REWIND_MAX_BODY_BYTES,
+            )),
         )
         .route(
             "/api/nexus/sessions/:id/branch",
-            post(crate::routes::inject::branch_handler)
-                .layer(DefaultBodyLimit::max(crate::routes::inject::INJECT_MAX_BODY_BYTES)),
+            post(crate::routes::inject::branch_handler).layer(DefaultBodyLimit::max(
+                crate::routes::inject::INJECT_MAX_BODY_BYTES,
+            )),
         )
         .route(
             "/v1/nexus/sessions/:id/branch",
-            post(crate::routes::inject::branch_handler)
-                .layer(DefaultBodyLimit::max(crate::routes::inject::INJECT_MAX_BODY_BYTES)),
+            post(crate::routes::inject::branch_handler).layer(DefaultBodyLimit::max(
+                crate::routes::inject::INJECT_MAX_BODY_BYTES,
+            )),
         )
         // MPX-9: live sampling-parameter updates for a running native stream (small, capped body).
         .route(
             "/api/nexus/sessions/:id/params",
-            post(crate::routes::inject::params_handler)
-                .layer(DefaultBodyLimit::max(crate::routes::inject::PARAMS_MAX_BODY_BYTES)),
+            post(crate::routes::inject::params_handler).layer(DefaultBodyLimit::max(
+                crate::routes::inject::PARAMS_MAX_BODY_BYTES,
+            )),
         )
         .route(
             "/v1/nexus/sessions/:id/params",
-            post(crate::routes::inject::params_handler)
-                .layer(DefaultBodyLimit::max(crate::routes::inject::PARAMS_MAX_BODY_BYTES)),
+            post(crate::routes::inject::params_handler).layer(DefaultBodyLimit::max(
+                crate::routes::inject::PARAMS_MAX_BODY_BYTES,
+            )),
         )
         .route("/api/generate", post(api_generate_handler))
         .route(
@@ -593,7 +625,9 @@ pub fn build_router(state: AppState) -> Router {
         .route(
             crate::routes::swarm::SWARM_CHAT_PATH,
             post(crate::routes::swarm::swarm_chat_handler)
-                .layer(DefaultBodyLimit::max(crate::routes::swarm::SWARM_MAX_BODY_BYTES))
+                .layer(DefaultBodyLimit::max(
+                    crate::routes::swarm::SWARM_MAX_BODY_BYTES,
+                ))
                 .layer(middleware::from_fn(crate::routes::swarm::swarm_guard)),
         )
         .route("/v1/models", get(openai_models_handler))
@@ -622,7 +656,10 @@ pub fn build_router(state: AppState) -> Router {
         .nest_service("/v1/nexus/artex", artex_service(artex_http))
         // Fourth mode Domain XIV quality layer: idempotency keys, dry run, signed receipts, tenant namespaces, budgets and
         // traces on every route above, only when the caller sends the matching request header (see xiv_layer.rs).
-        .layer(middleware::from_fn_with_state(xiv_layer, crate::xiv_layer::layer_middleware))
+        .layer(middleware::from_fn_with_state(
+            xiv_layer,
+            crate::xiv_layer::layer_middleware,
+        ))
         // SECURITY: the db routes keep their management gate OUTSIDE the quality layer too, so a dry run or a replayed
         // idempotent answer is never served to a caller without the token (CWE-306); the inner gate still runs.
         .layer(middleware::from_fn(db_outer_guard))
@@ -632,7 +669,10 @@ pub fn build_router(state: AppState) -> Router {
 }
 
 /// Applies the SQLite-NX and MCP-NX management gates to `/v1/nexus/db/*` and `/v1/nexus/mcp/*` before the quality layer sees the request.
-async fn db_outer_guard(req: axum::extract::Request, next: axum::middleware::Next) -> axum::response::Response {
+async fn db_outer_guard(
+    req: axum::extract::Request,
+    next: axum::middleware::Next,
+) -> axum::response::Response {
     if req.uri().path().starts_with("/v1/nexus/db/") && crate::routes::db::sqlite_nx_enabled() {
         return crate::routes::db::db_guard(req, next).await;
     }
@@ -648,20 +688,41 @@ async fn db_outer_guard(req: axum::extract::Request, next: axum::middleware::Nex
 /// SECURITY: these describe traffic, so they need `NEXUS_MANAGEMENT_TOKEN` to be set and presented as a bearer token
 /// (constant-time compare, CWE-208); with no token configured they answer 401 (fail closed, CWE-306).
 fn xiv_layer_routes(layer: Arc<crate::xiv_layer::LayerState>) -> Router<AppState> {
-    async fn gate(req: axum::extract::Request, next: axum::middleware::Next) -> axum::response::Response {
+    async fn gate(
+        req: axum::extract::Request,
+        next: axum::middleware::Next,
+    ) -> axum::response::Response {
         let want = std::env::var("NEXUS_MANAGEMENT_TOKEN").unwrap_or_default();
-        let got = req.headers().get("authorization").and_then(|v| v.to_str().ok()).and_then(|v| v.strip_prefix("Bearer ")).unwrap_or("");
+        let got = req
+            .headers()
+            .get("authorization")
+            .and_then(|v| v.to_str().ok())
+            .and_then(|v| v.strip_prefix("Bearer "))
+            .unwrap_or("");
         if want.is_empty() || !token_eq(want.as_bytes(), got.as_bytes()) {
-            return (StatusCode::UNAUTHORIZED, Json(serde_json::json!({"error": "management token required"}))).into_response();
+            return (
+                StatusCode::UNAUTHORIZED,
+                Json(serde_json::json!({"error": "management token required"})),
+            )
+                .into_response();
         }
         next.run(req).await
     }
     Router::new()
         .route("/v1/nexus/layer/spans", get(crate::xiv_layer::handle_spans))
-        .route("/v1/nexus/layer/metrics", get(crate::xiv_layer::handle_metrics))
+        .route(
+            "/v1/nexus/layer/metrics",
+            get(crate::xiv_layer::handle_metrics),
+        )
         .route("/v1/nexus/layer/stats", get(crate::xiv_layer::handle_stats))
-                .route("/v1/nexus/layer/events", get(crate::xiv_layer::handle_events))
-                .route("/v1/nexus/layer/audit/verify", get(crate::xiv_layer::handle_audit_verify))
+        .route(
+            "/v1/nexus/layer/events",
+            get(crate::xiv_layer::handle_events),
+        )
+        .route(
+            "/v1/nexus/layer/audit/verify",
+            get(crate::xiv_layer::handle_audit_verify),
+        )
         .layer(middleware::from_fn(gate))
         .with_state(layer)
 }
@@ -673,10 +734,18 @@ fn router9_service() -> Router {
     let off = |why: String| {
         Router::new().fallback(move || {
             let why = why.clone();
-            async move { (StatusCode::NOT_FOUND, Json(json!({"error": why, "code": "router9_off"}))) }
+            async move {
+                (
+                    StatusCode::NOT_FOUND,
+                    Json(json!({"error": why, "code": "router9_off"})),
+                )
+            }
         })
     };
-    if std::env::var("NEXUS_ROUTER9").map(|v| v == "1").unwrap_or(false) {
+    if std::env::var("NEXUS_ROUTER9")
+        .map(|v| v == "1")
+        .unwrap_or(false)
+    {
         let path = nexus_router9::default_config_path();
         match nexus_router9::load_config(&path) {
             Ok(cfg) => nexus_router9::build_router(nexus_router9::AppState::new(cfg, Some(path))),
@@ -693,7 +762,9 @@ fn artex_service(http: reqwest::Client) -> Router {
     if crate::routes::artex::artex_enabled() {
         crate::routes::artex::router(http)
     } else {
-        crate::routes::artex::off_router("ARTEX adapter is off; start the proxy with NEXUS_ARTEX=1".into())
+        crate::routes::artex::off_router(
+            "ARTEX adapter is off; start the proxy with NEXUS_ARTEX=1".into(),
+        )
     }
 }
 
@@ -706,7 +777,9 @@ fn db_service() -> Router {
             Err(e) => crate::routes::db::off_router(e),
         }
     } else {
-        crate::routes::db::off_router("SQLite-NX is off; start the proxy with NEXUS_SQLITE_NX=1".into())
+        crate::routes::db::off_router(
+            "SQLite-NX is off; start the proxy with NEXUS_SQLITE_NX=1".into(),
+        )
     }
 }
 
@@ -1186,5 +1259,12 @@ mod router_inspector_tests {
 /// Telemetry sink for the quality layer in the proxy: forwards to the nexus-store bus (switched on here; off by default).
 fn xiv_layer_telemetry(topic: &str, id: &str, value_ms: f64, done: bool) {
     nexus_store::telemetry::enable(true);
-    nexus_store::telemetry::publish(topic, id, nexus_store::telemetry::TelemetryKind::Progress, value_ms, None, done);
+    nexus_store::telemetry::publish(
+        topic,
+        id,
+        nexus_store::telemetry::TelemetryKind::Progress,
+        value_ms,
+        None,
+        done,
+    );
 }

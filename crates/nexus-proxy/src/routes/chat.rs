@@ -255,10 +255,21 @@ async fn send_upstream(
     streaming: bool,
 ) -> Result<reqwest::Response, String> {
     if !streaming {
-        return state.http_client.post(url).json(body).send().await.map_err(|e| e.to_string());
+        return state
+            .http_client
+            .post(url)
+            .json(body)
+            .send()
+            .await
+            .map_err(|e| e.to_string());
     }
     use crate::routes::inject::{STREAM_IDLE, STREAM_MAX};
-    let req = state.http_client.post(url).timeout(STREAM_MAX).json(body).send();
+    let req = state
+        .http_client
+        .post(url)
+        .timeout(STREAM_MAX)
+        .json(body)
+        .send();
     match tokio::time::timeout(STREAM_IDLE, req).await {
         Ok(r) => r.map_err(|e| e.to_string()),
         Err(_) => Err("no response head within the idle limit".to_string()),
@@ -271,7 +282,13 @@ fn stream_with_deferred_vision_commit(
     session_id: String,
     pending: Vec<PendingVisionCommit>,
 ) -> Body {
-    stream_with_deferred_vision_commit_idle(upstream, state, session_id, pending, crate::routes::inject::STREAM_IDLE)
+    stream_with_deferred_vision_commit_idle(
+        upstream,
+        state,
+        session_id,
+        pending,
+        crate::routes::inject::STREAM_IDLE,
+    )
 }
 
 /// [`stream_with_deferred_vision_commit`] with an explicit idle limit (tests shorten it).
@@ -305,7 +322,10 @@ fn stream_with_deferred_vision_commit_idle(
                 Err(_) => {
                     errored = true;
                     return Some((
-                        Err(std::io::Error::new(std::io::ErrorKind::TimedOut, "upstream stream idle")),
+                        Err(std::io::Error::new(
+                            std::io::ErrorKind::TimedOut,
+                            "upstream stream idle",
+                        )),
                         (s, deferred, errored),
                     ));
                 }
@@ -361,7 +381,9 @@ fn check_think_budget(
         _ => None,
     }
     .ok_or_else(|| {
-        ProxyError::BadRequest(format!("nexus_min_think_tokens must be a whole number 0..={MAX_MIN_THINK_TOKENS}"))
+        ProxyError::BadRequest(format!(
+            "nexus_min_think_tokens must be a whole number 0..={MAX_MIN_THINK_TOKENS}"
+        ))
     })?;
     if n > 0 && matches!(upstream, crate::upstream::Upstream::Ollama(_)) {
         return Err(ProxyError::BadRequest(
@@ -375,14 +397,21 @@ fn check_think_budget(
 /// model the NEXUS runtime serves: Ollama does not know the field, so it is refused instead of silently ignored.
 ///
 /// Security: strict type allow-list at the proxy boundary (CWE-20); honest refusal instead of a silent no-op (CWE-754).
-fn check_confidence(obj: &serde_json::Map<String, Value>, upstream: &crate::upstream::Upstream) -> Result<(), ProxyError> {
+fn check_confidence(
+    obj: &serde_json::Map<String, Value>,
+    upstream: &crate::upstream::Upstream,
+) -> Result<(), ProxyError> {
     match obj.get("nexus_confidence") {
         None | Some(Value::Null) | Some(Value::Bool(false)) => Ok(()),
-        Some(Value::Bool(true)) if matches!(upstream, crate::upstream::Upstream::Ollama(_)) => Err(ProxyError::BadRequest(
-            "nexus_confidence needs a model the NEXUS runtime serves".to_string(),
-        )),
+        Some(Value::Bool(true)) if matches!(upstream, crate::upstream::Upstream::Ollama(_)) => {
+            Err(ProxyError::BadRequest(
+                "nexus_confidence needs a model the NEXUS runtime serves".to_string(),
+            ))
+        }
         Some(Value::Bool(true)) => Ok(()),
-        Some(_) => Err(ProxyError::BadRequest("nexus_confidence must be true or false".to_string())),
+        Some(_) => Err(ProxyError::BadRequest(
+            "nexus_confidence must be true or false".to_string(),
+        )),
     }
 }
 
@@ -393,21 +422,42 @@ const MAX_LINGER_SECS: u64 = 600;
 /// refuses them for Ollama-served models, which have no hot sessions, instead of ignoring them silently.
 ///
 /// Security: type, range and format allow-lists before forwarding (CWE-20, CWE-400); fails visibly (CWE-754).
-fn check_linger(obj: &serde_json::Map<String, Value>, upstream: &crate::upstream::Upstream) -> Result<(), ProxyError> {
+fn check_linger(
+    obj: &serde_json::Map<String, Value>,
+    upstream: &crate::upstream::Upstream,
+) -> Result<(), ProxyError> {
     let secs = match obj.get("nexus_linger_secs") {
         None | Some(Value::Null) => 0,
-        Some(Value::Number(n)) => n
-            .as_u64()
-            .filter(|&n| n <= MAX_LINGER_SECS)
-            .ok_or_else(|| ProxyError::BadRequest(format!("nexus_linger_secs must be a whole number 0..={MAX_LINGER_SECS}")))?,
+        Some(Value::Number(n)) => {
+            n.as_u64()
+                .filter(|&n| n <= MAX_LINGER_SECS)
+                .ok_or_else(|| {
+                    ProxyError::BadRequest(format!(
+                        "nexus_linger_secs must be a whole number 0..={MAX_LINGER_SECS}"
+                    ))
+                })?
+        }
         Some(_) => {
-            return Err(ProxyError::BadRequest(format!("nexus_linger_secs must be a whole number 0..={MAX_LINGER_SECS}")))
+            return Err(ProxyError::BadRequest(format!(
+                "nexus_linger_secs must be a whole number 0..={MAX_LINGER_SECS}"
+            )))
         }
     };
     let resume = match obj.get("nexus_resume") {
         None | Some(Value::Null) => false,
-        Some(Value::String(id)) if id.len() == 32 && id.bytes().all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c)) => true,
-        Some(_) => return Err(ProxyError::BadRequest("nexus_resume must be a 32-digit lower-case hex id".to_string())),
+        Some(Value::String(id))
+            if id.len() == 32
+                && id
+                    .bytes()
+                    .all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c)) =>
+        {
+            true
+        }
+        Some(_) => {
+            return Err(ProxyError::BadRequest(
+                "nexus_resume must be a 32-digit lower-case hex id".to_string(),
+            ))
+        }
     };
     if (secs > 0 || resume) && matches!(upstream, crate::upstream::Upstream::Ollama(_)) {
         return Err(ProxyError::BadRequest(
@@ -422,19 +472,23 @@ fn check_linger(obj: &serde_json::Map<String, Value>, upstream: &crate::upstream
         Some(Value::Bool(true)) => true,
         Some(Value::Object(m))
             if m.iter().all(|(k, v)| {
-                matches!(k.as_str(), "keep_head" | "keep_tail") && v.as_u64().is_some_and(|n| n <= 1 << 20)
+                matches!(k.as_str(), "keep_head" | "keep_tail")
+                    && v.as_u64().is_some_and(|n| n <= 1 << 20)
             }) =>
         {
             true
         }
         Some(_) => {
             return Err(ProxyError::BadRequest(
-                "nexus_compact must be true, false or {\"keep_head\": n, \"keep_tail\": n}".to_string(),
+                "nexus_compact must be true, false or {\"keep_head\": n, \"keep_tail\": n}"
+                    .to_string(),
             ))
         }
     };
     if compact && matches!(upstream, crate::upstream::Upstream::Ollama(_)) {
-        return Err(ProxyError::BadRequest("nexus_compact needs a model the NEXUS runtime serves".to_string()));
+        return Err(ProxyError::BadRequest(
+            "nexus_compact needs a model the NEXUS runtime serves".to_string(),
+        ));
     }
     Ok(())
 }
@@ -446,7 +500,10 @@ fn check_linger(obj: &serde_json::Map<String, Value>, upstream: &crate::upstream
 ///
 /// Security: shape allow-listed before forwarding (CWE-20, CWE-400); fails closed instead of silently running
 /// excluded parts (CWE-863, NIST AC-3); fixed refusal texts (CWE-209).
-fn check_licence_pool(obj: &serde_json::Map<String, Value>, upstream: &crate::upstream::Upstream) -> Result<(), ProxyError> {
+fn check_licence_pool(
+    obj: &serde_json::Map<String, Value>,
+    upstream: &crate::upstream::Upstream,
+) -> Result<(), ProxyError> {
     let Some(v) = obj.get(nexus_p2p_profile::LICENCE_POOL_FIELD) else {
         return Ok(());
     };
@@ -957,7 +1014,10 @@ pub async fn api_chat_handler(
     let is_streaming = obj.get("stream").and_then(Value::as_bool).unwrap_or(false);
     // MPI-11: a streamed chat may ask to stay open for mid-prompt injection (routes/inject.rs). It needs a live
     // upstream and a stream; anything else is refused instead of silently ignoring the flag (CWE-20).
-    let wants_inject = obj.get("nexus_inject").and_then(Value::as_bool).unwrap_or(false);
+    let wants_inject = obj
+        .get("nexus_inject")
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
     if wants_inject && (!is_streaming || state.config.mock_ollama) {
         return Err(ProxyError::BadRequest(
             "nexus_inject needs \"stream\": true and a live upstream".to_string(),
@@ -1481,10 +1541,15 @@ const LOAD_ONLY_MAX_MODEL: usize = 256;
 async fn load_model_only(state: &AppState, model: &str) -> Result<Response, ProxyError> {
     // SECURITY: bounded, printable model name only (CWE-20).
     if model.len() > LOAD_ONLY_MAX_MODEL || model.chars().any(char::is_control) {
-        return Err(ProxyError::BadRequest("Field 'model' is not a valid model name".to_string()));
+        return Err(ProxyError::BadRequest(
+            "Field 'model' is not a valid model name".to_string(),
+        ));
     }
     if state.config.mock_ollama {
-        return Ok(Json(json!({"model": model, "done": true, "done_reason": "load", "load_ms": 0})).into_response());
+        return Ok(Json(
+            json!({"model": model, "done": true, "done_reason": "load", "load_ms": 0}),
+        )
+        .into_response());
     }
     let upstream = crate::upstream::for_model(state, model).await;
     let url = format!("{}/api/generate", upstream.base());
@@ -1505,7 +1570,10 @@ async fn load_model_only(state: &AppState, model: &str) -> Result<Response, Prox
         )));
     }
     let load_ms = started.elapsed().as_millis() as u64;
-    Ok(Json(json!({"model": model, "done": true, "done_reason": "load", "load_ms": load_ms})).into_response())
+    Ok(
+        Json(json!({"model": model, "done": true, "done_reason": "load", "load_ms": load_ms}))
+            .into_response(),
+    )
 }
 
 /// `POST /api/generate` handler providing Ollama single-prompt compatibility wrapped with NEXUS ContextPacker.
@@ -1526,12 +1594,18 @@ pub async fn api_generate_handler(
             ProxyError::BadRequest("Missing or empty required field 'model'".to_string())
         })?;
 
-    let prompt = obj.get("prompt").and_then(Value::as_str).map(str::trim).filter(|s| !s.is_empty());
+    let prompt = obj
+        .get("prompt")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty());
     // LC-43: Ollama semantics, a request without a prompt only loads the model (the desktop sends it when Chat
     // opens, so the first message does not wait for the load). A non-string prompt is still refused.
     let Some(prompt) = prompt else {
         if obj.get("prompt").is_some_and(|p| !p.is_string()) {
-            return Err(ProxyError::BadRequest("Field 'prompt' must be a string".to_string()));
+            return Err(ProxyError::BadRequest(
+                "Field 'prompt' must be a string".to_string(),
+            ));
         }
         return load_model_only(&state, model).await;
     };
@@ -2188,16 +2262,34 @@ mod tests {
         use crate::upstream::Upstream;
         let rt = Upstream::Runtime("http://127.0.0.1:11436".into());
         let ol = Upstream::Ollama("http://127.0.0.1:11434".into());
-        let body = |v: Value| json!({"model": "m", "nexus_min_think_tokens": v}).as_object().unwrap().clone();
-        assert!(check_think_budget(&json!({"model": "m"}).as_object().unwrap().clone(), &ol).is_ok());
+        let body = |v: Value| {
+            json!({"model": "m", "nexus_min_think_tokens": v})
+                .as_object()
+                .unwrap()
+                .clone()
+        };
+        assert!(
+            check_think_budget(&json!({"model": "m"}).as_object().unwrap().clone(), &ol).is_ok()
+        );
         assert!(check_think_budget(&body(json!(256)), &rt).is_ok());
         assert!(check_think_budget(&body(json!(0)), &ol).is_ok());
         assert!(check_think_budget(&body(Value::Null), &ol).is_ok());
         // SECURITY: wrong types and out-of-range values are refused (CWE-20, CWE-400).
-        for bad in [json!(-1), json!(1.5), json!("256"), json!(16385), json!([256])] {
-            assert!(check_think_budget(&body(bad.clone()), &rt).is_err(), "{bad}");
+        for bad in [
+            json!(-1),
+            json!(1.5),
+            json!("256"),
+            json!(16385),
+            json!([256]),
+        ] {
+            assert!(
+                check_think_budget(&body(bad.clone()), &rt).is_err(),
+                "{bad}"
+            );
         }
-        let e = check_think_budget(&body(json!(256)), &ol).unwrap_err().to_string();
+        let e = check_think_budget(&body(json!(256)), &ol)
+            .unwrap_err()
+            .to_string();
         assert!(e.contains("NEXUS runtime"), "{e}");
     }
 
@@ -2207,14 +2299,24 @@ mod tests {
         use crate::upstream::Upstream;
         let rt = Upstream::Runtime("http://127.0.0.1:11436".into());
         let ol = Upstream::Ollama("http://127.0.0.1:11434".into());
-        let body = |v: Value| json!({"model": "m", "nexus_confidence": v}).as_object().unwrap().clone();
+        let body = |v: Value| {
+            json!({"model": "m", "nexus_confidence": v})
+                .as_object()
+                .unwrap()
+                .clone()
+        };
         assert!(check_think_budget(&body(json!(true)), &rt).is_ok());
         assert!(check_think_budget(&body(json!(false)), &ol).is_ok());
         assert!(check_think_budget(&body(Value::Null), &ol).is_ok());
         for bad in [json!(1), json!("true"), json!([true])] {
-            assert!(check_think_budget(&body(bad.clone()), &rt).is_err(), "{bad}");
+            assert!(
+                check_think_budget(&body(bad.clone()), &rt).is_err(),
+                "{bad}"
+            );
         }
-        let e = check_think_budget(&body(json!(true)), &ol).unwrap_err().to_string();
+        let e = check_think_budget(&body(json!(true)), &ol)
+            .unwrap_err()
+            .to_string();
         assert!(e.contains("NEXUS runtime"), "{e}");
     }
 
@@ -2238,7 +2340,10 @@ mod tests {
             ("nexus_resume", json!(7)),
             ("nexus_resume", json!(id.to_uppercase())),
         ] {
-            assert!(check_linger(&body(k, bad.clone()), &rt).is_err(), "{k}={bad}");
+            assert!(
+                check_linger(&body(k, bad.clone()), &rt).is_err(),
+                "{k}={bad}"
+            );
         }
         assert!(check_think_budget(&body("nexus_resume", json!(id)), &ol).is_err());
         assert!(check_linger(&body("nexus_linger_secs", json!(60)), &ol).is_err());
@@ -2250,14 +2355,31 @@ mod tests {
         use crate::upstream::Upstream;
         let rt = Upstream::Runtime("http://127.0.0.1:11436".into());
         let ol = Upstream::Ollama("http://127.0.0.1:11434".into());
-        let body = |v: Value| json!({"model": "m", "nexus_licence_pool": v}).as_object().unwrap().clone();
+        let body = |v: Value| {
+            json!({"model": "m", "nexus_licence_pool": v})
+                .as_object()
+                .unwrap()
+                .clone()
+        };
         assert!(check_think_budget(&body(json!({"exclude": ["nc-expert"]})), &rt).is_ok());
-        assert!(check_think_budget(&json!({"model": "m"}).as_object().unwrap().clone(), &ol).is_ok());
+        assert!(
+            check_think_budget(&json!({"model": "m"}).as_object().unwrap().clone(), &ol).is_ok()
+        );
         // SECURITY: malformed values are refused (CWE-20), and Ollama never gets a pool it would ignore (CWE-863).
-        for bad in [json!(null), json!({"exclude": []}), json!({"exclude": ["a b"]}), json!(["x"])] {
-            assert!(check_think_budget(&body(bad.clone()), &rt).is_err(), "{bad}");
+        for bad in [
+            json!(null),
+            json!({"exclude": []}),
+            json!({"exclude": ["a b"]}),
+            json!(["x"]),
+        ] {
+            assert!(
+                check_think_budget(&body(bad.clone()), &rt).is_err(),
+                "{bad}"
+            );
         }
-        let e = check_think_budget(&body(json!({"exclude": ["nc-expert"]})), &ol).unwrap_err().to_string();
+        let e = check_think_budget(&body(json!({"exclude": ["nc-expert"]})), &ol)
+            .unwrap_err()
+            .to_string();
         assert!(e.contains("NEXUS runtime"), "{e}");
     }
 
@@ -2267,11 +2389,28 @@ mod tests {
         use crate::upstream::Upstream;
         let rt = Upstream::Runtime("http://127.0.0.1:11436".into());
         let ol = Upstream::Ollama("http://127.0.0.1:11434".into());
-        let body = |v: Value| json!({"model": "m", "nexus_compact": v}).as_object().unwrap().clone();
-        for ok in [json!(true), json!(false), json!({"keep_head": 64, "keep_tail": 512}), json!({})] {
+        let body = |v: Value| {
+            json!({"model": "m", "nexus_compact": v})
+                .as_object()
+                .unwrap()
+                .clone()
+        };
+        for ok in [
+            json!(true),
+            json!(false),
+            json!({"keep_head": 64, "keep_tail": 512}),
+            json!({}),
+        ] {
             assert!(check_linger(&body(ok.clone()), &rt).is_ok(), "{ok}");
         }
-        for bad in [json!("yes"), json!(1), json!({"keep_tail": -1}), json!({"keep_tail": "9"}), json!({"x": 1}), json!({"keep_head": 2_000_000})] {
+        for bad in [
+            json!("yes"),
+            json!(1),
+            json!({"keep_tail": -1}),
+            json!({"keep_tail": "9"}),
+            json!({"x": 1}),
+            json!({"keep_head": 2_000_000}),
+        ] {
             assert!(check_linger(&body(bad.clone()), &rt).is_err(), "{bad}");
         }
         assert!(check_linger(&body(json!(true)), &ol).is_err());
@@ -2283,21 +2422,34 @@ mod tests {
         async fn serve(app: Router) -> (String, tokio::task::JoinHandle<()>) {
             let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
             let url = format!("http://{}", listener.local_addr().unwrap());
-            (url, tokio::spawn(async move { axum::serve(listener, app).await.unwrap() }))
+            (
+                url,
+                tokio::spawn(async move { axum::serve(listener, app).await.unwrap() }),
+            )
         }
         let reply = |who: &'static str| {
             post(move || async move {
-                Json(json!({"model": "m", "message": {"role": "assistant", "content": who}, "done": true}))
+                Json(
+                    json!({"model": "m", "message": {"role": "assistant", "content": who}, "done": true}),
+                )
             })
         };
         let (rt_url, rt) = serve(
             Router::new()
-                .route("/api/tags", axum::routing::get(|| async { Json(json!({"models": [{"name": "native-qwen"}]})) }))
+                .route(
+                    "/api/tags",
+                    axum::routing::get(|| async {
+                        Json(json!({"models": [{"name": "native-qwen"}]}))
+                    }),
+                )
                 .route("/api/chat", reply("FROM_RUNTIME")),
         )
         .await;
         let (ol_url, ol) = serve(Router::new().route("/api/chat", reply("FROM_OLLAMA"))).await;
-        for (model, expect) in [("native-qwen:latest", "FROM_RUNTIME"), ("llama3.2", "FROM_OLLAMA")] {
+        for (model, expect) in [
+            ("native-qwen:latest", "FROM_RUNTIME"),
+            ("llama3.2", "FROM_OLLAMA"),
+        ] {
             let mut st = test_state(false);
             st.config.ollama_url = ol_url.clone();
             st.config.runtime_url = Some(rt_url.clone());
@@ -2308,7 +2460,9 @@ mod tests {
             });
             let response = api_chat_handler(State(st), Json(request)).await.unwrap();
             assert_eq!(response.status(), StatusCode::OK);
-            let bytes = axum::body::to_bytes(response.into_body(), 8192).await.unwrap();
+            let bytes = axum::body::to_bytes(response.into_body(), 8192)
+                .await
+                .unwrap();
             let body: Value = serde_json::from_slice(&bytes).unwrap();
             assert_eq!(body["message"]["content"], expect, "model {model}");
         }
@@ -2321,7 +2475,10 @@ mod tests {
     async fn serve_app(app: Router) -> (String, tokio::task::JoinHandle<()>) {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let url = format!("http://{}", listener.local_addr().unwrap());
-        (url, tokio::spawn(async move { axum::serve(listener, app).await.unwrap() }))
+        (
+            url,
+            tokio::spawn(async move { axum::serve(listener, app).await.unwrap() }),
+        )
     }
 
     /// A slow NDJSON stream of `lines`, one every 40 ms, then a done line.
@@ -2335,7 +2492,10 @@ mod tests {
     }
 
     fn piece(text: &str) -> String {
-        format!("{}\n", json!({"model": "m", "message": {"role": "assistant", "content": text}, "done": false}))
+        format!(
+            "{}\n",
+            json!({"model": "m", "message": {"role": "assistant", "content": text}, "done": false})
+        )
     }
 
     /// Reads NDJSON values from a proxy response until `stop` says so or the stream ends.
@@ -2392,7 +2552,9 @@ mod tests {
         let mut st = test_state(false);
         st.config.ollama_url = ol_url;
         let req = json!({"model": "llama3.2", "messages": [{"role": "user", "content": "count"}], "stream": true, "nexus_inject": true});
-        let resp = api_chat_handler(State(st.clone()), Json(req)).await.unwrap();
+        let resp = api_chat_handler(State(st.clone()), Json(req))
+            .await
+            .unwrap();
         assert_eq!(resp.headers()["x-nexus-inject-mode"], "restart");
         let mut body = resp.into_body().into_data_stream();
         let (mut buf, mut seen) = (String::new(), Vec::new());
@@ -2408,18 +2570,39 @@ mod tests {
         .await;
         assert_eq!(text.status(), StatusCode::BAD_REQUEST);
         // MPI-3: pictures are bounded (one per turn) and only for user turns.
-        for bad in [json!({"content": "x", "images": ["QUJD", "QUJD"]}), json!({"content": "x", "as": "text", "images": ["QUJD"]})] {
-            let r = crate::routes::inject::inject_handler(State(st.clone()), axum::extract::Path(sid.clone()), Json(serde_json::from_value(bad).unwrap())).await;
+        for bad in [
+            json!({"content": "x", "images": ["QUJD", "QUJD"]}),
+            json!({"content": "x", "as": "text", "images": ["QUJD"]}),
+        ] {
+            let r = crate::routes::inject::inject_handler(
+                State(st.clone()),
+                axum::extract::Path(sid.clone()),
+                Json(serde_json::from_value(bad).unwrap()),
+            )
+            .await;
             assert_eq!(r.status(), StatusCode::BAD_REQUEST);
         }
-        let with_picture = Json(serde_json::from_value(json!({"content": "stop", "images": ["QUJD"]})).unwrap());
-        let r = crate::routes::inject::inject_handler(State(st.clone()), axum::extract::Path(sid.clone()), with_picture).await;
+        let with_picture =
+            Json(serde_json::from_value(json!({"content": "stop", "images": ["QUJD"]})).unwrap());
+        let r = crate::routes::inject::inject_handler(
+            State(st.clone()),
+            axum::extract::Path(sid.clone()),
+            with_picture,
+        )
+        .await;
         assert_eq!(r.status(), StatusCode::ACCEPTED);
         read_until(&mut body, &mut buf, &mut seen, |_| false).await;
-        assert!(seen.iter().any(|v| v["nexus_injected"]["mode"] == "restart"), "{seen:?}");
+        assert!(
+            seen.iter()
+                .any(|v| v["nexus_injected"]["mode"] == "restart"),
+            "{seen:?}"
+        );
         let last = seen.last().unwrap();
         assert_eq!(last["done"], true);
-        assert_eq!(last["nexus_injections_applied"].as_array().unwrap().len(), 1);
+        assert_eq!(
+            last["nexus_injections_applied"].as_array().unwrap().len(),
+            1
+        );
         assert!(seen.iter().any(|v| v["message"]["content"] == "DONE"));
         // The second upstream request carries the partial answer and the injected user turn.
         let reqs = seen_reqs.lock().unwrap().clone();
@@ -2427,12 +2610,20 @@ mod tests {
         let msgs = reqs[1]["messages"].as_array().unwrap();
         let n = msgs.len();
         // The picture rides on the re-prompted user turn in Ollama's own `images` field.
-        assert_eq!(msgs[n - 1], json!({"role": "user", "content": "stop", "images": ["QUJD"]}));
+        assert_eq!(
+            msgs[n - 1],
+            json!({"role": "user", "content": "stop", "images": ["QUJD"]})
+        );
         assert_eq!(msgs[n - 2]["role"], "assistant");
         assert!(msgs[n - 2]["content"].as_str().unwrap().starts_with("1, "));
         assert!(reqs[1].get("nexus_inject").is_none());
         // The id closes with the stream.
-        let after = crate::routes::inject::inject_handler(State(st), axum::extract::Path(sid), inject_body("again")).await;
+        let after = crate::routes::inject::inject_handler(
+            State(st),
+            axum::extract::Path(sid),
+            inject_body("again"),
+        )
+        .await;
         assert_eq!(after.status(), StatusCode::NOT_FOUND);
         ol.abort();
     }
@@ -2468,16 +2659,25 @@ mod tests {
         let mut st = test_state(false);
         st.config.runtime_url = Some(rt_url);
         let req = json!({"model": "native-qwen", "messages": [{"role": "user", "content": "count"}], "stream": true, "nexus_inject": true});
-        let resp = api_chat_handler(State(st.clone()), Json(req)).await.unwrap();
+        let resp = api_chat_handler(State(st.clone()), Json(req))
+            .await
+            .unwrap();
         assert_eq!(resp.headers()["x-nexus-inject-mode"], "native");
         let mut body = resp.into_body().into_data_stream();
         let (mut buf, mut seen) = (String::new(), Vec::new());
         read_until(&mut body, &mut buf, &mut seen, |v| v.len() >= 3).await;
         let sid = seen[0]["nexus_session"].as_str().unwrap().to_string();
         assert_ne!(sid, RSID);
-        let r = crate::routes::inject::inject_handler(State(st.clone()), axum::extract::Path(sid), inject_body("stop")).await;
+        let r = crate::routes::inject::inject_handler(
+            State(st.clone()),
+            axum::extract::Path(sid),
+            inject_body("stop"),
+        )
+        .await;
         assert_eq!(r.status(), StatusCode::ACCEPTED);
-        let v: Value = serde_json::from_slice(&axum::body::to_bytes(r.into_body(), 4096).await.unwrap()).unwrap();
+        let v: Value =
+            serde_json::from_slice(&axum::body::to_bytes(r.into_body(), 4096).await.unwrap())
+                .unwrap();
         assert_eq!(v["mode"], "native");
         assert_eq!(v["queued_tokens"], 7);
         read_until(&mut body, &mut buf, &mut seen, |_| false).await;
@@ -2485,7 +2685,13 @@ mod tests {
         assert!(!seen.iter().any(|v| v.to_string().contains(RSID)));
         assert_eq!(seen.last().unwrap()["nexus_injections_applied"], json!([3]));
         let c = calls.lock().unwrap().clone();
-        assert_eq!(c, vec![(RSID.to_string(), json!({"content": "stop", "as": "user_turn", "when": "now", "extend_tokens": 0}))]);
+        assert_eq!(
+            c,
+            vec![(
+                RSID.to_string(),
+                json!({"content": "stop", "as": "user_turn", "when": "now", "extend_tokens": 0})
+            )]
+        );
         rt.abort();
     }
 
@@ -2522,7 +2728,9 @@ mod tests {
         st.config.ollama_url = ol_url;
         let req = json!({"model": "llama3.2", "messages": [{"role": "user", "content": "count"}], "stream": true,
                          "nexus_inject": true, "options": {"num_predict": 100}});
-        let resp = api_chat_handler(State(st.clone()), Json(req)).await.unwrap();
+        let resp = api_chat_handler(State(st.clone()), Json(req))
+            .await
+            .unwrap();
         let mut body = resp.into_body().into_data_stream();
         let (mut buf, mut seen) = (String::new(), Vec::new());
         read_until(&mut body, &mut buf, &mut seen, |v| v.len() >= 3).await;
@@ -2531,7 +2739,12 @@ mod tests {
             let st = st.clone();
             let sid = sid.clone();
             async move {
-                crate::routes::inject::inject_handler(State(st), axum::extract::Path(sid), Json(serde_json::from_value(b).unwrap())).await
+                crate::routes::inject::inject_handler(
+                    State(st),
+                    axum::extract::Path(sid),
+                    Json(serde_json::from_value(b).unwrap()),
+                )
+                .await
             }
         };
         for bad in [
@@ -2541,11 +2754,17 @@ mod tests {
             json!({"content": "x", "extend_tokens": 9000}),
             json!({"content": "x", "as": "bogus"}),
         ] {
-            assert_eq!(call(bad.clone()).await.status(), StatusCode::BAD_REQUEST, "{bad}");
+            assert_eq!(
+                call(bad.clone()).await.status(),
+                StatusCode::BAD_REQUEST,
+                "{bad}"
+            );
         }
         let r = call(json!({"content": "Say BANANA.", "when": "after_answer"})).await;
         assert_eq!(r.status(), StatusCode::ACCEPTED);
-        let v: Value = serde_json::from_slice(&axum::body::to_bytes(r.into_body(), 4096).await.unwrap()).unwrap();
+        let v: Value =
+            serde_json::from_slice(&axum::body::to_bytes(r.into_body(), 4096).await.unwrap())
+                .unwrap();
         assert_eq!(v["mode"], "follow_up");
         let r = call(json!({"content": "go to 14", "as": "context", "extend_tokens": 50})).await;
         assert_eq!(r.status(), StatusCode::ACCEPTED);
@@ -2555,19 +2774,41 @@ mod tests {
         // The context update is framed and raises num_predict.
         let m1 = reqs[1]["messages"].as_array().unwrap();
         let framed = m1.last().unwrap()["content"].as_str().unwrap();
-        assert!(framed.starts_with(crate::routes::inject::CONTEXT_UPDATE_FRAME) && framed.contains("go to 14"));
+        assert!(
+            framed.starts_with(crate::routes::inject::CONTEXT_UPDATE_FRAME)
+                && framed.contains("go to 14")
+        );
         assert!(framed.ends_with(crate::routes::inject::CONTEXT_UPDATE_TAIL));
         assert_eq!(reqs[1]["options"]["num_predict"], 150);
         // The follow-up goes after the finished answer, as a plain user turn.
         let m2 = reqs[2]["messages"].as_array().unwrap();
-        assert_eq!(m2.last().unwrap(), &json!({"role": "user", "content": "Say BANANA."}));
+        assert_eq!(
+            m2.last().unwrap(),
+            &json!({"role": "user", "content": "Say BANANA."})
+        );
         assert_eq!(m2[m2.len() - 2]["role"], "assistant");
-        assert!(seen.iter().any(|v| v["nexus_follow_up"]["mode"] == "follow_up"), "{seen:?}");
+        assert!(
+            seen.iter()
+                .any(|v| v["nexus_follow_up"]["mode"] == "follow_up"),
+            "{seen:?}"
+        );
         let dones: Vec<&Value> = seen.iter().filter(|v| v["done"] == true).collect();
         assert_eq!(dones.len(), 1, "one final line for the client");
-        assert_eq!(dones[0]["nexus_follow_ups_applied"].as_array().unwrap().len(), 1);
+        assert_eq!(
+            dones[0]["nexus_follow_ups_applied"]
+                .as_array()
+                .unwrap()
+                .len(),
+            1
+        );
         assert_eq!(dones[0]["nexus_follow_ups_dropped"], 0);
-        assert_eq!(dones[0]["nexus_injections_applied"].as_array().unwrap().len(), 2);
+        assert_eq!(
+            dones[0]["nexus_injections_applied"]
+                .as_array()
+                .unwrap()
+                .len(),
+            2
+        );
         assert!(seen.iter().any(|v| v["message"]["content"] == "BANANA"));
         ol.abort();
     }
@@ -2579,15 +2820,24 @@ mod tests {
         let forwarded: Arc<std::sync::Mutex<Vec<Value>>> = Arc::default();
         let rec = Arc::clone(&forwarded);
         let runtime = Router::new()
-            .route("/api/tags", axum::routing::get(|| async { Json(json!({"models": [{"name": "native-qwen"}]})) }))
+            .route(
+                "/api/tags",
+                axum::routing::get(|| async { Json(json!({"models": [{"name": "native-qwen"}]})) }),
+            )
             .route(
                 "/api/chat",
                 post(|Json(_): Json<Value>| async move {
-                    let mut lines = vec![format!("{}\n", json!({"model": "native-qwen", "done": false, "nexus_session": RSID}))];
+                    let mut lines = vec![format!(
+                        "{}\n",
+                        json!({"model": "native-qwen", "done": false, "nexus_session": RSID})
+                    )];
                     for i in 1..=25 {
                         lines.push(piece(&format!("{i} ")));
                     }
-                    lines.push(format!("{}\n", json!({"model": "native-qwen", "done": true})));
+                    lines.push(format!(
+                        "{}\n",
+                        json!({"model": "native-qwen", "done": true})
+                    ));
                     slow_ndjson(lines)
                 }),
             )
@@ -2597,7 +2847,12 @@ mod tests {
                     let rec = Arc::clone(&rec);
                     async move {
                         rec.lock().unwrap().push(b);
-                        (StatusCode::ACCEPTED, Json(json!({"queued_tokens": 4, "when": "boundary", "extend_tokens": 0})))
+                        (
+                            StatusCode::ACCEPTED,
+                            Json(
+                                json!({"queued_tokens": 4, "when": "boundary", "extend_tokens": 0}),
+                            ),
+                        )
                     }
                 }),
             );
@@ -2605,7 +2860,9 @@ mod tests {
         let mut st = test_state(false);
         st.config.runtime_url = Some(rt_url);
         let req = json!({"model": "native-qwen", "messages": [{"role": "user", "content": "hi"}], "stream": true, "nexus_inject": true});
-        let resp = api_chat_handler(State(st.clone()), Json(req)).await.unwrap();
+        let resp = api_chat_handler(State(st.clone()), Json(req))
+            .await
+            .unwrap();
         let mut body = resp.into_body().into_data_stream();
         let (mut buf, mut seen) = (String::new(), Vec::new());
         read_until(&mut body, &mut buf, &mut seen, |v| v.len() >= 2).await;
@@ -2613,11 +2870,18 @@ mod tests {
         let r = crate::routes::inject::inject_handler(
             State(st),
             axum::extract::Path(sid),
-            Json(serde_json::from_value(json!({"content": "Wait for sentence.", "when": "boundary"})).unwrap()),
+            Json(
+                serde_json::from_value(
+                    json!({"content": "Wait for sentence.", "when": "boundary"}),
+                )
+                .unwrap(),
+            ),
         )
         .await;
         assert_eq!(r.status(), StatusCode::ACCEPTED);
-        let v: Value = serde_json::from_slice(&axum::body::to_bytes(r.into_body(), 4096).await.unwrap()).unwrap();
+        let v: Value =
+            serde_json::from_slice(&axum::body::to_bytes(r.into_body(), 4096).await.unwrap())
+                .unwrap();
         assert_eq!(v["mode"], "native");
         assert_eq!(v["when"], "boundary");
         let got = forwarded.lock().unwrap().clone();
@@ -2632,12 +2896,16 @@ mod tests {
     #[tokio::test]
     async fn inject_stream_outlives_the_whole_request_upstream_timeout() {
         let runtime = Router::new()
-            .route("/api/tags", axum::routing::get(|| async { Json(json!({"models": [{"name": "native-qwen"}]})) }))
+            .route(
+                "/api/tags",
+                axum::routing::get(|| async { Json(json!({"models": [{"name": "native-qwen"}]})) }),
+            )
             .route(
                 "/api/chat",
                 post(|Json(_): Json<Value>| async move {
                     // 50 pieces, 40 ms apart: about 2 s, twice the client's 1 s timeout below.
-                    let mut lines: Vec<String> = (1..=50).map(|i| piece(&format!("{i} "))).collect();
+                    let mut lines: Vec<String> =
+                        (1..=50).map(|i| piece(&format!("{i} "))).collect();
                     lines.push(format!("{}\n", json!({"model": "m", "done": true})));
                     slow_ndjson(lines)
                 }),
@@ -2645,15 +2913,25 @@ mod tests {
         let (rt_url, rt) = serve_app(runtime).await;
         let mut st = test_state(false);
         st.config.runtime_url = Some(rt_url);
-        st.http_client = reqwest::Client::builder().timeout(std::time::Duration::from_secs(1)).build().unwrap();
+        st.http_client = reqwest::Client::builder()
+            .timeout(std::time::Duration::from_secs(1))
+            .build()
+            .unwrap();
         let req = json!({"model": "native-qwen", "messages": [{"role": "user", "content": "count"}], "stream": true, "nexus_inject": true});
         let resp = api_chat_handler(State(st), Json(req)).await.unwrap();
         let mut body = resp.into_body().into_data_stream();
         let (mut buf, mut seen) = (String::new(), Vec::new());
         read_until(&mut body, &mut buf, &mut seen, |_| false).await;
-        assert!(!seen.iter().any(|v| v.get("error").is_some()), "the stream failed: {:?}", seen.last());
+        assert!(
+            !seen.iter().any(|v| v.get("error").is_some()),
+            "the stream failed: {:?}",
+            seen.last()
+        );
         assert_eq!(seen.last().unwrap()["done"], true);
-        let text: String = seen.iter().filter_map(|v| v["message"]["content"].as_str()).collect();
+        let text: String = seen
+            .iter()
+            .filter_map(|v| v["message"]["content"].as_str())
+            .collect();
         assert!(text.ends_with("50 "), "{text}");
         rt.abort();
     }
@@ -2665,7 +2943,10 @@ mod tests {
         let seen: Arc<std::sync::Mutex<Vec<Value>>> = Arc::default();
         let rec = Arc::clone(&seen);
         let runtime = Router::new()
-            .route("/api/tags", axum::routing::get(|| async { Json(json!({"models": [{"name": "native-qwen"}]})) }))
+            .route(
+                "/api/tags",
+                axum::routing::get(|| async { Json(json!({"models": [{"name": "native-qwen"}]})) }),
+            )
             .route(
                 "/api/generate",
                 post(move |Json(b): Json<Value>| {
@@ -2679,14 +2960,27 @@ mod tests {
         let (rt_url, rt) = serve_app(runtime).await;
         let mut st = test_state(false);
         st.config.runtime_url = Some(rt_url);
-        let resp = api_generate_handler(State(st.clone()), Json(json!({"model": "native-qwen", "session_id": "s1"})))
-            .await
-            .unwrap();
+        let resp = api_generate_handler(
+            State(st.clone()),
+            Json(json!({"model": "native-qwen", "session_id": "s1"})),
+        )
+        .await
+        .unwrap();
         assert_eq!(resp.status(), StatusCode::OK);
-        let v: Value = serde_json::from_slice(&axum::body::to_bytes(resp.into_body(), 4096).await.unwrap()).unwrap();
+        let v: Value =
+            serde_json::from_slice(&axum::body::to_bytes(resp.into_body(), 4096).await.unwrap())
+                .unwrap();
         assert_eq!(v["done_reason"], "load");
-        assert_eq!(seen.lock().unwrap().clone(), vec![json!({"model": "native-qwen"})], "only the model name goes upstream");
-        let bad = api_generate_handler(State(st.clone()), Json(json!({"model": "native-qwen", "prompt": 5}))).await;
+        assert_eq!(
+            seen.lock().unwrap().clone(),
+            vec![json!({"model": "native-qwen"})],
+            "only the model name goes upstream"
+        );
+        let bad = api_generate_handler(
+            State(st.clone()),
+            Json(json!({"model": "native-qwen", "prompt": 5})),
+        )
+        .await;
         assert!(bad.is_err(), "a non-string prompt must be refused");
         let long = api_generate_handler(State(st), Json(json!({"model": "m".repeat(300)}))).await;
         assert!(long.is_err(), "an over-long model name must be refused");
@@ -2699,12 +2993,16 @@ mod tests {
     #[tokio::test]
     async fn plain_stream_outlives_the_whole_request_upstream_timeout() {
         let runtime = Router::new()
-            .route("/api/tags", axum::routing::get(|| async { Json(json!({"models": [{"name": "native-qwen"}]})) }))
+            .route(
+                "/api/tags",
+                axum::routing::get(|| async { Json(json!({"models": [{"name": "native-qwen"}]})) }),
+            )
             .route(
                 "/api/chat",
                 post(|Json(_): Json<Value>| async move {
                     // 50 pieces, 40 ms apart: about 2 s, twice the client's 1 s timeout below.
-                    let mut lines: Vec<String> = (1..=50).map(|i| piece(&format!("{i} "))).collect();
+                    let mut lines: Vec<String> =
+                        (1..=50).map(|i| piece(&format!("{i} "))).collect();
                     lines.push(format!("{}\n", json!({"model": "m", "done": true})));
                     slow_ndjson(lines)
                 }),
@@ -2712,14 +3010,25 @@ mod tests {
         let (rt_url, rt) = serve_app(runtime).await;
         let mut st = test_state(false);
         st.config.runtime_url = Some(rt_url);
-        st.http_client = reqwest::Client::builder().timeout(std::time::Duration::from_secs(1)).build().unwrap();
+        st.http_client = reqwest::Client::builder()
+            .timeout(std::time::Duration::from_secs(1))
+            .build()
+            .unwrap();
         let req = json!({"model": "native-qwen", "messages": [{"role": "user", "content": "count"}], "stream": true});
         let resp = api_chat_handler(State(st), Json(req)).await.unwrap();
         let mut body = resp.into_body().into_data_stream();
         let (mut buf, mut seen) = (String::new(), Vec::new());
         read_until(&mut body, &mut buf, &mut seen, |_| false).await;
-        assert_eq!(seen.last().map(|v| v["done"].clone()), Some(json!(true)), "stream cut early: {} lines", seen.len());
-        let text: String = seen.iter().filter_map(|v| v["message"]["content"].as_str()).collect();
+        assert_eq!(
+            seen.last().map(|v| v["done"].clone()),
+            Some(json!(true)),
+            "stream cut early: {} lines",
+            seen.len()
+        );
+        let text: String = seen
+            .iter()
+            .filter_map(|v| v["message"]["content"].as_str())
+            .collect();
         assert!(text.ends_with("50 "), "{text}");
         rt.abort();
     }
@@ -2729,17 +3038,21 @@ mod tests {
     #[tokio::test]
     async fn plain_stream_stalled_upstream_is_dropped_after_idle_limit() {
         let runtime = Router::new()
-            .route("/api/tags", axum::routing::get(|| async { Json(json!({"models": [{"name": "native-qwen"}]})) }))
+            .route(
+                "/api/tags",
+                axum::routing::get(|| async { Json(json!({"models": [{"name": "native-qwen"}]})) }),
+            )
             .route(
                 "/api/chat",
                 post(|Json(_): Json<Value>| async move {
                     // One piece, then silence far longer than the test's idle limit.
                     use futures_util::StreamExt;
-                    let s = futures_util::stream::once(async { Ok::<_, std::io::Error>(piece("1 ")) })
-                        .chain(futures_util::stream::once(async {
-                            tokio::time::sleep(std::time::Duration::from_secs(30)).await;
-                            Ok::<_, std::io::Error>(piece("never "))
-                        }));
+                    let s =
+                        futures_util::stream::once(async { Ok::<_, std::io::Error>(piece("1 ")) })
+                            .chain(futures_util::stream::once(async {
+                                tokio::time::sleep(std::time::Duration::from_secs(30)).await;
+                                Ok::<_, std::io::Error>(piece("never "))
+                            }));
                     axum::body::Body::from_stream(s)
                 }),
             );
@@ -2749,7 +3062,10 @@ mod tests {
         let started = std::time::Instant::now();
         let body = super::stream_with_deferred_vision_commit_idle(
             st.http_client
-                .post(format!("{}/api/chat", st.config.runtime_url.clone().unwrap()))
+                .post(format!(
+                    "{}/api/chat",
+                    st.config.runtime_url.clone().unwrap()
+                ))
                 .json(&json!({}))
                 .send()
                 .await
@@ -2763,7 +3079,10 @@ mod tests {
         let (mut buf, mut seen) = (String::new(), Vec::new());
         read_until(&mut data, &mut buf, &mut seen, |_| false).await;
         assert_eq!(seen.len(), 1, "only the first piece arrives");
-        assert!(started.elapsed() < std::time::Duration::from_secs(5), "stalled stream was not dropped");
+        assert!(
+            started.elapsed() < std::time::Duration::from_secs(5),
+            "stalled stream was not dropped"
+        );
         rt.abort();
     }
 
@@ -2801,7 +3120,9 @@ mod tests {
         let mut st = test_state(false);
         st.config.runtime_url = Some(rt_url);
         let req = json!({"model": "native-qwen", "messages": [{"role": "user", "content": "count"}], "stream": true, "nexus_inject": true});
-        let resp = api_chat_handler(State(st.clone()), Json(req)).await.unwrap();
+        let resp = api_chat_handler(State(st.clone()), Json(req))
+            .await
+            .unwrap();
         let mut body = resp.into_body().into_data_stream();
         let (mut buf, mut seen) = (String::new(), Vec::new());
         // Only the proxy's own first line: the runtime has not answered yet.
@@ -2811,7 +3132,12 @@ mod tests {
             read_until(&mut body, &mut buf, &mut seen, |_| false).await;
             seen
         });
-        let r = crate::routes::inject::inject_handler(State(st.clone()), axum::extract::Path(sid), inject_body("stop")).await;
+        let r = crate::routes::inject::inject_handler(
+            State(st.clone()),
+            axum::extract::Path(sid),
+            inject_body("stop"),
+        )
+        .await;
         assert_eq!(r.status(), StatusCode::ACCEPTED);
         let seen = reader.await.unwrap();
         assert_eq!(seen.last().unwrap()["nexus_injections_applied"], json!([1]));
@@ -2853,15 +3179,26 @@ mod tests {
         let mut st = test_state(false);
         st.config.runtime_url = Some(rt_url);
         let req = json!({"model": "native-qwen", "messages": [{"role": "user", "content": "count"}], "stream": true, "nexus_inject": true});
-        let resp = api_chat_handler(State(st.clone()), Json(req)).await.unwrap();
+        let resp = api_chat_handler(State(st.clone()), Json(req))
+            .await
+            .unwrap();
         let mut body = resp.into_body().into_data_stream();
         let (mut buf, mut seen) = (String::new(), Vec::new());
         read_until(&mut body, &mut buf, &mut seen, |v| v.len() >= 3).await;
         let sid = seen[0]["nexus_session"].as_str().unwrap().to_string();
-        assert_eq!(seen[0]["nexus_undo_url"], format!("/api/nexus/sessions/{sid}/undo"));
-        let r = crate::routes::inject::undo_handler(State(st.clone()), axum::extract::Path(sid.clone())).await;
+        assert_eq!(
+            seen[0]["nexus_undo_url"],
+            format!("/api/nexus/sessions/{sid}/undo")
+        );
+        let r = crate::routes::inject::undo_handler(
+            State(st.clone()),
+            axum::extract::Path(sid.clone()),
+        )
+        .await;
         assert_eq!(r.status(), StatusCode::ACCEPTED);
-        let v: Value = serde_json::from_slice(&axum::body::to_bytes(r.into_body(), 4096).await.unwrap()).unwrap();
+        let v: Value =
+            serde_json::from_slice(&axum::body::to_bytes(r.into_body(), 4096).await.unwrap())
+                .unwrap();
         assert_eq!(v, json!({"undo": "scheduled", "mode": "native"}));
         read_until(&mut body, &mut buf, &mut seen, |_| false).await;
         // SECURITY: neither the runtime's id nor its undo URL reaches the client (CWE-639).
@@ -2870,28 +3207,38 @@ mod tests {
         assert_eq!(seen.last().unwrap()["nexus_injections_undone"], 1);
         assert_eq!(calls.lock().unwrap().clone(), vec![RSID.to_string()]);
         // The stream ended: the same answer as for an unknown id.
-        let r = crate::routes::inject::undo_handler(State(st.clone()), axum::extract::Path(sid)).await;
+        let r =
+            crate::routes::inject::undo_handler(State(st.clone()), axum::extract::Path(sid)).await;
         assert_eq!(r.status(), StatusCode::NOT_FOUND);
-        let r = crate::routes::inject::undo_handler(State(st.clone()), axum::extract::Path("not-an-id".into())).await;
+        let r = crate::routes::inject::undo_handler(
+            State(st.clone()),
+            axum::extract::Path("not-an-id".into()),
+        )
+        .await;
         assert_eq!(r.status(), StatusCode::NOT_FOUND);
         rt.abort();
 
         // Restart mode (Ollama): no checkpoints, so undo is refused and the first line offers none.
         let ollama = Router::new().route(
             "/api/chat",
-            post(|Json(_): Json<Value>| async move { slow_ndjson((1..=30).map(|i| piece(&format!("{i} "))).collect()) }),
+            post(|Json(_): Json<Value>| async move {
+                slow_ndjson((1..=30).map(|i| piece(&format!("{i} "))).collect())
+            }),
         );
         let (ol_url, ol) = serve_app(ollama).await;
         let mut st = test_state(false);
         st.config.ollama_url = ol_url;
         let req = json!({"model": "llama3.2", "messages": [{"role": "user", "content": "count"}], "stream": true, "nexus_inject": true});
-        let resp = api_chat_handler(State(st.clone()), Json(req)).await.unwrap();
+        let resp = api_chat_handler(State(st.clone()), Json(req))
+            .await
+            .unwrap();
         let mut body = resp.into_body().into_data_stream();
         let (mut buf, mut seen) = (String::new(), Vec::new());
         read_until(&mut body, &mut buf, &mut seen, |v| !v.is_empty()).await;
         assert!(seen[0].get("nexus_undo_url").is_none());
         let sid = seen[0]["nexus_session"].as_str().unwrap().to_string();
-        let r = crate::routes::inject::undo_handler(State(st.clone()), axum::extract::Path(sid)).await;
+        let r =
+            crate::routes::inject::undo_handler(State(st.clone()), axum::extract::Path(sid)).await;
         assert_eq!(r.status(), StatusCode::BAD_REQUEST);
         read_until(&mut body, &mut buf, &mut seen, |_| false).await;
         ol.abort();
@@ -2929,28 +3276,48 @@ mod tests {
         let mut st = test_state(false);
         st.config.runtime_url = Some(rt_url);
         let req = json!({"model": "native-qwen", "messages": [{"role": "user", "content": "count"}], "stream": true, "nexus_inject": true});
-        let resp = api_chat_handler(State(st.clone()), Json(req)).await.unwrap();
+        let resp = api_chat_handler(State(st.clone()), Json(req))
+            .await
+            .unwrap();
         let mut body = resp.into_body().into_data_stream();
         let (mut buf, mut seen) = (String::new(), Vec::new());
         read_until(&mut body, &mut buf, &mut seen, |v| v.len() >= 3).await;
         let sid = seen[0]["nexus_session"].as_str().unwrap().to_string();
-        assert_eq!(seen[0]["nexus_params_url"], format!("/api/nexus/sessions/{sid}/params"));
+        assert_eq!(
+            seen[0]["nexus_params_url"],
+            format!("/api/nexus/sessions/{sid}/params")
+        );
         let call = |b: Value| {
             let st = st.clone();
             let sid = sid.clone();
             async move {
                 let bytes = axum::body::Bytes::from(serde_json::to_vec(&b).unwrap());
-                crate::routes::inject::params_handler(State(st), axum::extract::Path(sid), bytes).await
+                crate::routes::inject::params_handler(State(st), axum::extract::Path(sid), bytes)
+                    .await
             }
         };
-        for bad in [json!({"temperature": 0.5, "seed": 1}), json!({"when": "now"}), json!([1, 2])] {
-            assert_eq!(call(bad.clone()).await.status(), StatusCode::BAD_REQUEST, "{bad}");
+        for bad in [
+            json!({"temperature": 0.5, "seed": 1}),
+            json!({"when": "now"}),
+            json!([1, 2]),
+        ] {
+            assert_eq!(
+                call(bad.clone()).await.status(),
+                StatusCode::BAD_REQUEST,
+                "{bad}"
+            );
         }
-        let r = call(json!({"temperature": 0.8, "logit_bias": {"42": -100}, "stop": ["END"]})).await;
+        let r =
+            call(json!({"temperature": 0.8, "logit_bias": {"42": -100}, "stop": ["END"]})).await;
         assert_eq!(r.status(), StatusCode::ACCEPTED);
-        let v: Value = serde_json::from_slice(&axum::body::to_bytes(r.into_body(), 4096).await.unwrap()).unwrap();
+        let v: Value =
+            serde_json::from_slice(&axum::body::to_bytes(r.into_body(), 4096).await.unwrap())
+                .unwrap();
         // SECURITY: only allow-listed answer fields pass (CWE-20).
-        assert_eq!(v, json!({"params": "queued", "when": "now", "mode": "native"}));
+        assert_eq!(
+            v,
+            json!({"params": "queued", "when": "now", "mode": "native"})
+        );
         assert_eq!(
             bodies.lock().unwrap().clone(),
             vec![json!({"temperature": 0.8, "logit_bias": {"42": -100}, "stop": ["END"]})]
@@ -2958,26 +3325,38 @@ mod tests {
         read_until(&mut body, &mut buf, &mut seen, |_| false).await;
         // SECURITY: neither the runtime's id nor its params URL reaches the client (CWE-639).
         assert!(!seen.iter().any(|v| v.to_string().contains(RSID)));
-        assert_eq!(call(json!({"temperature": 0.8})).await.status(), StatusCode::NOT_FOUND);
+        assert_eq!(
+            call(json!({"temperature": 0.8})).await.status(),
+            StatusCode::NOT_FOUND
+        );
         rt.abort();
 
         // Restart mode (Ollama): settings cannot change mid-answer; the first line offers no params URL.
         let ollama = Router::new().route(
             "/api/chat",
-            post(|Json(_): Json<Value>| async move { slow_ndjson((1..=30).map(|i| piece(&format!("{i} "))).collect()) }),
+            post(|Json(_): Json<Value>| async move {
+                slow_ndjson((1..=30).map(|i| piece(&format!("{i} "))).collect())
+            }),
         );
         let (ol_url, ol) = serve_app(ollama).await;
         let mut st = test_state(false);
         st.config.ollama_url = ol_url;
         let req = json!({"model": "llama3.2", "messages": [{"role": "user", "content": "count"}], "stream": true, "nexus_inject": true});
-        let resp = api_chat_handler(State(st.clone()), Json(req)).await.unwrap();
+        let resp = api_chat_handler(State(st.clone()), Json(req))
+            .await
+            .unwrap();
         let mut body = resp.into_body().into_data_stream();
         let (mut buf, mut seen) = (String::new(), Vec::new());
         read_until(&mut body, &mut buf, &mut seen, |v| !v.is_empty()).await;
         assert!(seen[0].get("nexus_params_url").is_none());
         let sid = seen[0]["nexus_session"].as_str().unwrap().to_string();
         let bytes = axum::body::Bytes::from_static(b"{\"temperature\": 0.5}");
-        let r = crate::routes::inject::params_handler(State(st.clone()), axum::extract::Path(sid), bytes).await;
+        let r = crate::routes::inject::params_handler(
+            State(st.clone()),
+            axum::extract::Path(sid),
+            bytes,
+        )
+        .await;
         assert_eq!(r.status(), StatusCode::BAD_REQUEST);
         read_until(&mut body, &mut buf, &mut seen, |_| false).await;
         ol.abort();
@@ -3024,28 +3403,64 @@ mod tests {
         let mut st = test_state(false);
         st.config.runtime_url = Some(rt_url);
         let req = json!({"model": "native-qwen", "messages": [{"role": "user", "content": "count"}], "stream": true, "nexus_inject": true});
-        let resp = api_chat_handler(State(st.clone()), Json(req)).await.unwrap();
+        let resp = api_chat_handler(State(st.clone()), Json(req))
+            .await
+            .unwrap();
         let mut body = resp.into_body().into_data_stream();
         let (mut buf, mut seen) = (String::new(), Vec::new());
         read_until(&mut body, &mut buf, &mut seen, |v| v.len() >= 3).await;
         let sid = seen[0]["nexus_session"].as_str().unwrap().to_string();
-        assert_eq!(seen[0]["nexus_rewind_url"], format!("/api/nexus/sessions/{sid}/rewind"));
-        assert_eq!(seen[0]["nexus_branch_url"], format!("/api/nexus/sessions/{sid}/branch"));
+        assert_eq!(
+            seen[0]["nexus_rewind_url"],
+            format!("/api/nexus/sessions/{sid}/rewind")
+        );
+        assert_eq!(
+            seen[0]["nexus_branch_url"],
+            format!("/api/nexus/sessions/{sid}/branch")
+        );
         let bytes = |v: Value| axum::body::Bytes::from(serde_json::to_vec(&v).unwrap());
         let path = || axum::extract::Path(sid.clone());
-        let r = crate::routes::inject::rewind_handler(State(st.clone()), path(), bytes(json!({"prompt": "p", "x": 1}))).await;
+        let r = crate::routes::inject::rewind_handler(
+            State(st.clone()),
+            path(),
+            bytes(json!({"prompt": "p", "x": 1})),
+        )
+        .await;
         assert_eq!(r.status(), StatusCode::BAD_REQUEST);
-        let r = crate::routes::inject::rewind_handler(State(st.clone()), path(), bytes(json!({"prompt": "new"}))).await;
+        let r = crate::routes::inject::rewind_handler(
+            State(st.clone()),
+            path(),
+            bytes(json!({"prompt": "new"})),
+        )
+        .await;
         assert_eq!(r.status(), StatusCode::ACCEPTED);
-        let v: Value = serde_json::from_slice(&axum::body::to_bytes(r.into_body(), 4096).await.unwrap()).unwrap();
-        assert_eq!(v, json!({"rewind": "queued", "prompt_tokens": 9, "mode": "native"}));
-        let r = crate::routes::inject::branch_handler(State(st.clone()), path(), bytes(json!({"content": "c", "as": "text"}))).await;
+        let v: Value =
+            serde_json::from_slice(&axum::body::to_bytes(r.into_body(), 4096).await.unwrap())
+                .unwrap();
+        assert_eq!(
+            v,
+            json!({"rewind": "queued", "prompt_tokens": 9, "mode": "native"})
+        );
+        let r = crate::routes::inject::branch_handler(
+            State(st.clone()),
+            path(),
+            bytes(json!({"content": "c", "as": "text"})),
+        )
+        .await;
         assert_eq!(r.status(), StatusCode::OK);
-        let v: Value = serde_json::from_slice(&axum::body::to_bytes(r.into_body(), 4096).await.unwrap()).unwrap();
-        assert_eq!(v, json!({"response": "B", "done": true, "done_reason": "stop", "nexus_branch": {"from_tokens": 5, "resumed_tokens": 5}, "mode": "native"}));
+        let v: Value =
+            serde_json::from_slice(&axum::body::to_bytes(r.into_body(), 4096).await.unwrap())
+                .unwrap();
+        assert_eq!(
+            v,
+            json!({"response": "B", "done": true, "done_reason": "stop", "nexus_branch": {"from_tokens": 5, "resumed_tokens": 5}, "mode": "native"})
+        );
         assert_eq!(
             seen_bodies.lock().unwrap().clone(),
-            vec![("rewind".to_string(), json!({"prompt": "new"})), ("branch".to_string(), json!({"content": "c", "as": "text"}))]
+            vec![
+                ("rewind".to_string(), json!({"prompt": "new"})),
+                ("branch".to_string(), json!({"content": "c", "as": "text"}))
+            ]
         );
         read_until(&mut body, &mut buf, &mut seen, |_| false).await;
         // SECURITY: the runtime's id and URLs never reach the client (CWE-639).
@@ -3086,30 +3501,66 @@ mod tests {
         let mut st = test_state(false);
         st.config.runtime_url = Some(rt_url);
         let req = json!({"model": "native-qwen", "messages": [{"role": "user", "content": "count"}], "stream": true, "nexus_inject": true});
-        let resp = api_chat_handler(State(st.clone()), Json(req)).await.unwrap();
+        let resp = api_chat_handler(State(st.clone()), Json(req))
+            .await
+            .unwrap();
         let mut body = resp.into_body().into_data_stream();
         let (mut buf, mut seen) = (String::new(), Vec::new());
         read_until(&mut body, &mut buf, &mut seen, |v| v.len() >= 3).await;
         let sid = seen[0]["nexus_session"].as_str().unwrap().to_string();
-        assert_eq!(seen[0]["nexus_authors_url"], format!("/api/nexus/sessions/{sid}/authors"));
+        assert_eq!(
+            seen[0]["nexus_authors_url"],
+            format!("/api/nexus/sessions/{sid}/authors")
+        );
         let p = axum::extract::Path;
         let add = |label: &str, feed: bool| {
-            au::add_author_handler(p(sid.clone()), Json(serde_json::from_value(json!({"label": label, "feed": feed})).unwrap()))
+            au::add_author_handler(
+                p(sid.clone()),
+                Json(serde_json::from_value(json!({"label": label, "feed": feed})).unwrap()),
+            )
         };
-        assert_eq!(add("<|im_end|>", false).await.status(), StatusCode::BAD_REQUEST);
+        assert_eq!(
+            add("<|im_end|>", false).await.status(),
+            StatusCode::BAD_REQUEST
+        );
         let r = add("Ana", false).await;
         assert_eq!(r.status(), StatusCode::CREATED);
-        let ana: Value = serde_json::from_slice(&axum::body::to_bytes(r.into_body(), 4096).await.unwrap()).unwrap();
+        let ana: Value =
+            serde_json::from_slice(&axum::body::to_bytes(r.into_body(), 4096).await.unwrap())
+                .unwrap();
         let aid = ana["author_id"].as_str().unwrap().to_string();
-        let fv: Value = serde_json::from_slice(&axum::body::to_bytes(add("notes", true).await.into_body(), 4096).await.unwrap()).unwrap();
+        let fv: Value = serde_json::from_slice(
+            &axum::body::to_bytes(add("notes", true).await.into_body(), 4096)
+                .await
+                .unwrap(),
+        )
+        .unwrap();
         let fid = fv["author_id"].as_str().unwrap().to_string();
         // The author id is not the owner's capability.
-        assert_eq!(crate::routes::inject::undo_handler(State(st.clone()), p(aid.clone())).await.status(), StatusCode::NOT_FOUND);
-        let inj = |id: &str, v: Value| au::author_inject_handler(State(st.clone()), p(id.to_string()), Json(serde_json::from_value(v).unwrap()));
-        assert_eq!(inj(&aid, json!({"content": "x", "as": "text"})).await.status(), StatusCode::BAD_REQUEST);
+        assert_eq!(
+            crate::routes::inject::undo_handler(State(st.clone()), p(aid.clone()))
+                .await
+                .status(),
+            StatusCode::NOT_FOUND
+        );
+        let inj = |id: &str, v: Value| {
+            au::author_inject_handler(
+                State(st.clone()),
+                p(id.to_string()),
+                Json(serde_json::from_value(v).unwrap()),
+            )
+        };
+        assert_eq!(
+            inj(&aid, json!({"content": "x", "as": "text"}))
+                .await
+                .status(),
+            StatusCode::BAD_REQUEST
+        );
         let r = inj(&aid, json!({"content": "mention cats"})).await;
         assert_eq!(r.status(), StatusCode::ACCEPTED);
-        let v: Value = serde_json::from_slice(&axum::body::to_bytes(r.into_body(), 4096).await.unwrap()).unwrap();
+        let v: Value =
+            serde_json::from_slice(&axum::body::to_bytes(r.into_body(), 4096).await.unwrap())
+                .unwrap();
         assert_eq!(v["author"], "Ana");
         let r = inj(&fid, json!({"content": "file changed", "as": "user_turn"})).await;
         assert_eq!(r.status(), StatusCode::ACCEPTED);
@@ -3118,19 +3569,37 @@ mod tests {
         for _ in 0..au::AUTHOR_MAX_INJECTS {
             statuses.push(inj(&aid, json!({"content": "more"})).await.status());
         }
-        assert!(statuses.contains(&StatusCode::TOO_MANY_REQUESTS), "{statuses:?}");
+        assert!(
+            statuses.contains(&StatusCode::TOO_MANY_REQUESTS),
+            "{statuses:?}"
+        );
         let bodies = seen_bodies.lock().unwrap().clone();
         assert_eq!(bodies[0]["content"], "[Ana] mention cats");
         assert_eq!(bodies[0]["as"], "user_turn");
         assert_eq!(bodies[1]["as"], "context", "a feed always adds context");
-        assert!(bodies[1]["content"].as_str().unwrap().contains("[notes] file changed"));
+        assert!(bodies[1]["content"]
+            .as_str()
+            .unwrap()
+            .contains("[notes] file changed"));
         // Revoke.
-        assert_eq!(au::revoke_author_handler(axum::extract::Path((sid.clone(), aid.clone()))).await.status(), StatusCode::NO_CONTENT);
-        assert_eq!(inj(&aid, json!({"content": "x"})).await.status(), StatusCode::NOT_FOUND);
+        assert_eq!(
+            au::revoke_author_handler(axum::extract::Path((sid.clone(), aid.clone())))
+                .await
+                .status(),
+            StatusCode::NO_CONTENT
+        );
+        assert_eq!(
+            inj(&aid, json!({"content": "x"})).await.status(),
+            StatusCode::NOT_FOUND
+        );
         read_until(&mut body, &mut buf, &mut seen, |_| false).await;
         drop(body);
         tokio::time::sleep(std::time::Duration::from_millis(50)).await;
-        assert_eq!(inj(&fid, json!({"content": "late"})).await.status(), StatusCode::NOT_FOUND, "feed outlived its stream");
+        assert_eq!(
+            inj(&fid, json!({"content": "late"})).await.status(),
+            StatusCode::NOT_FOUND,
+            "feed outlived its stream"
+        );
         assert!(!seen.iter().any(|v| v.to_string().contains(RSID)));
         rt.abort();
     }
@@ -3139,7 +3608,9 @@ mod tests {
     async fn inject_flag_needs_a_live_stream() {
         for (mock, stream) in [(true, true), (false, false)] {
             let req = json!({"model": "llama3.2", "messages": [{"role": "user", "content": "hi"}], "stream": stream, "nexus_inject": true});
-            assert!(api_chat_handler(State(test_state(mock)), Json(req)).await.is_err());
+            assert!(api_chat_handler(State(test_state(mock)), Json(req))
+                .await
+                .is_err());
         }
     }
 }
