@@ -1,0 +1,11 @@
+id: 2026-12-12_221857Z_nti67-screenshot-ui_2871812
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 1
+duration_s: 0.1
+commit: 2871812a5a5b831d41a229c899309d3246ee9244
+machine: cloud

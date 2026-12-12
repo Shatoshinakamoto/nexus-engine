@@ -16,6 +16,16 @@
 - `HistoryTest/runs/2026-12-12_213225Z_fast-anything-mcp_9d3d124` (gateway gate pass),
   `..._214351Z_develop-fast-card_c53961a` (real card flow pass), `..._214530Z_claude-ui-develop-preview_c53961a`
   (click-through 10/10), `..._221744Z_claude-rust-package_b8a8bbf` (real .deb gate pass).
+## 2026-12-12 - Post-quantum-first TLS in the claude-rust apps (NTI-90)
+### Changed
+- `claude-rust/Cargo.toml`: `rustls` 0.23.46 (already reqwest's TLS stack) named with `prefer-post-quantum`, so the
+  `nexus` CLI and desktop backend offer the hybrid X25519MLKEM768 key exchange first; X25519 stays the fallback.
+### Tests
+- `claude-rust/core/tests/nti90_post_quantum_tls.rs`: provider order + in-memory handshake (hybrid negotiated with no
+  retry; classical-only server still X25519). Runs `HistoryTest/runs/2026-12-12_222311Z_claude-rust_e72935b`
+  (before, fail as expected), `..._222332Z_claude-rust_e72935b` (after, pass), `..._222332Z_claude-rust_e72935b-2`
+  (lib 438 passed).
+
 ## 2026-12-12 - `nexus pack` signatures from the code graph, and a Pack button in Develop (NTI-74)
 ### Added
 - Crate `crates/nexus-codescan`: the EMB-3 code graph scanners (`clean`, `scan`, `Lang`, `Symbol`) moved out of

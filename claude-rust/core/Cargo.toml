@@ -38,6 +38,8 @@ getrandom.workspace = true
 url.workspace = true
 tokio.workspace = true
 reqwest.workspace = true
+# NTI-90: post-quantum-first TLS key exchange for reqwest (see the workspace Cargo.toml).
+rustls.workspace = true
 hyper.workspace = true
 hyper-util.workspace = true
 http-body-util.workspace = true
