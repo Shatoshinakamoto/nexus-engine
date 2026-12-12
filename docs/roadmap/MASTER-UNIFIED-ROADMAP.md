@@ -566,6 +566,7 @@ The ten-page universal model format roadmap with its README, the UNX-CON-13 cont
 - [NTI item 10: Bionic feature parity map (NTI-15)](../research/nti-items/10-bionic-parity-map.md)
 - [NTI-24: post-quantum readiness inventory (ML-KEM, ML-DSA)](../research/nti24-post-quantum-inventory.md)
 - [NTI-25 and NTI-50: media model licences and the diffusers oracle](../research/nti25-media-candidates.md)
+- [NTI-67: screenshot-to-UI-code study on a native vision model](../research/nti67-screenshot-to-ui-study.md)
 - [NTI-3 study: LLMLingua-2 prompt compression on NEXUS's local model (gate not met)](../research/nti3-compression-study.md)
 - [NTI-72 study: PDF tables that swallow the next list, root cause and repair](../research/nti72-pdf-tables.md)
 - [Alternative language runtimes and engines beside the Rust engine (`ALR-0`..`ALR-12`, deferred)](ALTERNATIVE-RUNTIMES-PLAN.md)

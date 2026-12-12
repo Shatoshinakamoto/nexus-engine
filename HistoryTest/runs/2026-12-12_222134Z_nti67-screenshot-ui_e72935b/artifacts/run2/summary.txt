@@ -1,0 +1,4 @@
+NTI-67 screenshot-to-UI study, Qwen3-VL-2B-Instruct Q8_0 (native), 5 hand-made pages
+model                text_f1=0.764 layout=0.920 elements=0.667 mean=0.783
+baseline_text_only   text_f1=1.000 layout=0.928 elements=0.000 mean=0.643
+baseline_empty       text_f1=0.000 layout=0.931 elements=0.000 mean=0.310

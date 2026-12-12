@@ -1,3 +1,11 @@
+## 2026-12-12 - Screenshot-to-UI study on the native runtime (NTI-67)
+### Added
+- `docs/research/nti67-screenshot-to-ui-study.md`, harness `scripts/research/nti67_screenshot_to_code.py` +
+  `nti67_render.mjs`, five hand-made pages in `tests/fixtures/nti67/pages/`; plan row `NTI-98`.
+### Tests
+- `HistoryTest/runs/2026-12-12_222134Z_nti67-screenshot-ui_e72935b`: Qwen3-VL-2B, text F1 0.76, elements 0.67;
+  `..._221857Z_nti67-screenshot-ui_2871812` marked invalid (harness bug).
+
 ## 2026-12-12 - Desktop Usage panel and chat "Run in sandbox" (NTI-88, NTI-89)
 ### Added
 - Bridge methods `usage.summary` and `code.run` (`claude-rust/core/src/usage_run_bridge.rs`), allow-listed in

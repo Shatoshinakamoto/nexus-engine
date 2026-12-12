@@ -2200,6 +2200,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_222033Z_nti32-real-hub_f54a37f,2026-12-12T22:20:33Z,nti32-real-hub,f54a37f,,cloud container,pass,2,0,0,"NTI-32 gate against the real Hugging Face Hub: resume after restart, hash mismatch refused"
 2026-12-12_222035Z_command-risk_57d0425,2026-12-12T22:20:35Z,command-risk,57d0425,,cloud container,pass,456,0,2,NTI-85: claude-rust-core tests after fixing the flaky develop_channel_cli helper
 2026-12-12_222052Z_claude-rust-core_f54a37f,2026-12-12T22:20:52Z,claude-rust-core,f54a37f,,cloud container,pass,474,0,4,claude-rust-core unit + parity tests after NTI-31..37/66
+2026-12-12_222134Z_nti67-screenshot-ui_e72935b,2026-12-12T22:21:34Z,nti67-screenshot-ui,e72935b,,cloud container,pass,,,,NTI-67 screenshot-to-UI study: Qwen3-VL-2B Q8_0 native vs 5 hand-made pages
 2026-12-12_222135Z_nexus-runtime-ttl_f54a37f,2026-12-12T22:21:35Z,nexus-runtime-ttl,f54a37f,,cloud container,pass,5,0,0,nexus-runtime per-model TTL (NTI-34) and shared fit fixture (NTI-31)
 2026-12-12_222136Z_claude-ui_f54a37f,2026-12-12T22:21:36Z,claude-ui,f54a37f,,cloud container,pass,501,0,3,claude-ui full test suite after NTI-31..37/66
 2026-12-12_222216Z_claude-rust_6c6047f,2026-12-12T22:22:16Z,claude-rust,6c6047f,,cloud container,pass,17,0,1,fast card tests after merging origin/main

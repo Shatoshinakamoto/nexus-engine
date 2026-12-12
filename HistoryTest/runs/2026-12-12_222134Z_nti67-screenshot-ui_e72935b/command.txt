@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+python3 -I scripts/research/nti67_screenshot_to_code.py --runtime target/release/nexus-runtime --model /home/user/scratch/nti67/qwen3vl-2b.nexus --model-name Qwen3-VL-2B-Instruct Q8_0 (native) --out /home/user/scratch/nti67/run2 --max-tokens 1200

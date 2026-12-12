@@ -176,6 +176,7 @@ runs.
 | 2026-12-12 22:22:16 | claude-rust | `6c6047f` | pass | [fast card tests after merging origin/main](runs/2026-12-12_222216Z_claude-rust_6c6047f/RUN.md) |
 | 2026-12-12 22:21:36 | claude-ui | `f54a37f` | pass | [claude-ui full test suite after NTI-31..37/66](runs/2026-12-12_222136Z_claude-ui_f54a37f/RUN.md) |
 | 2026-12-12 22:21:35 | nexus-runtime-ttl | `f54a37f` | pass | [nexus-runtime per-model TTL (NTI-34) and shared fit fixture (NTI-31)](runs/2026-12-12_222135Z_nexus-runtime-ttl_f54a37f/RUN.md) |
+| 2026-12-12 22:21:34 | nti67-screenshot-ui | `e72935b` | pass | [NTI-67 screenshot-to-UI study: Qwen3-VL-2B Q8_0 native vs 5 hand-made pages](runs/2026-12-12_222134Z_nti67-screenshot-ui_e72935b/RUN.md) |
 | 2026-12-12 22:20:52 | claude-rust-core | `f54a37f` | pass | [claude-rust-core unit + parity tests after NTI-31..37/66](runs/2026-12-12_222052Z_claude-rust-core_f54a37f/RUN.md) |
 | 2026-12-12 22:20:35 | command-risk | `57d0425` | pass | [NTI-85: claude-rust-core tests after fixing the flaky develop_channel_cli helper](runs/2026-12-12_222035Z_command-risk_57d0425/RUN.md) |
 | 2026-12-12 22:20:33 | nti32-real-hub | `f54a37f` | pass | [NTI-32 gate against the real Hugging Face Hub: resume after restart, hash mismatch refused](runs/2026-12-12_222033Z_nti32-real-hub_f54a37f/RUN.md) |

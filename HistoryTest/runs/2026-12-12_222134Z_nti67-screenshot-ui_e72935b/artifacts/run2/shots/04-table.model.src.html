@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Recent Orders</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+      background-color: #f9f9f9;
+    }
+    h1 {
+      color: #2c3e50;
+      text-align: center;
+      margin-top: 20px;
+      margin-bottom: 20px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 20px auto;
+      background-color: white;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+      border-radius: 8px;
+    }
+    th, td {
+      border: 1px solid #ddd;
+      padding: 12px;
+      text-align: left;
+    }
+    th {
+      background-color: #34495e;
+      color: white;
+    }
+    tr:nth-child(even) {
+      background-color: #f9f9f9;
+    }
+    tr:nth-child(odd) {
+      background-color: white;
+    }
+    .total {
+      font-weight: bold;
+      color: #2c3e50;
+    }
+  </style>
+</head>
+<body>
+  <h1>Recent orders</h1>
+  <table>
+    <thead>
+      <tr>
+        <th>Order</th>
+        <th>Customer</th>
+        <th>Status</th>
+        <th>Total</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>1001</td>
+        <td>Ana Lima</td>
+        <td>Shipped</td>
+        <td>$54.00</td>
+      </tr>
+      <tr>
+        <td>1002</td>
+        <td>Ben Ode</td>
+        <td>Pending</td>
+        <td>$12.50</td>
+      </tr>
+      <tr>
+        <td>1003</td>
+        <td>Chen Wu</td>
+        <td>Shipped</td>
+        <td>$99.90</td>
+      </tr>
+      <tr>
+        <td>1004</td>
+        <td>Dara Kay</td>
+        <td>Canceled</td>
+        <td>$7.25</td>
+      </tr>
+    </tbody>
+  </table>
+</body>
+</html>
