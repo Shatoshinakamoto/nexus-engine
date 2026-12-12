@@ -2386,7 +2386,7 @@ async fn cap542_548_trap_registration_and_proof_oracle_over_http() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base = format!("http://{}", listener.local_addr().unwrap());
     let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
-    let client = reqwest::Client::new();
+    let client = nexus_tls::http_client();
     let post = |path: &str, body: Value, auth: bool| {
         let mut r = client.post(format!("{base}{path}")).json(&body);
         if auth {

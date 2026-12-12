@@ -189,7 +189,8 @@ pub(crate) fn stack_client(dir: &Path, env: &str) -> Result<(String, ureq::Agent
     let cert = ureq::tls::Certificate::from_pem(ca.as_bytes())
         .map_err(|_| AdminError::Setup("the stack's CA certificate (tls/ca/ca.pem) is not valid"))?
         .to_owned();
-    let tls = ureq::tls::TlsConfig::builder()
+    // SECURITY (NTI-92): aws-lc-rs provider, hybrid X25519MLKEM768 offered first.
+    let tls = crate::tls::tls_builder()
         .root_certs(ureq::tls::RootCerts::Specific(Arc::new(vec![cert])))
         .build();
     let agent: ureq::Agent = ureq::Agent::config_builder()

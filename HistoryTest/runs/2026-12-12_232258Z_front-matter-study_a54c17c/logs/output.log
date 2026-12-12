@@ -1,0 +1,7 @@
+{"fixtures": 48, "dir": "/tmp/nti60/hw/synthetic"}
+synthetic rules overall 0.944 all-right docs 34 / 48 ungrounded 0 s/doc 0.0 {'title': 1.0, 'authors': 0.979, 'date': 0.896, 'doc_type': 0.917, 'organization': 1.0, 'language': 0.875}
+synthetic model overall 0.847 all-right docs 15 / 48 ungrounded 1 s/doc 7.11 {'title': 0.896, 'authors': 0.854, 'date': 0.896, 'doc_type': 0.792, 'organization': 0.979, 'language': 0.667}
+synthetic hybrid overall 0.847 all-right docs 15 / 48 ungrounded 0 s/doc 7.11 {'title': 0.896, 'authors': 0.854, 'date': 0.896, 'doc_type': 0.792, 'organization': 0.979, 'language': 0.667}
+heldout rules overall 0.514 all-right docs 0 / 12 ungrounded 0 s/doc 0.0 {'title': 0.333, 'authors': 0.5, 'date': 0.833, 'doc_type': 0.417, 'organization': 0.167, 'language': 0.833}
+heldout model overall 0.833 all-right docs 5 / 12 ungrounded 1 s/doc 7.42 {'title': 0.917, 'authors': 0.667, 'date': 0.917, 'doc_type': 0.75, 'organization': 0.75, 'language': 1.0}
+heldout hybrid overall 0.833 all-right docs 5 / 12 ungrounded 0 s/doc 7.42 {'title': 0.917, 'authors': 0.667, 'date': 0.917, 'doc_type': 0.75, 'organization': 0.75, 'language': 1.0}

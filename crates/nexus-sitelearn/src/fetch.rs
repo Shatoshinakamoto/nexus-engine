@@ -375,7 +375,7 @@ fn client_for(
     host: &str,
     addr: std::net::SocketAddr,
 ) -> Result<reqwest::Client, FetchError> {
-    let mut b = reqwest::Client::builder()
+    let mut b = nexus_tls::http_client_builder()
         .user_agent(USER_AGENT)
         // SECURITY: redirects are handled above so each hop is re-checked (CWE-918, CWE-601).
         .redirect(reqwest::redirect::Policy::none())

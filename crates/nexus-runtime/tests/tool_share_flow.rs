@@ -138,7 +138,7 @@ async fn share_runs_readonly_calls_asks_for_write_calls_and_refuses_the_rest() {
     std::fs::create_dir_all(&dir).unwrap();
     let app = build_router(Arc::new(RuntimeAppState::new(&dir, Some(512))));
     let rt = serve(app).await;
-    let c = reqwest::Client::builder().no_proxy().build().unwrap();
+    let c = nexus_tls::http_client_builder().no_proxy().build().unwrap();
     let url = |p: &str| format!("{rt}/v1/nexus/p2p/control/tool-share{p}");
 
     // Off by default.

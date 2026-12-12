@@ -36,7 +36,7 @@ async fn cap383_zero_retention_ephemeral_mode() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base = format!("http://{}", listener.local_addr().unwrap());
     let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
-    let c = reqwest::Client::new();
+    let c = nexus_tls::http_client();
     // Before the switch: a management route works with the token.
     let r = c.get(format!("{base}/v1/nexus/contracts/trap")).send().await.unwrap();
     assert_eq!(r.status().as_u16(), 200);

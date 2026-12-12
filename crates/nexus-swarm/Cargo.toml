@@ -15,6 +15,8 @@ license.workspace = true
 rust-version.workspace = true
 
 [dependencies]
+# NTI-92: workspace TLS provider (aws-lc-rs, post-quantum hybrid key exchange first) and reqwest client helpers.
+nexus-tls.workspace = true
 # Async UDP sockets and timers for the STUN client and responder loop.
 tokio.workspace = true
 # SECURITY: OS CSPRNG (ring::rand::SystemRandom) for STUN transaction ids (CWE-330, NIST SC-13).
@@ -34,7 +36,7 @@ rustls.workspace = true
 # SECURITY: per-message DEFLATE before encryption, always decoded with a size limit (SWM-D11, CWE-409).
 miniz_oxide.workspace = true
 # SECURITY: relayed sessions (SWM-12) run end-to-end TLS 1.3 over a spliced QUIC stream; tokio-rustls is already in
-# Cargo.lock, pinned exactly, ring provider only (no aws-lc, no TLS 1.2 use: configs are TLS 1.3 only).
-tokio-rustls = { version = "=0.26.6", default-features = false, features = ["ring"] }
+# Cargo.lock, pinned exactly, aws-lc-rs provider only since NTI-92 (no TLS 1.2 use: configs are TLS 1.3 only).
+tokio-rustls = { version = "=0.26.6", default-features = false, features = ["aws_lc_rs"] }
 # LAN discovery (SWM-7): reusable multicast listener socket.
 socket2.workspace = true

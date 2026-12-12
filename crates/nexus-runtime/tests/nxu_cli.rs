@@ -195,14 +195,67 @@ fn update_sign_verify_inspect_and_refusals() {
         !ok && (out.contains("malformed") || out.contains("header_too_large")),
         "{out}"
     );
-    // Key file is owner-only.
+    // NTI-91: the default signature is hybrid (format v2, Ed25519 + ML-DSA-65) and passes `--require-pq`.
+    let (ok, out) = run(&["update", "inspect", n], &key);
+    assert!(
+        ok && out.contains("\"v\": 2") && out.contains("ml-dsa-65"),
+        "{out}"
+    );
+    let (ok, out) = run(&["update", "verify", n, "--base", b, "--require-pq"], &key);
+    assert!(ok && out.contains("pq_key_id"), "{out}");
+    // `--classical` writes an old-style v1 file: it still verifies, and `--require-pq` refuses it.
+    let v1 = d.join("v1.nxu");
+    let (ok, out) = run(
+        &[
+            "update",
+            "sign",
+            "--adapter",
+            x,
+            "--base",
+            b,
+            "--out",
+            v1.to_str().unwrap(),
+            "--arch",
+            "llama",
+            "--alpha",
+            "8",
+            "--classical",
+        ],
+        &key,
+    );
+    assert!(ok, "classical sign failed: {out}");
+    let (ok, out) = run(
+        &["update", "verify", v1.to_str().unwrap(), "--base", b],
+        &key,
+    );
+    assert!(
+        ok && out.contains("\"v\": 1") && !out.contains("pq_key_id"),
+        "{out}"
+    );
+    let (ok, out) = run(
+        &[
+            "update",
+            "verify",
+            v1.to_str().unwrap(),
+            "--base",
+            b,
+            "--require-pq",
+        ],
+        &key,
+    );
+    assert!(!ok && out.contains("pq_required"), "{out}");
+    // Key files are owner-only: the Ed25519 key and its ML-DSA-65 companion.
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        assert_eq!(
-            std::fs::metadata(&key).unwrap().permissions().mode() & 0o777,
-            0o600
-        );
+        for k in [key.clone(), key.with_file_name("mldsa65.pk8")] {
+            assert_eq!(
+                std::fs::metadata(&k).unwrap().permissions().mode() & 0o777,
+                0o600,
+                "{}",
+                k.display()
+            );
+        }
     }
     let _ = std::fs::remove_dir_all(&d);
 }

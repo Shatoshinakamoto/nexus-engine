@@ -44,7 +44,7 @@ flowchart LR
 | Threat | Control | Reference |
 |---|---|---|
 | Code execution through a model file | Safetensors only: JSON header plus raw numbers. No pickle, no converter, no template, no tokenizer, no shell. A pickle file renamed to `.nxu` is refused as malformed. | CWE-502, CWE-94 |
-| Forged or altered update | Ed25519 (`ring` 0.17.14) with domain prefixes; body hash covers names, dtypes, shapes and data; another key's signature is refused | CWE-345, CWE-347, NIST SI-7 |
+| Forged or altered update | Ed25519 (`ring` 0.17.14) with domain prefixes; body hash covers names, dtypes, shapes and data; another key's signature is refused. Since 2026-12-12 (NTI-91) new files are format v2 with a second, post-quantum ML-DSA-65 signature (aws-lc-rs) that must also verify; see [post-quantum-tls.md](post-quantum-tls.md) | CWE-345, CWE-347, NIST SI-7, FIPS 204 |
 | Parser confusion | Header and manifest must equal their canonical re-encoding (sorted keys, no whitespace, integers only), which also rejects duplicate keys and floats; exact field sets | CWE-20, CWE-1286, CWE-436 |
 | Hidden payloads | Tensors contiguous in sorted order, no gaps, no overlap, no trailing bytes; exactly one metadata key; tensor set must equal the signed target pairs | CWE-20 |
 | Poisoning a sensitive weight | Allow-list of targets: attention and MLP projections only; embeddings, norms, output head, routers, biases refused | CWE-184 |

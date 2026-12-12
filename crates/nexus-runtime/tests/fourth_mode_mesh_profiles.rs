@@ -518,7 +518,7 @@ fn mesh_check_telemetry(topic: &'static str, op: Box<dyn FnOnce() + Send>, want_
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let base = format!("http://{}", listener.local_addr().unwrap());
         let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
-        let client = reqwest::Client::new();
+        let client = nexus_tls::http_client();
         let url = format!("{base}/v1/nexus/telemetry/stream");
         assert_eq!(client.get(&url).query(&[("topics", topic)]).send().await.unwrap().status().as_u16(), 401);
         let bad = client.get(&url).query(&[("topics", "Bad Topic")]).bearer_auth("fmv-mesh-tel").send().await.unwrap();
@@ -728,7 +728,7 @@ fn cap215_publish_preview_over_http_and_desktop() {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let base = format!("http://{}", listener.local_addr().unwrap());
         let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
-        let client = reqwest::Client::new();
+        let client = nexus_tls::http_client();
         let post = |path: &str, body: Value, auth: bool| {
             let mut r = client.post(format!("{base}{path}")).json(&body);
             if auth {

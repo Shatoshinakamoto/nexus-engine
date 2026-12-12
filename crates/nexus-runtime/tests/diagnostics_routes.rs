@@ -62,7 +62,7 @@ async fn diagnostics_log_is_opt_in_numbers_only_and_management_guarded() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base = format!("http://{}", listener.local_addr().unwrap());
     let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
-    let client = reqwest::Client::new();
+    let client = nexus_tls::http_client();
 
     // Guarded: no token -> 401, foreign origin -> 403, for all three routes.
     for (method, path) in [

@@ -41,7 +41,7 @@ async fn start(port: u16, db: &Path) -> Child {
         .unwrap();
     let deadline = Instant::now() + Duration::from_secs(30);
     loop {
-        if reqwest::get(format!("http://127.0.0.1:{port}/health"))
+        if nexus_tls::http_get(format!("http://127.0.0.1:{port}/health"))
             .await
             .is_ok()
         {
@@ -89,7 +89,7 @@ async fn events_tokens_and_persisted_tuning() {
     let dir = std::env::temp_dir().join(format!("nexus-proxy-e2e-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let db = dir.join("state.db");
-    let c = reqwest::Client::new();
+    let c = nexus_tls::http_client();
     let port = free_port();
     let proxy = start(port, &db).await;
     let base = format!("http://127.0.0.1:{port}");

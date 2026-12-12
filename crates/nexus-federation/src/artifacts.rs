@@ -35,7 +35,7 @@ impl PrivDir {
         // SECURITY: create_dir_all fails if the name exists, so a pre-planted symlink cannot redirect writes (CWE-379).
         // The owner-only mode is applied where the platform has POSIX permissions; Windows has no mode bits.
         #[cfg(unix)]
-        std::fs::DirBuilder::new().mode(0o700).create(&p).map_err(|_| FedError::Backend("temp dir failed".into()))?;
+        std::os::unix::fs::DirBuilderExt::mode(&mut std::fs::DirBuilder::new(), 0o700).create(&p).map_err(|_| FedError::Backend("temp dir failed".into()))?;
         #[cfg(not(unix))]
         std::fs::DirBuilder::new().create(&p).map_err(|_| FedError::Backend("temp dir failed".into()))?;
         Ok(Self(p))

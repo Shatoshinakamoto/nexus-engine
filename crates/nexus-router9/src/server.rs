@@ -67,11 +67,11 @@ pub struct AppState {
 
 impl AppState {
     pub fn new(cfg: Config, cfg_path: Option<PathBuf>) -> Arc<Self> {
-        let http = reqwest::Client::builder()
+        let http = nexus_tls::http_client_builder()
             .connect_timeout(Duration::from_secs(10))
             .pool_idle_timeout(Duration::from_secs(30))
             .build()
-            .unwrap_or_else(|_| reqwest::Client::new());
+            .unwrap_or_else(|_| nexus_tls::http_client());
         Arc::new(AppState {
             cfg: RwLock::new(cfg),
             cfg_path,

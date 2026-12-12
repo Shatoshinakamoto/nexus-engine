@@ -304,7 +304,7 @@ fn profile_telemetry_desktop_and_cli_all_bases() {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let base = format!("http://{}", listener.local_addr().unwrap());
         let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
-        let client = reqwest::Client::new();
+        let client = nexus_tls::http_client();
         let recent = format!("{base}/v1/nexus/telemetry/recent");
         assert_eq!(client.get(&recent).query(&[("topics", TELEMETRY_TOPIC)]).send().await.unwrap().status().as_u16(), 401);
         let page: serde_json::Value = client.get(&recent).query(&[("topics", TELEMETRY_TOPIC)]).bearer_auth(TOKEN).send().await.unwrap().json().await.unwrap();

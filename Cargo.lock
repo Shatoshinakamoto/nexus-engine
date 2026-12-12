@@ -694,6 +694,28 @@ dependencies = [
 ]
 
 [[package]]
+name = "aws-lc-rs"
+version = "1.20.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2dbbdc8722ddc7f6da71858a981715a41419aec33c97fee383567cece1b67ba8"
+dependencies = [
+ "aws-lc-sys",
+ "zeroize",
+]
+
+[[package]]
+name = "aws-lc-sys"
+version = "0.48.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "82ec955e13eec806cd038e664fd67b891ed5df90d973b525ce6b61464f0e2563"
+dependencies = [
+ "cc",
+ "cmake",
+ "dunce",
+ "pkg-config",
+]
+
+[[package]]
 name = "axum"
 version = "0.7.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1560,6 +1582,15 @@ name = "clap_lex"
 version = "1.1.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e0921b3876b3a1df8a1c9f912e7f94342458022c2e84288015893d83c4d62a79"
+
+[[package]]
+name = "cmake"
+version = "0.1.58"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c0f78a02292a74a88ac736019ab962ece0bc380e3f977bf72e376c5d78ff0678"
+dependencies = [
+ "cc",
+]
 
 [[package]]
 name = "cmov"
@@ -2803,6 +2834,12 @@ dependencies = [
  "num-integer",
  "strum 0.27.2",
 ]
+
+[[package]]
+name = "dunce"
+version = "1.0.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "92773504d58c093f6de2459af4af33faa518c13451eb8f2b5698ed3d36e7c813"
 
 [[package]]
 name = "dyn-clone"
@@ -5288,6 +5325,7 @@ dependencies = [
  "getrandom 0.2.17",
  "regex",
  "ring",
+ "rustls",
  "serde",
  "serde_json",
  "sha2 0.10.9",
@@ -5348,6 +5386,7 @@ dependencies = [
  "nexus-runtime",
  "nexus-sitelearn",
  "nexus-store",
+ "nexus-tls",
  "regex",
  "reqwest",
  "ring",
@@ -5380,6 +5419,7 @@ dependencies = [
  "clap",
  "futures-util",
  "getrandom 0.2.17",
+ "nexus-tls",
  "reqwest",
  "serde",
  "serde_json",
@@ -5393,6 +5433,7 @@ dependencies = [
  "aes 0.8.4",
  "anydoc",
  "ash",
+ "aws-lc-rs",
  "axum",
  "base64 0.22.1",
  "blake3",
@@ -5432,6 +5473,7 @@ dependencies = [
  "nexus-store",
  "nexus-swarm",
  "nexus-ternary-kernels",
+ "nexus-tls",
  "pollster",
  "pulp",
  "rayon",
@@ -5468,6 +5510,7 @@ dependencies = [
  "clap",
  "hex",
  "nexus-catdb",
+ "nexus-tls",
  "regex",
  "reqwest",
  "ring",
@@ -5504,6 +5547,7 @@ version = "0.1.0"
 dependencies = [
  "hex",
  "miniz_oxide",
+ "nexus-tls",
  "quinn",
  "ring",
  "rustls",
@@ -5529,6 +5573,15 @@ dependencies = [
  "sha2 0.10.9",
  "thiserror 1.0.69",
  "wgpu",
+]
+
+[[package]]
+name = "nexus-tls"
+version = "0.1.0"
+dependencies = [
+ "rcgen",
+ "reqwest",
+ "rustls",
 ]
 
 [[package]]
@@ -6687,6 +6740,7 @@ version = "0.11.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0e750cca55fe4f0439a15d0bb529da9651e79993e8e72c61a899a36d462befbe"
 dependencies = [
+ "aws-lc-rs",
  "bytes",
  "getrandom 0.4.3",
  "lru-slab",
@@ -7154,7 +7208,6 @@ dependencies = [
  "log",
  "percent-encoding",
  "pin-project-lite",
- "quinn",
  "rustls",
  "rustls-pki-types",
  "serde",
@@ -7348,6 +7401,7 @@ version = "0.23.46"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "48e13bd8c0e9365c43cfa5c9e8f9ad49d3c8444926c9aac819e0e4dc503c8fdf"
 dependencies = [
+ "aws-lc-rs",
  "log",
  "once_cell",
  "ring",
@@ -7382,6 +7436,7 @@ version = "0.103.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e3a0760a887c14823fca5a1c970b01d47c328c696c0c64829d1df50e8f853fd5"
 dependencies = [
+ "aws-lc-rs",
  "ring",
  "rustls-pki-types",
  "untrusted",

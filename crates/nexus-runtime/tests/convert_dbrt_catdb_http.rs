@@ -57,7 +57,7 @@ async fn serve(models: &Path) -> String {
 }
 
 async fn post(base: &str, path: &str, body: Value) -> (u16, Value) {
-    let r = reqwest::Client::new()
+    let r = nexus_tls::http_client()
         .post(format!("{base}{path}"))
         .json(&body)
         .send()
@@ -68,7 +68,7 @@ async fn post(base: &str, path: &str, body: Value) -> (u16, Value) {
 }
 
 async fn get(base: &str, path: &str) -> (u16, Value) {
-    let r = reqwest::Client::new()
+    let r = nexus_tls::http_client()
         .get(format!("{base}{path}"))
         .send()
         .await
