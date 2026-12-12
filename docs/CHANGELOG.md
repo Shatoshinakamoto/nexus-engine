@@ -1,3 +1,8 @@
+## 2026-12-12 - Fourth mode XIV quality 21: signed webhooks and sentinel event log
+- **Added** `x-nexus-webhook: <sink>` with operator sinks (`NEXUS_XIV_WEBHOOKS`) and `GET /v1/nexus/layer/events` in the Domain XIV
+  quality layer (runtime + nexus-proxy): Ed25519-signed completion events, background delivery with 3 attempts. See
+  [feature page](features/fourth-mode-domain-xiv-quality-layer.md#quality-21-signed-webhooks-and-the-local-sentinel-event-log-2026-12-12).
+
 ## 2026-12-12 - Fourth mode Domain XII GPU texture-to-tensor (CAP-470, XII topic 7, deep topic 4)
 
 ### Added

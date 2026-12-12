@@ -1,3 +1,13 @@
+## 2026-12-12 — XIV quality 21 webhooks: operator sinks only, signed, no redirects
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-918 (SSRF), CWE-400, CWE-532, CWE-345
+- **Severity:** n/a (new opt-in feature)
+- **Affected:** crates/nexus-runtime/src/xiv_layer.rs (also nexus-proxy), server.rs route `/v1/nexus/layer/events` (management prefix)
+- **What changed:** callers pick a registered sink by name; URLs are operator-set http(s) without credentials; reqwest client with
+  redirects off and a 3 s timeout; events carry hashes, not bodies; Ed25519 signature over the exact body.
+- **Why it is secure now:** SSRF closed by design (no caller URL), bounded resources (NIST SC-5), non-repudiation (AU-10).
+- **Verification:** runtime `fourth_mode_xiv_layer` 14/14, proxy `fourth_mode_xiv_proxy_layer` 13/13; HistoryTest run in the changelog.
+
 ## 2026-12-12 — Domain XII GPU texture-to-tensor is opt-in and bounded (CAP-470)
 - **Type:** hardening (new opt-in GPU code; nothing runs on a GPU without NEXUS_GPU_CELLS=1)
 - **CVE / CWE / advisory:** none. CWE-400, CWE-835 (bounded submission + wait), CWE-20/CWE-131/CWE-190 (job allow-list, exact frame length, checked math), CWE-345 (bit-exact CPU proof), CWE-200 (no adapter name in records)
