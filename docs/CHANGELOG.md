@@ -13,6 +13,13 @@
 
 ### Changed
 - `claude-ui` mock (`src/bridge/mock.ts`) answers the four ARTEX actions with honest off/empty demo shapes.
+## 2026-12-12 - Fourth mode Domains I-II: PCIe valve, placement map, waterfall cache, LAN swarm
+### Added
+- `fourth_mode_pcie.rs`: CAP-022 PCIe congestion valve + host-CPU fallback, CAP-021 hybrid placement map, grid topic 9
+  waterfall cache (CAP-741..760), grid column 6 PCIe valve on every topic, CAP-057 LAN swarm sweeping with Merkle-CRDT
+  merge over TCP. GPU parts run on scripted stand-ins; real hardware is PC check FM-PC-33. See
+  [features/fourth-mode-pcie-lan-swarm.md](features/fourth-mode-pcie-lan-swarm.md).
+
 ## 2026-12-12 - nexus-embodb Windows fixes from EMB-PC-11
 ### Fixed
 - `nexus-embodb.exe` debug builds overflowed the 1 MiB Windows main-thread stack on every command (0xC00000FD). The

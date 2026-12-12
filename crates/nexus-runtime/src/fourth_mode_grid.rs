@@ -83,6 +83,8 @@ pub enum GridTopic {
     NxDeltaOverlay = 7,
     /// 8: Matryoshka Progressive Prefix Channel Slicing.
     Matryoshka = 8,
+    /// 9: Heterogeneous VRAM-L1 / DRAM-L2 / NVMe-L3 Waterfall Cache (added 2026-12-12, fourth_mode_pcie.rs).
+    Waterfall = 9,
     /// 10: AVX2 / AVX-512 VNNI / ARM NEON Register Swizzle Profiles.
     SwizzleProfiles = 10,
     /// 12: Detachable #B Standalone Sub-Model Carving Engine.
@@ -94,7 +96,7 @@ pub enum GridTopic {
 }
 
 impl GridTopic {
-    pub const ALL: [GridTopic; 13] = [
+    pub const ALL: [GridTopic; 14] = [
         Self::CellMajorTile,
         Self::T2Grouped,
         Self::DualTransposedDown,
@@ -104,6 +106,7 @@ impl GridTopic {
         Self::MerkleVerify,
         Self::NxDeltaOverlay,
         Self::Matryoshka,
+        Self::Waterfall,
         Self::SwizzleProfiles,
         Self::Carving,
         Self::SuperWeightCoo,
@@ -117,8 +120,9 @@ impl GridTopic {
 
 /// Technique columns that are implemented (0-based index inside a topic block). Columns 1 (O_DIRECT
 /// preadv2), 2 (userfaultfd), 10 (thermal / battery throttling) and 13 (AES-256-XTS) were added on
-/// 2026-12-08 in fourth_mode_hw.rs; column 6 (PCIe congestion valve) needs a GPU and stays on the PC pass.
-pub const IMPLEMENTED_TECHNIQUES: [usize; 19] = [0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19];
+/// 2026-12-08 in fourth_mode_hw.rs; column 6 (PCIe congestion valve, fourth_mode_pcie.rs, 2026-12-12) runs against a scripted DMA probe; the real
+/// driver counter is PC check FM-PC-33. The WebGPU topic (11) stays open.
+pub const IMPLEMENTED_TECHNIQUES: [usize; 20] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19];
 
 fn prng(seed: u64, n: usize) -> Vec<f32> {
     let mut x = seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1;
@@ -222,6 +226,31 @@ pub fn build_topic_tile(topic: GridTopic, seed: u64) -> Result<TopicTile> {
                 let _ = k;
             }
             tile(rows)
+        }
+        GridTopic::Waterfall => {
+            // Cells start on the cold tier; a hot subset is read repeatedly so it rises to L1/L2. The tile is
+            // the first 16 dims of 16 cell centroids as read back THROUGH the cache (all three tiers).
+            use crate::fourth_mode_pcie::{MemColdStore, Tier, WaterfallCache};
+            let c = cells(29)?;
+            let mut cache = WaterfallCache::new(4, 6, Box::new(MemColdStore::default()))?;
+            let enc = |cell: &nx::CellMajorMicroCell| -> Vec<u8> { cell.concept_centroid[..D].iter().flat_map(|v| v.to_le_bytes()).collect() };
+            for (i, cell) in c.iter().take(D).enumerate() {
+                cache.insert_cold(i as u32, &enc(cell))?;
+            }
+            for round in 0..3 {
+                for i in 0..D as u32 {
+                    cache.observe(i, if i < 4 { 1.0 } else if i < 10 { 0.5 } else { 0.01 } + round as f32 * 0.0);
+                    let _ = cache.get(i)?;
+                }
+            }
+            if cache.tier_of(0) != Some(Tier::L1Device) {
+                return Err(bad("hot cell did not reach the device tier"));
+            }
+            let mut out = Vec::with_capacity(D * D);
+            for i in 0..D as u32 {
+                out.extend(cache.get(i)?.chunks_exact(4).map(|b| f32::from_le_bytes([b[0], b[1], b[2], b[3]])));
+            }
+            tile(out)
         }
         GridTopic::SwizzleProfiles => {
             let t = crate::fourth_mode_core::swizzle_rows(&w(21), D, D, crate::fourth_mode_core::SwizzleProfile::Avx2)?;

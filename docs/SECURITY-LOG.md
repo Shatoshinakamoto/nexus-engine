@@ -6,6 +6,16 @@
 - **What changed:** a desktop tab that drives the existing `/v1/nexus/artex/*` routes. `artexCreateEngagement` is added to `SENSITIVE_PROXY_ACTIONS` (native approval dialog before the outbound call); the view also refuses to send until the operator ticks an explicit authorization confirmation (defence in depth over the proxy's `NEXUS_ARTEX_AUTHORIZED` gate and ARTEX's own scope/approval gates).
 - **Why it is secure now:** deny-by-default (NIST AC-3); the allow-list is enforced in both shells and checked by the parity test; the panel holds no policy and no secret; the browser preview shows honest demo data (mock-audit rule). The ARTEX AGPL boundary is unchanged — this adds no ARTEX code, only a UI over NEXUS's own clean-room adapter.
 - **Verification:** `claude-ui` `tsc --noEmit` clean; `tests/endpoints.test.ts` ARTEX routes pass (one unrelated pre-existing `firingCapture` failure remains, tracked separately); `cargo test -p claude-rust-core` 363 pass incl. parity 13/13; HistoryTest run `2026-12-12_121907Z_desktop-artex_77f42fc`.
+## 2026-12-12 — LAN ledger frames and PCIe probe input hardened (fourth mode CAP-057, CAP-022)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-20, CWE-345, CWE-770)
+- **Severity:** not scored; opt-in library code, loopback tested
+- **Affected:** `crates/nexus-runtime/src/fourth_mode_pcie.rs`
+- **What changed:** peer ledger frames are length-capped (64 MiB), SHA-256 checked before parsing and every row key is
+  re-derived; a broken PCIe counter reading fails closed to the host route; sysfs link text is allow-listed.
+- **Why it is secure now:** NIST SI-10 / SI-7 / SC-5. Hostile frames (flipped byte, lying length, forged row) are refused in tests.
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_pcie_caps` 4/4; archived run in the checklist.
+
 ## 2026-12-12 — Embodied database files owner-only on Windows (EMB-PC-11 finding)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-732)
