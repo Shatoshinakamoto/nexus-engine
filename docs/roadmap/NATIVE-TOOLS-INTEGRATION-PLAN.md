@@ -185,6 +185,13 @@ runtime tokenizer for exact per-model token counts, include/exclude globs, and a
 largest low-value files first. Output formats: Markdown and XML. Pass when a pack of nexus-engine is reproducible
 byte-for-byte and the secret scan finds the planted test secrets.
 
+**Built 2026-12-12** ([feature page](../features/nexus-pack.md)). The gate passed: nexus-engine packs to the same
+bytes twice, and none of 11 planted fake secrets reaches the pack (Repomix 1.19.0 let 8 through: it removes only
+whole files its Secretlint rules flag). Two parts of the plan are simpler than written and moved to new rows: token
+counts are a 4-characters-per-token estimate (Repomix's o200k count shows it 6% low on Rust code; exact per-model
+counts = `NTI-73`), and signatures are a line heuristic (EMB-3 code-graph signatures and the Develop tab action =
+`NTI-74`).
+
 ### 5.3 LLMLingua / LLMLingua-2 → compression study, then native (`NTI-3`, `NTI-4`) — Study
 
 **What it is.** Prompt compression. LLMLingua-2 is a small BERT-class encoder (xlm-roberta / multilingual BERT)
@@ -439,7 +446,7 @@ A pointer page with these experiments is in `arena-nexus-engine` at
 | NTI-2 | Native PDF text-layer extraction (dependency vetted first) | Native | partly done 2026-12-12 via `NTI-45`: PDF text layer converts (recall 100% on the fixture); table structure gap `NTI-72`; Windows `NTI-70` | same gate; CVE check of the PDF crate |
 | NTI-3 | Prompt-compression study: LLMLingua-2 vs Airlock+Packer on catdb/dbrt/long-doc/CLI sets | Study | not started | ≥ 30% fewer prompt tokens, ≤ 1 point accuracy loss |
 | NTI-4 | Native LLMLingua-2-style compressor as an opt-in Packer stage and catdb slot | Native (if NTI-3 passes) | blocked by NTI-3 | — |
-| NTI-5 | `nexus pack` repository packer (Repomix parity: ignore rules, token counts, secret redaction, signatures mode) | Native | not started | reproducible pack; planted secrets redacted |
+| NTI-5 | `nexus pack` repository packer (Repomix parity: ignore rules, token counts, secret redaction, signatures mode) | Native | done 2026-12-12 (`claude-rust/core/src/pack.rs`, `nexus pack`; [feature page](../features/nexus-pack.md)): nexus-engine packs byte-identical twice; 0 of 11 planted fake secrets reach the pack (Repomix 1.19.0: 8 of 11); token counts are a 4-characters estimate (measured 6% low) and signatures a line heuristic, so exact counts and code-graph signatures move to `NTI-73`/`NTI-74` | reproducible pack; planted secrets redacted |
 | NTI-6 | Code-graph study: grep vs EMB-3 vs TokenSave vs Serena, tokens per solved task | Study | not started | build only measured gaps |
 | NTI-7 | "Say less" answer-style mid-prompt extension | Study | not started | ≥ 25% fewer output tokens, no accuracy loss |
 | NTI-8 | Query-aware tool-output folding as an Airlock mode | Study | not started | fewer tokens per solved task than concept map |
@@ -507,11 +514,13 @@ A pointer page with these experiments is in `arena-nexus-engine` at
 | NTI-70 | Windows (and macOS) path for the `nexus-docconv` helper: AppContainer + Job Object like the S2 converter (`sandbox_windows.rs`), the helper checks it is contained before parsing; ship the helper in the installers | Native | not started | PC check `NTI-PC-5`: converts the fixtures in the AppContainer; a file open from the helper fails |
 | NTI-71 | Use the helper from `nexus-catdb teach` (office/PDF files) and site learning (follow the PDF/DOCX links it skips today), through a converter hook the runtime supplies | Native | not started | a taught DOCX answers with a citation; a crawled PDF is learned |
 | NTI-72 | PDF table structure: pdf-inspector merged the list after a table into its last row on the fixture (MarkItDown kept it); report upstream with the fixture or post-process | Study | not started | the fixture's budget table converts as 4 × 3 |
+| NTI-73 | Exact per-model token counts for `nexus pack` (`--tokenizer MODEL`: the runtime's own tokenizer for that model) instead of the 4-characters estimate | Native | not started | counts match the runtime's prompt token count on 3 models |
+| NTI-74 | `nexus pack` signatures from the EMB-3 code graph (multi-line declarations, nested items) and a Pack button on the Develop tab | Native | not started | signature recall vs a parser on nexus-engine ≥ 99%; button writes the same bytes as the CLI |
 
 A one-item-at-a-time review of every listed tool lives in [`docs/research/nti-items/`](../research/nti-items/README.md) (2026-12-12 onward); it adds rows from `NTI-31`. The second-pass inventory ([item 00](../research/nti-items/00-inventory.md)) found that `firecrawl/anydoc` (MIT, Rust) already does most of `NTI-1`/`NTI-2`, so those start with `NTI-45`.
 
 **Suggested order** (auto-decided, owner prefers moving on the recommended option): `NTI-45` (done 2026-12-12) →
-`NTI-68` (done 2026-12-12) → `NTI-5` → `NTI-71` → `NTI-3` study → `NTI-12` → `NTI-10` → `NTI-14`; `NTI-70` with the next PC
+`NTI-68` (done 2026-12-12) → `NTI-5` (done 2026-12-12) → `NTI-71` → `NTI-3` study → `NTI-12` → `NTI-10` → `NTI-14`; `NTI-70` with the next PC
 pass; studies `NTI-6`/`NTI-9` in parallel in the cloud; `NTI-17` handed to the native runtime thread.
 
 ## 11. Security, dependencies and risks
@@ -542,4 +551,5 @@ pass; studies `NTI-6`/`NTI-9` in parallel in the cloud; `NTI-17` handed to the n
 fast-anything porting eval with real local coder models on A: (`NTI-44`; also checks Java 22+, .NET and the Windows
 `cmd /C` agent shim), `NTI-PC-5` the `nexus-docconv` helper inside the Windows AppContainer (`NTI-70`).
 - Document conversion (`NTI-45`): runs listed in [`features/document-conversion.md`](../features/document-conversion.md#8-test-evidence).
+- Repository packer (`NTI-5`): runs listed in [`features/nexus-pack.md`](../features/nexus-pack.md#8-test-evidence).
 - fast-anything (`NTI-39`/`NTI-40`): runs listed in [`features/fast-anything.md`](../features/fast-anything.md#8-test-evidence).

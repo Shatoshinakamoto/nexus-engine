@@ -318,6 +318,8 @@ fn plane_answer(cells: &BTreeMap<String, PlaneCell>, answers: &[Answer], prompt:
     let Some(top) = acts.first().and_then(|a| cells.get(&a.0)) else {
         return (String::new(), acts, x);
     };
+    // XIV quality 14: the routed cell is the one whose weights produce this answer.
+    crate::xiv_engine::touch_cell(&top.id);
     let y = matvec(&top.weights, &x);
     let best = answers.iter().max_by(|a, b| cos(&y, &a.feat).partial_cmp(&cos(&y, &b.feat)).unwrap_or(std::cmp::Ordering::Equal));
     (best.map(|a| a.text.clone()).unwrap_or_default(), acts, x)
@@ -465,6 +467,7 @@ pub fn train_items(models_dir: &Path, items: &[TrainItem], k: &TrainKnobs) -> cr
     let mut child_losses = Vec::new();
     for (n, (w, idx, l)) in groups.iter().enumerate() {
         let id = format!("cell_l{:02}_k{:03}", k.layer, next + n);
+        crate::xiv_engine::touch_cell(&id);
         let members: Vec<&Vec<f32>> = idx.iter().map(|&i| &data[i].1).collect();
         let cell = PlaneCell {
             id: id.clone(),
@@ -568,7 +571,7 @@ pub async fn handle_consolidate(State(state): State<Arc<RuntimeAppState>>, ep: O
     let rows: Vec<_> = state.dataset_ledger.read().await.rows.values().cloned().collect();
     let dir = state.models_dir.clone();
     let r2 = req.clone();
-    let out = match tokio::task::spawn_blocking(move || consolidate(&dir, rows, &r2)).await {
+    let out = match crate::xiv_engine::spawn_blocking(move || consolidate(&dir, rows, &r2)).await {
         Ok(Ok(v)) => v,
         Ok(Err(e)) => return crate::server::api_error_response(e),
         Err(_) => return refuse(StatusCode::INTERNAL_SERVER_ERROR, "consolidation task failed"),
@@ -588,7 +591,7 @@ pub async fn handle_consolidate(State(state): State<Arc<RuntimeAppState>>, ep: O
                 let rows: Vec<_> = st.dataset_ledger.read().await.rows.values().cloned().collect();
                 let dir = st.models_dir.clone();
                 let r = sreq.clone();
-                let res = tokio::task::spawn_blocking(move || consolidate(&dir, rows, &r)).await;
+                let res = crate::xiv_engine::spawn_blocking(move || consolidate(&dir, rows, &r)).await;
                 let summary = match res {
                     Ok(Ok(v)) => json!({"ok": true, "cells_added": v["cells_added"], "canary": v["canary"]}),
                     Ok(Err(e)) => json!({"ok": false, "error": e.to_string()}),
@@ -700,6 +703,7 @@ pub async fn handle_unlearn(State(state): State<Arc<RuntimeAppState>>, ep: Optio
             .map(|c| c.id.clone())
             .collect();
         for id in &hit {
+            crate::xiv_engine::touch_cell(id);
             p.cells.remove(id);
             // Revocation record: the cell's tensor is zeroed in the hash-chained overlay.
             if let Some(ov) = p.overlay.as_mut() {
@@ -719,6 +723,7 @@ pub async fn handle_unlearn(State(state): State<Arc<RuntimeAppState>>, ep: Optio
                 .filter_map(|(k, _)| u64::from_str_radix(k, 16).ok())
                 .collect();
             for k in keys {
+                crate::xiv_engine::touch_engram(&format!("{name}#{k:016x}"));
                 if pack.tombstones.insert(k) {
                     tomb += 1;
                 }
@@ -837,6 +842,9 @@ pub async fn handle_respond(State(state): State<Arc<RuntimeAppState>>, Json(req)
         let response_id = format!("resp_{}", &sha_hex(&[req.prompt.as_bytes(), &p.trace_seq.to_le_bytes()])[..24]);
         let cites = engram_hits(p, &req.prompt, None);
         let uncertainty = cells_bald(&p.cells, &p.answers, &x, k).map(|(m, a, e, kk)| crate::xiv_layer::HopUncertainty { mean: m, aleatoric: a, epistemic: e, slices: kk, model: "cell-bald" });
+        for (pk, key, _, _) in &cites {
+            crate::xiv_engine::touch_engram(&format!("{pk}#{key:016x}"));
+        }
         let t = Trace {
             response_id,
             answer,
@@ -867,6 +875,11 @@ pub async fn handle_stacktrace(State(state): State<Arc<RuntimeAppState>>, ep: Op
             // Profile row 1860: the cell-vote uncertainty of the traced answer.
             if let (Some(axum::Extension(slot)), Some(u)) = (ep.as_ref(), t.uncertainty) {
                 slot.record(u);
+            }
+            for c in &t.activated_cells {
+                if let Some(id) = c["cell_id"].as_str() {
+                    crate::xiv_engine::touch_cell(id);
+                }
             }
             Json(json!(t)).into_response()
         }
@@ -990,6 +1003,7 @@ pub async fn handle_engram_mount(State(state): State<Arc<RuntimeAppState>>, Json
         }
         pack.tombstones = p.pack_tombstones.get(&req.name).cloned().unwrap_or_default();
         let keys = pack.n;
+        crate::xiv_engine::touch_engram(&req.name);
         p.packs.insert(req.name.clone(), pack);
         Ok(keys)
     });
@@ -1024,6 +1038,9 @@ pub async fn handle_engram_query(State(state): State<Arc<RuntimeAppState>>, Json
         return refuse(StatusCode::BAD_REQUEST, "text 1..=16384 bytes, hidden <= 1024 finite values");
     }
     let hits = with_plane(&state.models_dir, |p| engram_hits(p, &req.text, req.pack.as_deref()));
+    for (pk, k, _, _) in &hits {
+        crate::xiv_engine::touch_engram(&format!("{pk}#{k:016x}"));
+    }
     let mut fused = serde_json::Value::Null;
     let mut gate = serde_json::Value::Null;
     if let Some(h) = &req.hidden {
@@ -1168,7 +1185,7 @@ pub async fn handle_harvest(State(state): State<Arc<RuntimeAppState>>, Json(req)
     let params = crate::GenParams { max_tokens, temperature: 0.0, top_k: 0, top_p: 1.0, seed: req.seed.unwrap_or(0), ..crate::GenParams::default() };
     let probes = req.probes.clone();
     // Teacher runs on a blocking thread: every probe twice (determinism check), then the verifiers.
-    let ran = tokio::task::spawn_blocking(move || -> crate::Result<Vec<serde_json::Value>> {
+    let ran = crate::xiv_engine::spawn_blocking(move || -> crate::Result<Vec<serde_json::Value>> {
         let mut out = Vec::new();
         for p in &probes {
             let a = engine.generate(&p.prompt, &params, |_, _| true)?;
@@ -1237,7 +1254,7 @@ pub async fn handle_harvest(State(state): State<Arc<RuntimeAppState>>, Json(req)
         let knobs = TrainKnobs { layer: req.layer, epochs: req.epochs.unwrap_or(400), lr: 0.5, mitosis_loss: 0.02, canary: Vec::new(), baseline_pass_rate: 1.0, tolerance: 0.0 };
         let dir = state.models_dir.clone();
         let it = items.clone();
-        student = match tokio::task::spawn_blocking(move || train_items(&dir, &it, &knobs)).await {
+        student = match crate::xiv_engine::spawn_blocking(move || train_items(&dir, &it, &knobs)).await {
             Ok(Ok(v)) => v,
             Ok(Err(e)) => return crate::server::api_error_response(e),
             Err(_) => return refuse(StatusCode::INTERNAL_SERVER_ERROR, "student training failed"),
@@ -1291,8 +1308,9 @@ pub async fn handle_mitosis(State(state): State<Arc<RuntimeAppState>>, Json(req)
         return refuse(StatusCode::BAD_REQUEST, "epochs 1..=2000, lr in (0, 10]");
     }
     let dir = state.models_dir.clone();
-    let out = tokio::task::spawn_blocking(move || -> Result<serde_json::Value, (StatusCode, String)> {
+    let out = crate::xiv_engine::spawn_blocking(move || -> Result<serde_json::Value, (StatusCode, String)> {
         let cell = with_plane(&dir, |p| p.cells.get(&req.cell_id).cloned()).ok_or((StatusCode::NOT_FOUND, "unknown cell".to_string()))?;
+        crate::xiv_engine::touch_cell(&cell.id);
         if cell.rows.len() < 4 {
             return Err((StatusCode::CONFLICT, "a cell needs at least 4 rows to split".into()));
         }
@@ -1330,6 +1348,7 @@ pub async fn handle_mitosis(State(state): State<Arc<RuntimeAppState>>, Json(req)
             ov.append(&cell.id, 0, &vec![0u8; D * D * 4])?;
             for (n, (w, idx)) in kids.iter().enumerate() {
                 let id = format!("cell_l00_k{:03}", p.next_cell + n);
+                crate::xiv_engine::touch_cell(&id);
                 let members: Vec<&Vec<f32>> = idx.iter().map(|&i| &cell.rows[i].1).collect();
                 let child = PlaneCell {
                     id: id.clone(),
@@ -1398,6 +1417,9 @@ pub async fn handle_apoptosis(State(state): State<Arc<RuntimeAppState>>, Json(re
         let dormant: Vec<String> = hits.iter().filter(|(_, h)| **h <= max_hits).map(|(k, _)| k.clone()).collect();
         if dormant.len() >= p.cells.len() {
             return Err((StatusCode::CONFLICT, "every cell is dormant: refusing to empty the plane".into()));
+        }
+        for id in &dormant {
+            crate::xiv_engine::touch_cell(id);
         }
         if !req.dry_run {
             for id in &dormant {
@@ -1505,4 +1527,94 @@ pub async fn handle_certificate(State(state): State<Arc<RuntimeAppState>>) -> Re
     let statement = format!("nexus-growth-certificate-v1\nhead={head}\nrecords={len}\ncells={}", cells.join(","));
     let sig = key.sign(statement.as_bytes());
     Json(json!({"statement": statement, "chain_head": head, "records": len, "cells": cells, "signature": hex::encode(sig.as_ref()), "public_key": hex::encode(key.public_key().as_ref())})).into_response()
+}
+
+// =============================================================================
+// Domain XIV quality 8 (savepoint + cognitive_revert): growth-plane capture and restore.
+// The plane is the in-memory side; its files (`.growth`, `.engrams`) are captured by the savepoint host.
+// =============================================================================
+
+/// In-memory copy of the growth plane for one models folder (mounted packs are kept by name and re-mapped on restore,
+/// because a memory map cannot be cloned).
+pub(crate) struct PlaneSave {
+    cells: BTreeMap<String, PlaneCell>,
+    answers: Vec<Answer>,
+    overlay: Option<NxDeltaOverlay>,
+    next_cell: usize,
+    packs: Vec<String>,
+    pack_tombstones: BTreeMap<String, BTreeSet<u64>>,
+    traces: VecDeque<Trace>,
+    trace_seq: u64,
+    schedules: BTreeMap<String, ScheduleInfo>,
+}
+
+/// Captures the plane of `models_dir`.
+pub(crate) fn plane_save(models_dir: &Path) -> PlaneSave {
+    with_plane(models_dir, |p| PlaneSave {
+        cells: p.cells.clone(),
+        answers: p.answers.clone(),
+        overlay: p.overlay.clone(),
+        next_cell: p.next_cell,
+        packs: p.packs.keys().cloned().collect(),
+        pack_tombstones: p.pack_tombstones.clone(),
+        traces: p.traces.clone(),
+        trace_seq: p.trace_seq,
+        schedules: p.schedules.clone(),
+    })
+}
+
+/// Restores a plane captured by [`plane_save`] (call after the pack files were restored). Packs mounted since are
+/// unmounted; packs unmounted since are mapped again from their (restored) files.
+pub(crate) fn plane_restore(models_dir: &Path, s: PlaneSave) -> Result<(), String> {
+    let mut remap = Vec::new();
+    for name in &s.packs {
+        let mounted = with_plane(models_dir, |p| p.packs.contains_key(name));
+        if !mounted {
+            remap.push((name.clone(), map_pack(models_dir, name)?));
+        }
+    }
+    with_plane(models_dir, |p| {
+        p.cells = s.cells;
+        p.answers = s.answers;
+        p.overlay = s.overlay;
+        p.next_cell = s.next_cell;
+        p.packs.retain(|k, _| s.packs.contains(k));
+        for (name, mut pack) in remap {
+            pack.tombstones = s.pack_tombstones.get(&name).cloned().unwrap_or_default();
+            p.packs.insert(name, pack);
+        }
+        for (name, pack) in p.packs.iter_mut() {
+            pack.tombstones = s.pack_tombstones.get(name).cloned().unwrap_or_default();
+        }
+        p.pack_tombstones = s.pack_tombstones;
+        p.traces = s.traces;
+        p.trace_seq = s.trace_seq;
+        p.schedules = s.schedules;
+    });
+    Ok(())
+}
+
+/// SHA-256 digest of the plane state (cells with weights, answers, overlay, mounted packs, tombstones, traces, schedules).
+pub(crate) fn plane_digest(models_dir: &Path) -> String {
+    with_plane(models_dir, |p| {
+        let mut h = Sha256::new();
+        for (id, c) in &p.cells {
+            h.update(id.as_bytes());
+            h.update(serde_json::to_vec(c).unwrap_or_default());
+        }
+        for a in &p.answers {
+            h.update(a.text.as_bytes());
+            h.update(a.lineage.as_bytes());
+        }
+        h.update(serde_json::to_vec(&p.overlay).unwrap_or_default());
+        h.update(p.next_cell.to_le_bytes());
+        for k in p.packs.keys() {
+            h.update(k.as_bytes());
+        }
+        h.update(serde_json::to_vec(&p.pack_tombstones).unwrap_or_default());
+        h.update(serde_json::to_vec(&p.traces).unwrap_or_default());
+        h.update(p.trace_seq.to_le_bytes());
+        h.update(serde_json::to_vec(&p.schedules).unwrap_or_default());
+        hex::encode(h.finalize())
+    })
 }
