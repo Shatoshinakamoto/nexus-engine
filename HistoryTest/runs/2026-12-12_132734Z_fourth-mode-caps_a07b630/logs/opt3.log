@@ -1,0 +1,157 @@
+   Compiling wasmi_ir v2.0.6
+   Compiling wasmi_core v2.0.6
+   Compiling wasmi v2.0.6
+   Compiling wasmi_collections v2.0.6
+   Compiling nexus-proxy v0.1.0 (A:\nexus-tests\pcpass-e79c9bb\wt4\crates\nexus-proxy)
+   Compiling nexus-runtime v0.1.0 (A:\nexus-tests\pcpass-e79c9bb\wt4\crates\nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 2m 53s
+     Running tests\fourth_mode_mcp_nx_deep_grid.rs (A:\nexus-tests\pcpass-e79c9bb\target4\debug\deps\fourth_mode_mcp_nx_deep_grid-929784098d765a0b.exe)
+
+running 126 tests
+test deep_mcpnx_gpu_coexec_t0 ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test deep_mcpnx_gpu_coexec_t1 ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test deep_mcpnx_gpu_coexec_t2 ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test deep_mcpnx_gpu_coexec_t3 ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test deep_mcpnx_gpu_coexec_t4 ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test deep_viii_engines_do_real_mcp_nx_work ... ok
+test deep_viii_pins_airlock ... ok
+test deep_viii_pins_anchor ... ok
+test deep_viii_pins_attribution ... ok
+test deep_viii_pins_bitemporal ... ok
+test deep_viii_pins_canary ... ok
+test deep_viii_pins_cow_overlay ... ok
+test deep_viii_pins_divergence ... ok
+test deep_viii_pins_merkle ... ok
+test deep_viii_pins_novelty ... ok
+test deep_viii_pins_outbound_scrub ... ok
+test deep_viii_pins_power ... ok
+test deep_viii_pins_prefetch ... ok
+test deep_viii_pins_proof_receipt ... ok
+test deep_viii_pins_quarantine ... ok
+test deep_viii_pins_savepoint ... ok
+test deep_viii_pins_sla ... ok
+test deep_viii_pins_sqlite_acid ... ok
+test deep_viii_pins_ssm_coupling ... ok
+test deep_viii_pins_telemetry ... ok
+test deep_viii_pins_tenant ... ok
+test deep_viii_pins_ternary_lut ... ok
+test deep_viii_pins_tombstone ... ok
+test deep_viii_pins_verifier_gate ... ok
+test deep_viii_pins_zero_copy ... ok
+test deep_viii_pipe_airlock ... ok
+test deep_viii_pipe_anchor ... ok
+test deep_viii_pipe_attribution ... ok
+test deep_viii_pipe_bitemporal ... ok
+test deep_viii_pipe_canary ... ok
+test deep_viii_pipe_cow_overlay ... ok
+test deep_viii_pipe_divergence ... ok
+test deep_viii_pipe_merkle ... ok
+test deep_viii_pipe_novelty ... ok
+test deep_viii_pipe_outbound_scrub ... ok
+test deep_viii_pipe_power ... ok
+test deep_viii_pipe_prefetch ... ok
+test deep_viii_pipe_proof_receipt ... ok
+test deep_viii_pipe_quarantine ... ok
+test deep_viii_pipe_savepoint ... ok
+test deep_viii_pipe_sla ... ok
+test deep_viii_pipe_sqlite_acid ... ok
+test deep_viii_pipe_ssm_coupling ... ok
+test deep_viii_pipe_telemetry ... ok
+test deep_viii_pipe_tenant ... ok
+test deep_viii_pipe_ternary_lut ... ok
+test deep_viii_pipe_tombstone ... ok
+test deep_viii_pipe_verifier_gate ... ok
+test deep_viii_pipe_zero_copy ... ok
+test deep_viii_router_airlock ... ok
+test deep_viii_router_anchor ... ok
+test deep_viii_router_attribution ... ok
+test deep_viii_router_bitemporal ... ok
+test deep_viii_router_canary ... ok
+test deep_viii_router_cow_overlay ... ok
+test deep_viii_router_divergence ... ok
+test deep_viii_router_merkle ... ok
+test deep_viii_router_novelty ... ok
+test deep_viii_router_outbound_scrub ... ok
+test deep_viii_router_power ... ok
+test deep_viii_router_prefetch ... ok
+test deep_viii_router_proof_receipt ... ok
+test deep_viii_router_quarantine ... ok
+test deep_viii_router_savepoint ... ok
+test deep_viii_router_sla ... ok
+test deep_viii_router_sqlite_acid ... ok
+test deep_viii_router_ssm_coupling ... ok
+test deep_viii_router_telemetry ... ok
+test deep_viii_router_tenant ... ok
+test deep_viii_router_ternary_lut ... ok
+test deep_viii_router_tombstone ... ok
+test deep_viii_router_verifier_gate ... ok
+test deep_viii_router_zero_copy ... ok
+test deep_viii_transport_airlock ... ok
+test deep_viii_transport_anchor ... ok
+test deep_viii_transport_attribution ... ok
+test deep_viii_transport_bitemporal ... ok
+test deep_viii_transport_canary ... ok
+test deep_viii_transport_cow_overlay ... ok
+test deep_viii_transport_divergence ... ok
+test deep_viii_transport_merkle ... ok
+test deep_viii_transport_novelty ... ok
+test deep_viii_transport_outbound_scrub ... ok
+test deep_viii_transport_power ... ok
+test deep_viii_transport_prefetch ... ok
+test deep_viii_transport_proof_receipt ... ok
+test deep_viii_transport_quarantine ... ok
+test deep_viii_transport_savepoint ... ok
+test deep_viii_transport_sla ... ok
+test deep_viii_transport_sqlite_acid ... ok
+test deep_viii_transport_ssm_coupling ... ok
+test deep_viii_transport_telemetry ... ok
+test deep_viii_transport_tenant ... ok
+test deep_viii_transport_ternary_lut ... ok
+test deep_viii_transport_tombstone ... ok
+test deep_viii_transport_verifier_gate ... ok
+test deep_viii_transport_zero_copy ... ok
+test deep_viii_wasi_airlock ... ok
+test deep_viii_wasi_anchor ... ok
+test deep_viii_wasi_attribution ... ok
+test deep_viii_wasi_bitemporal ... ok
+test deep_viii_wasi_canary ... ok
+test deep_viii_wasi_cow_overlay ... ok
+test deep_viii_wasi_divergence ... ok
+test deep_viii_wasi_merkle ... ok
+test deep_viii_wasi_novelty ... ok
+test deep_viii_wasi_outbound_scrub ... ok
+test deep_viii_wasi_power ... ok
+test deep_viii_wasi_prefetch ... ok
+test deep_viii_wasi_proof_receipt ... ok
+test deep_viii_wasi_quarantine ... ok
+test deep_viii_wasi_savepoint ... ok
+test deep_viii_wasi_sla ... ok
+test deep_viii_wasi_sqlite_acid ... ok
+test deep_viii_wasi_ssm_coupling ... ok
+test deep_viii_wasi_telemetry ... ok
+test deep_viii_wasi_tenant ... ok
+test deep_viii_wasi_ternary_lut ... ok
+test deep_viii_wasi_tombstone ... ok
+test deep_viii_wasi_verifier_gate ... ok
+test deep_viii_wasi_zero_copy ... ok
+
+test result: ok. 121 passed; 0 failed; 5 ignored; 0 measured; 0 filtered out; finished in 7.54s
+
+     Running tests\fourth_mode_mcp_nx_more_caps.rs (A:\nexus-tests\pcpass-e79c9bb\target4\debug\deps\fourth_mode_mcp_nx_more_caps-3a438ce87e007b6a.exe)
+
+running 12 tests
+test cap1328_1329_wasi_binary_frames ... ok
+test cap1336_1337_wasi_pre_execution_gate ... ok
+test cap1344_1345_wasi_provenance_receipts ... ok
+test cap1352_1353_wasi_bounded_memory_and_latency ... ok
+test cap1358_validator_savepoint_rollback_and_recovery ... ok
+test cap1360_1361_wasi_rollback_and_crash_recovery ... ok
+test cap291_failure_memory_blocks_identical_retry_with_hint ... ok
+test cap295_speculative_readonly_prefetch ... ok
+test cap296_inprocess_wasi_micro_tool_sandbox ... ok
+test cap297_verified_ephemeral_tool_synthesis ... ok
+test cap310_tool_competence_self_calibration ... ok
+test cap313_resource_and_prompt_subscription_sync ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.32s
+
