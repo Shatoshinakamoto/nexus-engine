@@ -1,3 +1,13 @@
+## 2026-12-12 - Domain XIV engine columns on nexus-proxy
+### Added
+- nexus-proxy now runs the engine quality columns on its 12 grid endpoints (db, airlock, artifacts, MCP): wire (q6), attribution (q14),
+  backpressure (q16) and deterministic lock (q17) on all 12, savepoint + revert (q8) on the 8 database endpoints. New savepoint participant
+  `crates/nexus-proxy/src/xiv_proxy_host.rs` (SQLite-NX database + proxy store, SQLite online-backup images in
+  `crates/nexus-store/src/sqlite_nx/xiv_savepoint.rs`) and the journal route `GET /v1/nexus/layer/savepoints` (management token).
+- Test `crates/nexus-proxy/tests/fourth_mode_xiv_proxy_engine.rs` (5 tests); 56 CAP ids verified. Run `HistoryTest/runs/2026-12-12_144122Z_fourth-mode-caps_41fe451` (59/59 across 5 suites).
+### Changed
+- `xiv_engine::Snapshot` is `Box<dyn Any + Send>` (no `Sync`), so a snapshot can own a SQLite connection.
+
 ## 2026-12-12 - Domain XIV engine quality columns 6/8/14/16/17/19 (opt-in, runtime grid)
 ### Added
 - `crates/nexus-runtime/src/xiv_engine.rs` + `xiv_engine_host.rs`: six more opt-in quality columns of the `/v1/nexus/*` layer,

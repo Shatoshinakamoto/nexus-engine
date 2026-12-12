@@ -49420,13 +49420,13 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16190. [x] CAP-16190 — POST /v1/nexus/db/twin/index × Idempotency-Key Deduplication & Atomic Replay Cache:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for incremental <15ms Tree-Sitter/AST/Call-Graph/Taint Codebase Twin indexing with idempotency-key deduplication & atomic replay cache.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/db/twin/index for incremental <15ms Tree-Sitter/AST/Call-Graph/Taint Codebase Twin indexing and guarantees safe retry semantics without duplicate state mutations or double training.
-16191. [ ] CAP-16191 — POST /v1/nexus/db/twin/index × Zero-Copy Binary NEXUS-Wire v1 & Shared-Memory Transport:
+16191. [x] CAP-16191 — POST /v1/nexus/db/twin/index × Zero-Copy Binary NEXUS-Wire v1 & Shared-Memory Transport:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for incremental <15ms Tree-Sitter/AST/Call-Graph/Taint Codebase Twin indexing with zero-copy binary nexus-wire v1 & shared-memory transport.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/db/twin/index for incremental <15ms Tree-Sitter/AST/Call-Graph/Taint Codebase Twin indexing and bypasses UTF-8 JSON serialization via memfd / art_<hash12> descriptor passing.
 16192. [x] CAP-16192 — POST /v1/nexus/db/twin/index × Dry-Run / Shadow-Arena Preview Mode (?dry_run=true):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for incremental <15ms Tree-Sitter/AST/Call-Graph/Taint Codebase Twin indexing with dry-run / shadow-arena preview mode (?dry_run=true).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/db/twin/index for incremental <15ms Tree-Sitter/AST/Call-Graph/Taint Codebase Twin indexing and simulates the exact weight, state, or DB diff in a CoW overlay without committing.
-16193. [ ] CAP-16193 — POST /v1/nexus/db/twin/index × Transactional SQLite Savepoint & cognitive_revert Hook:
+16193. [x] CAP-16193 — POST /v1/nexus/db/twin/index × Transactional SQLite Savepoint & cognitive_revert Hook:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for incremental <15ms Tree-Sitter/AST/Call-Graph/Taint Codebase Twin indexing with transactional sqlite savepoint & cognitive_revert hook.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/db/twin/index for incremental <15ms Tree-Sitter/AST/Call-Graph/Taint Codebase Twin indexing and rolls back both database mutations and SSM neural state on any downstream error.
 16194. [x] CAP-16194 — POST /v1/nexus/db/twin/index × Multi-Tenant (tenant_id, workspace_id) Cryptographic Isolation:
@@ -49444,16 +49444,16 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16198. [x] CAP-16198 — POST /v1/nexus/db/twin/index × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for incremental <15ms Tree-Sitter/AST/Call-Graph/Taint Codebase Twin indexing with streaming server-sent events (sse) & multiplexed websocket frames.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/db/twin/index for incremental <15ms Tree-Sitter/AST/Call-Graph/Taint Codebase Twin indexing and streams real-time progress bitmaps, epistemic scores, and RFC 6902 state patches.
-16199. [ ] CAP-16199 — POST /v1/nexus/db/twin/index × Neural Stack-Trace & Micro-Cell Attribution Footer:
+16199. [x] CAP-16199 — POST /v1/nexus/db/twin/index × Neural Stack-Trace & Micro-Cell Attribution Footer:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for incremental <15ms Tree-Sitter/AST/Call-Graph/Taint Codebase Twin indexing with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/db/twin/index for incremental <15ms Tree-Sitter/AST/Call-Graph/Taint Codebase Twin indexing and reports the exact cell_l*_k* IDs and SEG 4 Engram nodes involved in the call.
 16200. [x] CAP-16200 — POST /v1/nexus/db/twin/index × Fail-Closed Sanitized Error Envelope (Zero Stack-Trace Leak):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for incremental <15ms Tree-Sitter/AST/Call-Graph/Taint Codebase Twin indexing with fail-closed sanitized error envelope (zero stack-trace leak).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/db/twin/index for incremental <15ms Tree-Sitter/AST/Call-Graph/Taint Codebase Twin indexing and returns actionable error codes while satisfying OWASP ASVS V7.4 / T2-F20-05.
-16201. [ ] CAP-16201 — POST /v1/nexus/db/twin/index × Hardware Proprioception Backpressure & Graceful Degradation:
+16201. [x] CAP-16201 — POST /v1/nexus/db/twin/index × Hardware Proprioception Backpressure & Graceful Degradation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for incremental <15ms Tree-Sitter/AST/Call-Graph/Taint Codebase Twin indexing with hardware proprioception backpressure & graceful degradation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/db/twin/index for incremental <15ms Tree-Sitter/AST/Call-Graph/Taint Codebase Twin indexing and automatically steps down #B slice width instead of OOM-crashing under load.
-16202. [ ] CAP-16202 — POST /v1/nexus/db/twin/index × Deterministic Seed & Bit-Exact Integer Accumulator Lock:
+16202. [x] CAP-16202 — POST /v1/nexus/db/twin/index × Deterministic Seed & Bit-Exact Integer Accumulator Lock:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for incremental <15ms Tree-Sitter/AST/Call-Graph/Taint Codebase Twin indexing with deterministic seed & bit-exact integer accumulator lock.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/db/twin/index for incremental <15ms Tree-Sitter/AST/Call-Graph/Taint Codebase Twin indexing and guarantees 100% reproducible API outputs across x86, ARM, Linux, macOS, and Windows.
 16203. [x] CAP-16203 — POST /v1/nexus/db/twin/index × Prometheus / OpenTelemetry Structured Trace Span Export:
@@ -49495,13 +49495,13 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16215. [x] CAP-16215 — POST /v1/nexus/db/twin/impact × Idempotency-Key Deduplication & Atomic Replay Cache:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for transitive blast-radius cone calculation for proposed struct/function edits with idempotency-key deduplication & atomic replay cache.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/db/twin/impact for transitive blast-radius cone calculation for proposed struct/function edits and guarantees safe retry semantics without duplicate state mutations or double training.
-16216. [ ] CAP-16216 — POST /v1/nexus/db/twin/impact × Zero-Copy Binary NEXUS-Wire v1 & Shared-Memory Transport:
+16216. [x] CAP-16216 — POST /v1/nexus/db/twin/impact × Zero-Copy Binary NEXUS-Wire v1 & Shared-Memory Transport:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for transitive blast-radius cone calculation for proposed struct/function edits with zero-copy binary nexus-wire v1 & shared-memory transport.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/db/twin/impact for transitive blast-radius cone calculation for proposed struct/function edits and bypasses UTF-8 JSON serialization via memfd / art_<hash12> descriptor passing.
 16217. [x] CAP-16217 — POST /v1/nexus/db/twin/impact × Dry-Run / Shadow-Arena Preview Mode (?dry_run=true):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for transitive blast-radius cone calculation for proposed struct/function edits with dry-run / shadow-arena preview mode (?dry_run=true).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/db/twin/impact for transitive blast-radius cone calculation for proposed struct/function edits and simulates the exact weight, state, or DB diff in a CoW overlay without committing.
-16218. [ ] CAP-16218 — POST /v1/nexus/db/twin/impact × Transactional SQLite Savepoint & cognitive_revert Hook:
+16218. [x] CAP-16218 — POST /v1/nexus/db/twin/impact × Transactional SQLite Savepoint & cognitive_revert Hook:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for transitive blast-radius cone calculation for proposed struct/function edits with transactional sqlite savepoint & cognitive_revert hook.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/db/twin/impact for transitive blast-radius cone calculation for proposed struct/function edits and rolls back both database mutations and SSM neural state on any downstream error.
 16219. [x] CAP-16219 — POST /v1/nexus/db/twin/impact × Multi-Tenant (tenant_id, workspace_id) Cryptographic Isolation:
@@ -49519,16 +49519,16 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16223. [x] CAP-16223 — POST /v1/nexus/db/twin/impact × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for transitive blast-radius cone calculation for proposed struct/function edits with streaming server-sent events (sse) & multiplexed websocket frames.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/db/twin/impact for transitive blast-radius cone calculation for proposed struct/function edits and streams real-time progress bitmaps, epistemic scores, and RFC 6902 state patches.
-16224. [ ] CAP-16224 — POST /v1/nexus/db/twin/impact × Neural Stack-Trace & Micro-Cell Attribution Footer:
+16224. [x] CAP-16224 — POST /v1/nexus/db/twin/impact × Neural Stack-Trace & Micro-Cell Attribution Footer:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for transitive blast-radius cone calculation for proposed struct/function edits with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/db/twin/impact for transitive blast-radius cone calculation for proposed struct/function edits and reports the exact cell_l*_k* IDs and SEG 4 Engram nodes involved in the call.
 16225. [x] CAP-16225 — POST /v1/nexus/db/twin/impact × Fail-Closed Sanitized Error Envelope (Zero Stack-Trace Leak):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for transitive blast-radius cone calculation for proposed struct/function edits with fail-closed sanitized error envelope (zero stack-trace leak).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/db/twin/impact for transitive blast-radius cone calculation for proposed struct/function edits and returns actionable error codes while satisfying OWASP ASVS V7.4 / T2-F20-05.
-16226. [ ] CAP-16226 — POST /v1/nexus/db/twin/impact × Hardware Proprioception Backpressure & Graceful Degradation:
+16226. [x] CAP-16226 — POST /v1/nexus/db/twin/impact × Hardware Proprioception Backpressure & Graceful Degradation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for transitive blast-radius cone calculation for proposed struct/function edits with hardware proprioception backpressure & graceful degradation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/db/twin/impact for transitive blast-radius cone calculation for proposed struct/function edits and automatically steps down #B slice width instead of OOM-crashing under load.
-16227. [ ] CAP-16227 — POST /v1/nexus/db/twin/impact × Deterministic Seed & Bit-Exact Integer Accumulator Lock:
+16227. [x] CAP-16227 — POST /v1/nexus/db/twin/impact × Deterministic Seed & Bit-Exact Integer Accumulator Lock:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for transitive blast-radius cone calculation for proposed struct/function edits with deterministic seed & bit-exact integer accumulator lock.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/db/twin/impact for transitive blast-radius cone calculation for proposed struct/function edits and guarantees 100% reproducible API outputs across x86, ARM, Linux, macOS, and Windows.
 16228. [x] CAP-16228 — POST /v1/nexus/db/twin/impact × Prometheus / OpenTelemetry Structured Trace Span Export:
@@ -49570,13 +49570,13 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16240. [x] CAP-16240 — POST /v1/nexus/db/query × Idempotency-Key Deduplication & Atomic Replay Cache:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for single-transaction hybrid SQL + FTS5 BM25 + Float32 Vector + CSR Graph query with idempotency-key deduplication & atomic replay cache.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/db/query for single-transaction hybrid SQL + FTS5 BM25 + Float32 Vector + CSR Graph query and guarantees safe retry semantics without duplicate state mutations or double training.
-16241. [ ] CAP-16241 — POST /v1/nexus/db/query × Zero-Copy Binary NEXUS-Wire v1 & Shared-Memory Transport:
+16241. [x] CAP-16241 — POST /v1/nexus/db/query × Zero-Copy Binary NEXUS-Wire v1 & Shared-Memory Transport:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for single-transaction hybrid SQL + FTS5 BM25 + Float32 Vector + CSR Graph query with zero-copy binary nexus-wire v1 & shared-memory transport.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/db/query for single-transaction hybrid SQL + FTS5 BM25 + Float32 Vector + CSR Graph query and bypasses UTF-8 JSON serialization via memfd / art_<hash12> descriptor passing.
 16242. [x] CAP-16242 — POST /v1/nexus/db/query × Dry-Run / Shadow-Arena Preview Mode (?dry_run=true):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for single-transaction hybrid SQL + FTS5 BM25 + Float32 Vector + CSR Graph query with dry-run / shadow-arena preview mode (?dry_run=true).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/db/query for single-transaction hybrid SQL + FTS5 BM25 + Float32 Vector + CSR Graph query and simulates the exact weight, state, or DB diff in a CoW overlay without committing.
-16243. [ ] CAP-16243 — POST /v1/nexus/db/query × Transactional SQLite Savepoint & cognitive_revert Hook:
+16243. [x] CAP-16243 — POST /v1/nexus/db/query × Transactional SQLite Savepoint & cognitive_revert Hook:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for single-transaction hybrid SQL + FTS5 BM25 + Float32 Vector + CSR Graph query with transactional sqlite savepoint & cognitive_revert hook.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/db/query for single-transaction hybrid SQL + FTS5 BM25 + Float32 Vector + CSR Graph query and rolls back both database mutations and SSM neural state on any downstream error.
 16244. [x] CAP-16244 — POST /v1/nexus/db/query × Multi-Tenant (tenant_id, workspace_id) Cryptographic Isolation:
@@ -49594,16 +49594,16 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16248. [x] CAP-16248 — POST /v1/nexus/db/query × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for single-transaction hybrid SQL + FTS5 BM25 + Float32 Vector + CSR Graph query with streaming server-sent events (sse) & multiplexed websocket frames.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/db/query for single-transaction hybrid SQL + FTS5 BM25 + Float32 Vector + CSR Graph query and streams real-time progress bitmaps, epistemic scores, and RFC 6902 state patches.
-16249. [ ] CAP-16249 — POST /v1/nexus/db/query × Neural Stack-Trace & Micro-Cell Attribution Footer:
+16249. [x] CAP-16249 — POST /v1/nexus/db/query × Neural Stack-Trace & Micro-Cell Attribution Footer:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for single-transaction hybrid SQL + FTS5 BM25 + Float32 Vector + CSR Graph query with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/db/query for single-transaction hybrid SQL + FTS5 BM25 + Float32 Vector + CSR Graph query and reports the exact cell_l*_k* IDs and SEG 4 Engram nodes involved in the call.
 16250. [x] CAP-16250 — POST /v1/nexus/db/query × Fail-Closed Sanitized Error Envelope (Zero Stack-Trace Leak):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for single-transaction hybrid SQL + FTS5 BM25 + Float32 Vector + CSR Graph query with fail-closed sanitized error envelope (zero stack-trace leak).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/db/query for single-transaction hybrid SQL + FTS5 BM25 + Float32 Vector + CSR Graph query and returns actionable error codes while satisfying OWASP ASVS V7.4 / T2-F20-05.
-16251. [ ] CAP-16251 — POST /v1/nexus/db/query × Hardware Proprioception Backpressure & Graceful Degradation:
+16251. [x] CAP-16251 — POST /v1/nexus/db/query × Hardware Proprioception Backpressure & Graceful Degradation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for single-transaction hybrid SQL + FTS5 BM25 + Float32 Vector + CSR Graph query with hardware proprioception backpressure & graceful degradation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/db/query for single-transaction hybrid SQL + FTS5 BM25 + Float32 Vector + CSR Graph query and automatically steps down #B slice width instead of OOM-crashing under load.
-16252. [ ] CAP-16252 — POST /v1/nexus/db/query × Deterministic Seed & Bit-Exact Integer Accumulator Lock:
+16252. [x] CAP-16252 — POST /v1/nexus/db/query × Deterministic Seed & Bit-Exact Integer Accumulator Lock:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for single-transaction hybrid SQL + FTS5 BM25 + Float32 Vector + CSR Graph query with deterministic seed & bit-exact integer accumulator lock.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/db/query for single-transaction hybrid SQL + FTS5 BM25 + Float32 Vector + CSR Graph query and guarantees 100% reproducible API outputs across x86, ARM, Linux, macOS, and Windows.
 16253. [x] CAP-16253 — POST /v1/nexus/db/query × Prometheus / OpenTelemetry Structured Trace Span Export:
@@ -49645,13 +49645,13 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16265. [x] CAP-16265 — POST /v1/nexus/db/bitemporal × Idempotency-Key Deduplication & Atomic Replay Cache:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for point-in-time as_of_utc valid-time and transaction-time evidence query with idempotency-key deduplication & atomic replay cache.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/db/bitemporal for point-in-time as_of_utc valid-time and transaction-time evidence query and guarantees safe retry semantics without duplicate state mutations or double training.
-16266. [ ] CAP-16266 — POST /v1/nexus/db/bitemporal × Zero-Copy Binary NEXUS-Wire v1 & Shared-Memory Transport:
+16266. [x] CAP-16266 — POST /v1/nexus/db/bitemporal × Zero-Copy Binary NEXUS-Wire v1 & Shared-Memory Transport:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for point-in-time as_of_utc valid-time and transaction-time evidence query with zero-copy binary nexus-wire v1 & shared-memory transport.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/db/bitemporal for point-in-time as_of_utc valid-time and transaction-time evidence query and bypasses UTF-8 JSON serialization via memfd / art_<hash12> descriptor passing.
 16267. [x] CAP-16267 — POST /v1/nexus/db/bitemporal × Dry-Run / Shadow-Arena Preview Mode (?dry_run=true):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for point-in-time as_of_utc valid-time and transaction-time evidence query with dry-run / shadow-arena preview mode (?dry_run=true).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/db/bitemporal for point-in-time as_of_utc valid-time and transaction-time evidence query and simulates the exact weight, state, or DB diff in a CoW overlay without committing.
-16268. [ ] CAP-16268 — POST /v1/nexus/db/bitemporal × Transactional SQLite Savepoint & cognitive_revert Hook:
+16268. [x] CAP-16268 — POST /v1/nexus/db/bitemporal × Transactional SQLite Savepoint & cognitive_revert Hook:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for point-in-time as_of_utc valid-time and transaction-time evidence query with transactional sqlite savepoint & cognitive_revert hook.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/db/bitemporal for point-in-time as_of_utc valid-time and transaction-time evidence query and rolls back both database mutations and SSM neural state on any downstream error.
 16269. [x] CAP-16269 — POST /v1/nexus/db/bitemporal × Multi-Tenant (tenant_id, workspace_id) Cryptographic Isolation:
@@ -49669,16 +49669,16 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16273. [x] CAP-16273 — POST /v1/nexus/db/bitemporal × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for point-in-time as_of_utc valid-time and transaction-time evidence query with streaming server-sent events (sse) & multiplexed websocket frames.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/db/bitemporal for point-in-time as_of_utc valid-time and transaction-time evidence query and streams real-time progress bitmaps, epistemic scores, and RFC 6902 state patches.
-16274. [ ] CAP-16274 — POST /v1/nexus/db/bitemporal × Neural Stack-Trace & Micro-Cell Attribution Footer:
+16274. [x] CAP-16274 — POST /v1/nexus/db/bitemporal × Neural Stack-Trace & Micro-Cell Attribution Footer:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for point-in-time as_of_utc valid-time and transaction-time evidence query with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/db/bitemporal for point-in-time as_of_utc valid-time and transaction-time evidence query and reports the exact cell_l*_k* IDs and SEG 4 Engram nodes involved in the call.
 16275. [x] CAP-16275 — POST /v1/nexus/db/bitemporal × Fail-Closed Sanitized Error Envelope (Zero Stack-Trace Leak):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for point-in-time as_of_utc valid-time and transaction-time evidence query with fail-closed sanitized error envelope (zero stack-trace leak).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/db/bitemporal for point-in-time as_of_utc valid-time and transaction-time evidence query and returns actionable error codes while satisfying OWASP ASVS V7.4 / T2-F20-05.
-16276. [ ] CAP-16276 — POST /v1/nexus/db/bitemporal × Hardware Proprioception Backpressure & Graceful Degradation:
+16276. [x] CAP-16276 — POST /v1/nexus/db/bitemporal × Hardware Proprioception Backpressure & Graceful Degradation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for point-in-time as_of_utc valid-time and transaction-time evidence query with hardware proprioception backpressure & graceful degradation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/db/bitemporal for point-in-time as_of_utc valid-time and transaction-time evidence query and automatically steps down #B slice width instead of OOM-crashing under load.
-16277. [ ] CAP-16277 — POST /v1/nexus/db/bitemporal × Deterministic Seed & Bit-Exact Integer Accumulator Lock:
+16277. [x] CAP-16277 — POST /v1/nexus/db/bitemporal × Deterministic Seed & Bit-Exact Integer Accumulator Lock:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for point-in-time as_of_utc valid-time and transaction-time evidence query with deterministic seed & bit-exact integer accumulator lock.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/db/bitemporal for point-in-time as_of_utc valid-time and transaction-time evidence query and guarantees 100% reproducible API outputs across x86, ARM, Linux, macOS, and Windows.
 16278. [x] CAP-16278 — POST /v1/nexus/db/bitemporal × Prometheus / OpenTelemetry Structured Trace Span Export:
@@ -49720,13 +49720,13 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16290. [x] CAP-16290 — POST /v1/nexus/db/migrate-dryrun × Idempotency-Key Deduplication & Atomic Replay Cache:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for copy-on-write ephemeral SQLite fork verification for proposed DDL/DML with idempotency-key deduplication & atomic replay cache.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/db/migrate-dryrun for copy-on-write ephemeral SQLite fork verification for proposed DDL/DML and guarantees safe retry semantics without duplicate state mutations or double training.
-16291. [ ] CAP-16291 — POST /v1/nexus/db/migrate-dryrun × Zero-Copy Binary NEXUS-Wire v1 & Shared-Memory Transport:
+16291. [x] CAP-16291 — POST /v1/nexus/db/migrate-dryrun × Zero-Copy Binary NEXUS-Wire v1 & Shared-Memory Transport:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for copy-on-write ephemeral SQLite fork verification for proposed DDL/DML with zero-copy binary nexus-wire v1 & shared-memory transport.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/db/migrate-dryrun for copy-on-write ephemeral SQLite fork verification for proposed DDL/DML and bypasses UTF-8 JSON serialization via memfd / art_<hash12> descriptor passing.
 16292. [x] CAP-16292 — POST /v1/nexus/db/migrate-dryrun × Dry-Run / Shadow-Arena Preview Mode (?dry_run=true):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for copy-on-write ephemeral SQLite fork verification for proposed DDL/DML with dry-run / shadow-arena preview mode (?dry_run=true).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/db/migrate-dryrun for copy-on-write ephemeral SQLite fork verification for proposed DDL/DML and simulates the exact weight, state, or DB diff in a CoW overlay without committing.
-16293. [ ] CAP-16293 — POST /v1/nexus/db/migrate-dryrun × Transactional SQLite Savepoint & cognitive_revert Hook:
+16293. [x] CAP-16293 — POST /v1/nexus/db/migrate-dryrun × Transactional SQLite Savepoint & cognitive_revert Hook:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for copy-on-write ephemeral SQLite fork verification for proposed DDL/DML with transactional sqlite savepoint & cognitive_revert hook.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/db/migrate-dryrun for copy-on-write ephemeral SQLite fork verification for proposed DDL/DML and rolls back both database mutations and SSM neural state on any downstream error.
 16294. [x] CAP-16294 — POST /v1/nexus/db/migrate-dryrun × Multi-Tenant (tenant_id, workspace_id) Cryptographic Isolation:
@@ -49744,16 +49744,16 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16298. [x] CAP-16298 — POST /v1/nexus/db/migrate-dryrun × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for copy-on-write ephemeral SQLite fork verification for proposed DDL/DML with streaming server-sent events (sse) & multiplexed websocket frames.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/db/migrate-dryrun for copy-on-write ephemeral SQLite fork verification for proposed DDL/DML and streams real-time progress bitmaps, epistemic scores, and RFC 6902 state patches.
-16299. [ ] CAP-16299 — POST /v1/nexus/db/migrate-dryrun × Neural Stack-Trace & Micro-Cell Attribution Footer:
+16299. [x] CAP-16299 — POST /v1/nexus/db/migrate-dryrun × Neural Stack-Trace & Micro-Cell Attribution Footer:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for copy-on-write ephemeral SQLite fork verification for proposed DDL/DML with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/db/migrate-dryrun for copy-on-write ephemeral SQLite fork verification for proposed DDL/DML and reports the exact cell_l*_k* IDs and SEG 4 Engram nodes involved in the call.
 16300. [x] CAP-16300 — POST /v1/nexus/db/migrate-dryrun × Fail-Closed Sanitized Error Envelope (Zero Stack-Trace Leak):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for copy-on-write ephemeral SQLite fork verification for proposed DDL/DML with fail-closed sanitized error envelope (zero stack-trace leak).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/db/migrate-dryrun for copy-on-write ephemeral SQLite fork verification for proposed DDL/DML and returns actionable error codes while satisfying OWASP ASVS V7.4 / T2-F20-05.
-16301. [ ] CAP-16301 — POST /v1/nexus/db/migrate-dryrun × Hardware Proprioception Backpressure & Graceful Degradation:
+16301. [x] CAP-16301 — POST /v1/nexus/db/migrate-dryrun × Hardware Proprioception Backpressure & Graceful Degradation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for copy-on-write ephemeral SQLite fork verification for proposed DDL/DML with hardware proprioception backpressure & graceful degradation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/db/migrate-dryrun for copy-on-write ephemeral SQLite fork verification for proposed DDL/DML and automatically steps down #B slice width instead of OOM-crashing under load.
-16302. [ ] CAP-16302 — POST /v1/nexus/db/migrate-dryrun × Deterministic Seed & Bit-Exact Integer Accumulator Lock:
+16302. [x] CAP-16302 — POST /v1/nexus/db/migrate-dryrun × Deterministic Seed & Bit-Exact Integer Accumulator Lock:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for copy-on-write ephemeral SQLite fork verification for proposed DDL/DML with deterministic seed & bit-exact integer accumulator lock.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/db/migrate-dryrun for copy-on-write ephemeral SQLite fork verification for proposed DDL/DML and guarantees 100% reproducible API outputs across x86, ARM, Linux, macOS, and Windows.
 16303. [x] CAP-16303 — POST /v1/nexus/db/migrate-dryrun × Prometheus / OpenTelemetry Structured Trace Span Export:
@@ -49795,13 +49795,13 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16315. [x] CAP-16315 — POST /v1/nexus/airlock/ingest × Idempotency-Key Deduplication & Atomic Replay Cache:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for lossless binary/text SHA-256 archival and ~30-token Concept Map generation with idempotency-key deduplication & atomic replay cache.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/airlock/ingest for lossless binary/text SHA-256 archival and ~30-token Concept Map generation and guarantees safe retry semantics without duplicate state mutations or double training.
-16316. [ ] CAP-16316 — POST /v1/nexus/airlock/ingest × Zero-Copy Binary NEXUS-Wire v1 & Shared-Memory Transport:
+16316. [x] CAP-16316 — POST /v1/nexus/airlock/ingest × Zero-Copy Binary NEXUS-Wire v1 & Shared-Memory Transport:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for lossless binary/text SHA-256 archival and ~30-token Concept Map generation with zero-copy binary nexus-wire v1 & shared-memory transport.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/airlock/ingest for lossless binary/text SHA-256 archival and ~30-token Concept Map generation and bypasses UTF-8 JSON serialization via memfd / art_<hash12> descriptor passing.
 16317. [x] CAP-16317 — POST /v1/nexus/airlock/ingest × Dry-Run / Shadow-Arena Preview Mode (?dry_run=true):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for lossless binary/text SHA-256 archival and ~30-token Concept Map generation with dry-run / shadow-arena preview mode (?dry_run=true).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/airlock/ingest for lossless binary/text SHA-256 archival and ~30-token Concept Map generation and simulates the exact weight, state, or DB diff in a CoW overlay without committing.
-16318. [ ] CAP-16318 — POST /v1/nexus/airlock/ingest × Transactional SQLite Savepoint & cognitive_revert Hook:
+16318. [x] CAP-16318 — POST /v1/nexus/airlock/ingest × Transactional SQLite Savepoint & cognitive_revert Hook:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for lossless binary/text SHA-256 archival and ~30-token Concept Map generation with transactional sqlite savepoint & cognitive_revert hook.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/airlock/ingest for lossless binary/text SHA-256 archival and ~30-token Concept Map generation and rolls back both database mutations and SSM neural state on any downstream error.
 16319. [x] CAP-16319 — POST /v1/nexus/airlock/ingest × Multi-Tenant (tenant_id, workspace_id) Cryptographic Isolation:
@@ -49819,16 +49819,16 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16323. [x] CAP-16323 — POST /v1/nexus/airlock/ingest × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for lossless binary/text SHA-256 archival and ~30-token Concept Map generation with streaming server-sent events (sse) & multiplexed websocket frames.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/airlock/ingest for lossless binary/text SHA-256 archival and ~30-token Concept Map generation and streams real-time progress bitmaps, epistemic scores, and RFC 6902 state patches.
-16324. [ ] CAP-16324 — POST /v1/nexus/airlock/ingest × Neural Stack-Trace & Micro-Cell Attribution Footer:
+16324. [x] CAP-16324 — POST /v1/nexus/airlock/ingest × Neural Stack-Trace & Micro-Cell Attribution Footer:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for lossless binary/text SHA-256 archival and ~30-token Concept Map generation with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/airlock/ingest for lossless binary/text SHA-256 archival and ~30-token Concept Map generation and reports the exact cell_l*_k* IDs and SEG 4 Engram nodes involved in the call.
 16325. [ ] CAP-16325 — POST /v1/nexus/airlock/ingest × Fail-Closed Sanitized Error Envelope (Zero Stack-Trace Leak):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for lossless binary/text SHA-256 archival and ~30-token Concept Map generation with fail-closed sanitized error envelope (zero stack-trace leak).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/airlock/ingest for lossless binary/text SHA-256 archival and ~30-token Concept Map generation and returns actionable error codes while satisfying OWASP ASVS V7.4 / T2-F20-05.
-16326. [ ] CAP-16326 — POST /v1/nexus/airlock/ingest × Hardware Proprioception Backpressure & Graceful Degradation:
+16326. [x] CAP-16326 — POST /v1/nexus/airlock/ingest × Hardware Proprioception Backpressure & Graceful Degradation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for lossless binary/text SHA-256 archival and ~30-token Concept Map generation with hardware proprioception backpressure & graceful degradation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/airlock/ingest for lossless binary/text SHA-256 archival and ~30-token Concept Map generation and automatically steps down #B slice width instead of OOM-crashing under load.
-16327. [ ] CAP-16327 — POST /v1/nexus/airlock/ingest × Deterministic Seed & Bit-Exact Integer Accumulator Lock:
+16327. [x] CAP-16327 — POST /v1/nexus/airlock/ingest × Deterministic Seed & Bit-Exact Integer Accumulator Lock:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for lossless binary/text SHA-256 archival and ~30-token Concept Map generation with deterministic seed & bit-exact integer accumulator lock.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/airlock/ingest for lossless binary/text SHA-256 archival and ~30-token Concept Map generation and guarantees 100% reproducible API outputs across x86, ARM, Linux, macOS, and Windows.
 16328. [x] CAP-16328 — POST /v1/nexus/airlock/ingest × Prometheus / OpenTelemetry Structured Trace Span Export:
@@ -49870,13 +49870,13 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16340. [x] CAP-16340 — GET /v1/nexus/artifacts/{id}/slice × Idempotency-Key Deduplication & Atomic Replay Cache:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for zero-copy 4-mode (jsonpath, lines, regex, bbox) Airlock slicing with idempotency-key deduplication & atomic replay cache.
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/artifacts/{id}/slice for zero-copy 4-mode (jsonpath, lines, regex, bbox) Airlock slicing and guarantees safe retry semantics without duplicate state mutations or double training.
-16341. [ ] CAP-16341 — GET /v1/nexus/artifacts/{id}/slice × Zero-Copy Binary NEXUS-Wire v1 & Shared-Memory Transport:
+16341. [x] CAP-16341 — GET /v1/nexus/artifacts/{id}/slice × Zero-Copy Binary NEXUS-Wire v1 & Shared-Memory Transport:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for zero-copy 4-mode (jsonpath, lines, regex, bbox) Airlock slicing with zero-copy binary nexus-wire v1 & shared-memory transport.
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/artifacts/{id}/slice for zero-copy 4-mode (jsonpath, lines, regex, bbox) Airlock slicing and bypasses UTF-8 JSON serialization via memfd / art_<hash12> descriptor passing.
 16342. [ ] CAP-16342 — GET /v1/nexus/artifacts/{id}/slice × Dry-Run / Shadow-Arena Preview Mode (?dry_run=true):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for zero-copy 4-mode (jsonpath, lines, regex, bbox) Airlock slicing with dry-run / shadow-arena preview mode (?dry_run=true).
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/artifacts/{id}/slice for zero-copy 4-mode (jsonpath, lines, regex, bbox) Airlock slicing and simulates the exact weight, state, or DB diff in a CoW overlay without committing.
-16343. [ ] CAP-16343 — GET /v1/nexus/artifacts/{id}/slice × Transactional SQLite Savepoint & cognitive_revert Hook:
+16343. [x] CAP-16343 — GET /v1/nexus/artifacts/{id}/slice × Transactional SQLite Savepoint & cognitive_revert Hook:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for zero-copy 4-mode (jsonpath, lines, regex, bbox) Airlock slicing with transactional sqlite savepoint & cognitive_revert hook.
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/artifacts/{id}/slice for zero-copy 4-mode (jsonpath, lines, regex, bbox) Airlock slicing and rolls back both database mutations and SSM neural state on any downstream error.
 16344. [x] CAP-16344 — GET /v1/nexus/artifacts/{id}/slice × Multi-Tenant (tenant_id, workspace_id) Cryptographic Isolation:
@@ -49894,16 +49894,16 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16348. [x] CAP-16348 — GET /v1/nexus/artifacts/{id}/slice × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for zero-copy 4-mode (jsonpath, lines, regex, bbox) Airlock slicing with streaming server-sent events (sse) & multiplexed websocket frames.
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/artifacts/{id}/slice for zero-copy 4-mode (jsonpath, lines, regex, bbox) Airlock slicing and streams real-time progress bitmaps, epistemic scores, and RFC 6902 state patches.
-16349. [ ] CAP-16349 — GET /v1/nexus/artifacts/{id}/slice × Neural Stack-Trace & Micro-Cell Attribution Footer:
+16349. [x] CAP-16349 — GET /v1/nexus/artifacts/{id}/slice × Neural Stack-Trace & Micro-Cell Attribution Footer:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for zero-copy 4-mode (jsonpath, lines, regex, bbox) Airlock slicing with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/artifacts/{id}/slice for zero-copy 4-mode (jsonpath, lines, regex, bbox) Airlock slicing and reports the exact cell_l*_k* IDs and SEG 4 Engram nodes involved in the call.
 16350. [x] CAP-16350 — GET /v1/nexus/artifacts/{id}/slice × Fail-Closed Sanitized Error Envelope (Zero Stack-Trace Leak):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for zero-copy 4-mode (jsonpath, lines, regex, bbox) Airlock slicing with fail-closed sanitized error envelope (zero stack-trace leak).
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/artifacts/{id}/slice for zero-copy 4-mode (jsonpath, lines, regex, bbox) Airlock slicing and returns actionable error codes while satisfying OWASP ASVS V7.4 / T2-F20-05.
-16351. [ ] CAP-16351 — GET /v1/nexus/artifacts/{id}/slice × Hardware Proprioception Backpressure & Graceful Degradation:
+16351. [x] CAP-16351 — GET /v1/nexus/artifacts/{id}/slice × Hardware Proprioception Backpressure & Graceful Degradation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for zero-copy 4-mode (jsonpath, lines, regex, bbox) Airlock slicing with hardware proprioception backpressure & graceful degradation.
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/artifacts/{id}/slice for zero-copy 4-mode (jsonpath, lines, regex, bbox) Airlock slicing and automatically steps down #B slice width instead of OOM-crashing under load.
-16352. [ ] CAP-16352 — GET /v1/nexus/artifacts/{id}/slice × Deterministic Seed & Bit-Exact Integer Accumulator Lock:
+16352. [x] CAP-16352 — GET /v1/nexus/artifacts/{id}/slice × Deterministic Seed & Bit-Exact Integer Accumulator Lock:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for zero-copy 4-mode (jsonpath, lines, regex, bbox) Airlock slicing with deterministic seed & bit-exact integer accumulator lock.
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/artifacts/{id}/slice for zero-copy 4-mode (jsonpath, lines, regex, bbox) Airlock slicing and guarantees 100% reproducible API outputs across x86, ARM, Linux, macOS, and Windows.
 16353. [x] CAP-16353 — GET /v1/nexus/artifacts/{id}/slice × Prometheus / OpenTelemetry Structured Trace Span Export:
@@ -49945,13 +49945,13 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16365. [x] CAP-16365 — GET /v1/nexus/artifacts/{id}/exists × Idempotency-Key Deduplication & Atomic Replay Cache:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for <20us zero-BLOB metadata and TTL provenance existence verification with idempotency-key deduplication & atomic replay cache.
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/artifacts/{id}/exists for <20us zero-BLOB metadata and TTL provenance existence verification and guarantees safe retry semantics without duplicate state mutations or double training.
-16366. [ ] CAP-16366 — GET /v1/nexus/artifacts/{id}/exists × Zero-Copy Binary NEXUS-Wire v1 & Shared-Memory Transport:
+16366. [x] CAP-16366 — GET /v1/nexus/artifacts/{id}/exists × Zero-Copy Binary NEXUS-Wire v1 & Shared-Memory Transport:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for <20us zero-BLOB metadata and TTL provenance existence verification with zero-copy binary nexus-wire v1 & shared-memory transport.
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/artifacts/{id}/exists for <20us zero-BLOB metadata and TTL provenance existence verification and bypasses UTF-8 JSON serialization via memfd / art_<hash12> descriptor passing.
 16367. [ ] CAP-16367 — GET /v1/nexus/artifacts/{id}/exists × Dry-Run / Shadow-Arena Preview Mode (?dry_run=true):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for <20us zero-BLOB metadata and TTL provenance existence verification with dry-run / shadow-arena preview mode (?dry_run=true).
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/artifacts/{id}/exists for <20us zero-BLOB metadata and TTL provenance existence verification and simulates the exact weight, state, or DB diff in a CoW overlay without committing.
-16368. [ ] CAP-16368 — GET /v1/nexus/artifacts/{id}/exists × Transactional SQLite Savepoint & cognitive_revert Hook:
+16368. [x] CAP-16368 — GET /v1/nexus/artifacts/{id}/exists × Transactional SQLite Savepoint & cognitive_revert Hook:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for <20us zero-BLOB metadata and TTL provenance existence verification with transactional sqlite savepoint & cognitive_revert hook.
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/artifacts/{id}/exists for <20us zero-BLOB metadata and TTL provenance existence verification and rolls back both database mutations and SSM neural state on any downstream error.
 16369. [x] CAP-16369 — GET /v1/nexus/artifacts/{id}/exists × Multi-Tenant (tenant_id, workspace_id) Cryptographic Isolation:
@@ -49969,16 +49969,16 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16373. [x] CAP-16373 — GET /v1/nexus/artifacts/{id}/exists × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for <20us zero-BLOB metadata and TTL provenance existence verification with streaming server-sent events (sse) & multiplexed websocket frames.
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/artifacts/{id}/exists for <20us zero-BLOB metadata and TTL provenance existence verification and streams real-time progress bitmaps, epistemic scores, and RFC 6902 state patches.
-16374. [ ] CAP-16374 — GET /v1/nexus/artifacts/{id}/exists × Neural Stack-Trace & Micro-Cell Attribution Footer:
+16374. [x] CAP-16374 — GET /v1/nexus/artifacts/{id}/exists × Neural Stack-Trace & Micro-Cell Attribution Footer:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for <20us zero-BLOB metadata and TTL provenance existence verification with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/artifacts/{id}/exists for <20us zero-BLOB metadata and TTL provenance existence verification and reports the exact cell_l*_k* IDs and SEG 4 Engram nodes involved in the call.
 16375. [ ] CAP-16375 — GET /v1/nexus/artifacts/{id}/exists × Fail-Closed Sanitized Error Envelope (Zero Stack-Trace Leak):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for <20us zero-BLOB metadata and TTL provenance existence verification with fail-closed sanitized error envelope (zero stack-trace leak).
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/artifacts/{id}/exists for <20us zero-BLOB metadata and TTL provenance existence verification and returns actionable error codes while satisfying OWASP ASVS V7.4 / T2-F20-05.
-16376. [ ] CAP-16376 — GET /v1/nexus/artifacts/{id}/exists × Hardware Proprioception Backpressure & Graceful Degradation:
+16376. [x] CAP-16376 — GET /v1/nexus/artifacts/{id}/exists × Hardware Proprioception Backpressure & Graceful Degradation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for <20us zero-BLOB metadata and TTL provenance existence verification with hardware proprioception backpressure & graceful degradation.
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/artifacts/{id}/exists for <20us zero-BLOB metadata and TTL provenance existence verification and automatically steps down #B slice width instead of OOM-crashing under load.
-16377. [ ] CAP-16377 — GET /v1/nexus/artifacts/{id}/exists × Deterministic Seed & Bit-Exact Integer Accumulator Lock:
+16377. [x] CAP-16377 — GET /v1/nexus/artifacts/{id}/exists × Deterministic Seed & Bit-Exact Integer Accumulator Lock:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for <20us zero-BLOB metadata and TTL provenance existence verification with deterministic seed & bit-exact integer accumulator lock.
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/artifacts/{id}/exists for <20us zero-BLOB metadata and TTL provenance existence verification and guarantees 100% reproducible API outputs across x86, ARM, Linux, macOS, and Windows.
 16378. [x] CAP-16378 — GET /v1/nexus/artifacts/{id}/exists × Prometheus / OpenTelemetry Structured Trace Span Export:
@@ -50020,7 +50020,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16390. [x] CAP-16390 — POST /v1/nexus/mcp/tools/route × Idempotency-Key Deduplication & Atomic Replay Cache:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for Top-k hybrid BM25 + vector ToolCard routing and lazy schema expansion with idempotency-key deduplication & atomic replay cache.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/mcp/tools/route for Top-k hybrid BM25 + vector ToolCard routing and lazy schema expansion and guarantees safe retry semantics without duplicate state mutations or double training.
-16391. [ ] CAP-16391 — POST /v1/nexus/mcp/tools/route × Zero-Copy Binary NEXUS-Wire v1 & Shared-Memory Transport:
+16391. [x] CAP-16391 — POST /v1/nexus/mcp/tools/route × Zero-Copy Binary NEXUS-Wire v1 & Shared-Memory Transport:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for Top-k hybrid BM25 + vector ToolCard routing and lazy schema expansion with zero-copy binary nexus-wire v1 & shared-memory transport.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/mcp/tools/route for Top-k hybrid BM25 + vector ToolCard routing and lazy schema expansion and bypasses UTF-8 JSON serialization via memfd / art_<hash12> descriptor passing.
 16392. [x] CAP-16392 — POST /v1/nexus/mcp/tools/route × Dry-Run / Shadow-Arena Preview Mode (?dry_run=true):
@@ -50044,16 +50044,16 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16398. [x] CAP-16398 — POST /v1/nexus/mcp/tools/route × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for Top-k hybrid BM25 + vector ToolCard routing and lazy schema expansion with streaming server-sent events (sse) & multiplexed websocket frames.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/mcp/tools/route for Top-k hybrid BM25 + vector ToolCard routing and lazy schema expansion and streams real-time progress bitmaps, epistemic scores, and RFC 6902 state patches.
-16399. [ ] CAP-16399 — POST /v1/nexus/mcp/tools/route × Neural Stack-Trace & Micro-Cell Attribution Footer:
+16399. [x] CAP-16399 — POST /v1/nexus/mcp/tools/route × Neural Stack-Trace & Micro-Cell Attribution Footer:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for Top-k hybrid BM25 + vector ToolCard routing and lazy schema expansion with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/mcp/tools/route for Top-k hybrid BM25 + vector ToolCard routing and lazy schema expansion and reports the exact cell_l*_k* IDs and SEG 4 Engram nodes involved in the call.
 16400. [x] CAP-16400 — POST /v1/nexus/mcp/tools/route × Fail-Closed Sanitized Error Envelope (Zero Stack-Trace Leak):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for Top-k hybrid BM25 + vector ToolCard routing and lazy schema expansion with fail-closed sanitized error envelope (zero stack-trace leak).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/mcp/tools/route for Top-k hybrid BM25 + vector ToolCard routing and lazy schema expansion and returns actionable error codes while satisfying OWASP ASVS V7.4 / T2-F20-05.
-16401. [ ] CAP-16401 — POST /v1/nexus/mcp/tools/route × Hardware Proprioception Backpressure & Graceful Degradation:
+16401. [x] CAP-16401 — POST /v1/nexus/mcp/tools/route × Hardware Proprioception Backpressure & Graceful Degradation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for Top-k hybrid BM25 + vector ToolCard routing and lazy schema expansion with hardware proprioception backpressure & graceful degradation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/mcp/tools/route for Top-k hybrid BM25 + vector ToolCard routing and lazy schema expansion and automatically steps down #B slice width instead of OOM-crashing under load.
-16402. [ ] CAP-16402 — POST /v1/nexus/mcp/tools/route × Deterministic Seed & Bit-Exact Integer Accumulator Lock:
+16402. [x] CAP-16402 — POST /v1/nexus/mcp/tools/route × Deterministic Seed & Bit-Exact Integer Accumulator Lock:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for Top-k hybrid BM25 + vector ToolCard routing and lazy schema expansion with deterministic seed & bit-exact integer accumulator lock.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/mcp/tools/route for Top-k hybrid BM25 + vector ToolCard routing and lazy schema expansion and guarantees 100% reproducible API outputs across x86, ARM, Linux, macOS, and Windows.
 16403. [x] CAP-16403 — POST /v1/nexus/mcp/tools/route × Prometheus / OpenTelemetry Structured Trace Span Export:
@@ -50095,7 +50095,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16415. [x] CAP-16415 — POST /v1/nexus/mcp/tools/pin × Idempotency-Key Deduplication & Atomic Replay Cache:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for canonical SHA-256 ToolCard input-schema fingerprinting and drift lock with idempotency-key deduplication & atomic replay cache.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/mcp/tools/pin for canonical SHA-256 ToolCard input-schema fingerprinting and drift lock and guarantees safe retry semantics without duplicate state mutations or double training.
-16416. [ ] CAP-16416 — POST /v1/nexus/mcp/tools/pin × Zero-Copy Binary NEXUS-Wire v1 & Shared-Memory Transport:
+16416. [x] CAP-16416 — POST /v1/nexus/mcp/tools/pin × Zero-Copy Binary NEXUS-Wire v1 & Shared-Memory Transport:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for canonical SHA-256 ToolCard input-schema fingerprinting and drift lock with zero-copy binary nexus-wire v1 & shared-memory transport.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/mcp/tools/pin for canonical SHA-256 ToolCard input-schema fingerprinting and drift lock and bypasses UTF-8 JSON serialization via memfd / art_<hash12> descriptor passing.
 16417. [x] CAP-16417 — POST /v1/nexus/mcp/tools/pin × Dry-Run / Shadow-Arena Preview Mode (?dry_run=true):
@@ -50119,16 +50119,16 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16423. [x] CAP-16423 — POST /v1/nexus/mcp/tools/pin × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for canonical SHA-256 ToolCard input-schema fingerprinting and drift lock with streaming server-sent events (sse) & multiplexed websocket frames.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/mcp/tools/pin for canonical SHA-256 ToolCard input-schema fingerprinting and drift lock and streams real-time progress bitmaps, epistemic scores, and RFC 6902 state patches.
-16424. [ ] CAP-16424 — POST /v1/nexus/mcp/tools/pin × Neural Stack-Trace & Micro-Cell Attribution Footer:
+16424. [x] CAP-16424 — POST /v1/nexus/mcp/tools/pin × Neural Stack-Trace & Micro-Cell Attribution Footer:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for canonical SHA-256 ToolCard input-schema fingerprinting and drift lock with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/mcp/tools/pin for canonical SHA-256 ToolCard input-schema fingerprinting and drift lock and reports the exact cell_l*_k* IDs and SEG 4 Engram nodes involved in the call.
 16425. [x] CAP-16425 — POST /v1/nexus/mcp/tools/pin × Fail-Closed Sanitized Error Envelope (Zero Stack-Trace Leak):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for canonical SHA-256 ToolCard input-schema fingerprinting and drift lock with fail-closed sanitized error envelope (zero stack-trace leak).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/mcp/tools/pin for canonical SHA-256 ToolCard input-schema fingerprinting and drift lock and returns actionable error codes while satisfying OWASP ASVS V7.4 / T2-F20-05.
-16426. [ ] CAP-16426 — POST /v1/nexus/mcp/tools/pin × Hardware Proprioception Backpressure & Graceful Degradation:
+16426. [x] CAP-16426 — POST /v1/nexus/mcp/tools/pin × Hardware Proprioception Backpressure & Graceful Degradation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for canonical SHA-256 ToolCard input-schema fingerprinting and drift lock with hardware proprioception backpressure & graceful degradation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/mcp/tools/pin for canonical SHA-256 ToolCard input-schema fingerprinting and drift lock and automatically steps down #B slice width instead of OOM-crashing under load.
-16427. [ ] CAP-16427 — POST /v1/nexus/mcp/tools/pin × Deterministic Seed & Bit-Exact Integer Accumulator Lock:
+16427. [x] CAP-16427 — POST /v1/nexus/mcp/tools/pin × Deterministic Seed & Bit-Exact Integer Accumulator Lock:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for canonical SHA-256 ToolCard input-schema fingerprinting and drift lock with deterministic seed & bit-exact integer accumulator lock.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/mcp/tools/pin for canonical SHA-256 ToolCard input-schema fingerprinting and drift lock and guarantees 100% reproducible API outputs across x86, ARM, Linux, macOS, and Windows.
 16428. [x] CAP-16428 — POST /v1/nexus/mcp/tools/pin × Prometheus / OpenTelemetry Structured Trace Span Export:
@@ -50170,7 +50170,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16440. [x] CAP-16440 — POST /v1/nexus/mcp/tools/pipe × Idempotency-Key Deduplication & Atomic Replay Cache:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for direct zero-token $ref: art_<hash12> tool-to-tool pipeline execution with idempotency-key deduplication & atomic replay cache.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/mcp/tools/pipe for direct zero-token $ref: art_<hash12> tool-to-tool pipeline execution and guarantees safe retry semantics without duplicate state mutations or double training.
-16441. [ ] CAP-16441 — POST /v1/nexus/mcp/tools/pipe × Zero-Copy Binary NEXUS-Wire v1 & Shared-Memory Transport:
+16441. [x] CAP-16441 — POST /v1/nexus/mcp/tools/pipe × Zero-Copy Binary NEXUS-Wire v1 & Shared-Memory Transport:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for direct zero-token $ref: art_<hash12> tool-to-tool pipeline execution with zero-copy binary nexus-wire v1 & shared-memory transport.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/mcp/tools/pipe for direct zero-token $ref: art_<hash12> tool-to-tool pipeline execution and bypasses UTF-8 JSON serialization via memfd / art_<hash12> descriptor passing.
 16442. [x] CAP-16442 — POST /v1/nexus/mcp/tools/pipe × Dry-Run / Shadow-Arena Preview Mode (?dry_run=true):
@@ -50194,16 +50194,16 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16448. [x] CAP-16448 — POST /v1/nexus/mcp/tools/pipe × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for direct zero-token $ref: art_<hash12> tool-to-tool pipeline execution with streaming server-sent events (sse) & multiplexed websocket frames.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/mcp/tools/pipe for direct zero-token $ref: art_<hash12> tool-to-tool pipeline execution and streams real-time progress bitmaps, epistemic scores, and RFC 6902 state patches.
-16449. [ ] CAP-16449 — POST /v1/nexus/mcp/tools/pipe × Neural Stack-Trace & Micro-Cell Attribution Footer:
+16449. [x] CAP-16449 — POST /v1/nexus/mcp/tools/pipe × Neural Stack-Trace & Micro-Cell Attribution Footer:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for direct zero-token $ref: art_<hash12> tool-to-tool pipeline execution with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/mcp/tools/pipe for direct zero-token $ref: art_<hash12> tool-to-tool pipeline execution and reports the exact cell_l*_k* IDs and SEG 4 Engram nodes involved in the call.
 16450. [x] CAP-16450 — POST /v1/nexus/mcp/tools/pipe × Fail-Closed Sanitized Error Envelope (Zero Stack-Trace Leak):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for direct zero-token $ref: art_<hash12> tool-to-tool pipeline execution with fail-closed sanitized error envelope (zero stack-trace leak).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/mcp/tools/pipe for direct zero-token $ref: art_<hash12> tool-to-tool pipeline execution and returns actionable error codes while satisfying OWASP ASVS V7.4 / T2-F20-05.
-16451. [ ] CAP-16451 — POST /v1/nexus/mcp/tools/pipe × Hardware Proprioception Backpressure & Graceful Degradation:
+16451. [x] CAP-16451 — POST /v1/nexus/mcp/tools/pipe × Hardware Proprioception Backpressure & Graceful Degradation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for direct zero-token $ref: art_<hash12> tool-to-tool pipeline execution with hardware proprioception backpressure & graceful degradation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/mcp/tools/pipe for direct zero-token $ref: art_<hash12> tool-to-tool pipeline execution and automatically steps down #B slice width instead of OOM-crashing under load.
-16452. [ ] CAP-16452 — POST /v1/nexus/mcp/tools/pipe × Deterministic Seed & Bit-Exact Integer Accumulator Lock:
+16452. [x] CAP-16452 — POST /v1/nexus/mcp/tools/pipe × Deterministic Seed & Bit-Exact Integer Accumulator Lock:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for direct zero-token $ref: art_<hash12> tool-to-tool pipeline execution with deterministic seed & bit-exact integer accumulator lock.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/mcp/tools/pipe for direct zero-token $ref: art_<hash12> tool-to-tool pipeline execution and guarantees 100% reproducible API outputs across x86, ARM, Linux, macOS, and Windows.
 16453. [x] CAP-16453 — POST /v1/nexus/mcp/tools/pipe × Prometheus / OpenTelemetry Structured Trace Span Export:
@@ -50245,7 +50245,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16465. [x] CAP-16465 — POST /v1/nexus/mcp/wasi/synthesize × Idempotency-Key Deduplication & Atomic Replay Cache:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for autonomous verified WASI micro-tool compilation and session mounting with idempotency-key deduplication & atomic replay cache.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/mcp/wasi/synthesize for autonomous verified WASI micro-tool compilation and session mounting and guarantees safe retry semantics without duplicate state mutations or double training.
-16466. [ ] CAP-16466 — POST /v1/nexus/mcp/wasi/synthesize × Zero-Copy Binary NEXUS-Wire v1 & Shared-Memory Transport:
+16466. [x] CAP-16466 — POST /v1/nexus/mcp/wasi/synthesize × Zero-Copy Binary NEXUS-Wire v1 & Shared-Memory Transport:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for autonomous verified WASI micro-tool compilation and session mounting with zero-copy binary nexus-wire v1 & shared-memory transport.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/mcp/wasi/synthesize for autonomous verified WASI micro-tool compilation and session mounting and bypasses UTF-8 JSON serialization via memfd / art_<hash12> descriptor passing.
 16467. [x] CAP-16467 — POST /v1/nexus/mcp/wasi/synthesize × Dry-Run / Shadow-Arena Preview Mode (?dry_run=true):
@@ -50269,16 +50269,16 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 16473. [x] CAP-16473 — POST /v1/nexus/mcp/wasi/synthesize × Streaming Server-Sent Events (SSE) & Multiplexed WebSocket Frames:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for autonomous verified WASI micro-tool compilation and session mounting with streaming server-sent events (sse) & multiplexed websocket frames.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/mcp/wasi/synthesize for autonomous verified WASI micro-tool compilation and session mounting and streams real-time progress bitmaps, epistemic scores, and RFC 6902 state patches.
-16474. [ ] CAP-16474 — POST /v1/nexus/mcp/wasi/synthesize × Neural Stack-Trace & Micro-Cell Attribution Footer:
+16474. [x] CAP-16474 — POST /v1/nexus/mcp/wasi/synthesize × Neural Stack-Trace & Micro-Cell Attribution Footer:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for autonomous verified WASI micro-tool compilation and session mounting with neural stack-trace & micro-cell attribution footer.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/mcp/wasi/synthesize for autonomous verified WASI micro-tool compilation and session mounting and reports the exact cell_l*_k* IDs and SEG 4 Engram nodes involved in the call.
 16475. [x] CAP-16475 — POST /v1/nexus/mcp/wasi/synthesize × Fail-Closed Sanitized Error Envelope (Zero Stack-Trace Leak):
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for autonomous verified WASI micro-tool compilation and session mounting with fail-closed sanitized error envelope (zero stack-trace leak).
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/mcp/wasi/synthesize for autonomous verified WASI micro-tool compilation and session mounting and returns actionable error codes while satisfying OWASP ASVS V7.4 / T2-F20-05.
-16476. [ ] CAP-16476 — POST /v1/nexus/mcp/wasi/synthesize × Hardware Proprioception Backpressure & Graceful Degradation:
+16476. [x] CAP-16476 — POST /v1/nexus/mcp/wasi/synthesize × Hardware Proprioception Backpressure & Graceful Degradation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for autonomous verified WASI micro-tool compilation and session mounting with hardware proprioception backpressure & graceful degradation.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/mcp/wasi/synthesize for autonomous verified WASI micro-tool compilation and session mounting and automatically steps down #B slice width instead of OOM-crashing under load.
-16477. [ ] CAP-16477 — POST /v1/nexus/mcp/wasi/synthesize × Deterministic Seed & Bit-Exact Integer Accumulator Lock:
+16477. [x] CAP-16477 — POST /v1/nexus/mcp/wasi/synthesize × Deterministic Seed & Bit-Exact Integer Accumulator Lock:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for autonomous verified WASI micro-tool compilation and session mounting with deterministic seed & bit-exact integer accumulator lock.
      - *NEXUS API Service Contract*: Exposes POST /v1/nexus/mcp/wasi/synthesize for autonomous verified WASI micro-tool compilation and session mounting and guarantees 100% reproducible API outputs across x86, ARM, Linux, macOS, and Windows.
 16478. [x] CAP-16478 — POST /v1/nexus/mcp/wasi/synthesize × Prometheus / OpenTelemetry Structured Trace Span Export:

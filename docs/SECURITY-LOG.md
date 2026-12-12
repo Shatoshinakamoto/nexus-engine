@@ -1,3 +1,15 @@
+## 2026-12-12 — Domain XIV savepoints on nexus-proxy (SQLite-NX + store images)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-312 (images kept in memory only), CWE-400 (256 MiB cap per image, fail closed), CWE-362 (connection lock held
+  for the whole copy), CWE-306 (journal route behind the management token)
+- **Severity:** n/a (new opt-in feature; only with `x-nexus-savepoint: 1`)
+- **Affected:** crates/nexus-proxy/src/xiv_proxy_host.rs, server.rs (db_service, layer routes), crates/nexus-store/src/sqlite_nx/xiv_savepoint.rs
+- **What changed:** a proxy call with `x-nexus-savepoint: 1` captures the SQLite-NX database and the proxy store before the handler and restores
+  both when the call fails (handler error or operator-enabled fault injection); the layer checks the restored digest equals the pre-image.
+- **Why it is secure now:** writes are all-or-nothing per call (NIST SI-7, SC-24); the journal is an audit record (AU-2) readable only with the token (AC-3).
+- **Verification:** `cargo test -p nexus-proxy --test fourth_mode_xiv_proxy_engine` 5/5, router_builds 1/1 (now also checks the journal route refuses
+  callers without the token), proxy layer 22/22, runtime engine 6/6 + layer 25/25; run `HistoryTest/runs/2026-12-12_144122Z_fourth-mode-caps_41fe451` (pass).
+
 ## 2026-12-12 — Domain XIV engine qualities (wire, savepoint, backpressure, seed lock, canary) added opt-in
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-22/CWE-59 (wire file names are server-chosen hashes in a 0700 directory, files 0600), CWE-400 (size caps
