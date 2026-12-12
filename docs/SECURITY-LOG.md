@@ -13,8 +13,8 @@
   Redaction is pattern based (best effort): a secret with no recognisable name or shape is still packed. Comparison: Repomix 1.19.0 let 8
   of the same 11 planted fake secrets through.
 - **Verification:** `cargo test -p claude-rust-core --lib -- pack::tests` 9/9; `python3 -I scripts/research/nti5_pack_compare.py` (0 of 11
-  leaked; same bytes twice on nexus-engine and `crates/nexus-runtime`); HistoryTest runs `*_claude-rust_*` and `*_nexus-pack_*` of
-  2026-12-12 (listed in `docs/features/nexus-pack.md` section 8).
+  leaked; same bytes twice on nexus-engine and `crates/nexus-runtime`); HistoryTest runs `2026-12-12_142429Z_claude-rust_8dc80f2`
+  (382/382), `2026-12-12_142515Z_nexus-pack_8dc80f2` and `2026-12-12_142801Z_nexus-pack_8dc80f2` (gate pass).
 
 ## 2026-12-12 — nexus-proxy refused to start (duplicate layer routes); router-build test added
 - **Type:** patch

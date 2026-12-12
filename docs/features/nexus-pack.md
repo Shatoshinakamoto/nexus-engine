@@ -51,9 +51,9 @@ Code: `claude-rust/core/src/pack.rs` (`PackOptions`, `collect`, `render`) and `p
 - **Signatures mode** keeps declarations and doc comments of Rust, Python, JavaScript/TypeScript and Go files, and
   cuts a body that starts on the declaration line to `{ ... }`. It is a line heuristic, not a parser (`NTI-74`
   moves it to the EMB-3 code graph). Other files are packed whole.
-- **Token counts** are an estimate: 4 characters per token. On `crates/nexus-runtime` the real ratio measured by
-  Repomix's tokenizer (o200k) was 3.75 characters per token, so the estimate is about 6% low (`NTI-73` adds exact
-  per-model counts from the runtime tokenizer).
+- **Token counts** are an estimate: 4 characters per token. Measured with Repomix's tokenizer (o200k): 3.75
+  characters per token on `crates/nexus-runtime` (estimate 6% low) and 3.38 on the whole nexus-engine tree (16% low,
+  many hashes and numbers). `NTI-73` adds exact per-model counts from the runtime tokenizer.
 - **Reproducible.** No time stamps; the walk is sorted; files are listed by path; the header carries the SHA-256 of
   every packed `path NUL content NUL` in order.
 
@@ -109,7 +109,7 @@ dependency changed, so `Cargo.lock` is unchanged (2026-12-12).
 
 ## 6. Limitations and known risks
 
-- Token counts are estimates (about 6% low on Rust-heavy code). Use a margin with `--max-tokens` (`NTI-73`).
+- Token counts are estimates (6-16% low in the measurements). Use a margin with `--max-tokens` (`NTI-73`).
 - Signatures mode is a line heuristic: multi-line declarations keep only their first line, and macros or nested
   items can be missed (`NTI-74`).
 - Redaction is pattern based (section 3). Files whose name looks harmless but which hold secrets in an unusual
@@ -140,5 +140,14 @@ dependency changed, so `Cargo.lock` is unchanged (2026-12-12).
   private IP, SSH key file); Repomix also passed an escape character through and has no data-not-instructions
   notice. Both were byte-identical over two runs. On `crates/nexus-runtime` both packed about the same files
   (556 vs 558) in about the same time (0.2–1.5 s).
-- Runs: see the [plan's evidence list](../roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md) and the
-  `HistoryTest/runs/*_nexus-pack_*` and `*_claude-rust_*` folders of 2026-12-12.
+- Whole nexus-engine tree: both tools give the same bytes twice. NEXUS packs 3,776 files (69 MB) in 3-5 s because
+  its 64 MiB total cap leaves out the lowest-value files first (most of `HistoryTest/`); Repomix packs 16,847 files
+  (157 MB) in 9-13 s. The 4-characters estimate is 16% low on this tree (hashes and numbers), 6% low on
+  `crates/nexus-runtime`.
+
+| Run | What it shows | Verdict |
+|---|---|---|
+| `HistoryTest/runs/2026-12-12_142429Z_claude-rust_8dc80f2` | claude-rust-core lib 382/382, including the 9 `pack::tests` | pass |
+| `HistoryTest/runs/2026-12-12_142515Z_nexus-pack_8dc80f2` | Plan gate on the whole nexus-engine tree + planted secrets, vs Repomix 1.19.0 (with a binary provenance note) | pass |
+| `HistoryTest/runs/2026-12-12_142801Z_nexus-pack_8dc80f2` | Same on `crates/nexus-runtime` (like-for-like file set); rebuilt binary, same fixture SHA-256 | pass |
+| `HistoryTest/runs/2026-12-12_142816Z_docs_8dc80f2` | Master roadmap check (5 unit tests + the check) after linking the NTI pages | pass |
