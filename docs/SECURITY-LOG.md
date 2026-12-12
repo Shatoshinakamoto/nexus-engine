@@ -8,6 +8,23 @@
   tenant-scoped; the shared Ollama store is refused for tenants.
 - **Why it is secure now:** no model file, dataset row, student cell, cached engine or job result crosses tenants (NIST AC-4, SC-4).
 - **Verification:** HistoryTest/runs/2026-12-12_160553Z_fourth-mode-caps_dc493b0 (profile rows 6/6, layer 30/30, cap contracts 8/8, lib 1/1).
+## 2026-12-12 - Pixtral projector and picture span (PRC-18)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-20, CWE-129, CWE-400, CWE-74, CWE-754 controls)
+- **Severity:** n/a (new code path, no known vulnerability)
+- **Affected:** `crates/nexus-ollama/src/{arch.rs,compiler.rs}`, `crates/nexus-runtime/src/{vision_pixtral.rs,engine.rs,tokenizer.rs}`
+- **What changed:** `pixtral` was added to the vision allow-list with an exact tensor layout. Its geometry must have
+  no patch merging and a head width that splits into four rotary quarters. A picture's longest edge is capped at the
+  file's `image_size` (1024), and the span is capped at 4096 positions by lowering the edge one patch at a time.
+  Aspect ratios above 200 are refused. The `[IMG_BREAK]` ids are written only inside the checked placeholder run.
+  Picture markers are control ids written by the encoder, never parsed from message text.
+- **Why it is secure now:** crafted files cannot add unknown tensors or shapes (CWE-754). Client pictures cannot ask
+  for unbounded attention memory or positions (CWE-400). Index writes are bounds-checked (CWE-129), and message text
+  cannot forge `[INST]`, `</s>` or picture markers (CWE-74, OWASP LLM01). No new dependencies.
+- **Verification:** `tests/vision_pixtral_real.rs` (run `2026-12-12_171427Z_runtime-vision_67724af`, pass) and the
+  regression run `2026-12-12_171729Z_runtime_67724af` (runtime lib 104, vision_native 4, mpi_inject_image 5,
+  nexus-ollama lib 173, all pass).
+
 ## 2026-12-12 - Qwen3-VL projector and DeepStack input (PRC-18)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-20, CWE-754, CWE-400 controls)

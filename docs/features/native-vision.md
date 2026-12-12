@@ -9,8 +9,8 @@ counted image parts and answered from the text ("received-not-grounded").
 
 This is stage `NRT-1` of [the native runtime plan](../roadmap/NATIVE-RUNTIME-PLAN.md). Stage `NRT-5` (2026-12-02)
 adds two more families, read straight from llama.cpp GGUF + `mmproj` files (section 2.1): **SmolVLM / Idefics3**
-(projector `idefics3`) and **Qwen2-VL** (projector `qwen2vl_merger`, dynamic resolution and M-RoPE). Pixtral /
-Ministral 3 and LLaVA are still planned. Qwen2.5-VL and Qwen3-VL were added on 2026-12-12 (PRC-18, section 2.1).
+(projector `idefics3`) and **Qwen2-VL** (projector `qwen2vl_merger`, dynamic resolution and M-RoPE). Ministral 3
+and LLaVA are still planned. Qwen2.5-VL, Qwen3-VL and Pixtral were added on 2026-12-12 (PRC-18, section 2.1).
 
 ## 2. How it works
 
@@ -80,6 +80,27 @@ original order and masks instead, which gives the same sums. The text side is th
 - Pictures are resized to multiples of 32 within 256 x 256 to 768 x 768 pixels.
 - Picture tokens bypass the image reuse caches, because those store soft tokens only.
 
+**Pixtral** (`pixtral`, PRC-18, 2026-12-12) has its own tower, `vision_pixtral.rs`. It follows Hugging Face
+`PixtralVisionModel`, `PixtralProcessor` and `LlavaMultiModalProjector`, and llama.cpp `pixtral.cpp`:
+
+- A picture keeps its aspect ratio. When its longest edge is over 1024 pixels it is scaled down (floor), and then each
+  side is rounded up to whole 16-pixel patches. Every patch is one token; there is no merging.
+- A bias-free patch convolution, then RMSNorm `ln_pre`, then 24 RMSNorm blocks with bias-free attention and a SwiGLU
+  MLP (eps 1e-5).
+- **Axial 2-D RoPE** (theta 10000): rotary pair `k` turns by `row * inv[2k]` in the first quarter of pairs and by
+  `col * inv[2(k - hd/4) + 1]` in the rest. The GGUF stores q / k in the adjacent-pair order (Mistral's own), so
+  pairs are adjacent here. The float64 reference permutes them into Hugging Face's split-half order and agrees.
+- Projector: Linear, exact GELU, Linear (both with bias) to the text width.
+- The span is the patch tokens row by row with the `[IMG_BREAK]` vector (`v.token_embd.img_break`) after every row
+  but the last, so it is `rows * cols + rows - 1` positions long; `[IMG_END]` follows as a text token. When the span
+  would pass the 4096-position block limit, the longest edge is lowered one patch at a time until it fits.
+- **Chat format:** the GGUF's own template (`<s>`, `[INST]` + pictures + text + `[/INST]`, the system text and a blank
+  line at the start of the last user turn, replies closed by `</s>`). It is picked when the template writes `"[IMG]"`
+  chunks and has no `[SYSTEM_PROMPT]` (Mistral Small 3.x templates are not matched). The `pixtral` pre-tokenizer is
+  Tekken's split, as in llama.cpp.
+- The text model is the ordinary `llama` architecture (Mistral Nemo 12B). The tested file is the Q4_K_M GGUF,
+  loaded directly with `NEXUS_KQUANT_NATIVE=1`; there is no room on the cloud box for a converted copy.
+
 ### 2.2 Gemma 3 pan-and-scan (PRC-13, opt-in)
 
 With `NEXUS_GEMMA3_PAN_AND_SCAN=1`, a Gemma 3 picture whose long side is at least 1.2 times its short side is also
@@ -147,8 +168,10 @@ JPEG (2026-12-07): `zune-jpeg` =0.5.15 (pure Rust, MIT/Apache-2.0/Zlib), pinned 
 
 ## 6. Limitations and known risks
 
-- Projectors `gemma3`, `idefics3`, `qwen2vl_merger`, `qwen2.5vl_merger` and `qwen3vl_merger` only; PNG and JPEG (baseline and progressive; EXIF orientation is not applied, other formats are refused by name). Pixtral
-  and LLaVA are not supported yet (LLaVA 1.5 weights need a Llama 2 licence opt-in). Qwen3-VL video input
+- Projectors `gemma3`, `idefics3`, `qwen2vl_merger`, `qwen2.5vl_merger`, `qwen3vl_merger` and `pixtral` only; PNG and JPEG (baseline and progressive; EXIF orientation is not applied, other formats are refused by name). Ministral 3 / Mistral Small 3.1
+  (Pixtral tower plus a patch merger and the `mistral3` text model) and LLaVA are not supported yet (LLaVA 1.5 weights
+  need a Llama 2 licence opt-in). Pixtral is slow on the CPU: the 12B text model takes about 140 s to read a 384 x 256
+  picture (408 prompt tokens) and runs at 0.25-0.8 token/s on the 4-vCPU cloud box. Qwen3-VL video input
   (timestamps) and the Qwen3-VL MoE text model are not covered.
 - Qwen2.5-VL pictures are capped at the mmproj's 560x560 pixels like Qwen2-VL (newer llama.cpp allows up to 4096
   tokens); the window mask is an `n x n` matrix next to the per-head scores, so at that cap about 2 x 4 MB.
@@ -217,3 +240,14 @@ JPEG (2026-12-07): `zune-jpeg` =0.5.15 (pure Rust, MIT/Apache-2.0/Zlib), pinned 
   - The six colours of the wide picture come out in order.
   - Regressions: [`164523Z`](../../HistoryTest/runs/2026-12-12_164523Z_runtime-vision_c592568/RUN.md). Runs
     `163959Z` and `164458Z` stopped on the cloud disk's free-space floor in `lora_native`; see their notes.
+- PRC-18 Pixtral (2026-12-12): [`2026-12-12_171427Z_runtime-vision_67724af`](../../HistoryTest/runs/2026-12-12_171427Z_runtime-vision_67724af/RUN.md),
+  `tests/vision_pixtral_real.rs` on Pixtral 12B (Q4_K_M + Q8_0 mmproj, direct load):
+  - All 413 prompt ids equal `PixtralProcessor` (16 x 24 `[IMG]` rows, 15 `[IMG_BREAK]`, `[IMG_END]`), and a
+    text-only chat with a system turn gives the same 22 ids as the template.
+  - The 399-position span is within 9.4e-2 of float64 Hugging Face `PixtralVisionModel` + projector on values up to
+    307 (3e-4 relative; worst cosine 0.99986).
+  - The greedy answer is identical, word for word, to llama.cpp `llama-mtmd-cli` at temperature 0 on the same files
+    (used as an independent reference only): "The shape is red, the shape is blue, the shape is green." Asked to
+    describe the picture, the model starts "The image displays three distinct geometric shapes".
+  - Regressions: [`171729Z`](../../HistoryTest/runs/2026-12-12_171729Z_runtime_67724af/RUN.md). Run `171414Z` is
+    marked invalid (wrong relative paths, no model code ran).

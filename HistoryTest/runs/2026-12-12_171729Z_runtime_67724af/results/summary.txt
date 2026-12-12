@@ -1,0 +1,11 @@
+id: 2026-12-12_171729Z_runtime_67724af
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 286
+failed: 0
+skipped: 1
+count_unit: tests
+exit_code: 0
+duration_s: 330.0
+commit: 67724af94b8b5f7b58596157ad4936d63def2a75
+machine: cloud
