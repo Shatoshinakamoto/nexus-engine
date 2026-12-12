@@ -202,6 +202,8 @@ library; the runtime route uses crates it already had.
 
 - DRV-14 GPU source: utilisation comes from driver counters and is an approximation (Windows sums the 3D engine counters of all processes, capped at 100 %, so with several GPUs it is an upper bound for the busiest one). AMD and Intel GPUs on Windows report no power. Reading the counters starts a short-lived tool every 5 s (about 1 s on Windows).
 
+- DRV-16 (2026-12-12): the owner's 4 TB NVMe (A: and C:) paused I/O for about 5 s (reads) and 7 s (writes) and a crash dump failed to write to it, so the wrong-read sweeps have two suspects: the drive path and RAM. `nexus-ollama drive-latency` (stalls, per-block digests, two-pass compare) and `nexus-ollama mem-soak` (RAM-only) tell them apart; see PC-DRV-16b in the plan and `HistoryTest/runs/2026-12-12_184533Z_drive-safeguards_331c775`.
+
 ## 7. Troubleshooting
 
 | Symptom | Cause and fix |

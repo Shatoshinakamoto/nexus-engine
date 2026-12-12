@@ -205,6 +205,20 @@ SPEC = {
                              "unet/diffusion_pytorch_model.fp16.safetensors", "vae/config.json",
                              "vae/diffusion_pytorch_model.fp16.safetensors"],
                       role="multi-step text-to-image model (SD 2.1-base, 512x512) for the native schedulers and the NNS-7 step cache"),
+    # PRC-20 (2026-12-12): SDXL base 1.0 for the NEXUS-owned SDXL U-Net (text_time add-embedding) and the two CLIP text
+    # encoders. CreativeML Open RAIL++-M (on the allow-list, same family as sd21-base). Half-precision files only (read
+    # as f32). The U-Net file is 5.1 GB, over the default per-file cap, so the entry is `large` (--allow-large).
+    "sdxl-base": dict(repo="stabilityai/stable-diffusion-xl-base-1.0",
+                      files=["model_index.json", "scheduler/scheduler_config.json", "text_encoder/config.json",
+                             "text_encoder/model.fp16.safetensors", "text_encoder_2/config.json",
+                             "text_encoder_2/model.fp16.safetensors", "tokenizer/merges.txt",
+                             "tokenizer/special_tokens_map.json", "tokenizer/tokenizer_config.json", "tokenizer/vocab.json",
+                             "tokenizer_2/merges.txt", "tokenizer_2/special_tokens_map.json",
+                             "tokenizer_2/tokenizer_config.json", "tokenizer_2/vocab.json", "unet/config.json",
+                             "unet/diffusion_pytorch_model.fp16.safetensors", "vae/config.json",
+                             "vae/diffusion_pytorch_model.fp16.safetensors"],
+                      large=True,
+                      role="SDXL base 1.0 text-to-image (1024x1024, two CLIP encoders, text_time add-embedding) for the native SDXL pipeline (PRC-20)"),
     # UNX-RUN-09 G3 (2026-12-08): instruction editing ("make it winter") with InstructPix2Pix (Brooks et al. 2023),
     # MIT licence (on the allow-list). SD 1.5-layout U-Net with 8 input channels (noise latent + picture latent).
     # Half-precision files only (read as f32); the pinned revision and SHA-256 make the download trustworthy (CWE-494).
@@ -481,6 +495,10 @@ def cmd_pin(a: argparse.Namespace) -> int:
         # A card that says `other` names its licence in `license_name` (LFM2: lfm1.0); that name is what the gate checks.
         if lic == "other" and isinstance(card.get("license_name"), str):
             lic = card["license_name"]
+        # A card that already names the override licence (e.g. `gemma`) still gets the recorded terms note: the lock
+        # test requires a note for every opt-in licence (fixed 2026-12-12, PRC-20 thread; Gemma pins had none).
+        if not lic_note and "licence_override" in s and lic == s["licence_override"][0]:
+            lic_note = s["licence_override"][1]
         by_name = {x["rfilename"]: x for x in info["siblings"]}
         files = []
         for p in s["files"]:

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7cc54b9502901498ca62d4b407a0949fa3a6c6351d78d1ab9bedfb60c2b48457",
+   "size": 1490
+  },
+  "command.txt": {
+   "sha256": "77c369a545a7f052eb87b7a86e74b39f497cbab60681fc15eab29f0328df0af3",
+   "size": 114
+  },
+  "environment.md": {
+   "sha256": "9309412e8fa9f7bc130df5aa414f28d61c316a16dad858284173d779065537c5",
+   "size": 207
+  },
+  "logs/output.log": {
+   "sha256": "d5440ac12b7b531ab80b331c9087540f7189cb7343479feff82e68cd21b72e89",
+   "size": 1772
+  },
+  "results/summary.txt": {
+   "sha256": "ab6e6d67ba560b904a197401ee9fb260fa3c861629072e1ac8b3392235a70dfc",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0ba5a6615996281f482674a7eb270b6106233d7bc25868534c4e495442c15997",
+  "run_id": "2026-12-12_185229Z_runtime-diffusion_4885b55"
+ },
+ "run": {
+  "area": "runtime-diffusion",
+  "branch_or_pr": "main",
+  "collected_utc": "",
+  "commit": "4885b550397c8fa44b6e1a3dc6dce77d89b885cd",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T18:59:34Z",
+  "dirty": true,
+  "duration_s": 0.1,
+  "exit_code": 1,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_185934Z_runtime-diffusion_4885b55",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 8,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "PRC-20",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PRC-20 fetch_models lock tests after adding sdxl-base",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

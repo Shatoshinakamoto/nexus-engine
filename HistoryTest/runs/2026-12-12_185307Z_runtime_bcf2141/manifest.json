@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f0c06c5f63b74b338a38113e224ee5f7abb4e85122632bd54c53f85bbe84d06e",
+   "size": 1806
+  },
+  "command.txt": {
+   "sha256": "18c51cb31171b1f075849a96eba5e80908a38eb78d337a5629ae9c11010f93e8",
+   "size": 194
+  },
+  "environment.md": {
+   "sha256": "cf206461bb478a5e05216a6650fd5d9fbc40349b48f1297347945056d3916b59",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "64e05ed6feae688e6bfbcbc12612b21cf24f02497afe4c27ed6a7e5eb51992ba",
+   "size": 1094
+  },
+  "results/summary.txt": {
+   "sha256": "2eee7f3958923c2beaa46f0c846d7c03804cf0001175105a540f916cbee26538",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5769e09cf7993600cde7e7bef0ad604f451561a300f5cf43848d18258134cae6",
+  "run_id": "2026-12-12_173719Z_guard-model_81e6453"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "bcf2141435515916bcfc997dcc9e20691c83b099",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T18:53:07Z",
+  "dirty": false,
+  "duration_s": 505.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_185307Z_runtime_bcf2141",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 6,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Design the new database LLM architecture (NXDB-32)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NXDB-32 prefix KV on disk: unit + integration tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

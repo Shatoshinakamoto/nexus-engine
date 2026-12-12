@@ -1,0 +1,11 @@
+id: 2026-12-12_185934Z_runtime-diffusion_4885b55
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: 8
+failed: 1
+skipped: 0
+count_unit: tests
+exit_code: 1
+duration_s: 0.1
+commit: 4885b550397c8fa44b6e1a3dc6dce77d89b885cd
+machine: cloud

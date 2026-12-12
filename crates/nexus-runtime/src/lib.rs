@@ -64,6 +64,8 @@ pub mod dataset_formats;
 pub mod dataset_intake;
 pub mod dataset_ledger_export;
 pub mod decision;
+pub mod guard_model;
+pub mod prefix_disk;
 pub mod decode_loop;
 /// Long-running desktop tasks (slice runs/fuses, GPU checks, `.nxu` signing, music/speech streams), owner 2026-12-01.
 pub mod desktop_tasks;
@@ -72,8 +74,12 @@ pub mod direct_identity;
 pub mod direct_load;
 // NTI-14: opt-in LM Studio-compatible REST layer (`/api/v1/*`, off unless NEXUS_LMSTUDIO_API=1).
 pub mod lmstudio_api;
+// NTI-79: opt-in LM Studio SDK WebSocket subset (/llm, /embedding, /system); docs/features/lmstudio-api.md
+pub mod lmstudio_ws;
 // NTI-45: office/PDF/EPUB -> Markdown in the isolated `nexus-docconv` helper (parser side behind feature `docconv`).
 pub mod doc_convert;
+// NTI-1: native HTML/JSON -> Markdown (std only, all platforms); docs/features/document-conversion.md
+pub mod html_markdown;
 pub mod documents;
 pub mod embed_rerank;
 pub mod engine;
@@ -247,6 +253,8 @@ pub mod image_backend;
 pub mod image_codec;
 pub mod image_diffusion_candle;
 pub mod image_diffusion_sd;
+/// PRC-20 (2026-12-12): native SDXL (NEXUS-owned U-Net with the text_time add-embedding); opt-in, not in the default route.
+pub mod image_diffusion_sdxl;
 pub mod image_instruct_edit;
 pub mod image_lora;
 /// Gated DeltaNet token step (Qwen3.5 linear attention, NRT-3).

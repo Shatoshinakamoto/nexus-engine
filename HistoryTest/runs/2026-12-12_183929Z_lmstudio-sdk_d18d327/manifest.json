@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "65a6c0f238c2645cbb17456f585e3fa265e752bd25edb64cf32f341f54d708e9",
+   "size": 3320
+  },
+  "artifacts/gate-bin.sha256": {
+   "sha256": "7ce5f2564793e4ea162412db55c4700ed87701ca781644b09ec1ead0699ebcf6",
+   "size": 85
+  },
+  "command.txt": {
+   "sha256": "a77c918a65357b2bfea022b96da279b530223e9757a46b5ff7abbc9bef9f6654",
+   "size": 287
+  },
+  "environment.md": {
+   "sha256": "865b70b6207986eeb4baedec8ce106ae5068a07bb7702640301ed609d13ab9b6",
+   "size": 504
+  },
+  "logs/output.log": {
+   "sha256": "e95cd66ee5de8f49c5f0ba92ae3560c04a20ceaa25a6aaf4a515e26be2ccfc7f",
+   "size": 3091
+  },
+  "results/gate-report.json": {
+   "sha256": "a09d3c42323f2b08554ec9447b880b4f2312d2924f956295f5d295a486502b12",
+   "size": 5268
+  },
+  "results/summary.txt": {
+   "sha256": "220c376a9c16a72a33a155e694ab195b62ae12d9f3fd803bf6092e3ce5011c15",
+   "size": 294
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e75dbf23889da2edafdc6c4e11916966125acf5dced36db229c6e1288dbc91f2",
+  "run_id": "2026-12-12_182835Z_lmstudio-api_d18d327"
+ },
+ "run": {
+  "area": "lmstudio-sdk",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "d18d327e7032420b51dc1bd70099d25616ddb489",
+  "count_unit": "",
+  "date_utc": "2026-12-12T18:39:29Z",
+  "dirty": true,
+  "duration_s": 102.6,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_183929Z_lmstudio-sdk_d18d327",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Plan native tools and integrations for NEXUS (NTI-79)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-79 gate: the real @lmstudio/sdk 2.1.0 runs LM Studio's documented TypeScript examples against the native runtime",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

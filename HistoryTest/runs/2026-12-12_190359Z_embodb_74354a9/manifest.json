@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "477862e397cccc3d596fd97d047c144b6809cce5d413536de57872ef4e8c430b",
+   "size": 1569
+  },
+  "command.txt": {
+   "sha256": "d14756493818c558c0cb6fa12448a820c47bc9f31e93dbbfe000eda82f1f8408",
+   "size": 114
+  },
+  "environment.md": {
+   "sha256": "782ad5785e419b8e1b80895872a6dd79ba8b5a12da7628056c52d7686158a430",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "5a7959502ec8b384ae74f880db348918eceac1cdb420681b427dd0120656c6a6",
+   "size": 6308
+  },
+  "results/summary.txt": {
+   "sha256": "c5e313d2fbdc5682ee0b87636565782498d98b963cf3ab5980c811f9fc09670d",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c9dec051fd2ef8aea44aa6420dba483b3dffc455005955a7361c947ef05a60a4",
+  "run_id": "2026-12-12_184533Z_drive-safeguards_331c775"
+ },
+ "run": {
+  "area": "embodb",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "74354a9d92bd13f0ce9dc8a856cfb27e1420fc0e",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T19:03:59Z",
+  "dirty": false,
+  "duration_s": 50.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_190359Z_embodb_74354a9",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 77,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-embodb full suite after pack v2",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -168,7 +168,8 @@ Delivered: native call parsing for all four syntaxes, OpenAI tool-loop history a
 
 Delivered: SD 2.1-base multi-step schedulers wired into the image routes; LoRA for SD 2.1 shipped with UNX-RUN-09 (`image_lora.rs`). Source: `docs/roadmap/NATIVE-RUNTIME-PLAN.md:58`.
 
-- [ ] PRC-20 (BUILD) SDXL schedulers (candle lacks the add-embedding step); SD 1.5 stays off the licence allow-list Scoping note 2026-12-12 (thread "Add more native model families"): confirmed in candle-transformers 0.11.1 that `UNet2DConditionModel` has no `addition_embed_type = "text_time"` path (no `add_time_proj` / `add_embedding`), so SDXL ignores the pooled text embedding and the six size/crop ids. The build needs a NEXUS-owned U-Net (copy of candle's `unet_2d.rs` plus the sinusoidal time-id projection, the 2816 -> 1280 add-embedding MLP added to the time embedding) and the second CLIP's pooled `text_projection` output. Verification: a one-step U-Net comparison at a small latent against diffusers float32; the full 2.6B U-Net in float32 is ~10 GB, so the reference and a full 1024 x 1024 run are a PC job, while a 512 x 512 smoke run fits the cloud box (~7 GB download). Licence: SDXL base is CreativeML Open RAIL++-M, the same family as the SD 2.1 base already in use; confirm it on the allow-list before fetching.
+- [x] PRC-20 (BUILD) SDXL schedulers (candle lacks the add-embedding step); SD 1.5 stays off the licence allow-list Scoping note 2026-12-12 (thread "Add more native model families"): confirmed in candle-transformers 0.11.1 that `UNet2DConditionModel` has no `addition_embed_type = "text_time"` path (no `add_time_proj` / `add_embedding`), so SDXL ignores the pooled text embedding and the six size/crop ids. The build needs a NEXUS-owned U-Net (copy of candle's `unet_2d.rs` plus the sinusoidal time-id projection, the 2816 -> 1280 add-embedding MLP added to the time embedding) and the second CLIP's pooled `text_projection` output. Verification: a one-step U-Net comparison at a small latent against diffusers float32; the full 2.6B U-Net in float32 is ~10 GB, so the reference and a full 1024 x 1024 run are a PC job, while a 512 x 512 smoke run fits the cloud box (~7 GB download). Licence: SDXL base is CreativeML Open RAIL++-M, the same family as the SD 2.1 base already in use; confirm it on the allow-list before fetching. DONE 2026-12-12 (thread "Add SDXL image generation natively", commits 63da68db, 4885b550): NEXUS-owned SDXL U-Net with the text_time add-embedding, both CLIP encoders, Euler/DDIM/UniPC, streaming loader, low-memory mode, opt-in route `NEXUS_SDXL=1` ([feature page](../features/native-sdxl.md)). The float32 reference fit the cloud box after all (run one side at a time): real SDXL text 2.6e-7, one U-Net pass 5.1e-7 of range, 512 x 512 20-step pixels max 1/255 vs diffusers float32 (runs [`184210Z`](../../HistoryTest/runs/2026-12-12_184210Z_runtime-diffusion_4885b55/RUN.md), [`184306Z`](../../HistoryTest/runs/2026-12-12_184306Z_runtime-diffusion_4885b55/RUN.md)); live route [`2026-12-12_185229Z_runtime-diffusion_4885b55`](../../HistoryTest/runs/2026-12-12_185229Z_runtime-diffusion_4885b55/RUN.md). Leftover PRC-20b below.
+  - [ ] PRC-20b (PC) SDXL at 1024 x 1024: full-pipeline parity vs diffusers float32, resident mode (`fullres`) pixels equal to low-memory mode, timing; CPU only (steps sent to the coordinator 2026-12-12)
 
 ## NRT-8
 
@@ -423,6 +424,16 @@ Delivered: throttle code and tests done; read half run on the PC. Source: `docs/
 Delivered: cause investigated on the PC with archived runs; the reader is cleared and `determinism_rechecks` separates one-off from changed reads. Source: `docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md:61`.
 
 - [ ] PRC-59 (OWNER) settle the memory suspicion: overnight MemTest86 / TestMem5, or one 4-worker run with XMP off
+
+2026-12-12 PC finding: the 4 TB NVMe holding A: and C: reports healthy but paused I/O for about 5 s (reads) and 7 s
+(writes), against 0.02 s on the other SSD, and the day's 0xBE crash dump failed to write to it (file systems on A:,
+C:, E: clean). That fits the stalled sweep (~11 MB/s, 2026-12-07) and makes the drive or its path (firmware, power
+states, PCIe link, driver) a second suspect next to RAM: the wrong reads were never proven to be RAM. New tools
+(`HistoryTest/runs/2026-12-12_184533Z_drive-safeguards_331c775`): `nexus-ollama drive-latency` (per-read time and SHA-256, stalls re-read, `--compare`
+splits wrong blocks into with-stall and without-stall) and `nexus-ollama mem-soak` (RAM-only pattern check, same
+buffer sizes as slice-run).
+
+- [ ] PRC-63 (PC) PC-DRV-16b: `drive-latency` twice over the 671B shards on A: with `--compare`, `mem-soak` at slice-run's load, and the NVMe stornvme/disk events (129 reset, 153 retried I/O) for the same hours. Wrong blocks only with stalls = drive path; wrong blocks at normal speed or soak errors = RAM
 
 ## DIAG-2
 

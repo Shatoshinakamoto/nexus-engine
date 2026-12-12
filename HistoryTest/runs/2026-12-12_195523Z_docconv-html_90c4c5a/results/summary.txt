@@ -1,0 +1,11 @@
+id: 2026-12-12_195523Z_docconv-html_90c4c5a
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 1.8
+commit: 90c4c5ab87710b649d9a2869d4f0b52ca2e3e864
+machine: cloud

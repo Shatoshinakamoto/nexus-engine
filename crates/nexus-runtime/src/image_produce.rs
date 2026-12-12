@@ -80,6 +80,67 @@ pub enum Backend {
     MultiStep(std::path::PathBuf),
     /// UNX-RUN-09 G3: InstructPix2Pix instruction editing (needs a starting picture).
     Instruct(std::path::PathBuf),
+    /// PRC-20: native SDXL (text-to-image only), opt-in with `NEXUS_SDXL=1`.
+    Sdxl(std::path::PathBuf),
+}
+
+/// PRC-20: SDXL default guidance (diffusers' SDXL default).
+pub const SDXL_DEFAULT_GUIDANCE: f64 = 5.0;
+
+/// PRC-20: the SDXL backend is opt-in. SECURITY: only the literal `1` turns it on (allow-list, CWE-20); it is a
+/// PC-sized load (~14 GB of float32 weights), so it never starts by surprise (CWE-400).
+pub fn sdxl_enabled() -> bool {
+    std::env::var("NEXUS_SDXL").is_ok_and(|v| v.trim() == "1")
+}
+
+/// PRC-20: `NEXUS_SDXL_LOW_MEMORY=1` loads one SDXL component at a time per request (peak ~10.5 GB instead of
+/// ~14 GB resident, slower); anything else keeps the pipeline resident.
+fn sdxl_low_memory() -> bool {
+    std::env::var("NEXUS_SDXL_LOW_MEMORY").is_ok_and(|v| v.trim() == "1")
+}
+
+/// PRC-20: maps an AUTOMATIC1111 sampler name to an SDXL scheduler: "DDIM" -> DDIM, names starting "UniPC" ->
+/// UniPC, anything else (or none) -> Euler, the scheduler SDXL ships with.
+pub fn sdxl_scheduler_for(sampler: Option<&str>) -> crate::image_diffusion_sdxl::SdxlScheduler {
+    use crate::image_diffusion_sdxl::SdxlScheduler;
+    match sampler {
+        Some("DDIM") => SdxlScheduler::Ddim,
+        Some(s) if s.starts_with("UniPC") => SdxlScheduler::UniPc,
+        _ => SdxlScheduler::Euler,
+    }
+}
+
+/// PRC-20: limits of the SDXL backend (sides up to 1024), as a named refusal or `None`.
+pub fn check_limits_sdxl(req: &ImageRequest) -> Option<String> {
+    use crate::image_diffusion_sdxl as xl;
+    if req.prompt.trim().is_empty() || req.prompt.chars().count() > 2000 {
+        return Some("prompt-length-invalid".into());
+    }
+    if req.negative.as_deref().is_some_and(|n| n.chars().count() > MAX_NEGATIVE_CHARS) {
+        return Some("negative-prompt-too-long".into());
+    }
+    let (w, h) = (req.width, req.height);
+    if !(sd::MIN_SIDE..=xl::MAX_SDXL_SIDE).contains(&w)
+        || !(sd::MIN_SIDE..=xl::MAX_SDXL_SIDE).contains(&h)
+        || !w.is_multiple_of(64)
+        || !h.is_multiple_of(64)
+    {
+        return Some(format!(
+            "size-unsupported:this backend makes multiples of 64 from {} to {}",
+            sd::MIN_SIDE,
+            xl::MAX_SDXL_SIDE
+        ));
+    }
+    let steps = req.steps.unwrap_or(MULTISTEP_DEFAULT_STEPS);
+    if steps == 0 || steps > xl::MAX_SDXL_STEPS {
+        return Some(format!("steps-out-of-range:1..={}", xl::MAX_SDXL_STEPS));
+    }
+    let g = req.guidance.unwrap_or(SDXL_DEFAULT_GUIDANCE);
+    // SECURITY: NaN and infinities fail the range check too.
+    if !(1.0..=xl::MAX_SDXL_GUIDANCE).contains(&g) {
+        return Some(format!("guidance-out-of-range:1.0..={}", xl::MAX_SDXL_GUIDANCE));
+    }
+    None
 }
 
 /// Default steps of the multi-step backend (UniPC gives clean pictures at 20-25).
@@ -106,6 +167,13 @@ pub fn pick_backend(models_dir: &std::path::Path, req: &ImageRequest) -> Option<
     // SECURITY: an instruction edit only ever runs on the edit model (never silently as img2img, CWE-20).
     if req.instruct.is_some() {
         return crate::image_instruct_edit::find_dir(models_dir).map(Backend::Instruct);
+    }
+    // PRC-20: with NEXUS_SDXL=1, plain text-to-image (no starting picture, no adapters, no preview) goes to SDXL
+    // when an SDXL folder is installed; everything else keeps its backend.
+    if sdxl_enabled() && req.init.is_none() && req.adapters.is_empty() && !req.preview {
+        if let Some(d) = crate::image_diffusion_sdxl::find_sdxl_dir(models_dir) {
+            return Some(Backend::Sdxl(d));
+        }
     }
     let turbo = sd::find_sd_dir(models_dir);
     // SECURITY: only text-to-image goes to the multi-step backend; it has no image-to-image path to misuse.
@@ -213,6 +281,7 @@ pub fn backend_installed(state: &RuntimeAppState) -> bool {
     sd::find_sd_dir(&state.models_dir).is_some()
         || sdm::find_sd2_multistep_dir(&state.models_dir).is_some()
         || crate::image_instruct_edit::find_dir(&state.models_dir).is_some()
+        || (sdxl_enabled() && crate::image_diffusion_sdxl::find_sdxl_dir(&state.models_dir).is_some())
 }
 
 /// The size, steps and prompt limits of the backend, as a named refusal or `None`.
@@ -257,7 +326,7 @@ async fn run(
     // SECURITY: each backend's own limits are checked before any consent, gate or model work (CWE-20, CWE-400).
     // SECURITY: a preview the backend cannot make is refused, never silently
     // turned into a full decode (CWE-20, honest refusal).
-    if req.preview && matches!(backend, Backend::MultiStep(_)) {
+    if req.preview && matches!(backend, Backend::MultiStep(_) | Backend::Sdxl(_)) {
         return Err((StatusCode::BAD_REQUEST, "preview-needs-sd-turbo".into()));
     }
     // SECURITY: adapters are merged only into the multi-step SD 2 backend; any other backend refuses them rather
@@ -279,6 +348,7 @@ async fn run(
     let limits = match &backend {
         Backend::Turbo(_) => check_limits(&req.prompt, req.width, req.height, req.steps.unwrap_or(1)),
         Backend::MultiStep(_) => check_limits_multistep(&req),
+        Backend::Sdxl(_) => check_limits_sdxl(&req),
         Backend::Instruct(_) => check_limits_multistep(&req).or_else(|| {
             if req.init.is_none() {
                 Some("instruction-editing-needs-a-picture".into())
@@ -426,7 +496,12 @@ async fn run(
     let st = state.clone();
     let (prompt, w, h, strength) = (req.prompt.clone(), req.width, req.height, req.strength);
     let negative = req.negative.clone().unwrap_or_default();
-    let guidance = req.guidance.unwrap_or(MULTISTEP_DEFAULT_GUIDANCE);
+    let guidance = req.guidance.unwrap_or(if matches!(backend, Backend::Sdxl(_)) {
+        SDXL_DEFAULT_GUIDANCE
+    } else {
+        MULTISTEP_DEFAULT_GUIDANCE
+    });
+    let sdxl_scheduler = sdxl_scheduler_for(req.sampler.as_deref());
     let scheduler = scheduler_for(req.sampler.as_deref());
     let preview = req.preview;
     let (model_name, runtime_name): (&str, &str) = match &backend {
@@ -436,6 +511,7 @@ async fn run(
         Backend::MultiStep(_) if !adapters.is_empty() => ("sd2-multistep+lora", "candle-sd2-multistep-lora"),
         Backend::MultiStep(_) => ("sd2-multistep", "candle-sd2-multistep"),
         Backend::Instruct(_) => ("instruct-pix2pix", "candle-instruct-pix2pix"),
+        Backend::Sdxl(_) => ("sdxl", "nexus-sdxl-native"),
     };
     let image_guidance = req.instruct;
     let req_steps = req.steps;
@@ -525,6 +601,38 @@ async fn run(
                 .pixels;
                 Ok((rgb, engine.model_sha256.clone(), engine.adapters.clone()))
             }
+            Backend::Sdxl(dir) => {
+                use crate::image_diffusion_sdxl as xl;
+                // SECURITY: pick_backend never sends a starting picture here; refuse rather than ignore one (CWE-20).
+                if init_px.is_some() {
+                    return Err("image-to-image-unsupported-by-sdxl-backend".into());
+                }
+                let _in_use = st.generator_use.touch_guard(crate::ogec_lazy::Kind::ImageMultiStep);
+                let xreq = xl::SdxlRequest {
+                    prompt: &prompt,
+                    negative: &negative,
+                    width: w,
+                    height: h,
+                    steps: req_steps.unwrap_or(MULTISTEP_DEFAULT_STEPS),
+                    guidance,
+                    scheduler: sdxl_scheduler,
+                    seed,
+                };
+                let out = if sdxl_low_memory() {
+                    xl::generate_low_memory(&dir, &xreq)?
+                } else {
+                    // One resident pipeline, one request at a time (the lock); loaded on first use.
+                    let mut slot = xl::ENGINE.lock().map_err(|_| "engine-lock-poisoned".to_string())?;
+                    if slot.as_ref().is_some_and(|p| p.folder.dir != dir) {
+                        *slot = None;
+                    }
+                    if slot.is_none() {
+                        *slot = Some(xl::SdxlPipeline::load(&dir)?);
+                    }
+                    slot.as_ref().ok_or("engine-missing")?.generate(&xreq)?
+                };
+                Ok((out.pixels, out.model_sha256, Vec::new()))
+            }
         }
     })
     .await
@@ -606,6 +714,49 @@ async fn run(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn sdxl_req(w: u32, h: u32, steps: Option<u32>, guidance: Option<f64>) -> ImageRequest {
+        ImageRequest {
+            prompt: "a red fox".into(),
+            width: w,
+            height: h,
+            steps,
+            seed: Some(1),
+            consent_id: None,
+            init: None,
+            strength: 0.5,
+            negative: None,
+            guidance,
+            sampler: None,
+            preview: false,
+            instruct: None,
+            adapters: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn sdxl_limits_allow_1024_and_refuse_out_of_range() {
+        assert!(check_limits_sdxl(&sdxl_req(1024, 1024, None, None)).is_none());
+        assert!(check_limits_sdxl(&sdxl_req(1024, 768, Some(30), Some(7.0))).is_none());
+        assert!(check_limits_sdxl(&sdxl_req(1088, 1024, None, None)).unwrap().starts_with("size-unsupported"));
+        assert!(check_limits_sdxl(&sdxl_req(1000, 1024, None, None)).unwrap().starts_with("size-unsupported"));
+        assert!(check_limits_sdxl(&sdxl_req(512, 512, Some(0), None)).unwrap().starts_with("steps-out-of-range"));
+        assert!(check_limits_sdxl(&sdxl_req(512, 512, Some(101), None)).unwrap().starts_with("steps-out-of-range"));
+        assert!(check_limits_sdxl(&sdxl_req(512, 512, None, Some(f64::NAN))).unwrap().starts_with("guidance-out-of-range"));
+        let mut r = sdxl_req(512, 512, None, None);
+        r.prompt = " ".into();
+        assert_eq!(check_limits_sdxl(&r).as_deref(), Some("prompt-length-invalid"));
+    }
+
+    #[test]
+    fn sdxl_sampler_names_map_to_allow_listed_schedulers() {
+        use crate::image_diffusion_sdxl::SdxlScheduler;
+        assert_eq!(sdxl_scheduler_for(None), SdxlScheduler::Euler);
+        assert_eq!(sdxl_scheduler_for(Some("Euler")), SdxlScheduler::Euler);
+        assert_eq!(sdxl_scheduler_for(Some("DDIM")), SdxlScheduler::Ddim);
+        assert_eq!(sdxl_scheduler_for(Some("UniPC")), SdxlScheduler::UniPc);
+        assert_eq!(sdxl_scheduler_for(Some("DPM++ 2M; rm -rf /")), SdxlScheduler::Euler);
+    }
 
     #[test]
     fn base64_matches_the_rfc_vectors() {

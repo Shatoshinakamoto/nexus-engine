@@ -14,6 +14,164 @@
 - **Dependencies:** none added; Cargo.lock unchanged.
 - **Verification:** nexus-ollama lib 176/176, runtime unit tests (audio_gemma3n 4/4, tokenizer 45/45), real-model run `HistoryTest/runs/2026-12-12_192628Z_runtime-gemma3n-audio_1a6f9e2`.
 
+## 2026-12-12 — HTML/JSON conversion in the runtime and hidden page text (NTI-1)
+- **Type:** hardening (new in-process converter with its controls; site-learning extractor hardened)
+- **CVE / CWE / advisory:** none (OWASP LLM01, CWE-79, CWE-400, CWE-674, CWE-770, CWE-1333, CWE-248, CWE-150, CWE-117,
+  CWE-209, CWE-20 considered)
+- **Severity:** n/a (no known vulnerability fixed). Finding: before this change site learning kept text from elements
+  hidden with `hidden`, `aria-hidden` or inline `display:none` and fed it to catdb context (indirect prompt injection
+  surface). For comparison, MarkItDown 0.1.10 copied the same hidden marker into its Markdown 4 times on the fixture.
+- **Affected:** crates/nexus-runtime/src/{html_markdown.rs,doc_convert.rs,documents.rs,catdb_routes.rs,unx_routes.rs,
+  lib.rs,bin/nexus_docconv.rs}; crates/nexus-sitelearn/src/extract.rs.
+- **What changed:** HTML/JSON are converted in the runtime by our own std-only code instead of being refused. Reviewed
+  against `UNX-SR-07` (structured binary parsers only in the helper): this is a text format, no `unsafe`, no recursion,
+  no regex, no third-party parser; serde_json (already on every request) only validates JSON. Hidden and active
+  content is dropped (nesting counted); decoded `<` that could start a tag or autolink is written `\<`; link targets
+  keep http(s)/mailto/relative only; code fences outgrow any backtick run; 32 MiB input and 16 MiB output caps (the
+  parse stops and refuses, nothing is cut); nesting, table and JSON-depth caps; one forward pass; `catch_unwind`;
+  control characters stripped; fixed refusal codes. Site learning's extractor drops hidden elements the same way.
+- **Why it is secure now:** text a reader cannot see no longer reaches the index, catdb or model context through
+  either path (OWASP LLM01); the converter's work and memory are bounded by its input and output caps (CWE-400) and
+  its output is inert Markdown (CWE-79).
+- **Dependencies:** none added; Cargo.lock unchanged. MarkItDown 0.1.10 (MIT) used only for the comparison, in a
+  throwaway venv; nothing from it ships.
+- **Verification:** 77/77 unit + integration incl. 18 hostile ~3 MiB shapes refused or bounded (slowest 1.22 s, debug)
+  (HistoryTest/runs/2026-12-12_194547Z_docconv-html_90c4c5a); regression 74 passed, 3 ignored (_195206Z_docconv-html_90c4c5a);
+  recall gate PASS with 0 hidden-text leaks vs MarkItDown's 4 (_195523Z_docconv-html_90c4c5a); gitleaks: no leaks in the
+  changed files or the run folders; hidden-character scan of changed files: 0.
+
+## 2026-12-12 — Prompt-prefix KV on disk (NXDB-32): integrity checks; accepted risk, no encryption at rest
+- **Type:** hardening + accepted risk
+- **CVE / CWE / advisory:** none; CWE-345, CWE-353, CWE-312, CWE-208, CWE-22, CWE-59, CWE-367, CWE-400, CWE-770, CWE-190
+- **Severity:** n/a (new opt-in feature, off by default)
+- **Affected:** `crates/nexus-runtime/src/prefix_disk.rs` (new), `engine.rs` (`disk_prefix`, prefix cache), `server.rs`
+  (attach at load, `/api/ps` counters), `main.rs` (refused in `p2p-ai`), `lib.rs`
+- **What changed:** prompt-prefix KV can be kept in an operator folder. Files are SHA-256-trailed, the header is
+  validated, the exact length required, and the first page of KV is recomputed with the loaded model and compared bit
+  for bit before a file is used; a mismatch deletes the file and the request runs cold. The model key (format,
+  canonical path, size, modification time) names the folder. Folder 0700 / files 0600 on Unix, symlinks refused,
+  names are runtime-computed hex digests, writes are temp + fsync + rename, byte cap with eviction and a daily write
+  budget. Nothing about prompts is logged. **Accepted risk:** files hold prompt token ids and KV derived from prompts
+  and are not encrypted at rest; operators must put the folder on an encrypted volume if prompts are sensitive
+  (NIST SC-28 is not met by this feature alone). The feature is refused in the shared `p2p-ai` profile.
+- **Why it is secure now:** a changed or damaged file cannot change an answer (NIST SI-7); disk and wear use are
+  bounded (NIST SC-5); no cross-user reuse on shared nodes (CWE-208).
+- **Verification:** `prefix_disk::tests` 3/3, `tests/nxdb32_prefix_disk.rs` 3/3 (restart equals cold run; other
+  model and damaged file refused and deleted; model rewrite moves the key); real-model restart bench, answers equal
+  to a cold run (HistoryTest run linked in CHANGELOG).
+## 2026-12-12 — Native guard model input handling (NXDB-9c)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-74, CWE-20, CWE-400, CWE-125, CWE-532, CWE-682
+- **Severity:** n/a (new command)
+- **Affected:** `crates/nexus-runtime/src/guard_model.rs` (new), `main.rs` (`guard` subcommand)
+- **What changed:** turn texts are encoded as plain text only; the template's control tokens are inserted by
+  vocabulary id, so a turn containing `<|im_end|>` cannot close the template or forge a verdict. Size caps (32 turns,
+  64 KiB per turn, 256 KiB total, NUL refused), 48-token generation cap, non-finite logits fail closed, turn text never
+  logged or echoed (verdicts carry a SHA-256 of the token ids for parity checks).
+- **Why it is secure now:** prompt injection into the guard's own template is blocked at the token level (CWE-74);
+  inputs are bounded (CWE-400); the verdict is advisory and cannot switch a guard off.
+- **Verification:** `HistoryTest/runs/2026-12-12_173719Z_guard-model_81e6453` (4/4 unit tests: template rendering
+  against the Jinja output for 8 cases, validation caps, category parsing, digest). The token-level handling of a
+  turn that contains `<|im_end|>` holds by construction and is not yet covered by its own test: TODO(security).
+
+## 2026-12-12 - Basalt upstream tracking (pinned, licence-checked, no code imported)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-78, CWE-117, CWE-377, CWE-400, CWE-20 controls; NIST SP 800-161 supply chain)
+- **Severity:** n/a (plan and tooling only; no runtime change)
+- **Affected:** `third_party/basalt.UPSTREAM.json`, `scripts/upstream/basalt_upstream.py`, `docs/roadmap/BASALT-OPTIMIZATIONS-PLAN.md`
+- **What changed:** NEXUS plans to take techniques from Basalt (MIT). Basalt is pinned to an exact commit with the
+  SHA-256 of `LICENSE` and `THIRD_PARTY_LICENSES`. The upstream tool has these controls:
+  - It clones a constant URL into a fresh temp folder, runs `git` without a shell, prompts or credentials, and keeps
+    TLS verification on.
+  - It strips control characters from commit subjects and caps its output.
+  - It refuses to move the pin when a licence file changed.
+  - It never copies code, commits or pushes.
+- **Why it is secure now:** future ports start from a reviewed, pinned commit. Licence changes are caught before
+  anything is taken (SA-4, CM-3). The plan's section 7 lists the controls each port must add (untrusted
+  conversation-store files, bounded drafter tables, aligned unbuffered I/O).
+- **Verification:** `python3 -I -m unittest discover -s scripts/upstream` passed 4 of 4. Live `status` worked;
+  run `HistoryTest/runs/2026-12-12_192519Z_basalt-upstream_68f3f37`.
+
+## 2026-12-12 - Native SDXL loader, add-embedding and opt-in route (PRC-20)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-502, CWE-119, CWE-190, CWE-20, CWE-59, CWE-400, CWE-754, CWE-532 controls)
+- **Severity:** n/a (new opt-in code path, no known vulnerability)
+- **Affected:** `crates/nexus-runtime/src/{image_diffusion_sdxl.rs,unet_deepcache.rs,image_produce.rs,sd_blocks/clip.rs,image_diffusion_candle.rs}`, `scripts/real/{fetch_models.py,models.lock.json}`
+- **What changed:** SDXL weights are read by our own safetensors parser:
+  - The dtype comes from an allow-list (F16/BF16/F32).
+  - Checked shape times width must equal the byte length.
+  - The tensors must tile the data section with no gap or overlap.
+  - The header and the tensor count have caps, and symlinked files are refused.
+  - The SHA-256 is hashed while the file streams.
+
+  Every U-Net, text encoder, VAE and scheduler config value that builds the graph comes from an allow-list. Unknown
+  features are refused instead of ignored. The add-embedding U-Net refuses a pass without its conditioning and
+  checks shapes. The route backend is off unless `NEXUS_SDXL` is exactly `1`. Sides are capped at 1024, steps at 100
+  and guidance at 20 (NaN refused). Pictures go through the same prompt gate, classifier requirement, output gate
+  and provenance mark as every image backend. `sdxl-base` is pinned by revision and SHA-256, and fetched only with
+  `--allow-large`.
+- **Why it is secure now:** crafted weight files cannot cause out-of-bounds reads, huge allocations or silent misuse
+  (CWE-119, CWE-190, CWE-400, CWE-754). Models this graph does not run exactly are refused (CWE-20). A PC-sized load
+  never starts unless the operator turns it on (CWE-400). Pictures are never returned unchecked (NIST SC-24), and
+  prompts are not logged (CWE-532). There are no new dependencies.
+- **Verification:** `HistoryTest/runs/2026-12-12_183729Z_runtime-diffusion_4885b55` (unit, including reader and
+  shape refusals), `184150Z` / `184210Z` / `184306Z` (parity), `185229Z` (live route, size refusal, off-switch).
+
+## 2026-12-12 — Pack v2: signed app fingerprints, value guard, consent for voice-derived items
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-345, CWE-359, CWE-400)
+- **Severity:** n/a (new opt-in format)
+- **Affected:** `crates/nexus-embodb/src/pack.rs`, `pack_v2.rs`, `voice.rs` (new consent use `share`)
+- **What changed:**
+  - The app version fingerprint is inside the signed head, so a gateway can't relabel it.
+  - Recipe text that looks like a value is refused.
+  - Sounds and gestures made from a voice need an unexpired consent, signed by the speaker, that allows sharing.
+  - All lists and strings are capped, and JSON is strict.
+  - A v1 head can't smuggle v2 content.
+- **Why it is secure now:** NIST SI-7 for integrity; NIST AC-3 because consent is checked; the value guard limits
+  leaks of personal data. The guard is heuristic, so the commons also applies k-anonymity.
+- **Verification:** `tests/pack_v2.rs` in [`2026-12-12_190359Z_embodb_74354a9`](../HistoryTest/runs/2026-12-12_190359Z_embodb_74354a9/RUN.md).
+
+## 2026-12-12 — Drive stall probe and RAM soak are read-only and bounded
+- **Type:** hardening (new diagnostic tools)
+- **CVE / CWE / advisory:** none; CWE-400, CWE-770, CWE-20, CWE-200, CWE-59
+- **Severity:** n/a
+- **Affected:** `crates/nexus-ollama/src/stall_probe.rs` (new), `paging_guard.rs` (`decide_now`), `main.rs`
+- **What changed:**
+  - `drive-latency` only reads regular files (links resolve to their target), never writes them, and names files by
+    file name only.
+  - Block size, stall limit, block count (262,144), stall records (1,000) and the size of a compared report
+    (256 MiB, schema-checked) are all capped.
+  - `mem-soak` checks its size against free RAM and the commit limit before allocating, using fallible
+    allocations. Time, size and worker limits are range-checked.
+- **Why it is secure now:** resources are bounded (CWE-400/770, NIST SC-5), input is validated (CWE-20), and no
+  user paths reach the reports (CWE-200).
+- **Verification:** `HistoryTest/runs/2026-12-12_184533Z_drive-safeguards_331c775` (pass).
+## 2026-12-12 — LM Studio SDK WebSocket subset (NTI-79), opt-in
+- **Type:** hardening (new opt-in surface with its controls); accepted risk for gate tooling (below)
+- **CVE / CWE / advisory:** none in NEXUS (CWE-1385, CWE-346, CWE-350, CWE-306, CWE-208, CWE-209, CWE-532, CWE-20, CWE-22,
+  CWE-248, CWE-400, CWE-770, CWE-918, CWE-200 considered). Gate tooling only: GHSA-mrhx-c7xc-m3w5 (zod < 4.6.6, memory exhaustion
+  while validating oversized constrained collections; CVSS 7.5 per the npm advisory feed) via `@lmstudio/sdk` 2.1.0's zod 3.25.76.
+- **Severity:** n/a for NEXUS (off unless `NEXUS_LMSTUDIO_API=1`; loopback bind by default). The zod finding affects the test client
+  only; KEV/EPSS not checked for it (no CVE id in the npm audit output).
+- **Affected:** crates/nexus-runtime/src/{lmstudio_ws.rs,lmstudio_api.rs,server.rs,api_surface.rs,lib.rs}; test-only throwaway SDK
+  folder (not in the repository, not shipped).
+- **What changed:** `/llm`, `/embedding`, `/system` answer 404 until switched on (NIST CM-7). A browser `Origin` that is not a local
+  app origin is refused before the upgrade (cross-site WebSocket hijacking) and recorded; without a token the `Host` must be local.
+  With a management token the first frame must carry it (`clientPasskey`, or the SDK's `sk-lm-<id>:<passkey>` split), compared in
+  constant time, failures recorded without the value. Strict frames (unknown types close the socket), validated model names, text-only
+  chat parts, tool/schema settings refused; caps: 4 MiB frames, 8 channels, 16 RPCs, 10 s auth, 60 s idle, 512 messages, 32,768
+  tokens. Nothing downloads, installs plugins or connects out. `serde_json::Map` indexing (panics on a missing key) replaced by
+  `Value` indexing in the request parser.
+- **Why it is secure now:** the socket only translates shapes; every prediction runs through the existing OpenAI chat handler and its
+  gates; management actions need the token when one is set. Accepted risk: the SDK's zod finding is in a client we run against our own
+  loopback server for tests; it never ships with NEXUS.
+- **Dependencies:** none added; Cargo.lock unchanged. `@lmstudio/sdk` 2.1.0 (MIT) installed with `npm install --ignore-scripts` in a
+  throwaway folder; `npm audit` 2026-12-12: 2 high (both the zod advisory above), 0 critical.
+- **Verification:** unit 16/16 (HistoryTest/runs/2026-12-12_182822Z_lmstudio-api_d18d327), end-to-end + regression 75/75
+  (_182835Z_lmstudio-api_d18d327), real-SDK gate 21/21 counted, 1 docs example excluded (_183929Z_lmstudio-sdk_d18d327); gitleaks: no
+  leaks after one reviewed ignore entry (a public model file name under `modelKey`); the token never appears in a run folder.
+
 ## 2026-12-12 — LM Studio-compatible REST API (NTI-14), opt-in
 - **Type:** hardening (new opt-in surface with its controls)
 - **CVE / CWE / advisory:** none (CWE-306, CWE-346, CWE-918, CWE-20, CWE-400, CWE-312, CWE-330, CWE-248 considered)

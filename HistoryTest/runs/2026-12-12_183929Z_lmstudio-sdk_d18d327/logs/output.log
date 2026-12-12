@@ -1,0 +1,50 @@
+[LMStudioClient][LLM] Verbose logging is enabled. To hide progress logs, set the "verbose" option to false in .model().
+[LMStudioClient][LLM] Model qwen2.5-1.5b-instruct-q4_k_m is not loaded. Start loading...
+[LMStudioClient][LLM] Loading the model, progress: 100.0%
+[LMStudioClient][LLM] Successfully loaded model qwen2.5-1.5b-instruct-q4_k_m in 20452ms
+PASS readme (33.1 s)
+PASS chat-quick (11.0 s)
+PASS chat-context (12.1 s)
+PASS chat-params-and-stats (17.0 s)
+PASS chat-multi-turn (25.7 s)
+PASS cancel (1.0 s)
+PASS abort-controller (1.0 s)
+PASS tokenize (0.0 s)
+PASS count-context (0.0 s)
+EXCLUDED get-model-info-as-documented (0.0 s)
+PASS get-model-info (0.0 s)
+PASS get-context-length (0.0 s)
+PASS list-downloaded (0.0 s)
+PASS list-loaded (0.0 s)
+[LMStudioClient][LLM] Verbose logging is enabled. To hide progress logs, set the "verbose" option to false in client.llm.load.
+[LMStudioClient][LLM] Start loading model qwen2.5-1.5b-instruct-q4_k_m...
+[LMStudioClient][LLM] Loading the model, progress: 100.0%
+[LMStudioClient][LLM] Successfully loaded model qwen2.5-1.5b-instruct-q4_k_m in 1ms
+PASS load (0.0 s)
+[LMStudioClient][LLM] Verbose logging is enabled. To hide progress logs, set the "verbose" option to false in client.llm.load.
+PASS load-second-instance (0.0 s)
+[LMStudioClient][LLM] Verbose logging is enabled. To hide progress logs, set the "verbose" option to false in client.llm.load.
+[LMStudioClient][LLM] Start loading model qwen2.5-1.5b-instruct-q4_k_m...
+[LMStudioClient][LLM] Loading the model, progress: 100.0%
+[LMStudioClient][LLM] Successfully loaded model qwen2.5-1.5b-instruct-q4_k_m in 2ms
+PASS load-ttl (0.0 s)
+PASS unload (0.0 s)
+[LMStudioClient][Embedding] Verbose logging is enabled. To hide progress logs, set the "verbose" option to false in .model().
+[LMStudioClient][Embedding] Model nomic-embed-text-v1.5.Q8_0 is not loaded. Start loading...
+[LMStudioClient][Embedding] Loading the model, progress: 100.0%
+[LMStudioClient][Embedding] Successfully loaded model nomic-embed-text-v1.5.Q8_0 in 147ms
+PASS embedding (1.1 s)
+PASS embedding-tokenize (0.0 s)
+PASS version (0.0 s)
+[LMStudioClient][System][ClientPort][WsClientTransport:AuthenticatedWsClientTransport] WebSocket error: Error: Failed to authenticate: authentication failed
+    at ws.addEventListener.once (/tmp/ntiwork/nti79/sdk/node_modules/@lmstudio/sdk/dist/index.cjs:13484:36)
+    at callListener (/tmp/ntiwork/nti79/sdk/node_modules/ws/lib/event-target.js:290:14)
+    at WebSocket.onMessage (/tmp/ntiwork/nti79/sdk/node_modules/ws/lib/event-target.js:209:9)
+    at Object.onceWrapper (node:events:634:26)
+    at WebSocket.emit (node:events:519:28)
+    at Receiver.receiverOnMessage (/tmp/ntiwork/nti79/sdk/node_modules/ws/lib/websocket.js:1294:20)
+    at Receiver.emit (node:events:519:28)
+    at Receiver.dataMessage (/tmp/ntiwork/nti79/sdk/node_modules/ws/lib/receiver.js:692:14)
+    at Receiver.getData (/tmp/ntiwork/nti79/sdk/node_modules/ws/lib/receiver.js:591:10)
+    at Receiver.startLoop (/tmp/ntiwork/nti79/sdk/node_modules/ws/lib/receiver.js:225:16)
+PASS wrong-token-refused (0.0 s)

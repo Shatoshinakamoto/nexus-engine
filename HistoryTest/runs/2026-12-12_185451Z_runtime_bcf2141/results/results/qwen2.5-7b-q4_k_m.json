@@ -1,0 +1,124 @@
+{
+  "model_file": "qwen2.5-7b-instruct-q4_k_m-00001-of-00002.gguf",
+  "prefix_words": 1500,
+  "max_tokens": 24,
+  "warm_1": {
+    "first_chunk_s": 8.925,
+    "total_s": 8.925,
+    "text": "Hello"
+  },
+  "A_cold": {
+    "first_chunk_s": 531.305,
+    "total_s": 531.305,
+    "text": "list_dir_4"
+  },
+  "B_ram_hit": {
+    "first_chunk_s": 6.165,
+    "total_s": 6.165,
+    "text": "run_tests_3"
+  },
+  "counters_1": {
+    "batching": null,
+    "kv_page_tokens": 16,
+    "matvec_threads": 4,
+    "prefix_cache": {
+      "cached_tokens": 2432,
+      "cold_overlaps": 0,
+      "duplicate_fills": 0,
+      "duplicate_tokens": 0,
+      "entries": 1,
+      "flight_followers": 0,
+      "flight_wait_ticks": 0,
+      "hits": 1,
+      "late_hits": 0,
+      "misses": 2,
+      "overlap_tokens": 0,
+      "ready_count": 3,
+      "ready_ms_max": 529506,
+      "ready_ms_total": 542602,
+      "reused_tokens": 2416
+    },
+    "prefix_disk": {
+      "bytes": 278931966,
+      "entries": 1,
+      "evicted": 0,
+      "hit_tokens": 0,
+      "hits": 0,
+      "load_ms_total": 0,
+      "rejected": 0,
+      "skipped_budget": 0,
+      "write_bytes": 278931966,
+      "write_errors": 0,
+      "writes": 1
+    },
+    "sharded_matvecs": 1773
+  },
+  "disk_files": [
+    {
+      "bytes": 278931966
+    }
+  ],
+  "warm_2": {
+    "first_chunk_s": 6.88,
+    "total_s": 6.88,
+    "text": "Hello"
+  },
+  "C_disk_hit_after_restart": {
+    "first_chunk_s": 6.548,
+    "total_s": 6.548,
+    "text": "list_dir_4"
+  },
+  "D_after_restart": {
+    "first_chunk_s": 6.001,
+    "total_s": 6.001,
+    "text": "run_tests_3"
+  },
+  "counters_2": {
+    "batching": null,
+    "kv_page_tokens": 16,
+    "matvec_threads": 4,
+    "prefix_cache": {
+      "cached_tokens": 2432,
+      "cold_overlaps": 0,
+      "duplicate_fills": 0,
+      "duplicate_tokens": 0,
+      "entries": 1,
+      "flight_followers": 0,
+      "flight_wait_ticks": 0,
+      "hits": 1,
+      "late_hits": 0,
+      "misses": 2,
+      "overlap_tokens": 0,
+      "ready_count": 2,
+      "ready_ms_max": 6680,
+      "ready_ms_total": 10821,
+      "reused_tokens": 2416
+    },
+    "prefix_disk": {
+      "bytes": 278931966,
+      "entries": 1,
+      "evicted": 0,
+      "hit_tokens": 2432,
+      "hits": 1,
+      "load_ms_total": 4344,
+      "rejected": 0,
+      "skipped_budget": 0,
+      "write_bytes": 0,
+      "write_errors": 0,
+      "writes": 0
+    },
+    "sharded_matvecs": 1773
+  },
+  "warm_3": {
+    "first_chunk_s": 6.772,
+    "total_s": 6.772,
+    "text": "Hello"
+  },
+  "E_cold_after_restart_no_disk": {
+    "first_chunk_s": 532.106,
+    "total_s": 532.106,
+    "text": "list_dir_4"
+  },
+  "same_text_A_C_E": true,
+  "same_text_B_D": true
+}

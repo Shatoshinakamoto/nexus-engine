@@ -1,5 +1,11 @@
 [
  {
+  "name": "data.json",
+  "bytes": 453,
+  "sha256": "6a7d3d8fd856a43d95b1ffba4a30fd19e899689f9c2c105f60115aa1bcda3caf",
+  "made_by": "self-written JSON (its own ground truth)"
+ },
+ {
   "name": "hostile/bomb-honest.docx",
   "bytes": 153803,
   "sha256": "85c26e81da1632e7aabc8a2455de2e7056868e54b5e6d5a4ccdf48f8d84b153c",
@@ -30,6 +36,18 @@
   "made_by": "external entity pointing at a local file (CWE-611)"
  },
  {
+  "name": "page.html",
+  "bytes": 1820,
+  "sha256": "7bee269f3a3ba1677b141ad2e756a86e73126b4928962705b36d2d0571e4ff70",
+  "made_by": "self-written web page: nav, scripts, cookie banner, hidden prompt-injection text (marker QUINCE-LANTERN-7, must never reach the Markdown)"
+ },
+ {
+  "name": "page.md",
+  "bytes": 616,
+  "sha256": "f7921c85003d068b40c958cce21b98c2510af8afe867f9ddb4ee8331cf4a35e5",
+  "made_by": "self-written ground truth for page.html (visible article text only)"
+ },
+ {
   "name": "report.doc",
   "bytes": 20992,
   "sha256": "9e50d473d2a4244ea49eb87c29878954c52a34dd2dc8baa68791338d458fc6df",
@@ -46,6 +64,12 @@
   "bytes": 5631,
   "sha256": "f7d32ea6fcdf42a0a0e733737674a185a15b448da05ae313a712341ecdad344b",
   "made_by": "pandoc source.md -o report.epub --metadata title=Willow Lane"
+ },
+ {
+  "name": "report.html",
+  "bytes": 5026,
+  "sha256": "8cc586d20f7cab70f9a32f6ffdacd533c8190e74128c0bf9d6294a831755faab",
+  "made_by": "pandoc -s source.md -o report.html --metadata title=Willow Lane"
  },
  {
   "name": "report.odt",

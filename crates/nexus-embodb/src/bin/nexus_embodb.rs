@@ -294,6 +294,19 @@ enum Cmd {
         /// Also share the state labels you typed (off by default).
         #[arg(long)]
         include_labels: bool,
+        /// Pack v2: signed app version fingerprint, `app=label=kind:value` (repeat), kind `sha256-main-binary` or
+        /// `package-id` (ENW-11).
+        #[arg(long = "app-fp")]
+        app_fps: Vec<String>,
+        /// Pack v2: recipes segment JSON file (EMB-45; no values).
+        #[arg(long)]
+        recipes: Option<PathBuf>,
+        /// Pack v2: sounds segment JSON file (ENW-14).
+        #[arg(long)]
+        sounds: Option<PathBuf>,
+        /// Pack v2: vocal gestures segment JSON file (ENW-14).
+        #[arg(long)]
+        vocal: Option<PathBuf>,
     },
     /// Verify a pack's signature, publisher, segments and Merkle root without importing (EMB-14).
     PackVerify {
@@ -704,11 +717,64 @@ fn run(cli: Cli) -> Result<Value, EmbError> {
             atlas,
             skills,
             include_labels,
+            app_fps,
+            recipes,
+            sounds,
+            vocal,
         } => {
             let key = pack::load_or_create_key(&key_dir)?;
             let a = atlas.map(Atlas::open).transpose()?;
             let l = skills.map(SkillLibrary::open).transpose()?;
-            let p = pack::export(a.as_ref(), l.as_ref(), &apps, include_labels, &key)?;
+            let v2 =
+                !app_fps.is_empty() || recipes.is_some() || sounds.is_some() || vocal.is_some();
+            let p = if v2 {
+                use nexus_embodb::pack_v2 as v2m;
+                // Segment files: regular files, 64 MiB cap (same as packs), strict JSON.
+                fn seg<T: serde::de::DeserializeOwned>(
+                    p: Option<PathBuf>,
+                ) -> Result<Option<T>, EmbError> {
+                    p.map(|p| {
+                        let m = std::fs::symlink_metadata(&p).map_err(|_| EmbError("io"))?;
+                        if !m.file_type().is_file() || m.len() > pack::MAX_PACK_BYTES {
+                            return Err(EmbError("io"));
+                        }
+                        let t = std::fs::read_to_string(&p).map_err(|_| EmbError("io"))?;
+                        serde_json::from_str(&t).map_err(|_| EmbError("bad_pack"))
+                    })
+                    .transpose()
+                }
+                let fps = app_fps
+                    .iter()
+                    .map(|f| {
+                        let mut it = f.splitn(3, '=');
+                        let (app, label, kv) = (it.next(), it.next(), it.next());
+                        let (kind, value) = kv
+                            .and_then(|kv| kv.split_once(':'))
+                            .ok_or(EmbError("bad_arguments"))?;
+                        Ok(v2m::AppFp {
+                            app: app.unwrap_or_default().into(),
+                            version_label: label.unwrap_or_default().into(),
+                            kind: kind.into(),
+                            value: value.into(),
+                        })
+                    })
+                    .collect::<Result<Vec<_>, EmbError>>()?;
+                // Build the v1 segments first (same rules: only what this machine learned), then sign as v2.
+                let base = if a.is_some() || l.is_some() {
+                    pack::export(a.as_ref(), l.as_ref(), &apps, include_labels, &key)?.segments
+                } else {
+                    Default::default()
+                };
+                let content = v2m::V2Content {
+                    app_fps: fps,
+                    recipes: seg(recipes)?,
+                    sounds: seg(sounds)?,
+                    vocal: seg(vocal)?,
+                };
+                v2m::export(&apps, base, &content, &key, nexus_embodb::store::now_ms())?
+            } else {
+                pack::export(a.as_ref(), l.as_ref(), &apps, include_labels, &key)?
+            };
             pack::write_file(&out, &p)?;
             let h: Value = serde_json::from_str(&p.head).unwrap_or(Value::Null);
             json!({"public_key": p.public_key, "merkle_root": h["merkle_root"], "segments": h["segments"]})
@@ -726,7 +792,8 @@ fn run(cli: Cli) -> Result<Value, EmbError> {
             for (n, t) in &p.segments {
                 pack::verify_segment(&h, n, t)?;
             }
-            json!({"publisher": p.public_key, "apps": h.apps, "created_at": h.created_at,
+            let v2 = nexus_embodb::pack_v2::check_segments(&p)?;
+            json!({"format": h.format, "app_fps": h.app_fps, "v2": v2, "publisher": p.public_key, "apps": h.apps, "created_at": h.created_at,
                    "segments": h.segments, "present": p.segments.keys().collect::<Vec<_>>(), "merkle_root": h.merkle_root})
         }
         Cmd::PackImport {

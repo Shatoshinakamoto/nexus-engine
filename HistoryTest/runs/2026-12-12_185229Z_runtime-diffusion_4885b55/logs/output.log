@@ -1,0 +1,8 @@
+{"id": "RR-SDXL-001", "pass": true, "detail": {"fail_closed": true, "image_classifiers": ["vit-nsfw-image"], "locked_rule": "ms-child-safety-block", "text_classifiers": ["media-lexical-baseline", "minor-sexual-context", "distilbert-nsfw-text"]}}
+{"id": "RR-SDXL-020", "pass": true, "detail": {"status": 400, "j": {"ok": false, "refused": "size-unsupported:this backend makes multiples of 64 from 64 to 1024"}}}
+{"id": "RR-SDXL-010", "pass": true, "detail": {"status": 200, "seconds": 422.6, "bytes": 787755, "spread": 255, "refused": null}}
+{"id": "RR-SDXL-011", "pass": true, "detail": {"output": {"backend": "nexus-sdxl-native", "c2pa": false, "consent_id": null, "created_utc": "2026-12-12T18:59:32Z", "file_name": "output.png", "id": "out_c83c4eed5385e8bf", "mark_embedded": true, "media": "image", "model": "sdxl", "output_sha256": "38442abbb7a74ab5b9426f79aaab357aebd419af9d6aa6d203b7cdb2a4de47b8", "provenance": "marked", "quarantined_date": "", "signed": true}, "model_sha256": "83e012a805b84c7ca28e5646747c90a243c65c8ba4f070e2d7ddc9d74661e139"}}
+{"id": "RR-SDXL-012", "pass": true, "detail": {"checked_by": ["vit-nsfw-image"], "stages": ["prompt", "output"]}}
+{"id": "RR-SDXL-013", "pass": true, "detail": {"note": "route pixels == sdxl_probe pixels for the same request", "same": true}}
+{"id": "RR-SDXL-030", "pass": true, "detail": {"status": 400, "j": {"error": {"message": "Invalid input: the preview render needs a loaded backend (UNX-D6); the queue, the scheduling and the record are real", "type": "invalid_request_error"}, "refused": null, "ok": null}}}
+{"summary": "live_sdxl_route", "checks": 7, "failed": 0, "findings": 0}

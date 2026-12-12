@@ -251,6 +251,8 @@ struct PrefixEntry {
     used: u64,
     /// LC-40: upper bound of this entry's KV bytes (f32 keys and values of every cached token), for the byte cap.
     bytes: usize,
+    /// NXDB-32: already on disk (or handed to the disk writer), so it is not written again.
+    persisted: bool,
 }
 
 /// LC-40: whether the HTTP server turns the prefix cache on for the models it loads when `NEXUS_PREFIX_CACHE` is
@@ -407,6 +409,40 @@ pub(crate) struct PrefixCache {
     /// MPX-10: finished sessions kept for a short time under a random id (cleared with the prefix cache, since
     /// both hold KV computed with the current weights).
     pub(crate) linger: crate::linger::LingerStore,
+    /// NXDB-32: persistent prefix folder for this model (opt-in, `NEXUS_PREFIX_DISK_DIR`). Dropped by `clear`, so an
+    /// engine whose weights, adapter or gate changed never reads or writes disk prefixes again.
+    disk: Option<std::sync::Arc<crate::prefix_disk::PrefixDisk>>,
+}
+
+/// NXDB-32: hands a RAM prefix entry's (shared, immutable) pages to a background thread that writes them to disk.
+/// The rows are exported on that thread, so the prefix-cache lock is held only for the `Arc` clones.
+fn persist_prefix(disk: std::sync::Arc<crate::prefix_disk::PrefixDisk>, tokens: Vec<u32>, kv: Vec<Option<KvLayerCache>>) {
+    let spawned = std::thread::Builder::new()
+        .name("nexus-prefix-disk".into())
+        .spawn(move || {
+            let n = tokens.len();
+            let mut layers = Vec::with_capacity(kv.len());
+            for c in &kv {
+                match c {
+                    None => layers.push(None),
+                    Some(c) => match c.export_rows(n) {
+                        Some((k, v)) => layers.push(Some(crate::prefix_disk::LayerRows {
+                            head: crate::prefix_disk::LayerHead {
+                                stride: c.kv_stride,
+                                store: c.store().name().to_string(),
+                            },
+                            k,
+                            v,
+                        })),
+                        // A layer that cannot be exported exactly (int8c, freed pages): nothing is written.
+                        None => return,
+                    },
+                }
+            }
+            disk.write(&tokens, layers);
+        });
+    // A thread that cannot start only means this prefix is not persisted (fail-safe; the RAM cache is unaffected).
+    drop(spawned);
 }
 
 impl PrefixCache {
@@ -415,6 +451,8 @@ impl PrefixCache {
         self.entries.clear();
         self.linger.clear();
         self.flights.clear();
+        // NXDB-32: KV on disk was computed with the weights that are about to change; stop using it for this engine.
+        self.disk = None;
     }
 
     fn from_env() -> Self {
@@ -462,6 +500,14 @@ impl PrefixCache {
                 self.entries[i].used = self.tick;
                 self.hits += 1;
                 self.reused_tokens += k as u64;
+                // NXDB-32: a prefix served from RAM has proven it repeats: write it to disk once (admission rule).
+                if let Some(d) = &self.disk {
+                    let e = &mut self.entries[i];
+                    if !e.persisted && e.tokens.len() >= d.cfg().min_tokens {
+                        e.persisted = true;
+                        persist_prefix(std::sync::Arc::clone(d), e.tokens.clone(), e.kv.clone());
+                    }
+                }
                 let mut kv = self.entries[i].kv.clone();
                 for c in kv.iter_mut().flatten() {
                     c.truncate(k);
@@ -509,13 +555,51 @@ impl PrefixCache {
         for c in kv.iter_mut().flatten() {
             c.truncate(n);
         }
+        // NXDB-32: `NEXUS_PREFIX_DISK_ADMIT=always` writes at the first insert instead of the first reuse.
+        let persisted = match &self.disk {
+            Some(d) if d.cfg().admit_always && n >= d.cfg().min_tokens => {
+                persist_prefix(std::sync::Arc::clone(d), tokens.to_vec(), kv.clone());
+                true
+            }
+            _ => false,
+        };
         self.entries.push(PrefixEntry {
             tokens: tokens.to_vec(),
             kv,
             used: self.tick,
             bytes,
+            persisted,
         });
-        // Bounded by entry count, total cached tokens and total bytes (CWE-400): evict least recently used.
+        self.evict();
+    }
+
+    /// NXDB-32: adds a prefix read from disk (already checked) as a RAM entry, so later sessions hit RAM.
+    fn adopt(&mut self, tokens: Vec<u32>, kv: Vec<Option<KvLayerCache>>) {
+        if self.max_entries == 0 || tokens.len() > self.max_tokens {
+            return;
+        }
+        let per_token: usize = kv.iter().flatten().map(|c| c.kv_stride.saturating_mul(8)).sum();
+        let bytes = per_token.saturating_mul(tokens.len());
+        if self.max_bytes > 0 && bytes > self.max_bytes {
+            return;
+        }
+        if self.entries.iter().any(|e| e.tokens.starts_with(&tokens)) {
+            return;
+        }
+        self.entries.retain(|e| !tokens.starts_with(&e.tokens));
+        self.tick += 1;
+        self.entries.push(PrefixEntry {
+            tokens,
+            kv,
+            used: self.tick,
+            bytes,
+            persisted: true,
+        });
+        self.evict();
+    }
+
+    /// Bounded by entry count, total cached tokens and total bytes (CWE-400): evict least recently used.
+    fn evict(&mut self) {
         while self.entries.len() > self.max_entries
             || self.entries.iter().map(|e| e.tokens.len()).sum::<usize>() > self.max_tokens
             || (self.max_bytes > 0 && self.entries.iter().map(|e| e.bytes).sum::<usize>() > self.max_bytes)
@@ -964,6 +1048,48 @@ impl KvLayerCache {
             .get(t / KV_PAGE_TOKENS - self.base)
             .and_then(|p| p.as_f32())
             .map(|p| &p[off..off + self.kv_stride])
+    }
+
+    /// NXDB-32: the key and value rows of the first `n` tokens as `f32` (`n * kv_stride` values each), for writing a
+    /// prefix to disk. `None` when they cannot be exported so that re-appending gives the same pages: pages were
+    /// freed (AR-07), `n` is past the cached tokens, or the format is int8c (its scales would be recomputed).
+    pub(crate) fn export_rows(&self, n: usize) -> Option<(Vec<f32>, Vec<f32>)> {
+        use crate::kv_store::KvStore;
+        if n == 0 || n > self.seq_len || self.reclaimed_tokens() > 0 || self.store == KvStore::Int8Centered {
+            return None;
+        }
+        let (kp, vp) = self.page_views();
+        let take = |pages: &[std::borrow::Cow<'_, [f32]>]| -> Option<Vec<f32>> {
+            let mut out = Vec::with_capacity(n * self.kv_stride);
+            for (i, p) in pages.iter().enumerate() {
+                let tokens = n.saturating_sub(i * KV_PAGE_TOKENS).min(KV_PAGE_TOKENS);
+                if tokens == 0 {
+                    break;
+                }
+                out.extend_from_slice(p.get(..tokens * self.kv_stride)?);
+            }
+            (out.len() == n * self.kv_stride).then_some(out)
+        };
+        Some((take(&kp)?, take(&vp)?))
+    }
+
+    /// NXDB-32: a cache with this cache's settings (stride, format, head group, sliding-window reclaim) holding `n`
+    /// tokens appended from `k` and `v` rows. Appending f32 rows exported by [`Self::export_rows`] rebuilds the same
+    /// pages for the f32 and f16 formats (f16 -> f32 -> f16 is exact).
+    ///
+    /// # Errors
+    /// Row lengths that are not `n * kv_stride`, or an append error.
+    pub(crate) fn from_rows(&self, k: &[f32], v: &[f32], n: usize) -> Result<Self> {
+        let want = n.checked_mul(self.kv_stride).unwrap_or(usize::MAX);
+        if k.len() != want || v.len() != want {
+            return Err(RuntimeError::InvalidInput("prefix rows do not match the layer".into()));
+        }
+        let mut c = Self::with_store(self.kv_stride, self.group, self.store);
+        c.reclaim_window = self.reclaim_window;
+        for (kr, vr) in k.chunks_exact(self.kv_stride).zip(v.chunks_exact(self.kv_stride)) {
+            c.append(kr, vr)?;
+        }
+        Ok(c)
     }
 }
 
@@ -7511,6 +7637,100 @@ impl NexusEngine {
         }
     }
 
+    /// True when the prompt prefix cache is on for this engine.
+    pub fn prefix_cache_enabled(&self) -> bool {
+        self.prefix_cache.lock().unwrap_or_else(|p| p.into_inner()).max_entries > 0
+    }
+
+    /// NXDB-32: attaches a persistent prefix folder for this model (opt-in, `NEXUS_PREFIX_DISK_DIR`). Ignored while
+    /// the prefix cache is off. The server attaches it right after loading; it is dropped for good when the
+    /// weights, adapter or gate change (the prefix cache is cleared then).
+    pub fn attach_prefix_disk(&self, disk: std::sync::Arc<crate::prefix_disk::PrefixDisk>) {
+        let mut c = self.prefix_cache.lock().unwrap_or_else(|p| p.into_inner());
+        if c.max_entries > 0 {
+            c.disk = Some(disk);
+        }
+    }
+
+    /// NXDB-32: counters of the persistent prefix folder, when one is attached.
+    pub fn prefix_disk_stats(&self) -> Option<crate::prefix_disk::DiskStats> {
+        let d = self.prefix_cache.lock().unwrap_or_else(|p| p.into_inner()).disk.clone();
+        d.map(|d| d.stats())
+    }
+
+    /// NXDB-32: the longest whole-page prefix of `prompt` stored on disk, when it is longer than `have` tokens (what
+    /// the RAM cache already gave), as KV caches truncated to that length. The file is size-capped and hash-checked
+    /// by `prefix_disk`, its layers must match this model's layout and KV format, and **the first page is
+    /// recomputed with the current weights and must match bit for bit**: any other model, weights precision or KV
+    /// format is refused and the file deleted (NIST SI-7). The prefix-cache lock is not held while reading or
+    /// recomputing. A served prefix is also added to the RAM cache.
+    fn disk_prefix(&self, prompt: &[u32], have: usize) -> Option<(Vec<Option<KvLayerCache>>, usize)> {
+        let disk = self.prefix_cache.lock().unwrap_or_else(|p| p.into_inner()).disk.clone()?;
+        let (k, name) = disk.best(prompt, prompt.len().saturating_sub(1))?;
+        if k <= have {
+            return None;
+        }
+        let t0 = std::time::Instant::now();
+        let loaded = match disk.load(&name) {
+            Ok(l) => l,
+            Err(_) => {
+                disk.reject(&name);
+                return None;
+            }
+        };
+        let mut fresh = self.new_state().ok()?;
+        let n = loaded.tokens.len();
+        let fits = loaded.layers.len() == fresh.kv_caches.len() && n >= KV_PAGE_TOKENS && n >= k;
+        let mut kv = Vec::with_capacity(loaded.layers.len());
+        if fits {
+            for (l, t) in loaded.layers.iter().zip(&fresh.kv_caches) {
+                match (l, t) {
+                    (None, None) => kv.push(None),
+                    (Some((h, kr, vr)), Some(tc)) if h.stride == tc.kv_stride && h.store == tc.store().name() => {
+                        match tc.from_rows(kr, vr, n) {
+                            Ok(c) => kv.push(Some(c)),
+                            Err(_) => break,
+                        }
+                    }
+                    _ => break,
+                }
+            }
+        }
+        if !fits || kv.len() != loaded.layers.len() {
+            disk.reject(&name);
+            return None;
+        }
+        // SECURITY: recompute the first page with the current weights and compare exactly before trusting the rest.
+        let same = self
+            .forward_chain_opt(&loaded.tokens[..KV_PAGE_TOKENS], 0, &mut fresh, false, false)
+            .is_ok()
+            && fresh.kv_caches.iter().zip(&kv).all(|(a, b)| match (a, b) {
+                (None, None) => true,
+                (Some(a), Some(b)) => match (a.export_rows(KV_PAGE_TOKENS), b.export_rows(KV_PAGE_TOKENS)) {
+                    (Some((ak, av)), Some((bk, bv))) => {
+                        ak.iter().zip(&bk).all(|(x, y)| x.to_bits() == y.to_bits())
+                            && av.iter().zip(&bv).all(|(x, y)| x.to_bits() == y.to_bits())
+                    }
+                    _ => false,
+                },
+                _ => false,
+            });
+        if !same {
+            disk.reject(&name);
+            return None;
+        }
+        disk.note_hit(&name, k, t0.elapsed().as_millis() as u64);
+        let mut out = kv.clone();
+        self.prefix_cache
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .adopt(loaded.tokens, kv);
+        for c in out.iter_mut().flatten() {
+            c.truncate(k);
+        }
+        Some((out, k))
+    }
+
     /// MPX-10: counters of lingering (hot) sessions of this model.
     pub fn linger_stats(&self) -> crate::linger::LingerStats {
         self.prefix_cache.lock().unwrap_or_else(|p| p.into_inner()).linger.stats()
@@ -7641,6 +7861,14 @@ impl NexusEngine {
                 .unwrap_or_else(|p| p.into_inner())
                 .lookup(&prompt_ids);
             if let Some((kv, k)) = hit {
+                if kv.len() == state.kv_caches.len() {
+                    state.kv_caches = kv;
+                    state.tokens_processed = k;
+                    prefill_start = k;
+                }
+            }
+            // NXDB-32: a longer prefix kept on disk (after a restart, or evicted from RAM) beats recomputing it.
+            if let Some((kv, k)) = self.disk_prefix(&prompt_ids, prefill_start) {
                 if kv.len() == state.kv_caches.len() {
                     state.kv_caches = kv;
                     state.tokens_processed = k;

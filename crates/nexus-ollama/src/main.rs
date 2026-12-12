@@ -224,6 +224,47 @@ enum Commands {
     /// performance counters). Reads driver counters only: no GPU device is created and no GPU work is submitted
     GpuRead,
 
+    /// DRV-16 follow-up: read FILES front to back in blocks, timing and hashing every read, to find drive stalls
+    /// (reads at or over --stall-ms) and, with --compare, blocks that read differently from an earlier pass.
+    /// Read-only. Use files larger than RAM or not read recently, so blocks come from the drive, not the cache
+    DriveLatency {
+        /// Block size in MiB (1..=64)
+        #[arg(long, default_value_t = 8)]
+        block_mib: u32,
+        /// A read taking at least this many ms is a stall (10..=60000)
+        #[arg(long, default_value_t = 1000)]
+        stall_ms: u64,
+        /// Stop after this many GiB (0 = all; at most 262,144 blocks)
+        #[arg(long, default_value_t = 0)]
+        max_gib: u64,
+        /// An earlier drive-latency report (from --out) to compare block by block
+        #[arg(long)]
+        compare: Option<PathBuf>,
+        /// Write the full report (every block's time and SHA-256) to this new file (refused if it exists)
+        #[arg(long)]
+        out: Option<PathBuf>,
+        #[arg(required = true)]
+        files: Vec<PathBuf>,
+    },
+
+    /// DRV-16 follow-up: write and check a seeded pattern in RAM from several threads, with no drive involved, to
+    /// test memory under the same kind of load as slice-run. Refuses a size that would page. Not a replacement
+    /// for MemTest86/TestMem5 (user-mode, only memory this process gets)
+    MemSoak {
+        /// RAM to test in GiB (1..=1024), split across --workers
+        #[arg(long, default_value_t = 8)]
+        gib: u64,
+        /// Threads, each with its own buffer (1..=64)
+        #[arg(long, default_value_t = 4)]
+        workers: u32,
+        /// Minutes to run (1..=1440)
+        #[arg(long, default_value_t = 10)]
+        minutes: u64,
+        /// Write the report to this new file (refused if it exists)
+        #[arg(long)]
+        out: Option<PathBuf>,
+    },
+
     /// DRV-10: re-check model files against a local SHA-256 ledger (first run records a baseline). Exits non-zero
     /// when a file changed on the drive without being written, or a read came back different once
     IntegrityCheck {
@@ -823,6 +864,43 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
         Commands::DriveHealth { path } => {
             let h = nexus_ollama::drive_health::read(&path);
             println!("{}", serde_json::to_string_pretty(&h)?);
+            Ok(())
+        }
+        Commands::DriveLatency { block_mib, stall_ms, max_gib, compare, out, files } => {
+            use nexus_ollama::stall_probe as sp;
+            let cfg = sp::LatencyConfig { block_mib, stall_ms, max_gib };
+            // Load the earlier report first so a bad one fails before hours of reading.
+            let before = compare.as_deref().map(sp::load_report).transpose()?;
+            let rep = sp::drive_latency(&files, &cfg, &|| false)?;
+            if let Some(o) = &out {
+                write_new_json(o, &rep)?;
+            }
+            let cmp = before.as_ref().map(|b| sp::compare(b, &rep));
+            // The summary leaves out the per-block list (it is in --out).
+            let summary = serde_json::json!({
+                "schema": rep.schema, "files": rep.files, "bytes_read": rep.bytes_read, "wall_s": rep.wall_s,
+                "gib_per_s": rep.gib_per_s, "histogram_ms": {"lt1": rep.histogram[0], "lt10": rep.histogram[1],
+                "lt100": rep.histogram[2], "lt1000": rep.histogram[3], "lt5000": rep.histogram[4], "ge5000": rep.histogram[5]},
+                "p50_ms": rep.p50_ms, "p99_ms": rep.p99_ms, "max_ms": rep.max_ms, "stalls_total": rep.stalls_total,
+                "stall_reread_mismatches": rep.stall_reread_mismatches, "stalls": rep.stalls.iter().take(50).collect::<Vec<_>>(),
+                "error": rep.error, "truncated": rep.truncated, "comparison": cmp,
+            });
+            println!("{}", serde_json::to_string_pretty(&summary)?);
+            if rep.error.is_some() || cmp.is_some_and(|c| c.with_stall + c.without_stall > 0) {
+                std::process::exit(1);
+            }
+            Ok(())
+        }
+        Commands::MemSoak { gib, workers, minutes, out } => {
+            use nexus_ollama::stall_probe as sp;
+            let rep = sp::mem_soak(&sp::SoakConfig { gib, workers, minutes }, &|| false)?;
+            if let Some(o) = &out {
+                write_new_json(o, &rep)?;
+            }
+            println!("{}", serde_json::to_string_pretty(&rep)?);
+            if rep.errors_total > 0 {
+                std::process::exit(1);
+            }
             Ok(())
         }
         Commands::GpuRead => {

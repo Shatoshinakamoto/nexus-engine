@@ -44,6 +44,7 @@ pub mod explain;
 pub mod ledger;
 pub mod mcp;
 pub mod pack;
+pub mod pack_v2;
 pub mod preferences;
 pub mod prospective;
 pub mod receipts;

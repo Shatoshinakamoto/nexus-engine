@@ -1,0 +1,163 @@
+   Compiling nexus-sitelearn v0.1.0 (/home/user/nexus-engine/crates/nexus-sitelearn)
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 2m 35s
+     Running unittests src/lib.rs (target/debug/deps/nexus_runtime-c7e65509b67849b6)
+
+running 28 tests
+test doc_convert::tests::labels_are_allow_listed_and_case_insensitive ... ok
+test doc_convert::tests::answers_are_checked_strictly ... ok
+test doc_convert::tests::parent_refuses_before_spawning ... ok
+test doc_convert::tests::strip_controls_removes_escapes_but_keeps_text ... ok
+test documents::tests::binary_formats_are_helper_required_and_images_unreadable ... ok
+test documents::tests::caps_and_dedupe_are_honest ... ok
+test doc_convert::tests::native_labels_are_separate_from_helper_labels ... ok
+test doc_convert::tests::locate_ignores_relative_env_and_never_searches_path ... ok
+test documents::tests::converted_documents_are_stored_with_provenance_and_bounded ... ok
+test documents::tests::full_text_search_ranks_and_cites_passages ... ok
+test documents::tests::html_and_json_are_converted_natively_and_cited ... ok
+test documents::tests::memories_remember_recall_and_caps ... ok
+test documents::tests::recognized_pages_are_stored_searchable_and_bounded ... ok
+test documents::tests::vector_search_is_cosine_topk_with_dimension_and_zero_gates ... ok
+test documents::tests::chunks_are_bounded_with_valid_overlapping_ranges ... ok
+test documents::tests::embedding_space_owns_the_index_and_a_new_space_reindexes ... ok
+test html_markdown::tests::decoded_markup_is_escaped_outside_code ... ok
+test html_markdown::tests::entities_decode_safely ... ok
+test html_markdown::tests::fences_are_longer_than_any_backtick_run_inside ... ok
+test html_markdown::tests::hidden_and_active_content_never_reaches_the_text ... ok
+test doc_convert::tests::native_conversion_is_bounded_and_refuses_by_code ... ok
+test html_markdown::tests::links_keep_only_safe_targets ... ok
+test html_markdown::tests::structure_becomes_markdown ... ok
+test html_markdown::tests::tables_keep_their_shape ... ok
+test html_markdown::tests::xhtml_cdata_is_text_and_unclosed_constructs_end_cleanly ... ok
+test html_markdown::tests::hostile_shapes_are_bounded_and_never_panic ... ok
+test html_markdown::tests::json_is_pretty_printed_or_refused ... ok
+test html_markdown::tests::amplifying_shapes_are_refused_by_size_not_grown ... ok
+
+test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 1271 filtered out; finished in 0.48s
+
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 2m 34s
+     Running tests/nti1_html_json.rs (target/debug/deps/nti1_html_json-af7a08fc6e1faad8)
+
+running 4 tests
+NTI1-RECALL
+report.html: recall 1.0000, 892 bytes
+page.html: recall 1.0000, 731 bytes
+data.json: recall 1.0000, 568 bytes
+test fixtures_convert_with_high_recall_and_hide_nothing_unseen ... ok
+[nexus-runtime] catdb config changed: enabled=true auto_bound=false public_snapshots=false public_dbs=0 share_lessons_dbs=0 trusted_lesson_keys=0
+test documents_route_converts_html_and_json_without_the_helper ... ok
+[nexus-runtime] catdb created: garden
+test catdb_teaches_an_html_page_natively ... ok
+NTI1-HOSTILE
+deep-divs: refused docconv-empty in 0.56s
+deep-lists: refused docconv-output-too-large in 0.78s
+deep-quotes: ok 16211599 bytes in 1.13s
+unclosed-tags: refused docconv-empty in 0.08s
+lt-soup: ok 1 bytes in 0.09s
+entities: ok 2073297 bytes in 0.31s
+open-comment: ok 1 bytes in 0.06s
+open-script: ok 1 bytes in 0.12s
+hidden-nesting: refused docconv-empty in 0.36s
+attr-storm: ok 1 bytes in 0.08s
+wide-table: ok 629145 bytes in 0.65s
+tall-table: ok 700071 bytes in 1.02s
+nested-tables: ok 1179934 bytes in 0.78s
+long-word: ok 3145728 bytes in 0.24s
+pre-backticks: ok 9437188 bytes in 0.51s
+json-deep: refused docconv-too-deep in 0.15s
+json-wide-deep: refused docconv-output-too-large in 0.38s
+json-strings: ok 3145748 bytes in 0.17s
+test hostile_shapes_are_refused_or_bounded_and_fast ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.98s
+
+   Compiling nexus-sitelearn v0.1.0 (/home/user/nexus-engine/crates/nexus-sitelearn)
+    Finished `test` profile [unoptimized] target(s) in 5.94s
+     Running unittests src/lib.rs (target/debug/deps/nexus_sitelearn-710e1435e682d813)
+
+running 34 tests
+test bundle::tests::tampered_or_untrusted_bundles_are_refused ... ok
+test config::tests::category_refresh_uses_longest_prefix ... ok
+test config::tests::ceilings_are_enforced ... ok
+test config::tests::unknown_keys_are_refused ... ok
+test extract::tests::hidden_text_is_not_learned ... ok
+test config::tests::defaults_are_valid_and_off ... ok
+test extract::tests::html_to_text_drops_active_content ... ok
+test extract::tests::main_content_preferred_and_chrome_dropped ... ok
+test github::tests::links_from_embedded_tree ... ok
+test extract::tests::robots_meta ... ok
+test github::tests::no_branch_no_links_and_garbage_is_ignored ... ok
+test intent::tests::finds_links_and_the_learn_verb ... ok
+test learner::tests::github_sections ... ok
+test intent::tests::refuses_unsafe_links_without_fetching ... ok
+test intent::tests::caps_links_and_ignores_duplicates ... ok
+test net::tests::internal_ranges_are_not_public ... ok
+test learner::tests::requester_allow_list ... ok
+test net::tests::one_private_answer_refuses_the_host ... ok
+test robots::tests::empty_disallow_and_ties ... ok
+test robots::tests::our_group_beats_star ... ok
+test robots::tests::hostile_patterns_finish_fast ... ok
+test robots::tests::rfc9309_examples ... ok
+test scope::tests::documents_are_in_scope_only_when_the_learner_can_convert_them ... ok
+test scope::tests::folder_scope ... ok
+test scope::tests::github_repo_scope ... ok
+test scope::tests::hostile_links_are_refused ... ok
+test scope::tests::allow_and_deny_lists ... ok
+test mcp::tests::learn_tool_is_off_by_default_and_validates ... ok
+test sitemap::tests::dates ... ok
+test sitemap::tests::text_sitemap_and_hostile_xml ... ok
+test sitemap::tests::urlset_and_index ... ok
+test extract::tests::broken_html_terminates ... ok
+test scrub::tests::ordinary_prose_is_kept ... ok
+test scrub::tests::known_shapes_are_removed ... ok
+
+test result: ok. 34 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s
+
+     Running unittests src/bin/nexus_sitelearn.rs (target/debug/deps/nexus_sitelearn-5f8b5fff28fd777e)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/key_permissions.rs (target/debug/deps/key_permissions-008511aa5cadb9bc)
+
+running 1 test
+test signing_key_is_owner_only_and_folder_is_created ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/site_learning_batch2.rs (target/debug/deps/site_learning_batch2-848db15f32c5c94c)
+
+running 3 tests
+test per_requester_daily_page_quota ... ok
+test signed_bundle_shares_a_crawl_between_nodes ... ok
+test sitemaps_chunks_changes_and_lastmod_refresh ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.14s
+
+     Running tests/site_learning_documents.rs (target/debug/deps/site_learning_documents-d06837909bff40a3)
+
+running 2 tests
+test without_a_converter_documents_are_never_fetched ... ok
+test crawled_documents_are_converted_learned_and_cited ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.39s
+
+     Running tests/site_learning_e2e.rs (target/debug/deps/site_learning_e2e-6ad280acdbd7f118)
+
+running 5 tests
+test quota_switch_and_validation ... ok
+test ssrf_targets_are_refused_before_any_request ... ok
+test hourly_budget_stops_a_tick ... ok
+test a_crawl_that_learns_nothing_can_be_retried_at_once ... ok
+test learns_a_site_politely_once_per_window ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 19.28s
+
+   Doc-tests nexus_sitelearn
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

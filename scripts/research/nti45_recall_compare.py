@@ -4,8 +4,10 @@ Purpose: NTI-45 / NTI-1 quality gate. Converts every fixture with NEXUS (`nexus-
 for comparison only, with Microsoft MarkItDown (run outside the product in a throwaway virtual environment), then
 scores both against the self-written ground truth: multiset word recall and the shape of the budget table.
 
-Inputs: argv NEXUS_DOCCONV_BIN FIXTURE_DIR OUT_DIR [MARKITDOWN_BIN]. MARKITDOWN_BIN is optional (the `markitdown`
-console script of a venv); without it only NEXUS is scored.
+Inputs: argv NEXUS_DOCCONV_BIN FIXTURE_DIR OUT_DIR [MARKITDOWN_BIN|-] [ONLY]. MARKITDOWN_BIN is optional (the
+`markitdown` console script of a venv; `-` skips it); without it only NEXUS is scored. ONLY is an optional
+comma-separated list of fixture names (e.g. the NTI-1 cases report.html,page.html,data.json).
+NTI-1 also counts, for page.html, how often the hidden marker (text a reader cannot see) reaches the Markdown.
 Outputs: OUT_DIR/recall.json, OUT_DIR/recall.md and every converted Markdown file under OUT_DIR/md/.
 Security: fixed argv lists, no shell (CWE-78); each tool gets a private copy of the fixture in its own new
 directory, so neither can touch the fixture set; outputs are capped at 32 MiB when read (CWE-400); MarkItDown is a
@@ -27,7 +29,11 @@ CASES = [
     ("report.rtf", "source.md", True), ("report.doc", "source.md", True), ("report.pdf", "source.md", True),
     ("slides.pptx", "slides.md", False), ("table.csv", "table.csv", True), ("table.xlsx", "table.csv", True),
     ("table.ods", "table.csv", True), ("table.xls", "table.csv", True),
+    # NTI-1: native HTML/JSON (no helper). page.html hides a marker that must never reach the Markdown.
+    ("report.html", "source.md", True), ("page.html", "page.md", True), ("data.json", "data.json", False),
 ]
+# Text hidden from readers in page.html (display:none, hidden, aria-hidden, template, comment, script).
+HIDDEN_MARKER = "QUINCE-LANTERN-7"
 
 
 def words(s):
@@ -71,14 +77,18 @@ def run_tool(argv, workdir):
 
 
 def main():
-    if len(sys.argv) not in (4, 5):
-        print("usage: nti45_recall_compare.py NEXUS_DOCCONV_BIN FIXTURE_DIR OUT_DIR [MARKITDOWN_BIN]", file=sys.stderr)
+    if len(sys.argv) not in (4, 5, 6):
+        print("usage: nti45_recall_compare.py NEXUS_DOCCONV_BIN FIXTURE_DIR OUT_DIR [MARKITDOWN_BIN|-] [ONLY]",
+              file=sys.stderr)
         return 2
     nexus, fixtures, out = (os.path.abspath(a) for a in sys.argv[1:4])
-    mid = os.path.abspath(sys.argv[4]) if len(sys.argv) == 5 else None
+    mid = os.path.abspath(sys.argv[4]) if len(sys.argv) >= 5 and sys.argv[4] != "-" else None
+    only = set(sys.argv[5].split(",")) if len(sys.argv) == 6 else None
     os.makedirs(os.path.join(out, "md"), exist_ok=True)
     rows = []
     for name, truth_name, has_table in CASES:
+        if only is not None and name not in only:
+            continue
         truth = open(os.path.join(fixtures, truth_name), encoding="utf-8").read()
         row = {"fixture": name, "truth": truth_name}
         tools = [("nexus", [nexus])] + ([("markitdown", [mid])] if mid else [])
@@ -97,6 +107,7 @@ def main():
                 "recall": round(recall(truth, md), 4) if rc == 0 else 0.0,
                 "table": table_shape(md) if has_table else None,
                 "table_ok": (table_shape(md) == [3, 3, 3, 3]) if has_table else None,
+                "hidden_leaks": md.count(HIDDEN_MARKER) if name == "page.html" else None,
                 "stderr_tail": "" if rc == 0 else err.strip()[-200:],
             }
         rows.append(row)
@@ -114,6 +125,11 @@ def main():
     if mid:
         mx = [r["markitdown"]["recall"] for r in rows]
         lines.append(f"MarkItDown: min recall {min(mx):.4f}, mean {sum(mx)/len(mx):.4f}")
+    for r in rows:
+        if r["nexus"].get("hidden_leaks") is not None:
+            m = r.get("markitdown") or {}
+            lines.append(f"{r['fixture']} hidden-text leaks (marker {HIDDEN_MARKER}): NEXUS {r['nexus']['hidden_leaks']}"
+                         + (f", MarkItDown {m.get('hidden_leaks')}" if m else ""))
     open(os.path.join(out, "recall.md"), "w").write("\n".join(lines) + "\n")
     print("\n".join(lines))
     return 0

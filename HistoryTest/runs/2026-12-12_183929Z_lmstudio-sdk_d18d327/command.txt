@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+node scripts/research/nti79_sdk_examples.mjs --base ws://127.0.0.1:11514 --sdk-dir /tmp/ntiwork/nti79/sdk --model qwen2.5-1.5b-instruct-q4_k_m --embedding nomic-embed-text-v1.5.Q8_0 --out /tmp/ntiwork/nti79/gate-report.json

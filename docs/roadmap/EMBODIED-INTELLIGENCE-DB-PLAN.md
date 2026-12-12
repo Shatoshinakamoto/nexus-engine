@@ -269,14 +269,14 @@ returns the strongest associates. Named trails are ordered, annotated paths (Mem
 | EMB-32 | Done-criteria library required by `task_finish` | done 2026-12-09 | Verified [`2026-12-09_205840Z_emb-part2_dd4a5f1`](../../HistoryTest/runs/2026-12-09_205840Z_emb-part2_dd4a5f1/RUN.md) (`done_criteria.rs`, unmet-proof blocking test) |
 | EMB-33 | Turn-taking memory for realtime voice | done 2026-12-09 | [Part 2 studies](../research/emb-part2-studies.md) ([`2026-12-09_204329Z_emb-part2-studies_dd4a5f1`](../../HistoryTest/runs/2026-12-09_204329Z_emb-part2-studies_dd4a5f1/RUN.md): 1.7% vs 50.0% interruptions) + `turn_taking.rs` ([`2026-12-09_205840Z_emb-part2_dd4a5f1`](../../HistoryTest/runs/2026-12-09_205840Z_emb-part2_dd4a5f1/RUN.md)) |
 | EMB-34 | Explain-yourself trace from task to evidence | done 2026-12-09 | Verified [`2026-12-09_205840Z_emb-part2_dd4a5f1`](../../HistoryTest/runs/2026-12-09_205840Z_emb-part2_dd4a5f1/RUN.md) (`explain.rs` + `explain_task` MCP & CLI) |
-| EMB-40 | Skill/atlas commons through P2P-AI gateways and federation | not started | needs P2P-AI side (NR) |
-| EMB-41 | Reputation by replay counts | not started | needs EMB-40 |
-| EMB-42 | App-update early warning from federated competence | not started | needs EMB-40 |
-| EMB-43 | Remote hands: scoped sandboxed tasks with signed receipts | not started | needs EMB-18, EMB-23, P2P-AI identity |
-| EMB-44 | Rehearsal service on spare nodes | not started | needs EMB-21 |
-| EMB-45 | Errand recipe commons (k-anonymity) | not started | needs EMB-40 |
-| EMB-46 | Receipt transparency log on P2P-AI-Private | not started | needs EMB-23 |
-| EMB-47 | Consent and identity across the network | not started | needs P2P-AI universal identity |
+| EMB-40 | Skill/atlas commons through P2P-AI gateways and federation | done 2026-12-12 in P2P-AI (local commons; federation relay is ENW-1) | needs P2P-AI side (NR) |
+| EMB-41 | Reputation by replay counts | done 2026-12-12 in P2P-AI | needs EMB-40 |
+| EMB-42 | App-update early warning from federated competence | done 2026-12-12 in P2P-AI | needs EMB-40 |
+| EMB-43 | Remote hands: scoped sandboxed tasks with signed receipts | partial in P2P-AI (scope grammar built; see P2P-AI plan) | needs EMB-18, EMB-23, P2P-AI identity |
+| EMB-44 | Rehearsal service on spare nodes | design in P2P-AI | needs EMB-21 |
+| EMB-45 | Errand recipe commons (k-anonymity) | design in P2P-AI (needs a pack-v2 `recipes` segment, not built) | needs EMB-40 |
+| EMB-46 | Receipt transparency log on P2P-AI-Private | done 2026-12-12 in P2P-AI / P2P-AI-Private (receipt log, hashes only) | needs EMB-23 |
+| EMB-47 | Consent and identity across the network | partial in P2P-AI | needs P2P-AI universal identity |
 
 ### PC-only checks (single PC pass, A: drive; no GPU work)
 
@@ -298,7 +298,7 @@ returns the strongest associates. Named trails are ordered, annotated paths (Mem
 
 Owner follow-up (2026-12-09 08:21Z): keep brainstorming on the original request, on top of what is built, and focus on
 the ordinary tasks people want done; what has never been done but is now possible; and a decentralised, open
-embodied network in P2P-AI and P2P-AI-Private. Rows EMB-17..EMB-34 (one machine) and EMB-40..EMB-47 (the network)
+embodied network in P2P-AI and P2P-AI-Private. Rows EMB-17..EMB-34 (one machine) and EMB-40..EMB-47 (the network; status tracked in P2P-AI `docs/roadmap/EMBODIED-NETWORK-PLAN.md`)
 are in the table in section 8. None is built yet; each lists the measurement that decides it.
 
 ### 9.1 What an average person asks for, and what is missing today
