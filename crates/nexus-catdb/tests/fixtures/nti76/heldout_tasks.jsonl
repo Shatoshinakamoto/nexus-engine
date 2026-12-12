@@ -1,0 +1,184 @@
+{"task": "Can you explain the historical context of the Treaty of Westphalia for my history essay?", "division": "academic"}
+{"task": "Make the villain in my novel psychologically believable: what motivations and personality traits would drive him?", "division": "academic"}
+{"task": "Help me build a believable fictional world with its own history and cultures for my novel.", "division": "academic"}
+{"task": "Explain how anthropologists would study gift-giving rituals in a small village.", "division": "academic"}
+{"task": "Check whether the timeline of events in my historical fiction chapter is accurate for 1840s London.", "division": "academic"}
+{"task": "Is a sample of 40 people enough to detect the effect in my experiment, and which statistical test should I use?", "division": "academic"}
+{"task": "Design a narrative arc for a three-act story about a lighthouse keeper.", "division": "academic"}
+{"task": "How do geographers explain why some cities grow along rivers and others don't?", "division": "academic"}
+{"task": "Work out a plausible climate and terrain for my fantasy continent given its mountains and ocean currents.", "division": "academic"}
+{"task": "A news story says coffee drinkers live longer. Does that follow from the data or is it confounding?", "division": "academic"}
+{"task": "Redesign our signup page so it feels less cluttered and easier to scan.", "division": "design"}
+{"task": "We need a consistent color palette and typography scale for our new design system.", "division": "design"}
+{"task": "Create a logo concept and brand identity guidelines for a small coffee roaster.", "division": "design"}
+{"task": "Run a quick usability review of our checkout flow and tell me where users will get stuck.", "division": "design"}
+{"task": "I want some playful microinteractions and illustrations to make our onboarding feel friendlier.", "division": "design"}
+{"task": "Write the UX research plan for interviewing ten users about how they file expenses.", "division": "design"}
+{"task": "Sketch a wireframe for a mobile app that tracks houseplant watering.", "division": "design"}
+{"task": "Generate image prompts for a set of hero banners in a retro 70s style.", "division": "design"}
+{"task": "Our button styles are inconsistent across pages, can you define a component spec?", "division": "design"}
+{"task": "Our AI-generated marketing images keep showing the same stereotyped people; help us get more representative visuals.", "division": "design"}
+{"task": "Walk through our pricing page as a skeptical first-time small business owner and tell me what they would think and feel.", "division": "design"}
+{"task": "My React app re-renders constantly and feels sluggish, how do I fix it?", "division": "engineering"}
+{"task": "Design a REST API and database schema for a multi-tenant invoicing service.", "division": "engineering"}
+{"task": "Set up a CI/CD pipeline that builds, tests, and deploys our container to Kubernetes.", "division": "engineering"}
+{"task": "Our Postgres queries got slow after the table hit 50 million rows, help me tune them.", "division": "engineering"}
+{"task": "Build an iOS and Android app with offline sync for field technicians.", "division": "engineering"}
+{"task": "Help me break our monolith into services without a big-bang rewrite.", "division": "engineering"}
+{"task": "Write a Python script that ingests CSV files from S3 into a data warehouse nightly.", "division": "engineering"}
+{"task": "Integrate an LLM into our app to summarize support tickets automatically.", "division": "engineering"}
+{"task": "Our production site went down at 3am, help me write the incident postmortem and fix the alerting.", "division": "engineering"}
+{"task": "Review this pull request for code quality and maintainability issues.", "division": "engineering"}
+{"task": "Set up Terraform for our AWS infrastructure with separate staging and prod environments.", "division": "engineering"}
+{"task": "Help me write a prompt that makes our AI agent follow a multi-step workflow reliably.", "division": "engineering"}
+{"task": "Set up Stripe subscription billing with webhooks that never double-charge a customer.", "division": "engineering"}
+{"task": "Write a clear README and API reference for our Python SDK.", "division": "engineering"}
+{"task": "Build a three-statement financial model for my SaaS startup for the next five years.", "division": "finance"}
+{"task": "Help me reconcile our bank statements with the general ledger for last quarter.", "division": "finance"}
+{"task": "What tax deductions can a small freelance business usually claim?", "division": "finance"}
+{"task": "Create a cash flow forecast so we know when we'll run out of runway.", "division": "finance"}
+{"task": "Analyze our unit economics: CAC, LTV, and payback period from this data.", "division": "finance"}
+{"task": "Prepare the month-end close checklist for our accounting team.", "division": "finance"}
+{"task": "Should we lease or buy our delivery vans? Run the numbers.", "division": "finance"}
+{"task": "Draft a budget vs actuals variance report for the board.", "division": "finance"}
+{"task": "Value this small business I'm thinking of acquiring using a DCF.", "division": "finance"}
+{"task": "Set up internal controls and segregation of duties for our bookkeeping team.", "division": "finance"}
+{"task": "Design a progression and loot system for my roguelike dungeon crawler.", "division": "game-development"}
+{"task": "How do I implement character movement with coyote time and jump buffering in Unity?", "division": "game-development"}
+{"task": "My Unreal Engine level has terrible frame rates, help me optimize it.", "division": "game-development"}
+{"task": "Write branching dialogue for an NPC merchant in my fantasy RPG.", "division": "game-development"}
+{"task": "Balance the economy in my mobile idle game so players don't hit a wall at level 30.", "division": "game-development"}
+{"task": "Set up multiplayer netcode for a 4-player co-op game in Godot.", "division": "game-development"}
+{"task": "Create a level design document for a stealth mission in an abandoned museum.", "division": "game-development"}
+{"task": "I need a shader for stylized toon water in my game.", "division": "game-development"}
+{"task": "Build a Roblox game mode with leaderboards and in-game purchases.", "division": "game-development"}
+{"task": "Help me design the audio layering so the music shifts during combat.", "division": "game-development"}
+{"task": "Make a map of all our store locations with drive-time catchment areas.", "division": "gis"}
+{"task": "Convert this shapefile to GeoJSON and fix the projection, it's showing up in the ocean.", "division": "gis"}
+{"task": "Analyze satellite imagery to find where forest cover was lost over the last ten years.", "division": "gis"}
+{"task": "Set up a PostGIS database to store and query parcel boundaries.", "division": "gis"}
+{"task": "Geocode 20,000 customer addresses and cluster them by region.", "division": "gis"}
+{"task": "Which areas of the city are more than a 10-minute walk from a park? Do a spatial analysis.", "division": "gis"}
+{"task": "Build a web map with Leaflet showing flood risk zones.", "division": "gis"}
+{"task": "Help me pick the right coordinate reference system for a survey of a small county.", "division": "gis"}
+{"task": "Process our drone photos of a quarry into an orthomosaic and a digital terrain model.", "division": "gis"}
+{"task": "Convert our Revit building models into an indoor map that sits on our campus GIS.", "division": "gis"}
+{"task": "Design a clean, readable reference map for a printed regional atlas, with good label placement.", "division": "gis"}
+{"task": "Our health startup's pitch deck says our AI diagnoses sepsis; help us reword the clinical claims so they are backed by evidence and don't overstate.", "division": "healthcare"}
+{"task": "We pitch hospital CMOs and venture investors next week; help us keep one consistent story about our digital health product for both.", "division": "healthcare"}
+{"task": "How do we approach a national ministry of health to get our telemedicine platform into their universal health coverage program?", "division": "healthcare"}
+{"task": "Which of our clinical validation results are strong enough for an investor memo and which are still unvalidated?", "division": "healthcare"}
+{"task": "Plan a dual launch for our health app: regulated market in the US and government health systems in East Africa.", "division": "healthcare"}
+{"task": "Our AI triage tool offers clinical decision support; how do we describe it without implying it makes diagnoses?", "division": "healthcare"}
+{"task": "Align our maternal health product with a country's health ministry priorities before a government procurement meeting.", "division": "healthcare"}
+{"task": "Write a month of Instagram posts for our vegan bakery.", "division": "marketing"}
+{"task": "Our blog gets no traffic, help me improve SEO for our main product pages.", "division": "marketing"}
+{"task": "Plan a product launch campaign across email, social and PR.", "division": "marketing"}
+{"task": "Grow our TikTok following from zero for a skincare brand.", "division": "marketing"}
+{"task": "Write a weekly newsletter that people actually open.", "division": "marketing"}
+{"task": "Create a content strategy for a B2B cybersecurity company on LinkedIn.", "division": "marketing"}
+{"task": "How do we get our app featured and ranked higher in the App Store?", "division": "marketing"}
+{"task": "Help us break into the Chinese market on Xiaohongshu and WeChat.", "division": "marketing"}
+{"task": "Write a growth experiment plan to improve our referral loop.", "division": "marketing"}
+{"task": "Get our brand mentioned when people ask ChatGPT or Perplexity to recommend project management tools.", "division": "marketing"}
+{"task": "We want to start a company podcast; help with positioning and growing an audience.", "division": "marketing"}
+{"task": "Our Google Ads cost per click doubled this month, audit the account.", "division": "paid-media"}
+{"task": "Set up conversion tracking for our Meta ads campaigns.", "division": "paid-media"}
+{"task": "Plan a $50k budget across search, social and programmatic display.", "division": "paid-media"}
+{"task": "Write five ad copy variations for a Black Friday search campaign.", "division": "paid-media"}
+{"task": "Restructure our PPC campaigns to cut wasted spend on irrelevant keywords.", "division": "paid-media"}
+{"task": "Our retargeting ads aren't converting, what should we change in the creative?", "division": "paid-media"}
+{"task": "How do I set up a programmatic buy for a regional awareness campaign?", "division": "paid-media"}
+{"task": "Build a bidding strategy for Amazon sponsored products.", "division": "paid-media"}
+{"task": "Go through our search terms report and build a negative keyword list.", "division": "paid-media"}
+{"task": "Plan a paid LinkedIn and Meta campaign to generate B2B leads for a webinar.", "division": "paid-media"}
+{"task": "Write a PRD for adding team workspaces to our note-taking app.", "division": "product"}
+{"task": "Help me prioritize these 40 feature requests for next quarter's roadmap.", "division": "product"}
+{"task": "Synthesize these customer interview notes into key themes and opportunities.", "division": "product"}
+{"task": "Define success metrics for our new onboarding flow.", "division": "product"}
+{"task": "What trends should a fintech product team watch in the next two years?", "division": "product"}
+{"task": "Run a prioritization exercise using RICE on our backlog.", "division": "product"}
+{"task": "Turn this pile of user feedback from support and app reviews into a ranked list of problems.", "division": "product"}
+{"task": "Make our in-app reminders and nudges motivate users without being annoying.", "division": "product"}
+{"task": "Developers take an hour to make their first call with our SDK; cut the time to first success.", "division": "product"}
+{"task": "Plan what goes into the next two-week sprint given our team capacity and the top priorities.", "division": "product"}
+{"task": "Create a project plan with milestones for migrating our office to a new building.", "division": "project-management"}
+{"task": "Our sprints keep spilling over, help me run better sprint planning.", "division": "project-management"}
+{"task": "Build a Gantt chart and identify the critical path for this launch.", "division": "project-management"}
+{"task": "Set up a Jira workflow for a team of eight developers.", "division": "project-management"}
+{"task": "Write a status report for stakeholders that's honest about the delays.", "division": "project-management"}
+{"task": "Coordinate three teams working on interdependent deliverables without stepping on each other.", "division": "project-management"}
+{"task": "Create a RACI matrix for our website relaunch.", "division": "project-management"}
+{"task": "Run a retrospective for a project that went badly.", "division": "project-management"}
+{"task": "Turn this meeting transcript into decisions, action items and owners.", "division": "project-management"}
+{"task": "Keep track of all our running A/B experiments, their hypotheses and what we decided.", "division": "project-management"}
+{"task": "Break this product spec into a realistic task list with estimates.", "division": "project-management"}
+{"task": "Do a deep research report on the state of solid-state battery commercialization with sources.", "division": "research"}
+{"task": "Find and synthesize the latest studies on remote work and productivity.", "division": "research"}
+{"task": "Investigate this topic across many sources and give me a cited summary: microplastics in drinking water.", "division": "research"}
+{"task": "Compile a fact-checked brief on how different countries regulate AI.", "division": "research"}
+{"task": "Gather evidence from multiple sources on whether four-day work weeks reduce burnout.", "division": "research"}
+{"task": "Research the market history of electric scooters and cite where each claim comes from.", "division": "research"}
+{"task": "Help me write the literature review for my thesis on urban heat islands by synthesizing the key papers.", "division": "research"}
+{"task": "Evaluate how reliable these twelve sources on intermittent fasting are and summarize what the evidence actually says.", "division": "research"}
+{"task": "Write a cold email sequence for selling HR software to mid-size companies.", "division": "sales"}
+{"task": "Help me prepare for a discovery call with a large enterprise prospect.", "division": "sales"}
+{"task": "Our pipeline forecast is always wrong, how should we qualify deals better?", "division": "sales"}
+{"task": "Draft a proposal responding to this RFP from a city government.", "division": "sales"}
+{"task": "Handle objections when a prospect says our price is too high.", "division": "sales"}
+{"task": "Build an account plan to expand within our biggest customer.", "division": "sales"}
+{"task": "Coach my SDR team on booking more meetings.", "division": "sales"}
+{"task": "Map the buying committee and decision makers in this target account.", "division": "sales"}
+{"task": "Write a sales deck outline for a demo to a CFO.", "division": "sales"}
+{"task": "Design a lead magnet and offer that attracts qualified buyers for our accounting software.", "division": "sales"}
+{"task": "Run a threat model on our new payment API.", "division": "security"}
+{"task": "Review our login code for vulnerabilities like SQL injection or broken session handling.", "division": "security"}
+{"task": "We think we've been breached, walk me through incident response.", "division": "security"}
+{"task": "Harden our Kubernetes cluster against common attacks.", "division": "security"}
+{"task": "Help us prepare for a SOC 2 audit of our security controls.", "division": "security"}
+{"task": "Set up detection rules in our SIEM for suspicious logins.", "division": "security"}
+{"task": "Do a penetration test plan for our web application.", "division": "security"}
+{"task": "How do we manage secrets in CI so API keys don't leak?", "division": "security"}
+{"task": "Assess the security of our smart contracts before mainnet launch.", "division": "security"}
+{"task": "Track which threat actor groups are targeting companies in our industry and map their techniques to MITRE ATT&CK.", "division": "security"}
+{"task": "Our app was mostly vibe-coded with AI; check it for hardcoded secrets and broken auth before launch.", "division": "security"}
+{"task": "Build a visionOS app that places 3D furniture in the user's room.", "division": "spatial-computing"}
+{"task": "Design hand-tracking gestures for a mixed reality training simulator.", "division": "spatial-computing"}
+{"task": "Create a WebXR experience that runs on Quest browsers.", "division": "spatial-computing"}
+{"task": "How should UI panels be positioned in an immersive headset so they're comfortable?", "division": "spatial-computing"}
+{"task": "Make a Vision Pro immersive space with RealityKit for a museum tour.", "division": "spatial-computing"}
+{"task": "Port our 2D macOS app so it works well in a spatial computing environment.", "division": "spatial-computing"}
+{"task": "Build an AR cockpit interface prototype in a headset.", "division": "spatial-computing"}
+{"task": "Embed a fast terminal emulator view in my Swift app using SwiftTerm.", "division": "spatial-computing"}
+{"task": "Write a Metal renderer on macOS to display a large 3D point cloud smoothly.", "division": "spatial-computing"}
+{"task": "Coordinate a team of AI agents to build and ship a full feature end to end.", "division": "specialized"}
+{"task": "Set up a GDPR privacy program for our company, including a DPO role and records of processing activities.", "division": "specialized"}
+{"task": "Set up an MCP server so my assistant can call our internal tools.", "division": "specialized"}
+{"task": "Write a legal contract review summary for this vendor agreement.", "division": "specialized"}
+{"task": "Plan the supply chain sourcing for manufacturing a consumer gadget in Asia.", "division": "specialized"}
+{"task": "Help me run a recruiting process for hiring three engineers.", "division": "specialized"}
+{"task": "Build a corporate training course for new managers.", "division": "specialized"}
+{"task": "Tailor my resume to this product manager job posting.", "division": "specialized"}
+{"task": "Translate this client email into Spanish with the right tone for a customer in Mexico.", "division": "specialized"}
+{"task": "Help me pick the right CPT and ICD-10 codes for a claim that keeps getting denied.", "division": "specialized"}
+{"task": "Write a grant proposal for our nonprofit's after-school literacy program.", "division": "specialized"}
+{"task": "Check the load capacity of a steel beam for a small building extension under Eurocode.", "division": "specialized"}
+{"task": "Build our first ESG report covering emissions and governance metrics.", "division": "specialized"}
+{"task": "Build a support knowledge base for our SaaS product with FAQ articles covering our most common tickets.", "division": "support"}
+{"task": "Build a dashboard of support metrics like first response time and CSAT.", "division": "support"}
+{"task": "Put together a routine maintenance plan for our servers: patch schedule, backup checks and uptime monitoring.", "division": "support"}
+{"task": "Make sure our company is compliant with the new data retention law.", "division": "support"}
+{"task": "Summarize this quarter's business performance for the executive team.", "division": "support"}
+{"task": "Turn this 40-page consulting report into a one-page executive summary.", "division": "support"}
+{"task": "Check whether our terms of service and marketing emails comply with consumer protection rules.", "division": "support"}
+{"task": "Analyze our website traffic data and tell me what's behind the drop in signups.", "division": "support"}
+{"task": "Write end-to-end tests for our checkout flow using Playwright.", "division": "testing"}
+{"task": "Load test our API to see how many requests per second it can handle.", "division": "testing"}
+{"task": "Audit our website for accessibility issues against WCAG.", "division": "testing"}
+{"task": "Evaluate whether this new tool is worth adopting for our team.", "division": "testing"}
+{"task": "Our test suite is flaky, figure out which tests are unreliable and why.", "division": "testing"}
+{"task": "Check if the API responses match the spec and catch edge-case bugs.", "division": "testing"}
+{"task": "Collect screenshot evidence that the feature actually works before we ship.", "division": "testing"}
+{"task": "Analyze our test results over the last month and report quality trends.", "division": "testing"}
+{"task": "Benchmark page load performance before and after this release.", "division": "testing"}
+{"task": "Is this feature really production ready? Give me an honest go or no-go with evidence.", "division": "testing"}

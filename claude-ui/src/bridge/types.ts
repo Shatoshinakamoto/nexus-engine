@@ -13,6 +13,7 @@
 import type { DevBoard, DevelopAction, DevelopActResult, DevelopFail } from "./develop-types";
 import type { CoordAction, CoordActResult, CoordFail, CoordView } from "./coord-types";
 import type { DocsAction, DocsActResult, DocsFail, DocsView } from "./docs-types";
+import type { RosterFail, RosterList, RosterProfileView } from "./roster-types";
 import type { AuditFail, AuditFindings, AuditPlan, AuditGitignore, AuditHead } from "./audit-types";
 
 /** Services the desktop app can supervise or detect. */
@@ -1055,6 +1056,11 @@ export interface Bridge {
    * Documenter and project summaries (plan DOC-10, 2026-12-07) for an attached folder (`id` = workspace id).
    * `get` is read-only; `act` runs as the person, and writes need the project's documenter switched on.
    */
+  /** Agents library (plan NTI-56): the imported agent roster, read-only data; a profile never changes tools or approvals. */
+  roster: {
+    get(): Promise<RosterList | RosterFail>;
+    get(slug: string): Promise<RosterProfileView | RosterFail>;
+  };
   docs: {
     get(id: string, projectId?: string): Promise<DocsView | DocsFail>;
     act(id: string, projectId: string, action: DocsAction, payload?: Record<string, unknown>): Promise<DocsActResult>;

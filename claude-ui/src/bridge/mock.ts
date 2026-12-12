@@ -10,6 +10,7 @@
 
 import { mockCoordAct, mockCoordGet } from "./mockCoord";
 import { mockDocsAct, mockDocsGet } from "./mockDocs";
+import { mockRosterGet } from "./mockRoster";
 import { markDemoRun, mockAuditFindings, mockAuditPlan, mockAuditGitignore, mockAuditHead, advanceDemoHead } from "./mockAudit";
 import { defaultConfig, validateConfig, parseConfigJson } from "../shared/config";
 import { chainEntry, requestDigest, verifyChain, webSha256Hex } from "../shared/audit";
@@ -1893,6 +1894,9 @@ export function createMockBridge(): Bridge {
         // The browser demo has no folders: answer like the app does for a project without one.
         return delay({ ok: false as const, error: "Attach a folder to this project first: the export goes to its docs/project-memory.", code: "E_BAD_REQUEST" });
       },
+    },
+    roster: {
+      get: ((slug?: string) => delay(mockRosterGet(slug))) as Bridge["roster"]["get"],
     },
     docs: {
       async get(id, projectId) {

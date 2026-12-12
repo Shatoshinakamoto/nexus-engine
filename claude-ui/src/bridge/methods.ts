@@ -99,6 +99,7 @@ export const BRIDGE_METHODS = [
   // Documenter panel (plan DOC-10, 2026-12-07).
   "docs.get",
   "docs.act",
+  "roster.get",
   "quality.plan",
   "quality.findings",
   "quality.head",

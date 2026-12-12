@@ -169,10 +169,17 @@ runs.
 | 2026-12-12 21:56:01 | docconv-recall | `db12455` | pass | [NTI-45 recall compare re-run after NTI-72 (PDF table shape)](runs/2026-12-12_215601Z_docconv-recall_db12455/RUN.md) |
 | 2026-12-12 21:55:52 | docconv | `db12455` | pass | [NTI-72 repair unit tests + NTI-45/NTI-71 docconv integration tests](runs/2026-12-12_215552Z_docconv_db12455/RUN.md) |
 | 2026-12-12 21:55:30 | docconv | `db12455` | pass | [NTI-72 PDF table repair gate (48 self-made PDFs, stock vs repair)](runs/2026-12-12_215530Z_docconv_db12455/RUN.md) |
+| 2026-12-12 21:49:36 | guard-model | `81e6453` | pass | [NXDB-9c: native Qwen3Guard-Gen-0.6B on 4,158 public guard prompts (F1 vs technical report, token parity, CPU latency)](runs/2026-12-12_214936Z_guard-model_81e6453/RUN.md) |
+| 2026-12-12 21:28:19 | runtime-diffusion | `d71c241` | pass | [PRC-20 speed: SDXL U-Net pass + VAE decode timings before/after fast kernels](runs/2026-12-12_212819Z_runtime-diffusion_d71c241/RUN.md) |
+| 2026-12-12 21:28:05 | runtime-diffusion | `d71c241` | invalid | [INVALID (Harness mistake: SDXL_DIR and BASELINE_BIN were passed only as --env documentation lines, not set in the process environment, so the script stopped before timing anything. Rerun follows.): PR](runs/2026-12-12_212805Z_runtime-diffusion_d71c241/RUN.md) |
 | 2026-12-12 21:21:59 | command-risk | `7b4eba4` | pass | [NTI-81 unit tests: claude-rust-core (whole crate) + claude-ui develop tests](runs/2026-12-12_212159Z_command-risk_7b4eba4/RUN.md) |
 | 2026-12-12 21:20:44 | command-risk | `7b4eba4` | pass | [NTI-81 gate v2 (after tuning on v1 misses): GEVA-560 incidents + HistoryTest commands through NEXUS command checks](runs/2026-12-12_212044Z_command-risk_7b4eba4/RUN.md) |
 | 2026-12-12 21:16:25 | command-risk | `bb8c06c` | fail | [NTI-81 gate v1 (baseline, before tuning): GEVA-560 incidents + HistoryTest commands through NEXUS command checks](runs/2026-12-12_211625Z_command-risk_bb8c06c/RUN.md) |
+| 2026-12-12 21:15:33 | runtime-diffusion | `d71c241` | pass | [PRC-20 speed: real SDXL 512 full parity + timing, U-Net + VAE fast kernels](runs/2026-12-12_211533Z_runtime-diffusion_d71c241/RUN.md) |
+| 2026-12-12 21:15:13 | runtime-diffusion | `d71c241` | pass | [PRC-20 speed: tiny SDXL full-pipeline parity, U-Net + VAE fast kernels](runs/2026-12-12_211513Z_runtime-diffusion_d71c241/RUN.md) |
 | 2026-12-12 20:49:15 | catdb | `365a39e` | pass | [NXDB-34: catdb vs NXDB on 240,942 DBpedia documents (build, recall, latency, edits, tamper)](runs/2026-12-12_204915Z_catdb_365a39e/RUN.md) |
+| 2026-12-12 20:45:32 | runtime-diffusion | `1b1b77f` | pass | [PRC-20 speed: real SDXL 512 full parity + timing with fast kernels](runs/2026-12-12_204532Z_runtime-diffusion_1b1b77f/RUN.md) |
+| 2026-12-12 20:45:03 | runtime-diffusion | `1b1b77f` | pass | [PRC-20 speed: tiny SDXL full-pipeline parity with fast kernels](runs/2026-12-12_204503Z_runtime-diffusion_1b1b77f/RUN.md) |
 | 2026-12-12 20:36:53 | nti3-compression | `da37df9` | fail | [NTI-3 study score: LLMLingua-2 context compression at 2x and 4x vs full context (gate not met)](runs/2026-12-12_203653Z_nti3-compression_da37df9/RUN.md) |
 | 2026-12-12 20:36:12 | nexus-pack | `da37df9` | pass | [NTI-73 gate (re-run with fixed folder keys): exact counts match the runtime's prompt token count on 3 models](runs/2026-12-12_203612Z_nexus-pack_da37df9/RUN.md) |
 | 2026-12-12 20:35:34 | nexus-pack | `c8b35af` | pass | [NTI-73 gate: exact counts match the runtime's prompt token count on 3 models](runs/2026-12-12_203534Z_nexus-pack_c8b35af/RUN.md) |

@@ -31,6 +31,15 @@
 //          Mehta, Velegkas, Wang; arXiv:2609.40324, https://arxiv.org/abs/2609.40324).
 //          Its papers: https://github.com/google-research/google-research/tree/master/cogentic_research_papers
 //          (Apache-2.0). No code copied. See CREDITS.md section 2.
+//   - NTI-51 (2026-12-12): a verdict may carry a machine checker receipt
+//     (the Lean kernel checker, claude_rust_core::lean_check, `nexus lean
+//     check --cogentic-attempt`). A refusing receipt can never be overruled
+//     by an agent's pass; with `require_checker` no draft is accepted without
+//     a passing receipt bound to the attempt's `proof_sha256` (and to the
+//     problem's `challenge_sha256` when set); the accepted proof enters the
+//     ledger as a `CheckedProof` entry whose `verified_by` names the checker
+//     and receipt (CWE-345, NIST SI-7). A receipt is a machine verdict, never
+//     a human review.
 // Dependencies: serde, serde_json, sha2, hex.
 // =============================================================================
 
@@ -69,6 +78,13 @@ pub struct CogenticProblem {
     /// Prover slots per round.
     #[serde(default = "default_attempts_per_round")]
     pub max_attempts_per_round: u32,
+    /// NTI-51: SHA-256 (lowercase hex) of the frozen challenge (e.g. the Lean
+    /// `Challenge.lean`). When set, checker receipts must name this challenge.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub challenge_sha256: Option<String>,
+    /// NTI-51: accept a draft only with a passing machine checker receipt.
+    #[serde(default)]
+    pub require_checker: bool,
 }
 
 fn default_max_rounds() -> u32 {
@@ -99,6 +115,11 @@ impl CogenticProblem {
             return Err(format!(
                 "max_attempts_per_round must be 1..={COGENTIC_MAX_ATTEMPTS_PER_ROUND}"
             ));
+        }
+        if let Some(h) = &self.challenge_sha256 {
+            if !is_sha256_hex(h) {
+                return Err("challenge_sha256 must be 64 lowercase hex characters".to_string());
+            }
         }
         Ok(())
     }
@@ -134,6 +155,10 @@ pub struct CogenticAttempt {
     /// auditor promotes survivors to the ledger (paper §2.3).
     #[serde(default)]
     pub claimed_fragments: Vec<CogenticFragmentClaim>,
+    /// NTI-51: SHA-256 (lowercase hex) of the proof file at `proof_ref`, so a
+    /// checker receipt can be bound to exactly this draft.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub proof_sha256: Option<String>,
 }
 
 /// A fragment a prover claims to have established as a by-product.
@@ -155,6 +180,55 @@ pub struct CogenticVerdict {
     /// claimed fragment in isolation; survivors are promoted to the ledger.
     #[serde(default)]
     pub fragment_verdicts: Vec<CogenticFragmentVerdict>,
+    /// NTI-51: a machine checker's receipt for this draft (optional).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub checker: Option<CogenticCheckerReceipt>,
+}
+
+/// NTI-51: what a machine checker (e.g. `nexus-lean-check/1`) said about one
+/// draft, with the hashes that bind it to the draft and the challenge. The
+/// kernel stores and cross-checks it; anyone can re-run the checker on the
+/// same files and compare the receipt.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct CogenticCheckerReceipt {
+    /// Checker id and rule version, e.g. `nexus-lean-check/1`.
+    pub checker: String,
+    /// The checker's receipt id (e.g. `lnr_<24 hex>`).
+    pub receipt: String,
+    pub passed: bool,
+    pub challenge_sha256: String,
+    pub solution_sha256: String,
+}
+
+/// True for 64 lowercase hex characters.
+fn is_sha256_hex(s: &str) -> bool {
+    s.len() == 64
+        && s.bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+}
+
+impl CogenticCheckerReceipt {
+    /// `checker:receipt`, the ledger's `verified_by` value.
+    pub fn verified_by(&self) -> String {
+        format!("{}:{}", self.checker, self.receipt)
+    }
+
+    fn validate(&self) -> Result<(), String> {
+        let id_ok = |s: &str| {
+            !s.is_empty()
+                && s.chars().count() <= COGENTIC_MAX_ID_CHARS
+                && s.bytes().all(|b| {
+                    b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b':' | b'-' | b'/')
+                })
+        };
+        if !id_ok(&self.checker) || !id_ok(&self.receipt) {
+            return Err("checker and receipt must be bounded ids".to_string());
+        }
+        if !is_sha256_hex(&self.challenge_sha256) || !is_sha256_hex(&self.solution_sha256) {
+            return Err("checker hashes must be 64 lowercase hex characters".to_string());
+        }
+        Ok(())
+    }
 }
 
 /// One adversarial objection.
@@ -198,6 +272,8 @@ pub struct CogenticCrossDraftVerdict {
 pub enum CogenticLedgerKind {
     Lemma,
     Exclusion,
+    /// NTI-51: a whole draft a machine checker accepted (see `verified_by`).
+    CheckedProof,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -212,6 +288,10 @@ pub struct CogenticLedgerEntry {
     /// For exclusions: what the counterexample rules out.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub excludes: Option<String>,
+    /// NTI-51: `checker:receipt` when a machine checker verified it; `None`
+    /// means verified by the operator's agents only (a claim, not a check).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub verified_by: Option<String>,
 }
 
 /// Attempt record entry (`CG-01` §2.3): what was tried, by which method, and
@@ -226,6 +306,9 @@ pub struct CogenticRecordEntry {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub failed_on: Option<String>,
     pub accepted: bool,
+    /// NTI-51: `checker:receipt` of the passing checker, when there was one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub verified_by: Option<String>,
 }
 
 /// Deterministic process-advisor note (paper §2.4).
@@ -529,6 +612,11 @@ impl CogenticSession {
         {
             return Err("proof_ref must be a non-empty bounded path".to_string());
         }
+        if let Some(h) = &attempt.proof_sha256 {
+            if !is_sha256_hex(h) {
+                return Err("proof_sha256 must be 64 lowercase hex characters".to_string());
+            }
+        }
         if attempt.claimed_fragments.len() > COGENTIC_MAX_FRAGMENTS_PER_ATTEMPT {
             return Err(format!(
                 "claimed_fragments exceed {COGENTIC_MAX_FRAGMENTS_PER_ATTEMPT}"
@@ -592,6 +680,29 @@ impl CogenticSession {
                     "fragment_verdicts exceed {COGENTIC_MAX_FRAGMENTS_PER_ATTEMPT}"
                 ));
             }
+            // NTI-51: a receipt must be bound to this draft and this challenge.
+            if let Some(c) = &v.checker {
+                c.validate()?;
+                let a = self
+                    .pending_attempts
+                    .iter()
+                    .find(|a| a.id == v.attempt_id)
+                    .ok_or_else(|| "verdict for unknown attempt".to_string())?;
+                if a.proof_sha256.as_deref() != Some(c.solution_sha256.as_str()) {
+                    return Err(format!(
+                        "checker receipt for '{}' does not match the attempt's proof_sha256",
+                        v.attempt_id
+                    ));
+                }
+                if let Some(ch) = &self.problem.challenge_sha256 {
+                    if *ch != c.challenge_sha256 {
+                        return Err(format!(
+                            "checker receipt for '{}' names a different challenge",
+                            v.attempt_id
+                        ));
+                    }
+                }
+            }
         }
         let mut seen = std::collections::BTreeSet::new();
         for id in &cross.accepted_attempt_ids {
@@ -617,7 +728,24 @@ impl CogenticSession {
                 .find(|v| v.attempt_id == a.id)
                 .ok_or_else(|| format!("missing verdict for attempt '{}'", a.id))?;
             let cross_ok = cross.accepted_attempt_ids.contains(&a.id);
-            let ok = v.individual_pass && cross_ok;
+            // NTI-51: a refusing checker always wins over an agent's pass; with
+            // `require_checker` a passing receipt is needed too.
+            let checker_pass = v.checker.as_ref().map(|c| c.passed);
+            let checker_ok = match checker_pass {
+                Some(p) => p,
+                None => !self.problem.require_checker,
+            };
+            let ok = v.individual_pass && cross_ok && checker_ok;
+            let checker_note = match (&v.checker, checker_pass) {
+                (Some(c), Some(false)) => Some(format!(
+                    "the machine checker refused it ({})",
+                    c.verified_by()
+                )),
+                (None, _) if self.problem.require_checker => {
+                    Some("no machine checker receipt (this session requires one)".to_string())
+                }
+                _ => None,
+            };
             if ok {
                 accepted = Some(a.id.clone());
             } else {
@@ -631,9 +759,14 @@ impl CogenticSession {
                 failed_on: if ok {
                     None
                 } else {
-                    v.objections.first().map(|o| o.text.clone())
+                    checker_note.or_else(|| v.objections.first().map(|o| o.text.clone()))
                 },
                 accepted: ok,
+                verified_by: v
+                    .checker
+                    .as_ref()
+                    .filter(|c| c.passed && ok)
+                    .map(|c| c.verified_by()),
             });
             fragments_accepted += v.fragment_verdicts.iter().filter(|f| f.accepted).count();
         }
@@ -718,7 +851,33 @@ impl CogenticSession {
                     verified_in_round: round,
                     receipt: receipt(&session_id, &v.attempt_id, &f.statement, round),
                     excludes: f.excludes.clone(),
+                    verified_by: None,
                 });
+            }
+        }
+        // NTI-51: the accepted draft enters the ledger with its checker receipt.
+        if let Some(acc) = &accepted_attempt_id {
+            if let Some(c) = verdicts
+                .iter()
+                .find(|v| &v.attempt_id == acc)
+                .and_then(|v| v.checker.as_ref())
+                .filter(|c| c.passed)
+            {
+                if self.ledger.len() < COGENTIC_MAX_LEDGER {
+                    let statement = format!(
+                        "challenge {} proved by attempt {} (proof sha256 {})",
+                        c.challenge_sha256, acc, c.solution_sha256
+                    );
+                    self.ledger.push(CogenticLedgerEntry {
+                        kind: CogenticLedgerKind::CheckedProof,
+                        receipt: receipt(&session_id, acc, &statement, round),
+                        statement,
+                        source_attempt_id: acc.clone(),
+                        verified_in_round: round,
+                        excludes: None,
+                        verified_by: Some(c.verified_by()),
+                    });
+                }
             }
         }
 
@@ -820,6 +979,8 @@ mod tests {
                 .into(),
             max_rounds: 4,
             max_attempts_per_round: 3,
+            challenge_sha256: None,
+            require_checker: false,
         }
     }
 
@@ -842,6 +1003,7 @@ mod tests {
 
     fn attempt(id: &str, dir: &str, fragments: Vec<&str>) -> CogenticAttempt {
         CogenticAttempt {
+            proof_sha256: None,
             id: id.into(),
             direction_id: dir.into(),
             method: "algebraic".into(),
@@ -907,6 +1069,7 @@ mod tests {
             let out = s
                 .submit_verdicts(
                     vec![CogenticVerdict {
+                        checker: None,
                         attempt_id: format!("r{i}"),
                         individual_pass: false,
                         objections: vec![CogenticObjection {
@@ -939,6 +1102,7 @@ mod tests {
         let out = s
             .submit_verdicts(
                 vec![CogenticVerdict {
+                    checker: None,
                     attempt_id: "a1".into(),
                     individual_pass: true,
                     objections: vec![],
@@ -966,6 +1130,7 @@ mod tests {
         let out2 = s
             .submit_verdicts(
                 vec![CogenticVerdict {
+                    checker: None,
                     attempt_id: "a2".into(),
                     individual_pass: false,
                     objections: vec![],
@@ -986,6 +1151,7 @@ mod tests {
         let out3 = s
             .submit_verdicts(
                 vec![CogenticVerdict {
+                    checker: None,
                     attempt_id: "a3".into(),
                     individual_pass: true,
                     objections: vec![],
@@ -1020,6 +1186,7 @@ mod tests {
         .unwrap();
         s.submit_verdicts(
             vec![CogenticVerdict {
+                checker: None,
                 attempt_id: "a1".into(),
                 individual_pass: false,
                 objections: vec![CogenticObjection {
@@ -1062,6 +1229,7 @@ mod tests {
         .unwrap();
         s.submit_verdicts(
             vec![CogenticVerdict {
+                checker: None,
                 attempt_id: "a2".into(),
                 individual_pass: false,
                 objections: vec![],
@@ -1097,6 +1265,7 @@ mod tests {
         .unwrap();
         s.submit_verdicts(
             vec![CogenticVerdict {
+                checker: None,
                 attempt_id: "a1".into(),
                 individual_pass: false,
                 objections: vec![],
@@ -1134,6 +1303,7 @@ mod tests {
             .unwrap();
         s.submit_verdicts(
             vec![CogenticVerdict {
+                checker: None,
                 attempt_id: "a1".into(),
                 individual_pass: false,
                 objections: vec![CogenticObjection {
@@ -1161,6 +1331,7 @@ mod tests {
             .unwrap();
         s.submit_verdicts(
             vec![CogenticVerdict {
+                checker: None,
                 attempt_id: "a2".into(),
                 individual_pass: false,
                 objections: vec![CogenticObjection {
@@ -1220,6 +1391,7 @@ mod tests {
             .collect();
         assert!(
             s.submit_attempt(CogenticAttempt {
+                proof_sha256: None,
                 id: "a3".into(),
                 direction_id: "dir-bound".into(),
                 method: "m".into(),
@@ -1230,5 +1402,177 @@ mod tests {
             .is_err(),
             "too many fragments"
         );
+    }
+
+    // NTI-51: Lean checker receipts in the Cogentic loop.
+    fn checked_problem() -> CogenticProblem {
+        CogenticProblem {
+            challenge_sha256: Some("c".repeat(64)),
+            require_checker: true,
+            ..problem()
+        }
+    }
+
+    fn receipt_for(passed: bool, sol: &str) -> CogenticCheckerReceipt {
+        CogenticCheckerReceipt {
+            checker: "nexus-lean-check/1".into(),
+            receipt: if passed {
+                "lnr_aaaaaaaaaaaaaaaaaaaaaaaa".into()
+            } else {
+                "lnr_bbbbbbbbbbbbbbbbbbbbbbbb".into()
+            },
+            passed,
+            challenge_sha256: "c".repeat(64),
+            solution_sha256: sol.repeat(64),
+        }
+    }
+
+    fn verdict_with(
+        id: &str,
+        pass: bool,
+        checker: Option<CogenticCheckerReceipt>,
+    ) -> CogenticVerdict {
+        CogenticVerdict {
+            attempt_id: id.into(),
+            individual_pass: pass,
+            objections: vec![],
+            fragment_verdicts: vec![],
+            checker,
+        }
+    }
+
+    fn cross(ids: &[&str]) -> CogenticCrossDraftVerdict {
+        CogenticCrossDraftVerdict {
+            accepted_attempt_ids: ids.iter().map(|s| s.to_string()).collect(),
+            shared_blind_spots: vec![],
+        }
+    }
+
+    #[test]
+    fn nti51_a_refusing_checker_beats_agent_passes() {
+        let mut s = CogenticSession::new("lean1", checked_problem(), directions()).unwrap();
+        s.plan_round().unwrap();
+        let mut a = attempt("a1", "dir-bound", vec![]);
+        a.proof_sha256 = Some("1".repeat(64));
+        s.submit_attempt(a).unwrap();
+        // Both agents pass it, the Lean kernel refused (a `sorry` or an extra axiom): not accepted.
+        let out = s
+            .submit_verdicts(
+                vec![verdict_with("a1", true, Some(receipt_for(false, "1")))],
+                cross(&["a1"]),
+            )
+            .unwrap();
+        assert_eq!(out.accepted_attempt_id, None);
+        let r = s.record.last().unwrap();
+        assert!(r
+            .failed_on
+            .as_deref()
+            .unwrap()
+            .contains("machine checker refused"));
+        assert!(r.verified_by.is_none());
+        s.advance_round().unwrap();
+        assert!(s
+            .ledger
+            .iter()
+            .all(|e| e.kind != CogenticLedgerKind::CheckedProof));
+    }
+
+    #[test]
+    fn nti51_require_checker_refuses_drafts_without_a_receipt() {
+        let mut s = CogenticSession::new("lean2", checked_problem(), directions()).unwrap();
+        s.plan_round().unwrap();
+        s.submit_attempt(attempt("a1", "dir-bound", vec![]))
+            .unwrap();
+        let out = s
+            .submit_verdicts(vec![verdict_with("a1", true, None)], cross(&["a1"]))
+            .unwrap();
+        assert_eq!(out.accepted_attempt_id, None);
+        assert!(s
+            .record
+            .last()
+            .unwrap()
+            .failed_on
+            .as_deref()
+            .unwrap()
+            .contains("requires one"));
+    }
+
+    #[test]
+    fn nti51_receipts_must_bind_to_the_draft_and_the_challenge() {
+        let mut s = CogenticSession::new("lean3", checked_problem(), directions()).unwrap();
+        s.plan_round().unwrap();
+        let mut a = attempt("a1", "dir-bound", vec![]);
+        a.proof_sha256 = Some("1".repeat(64));
+        s.submit_attempt(a).unwrap();
+        // A receipt for another proof file.
+        let e = s.submit_verdicts(
+            vec![verdict_with("a1", true, Some(receipt_for(true, "2")))],
+            cross(&["a1"]),
+        );
+        assert!(e.unwrap_err().contains("proof_sha256"));
+        // A receipt for another challenge.
+        let mut other = receipt_for(true, "1");
+        other.challenge_sha256 = "d".repeat(64);
+        let e = s.submit_verdicts(vec![verdict_with("a1", true, Some(other))], cross(&["a1"]));
+        assert!(e.unwrap_err().contains("different challenge"));
+        // Malformed hashes.
+        let mut bad = receipt_for(true, "1");
+        bad.solution_sha256 = "XYZ".into();
+        assert!(s
+            .submit_verdicts(vec![verdict_with("a1", true, Some(bad))], cross(&["a1"]))
+            .is_err());
+    }
+
+    #[test]
+    fn nti51_a_passing_receipt_lands_in_the_ledger() {
+        let mut s = CogenticSession::new("lean4", checked_problem(), directions()).unwrap();
+        s.plan_round().unwrap();
+        let mut a = attempt("a1", "dir-bound", vec![]);
+        a.proof_sha256 = Some("1".repeat(64));
+        s.submit_attempt(a).unwrap();
+        let out = s
+            .submit_verdicts(
+                vec![verdict_with("a1", true, Some(receipt_for(true, "1")))],
+                cross(&["a1"]),
+            )
+            .unwrap();
+        assert_eq!(out.accepted_attempt_id.as_deref(), Some("a1"));
+        assert_eq!(
+            s.record.last().unwrap().verified_by.as_deref(),
+            Some("nexus-lean-check/1:lnr_aaaaaaaaaaaaaaaaaaaaaaaa")
+        );
+        s.advance_round().unwrap();
+        let e = s
+            .ledger
+            .iter()
+            .find(|e| e.kind == CogenticLedgerKind::CheckedProof)
+            .unwrap();
+        assert_eq!(
+            e.verified_by.as_deref(),
+            Some("nexus-lean-check/1:lnr_aaaaaaaaaaaaaaaaaaaaaaaa")
+        );
+        assert!(e.receipt.starts_with("cgl_") && e.source_attempt_id == "a1");
+        // The serialised session carries the receipt (what the route's `inspect` returns).
+        let j = serde_json::to_string(&s).unwrap();
+        assert!(j.contains("CheckedProof") && j.contains("lnr_aaaaaaaaaaaaaaaaaaaaaaaa"));
+    }
+
+    #[test]
+    fn nti51_old_sessions_without_checkers_behave_as_before() {
+        // No challenge hash, no requirement: an agent-only acceptance still works (and says so: verified_by None).
+        let mut s = CogenticSession::new("lean5", problem(), directions()).unwrap();
+        s.plan_round().unwrap();
+        s.submit_attempt(attempt("a1", "dir-bound", vec![]))
+            .unwrap();
+        let out = s
+            .submit_verdicts(vec![verdict_with("a1", true, None)], cross(&["a1"]))
+            .unwrap();
+        assert_eq!(out.accepted_attempt_id.as_deref(), Some("a1"));
+        assert!(s.record.last().unwrap().verified_by.is_none());
+        let bad = CogenticProblem {
+            challenge_sha256: Some("nothex".into()),
+            ..problem()
+        };
+        assert!(CogenticSession::new("lean6", bad, directions()).is_err());
     }
 }
