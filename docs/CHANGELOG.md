@@ -1,3 +1,16 @@
+## 2026-12-12 - NTI second pass: headline tools second look and agency-agents in full (items 04, 05)
+
+### Added
+- [research/nti-items/04-headline-tools.md](research/nti-items/04-headline-tools.md): per-tool changes after re-reading
+  every README, licence and privacy section; finds default telemetry in TokenSave, the Caveman CLI and browser-use
+  (`NTI-59` rule: off in studies), Rust crates to depend on (`anydoc`, `tokensave-core`), rows `NTI-59`..`NTI-62`.
+- [research/nti-items/05-agency-agents.md](research/nti-items/05-agency-agents.md): all 283 agents in 18 divisions, the
+  Agency's own seven-phase playbook (named "NEXUS" by them; shown with credit, not as a NEXUS feature), gates,
+  handoffs, runbooks, memory contract and app; rows `NTI-55`..`NTI-58`.
+
+### Changed
+- Duplicate rows merged: `NTI-51` builds on `NTI-23` (Lean checker); `NTI-54` merged into `NTI-24` (post-quantum).
+
 ## 2026-12-12 - NTI second pass: the 2026 math results from primary sources (item 03)
 
 ### Added

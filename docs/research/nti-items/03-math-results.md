@@ -40,7 +40,7 @@ direction (local agents, long runs, verified output):
    agreed. → `NTI-52` allows N checkers (e.g. tests + type checker + a second model as reviewer) and records each verdict.
 3. **A real proof checker as a tool.** NEXUS already has the Cogentic proof-discovery harness
    (`crates/nexus-runtime/src/cogentic.rs`: rounds, prove/verify consensus, verified ledger with receipts), but its
-   verifiers are external agents. → `NTI-51`: an opt-in **Lean checker verifier** (runs `lake build`, `#print axioms`
+   verifiers are external agents. → `NTI-51` (on top of the first pass's Lean checker tool, `NTI-23`): an opt-in **Lean checker verifier** (runs `lake build`, `#print axioms`
    and comparator in the `nexus` sandbox against a frozen challenge; receipt with hashes; Lean toolchain installed by
    the person, Apache-2.0, run as a separate program). It turns "the model says it proved it" into a kernel verdict.
 4. **Long agent runs are now normal.** 60 subagents and 31 M tokens over 1.5 days is the shape the coordinator
@@ -53,7 +53,7 @@ direction (local agents, long runs, verified output):
 6. **Verification is heavy and parallel.** nanoda checked the proof in 28 minutes on 80 threads, versus 48 hours for one
    thread. A P2P network of volunteers could re-check large artifacts and sign receipts. This is an idea for the
    P2P-AI work, not a NEXUS engine row; it is passed on as a suggestion only.
-7. **Crypto hygiene, not panic.** → `NTI-54`: inventory where NEXUS uses TLS and signatures, and confirm the hybrid
+7. **Crypto hygiene, not panic.** → `NTI-24` (extended; `NTI-54` was merged into it): inventory where NEXUS uses TLS and signatures, and confirm the hybrid
    post-quantum key exchange (X25519+ML-KEM-768) is offered wherever the TLS stack supports it; nothing to change
    because of RH.
 
@@ -61,8 +61,8 @@ LiveCodeBench-style scoring (owner 2026-12-12) is the same idea as point 1 for c
 
 ## 3. New plan rows
 
-`NTI-51` Lean checker verifier for Cogentic, `NTI-52` challenge + multiple checkers for agent runs, `NTI-53` explain
-layer for large machine-made artifacts, `NTI-54` post-quantum TLS check.
+`NTI-51` Lean checker verifier for Cogentic (builds on `NTI-23`), `NTI-52` challenge + multiple checkers for agent
+runs, `NTI-53` explain layer for large machine-made artifacts; `NTI-54` was merged into `NTI-24` (post-quantum check).
 
 ## 4. Sources (read 2026-12-12)
 
