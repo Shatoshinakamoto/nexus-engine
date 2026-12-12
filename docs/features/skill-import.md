@@ -116,4 +116,4 @@ leaves a partial folder; delete it and run again.
 **Test evidence.** Gate `scripts/research/nti48_site_skill_gate.py` on three Rust documentation folders learned live
 (cargo commands 30 pages, rustup book 14, rustc book 11): every export passes the importer (0 errors, 0 SKILL.md
 flags, no tools, no scripts, one reference per page); imported into a fresh database, `skills pick` puts the right
-site first for 13 of 15 questions written beforehand. Run: `HistoryTest/runs/RUN_NTI48`.
+site first for 13 of 15 questions written beforehand. Run: `HistoryTest/runs/2026-12-12_225333Z_site-skill_61b0172` (gate) and `HistoryTest/runs/2026-12-12_225513Z_site-skill_61b0172` (86 crate tests).
