@@ -364,6 +364,7 @@ CI workflows, desktop configuration files, Tauri configuration, MCP servers and 
 
 - [retrieval-settings.json (2026-11-30)](../configuration/retrieval-settings.md)
 - [direct-load.json (2026-11-30)](../configuration/direct-load-json.md)
+- [`.cargo/config.toml`: workspace build settings (rustc stack for Windows release builds, 2026-12-12)](../configuration/cargo-config.md)
 - [growth-limits.json (2026-11-30)](../configuration/growth-limits.md)
 - [`.github/workflows/ci.yml` - continuous integration for the engine, NEXUS Desktop and the deprecated desktop apps](../configuration/ci-workflow.md)
 - [`claude-desktop.json`: NEXUS Desktop (redesign) settings](../configuration/claude-desktop-json.md)
