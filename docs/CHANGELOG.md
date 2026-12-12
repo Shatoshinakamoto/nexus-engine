@@ -1,3 +1,14 @@
+## 2026-12-12 - nexus-proxy start-up panic fixed (duplicate layer routes) + router-build test
+### Fixed
+- `nexus-proxy` panicked at start-up from 7f2411c5 ("Overlapping method route ... GET /v1/nexus/layer/events"): a merge kept two copies of the
+  layer's events and audit/verify routes in `xiv_layer_routes` (crates/nexus-proxy/src/server.rs). Each layer route is registered once now
+  (spans, metrics, stats, events, audit/verify, cancel).
+### Added
+- `crates/nexus-proxy/tests/router_builds.rs`: builds the proxy router with every opt-in off and with every route-adding opt-in on (SQLite-NX,
+  MCP-NX, 9router, ARTEX), so an overlapping route fails in the cloud instead of on start-up; also checks the layer management routes refuse
+  callers without the token. Run `cargo test -p nexus-proxy --test router_builds` before pushing proxy route changes. Run `HistoryTest/runs/2026-12-12_134917Z_proxy_a341b73` (1/1 + 18/18).
+- PC pass doc: Windows release builds of nexus-runtime need `RUST_MIN_STACK=67108864` (rustc 1.99.1 stack overflow on candle-transformers 0.11.1).
+
 ## 2026-12-12 — Mirage official engine: vendor telemetry turned off
 
 ### Security

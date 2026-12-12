@@ -166,6 +166,7 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-12 13:50:19 | claude-rust | `6a92883` | pass | [NTI-68 refusals stick for the run: claude-rust-core lib suite](runs/2026-12-12_135019Z_claude-rust_6a92883/RUN.md) |
+| 2026-12-12 13:49:17 | proxy | `a341b73` | pass | [nexus-proxy router builds (duplicate layer route fix)](runs/2026-12-12_134917Z_proxy_a341b73/RUN.md) |
 | 2026-12-12 13:44:08 | runtime-mirage | `7506919` | pass | [Mirage official adapter: vendor telemetry off in child processes](runs/2026-12-12_134408Z_runtime-mirage_7506919/RUN.md) |
 | 2026-12-12 13:42:00 | security-scan | `c439687` | pass | [OSV.dev check of the workspace Cargo.lock after adding anydoc 0.2.5 (18 new crates)](runs/2026-12-12_134200Z_security-scan_c439687/RUN.md) |
 | 2026-12-12 13:41:43 | docconv-recall | `c439687` | partial | [NTI-1/NTI-2 recall gate re-run with converted outputs archived (nexus-docconv vs MarkItDown 0.1.10)](runs/2026-12-12_134143Z_docconv-recall_c439687/RUN.md) |

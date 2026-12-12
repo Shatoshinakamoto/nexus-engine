@@ -1,3 +1,12 @@
+## 2026-12-12 — nexus-proxy refused to start (duplicate layer routes); router-build test added
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-754 (start-up check missing), availability
+- **Severity:** medium (availability: the proxy did not start at 7f2411c5; no data exposure)
+- **Affected:** crates/nexus-proxy/src/server.rs (`xiv_layer_routes`), commits 7f2411c5 and later until this fix
+- **What changed:** removed the duplicate `GET /v1/nexus/layer/events` and `GET /v1/nexus/layer/audit/verify` registrations left by a merge; kept `POST /v1/nexus/layer/cancel` once, behind the same management-token gate.
+- **Why it is secure now:** the router builds again, and a new test builds it in both the default and the all-opt-in configuration and checks the layer management routes return 401 without `NEXUS_MANAGEMENT_TOKEN` (NIST AC-3, CWE-306), so a repeat is caught before push (NIST SSDF PW.8).
+- **Verification:** `cargo test -p nexus-proxy --test router_builds` 1/1 and the proxy layer suite; run `HistoryTest/runs/2026-12-12_134917Z_proxy_a341b73` (router_builds 1/1, proxy layer 18/18).
+
 ## 2026-12-12 — NTI-68: refusals stick for the run in the `nexus` agent
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; OWASP LLM06 (excessive agency), NIST AC-3; counters approval fatigue (repeated
