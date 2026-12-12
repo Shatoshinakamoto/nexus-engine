@@ -1,4 +1,8 @@
-<<<<<<< HEAD
+## 2026-12-12 - NFL-5 extra model folders and Hugging Face hub cache (opt-in)
+- **Added** `NEXUS_DIRECT_DIRS` (up to 8 extra folders, listed as `dir--<name>`) and `NEXUS_DIRECT_HF_CACHE=1` (hub
+  snapshots listed as `hf--<org>__<name>__<rev8>`) in the direct loader ([feature](features/direct-model-loading.md)).
+- **Tests** [`2026-12-12_122932Z_runtime-nfl5_94dcd67`](../HistoryTest/runs/2026-12-12_122932Z_runtime-nfl5_94dcd67/RUN.md) 4/4.
+
 ## 2026-12-12 - GPU load and power readings, paging guard fix, PC pass runs imported
 
 ### Added
@@ -54,12 +58,6 @@
 - `saga_fs` test closes the journal before deleting its folder (Windows error 32).
 ### Security
 - Database files are owner-only on Windows (see SECURITY-LOG).
-=======
-## 2026-12-12 - NFL-5 extra model folders and Hugging Face hub cache (opt-in)
-- **Added** `NEXUS_DIRECT_DIRS` (up to 8 extra folders, listed as `dir--<name>`) and `NEXUS_DIRECT_HF_CACHE=1` (hub
-  snapshots listed as `hf--<org>__<name>__<rev8>`) in the direct loader ([feature](features/direct-model-loading.md)).
-- **Tests** [`2026-12-12_122932Z_runtime-nfl5_94dcd67`](../HistoryTest/runs/2026-12-12_122932Z_runtime-nfl5_94dcd67/RUN.md) 4/4.
->>>>>>> 941e47c1 (NFL-5 docs: feature page, plan rows, PRC-12 split (llamafile left), changelog, security log, test run)
 
 ## 2026-12-12 - Partial master roadmap rows closed with tracked residuals
 - **Changed** 77 feature-plan rows that the master census counted as partial are marked `[x]` where the row's own

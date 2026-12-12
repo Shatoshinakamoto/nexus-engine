@@ -1,4 +1,16 @@
-<<<<<<< HEAD
+## 2026-12-12 — Direct loader reads extra folders and the HF cache (NFL-5)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-22, CWE-59 controls)
+- **Severity:** not applicable (new opt-in feature)
+- **Affected:** `crates/nexus-runtime/src/direct_load.rs`
+- **What changed:** two new opt-in roots. Each root has its own containment check: an entry is listed and loadable
+  only when it resolves inside its root, so a hub snapshot symlink pointing outside the cache is ignored. Extra
+  entries carry a `dir--` / `hf--` prefix so they cannot replace a models-folder model by name. At most 8 extra roots
+  and 8 snapshots per repo are scanned (CWE-400).
+- **Why it is secure now:** deny-by-default (both off), path containment (NIST AC-3, OWASP ASVS V12.3).
+- **Verification:** `hf_cache_lists_snapshots_and_refuses_links_out_of_the_cache`, `extra_folder_models_carry_a_prefix`
+  in [`2026-12-12_122932Z_runtime-nfl5_94dcd67`](../HistoryTest/runs/2026-12-12_122932Z_runtime-nfl5_94dcd67/RUN.md).
+
 ## 2026-12-12 — GPU telemetry without GPU work; paging guard reads reclaimable RAM
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-78, CWE-88, CWE-426, CWE-400, CWE-200, CWE-20
@@ -63,20 +75,6 @@
   encrypted, because the key file was already owner-only.
 - **Why it is secure now:** NIST AC-3 / AC-6: only the owner can open the files.
 - **Verification:** cloud 73/73 (Unix path unchanged). The Windows rerun of EMB-PC-11 checks it with icacls.
-=======
-## 2026-12-12 — Direct loader reads extra folders and the HF cache (NFL-5)
-- **Type:** hardening
-- **CVE / CWE / advisory:** none (CWE-22, CWE-59 controls)
-- **Severity:** not applicable (new opt-in feature)
-- **Affected:** `crates/nexus-runtime/src/direct_load.rs`
-- **What changed:** two new opt-in roots. Each root has its own containment check: an entry is listed and loadable
-  only when it resolves inside its root, so a hub snapshot symlink pointing outside the cache is ignored. Extra
-  entries carry a `dir--` / `hf--` prefix so they cannot replace a models-folder model by name. At most 8 extra roots
-  and 8 snapshots per repo are scanned (CWE-400).
-- **Why it is secure now:** deny-by-default (both off), path containment (NIST AC-3, OWASP ASVS V12.3).
-- **Verification:** `hf_cache_lists_snapshots_and_refuses_links_out_of_the_cache`, `extra_folder_models_carry_a_prefix`
-  in [`2026-12-12_122932Z_runtime-nfl5_94dcd67`](../HistoryTest/runs/2026-12-12_122932Z_runtime-nfl5_94dcd67/RUN.md).
->>>>>>> 941e47c1 (NFL-5 docs: feature page, plan rows, PRC-12 split (llamafile left), changelog, security log, test run)
 
 ## 2026-12-12 — Model could approve its own irreversible saga step (EMB-18)
 - **Type:** patch
