@@ -1,3 +1,13 @@
+## 2026-12-12 - Post-quantum-first TLS in the claude-rust apps (NTI-90)
+### Changed
+- `claude-rust/Cargo.toml`: `rustls` 0.23.46 (already reqwest's TLS stack) named with `prefer-post-quantum`, so the
+  `nexus` CLI and desktop backend offer the hybrid X25519MLKEM768 key exchange first; X25519 stays the fallback.
+### Tests
+- `claude-rust/core/tests/nti90_post_quantum_tls.rs`: provider order + in-memory handshake (hybrid negotiated with no
+  retry; classical-only server still X25519). Runs `HistoryTest/runs/2026-12-12_222311Z_claude-rust_e72935b`
+  (before, fail as expected), `..._222332Z_claude-rust_e72935b` (after, pass), `..._222332Z_claude-rust_e72935b-2`
+  (lib 438 passed).
+
 ## 2026-12-12 - Verification tools and misc rows: `nexus lean`, `--challenge`, `run-code`, `schedule`, `usage` (NTI-15/16/20/23/24/25/50/51/52/63/64)
 ### Added
 - `nexus lean check|mcp` (`claude-rust/core/src/lean_check.rs`, trusted script `lean/NexusLeanCheck.lean`): Lean 4

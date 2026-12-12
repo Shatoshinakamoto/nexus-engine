@@ -1,3 +1,16 @@
+## 2026-12-12 — Hybrid post-quantum key exchange offered first in claude-rust TLS (NTI-90)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (harvest-now-decrypt-later risk from the NTI-24 inventory; NIST FIPS 203, SP 800-131A)
+- **Severity:** n/a
+- **Affected:** `claude-rust/Cargo.toml`, `claude-rust/core/Cargo.toml` (reqwest 0.13.5 over rustls 0.23.46 / aws-lc-rs)
+- **What changed:** `prefer-post-quantum` turned on: X25519MLKEM768 (ML-KEM-768 + X25519) is the first key share in
+  every handshake of the `nexus` CLI and desktop backend; X25519 remains offered, so classical servers still connect.
+- **Why it is secure now:** a hybrid stays as strong as X25519 if ML-KEM fails and protects recorded traffic against a
+  future quantum attacker (NIST SC-8, SC-13; FIPS 203). The root workspace (ring provider) is unchanged until `NTI-92`.
+- **Verification:** `nti90_post_quantum_tls` before/after: X25519 → X25519MLKEM768 against a hybrid-capable server,
+  no HelloRetryRequest; HistoryTest runs `2026-12-12_222311Z_claude-rust_e72935b` (before),
+  `2026-12-12_222332Z_claude-rust_e72935b` (after), `..._e72935b-2` (lib 438 passed). Real-server check `NTI-PC-24`.
+
 ## 2026-12-12 — Machine checkers for proofs and agent runs; sandboxed code runner; unattended schedules (NTI-23/51/52/63/64)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (controls for CWE-345, CWE-494, CWE-78, CWE-94, CWE-269, CWE-862, CWE-400, CWE-200)

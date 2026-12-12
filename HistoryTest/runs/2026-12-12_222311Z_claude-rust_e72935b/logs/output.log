@@ -1,0 +1,26 @@
+
+running 2 tests
+
+thread 'default_provider_offers_the_hybrid_group_first' (1826) panicked at core/tests/nti90_post_quantum_tls.rs:26:5:
+assertion `left == right` failed: groups in order: [X25519, secp256r1, secp384r1, X25519MLKEM768]
+  left: Some(X25519)
+ right: Some(X25519MLKEM768)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+default_provider_offers_the_hybrid_group_first --- FAILED
+hybrid-capable server: X25519, retry false
+
+thread 'handshake_negotiates_the_hybrid_group_and_falls_back_to_x25519' (1827) panicked at core/tests/nti90_post_quantum_tls.rs:109:5:
+assertion `left == right` failed
+  left: X25519
+ right: X25519MLKEM768
+handshake_negotiates_the_hybrid_group_and_falls_back_to_x25519 --- FAILED
+
+failures:
+
+failures:
+    default_provider_offers_the_hybrid_group_first
+    handshake_negotiates_the_hybrid_group_and_falls_back_to_x25519
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+error: test failed, to rerun pass `-p claude-rust-core --test nti90_post_quantum_tls`
