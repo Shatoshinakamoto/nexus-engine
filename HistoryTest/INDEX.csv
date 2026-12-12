@@ -2143,3 +2143,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_185934Z_runtime-diffusion_4885b55,2026-12-12T18:59:34Z,runtime-diffusion,4885b55,main,cloud container,fail,8,1,0,PRC-20 fetch_models lock tests after adding sdxl-base
 2026-12-12_190223Z_runtime-diffusion_8113d61,2026-12-12T19:02:23Z,runtime-diffusion,8113d61,main,cloud container,pass,9,0,0,PRC-20 fetch_models lock tests after the licence-note fix
 2026-12-12_190359Z_embodb_74354a9,2026-12-12T19:03:59Z,embodb,74354a9,,cloud container,pass,77,0,0,nexus-embodb full suite after pack v2
+2026-12-12_191304Z_runtime_91c9c76,2026-12-12T19:13:04Z,runtime,91c9c76,,cloud container,pass,6,0,0,NXDB-32 prefix-disk tests after merging origin/main
