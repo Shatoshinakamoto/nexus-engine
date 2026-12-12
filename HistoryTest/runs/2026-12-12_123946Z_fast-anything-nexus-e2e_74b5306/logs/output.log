@@ -1,0 +1,55 @@
+== nexus fast --version
+fast-anything 1.8.2
+== nexus fast scan
+⚡ fast-anything v1.8.2
+▸ profiling python3 app.py
+✓ python3 app.py ran in 24.37s under the profiler
+  times include the profiler's overhead; --calibrate also times the app without it
+
+   #  function                        total              self      calls  verdict
+   1  fuzzy.find_duplicates           █████████ 100.0%   0.4%          1  ✓ port it
+                                    ! calls levenshtein, normalize, they get ported together with it
+   2  app.py:main                     █████████ 100.0%   0.0%          1  ✗ does I/O: print
+   3  fuzzy.levenshtein               █████████  99.5%  60.9%    244,650  ↳ covered by find_duplicates
+   4  app.py:make_names                           0.0%   0.0%          1  ✗ not deterministic: random.Random
+   5  fuzzy.normalize                             0.0%   0.0%        700  ↳ covered by find_duplicates
+
+  what the app printed is in /tmp/tmp.EeGxRxG0CU/app/.fast/app.log
+  → fast-anything port fuzzy.find_duplicates
+== nexus fast port --agent nexus (MOCK scripted model on loopback)
+⚡ fast-anything v1.8.2
+▸ running the app again to record real calls to fuzzy.find_duplicates
+✓ recorded 1 real call to fuzzy.find_duplicates (of 1 made)
+✓ Rust crate ready: /tmp/tmp.EeGxRxG0CU/app/.fast/ports/fuzzy.find_duplicates
+▸ /home/user/nexus-engine/claude-rust/target/debug/nexus --endpoint http://127.0.0.1:36349 --model mock-scripted-reference --mode auto-edit --no-save --max-steps 4 - is writing the Rust port (attempt 1/1)
+▸ building fa_fuzzy_find_duplicates (release)
+▸ replaying 1 recorded call against the Rust port
+✓ 33/33 calls give the same result (1 recorded + 7 edge cases + 25 derived)
+! fewer than 5 recorded calls, so none were held out: verify only replays calls the Rust port already saw. Record more calls (re-run  fast-anything port ) for real cross-validation.
+✓ fuzzy.find_duplicates per call: 3950.5ms in Python, 11.4ms in Rust: 348× faster
+  → fast-anything enable fuzzy.find_duplicates
+port rc=0
+== nexus fast status
+⚡ fast-anything v1.8.2
+  app: python3 app.py   profiled run: 24.37s
+
+  fuzzy.find_duplicates             ○ verified, off             348× per call
+== mock model requests
+[
+ {
+  "n": 1,
+  "model": "mock-scripted-reference",
+  "user_chars": 3487,
+  "has_task_md": true,
+  "user_sha256": "7fb73158a3bf853d8a4841f1d4813952613afbdf43429c3bd530b3755de8dad5"
+ }
+]
+== agent log
+step 1: Done { summary: "wrote the Rust port of find_duplicates" }
+  wrote src/lib.rs (87 lines)
+{"finished":true,"summary":"wrote the Rust port of find_duplicates","steps":1,"filesWritten":["src/lib.rs"],"editsApplied":0,"commandsRun":0,"commandsPassed":0,"refused":[],"todos":[],"checksRun":0,"toolCalls":0,"receipt":{"modelCalls":1,"promptChars":4643,"answerChars":3485,"promptTokens":0,"completionTokens":0,"seconds":0.0,"compactions":0}}
+== stdin task refusals
+nexus: the task on standard input is empty
+nexus: the task on standard input is over 256 KiB
+== missing fast-anything
+nexus: NEXUS_FAST_ANYTHING_BIN must be an absolute path

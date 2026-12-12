@@ -1,0 +1,11 @@
+id: 2026-12-12_125138Z_proxy_fbf1ea7
+verdict: partial
+verdict_reason: One file fixed, two still crash as committed.
+passed: 59
+failed: 2
+skipped: 3
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: fbf1ea78e
+machine: pc

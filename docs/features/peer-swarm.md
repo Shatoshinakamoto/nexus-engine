@@ -407,9 +407,52 @@ sequenceDiagram
 - Served only while `swarm.training.enabled` is on (capability `train.lora.slice`, scope `trusted` or `all`), checked
   separately from inference: a peer with only inference sharing refuses a training stage with `denied`. A training
   stage takes only training requests and an inference stage none (`CWE-664`).
-- Not done yet: robust aggregation of slice updates from several trainers per target (the aggregation of `NT-*`
-  applies once the slices are signed), training expert slices of MoE models, and data-parallel batches spread
-  over several requesting nodes.
+- Several trainers of one slice (PRC-37, 2026-12-12): `swarm_train_agg::aggregate_slice(trainers, alpha, method)`
+  combines the adapters of three or more trainers of the same layer range target by target with the network-training
+  robust aggregator (`aggregate.rs`): every target is clipped to the round's median norm, then combined by trimmed
+  mean, median or Multi-Krum on the effective delta `(alpha/r) B A`, and re-factored to the trainers' rank so it
+  loads like one trainer's adapter. One input per signer key; all trainers must name the same range, rank and alpha;
+  every tensor is checked (complete `lora_A` / `lora_B` pairs, shapes, byte length, finite values) before any math.
+  In the lab four honest trainers and one poisoned trainer (its `lora_B` times -60): the poisoned one is clipped
+  (Multi-Krum drops it), and the combined adapter lowers the loss from 4.88 to 3.86 (Multi-Krum), 4.00 (median) or
+  4.02 (trimmed mean); the poisoned adapter alone gives 5.39. The held-out keep gate (`NT-*`) still decides whether a
+  combined adapter is kept.
+- Not done yet: training expert slices of MoE models, and data-parallel batches spread over several requesting
+  nodes. The rank-r re-factoring of a combined round loses detail (relative error 0.38 to 0.54 in the lab), as in
+  `NT-04`.
+
+### Ring scheduler for many sessions (`SWM-16`, PRC-33)
+
+Many split runs on the same stage peers take turns tile by tile instead of each holding a peer for a whole pass:
+
+- `nexus_swarm::ring::RingScheduler::new(window, tile_rows)`: one FIFO slot set per peer (`window` 1..=8 tiles in
+  flight, default use 1) and tiles of at most `tile_rows` rows (1..=512). `StagedGeneration::set_ring(ring.session())`
+  makes a generation cut its prompt into tiles of that size and wait its turn on each peer. A session has at most one
+  tile waiting per peer, and tokio's semaphore is first come first served, so waiting sessions are served in turn.
+- On the split routes the node-wide ring is opt-in: `NEXUS_SWARM_RING=1` (tile size `NEXUS_SWARM_RING_TILE`, default
+  64). Answers then carry `ring` statistics (tiles, rows, busy time and sessions per peer, most peers busy at once).
+- Same tokens: stage rows give the same bits batched or one by one, so tiling does not change any token.
+- Lab: two stage peers (each run takes 15 ms), four sessions: every peer served all four, both peers were busy at the
+  same time, 46.4 tokens/s in total vs 23.2 tokens/s for one session alone (2.0x).
+
+### Expert-sharded MoE stages (`SWM-17`, PRC-35)
+
+For sparse MoE models the routed experts can live on peers while this node keeps attention, the router, the shared
+expert and the weighting:
+
+- Wire: on an open inference stage, request type 44 `[VERSION, 44, id u64, layer u32, k u8, k x expert u16, dim x
+  f32]` asks for the unweighted outputs of `k` (1..=16) distinct experts of one MoE layer (inside the stage's range)
+  for one normed row; the answer is `k x dim` finite f32. Expert calls carry no position and touch no KV cache.
+- Engine: `ExpertOffload` (`owns`, `run`) on an inference state; inside a sparse MoE layer the selected experts the
+  offload owns are sent to their peers (one call per peer, in parallel) and every expert's output is added in routing
+  order, so the sum is bit-identical to one node. `moe_expert_outputs` is the serving side (same per-expert code).
+  Gemma 4's combined dense + expert block is not sharded; a generation with its own activation gate refuses an offload.
+- Driver: `swarm_experts::shard_experts(engine, peers, keep_local)` spreads each layer's experts in contiguous blocks;
+  `RemoteExperts::new(engine, [(stage, pairs)])` checks the placement (each expert once, inside its stage's range,
+  only experts the model has); `StagedGeneration::set_expert_offload`.
+- Only the peers the router needs are asked: synthetic DeepSeek-V2 shape (8 experts, top 2) on 4 peers asked 1.81
+  peers per layer step on average, never more than 2; Llama-style packed MoE (3 experts, top 2) on 3 peers asked 2.
+  Tokens equal one node in every case, also with a local share of the experts.
 
 ### Content gate on the requesting node (`SWM-18` first step)
 
@@ -655,7 +698,7 @@ No crate outside the existing lockfile: CRC-32 is a 20-line table function (not 
   then serves slowly. The routing score only orders nodes; the gateway should still watch real latencies
   (`SWM-16` re-placement) and can fetch and verify the full card by its hash.
 - The cloud container cannot send UDP (HTTPS proxy only), so real-server checks run on the owner's PC.
-- Inference stages (`SWM-11`): a stage peer sees the residuals of the prompt and answer, from which text can be inferred; keep scope `trusted` unless every authenticated peer may see prompts. Each remote stage costs one round trip per step, so over the internet it is slower than a local run unless the model does not fit locally. Split runs have no tool calls, response formats or logprobs (`/v1/nexus/swarm/chat/completions` refuses them); the main `/v1/chat/completions` route stays local. A stage peer holds a full-size KV state for its sequence. Failover replays every input the failed stage had seen, so a late failure in a long answer costs one prefill on the new peer; re-placement looks only at one-token decode steps of the running generation, not at a peer's load before a run starts; there is no ring scheduler that interleaves the tiles of many sessions on one peer (each session is served separately).
+- Inference stages (`SWM-11`): a stage peer sees the residuals of the prompt and answer, from which text can be inferred; keep scope `trusted` unless every authenticated peer may see prompts. Each remote stage costs one round trip per step, so over the internet it is slower than a local run unless the model does not fit locally. Split runs have no tool calls, response formats or logprobs (`/v1/nexus/swarm/chat/completions` refuses them); the main `/v1/chat/completions` route stays local. A stage peer holds a full-size KV state for its sequence. Failover replays every input the failed stage had seen, so a late failure in a long answer costs one prefill on the new peer; re-placement looks only at one-token decode steps of the running generation, not at a peer's load before a run starts; the ring scheduler (PRC-33) is opt-in (`NEXUS_SWARM_RING=1`) and orders tiles first come first served; it does not yet weigh sessions by priority or size.
 - Two nodes on one PC (Windows host and its WSL/Podman VM) cannot hole-punch to each other through the home router (no hairpin path found on 2026-12-07); they meet through the relay, which caps each node at about 2 MiB/s by default. A rendezvous/relay server on a private address needs `NEXUS_SWARM_PRIVATE_SERVERS=1` on the nodes (INSECURE — DEV ONLY) and `--lab` on the server, whose public mode refuses private sources.
 - `stun.l.google.com` and `stun1.l.google.com` can resolve to one IP; then the mapping class rests on Cloudflare vs Google.
 - Only the first RFC 5780 test (mapping) is done; filtering behaviour is learned by trying to punch (`SWM-6`).
@@ -754,6 +797,10 @@ No crate outside the existing lockfile: CRC-32 is a 20-line table function (not 
 | `mapping: Unknown` | Fewer than two servers on different IPs answered | Check the list has two operators |
 
 ## 8. Test evidence
+
+- [`2026-12-12_130839Z_swarm_ca1a408`](../../HistoryTest/runs/2026-12-12_130839Z_swarm_ca1a408/RUN.md): PRC-33 ring scheduler, PRC-35 expert-sharded MoE stages, PRC-37
+  robust aggregation of several trainers, plus nexus-swarm lib, `swarm_stage_lab`, `nns_moe` and `cube_moe_batch`
+  regressions: 123 passed, 0 failed.
 
 - `2026-12-07_224927Z_swarm-fitroute_c37cad1`: `RTM-19` fit facts round-trip through a signed advert, bad fit facts refused on build and read, heavy/light ranking; whole nexus-swarm suite passes.
 

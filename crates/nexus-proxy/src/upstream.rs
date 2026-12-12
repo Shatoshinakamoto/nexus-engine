@@ -96,7 +96,9 @@ pub fn sanitize_catalog(val: &Value) -> Vec<Value> {
         }
         let mut entry: Map<String, Value> = obj.clone();
         entry.insert("name".into(), Value::String(name.to_string()));
-        entry.entry("model").or_insert_with(|| Value::String(name.to_string()));
+        entry
+            .entry("model")
+            .or_insert_with(|| Value::String(name.to_string()));
         entry.insert("nexus_upstream".into(), Value::String("runtime".into()));
         out.push(Value::Object(entry));
     }
@@ -129,18 +131,28 @@ static RING: Mutex<Option<(String, nexus_fm_sys::ipc_ring::RingClient)>> = Mutex
 /// HTTP). The reply is capped by the ring slot size; blocking spins run on the blocking pool, not on a worker.
 #[cfg(unix)]
 async fn ring_get(path: &'static str) -> Option<Vec<u8>> {
-    let dir = std::env::var("NEXUS_RUNTIME_RING_DIR").ok().filter(|d| !d.trim().is_empty())?;
+    let dir = std::env::var("NEXUS_RUNTIME_RING_DIR")
+        .ok()
+        .filter(|d| !d.trim().is_empty())?;
     tokio::task::spawn_blocking(move || {
         let mut g = RING.lock().ok()?;
         if g.as_ref().map(|(d, _)| d != &dir).unwrap_or(true) {
             let id = format!("proxy-{}", std::process::id());
-            *g = nexus_fm_sys::ipc_ring::RingClient::connect(std::path::Path::new(&dir), &id).ok().map(|c| (dir.clone(), c));
+            *g = nexus_fm_sys::ipc_ring::RingClient::connect(std::path::Path::new(&dir), &id)
+                .ok()
+                .map(|c| (dir.clone(), c));
         }
         let (_, c) = g.as_mut()?;
-        let msg = serde_json::to_vec(&json!({"method": "GET", "path": path, "headers": {}, "body": ""})).ok()?;
+        let msg =
+            serde_json::to_vec(&json!({"method": "GET", "path": path, "headers": {}, "body": ""}))
+                .ok()?;
         let out = c.call(&msg, Duration::from_millis(1500)).ok()??;
         let v: Value = serde_json::from_slice(&out).ok()?;
-        (v.get("status").and_then(Value::as_u64) == Some(200)).then(|| v.get("body").and_then(Value::as_str).map(|s| s.as_bytes().to_vec()))?
+        (v.get("status").and_then(Value::as_u64) == Some(200)).then(|| {
+            v.get("body")
+                .and_then(Value::as_str)
+                .map(|s| s.as_bytes().to_vec())
+        })?
     })
     .await
     .ok()
@@ -169,20 +181,31 @@ pub async fn runtime_models(state: &AppState) -> Vec<Value> {
     let url = format!("{rt}/api/tags");
     // CAP-435: when NEXUS_RUNTIME_RING_DIR is set the catalog comes over the memory-mapped ring (no TCP hop);
     // any ring failure falls back to the HTTP path below, so the ring is purely an accelerator.
-    let via_ring = ring_get("/api/tags").await.and_then(|b| serde_json::from_slice::<Value>(&b).ok()).map(|v| sanitize_catalog(&v));
+    let via_ring = ring_get("/api/tags")
+        .await
+        .and_then(|b| serde_json::from_slice::<Value>(&b).ok())
+        .map(|v| sanitize_catalog(&v));
     let models = if let Some(m) = via_ring {
         m
     } else if state.gate_upstream(&url).await.is_err() {
         Vec::new()
     } else {
-        match state.http_client.get(&url).timeout(CATALOG_TIMEOUT).send().await {
-            Ok(resp) if resp.status().is_success() => match read_capped(resp, MAX_CATALOG_BYTES).await {
-                // SECURITY: parsed as JSON data only, then allow-listed by `sanitize_catalog` (CWE-20).
-                Some(bytes) => serde_json::from_slice::<Value>(&bytes)
-                    .map(|v| sanitize_catalog(&v))
-                    .unwrap_or_default(),
-                None => Vec::new(),
-            },
+        match state
+            .http_client
+            .get(&url)
+            .timeout(CATALOG_TIMEOUT)
+            .send()
+            .await
+        {
+            Ok(resp) if resp.status().is_success() => {
+                match read_capped(resp, MAX_CATALOG_BYTES).await {
+                    // SECURITY: parsed as JSON data only, then allow-listed by `sanitize_catalog` (CWE-20).
+                    Some(bytes) => serde_json::from_slice::<Value>(&bytes)
+                        .map(|v| sanitize_catalog(&v))
+                        .unwrap_or_default(),
+                    None => Vec::new(),
+                }
+            }
             _ => Vec::new(),
         }
     };
@@ -274,6 +297,9 @@ mod tests {
         assert_eq!(list[1]["name"], "llama3.2:latest");
         assert_eq!(list[1]["nexus_upstream"], "ollama");
         // Ollama down: the runtime's models are still listed.
-        assert_eq!(merge_catalog(None, &rt)["models"].as_array().unwrap().len(), 1);
+        assert_eq!(
+            merge_catalog(None, &rt)["models"].as_array().unwrap().len(),
+            1
+        );
     }
 }

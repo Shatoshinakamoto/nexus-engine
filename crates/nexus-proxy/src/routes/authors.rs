@@ -52,7 +52,8 @@ struct Author {
     recent: VecDeque<(Instant, usize)>,
 }
 
-static AUTHORS: LazyLock<Mutex<HashMap<String, Author>>> = LazyLock::new(|| Mutex::new(HashMap::new()));
+static AUTHORS: LazyLock<Mutex<HashMap<String, Author>>> =
+    LazyLock::new(|| Mutex::new(HashMap::new()));
 
 fn authors() -> std::sync::MutexGuard<'static, HashMap<String, Author>> {
     AUTHORS.lock().unwrap_or_else(|p| p.into_inner())
@@ -65,7 +66,10 @@ pub(crate) fn remove_session(session: &str) {
 
 /// SECURITY: allow-list of the id format before any lookup (CWE-20).
 fn valid_id(id: &str) -> bool {
-    id.len() == 32 && id.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+    id.len() == 32
+        && id
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 
 /// SECURITY: allow-listed label (CWE-20, CWE-74).
@@ -74,15 +78,24 @@ pub fn valid_label(s: &str) -> bool {
         && s.len() <= MAX_AUTHOR_LABEL
         && !s.starts_with(' ')
         && !s.ends_with(' ')
-        && s.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b' ' | b'-' | b'_' | b'.'))
+        && s.bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b' ' | b'-' | b'_' | b'.'))
 }
 
 fn refuse(status: StatusCode, kind: &str, msg: &str) -> Response {
-    (status, Json(json!({ "error": { "type": kind, "message": msg } }))).into_response()
+    (
+        status,
+        Json(json!({ "error": { "type": kind, "message": msg } })),
+    )
+        .into_response()
 }
 
 fn not_found() -> Response {
-    refuse(StatusCode::NOT_FOUND, "session_not_found", "no injectable stream with this id is running")
+    refuse(
+        StatusCode::NOT_FOUND,
+        "session_not_found",
+        "no injectable stream with this id is running",
+    )
 }
 
 /// Body of `POST /api/nexus/sessions/{id}/authors`.
@@ -102,19 +115,41 @@ pub async fn add_author_handler(Path(id): Path<String>, Json(body): Json<AuthorB
         return not_found();
     }
     if !valid_label(&body.label) {
-        return refuse(StatusCode::BAD_REQUEST, "invalid_label", "label must be 1..=32 of letters, digits, space, '-', '_' or '.'");
+        return refuse(
+            StatusCode::BAD_REQUEST,
+            "invalid_label",
+            "label must be 1..=32 of letters, digits, space, '-', '_' or '.'",
+        );
     }
     let mut raw = [0u8; 16];
     if getrandom::getrandom(&mut raw).is_err() {
-        return refuse(StatusCode::SERVICE_UNAVAILABLE, "unavailable", "random source unavailable");
+        return refuse(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "unavailable",
+            "random source unavailable",
+        );
     }
     let aid: String = raw.iter().map(|b| format!("{b:02x}")).collect();
     {
         let mut map = authors();
-        if map.len() >= MAX_AUTHORS || map.values().filter(|a| a.session == id).count() >= MAX_AUTHORS_PER_STREAM {
-            return refuse(StatusCode::BAD_REQUEST, "too_many_authors", "this stream already has the most authors allowed");
+        if map.len() >= MAX_AUTHORS
+            || map.values().filter(|a| a.session == id).count() >= MAX_AUTHORS_PER_STREAM
+        {
+            return refuse(
+                StatusCode::BAD_REQUEST,
+                "too_many_authors",
+                "this stream already has the most authors allowed",
+            );
         }
-        map.insert(aid.clone(), Author { session: id.clone(), label: body.label.clone(), feed: body.feed, recent: VecDeque::new() });
+        map.insert(
+            aid.clone(),
+            Author {
+                session: id.clone(),
+                label: body.label.clone(),
+                feed: body.feed,
+                recent: VecDeque::new(),
+            },
+        );
     }
     // A stream that ended meanwhile must not leave its author behind (CWE-613).
     if !session_open(&id) {
@@ -123,8 +158,10 @@ pub async fn add_author_handler(Path(id): Path<String>, Json(body): Json<AuthorB
     }
     (
         StatusCode::CREATED,
-        Json(json!({ "author_id": aid, "label": body.label, "feed": body.feed,
-                     "inject_url": format!("/api/nexus/authors/{aid}/inject") })),
+        Json(
+            json!({ "author_id": aid, "label": body.label, "feed": body.feed,
+                     "inject_url": format!("/api/nexus/authors/{aid}/inject") }),
+        ),
     )
         .into_response()
 }
@@ -134,10 +171,16 @@ pub async fn list_authors_handler(Path(id): Path<String>) -> Response {
     if !valid_id(&id) || !session_open(&id) {
         return not_found();
     }
-    let mut v: Vec<(String, bool)> =
-        authors().values().filter(|a| a.session == id).map(|a| (a.label.clone(), a.feed)).collect();
+    let mut v: Vec<(String, bool)> = authors()
+        .values()
+        .filter(|a| a.session == id)
+        .map(|a| (a.label.clone(), a.feed))
+        .collect();
     v.sort();
-    let list: Vec<Value> = v.into_iter().map(|(label, feed)| json!({ "label": label, "feed": feed })).collect();
+    let list: Vec<Value> = v
+        .into_iter()
+        .map(|(label, feed)| json!({ "label": label, "feed": feed }))
+        .collect();
     (StatusCode::OK, Json(json!({ "authors": list }))).into_response()
 }
 
@@ -172,14 +215,23 @@ fn admit(author: &str, bytes: usize, now: Instant) -> Result<(String, String, bo
         return Err(not_found());
     }
     let mut map = authors();
-    let Some(a) = map.get_mut(author) else { return Err(not_found()) };
-    while a.recent.front().is_some_and(|(t, _)| now.duration_since(*t) >= AUTHOR_WINDOW) {
+    let Some(a) = map.get_mut(author) else {
+        return Err(not_found());
+    };
+    while a
+        .recent
+        .front()
+        .is_some_and(|(t, _)| now.duration_since(*t) >= AUTHOR_WINDOW)
+    {
         a.recent.pop_front();
     }
     let used: usize = a.recent.iter().map(|(_, b)| b).sum();
     if a.recent.len() >= AUTHOR_MAX_INJECTS || used + bytes > AUTHOR_MAX_BYTES {
         let oldest = a.recent.front().map(|(t, _)| *t).unwrap_or(now);
-        let secs = AUTHOR_WINDOW.saturating_sub(now.duration_since(oldest)).as_secs().max(1);
+        let secs = AUTHOR_WINDOW
+            .saturating_sub(now.duration_since(oldest))
+            .as_secs()
+            .max(1);
         let mut r = (
             StatusCode::TOO_MANY_REQUESTS,
             Json(json!({ "error": { "type": "rate_limited", "message": "this author sends too much; wait and try again",
@@ -210,18 +262,35 @@ pub async fn author_inject_handler(
         return not_found();
     }
     if body.content.is_empty() || body.content.len() > max {
-        return refuse(StatusCode::BAD_REQUEST, "invalid_content", &format!("content must be 1..={max} bytes"));
+        return refuse(
+            StatusCode::BAD_REQUEST,
+            "invalid_content",
+            &format!("content must be 1..={max} bytes"),
+        );
     }
     let (session, label, feed) = match admit(&author, body.content.len(), Instant::now()) {
         Ok(x) => x,
         Err(r) => return r,
     };
-    let mode = if feed { "context" } else { body.r#as.as_deref().unwrap_or("user_turn") };
+    let mode = if feed {
+        "context"
+    } else {
+        body.r#as.as_deref().unwrap_or("user_turn")
+    };
     if !matches!(mode, "user_turn" | "context") {
-        return refuse(StatusCode::BAD_REQUEST, "invalid_as", "as must be \"user_turn\" or \"context\"");
+        return refuse(
+            StatusCode::BAD_REQUEST,
+            "invalid_as",
+            "as must be \"user_turn\" or \"context\"",
+        );
     }
     let content = format!("[{label}] {}", body.content);
-    let resp = inject_handler(State(state), Path(session), Json(author_body(content, mode, body.when))).await;
+    let resp = inject_handler(
+        State(state),
+        Path(session),
+        Json(author_body(content, mode, body.when)),
+    )
+    .await;
     if resp.status() != StatusCode::ACCEPTED {
         return resp;
     }
@@ -244,7 +313,15 @@ mod tests {
             assert!(!valid_label(bad), "{bad:?}");
         }
         let aid = "ab".repeat(16);
-        authors().insert(aid.clone(), Author { session: "cd".repeat(16), label: "Ana".into(), feed: false, recent: VecDeque::new() });
+        authors().insert(
+            aid.clone(),
+            Author {
+                session: "cd".repeat(16),
+                label: "Ana".into(),
+                feed: false,
+                recent: VecDeque::new(),
+            },
+        );
         let now = Instant::now();
         for _ in 0..AUTHOR_MAX_INJECTS {
             assert!(admit(&aid, 10, now).is_ok());
@@ -252,8 +329,15 @@ mod tests {
         let r = admit(&aid, 10, now).unwrap_err();
         assert_eq!(r.status(), StatusCode::TOO_MANY_REQUESTS);
         assert!(r.headers().contains_key(header::RETRY_AFTER));
-        assert!(admit(&aid, 10, now + AUTHOR_WINDOW).is_ok(), "the window moves on");
+        assert!(
+            admit(&aid, 10, now + AUTHOR_WINDOW).is_ok(),
+            "the window moves on"
+        );
         remove_session(&"cd".repeat(16));
-        assert_eq!(admit(&aid, 1, now).unwrap_err().status(), StatusCode::NOT_FOUND, "ended with its stream");
+        assert_eq!(
+            admit(&aid, 1, now).unwrap_err().status(),
+            StatusCode::NOT_FOUND,
+            "ended with its stream"
+        );
     }
 }

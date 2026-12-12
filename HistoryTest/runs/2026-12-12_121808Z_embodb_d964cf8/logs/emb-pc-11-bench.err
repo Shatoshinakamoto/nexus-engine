@@ -1,0 +1,5 @@
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.31s
+     Running `A:\nexus-tests\pcpass-e79c9bb\target5\debug\nexus-embodb.exe journal-bench --scratch A:\nexus-tests\pcpass-e79c9bb\emb11-scratch --actions 300`
+
+thread 'main' (29720) has overflowed its stack
+error: process didn't exit successfully: `A:\nexus-tests\pcpass-e79c9bb\target5\debug\nexus-embodb.exe journal-bench --scratch A:\nexus-tests\pcpass-e79c9bb\emb11-scratch --actions 300` (exit code: 0xc00000fd, STATUS_STACK_OVERFLOW)

@@ -182,6 +182,9 @@ pub mod fourth_mode_world_dwarf;
 pub mod fourth_mode_world_swe_deep;
 /// Domain XII GPU texture-to-tensor + SEG 6 patch projection (opt-in GPU work, NEXUS_GPU_CELLS=1).
 pub mod fourth_mode_gpu_texture;
+/// Domain XII Linux DMA-BUF fd import into Vulkan (ash), opt-in GPU work, Linux only.
+#[cfg(target_os = "linux")]
+pub mod fourth_mode_dmabuf;
 pub mod fuse_native;
 pub mod generation_record;
 pub mod generation_schema;
@@ -307,6 +310,8 @@ pub mod vision_clip;
 // opt-in adapter that drives Cactus's own engine side by side (docs/features/mirage-vision.md).
 pub mod vision_mirage;
 pub mod vision_mirage_cq;
+pub mod vision_mirage_mask;
+pub mod vision_mirage_route;
 pub mod vision_mirage_official;
 pub mod unet_deepcache;
 pub mod neuro_thalamus;
@@ -421,6 +426,8 @@ pub mod swarm_node;
 pub mod swarm_chat;
 pub mod swarm_profile;
 pub mod swarm_stage;
+pub mod swarm_experts;
+pub mod swarm_train_agg;
 pub mod swarm_manifest;
 pub mod vision;
 pub mod vision_gemma3;

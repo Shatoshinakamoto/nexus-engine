@@ -116,10 +116,26 @@ NEXUS_CPU_KERNELS=exact nexus-fit --card measured --model qwen2.5-0.5b-instruct-
 nexus-fit --verify-card measured.json   # valid measured card, signed by key ..., median decode 34.08 tok/s over 3 runs
 ```
 
+### Model card inside a `.nxm` (RTM-4, 2026-12-12)
+
+```sh
+nexus-fit --card model --model model.gguf --sign --out card.json
+nexus-ollama compile-nxm model.gguf -o model.nxm --policy q8_0 --fit-card card.json
+nexus-fit --verify-card model.nxm   # valid model card embedded in .nxm, signed by key ...
+```
+
+The card is stored as SEG 0 key `fit_card`. `compile-nxm` only checks its shape (a `nexus-fit-card-v1` object of at
+most 64 KiB); readers (`fit_card::nxm_model_card`) read Page 0 and SEG 0 only, then run the normal size cap, schema
+and signature checks. SEG 0 is covered by the file's Merkle root and preimage SHA-256, so a whole-file verify also
+detects an edited card. `GET /v1/nexus/fit` and `nexus-fit` then use the card's numbers for that `.nxm`
+(`basis: nxm-card`); a `.nxm` without a card, or with a card that fails verification, falls back to the file size.
+
 Run `nexus-fit --card measured` with the same `NEXUS_*` settings as the bench runs, or pass `--setting K=V`.
 
 ## Limitations
 
-- Model cards read GGUF only (`.nexus`/`.nxm` model cards wait on `RTM-2`).
+- Model cards can be made from GGUF, safetensors and `.nexus` files (RTM-2). For `.nxm` there is no header reader:
+  make the card from the source model and embed it at compile time (above).
 - `rss_peak_bytes` and `quality_milli` are always null today (no measurement wired yet).
-- Embedding a model card in `.nxm` metadata is not done yet.
+- An unsigned embedded card is only as trustworthy as the file it sits in; sign cards that are shared, and trust
+  only the key ids you know (the swarm and recommender policy).

@@ -68,6 +68,8 @@ TEST_FILES = [
     ROOT / "crates/nexus-runtime/tests/fourth_mode_mesh_deep.rs",
     # Domain VI CAP-225 zero-knowledge verifier receipts (2026-12-12): run with --release --features zk.
     ROOT / "crates/nexus-mesh/tests/fourth_mode_mesh_zk.rs",
+    # Domain VI CAP-236 TPM-sealed master key (2026-12-12): Windows + TPM only, `--features tpm` (PC check FM-PC-13).
+    ROOT / "crates/nexus-mesh/tests/fourth_mode_mesh_tpm.rs",
     # Domain VII SQLite-NX (feature `sqlite-nx`); run with --features sqlite-nx.
     ROOT / "crates/nexus-store/tests/fourth_mode_cap_contracts.rs",
     # Domain VII part 2 (2026-12-08): cursors, views, embedders, entities, compaction, DP budgets.

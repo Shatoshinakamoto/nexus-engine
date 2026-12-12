@@ -6,11 +6,11 @@
 //           allow-listed filters (400), and that no embedding/tag/signature field leaks.
 // One #[test] sets env vars, so everything lives in one test (env is process-global).
 // =============================================================================
-use std::sync::Arc;
 use nexus_airlock::Airlock;
 use nexus_proxy::{build_router, AppState, FailureMemory, ProxyConfig, ToolCache, Verifier};
 use nexus_store::{NexusStore, ToolCard};
 use serde_json::Value;
+use std::sync::Arc;
 
 fn card(server: &str, tool: &str, level: &str) -> ToolCard {
     ToolCard {
@@ -29,9 +29,18 @@ fn card(server: &str, tool: &str, level: &str) -> ToolCard {
 #[tokio::test]
 async fn mcp_tools_route_is_opt_in_gated_and_read_only() {
     let store = Arc::new(NexusStore::open_in_memory().unwrap());
-    store.upsert_tool_cards(&[card("fs", "read_file", "readonly"), card("fs", "write_file", "write"), card("git", "reset", "destructive")]).unwrap();
+    store
+        .upsert_tool_cards(&[
+            card("fs", "read_file", "readonly"),
+            card("fs", "write_file", "write"),
+            card("git", "reset", "destructive"),
+        ])
+        .unwrap();
     let state = AppState {
-        config: ProxyConfig { mock_ollama: true, ..ProxyConfig::default() },
+        config: ProxyConfig {
+            mock_ollama: true,
+            ..ProxyConfig::default()
+        },
         store,
         airlock: Arc::new(Airlock::with_threshold(10)),
         cache: Arc::new(ToolCache::new()),
@@ -65,24 +74,84 @@ async fn mcp_tools_route_is_opt_in_gated_and_read_only() {
     assert_eq!(v["tools"][0]["id"], "fs:read_file");
     assert_eq!(v["tools"][0]["read_only"], true);
     assert_eq!(v["tools"][1]["class"], "write");
-    assert_eq!(v["tools"][0]["input_schema"]["properties"]["path"]["type"], "string");
+    assert_eq!(
+        v["tools"][0]["input_schema"]["properties"]["path"]["type"],
+        "string"
+    );
 
-    let v: Value = c.get(&url).query(&[("server", "git")]).send().await.unwrap().json().await.unwrap();
+    let v: Value = c
+        .get(&url)
+        .query(&[("server", "git")])
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
     assert_eq!(v["count"], 1);
-    let v: Value = c.get(&url).query(&[("class", "readonly")]).send().await.unwrap().json().await.unwrap();
+    let v: Value = c
+        .get(&url)
+        .query(&[("class", "readonly")])
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
     assert_eq!(v["count"], 1);
-    assert_eq!(c.get(&url).query(&[("class", "bogus")]).send().await.unwrap().status().as_u16(), 400);
+    assert_eq!(
+        c.get(&url)
+            .query(&[("class", "bogus")])
+            .send()
+            .await
+            .unwrap()
+            .status()
+            .as_u16(),
+        400
+    );
 
-    let r = c.get(&url).header("Origin", "https://evil.example").send().await.unwrap();
+    let r = c
+        .get(&url)
+        .header("Origin", "https://evil.example")
+        .send()
+        .await
+        .unwrap();
     assert_eq!(r.status().as_u16(), 403);
 
     std::env::set_var("NEXUS_MANAGEMENT_TOKEN", "mcp-nx-test-token");
     assert_eq!(c.get(&url).send().await.unwrap().status().as_u16(), 401);
-    assert_eq!(c.get(&url).bearer_auth("wrong").send().await.unwrap().status().as_u16(), 401);
-    assert_eq!(c.get(&url).bearer_auth("mcp-nx-test-token").send().await.unwrap().status().as_u16(), 200);
+    assert_eq!(
+        c.get(&url)
+            .bearer_auth("wrong")
+            .send()
+            .await
+            .unwrap()
+            .status()
+            .as_u16(),
+        401
+    );
+    assert_eq!(
+        c.get(&url)
+            .bearer_auth("mcp-nx-test-token")
+            .send()
+            .await
+            .unwrap()
+            .status()
+            .as_u16(),
+        200
+    );
 
     // POST is not routed (read-only surface).
-    assert!(c.post(&url).bearer_auth("mcp-nx-test-token").send().await.unwrap().status().as_u16() >= 400);
+    assert!(
+        c.post(&url)
+            .bearer_auth("mcp-nx-test-token")
+            .send()
+            .await
+            .unwrap()
+            .status()
+            .as_u16()
+            >= 400
+    );
     std::env::remove_var("NEXUS_MCP_NX");
     std::env::remove_var("NEXUS_MANAGEMENT_TOKEN");
     srv.abort();

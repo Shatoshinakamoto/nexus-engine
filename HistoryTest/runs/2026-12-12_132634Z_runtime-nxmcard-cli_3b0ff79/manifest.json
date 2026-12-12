@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4321789efde0d24a745b456865333f1620d5478d138dd347a8a40cd7a7253ecd",
+   "size": 1576
+  },
+  "command.txt": {
+   "sha256": "eff99a0b4a0f431ab8e15faf9cbe4417f68d80a2acf8909775127fbb534b868a",
+   "size": 123
+  },
+  "environment.md": {
+   "sha256": "583b4bea445a2cdceacb4a7e2ac01b7cadd1e5acdb70009fc6bca8041cb28f9b",
+   "size": 209
+  },
+  "logs/output.log": {
+   "sha256": "aa625499f466c86c8e8784a0983ea0e32c094f55f58390327426bc19f689caf3",
+   "size": 180
+  },
+  "results/summary.txt": {
+   "sha256": "bd5a4dd9b7b6a8f5887ea5adb1796f1b230bc731c770fce9438eef4e008c8910",
+   "size": 299
+  }
+ },
+ "previous": {
+  "manifest_sha256": "423949cefe0ad7a4122b559aa6c6598d8537af1aba09acd24a1f448f72afd449",
+  "run_id": "2026-12-12_132624Z_runtime-nxmcard_3b0ff79"
+ },
+ "run": {
+  "area": "runtime-nxmcard-cli",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "3b0ff79b72a0cdd460a39fb87fd59d2000ac0250",
+  "count_unit": "",
+  "date_utc": "2026-12-12T13:26:34Z",
+  "dirty": false,
+  "duration_s": 0.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_132634Z_runtime-nxmcard-cli_3b0ff79",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "RTM-4 .nxm card CLI end to end",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

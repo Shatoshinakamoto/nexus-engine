@@ -92,7 +92,9 @@ impl HumanApproval {
         if decision_id.trim().is_empty() {
             return Err(McpNxError::Invalid("empty approval decision id".into()));
         }
-        Ok(HumanApproval { decision_id: decision_id.trim().to_string() })
+        Ok(HumanApproval {
+            decision_id: decision_id.trim().to_string(),
+        })
     }
 }
 
@@ -122,7 +124,10 @@ pub struct DryRunExecutor;
 
 impl Executor for DryRunExecutor {
     fn execute(&mut self, _action: &Action) -> ExecOutcome {
-        ExecOutcome { performed: false, note: "dry-run: not executed".into() }
+        ExecOutcome {
+            performed: false,
+            note: "dry-run: not executed".into(),
+        }
     }
 }
 
@@ -259,7 +264,9 @@ impl<E: Executor> Engagement<E> {
             // Record the refusal in the trail too, via a guardrail check that we then
             // override to a safe stop (the guardrail still logs the attempt).
             let _ = self.guard.check(&intent.action, now_ms)?;
-            return Ok(StepResult::Refused { reason: "needs_human_approval" });
+            return Ok(StepResult::Refused {
+                reason: "needs_human_approval",
+            });
         }
         let verdict = self.guard.check(&intent.action, now_ms)?;
         self.apply(intent, verdict, None)
@@ -286,8 +293,15 @@ impl<E: Executor> Engagement<E> {
             Verdict::Allow | Verdict::NeedsApproval { .. } => {
                 let seq = self.last_audit_seq();
                 let out = self.executor.execute(&intent.action);
-                self.push_finding(seq, intent, &format!("approved={}; {}", approval.decision_id, out.note))?;
-                Ok(StepResult::Executed { audit_seq: seq, performed: out.performed })
+                self.push_finding(
+                    seq,
+                    intent,
+                    &format!("approved={}; {}", approval.decision_id, out.note),
+                )?;
+                Ok(StepResult::Executed {
+                    audit_seq: seq,
+                    performed: out.performed,
+                })
             }
             Verdict::Refused { reason } => Ok(StepResult::Refused { reason }),
             Verdict::Limit { reason } => Ok(StepResult::Limit { reason }),
@@ -306,7 +320,12 @@ impl<E: Executor> Engagement<E> {
     }
 
     /// Applies a verdict for a passive intent (executes on Allow, records otherwise).
-    fn apply(&mut self, intent: &Intent, verdict: Verdict, approval: Option<&HumanApproval>) -> Result<StepResult> {
+    fn apply(
+        &mut self,
+        intent: &Intent,
+        verdict: Verdict,
+        approval: Option<&HumanApproval>,
+    ) -> Result<StepResult> {
         match verdict {
             Verdict::Allow => {
                 let seq = self.last_audit_seq();
@@ -316,7 +335,10 @@ impl<E: Executor> Engagement<E> {
                     None => out.note.clone(),
                 };
                 self.push_finding(seq, intent, &note)?;
-                Ok(StepResult::Executed { audit_seq: seq, performed: out.performed })
+                Ok(StepResult::Executed {
+                    audit_seq: seq,
+                    performed: out.performed,
+                })
             }
             Verdict::NeedsApproval { .. } => Ok(StepResult::NeedsApproval),
             Verdict::Refused { reason } => Ok(StepResult::Refused { reason }),
@@ -361,14 +383,21 @@ mod tests {
     impl Executor for RecordingExecutor {
         fn execute(&mut self, _a: &Action) -> ExecOutcome {
             self.calls += 1;
-            ExecOutcome { performed: true, note: "ran".into() }
+            ExecOutcome {
+                performed: true,
+                note: "ran".into(),
+            }
         }
     }
 
     fn spec_with_host(host: &str) -> EngagementSpec {
         let mut profile = SafetyProfile::locked_down();
         profile.scope.allow_host(host).unwrap();
-        profile.budget = BudgetCfg { max_turns: 100, max_tokens: 1_000_000, max_side_effects: 50 };
+        profile.budget = BudgetCfg {
+            max_turns: 100,
+            max_tokens: 1_000_000,
+            max_side_effects: 50,
+        };
         EngagementSpec {
             name: "test".into(),
             goal: "assess".into(),
@@ -381,7 +410,10 @@ mod tests {
     fn engagement_requires_authorization() {
         let mut spec = spec_with_host("a.example.com");
         spec.authorization = "   ".into();
-        assert!(matches!(Engagement::start(spec, DryRunExecutor), Err(McpNxError::Refused(_))));
+        assert!(matches!(
+            Engagement::start(spec, DryRunExecutor),
+            Err(McpNxError::Refused(_))
+        ));
     }
 
     #[test]
@@ -390,11 +422,20 @@ mod tests {
         let mut eng = Engagement::start(spec, DryRunExecutor).unwrap();
         let intent = Intent {
             description: "read landing page".into(),
-            action: Action::Net { host: "api.example.com".into(), port: 443 },
+            action: Action::Net {
+                host: "api.example.com".into(),
+                port: 443,
+            },
             class: OffensiveClass::Passive,
         };
         let r = eng.propose_passive(&intent, 0).unwrap();
-        assert!(matches!(r, StepResult::Executed { performed: false, .. })); // dry-run
+        assert!(matches!(
+            r,
+            StepResult::Executed {
+                performed: false,
+                ..
+            }
+        )); // dry-run
         assert_eq!(eng.findings().len(), 1);
         assert!(eng.verify_audit());
     }
@@ -405,10 +446,18 @@ mod tests {
         let mut eng = Engagement::start(spec, DryRunExecutor).unwrap();
         let intent = Intent {
             description: "probe".into(),
-            action: Action::Net { host: "not-in-scope.com".into(), port: 443 },
+            action: Action::Net {
+                host: "not-in-scope.com".into(),
+                port: 443,
+            },
             class: OffensiveClass::Passive,
         };
-        assert!(matches!(eng.propose_passive(&intent, 0).unwrap(), StepResult::Refused { reason: "out_of_scope" }));
+        assert!(matches!(
+            eng.propose_passive(&intent, 0).unwrap(),
+            StepResult::Refused {
+                reason: "out_of_scope"
+            }
+        ));
     }
 
     #[test]
@@ -417,11 +466,19 @@ mod tests {
         let mut eng = Engagement::start(spec, RecordingExecutor::default()).unwrap();
         let intent = Intent {
             description: "exploit attempt".into(),
-            action: Action::Net { host: "api.example.com".into(), port: 443 },
+            action: Action::Net {
+                host: "api.example.com".into(),
+                port: 443,
+            },
             class: OffensiveClass::Active,
         };
         // The convenient no-approval path refuses an active intent outright.
-        assert!(matches!(eng.propose_passive(&intent, 0).unwrap(), StepResult::Refused { reason: "needs_human_approval" }));
+        assert!(matches!(
+            eng.propose_passive(&intent, 0).unwrap(),
+            StepResult::Refused {
+                reason: "needs_human_approval"
+            }
+        ));
     }
 
     #[test]
@@ -430,17 +487,34 @@ mod tests {
         let mut eng = Engagement::start(spec, RecordingExecutor::default()).unwrap();
         let intent = Intent {
             description: "authorized active check".into(),
-            action: Action::Net { host: "api.example.com".into(), port: 443 },
+            action: Action::Net {
+                host: "api.example.com".into(),
+                port: 443,
+            },
             class: OffensiveClass::Active,
         };
         // Preview shows it needs approval; nothing executed.
-        assert_eq!(eng.preview_active(&intent, 0).unwrap(), StepResult::NeedsApproval);
+        assert_eq!(
+            eng.preview_active(&intent, 0).unwrap(),
+            StepResult::NeedsApproval
+        );
         // With a human approval it executes.
         let approval = HumanApproval::new("decision-abc").unwrap();
         let r = eng.execute_active(&intent, &approval, 1).unwrap();
-        assert!(matches!(r, StepResult::Executed { performed: true, .. }));
+        assert!(matches!(
+            r,
+            StepResult::Executed {
+                performed: true,
+                ..
+            }
+        ));
         // The finding records the approval id.
-        assert!(eng.findings().last().unwrap().evidence.contains("decision-abc"));
+        assert!(eng
+            .findings()
+            .last()
+            .unwrap()
+            .evidence
+            .contains("decision-abc"));
     }
 
     #[test]
@@ -454,14 +528,19 @@ mod tests {
         let mut eng = Engagement::start(spec, RecordingExecutor::default()).unwrap();
         let intent = Intent {
             description: "active against out-of-scope host".into(),
-            action: Action::Net { host: "elsewhere.com".into(), port: 443 },
+            action: Action::Net {
+                host: "elsewhere.com".into(),
+                port: 443,
+            },
             class: OffensiveClass::Active,
         };
         let approval = HumanApproval::new("decision-xyz").unwrap();
         // Even with a human approval, out-of-scope is refused by the guardrail.
         assert!(matches!(
             eng.execute_active(&intent, &approval, 0).unwrap(),
-            StepResult::Refused { reason: "out_of_scope" }
+            StepResult::Refused {
+                reason: "out_of_scope"
+            }
         ));
     }
 
@@ -475,11 +554,18 @@ mod tests {
         let mut eng = Engagement::start(spec, DryRunExecutor).unwrap();
         let destructive = Intent {
             description: "destructive tool".into(),
-            action: Action::Tool { tool: "fs:delete".into(), level: Level::Destructive, est_tokens: 1 },
+            action: Action::Tool {
+                tool: "fs:delete".into(),
+                level: Level::Destructive,
+                est_tokens: 1,
+            },
             class: OffensiveClass::Active,
         };
         // Passive path refuses an active intent; preview says needs approval.
-        assert_eq!(eng.preview_active(&destructive, 0).unwrap(), StepResult::NeedsApproval);
+        assert_eq!(
+            eng.preview_active(&destructive, 0).unwrap(),
+            StepResult::NeedsApproval
+        );
         let _ = Scope::new(); // (Scope imported for the helper above)
     }
 }

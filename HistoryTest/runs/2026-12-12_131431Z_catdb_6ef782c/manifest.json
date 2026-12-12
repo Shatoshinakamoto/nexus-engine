@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "fc16d0eb889699597682ffe64c801f9f767a90297bf133b41da6f287160c616d",
+   "size": 3945
+  },
+  "artifacts/lrn2.py": {
+   "sha256": "296521812d0086146cc2efe7247cae97bb6f1451e988a35d2fee21f7ff418c36",
+   "size": 4276
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "ce169d3ae2a3527d14e2922889193be784f6cf72a67e93a6e12510e2b81f0cd9",
+   "size": 126
+  },
+  "results/mixed.txt": {
+   "sha256": "ab2ed21f8570361956a4faeded023b041946531a86f06463f2d0f872492b4ed7",
+   "size": 1035
+  },
+  "results/pc2-report.json": {
+   "sha256": "f8c43343d5a07a7ea4ebbf74a17a65d57368139f0f7e58d8fd248ea242a61b8c",
+   "size": 3333
+  },
+  "results/summary.txt": {
+   "sha256": "6aadf57aa9fbf90677883d1dd038454e0df4e89bfb57021991d57e8c2bd29dca",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a0ba140922ff6142810f45ac3f68cefb745faf48b90ff5dd15d4bba453751ef6",
+  "run_id": "2026-12-12_131236Z_gpu_001c0d2"
+ },
+ "run": {
+  "area": "catdb",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-12T13:14:31Z",
+  "commit": "6ef782c81",
+  "count_unit": "",
+  "date_utc": "2026-12-12T13:14:31Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_131431Z_catdb_6ef782c",
+  "kind": "eval",
+  "machine": "pc",
+  "passed": 0,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "single PC pass",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "LRN-PC-2 similar lessons on 300 real errors",
+  "verdict": "fail",
+  "verdict_reason": "The 0.5 threshold does not hold up on this data."
+ },
+ "schema": 1
+}
