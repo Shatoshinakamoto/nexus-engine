@@ -2094,3 +2094,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_153523Z_claude-ui_7833d31,2026-12-12T15:35:23Z,claude-ui,7833d31,,cloud container,partial,474,1,2,"claude-ui suite with the Split, Files and Account pages"
 2026-12-12_153539Z_claude-rust_7833d31,2026-12-12T15:35:39Z,claude-rust,7833d31,,cloud container,pass,13,0,0,claude-rust parity test with the new bridge actions
 2026-12-12_153542Z_xiv-slices-pin_883b7d5,2026-12-12T15:35:42Z,xiv-slices-pin,883b7d5,,cloud container,pass,2,0,0,xiv-slices-pin
+2026-12-12_155549Z_fourth-mode-caps_6934ea5,2026-12-12T15:55:49Z,fourth-mode-caps,6934ea5,,cloud container,fail,35,1,0,fourth-mode-caps
