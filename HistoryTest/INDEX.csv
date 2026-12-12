@@ -1974,3 +1974,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_121411Z_catdb_b9fe105,2026-12-12T12:14:11Z,catdb,b9fe105,,cloud container,fail,50,0,0,"LRN re-check on main before resolve: catdb, proxy lessons, lessons swarm lab"
 2026-12-12_121802Z_catdb_ceede49,2026-12-12T12:18:02Z,catdb,ceede49,,cloud container,pass,52,0,0,"LRN re-check on main before resolve (after runtime build fix ceede49): catdb, proxy lessons, lessons swarm lab"
 2026-12-12_121907Z_desktop-artex_77f42fc,2026-12-12T12:19:07Z,desktop-artex,77f42fc,,cloud container,pass,13,0,0,ARTEX desktop panel (ARX-10): shell parity after adding artex proxy actions
+2026-12-12_122815Z_fast-anything-vendor_102b0e5,2026-12-12T12:28:15Z,fast-anything-vendor,102b0e5,,cloud container,fail,301,3,0,NTI-39: vendored fast-anything builds and its own tests run

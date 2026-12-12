@@ -4,10 +4,10 @@
  "excluded": [
   ".github/",
   "docs/assets/",
-  ".agents/",
   "__pycache__/"
  ],
  "files": {
+  ".agents/plugins/marketplace.json": "77cb7cc43e7bf720509caf718b62e4cbb8e3b6fa69e6e4d120e8b5a4fab6860c",
   ".claude-plugin/icon.png": "efd954637762475a1942505bd1d161d5fe63c9d189e38fbef859cf945659a1c7",
   ".claude-plugin/marketplace.json": "f4d7cb5fed5de1a55dfb91021ac21053acbb515cb05bffe5d0c4c9caa3dd3ffd",
   ".claude-plugin/plugin.json": "4d9e74d14bdb32af2b87ccfcdc4dc35081ca3ea875b6e2807897f672420c52fa",
@@ -171,7 +171,7 @@
   "tests/plugin_manifests.rs": "af47db80a7d2f4d033e755ac63f9e762a3b7776e734c4703b3283c8a9501a877"
  },
  "licence": "MIT OR Apache-2.0 (LICENSE-MIT, LICENSE-APACHE in the vendored tree)",
- "synced_at": "2026-12-12T12:28:04Z",
+ "synced_at": "2026-12-12T12:29:46Z",
  "upstream": "https://github.com/EL4CTEO/fast-anything",
  "version": "1.8.2"
 }

@@ -13,7 +13,7 @@ Purpose
         verify   check that the vendored files still match the manifest (detects local edits)
         test     build and test the vendored copy (cargo build/test --locked, target dir outside the tree)
 
-    The vendored tree is kept byte-identical to upstream (minus .github/, docs/assets/, .agents/ and __pycache__/). NEXUS changes never go
+    The vendored tree is kept byte-identical to upstream (minus .github/, docs/assets/ and __pycache__/). NEXUS changes never go
     inside it: NEXUS integrates from outside (the `nexus fast` passthrough, docs, packaging), so every sync is a
     clean replace and upstream's licences travel with the code.
 
@@ -59,7 +59,7 @@ UPSTREAM_URL = 'https://github.com/EL4CTEO/fast-anything'   # SECURITY: constant
 ROOT = Path(__file__).resolve().parents[2]
 DEST = ROOT / 'third_party' / 'fast-anything'
 META = ROOT / 'third_party' / 'fast-anything.UPSTREAM.json'
-EXCLUDE_PREFIXES = ('.github/', 'docs/assets/', '.agents/')    # CI config, images, agent marketplace metadata
+EXCLUDE_PREFIXES = ('.github/', 'docs/assets/')               # CI config and images are not needed in NEXUS
 # Compiled Python bytecode that upstream happens to commit: never vendor it (it is not reviewable source, and
 # NEXUS's .gitignore drops it anyway, which would break `verify` on a fresh clone).
 EXCLUDE_PARTS = frozenset({'__pycache__'})
