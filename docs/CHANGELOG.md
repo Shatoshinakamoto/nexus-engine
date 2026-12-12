@@ -1,3 +1,28 @@
+## 2026-12-12 - Verification tools and misc rows: `nexus lean`, `--challenge`, `run-code`, `schedule`, `usage` (NTI-15/16/20/23/24/25/50/51/52/63/64)
+### Added
+- `nexus lean check|mcp` (`claude-rust/core/src/lean_check.rs`, trusted script `lean/NexusLeanCheck.lean`): Lean 4
+  proofs checked by kernel replay against a frozen challenge, solution compiled in the sandbox, receipts stored as
+  evidence; MCP tool `lean_check` (NTI-23).
+- Cogentic checker receipts: `challenge_sha256` / `require_checker` on problems, `proof_sha256` on attempts, a
+  `checker` receipt on verdicts, `CheckedProof` ledger entries with `verified_by` (`cogentic.rs`, NTI-51).
+- `nexus --challenge FILE [--challenge-sha256 HEX]` (`challenge.rs`): frozen files and 1..8 blind checkers that must
+  all pass before DONE, verdicts in the session report (NTI-52).
+- `nexus run-code` (`code_runner.rs`): one chat code block, after a yes, in a fresh sandboxed folder (NTI-64).
+- `nexus schedule` (`schedule.rs`): local scheduled agent tasks with an unattended approver that answers no and
+  lists the questions (NTI-63).
+- `nexus usage` (`usage.rs`): tokens per model and day from saved sessions, optional prices (NTI-20).
+- Docs: feature pages lean-checker, nexus-challenge, nexus-run-code, nexus-schedule, nexus-usage,
+  rea-developer-tool (NTI-16); research pages NTI item 10 Bionic parity map (NTI-15), NTI-24 post-quantum inventory,
+  NTI-25/50 media licences and the diffusers oracle; `docs/commands/nexus.md` sections; plan rows NTI-88..NTI-94.
+- `scripts/research/nti_verification_gate.sh` + `nti_fake_llm.py` (end-to-end gate), `nti67_screenshot_to_code.py`
+  and `tests/fixtures/nti67/pages` (NTI-67 study).
+### Changed
+- `work_loop::run_command` delegates to `run_command_with` (extra environment, output tail cap).
+### Tests
+- `HistoryTest/runs/2026-12-12_215942Z_claude-rust_8967f79` (gate 17/17), `..._215959Z_claude-rust_8967f79`
+  (claude-rust-core lib 432 passed), `..._220051Z_claude-rust_8967f79` (real Lean gate),
+  `..._220105Z_runtime_8967f79` (Cogentic 12 passed).
+
 ## 2026-12-12 - Browser agent: relative links, repeat feedback and an answer check (NTI-87)
 ### Changed
 - `browser_agent::run_task`: a `navigate` to a relative link is resolved against the current page (same site only,
