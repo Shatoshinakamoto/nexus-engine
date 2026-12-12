@@ -41,6 +41,7 @@ pub mod backend_first;
 pub mod backend_health;
 pub mod backend_protocol;
 pub mod batch;
+pub mod batch_width;
 pub mod capability_graph;
 pub mod capability_router;
 pub mod cogentic;

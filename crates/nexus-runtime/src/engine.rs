@@ -1443,6 +1443,21 @@ impl NexusEngine {
         *self.width_costs.lock().unwrap_or_else(|p| p.into_inner())
     }
 
+    /// RTM-6 (PRC-45b): seeds this model's shared width-cost table from a stored measurement (milliseconds per
+    /// width, e.g. `fit_card::width_cost_table` of a measured card), so the first adaptive session skips its probes.
+    /// Only finite, positive entries under 10 minutes are taken; existing measurements of this process are kept.
+    ///
+    /// # Security
+    /// Values are range-checked (CWE-20); they only steer draft length, never sizes or memory.
+    pub fn seed_width_costs(&self, table: &crate::spec_adaptive::CostTable) {
+        let mut shared = self.width_costs.lock().unwrap_or_else(|p| p.into_inner());
+        for (w, &ms) in table.iter().enumerate().skip(1) {
+            if shared[w] == 0.0 && ms.is_finite() && ms > 0.0 && ms < 600_000.0 {
+                shared[w] = ms;
+            }
+        }
+    }
+
     /// Opens a `.nexus` v1 model container zero-copy via `memmap2`, probes host
     /// hardware, plans layer tiering, and prepares norm/SSM parameter views.
     ///
