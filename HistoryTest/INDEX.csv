@@ -1964,3 +1964,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_121206Z_embodb_673435f,2026-12-12T12:12:06Z,embodb,673435f,,cloud container,pass,73,0,0,nexus-embodb full suite after EMB-18b file journal + saga_record approval fix
 2026-12-12_121247Z_embodb-study_673435f,2026-12-12T12:12:47Z,embodb-study,673435f,,cloud container,pass,,,,"EMB-18b journal bench: 300 scripted organise/edit/settings actions x 3 seeds, undo, conflict run"
 2026-12-12_121256Z_nti-link-check_ddef509,2026-12-12T12:12:56Z,nti-link-check,ddef509,,cloud container,pass,,,,NTI-0: all GitHub repos in the owner's tool list exist
+2026-12-12_121411Z_catdb_b9fe105,2026-12-12T12:14:11Z,catdb,b9fe105,,cloud container,fail,50,0,0,"LRN re-check on main before resolve: catdb, proxy lessons, lessons swarm lab"
+2026-12-12_121802Z_catdb_ceede49,2026-12-12T12:18:02Z,catdb,ceede49,,cloud container,pass,52,0,0,"LRN re-check on main before resolve (after runtime build fix ceede49): catdb, proxy lessons, lessons swarm lab"
