@@ -1,7 +1,7 @@
 ## 2026-12-12 - Domain XIV engine columns on nexus-proxy
 ### Added
 - nexus-proxy now runs the engine quality columns on its 12 grid endpoints (db, airlock, artifacts, MCP): wire (q6), attribution (q14),
-  backpressure (q16) and deterministic lock (q17) on all 12, savepoint + revert (q8) on the 8 database endpoints. New savepoint participant
+  backpressure (q16), deterministic lock (q17) and savepoint + revert (q8) on all 12 (the image includes the MCP pins and pipe artifacts). New savepoint participant
   `crates/nexus-proxy/src/xiv_proxy_host.rs` (SQLite-NX database + proxy store, SQLite online-backup images in
   `crates/nexus-store/src/sqlite_nx/xiv_savepoint.rs`) and the journal route `GET /v1/nexus/layer/savepoints` (management token).
 - Test `crates/nexus-proxy/tests/fourth_mode_xiv_proxy_engine.rs` (5 tests); 56 CAP ids verified. Run `HistoryTest/runs/2026-12-12_144122Z_fourth-mode-caps_41fe451` (59/59 across 5 suites).

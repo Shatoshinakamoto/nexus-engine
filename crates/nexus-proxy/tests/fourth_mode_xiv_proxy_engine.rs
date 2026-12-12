@@ -163,17 +163,18 @@ async fn xiv_proxy_engine_wire_every_endpoint() {
     assert!(bad.is_empty(), "{bad:?}");
 }
 
-/// CAP-16193 CAP-16218 CAP-16243 CAP-16268 CAP-16293 CAP-16318 CAP-16343 CAP-16368: Transactional SQLite savepoint and revert on the proxy's database endpoints (SQLite-NX db routes, airlock
-/// ingest, artifact reads): with `x-nexus-savepoint: 1` the SQLite-NX database and the proxy store are captured with the
-/// SQLite online-backup API before the handler; an injected fault or a handler error restores both (journal outcome
+/// CAP-16193 CAP-16218 CAP-16243 CAP-16268 CAP-16293 CAP-16318 CAP-16343 CAP-16368 CAP-16393 CAP-16418 CAP-16443 CAP-16468: Transactional SQLite savepoint and revert on the proxy's database endpoints (SQLite-NX db routes, airlock
+/// ingest, artifact reads, MCP tool route/pin/pipe/synthesize): with `x-nexus-savepoint: 1` the SQLite-NX database and
+/// the proxy store are captured with the SQLite online-backup API (plus the MCP pins and pipe artifacts) before the handler; an injected fault or a handler error restores both (journal outcome
 /// `rolled_back`, which the layer only writes when the restored digest equals the pre-image), success commits; a claim
-/// ingested into SQLite-NX and an archived airlock artifact are gone after a faulted call and kept without the fault.
+/// ingested into SQLite-NX, an archived airlock artifact and a staged MCP pipe artifact are gone after a faulted call and
+/// kept without the fault.
 #[tokio::test]
 async fn xiv_proxy_engine_savepoint_db_endpoints() {
     use serde_json::json;
     let base = server(&[("NEXUS_XIV_FAULT_INJECTION", "1".into())]).await;
     let mut bad = Vec::new();
-    for (idx, m, p) in ENDPOINTS.iter().filter(|e| e.0 <= 60) {
+    for (idx, m, p) in ENDPOINTS {
         let before = runs(&base).await;
         let r = call(&base, m, p, &body_for(m), &[("x-nexus-savepoint", "1"), ("x-nexus-fault", "after-handler")]).await;
         let after = runs(&base).await;
@@ -208,6 +209,18 @@ async fn xiv_proxy_engine_savepoint_db_endpoints() {
     let id = serde_json::from_slice::<serde_json::Value>(&r2.body).unwrap()["artifact_id"].as_str().unwrap().to_string();
     let ex: serde_json::Value = serde_json::from_slice(&call(&base, "GET", &format!("/v1/nexus/artifacts/{id}/exists"), b"", &[]).await.body).unwrap();
     assert_eq!(ex["exists"], true);
+    // Real MCP grid mutation (staged pipe artifact).
+    let out = "savepoint pipe payload";
+    let handle = format!("art_{}", &hex::encode(Sha256::digest(out.as_bytes()))[..12]);
+    let stage = json!({"producer": "fs:read_file", "output": out}).to_string();
+    let resolve = json!({"producer": "fs:read_file", "reference": handle}).to_string();
+    let r = call(&base, "POST", "/v1/nexus/mcp/tools/pipe", stage.as_bytes(), &[("x-nexus-savepoint", "1"), ("x-nexus-fault", "after-handler")]).await;
+    assert_eq!(r.status, 500);
+    assert_eq!(call(&base, "POST", "/v1/nexus/mcp/tools/pipe", resolve.as_bytes(), &[]).await.status, 400, "the faulted stage is rolled back");
+    let r = call(&base, "POST", "/v1/nexus/mcp/tools/pipe", stage.as_bytes(), &[("x-nexus-savepoint", "1")]).await;
+    assert_eq!(r.status, 200, "{}", String::from_utf8_lossy(&r.body));
+    assert!(h(&r, "x-nexus-savepoint").unwrap_or("").starts_with("committed;"));
+    assert_eq!(call(&base, "POST", "/v1/nexus/mcp/tools/pipe", resolve.as_bytes(), &[]).await.status, 200);
 }
 
 fn fake_root(dir: &std::path::Path, name: &str, avail_kb: u64, total_kb: u64) -> std::path::PathBuf {

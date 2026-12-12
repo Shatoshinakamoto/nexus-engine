@@ -299,6 +299,48 @@ pub async fn pipe_handler(headers: HeaderMap, Json(b): Json<PipeBody>) -> Respon
     }
 }
 
+// ----------------------------------------------------------------------------- savepoint state (Domain XIV column 8)
+
+/// The in-memory state of the MCP grid routes (pinned fingerprints, staged pipe artifacts), captured by the proxy's
+/// savepoint participant (`xiv_proxy_host.rs`) so a failed `x-nexus-savepoint` call is undone here as well. The approval
+/// gate used by `wasi/synthesize` keeps no per-call state (it only signs cards), so it is not part of the image.
+pub(crate) struct GridState {
+    pins: PinStore,
+    broker: PipeBroker,
+}
+
+/// Copies the current pins and pipe artifacts.
+/// SECURITY: the locks are taken in a fixed order (pins, then broker) everywhere here, so capture and restore cannot
+/// deadlock with each other (CWE-833); a poisoned lock is recovered (the data is plain maps, no invariant spans a panic).
+pub(crate) fn grid_capture() -> GridState {
+    let pins = pins().lock().unwrap_or_else(|e| e.into_inner()).clone();
+    let broker = broker().lock().unwrap_or_else(|e| e.into_inner()).clone();
+    GridState { pins, broker }
+}
+
+/// Puts a captured image back (every pin and artifact exactly as captured).
+pub(crate) fn grid_restore(img: GridState) {
+    let mut p = pins().lock().unwrap_or_else(|e| e.into_inner());
+    let mut b = broker().lock().unwrap_or_else(|e| e.into_inner());
+    *p = img.pins;
+    *b = img.broker;
+}
+
+/// Content digest of an image: pins (tool id -> fingerprint) and the pipe broker's handles.
+pub(crate) fn grid_digest_of(img: &GridState) -> String {
+    let mut line = String::new();
+    for (k, v) in img.pins.all() {
+        line.push_str(&format!("{k}\t{v}\n"));
+    }
+    line.push_str(&img.broker.state_digest());
+    crate::mcp_nx::sha256_hex(line.as_bytes())
+}
+
+/// Content digest of the live state (same form as [`grid_digest_of`]).
+pub(crate) fn grid_digest() -> String {
+    grid_digest_of(&grid_capture())
+}
+
 // ----------------------------------------------------------------------------- wasi/synthesize
 
 fn approval_gate() -> &'static ApprovalGate {

@@ -2,8 +2,8 @@
 // File: crates/nexus-proxy/src/xiv_proxy_host.rs
 // Purpose: nexus-proxy savepoint participant for the Domain XIV quality column 8 (`x-nexus-savepoint`, shared layer code in
 //   nexus-runtime/src/xiv_engine.rs). A snapshot is a private in-memory copy of the SQLite-NX database (when it is on)
-//   and of the proxy store (memories, airlock archive, audit chain), taken with the SQLite online-backup API; restore
-//   copies both back into the live connections.
+//   and of the proxy store (memories, airlock archive, audit chain), taken with the SQLite online-backup API, plus the
+//   MCP grid's in-memory pins and pipe artifacts; restore copies all of them back.
 // Inputs: the live databases (in process). Outputs: snapshots and content digests.
 // Trust boundaries: none crossed by callers; the layer decides when to capture and restore.
 // Security controls: NIST SI-7 / SC-24 (exact restore, digest-checked by the layer), CWE-400 (image size cap in
@@ -36,6 +36,8 @@ impl ProxySavepointHost {
         }
         h.update(b"|");
         h.update(self.store.savepoint_digest().map_err(|_| "store digest failed")?.as_bytes());
+        h.update(b"|");
+        h.update(crate::routes::mcp_nx_grid::grid_digest().as_bytes());
         Ok(hex::encode(h.finalize()))
     }
 }
@@ -43,6 +45,8 @@ impl ProxySavepointHost {
 struct ProxySnap {
     db: Option<nexus_store::sqlite_nx::xiv_savepoint::SavepointImage>,
     store: nexus_store::sqlite_nx::xiv_savepoint::SavepointImage,
+    /// MCP grid pins + pipe artifacts (in memory).
+    grid: crate::routes::mcp_nx_grid::GridState,
 }
 
 impl SavepointHost for ProxySavepointHost {
@@ -59,7 +63,10 @@ impl SavepointHost for ProxySavepointHost {
             }
             h.update(b"|");
             h.update(store.digest().as_bytes());
-            Ok((Box::new(ProxySnap { db, store }) as Snapshot, hex::encode(h.finalize())))
+            let grid = crate::routes::mcp_nx_grid::grid_capture();
+            h.update(b"|");
+            h.update(crate::routes::mcp_nx_grid::grid_digest_of(&grid).as_bytes());
+            Ok((Box::new(ProxySnap { db, store, grid }) as Snapshot, hex::encode(h.finalize())))
         })
     }
 
@@ -70,6 +77,7 @@ impl SavepointHost for ProxySavepointHost {
                 d.savepoint_restore(i).map_err(|_| "database restore failed")?;
             }
             self.store.savepoint_restore(&s.store).map_err(|_| "store restore failed")?;
+            crate::routes::mcp_nx_grid::grid_restore(s.grid);
             Ok(())
         })
     }
