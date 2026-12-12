@@ -16,6 +16,11 @@ license.workspace = true
 rust-version.workspace = true
 description = "Read-only model file acquisition and format sniffing for NEXUS (UNX-DET-01, UNX-DET-02)"
 
+# NTI-22 / NTI-61: tool, MCP-server and app catalog importer and search (offline; nothing executed).
+[[bin]]
+name = "nexus-catalog"
+path = "src/bin/nexus-catalog.rs"
+
 [dependencies]
 # Parses the format registry (registry/unx-formats.json) and reports.
 serde.workspace = true

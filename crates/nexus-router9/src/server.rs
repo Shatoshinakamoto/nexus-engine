@@ -55,6 +55,8 @@ pub struct AppState {
     pub(crate) strat: Mutex<StrategyState>,
     pub status: Mutex<Status>,
     gates: Mutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>,
+    /// `NTI-21`: members cooled down after HTTP 429/503, with the moment the cooldown ends.
+    cooldowns: Mutex<HashMap<String, Instant>>,
     /// Warm-pool keeper status (pool.rs) and a wake-up for the keeper task after a plan is applied.
     pub(crate) keeper: Mutex<crate::pool::KeeperStatus>,
     pub(crate) keeper_wake: tokio::sync::Notify,
@@ -78,6 +80,7 @@ impl AppState {
             strat: Mutex::new(StrategyState::default()),
             status: Mutex::new(Status::default()),
             gates: Mutex::new(HashMap::new()),
+            cooldowns: Mutex::new(HashMap::new()),
             keeper: Mutex::new(Default::default()),
             keeper_wake: tokio::sync::Notify::new(),
             bench: Mutex::new(Default::default()),
@@ -93,6 +96,45 @@ impl AppState {
     pub(crate) fn gate(&self, base: &str) -> Arc<tokio::sync::Mutex<()>> {
         let mut g = self.gates.lock().unwrap_or_else(|e| e.into_inner());
         g.entry(base.to_string()).or_insert_with(|| Arc::new(tokio::sync::Mutex::new(()))).clone()
+    }
+
+    /// `NTI-21`: moves members that are cooling down after a rate limit to the end of `order`, keeping their relative
+    /// order, so they are tried only when every other member failed (last resort, never silently dropped).
+    /// Returns how many were moved.
+    pub(crate) fn demote_cooling(&self, order: &mut Vec<String>) -> usize {
+        let now = Instant::now();
+        let mut cd = self.cooldowns.lock().unwrap_or_else(|e| e.into_inner());
+        cd.retain(|_, until| *until > now);
+        let (warm, cold): (Vec<String>, Vec<String>) = order.drain(..).partition(|m| !cd.contains_key(m));
+        let moved = cold.len();
+        order.extend(warm);
+        order.extend(cold);
+        moved
+    }
+
+    /// `NTI-21`: starts (or extends) a member's cooldown after a 429/503. `retry_after_s` 0 = use the default.
+    pub(crate) fn cool(&self, member: &str, retry_after_s: u64, s: &crate::config::Settings) {
+        if s.cooldown_max_s == 0 {
+            return;
+        }
+        let secs = if retry_after_s == 0 { s.cooldown_default_s } else { retry_after_s };
+        // SECURITY: capped (CWE-400) so an upstream's huge Retry-After cannot bench a member for long.
+        let until = Instant::now() + Duration::from_secs(secs.clamp(1, s.cooldown_max_s));
+        let mut cd = self.cooldowns.lock().unwrap_or_else(|e| e.into_inner());
+        // Bounded map: one entry per configured member at most in practice; trim if a config churns names.
+        if cd.len() >= 4096 {
+            let now = Instant::now();
+            cd.retain(|_, u| *u > now);
+        }
+        let e = cd.entry(member.to_string()).or_insert(until);
+        if *e < until {
+            *e = until;
+        }
+    }
+
+    /// `NTI-21`: a member answered; any cooldown on it ends.
+    pub(crate) fn uncool(&self, member: &str) {
+        self.cooldowns.lock().unwrap_or_else(|e| e.into_inner()).remove(member);
     }
 
     pub(crate) fn st<R>(&self, f: impl FnOnce(&mut Status) -> R) -> R {
@@ -336,6 +378,12 @@ async fn dispatch(state: Arc<AppState>, job: Job, tx: mpsc::Sender<Out>) {
             Err(e) => why = format!("{why}; router model unavailable ({e})"),
         }
     }
+    // NTI-21: rate-limited members go last until their Retry-After passes (OmniRoute / FreeLLMAPI / LiteLLM do the
+    // same; 9router retried them first on every request).
+    let cooling = state.demote_cooling(&mut order);
+    if cooling > 0 {
+        why = format!("{why}; {cooling} rate-limited member(s) moved last");
+    }
     state.st(|st| st.route(&job.id, &format!("{} [{}]: {why}", combo.name, order.join(", "))));
 
     if combo.strategy == Strategy::Fusion && order.len() > 1 {
@@ -351,6 +399,7 @@ async fn dispatch(state: Arc<AppState>, job: Job, tx: mpsc::Sender<Out>) {
         let t0 = Instant::now();
         match attempt(&state, &cfg, &job, cand, &n, facts.get(cand), &tx, last).await {
             Ok((tin, tout)) => {
+                state.uncool(cand);
                 state.st(|st| {
                     st.attempt(&job.id, cand, "ok", t0.elapsed().as_millis());
                     st.finish(&job.id, true, tin, tout, "done")
@@ -370,6 +419,9 @@ async fn dispatch(state: Arc<AppState>, job: Job, tx: mpsc::Sender<Out>) {
                 return;
             }
             Err(AttemptErr::Next(f)) => {
+                if let Some(ra) = f.retry_after_s {
+                    state.cool(cand, ra, &s);
+                }
                 state.st(|st| st.attempt(&job.id, cand, &f.reason, t0.elapsed().as_millis()));
                 if let (Some(sess), Strategy::Smart) = (&job.session, combo.strategy) {
                     state.strat.lock().unwrap_or_else(|e| e.into_inner()).clear_sticky(&combo.name, sess);
@@ -495,6 +547,8 @@ pub(crate) async fn attempt(state: &Arc<AppState>, cfg: &Config, job: &Job, cand
             }
         }
         let _ = fact;
+        // NTI-28: never ask for more output than the provider accepts (the NEXUS runtime refuses > 4096).
+        let num_predict = p.max_output_tokens.map_or(num_predict, |cap| num_predict.min(cap.max(1)));
         ol = Some((num_ctx, Some(num_predict), think, keep_alive));
     }
     state.st(|st| st.phase(&job.id, cand, "waiting for first token"));
