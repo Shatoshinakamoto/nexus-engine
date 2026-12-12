@@ -18,8 +18,12 @@
 //! * XIII 3 CWE-190 checked-alloc & CWE-362 atomic-file verifier: alloc + TOCTOU audits.
 //! * XIII 4 AST comment preservation & git-diff re-sweeper: comment guard + `PostureSweep::resweep`.
 //!
-//! XII topic 4 ("ANSI 2D PTY Grid, ELF/DWARF/PCAP & DMA-BUF GPU Ingestor") is NOT built here:
-//! its title promises DMA-BUF GPU ingestion, which needs the owner's GPU (PC check list).
+//! * XII 4 ANSI 2D PTY grid, ELF/DWARF/PCAP & GPU ingestor (2026-12-12): `pty` records run the PTY +
+//!   ELF/DWARF + pcap primitive, `gpu` records upload a frame into a WGPU texture and project it into a
+//!   tensor + SEG 6 patch embeddings on the device (`fourth_mode_gpu_texture`, proved bit-exact against
+//!   the CPU). GPU work is opt-in (`NEXUS_GPU_CELLS=1`, owner's yes 2026-12-12), so this topic is in
+//!   [`WS_DEEP_GPU_TOPICS`], not [`WS_DEEP_TOPICS`], and its cells run on the owner's PC (FM-PC-XII-6).
+//!   Not built: Linux DMA-BUF fd / Windows DXGI shared-handle import (wgpu 30 has no portable API).
 //!
 //! How an engine works: input is a byte stream. A recurrent byte scorer (8 floats of state,
 //! 8x8 weights, tanh) runs over every byte and emits one hex "novelty" nibble per byte; the bytes
@@ -81,7 +85,13 @@ pub enum WsDeepTopic {
     XiiiTaintLock,
     XiiiAllocAtomic,
     XiiiCommentResweep,
+    /// XII deep topic 4: PTY grid + ELF/DWARF/PCAP + GPU texture ingestor (opt-in GPU).
+    XiiPtyGpuIngestor,
 }
+
+/// Deep topics whose records need a GPU (opt-in, owner's PC). Kept out of [`WS_DEEP_TOPICS`] so cloud
+/// loops never touch a GPU.
+pub const WS_DEEP_GPU_TOPICS: [WsDeepTopic; 1] = [WsDeepTopic::XiiPtyGpuIngestor];
 
 /// All nine, in id order.
 pub const WS_DEEP_TOPICS: [WsDeepTopic; 9] = [
@@ -109,6 +119,7 @@ impl WsDeepTopic {
             Self::XiiiTaintLock => (13, 2),
             Self::XiiiAllocAtomic => (13, 3),
             Self::XiiiCommentResweep => (13, 4),
+            Self::XiiPtyGpuIngestor => (12, 4),
         }
     }
     /// Short slug used in engine names and telemetry topics.
@@ -123,6 +134,7 @@ impl WsDeepTopic {
             Self::XiiiTaintLock => "xiii_2_taint_lock",
             Self::XiiiAllocAtomic => "xiii_3_alloc_atomic",
             Self::XiiiCommentResweep => "xiii_4_comment_resweep",
+            Self::XiiPtyGpuIngestor => "xii_4_pty_gpu",
         }
     }
     /// The ops a record of this topic may name, in the order records cycle through them.
@@ -137,6 +149,7 @@ impl WsDeepTopic {
             Self::XiiiTaintLock => &["taint", "lock"],
             Self::XiiiAllocAtomic => &["alloc"],
             Self::XiiiCommentResweep => &["comment", "resweep"],
+            Self::XiiPtyGpuIngestor => &["pty", "gpu"],
         }
     }
     /// The per-copy configuration: copy #n gets its own seed and numeric parameters, so the
@@ -159,6 +172,8 @@ impl WsDeepTopic {
             Self::XiiiTaintLock => &[],
             Self::XiiiAllocAtomic => &[],
             Self::XiiiCommentResweep => &[("slices", 2.0 + c)],
+            // Frame width (multiple of the 16-px patch) and embedding width differ per copy.
+            Self::XiiPtyGpuIngestor => &[("gw", 32.0 + 16.0 * c), ("gdim", 8.0 + 4.0 * c)],
         };
         for (k, v) in extra {
             p.insert((*k).to_string(), *v);
@@ -207,6 +222,13 @@ pub fn deep_record(topic: WsDeepTopic, cfg: &DeepConfig, k: u64) -> Result<Value
         "a11y" => {
             let mut f = fixture(ProfileTopic::XiiA11yGrounding, seed);
             f["min_iou"] = json!(param(cfg, "iou")?);
+            f
+        }
+        "pty" => fixture(ProfileTopic::XiiPtyBinary, seed),
+        "gpu" => {
+            let mut f = crate::fourth_mode_gpu_texture::fixture_job(seed);
+            f["w"] = json!(param(cfg, "gw")? as u64);
+            f["dim"] = json!(param(cfg, "gdim")? as u64);
             f
         }
         "fuzz" => fixture(ProfileTopic::XiiiFuzzHarness, seed),
@@ -310,6 +332,8 @@ pub fn run_op(op: &str, input: &Value) -> Result<Value> {
         "lock" => ProfileTopic::XiiiLockOrder,
         "alloc" => ProfileTopic::XiiiAllocAtomicLint,
         "comment" => ProfileTopic::XiiiCommentGuard,
+        "pty" => ProfileTopic::XiiPtyBinary,
+        "gpu" => ProfileTopic::XiiGpuTexture,
         "diff" if input.get("kernel").and_then(Value::as_str) == Some("avx2") => {
             if sumsq_avx2(&[]).is_none() {
                 return Err(bad("differential: AVX2 not available on this CPU"));

@@ -241,17 +241,27 @@ CPU only, no GPU. Page: `docs/features/fourth-mode-world-state-and-software-agen
   `cargo test -p nexus-runtime --test fourth_mode_xii_xiii_more -- --test-threads=1` and note that every test passes
   (the scratch-crate tests CAP-503/504/506 need `cargo` on PATH and take a few minutes). Record whether the LED
   turned on every time the indicator did. No capture is stored.
-- [ ] FM-PC-XII-3: CAP-470 zero-copy GPU texture import is NOT built (GPU work needs the owner's yes and the GPU
-  safety rules). When it is, it gets its own check here; until then the row stays open.
-- [ ] FM-PC-XII-4: extended XII topic 7 (DMA-BUF zero-copy into the GPU, CAP-1638, 1646, 1654, 1662, 1670, 1678,
-  1686, 1694, 1702) and deep topic 4 ("ANSI 2D PTY Grid, ELF/DWARF/PCAP & DMA-BUF GPU Ingestor", CAP-13661..13860)
-  are NOT built: both need GPU buffer import, which is GPU work (owner's yes, GPU safety rules). The PTY, DWARF and
-  PCAP parts are built and tested in the cloud; only the DMA-BUF GPU part is missing.
+- [ ] FM-PC-XII-3: CAP-470 GPU texture-to-tensor + SEG 6 patch projection (built 2026-12-12 with the owner's GPU yes,
+  `crates/nexus-runtime/src/fourth_mode_gpu_texture.rs`). Run `xii_cap470_gpu_texture_to_tensor` (command in
+  FM-PC-XII-6). Pass = `... ok`, and the stderr lines name the adapter and the ms per frame (record them). The
+  display must stay responsive. If it stutters, stop the run and record it as `fail`.
+- [ ] FM-PC-XII-4: extended XII topic 7 (CAP-1638, 1646, 1654, 1662, 1670, 1678, 1686, 1694, 1702; tests
+  `xii_ext_t7_q0..q8_*`) and deep topic 4 (CAP-13661..13860 minus the 8 column-16 cells; tests
+  `xii_deep_t4_pty_gpu_copy1..8`) are built (2026-12-12) as `#[ignore]`d GPU tests. Run them with FM-PC-XII-6.
+  Not built: Linux DMA-BUF fd / Windows DXGI shared-handle import of OS surfaces (no portable wgpu API). See
+  `docs/features/fourth-mode-gpu-texture-tensor.md` section 6. The lead decides whether those rows tick on the
+  texture path.
 - [ ] FM-PC-XII-5: deep-grid column 16 (WebGPU / Vulkan host-visible buffer co-execution) for Domain XII: 40 ids
   CAP-12877+25n (n = 0..39) plus the matching column cells of the other XII/XIII deep rows, 72 ids in all (census
   2026-12-12: 242 XII ids open = CAP-470 + 9 topic-7 + 200 deep topic 4 + 32 more col-16 cells beyond the 40 listed
   here; every one is GPU work). Needs the owner's yes, `nexus_ternary_kernels::gpu_safety`, and a run on the owner's
   Windows PC. Nothing else in Domain XII is open.
+- [ ] FM-PC-XII-6: the Domain XII GPU test commands (owner's PC, on the A: drive checkout, PowerShell):
+  `$env:NEXUS_GPU_CELLS="1"; cargo test -p nexus-runtime --test fourth_mode_xii_xiii_profiles -- --include-ignored xii_cap470 xii_ext_t7`
+  then `cargo test -p nexus-runtime --test fourth_mode_xii_xiii_deep -- --include-ignored xii_deep_t4`. Optional
+  `$env:NEXUS_GPU_ADAPTER="<index or name>"` picks the GPU. Archive both logs with
+  `python scripts/history_test.py run --area fourth-mode-caps ...`, then `scripts/fourth_mode_cap_evidence.py --run <run>`.
+  Expect 1 + 9 + 8 tests `ok` (192 + 10 ids).
 - [ ] FM-PC-XIII-2 (optional): run the static auditors over the real nexus-engine tree with a small scratch binary
   (`audit_alloc_arithmetic`, `audit_toctou`, `redos_findings`, `audit_crypto_misuse`) and record the finding counts
   and false positives seen; write nothing outside `A:\nexus-tests\fmv\`.
