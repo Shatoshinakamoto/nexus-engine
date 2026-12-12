@@ -1080,6 +1080,22 @@ impl InferenceState {
     ///
     /// # Security
     /// Checked arithmetic: a shift that would give a negative or overflowing position is an error (CWE-190).
+    /// Starts this state's rotary positions at `offset` instead of 0 (cache positions are unchanged). For reference
+    /// checks of position-dependent rules (PRC-18b: the Ministral 3 attention temperature only acts past the YaRN
+    /// original context, 16384 positions, which a float64 reference cannot reach with a real prompt). Only valid on a
+    /// fresh state; the KV cache still holds what was fed.
+    ///
+    /// # Errors
+    /// The state already has a rotary shift (a picture was fed) or `offset` is above 2^24 (CWE-20, CWE-190).
+    #[doc(hidden)]
+    pub fn start_rotary_positions_at(&mut self, offset: usize) -> Result<()> {
+        if self.rope_shift != 0 || self.mrope_block.is_some() || offset > (1 << 24) {
+            return Err(RuntimeError::InvalidInput("rotary offset only on a fresh state, at most 2^24".into()));
+        }
+        self.rope_shift = offset as i64;
+        Ok(())
+    }
+
     pub(crate) fn rope_pos(&self, pos: usize) -> Result<usize> {
         i64::try_from(pos)
             .ok()
@@ -5395,6 +5411,16 @@ impl NexusEngine {
                         rope_apply(&mut k, n_kv, rp, &spec)?;
                     }
                 }
+            }
+        }
+        // PRC-18b Llama-4 style attention temperature (Ministral 3): queries at rotary position p are scaled by
+        // 1 + beta * ln(1 + floor(p / floor)); exactly 1 inside the first window, so short prompts are untouched.
+        // SECURITY: beta was bounded to (0, 10] and floor > 0 at load (CWE-20); the factor is finite for any p.
+        if let Some((beta, floor)) = variant.attn_temperature.filter(|(_, f)| *f > 0) {
+            let windows = (state.rope_pos(pos)? / floor) as f64;
+            if windows > 0.0 {
+                let s = (1.0 + beta as f64 * (1.0 + windows).ln()) as f32;
+                q.iter_mut().for_each(|x| *x *= s);
             }
         }
         if shared {
