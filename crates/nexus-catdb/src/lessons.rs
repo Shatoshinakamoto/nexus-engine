@@ -1653,6 +1653,7 @@ mod tests {
             a.starts_with("thread 'tests::cap_281_pins' panicked at <path:caps.rs>"),
             "{a}"
         );
+        assert_eq!(normalize("no file /tmp/build-99"), normalize("no file /var/build-7"));
         // Top-level integration tests have no `::`; `thread` before the quote keeps them apart too.
         assert_ne!(
             normalize("thread 'alpha_test' panicked at a.rs:1:1"),

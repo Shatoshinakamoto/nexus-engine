@@ -148,4 +148,7 @@ versions before 0.17.12). Re-check with `cargo audit` on the PC pass.
   11 (1 word-for-word copy refused as `copy`, ~6 s per lesson):
   [`2026-12-12_124558Z_catdb_5c7a5f0`](../../HistoryTest/runs/2026-12-12_124558Z_catdb_5c7a5f0/RUN.md). Earlier
   runs `123641Z` and `124107Z` found the copy problem that led to the `copy` check; `123628Z` is a script error (noted).
+- Fixes from the PC checks (shapes keep test/file names, hints off, fresh fix on blocked retry), 60 tests incl. the
+  two-node lessons swarm lab: [`2026-12-12_132440Z_catdb_87137bd`](../../HistoryTest/runs/2026-12-12_132440Z_catdb_87137bd/RUN.md)
+  (`131945Z` failed one lab lookup that the path rule changed; noted and fixed).
 - PC checks: LRN-PC-1..6 in [single-pc-pass-2026-12](../qa/single-pc-pass-2026-12.md).

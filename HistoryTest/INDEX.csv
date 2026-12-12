@@ -2017,3 +2017,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_130237Z_mcp-nx-wasmi-release_d18d389,2026-12-12T13:02:37Z,mcp-nx-wasmi-release,d18d389,,cloud container,pass,16,0,0,MCP-NX more_caps in release after wasmi 2.0.6 (CAP-1358 1 ms bound unchanged)
 2026-12-12_130410Z_fourth-mode-caps_6c3edaf,2026-12-12T13:04:10Z,fourth-mode-caps,6c3edaf,,cloud container,pass,33,0,0,fourth-mode-caps
 2026-12-12_130839Z_swarm_ca1a408,2026-12-12T13:08:39Z,swarm,ca1a408,,cloud container,pass,123,0,0,"PRC-33/35/37: ring scheduler, expert-sharded MoE stages, robust aggregation of several trainers"
+2026-12-12_131945Z_catdb_81daaa2,2026-12-12T13:19:45Z,catdb,81daaa2,,cloud container,fail,59,1,0,"Fixes from PC checks LRN-PC-2 (shapes keep test/file names, hints off) and LRN-PC-4 (fresh fix on blocked retry)"
+2026-12-12_132440Z_catdb_87137bd,2026-12-12T13:24:40Z,catdb,87137bd,,cloud container,pass,60,0,0,Fixes from PC checks LRN-PC-2 and LRN-PC-4 (re-run after path digit rule)
