@@ -22,7 +22,7 @@
 - **Verification:** `cargo test -p claude-rust-core` 458 passed, parity 13/13; real-Hub gate
   `cargo test -p claude-rust-core --test nti32_real_hub -- --ignored` 2/2; `cargo test -p nexus-runtime --test
   nti34_model_ttl` pass; claude-ui `npm test` 501 passed / 0 failed; gitleaks on the new files: none. HistoryTest
-  runs listed in `docs/CHANGELOG.md`.
+  runs: `HistoryTest/runs/2026-12-12_222033Z_nti32-real-hub_f54a37f` (real Hub gate 2/2), `HistoryTest/runs/2026-12-12_222052Z_claude-rust-core_f54a37f` (474 passed), `HistoryTest/runs/2026-12-12_222135Z_nexus-runtime-ttl_f54a37f` (5 passed), `HistoryTest/runs/2026-12-12_222136Z_claude-ui_f54a37f` (501 passed).
 
 ## 2026-12-12 — Approval prompts showed cut or unfiltered text (NTI-69 audit)
 - **Type:** hardening

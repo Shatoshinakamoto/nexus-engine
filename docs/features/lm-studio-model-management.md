@@ -160,4 +160,4 @@ unchanged from the last `cargo audit` / OSV check of the existing lockfiles (see
 - Real Hub gate (`claude-rust/core/tests/nti32_real_hub.rs`, ignored by default): Q4_K_M (84 MB) interrupted at
   10.0 MB, manager re-created from saved state, resumed with Range (resumes 1, restarts 0), SHA-256 equal to the
   Hub's; Q2_K with a wrong hash ended failed + `mismatch`, no file left.
-- HistoryTest runs: listed in `docs/CHANGELOG.md` under this change (`*_nti31-37-66_*`).
+- HistoryTest runs: `HistoryTest/runs/2026-12-12_222033Z_nti32-real-hub_f54a37f` (real Hub gate 2/2), `HistoryTest/runs/2026-12-12_222052Z_claude-rust-core_f54a37f` (474 passed), `HistoryTest/runs/2026-12-12_222135Z_nexus-runtime-ttl_f54a37f` (5 passed), `HistoryTest/runs/2026-12-12_222136Z_claude-ui_f54a37f` (501 passed).

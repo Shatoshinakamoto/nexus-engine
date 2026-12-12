@@ -2178,3 +2178,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_215959Z_claude-rust_8967f79,2026-12-12T21:59:59Z,claude-rust,8967f79,,cloud container,pass,432,0,1,"claude-rust-core lib tests incl. lean_check, challenge, code_runner, schedule, usage"
 2026-12-12_220051Z_claude-rust_8967f79,2026-12-12T22:00:51Z,claude-rust,8967f79,,cloud container,pass,1,0,0,"NTI-23 real Lean gate (good proof, sorry, axiom, weaker statement, evil instance, native_decide, olean overwrite)"
 2026-12-12_220105Z_runtime_8967f79,2026-12-12T22:01:05Z,runtime,8967f79,,cloud container,pass,12,0,0,"NTI-51 Cogentic kernel tests (checker receipts, ledger CheckedProof)"
+2026-12-12_222033Z_nti32-real-hub_f54a37f,2026-12-12T22:20:33Z,nti32-real-hub,f54a37f,,cloud container,pass,2,0,0,"NTI-32 gate against the real Hugging Face Hub: resume after restart, hash mismatch refused"
+2026-12-12_222052Z_claude-rust-core_f54a37f,2026-12-12T22:20:52Z,claude-rust-core,f54a37f,,cloud container,pass,474,0,4,claude-rust-core unit + parity tests after NTI-31..37/66
+2026-12-12_222135Z_nexus-runtime-ttl_f54a37f,2026-12-12T22:21:35Z,nexus-runtime-ttl,f54a37f,,cloud container,pass,5,0,0,nexus-runtime per-model TTL (NTI-34) and shared fit fixture (NTI-31)
+2026-12-12_222136Z_claude-ui_f54a37f,2026-12-12T22:21:36Z,claude-ui,f54a37f,,cloud container,pass,501,0,3,claude-ui full test suite after NTI-31..37/66

@@ -26,6 +26,7 @@
   `docs/commands/nti33-shelf-build.md`; plan rows NTI-88 (OS link registration) and NTI-89 (header-based fit badge).
 - Tests: `claude-ui/tests/model-hub.test.ts`, `claude-ui/tests/chat-plus.test.ts`,
   `crates/nexus-runtime/tests/nti34_model_ttl.rs`, unit tests in each new shell module.
+  Evidence: `HistoryTest/runs/2026-12-12_222033Z_nti32-real-hub_f54a37f` (real Hub gate 2/2), `HistoryTest/runs/2026-12-12_222052Z_claude-rust-core_f54a37f` (474 passed), `HistoryTest/runs/2026-12-12_222135Z_nexus-runtime-ttl_f54a37f` (5 passed), `HistoryTest/runs/2026-12-12_222136Z_claude-ui_f54a37f` (501 passed).
 ### Changed
 - `nexus-runtime` `/api/ps` reports `expires_at` for models loaded with a TTL; a cache hit refreshes the TTL.
 - Layout preferences accept `"power"`; the chat list hides temporary split-view and blind-compare conversations.
