@@ -285,3 +285,30 @@ start, a consolidate), latent exchange median ~0.15 ms, proxy db group (twin ind
 assert the median is under 1 ms; single outliers above 1 ms can happen on a loaded machine and are printed, not hidden.
 Rows CAP-1817..1824 (1823 = runtime latent half `xiv_profile_rollback_latent_exchange` + proxy db half `xiv_proxy_profile_rollback_db_group`).
 Evidence: HistoryTest/runs/2026-12-12_152258Z_fourth-mode-caps_4ae03ef.
+
+## Tenant folders for convert, harvest and chimera (row CAP-1837, 2026-12-12)
+With a tenant namespace (`x-nexus-tenant` / `x-nexus-workspace`), `convert/stream` (and its job scorecard), `harvest/teacher` and
+`chimera/graft` work in the tenant's own folder `<models>/.tenants/t-<16 hex of the namespace>/` (mode 0700, `src/xiv_tenant_models.rs`):
+sources, outputs, teachers, bases, donors, staging and sidecars are looked up and written only there (the usual name checks still apply,
+and an unscoped caller cannot name `.tenants` because leading dots are refused). A tenant's harvest appends to the folder's own
+`dataset_ledger.json` (temp file + rename under a lock) and trains the folder's own growth plane; its teacher is loaded from the folder and
+never enters the shared engine cache. Convert job ids are registered under the tenant prefix, so another tenant or an unscoped caller gets
+404 for the scorecard. The shared Ollama store is refused under a tenant (403). Without tenant headers nothing changes.
+Limits: tenant folders are not yet in the savepoint image (rollback covers the shared state only) and there is no upload route: an operator
+places a tenant's models in its folder.
+
+## Slicer epistemic uncertainty (row CAP-1857, 2026-12-12)
+With `x-nexus-epistemic: 1`, `slices/configure` reports the granted plan's one-cycle bound (`model=plan-fpc-bound`: n = M of
+N = ceil((total - trunk) / #B) slices, epistemic = 0.25 / n x (N - n) / (N - 1), aleatoric 0.25, mean = coverage n / N), and `models/carve`
+reports a Monte Carlo split over 32 seeded isotropic probes (`model=carve-truncation-mc`): epistemic = mean squared gap between the ternary
+parent FFN and the carved cells, aleatoric = the parent's quantization residual against the float FFN, mean = output energy kept. The test
+checks the plan bound against 4,000 simulated samples (coverage >= 95 %) and the carve estimate against 256 held-out probes (within 2x).
+Assumption: isotropic probe inputs (the route has no in-domain activations).
+Evidence: HistoryTest/runs/2026-12-12_160553Z_fourth-mode-caps_dc493b0.
+
+## Profile rows that stay open (2026-12-12)
+- CAP-1842 (sweep canary) and CAP-1845 (convert canary): these groups answer with streams (heatmap SSE, convert/stream SSE) whose events are
+  already delivered before a canary gate could judge them; holding the stream back would break its contract.
+- CAP-1847 (db/latent canary): `db/twin` and `db/query` run in nexus-proxy, which holds no model, so no canary suite can run there.
+- CAP-1851..1856 (proprioception for the state, growth, convert, mesh, db and SLA groups): those handlers have no cell width or #B to step
+  down; only the layer-wide concurrency cap and shedding apply, which the rows' width step-down promise does not cover.

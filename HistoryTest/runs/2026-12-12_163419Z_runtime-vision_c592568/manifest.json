@@ -1,0 +1,82 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1bfbc42bfc692a64c8c77ca3fe45b8fbb09e07394e5cf982d86fa52f7afc2a24",
+   "size": 2364
+  },
+  "artifacts/make_shapes384.py": {
+   "sha256": "88190d2713510514471cfa1eae33ef3df1a51f6d3843c0301a4b81a1181473aa",
+   "size": 629
+  },
+  "artifacts/q3vl-probe-PROBE_NO_DS.log": {
+   "sha256": "938208a9e9eb278d84effd416f67d05c0877445c38e79d9fc1bcf16b546111c8",
+   "size": 1583
+  },
+  "artifacts/q3vl-probe-PROBE_NO_IL.log": {
+   "sha256": "67db5ab8a56da728a6b237d593fa9b93f8e5090487b48527bd2208a2c293c4e8",
+   "size": 1483
+  },
+  "artifacts/qwen3vl_ref.py": {
+   "sha256": "494d4ed090ba359b23827d07e43daf1ef920d047228bbe4faa8b4e18ccf640a9",
+   "size": 4169
+  },
+  "artifacts/qwen3vl_text_ref.py": {
+   "sha256": "62eb496ce330fa9531bdf68ea04f2b29cb754a735db59e65ef9ed6d510a4414f",
+   "size": 4839
+  },
+  "command.txt": {
+   "sha256": "367e3776b5caa473703fd9a99562ee137dbfb362c085271f79caa6ffe670e7e6",
+   "size": 143
+  },
+  "environment.md": {
+   "sha256": "20b79b9cff5119c666d893c4acc88d35ac5f9f0d6f19c76c4c7901ef556e6316",
+   "size": 312
+  },
+  "logs/output.log": {
+   "sha256": "0eeb91cb8361b222b42666417a25ab2f5d0379595f38ce2c31f227098cb8fd26",
+   "size": 1123
+  },
+  "results/summary.txt": {
+   "sha256": "690cf171666fa4137ae1b5ff2d4b0921660817235e109cdf946881b50230a895",
+   "size": 256
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7b7ccaa3e3f34b39d6e8ada63216a2a8c055898dd88f16f9a714f552e0e831dc",
+  "run_id": "2026-12-12_161408Z_runtime-audio_437b3ed"
+ },
+ "run": {
+  "area": "runtime-vision",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "c592568f90b49111046af5ab1a5751016d6ea0b4",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T16:34:19Z",
+  "dirty": false,
+  "duration_s": 334.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_163419Z_runtime-vision_c592568",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "hostname": 1
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PRC-18 Qwen3-VL 2B native vision vs Hugging Face (float64 tower, float32 end to end)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

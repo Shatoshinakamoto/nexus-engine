@@ -1,3 +1,40 @@
+## 2026-12-12 — Tenant isolation for model conversion, teacher harvest and grafting
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-639 cross-tenant object access, CWE-22 path traversal, CWE-367 ledger write race considered)
+- **Severity:** n/a (opt-in tenant headers on management routes)
+- **Affected:** crates/nexus-runtime/src/{xiv_tenant_models.rs,xiv_models.rs,xiv_growth.rs,xiv_layer.rs}
+- **What changed:** under a tenant namespace these routes read and write only `<models>/.tenants/t-<16 hex>/` (0700); harvested rows go to
+  the tenant's own ledger file and growth plane; the teacher engine is not shared through the engine cache; convert job scorecards are
+  tenant-scoped; the shared Ollama store is refused for tenants.
+- **Why it is secure now:** no model file, dataset row, student cell, cached engine or job result crosses tenants (NIST AC-4, SC-4).
+- **Verification:** HistoryTest/runs/2026-12-12_160553Z_fourth-mode-caps_dc493b0 (profile rows 6/6, layer 30/30, cap contracts 8/8, lib 1/1).
+## 2026-12-12 - Qwen3-VL projector and DeepStack input (PRC-18)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-20, CWE-754, CWE-400 controls)
+- **Severity:** n/a (new code path, no known vulnerability)
+- **Affected:** `crates/nexus-ollama/src/{arch.rs,compiler.rs}`, `crates/nexus-runtime/src/{vision_qwen2vl.rs,engine.rs}`
+- **What changed:** `qwen3vl_merger` was added to the vision allow-list with an exact tensor layout. DeepStack layers
+  are taken from the file's merger tensors, then bounded: at most 8, strictly ascending, inside the block count, and
+  only on this projector. Before the text model reads any DeepStack features, `forward_image_span` checks that there is
+  at most one list per text layer, exactly one vector per picture token, the model width and finite values.
+- **Why it is secure now:** crafted files cannot add unknown tensors or unbounded extra layers (CWE-754, CWE-400).
+  Malformed features fail closed before any arithmetic (CWE-20). Pictures stay within the 768 x 768 pixel budget
+  (CWE-400). No new dependencies.
+- **Verification:** `HistoryTest/runs/2026-12-12_163419Z_runtime-vision_c592568`, `2026-12-12_164523Z_runtime-vision_c592568`.
+
+## 2026-12-12 - Develop board editing is opt-in and uses existing allow-listed actions
+
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-79, CWE-117
+- **Severity:** n/a (UI feature, no new route); KEV: no
+- **Affected:** `claude-ui/src/components/develop/DevelopQueue.tsx`, `claude-ui/src/lib/develop.ts`, `claude-ui/src/bridge/mockDevelop.ts`
+- **What changed:** editing, moving and reordering cards sit behind an **Edit boards** switch that is off at each start. They
+  call only `itemUpdate` and `itemMove` as the person.
+- **Why it is secure now:** the shell still validates title/detail length and control characters, clamps `order` to +-1e12 and
+  keeps the done and dependency gates; a reorder keeps the state, so no gate is skipped. Card text renders as React text only.
+  No new dependency, route or network call (NIST AC-3, SI-10).
+- **Verification:** `npm test` in `claude-ui` (479 pass, 2 skipped), `tsc --noEmit`, `vite build`.
+
 ## 2026-12-12 — Browser agent: approvals, a write gate in the browser, and display-safe questions (NTI-10)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (designed against OWASP LLM01/LLM06, CWE-918, CWE-367, CWE-22, CWE-451, CWE-150, CWE-532, CWE-400)
@@ -42,6 +79,21 @@
   maps stay read-only.
 - **Verification:** Linux `cargo test -p nexus-runtime --test fourth_mode_xiv_layer xiv_grid_slices` (2/2). Windows code type-checked with
   `--target x86_64-pc-windows-gnu`. The Windows run is pending as PC check FM-PC-XIV-PIN-1.
+## 2026-12-12 - Qwen2-Audio projector added to the native audio allow-list (PRC-21)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-20, CWE-754, CWE-400, CWE-345 controls)
+- **Severity:** n/a (new code path, no known vulnerability)
+- **Affected:** `crates/nexus-ollama/src/{arch.rs,compiler.rs}`, `crates/nexus-runtime/src/{audio_voxtral.rs,tokenizer.rs}`
+- **What changed:** `SUPPORTED_AUDIO_PROJECTORS` gains `qwen2a`, with an exact tensor layout (`mm.a.fc` weight and bias)
+  and a fixed pool factor of 2, checked at conversion and again at load. The number of real frames is part of the
+  per-window audio cache key, so a masked window cannot reuse an unmasked result. Audio markers are control ids the
+  renderer emits itself, never parsed from message text.
+- **Why it is secure now:** unknown tensors or shapes still fail closed (CWE-754); the clip cap (120 s) and one-head-at-a-
+  time attention bound the work (CWE-400); the cache key covers every input that changes the output (CWE-345); message
+  text cannot forge `<|AUDIO|>` (CWE-74). No new dependencies.
+- **Verification:** `tests/qwen2_audio_real.rs` and the unit and regression runs
+  `HistoryTest/runs/2026-12-12_161227Z_runtime-audio_437b3ed`, `2026-12-12_161408Z_runtime-audio_437b3ed`.
+
 ## 2026-12-12 - P2P-AI Network Account routes: tokens stay in the runtime, home address allow-listed
 
 - **Type:** hardening

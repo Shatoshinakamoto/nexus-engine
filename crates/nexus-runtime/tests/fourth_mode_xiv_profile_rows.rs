@@ -424,3 +424,209 @@ async fn xiv_profile_rollback_latent_exchange() {
     eprintln!("latent exchange restore_us: {times:?}");
     assert!(med < 1000, "median recovery {med} us is not under 1 ms");
 }
+
+/// Parses `k=v;k=v` uncertainty headers.
+fn unc(r: &Reply, k: &str) -> std::collections::BTreeMap<String, String> {
+    h(r, k).unwrap_or("").split(';').filter_map(|kv| kv.split_once('=')).map(|(a, b)| (a.to_string(), b.to_string())).collect()
+}
+
+fn uf(m: &std::collections::BTreeMap<String, String>, k: &str) -> f64 {
+    m.get(k).and_then(|v| v.parse().ok()).unwrap_or(f64::NAN)
+}
+
+/// Deterministic 64-bit LCG (no extra dependency).
+struct Lcg(u64);
+impl Lcg {
+    fn next_f64(&mut self) -> f64 {
+        self.0 = self.0.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        (self.0 >> 11) as f64 / (1u64 << 53) as f64
+    }
+}
+
+/// CAP-1857: Cross-slice epistemic uncertainty for the elastic slicer group (`POST /v1/nexus/slices/configure`, `POST /v1/nexus/models/carve`)
+/// with `x-nexus-epistemic: 1`. configure reports the granted plan's one-cycle bound (model `plan-fpc-bound`: n = M visited of
+/// N = ceil((total - trunk) / #B) slices, epistemic = 0.25 / n * (N - n) / (N - 1)); a simulation over 4,000 sampled populations checks the
+/// bound covers the real sampling variance and 2-sigma coverage is at least 95 %. carve reports a Monte Carlo split (model
+/// `carve-truncation-mc`): epistemic = mean squared gap between the ternary parent FFN and the carved cells, aleatoric = the parent's
+/// quantization residual against the float FFN; 256 fresh held-out probes reproduce the reported epistemic within a factor of 2, a carve that
+/// keeps every cell reports epistemic 0, a smaller budget reports more. The bound is carried across a multi-hop pipeline (variances add).
+#[tokio::test]
+async fn xiv_profile_epistemic_slicer() {
+    use serde_json::json;
+    let s = server("epi_slicer", false, |_, _| {}).await;
+    let base = &s.base;
+    let ep: &[(&str, &str)] = &[("x-nexus-epistemic", "1")];
+    // configure: a plan that fits the RAM ceiling (no scale-down), so the granted plan equals the request.
+    let cfg = json!({"total_model_b": 4.0, "core_trunk_b": 0.5, "slice_size_b": 0.5, "concurrency_m": 2, "quorum_mode": "parallel_sweep"});
+    let r = call(base, "POST", "/v1/nexus/slices/configure", cfg.to_string().as_bytes(), ep).await;
+    assert_eq!(r.status, 200, "{}", String::from_utf8_lossy(&r.body));
+    assert!(h(&r, "x-nexus-ram-ceiling").unwrap_or("").contains("\"scaled_down\":false"), "{:?}", h(&r, "x-nexus-ram-ceiling"));
+    let hop = unc(&r, "x-nexus-uncertainty-hop");
+    assert_eq!(hop.get("model").map(String::as_str), Some("plan-fpc-bound"), "{hop:?}");
+    let (big_n, n) = (7.0f64, 2.0f64); // ceil((4.0 - 0.5) / 0.5) = 7 slices, M = 2 per cycle
+    let bound = 0.25 / n * (big_n - n) / (big_n - 1.0);
+    assert!((uf(&hop, "epistemic") - bound).abs() < 1e-12, "{hop:?}");
+    assert!((uf(&hop, "mean") - n / big_n).abs() < 1e-12);
+    assert_eq!(hop.get("slices").map(String::as_str), Some("2"));
+    // The bound covers: sample n of N slices without replacement from populations with every possible finding count.
+    let mut rng = Lcg(0x1857);
+    let (mut covered, mut trials) = (0usize, 0usize);
+    for k in 0..=7usize {
+        let pop: Vec<f64> = (0..7).map(|i| if i < k { 1.0 } else { 0.0 }).collect();
+        let p = k as f64 / 7.0;
+        let mut sq = 0.0;
+        for _ in 0..500 {
+            let mut idx: Vec<usize> = (0..7).collect();
+            for i in 0..2 {
+                let j = i + (rng.next_f64() * (7 - i) as f64) as usize;
+                idx.swap(i, j.min(6));
+            }
+            let est = (pop[idx[0]] + pop[idx[1]]) / 2.0;
+            sq += (est - p).powi(2);
+            covered += usize::from((est - p).abs() <= 2.0 * bound.sqrt() + 1e-12);
+            trials += 1;
+        }
+        assert!(sq / 500.0 <= bound * 1.15, "population with {k} findings: variance {} above the bound {bound}", sq / 500.0);
+    }
+    assert!(covered as f64 / trials as f64 >= 0.95, "coverage {covered}/{trials}");
+    // Two hops: the incoming bound is added.
+    let r2 = call(base, "POST", "/v1/nexus/slices/configure", cfg.to_string().as_bytes(), &[("x-nexus-epistemic", "1"), ("x-nexus-uncertainty-in", "0.5,0.01,0.02"), ("x-nexus-uncertainty-hops", "1")]).await;
+    let out = unc(&r2, "x-nexus-uncertainty");
+    assert!((uf(&out, "epistemic") - (0.02 + bound)).abs() < 1e-12 && (uf(&out, "aleatoric") - 0.26).abs() < 1e-12, "{out:?}");
+    assert_eq!(out.get("hops").map(String::as_str), Some("2"));
+
+    // carve: random FFN, 8 cells of 8 neurons.
+    let (d_model, d_ff, npc) = (16usize, 64usize, 8usize);
+    let mut g = Lcg(0xca7e);
+    let mut w = |n: usize| -> Vec<f32> { (0..n).map(|_| ((g.next_f64() * 2.0 - 1.0) * 0.5) as f32).collect() };
+    let (gate, up, down) = (w(d_model * d_ff), w(d_model * d_ff), w(d_model * d_ff));
+    let query: Vec<f32> = w(64);
+    let body = |budget: usize| json!({"d_model": d_model, "d_ff": d_ff, "neurons_per_cell": npc, "gate": gate, "up": up, "down": down, "domain_query": query, "budget_cells": budget}).to_string();
+    let carve = |budget: usize| {
+        let b = body(budget);
+        async move { call(base, "POST", "/v1/nexus/models/carve", b.as_bytes(), &[("x-nexus-epistemic", "1")]).await }
+    };
+    let r3 = carve(3).await;
+    assert_eq!(r3.status, 200, "{}", String::from_utf8_lossy(&r3.body));
+    let h3 = unc(&r3, "x-nexus-uncertainty-hop");
+    assert_eq!(h3.get("model").map(String::as_str), Some("carve-truncation-mc"), "{h3:?}");
+    let (e3, a3, m3) = (uf(&h3, "epistemic"), uf(&h3, "aleatoric"), uf(&h3, "mean"));
+    assert!(e3 > 0.0 && a3 > 0.0 && m3 > 0.0 && m3 < 1.0, "{h3:?}");
+    // Held-out check: fresh probes, independent seed, on the same parent cells.
+    let j: serde_json::Value = serde_json::from_slice(&r3.body).unwrap();
+    let ids: Vec<u32> = j["carved_cell_ids"].as_array().unwrap().iter().map(|v| v.as_u64().unwrap() as u32).collect();
+    let parent = nexus_ollama::safetensors_nx::compile_ffn_to_cell_major(0, d_model, d_ff, npc, &gate, &up, &down, "carve-route", "unknown").unwrap();
+    let idx: Vec<usize> = ids.iter().map(|id| parent.iter().position(|c| c.cell_id == *id).unwrap()).collect();
+    let (trunc, quant, _, _) = nexus_runtime::xiv_epistemic::carve_gaps(&parent, &idx, &gate, &up, &down, d_model, d_ff, 0xbeef_0001, 256).unwrap();
+    assert!(trunc > e3 / 2.0 && trunc < e3 * 2.0, "held-out truncation {trunc} vs reported {e3}");
+    assert!(quant > a3 / 2.0 && quant < a3 * 2.0, "held-out quantization {quant} vs reported {a3}");
+    // Keeping every cell leaves nothing unknown; a smaller budget knows less.
+    let all = unc(&carve(8).await, "x-nexus-uncertainty-hop");
+    assert_eq!(uf(&all, "epistemic"), 0.0, "{all:?}");
+    let one = unc(&carve(1).await, "x-nexus-uncertainty-hop");
+    assert!(uf(&one, "epistemic") > e3, "{one:?} vs {h3:?}");
+    // Without the header nothing is computed or added.
+    assert!(h(&call(base, "POST", "/v1/nexus/models/carve", body(3).as_bytes(), &[]).await, "x-nexus-uncertainty").is_none());
+}
+
+/// Tenant folders under `<models>/.tenants/` (names only).
+fn tenant_folders(dir: &std::path::Path) -> std::collections::BTreeSet<String> {
+    std::fs::read_dir(dir.join(".tenants")).map(|rd| rd.flatten().map(|e| e.file_name().to_string_lossy().to_string()).collect()).unwrap_or_default()
+}
+
+/// The `data:` JSON events of an SSE body.
+fn sse_events(body: &[u8]) -> Vec<serde_json::Value> {
+    String::from_utf8_lossy(body).lines().filter_map(|l| l.strip_prefix("data:")).filter_map(|d| serde_json::from_str(d.trim()).ok()).collect()
+}
+
+/// CAP-1837: Multi-tenant namespace isolation for the convert / harvest / chimera group (`POST /v1/nexus/convert/stream` + its job scorecard,
+/// `POST /v1/nexus/harvest/teacher`, `POST /v1/nexus/chimera/graft`): with `x-nexus-tenant` / `x-nexus-workspace` every model file, dataset row
+/// and student cell of these routes lives in the caller's own folder `<models>/.tenants/t-<16 hex>/`: a teacher, source or base in the shared
+/// folder or in another tenant's folder is not found; a tenant's harvest writes its rows to its own ledger file (the shared ledger is untouched)
+/// and trains its own growth plane (the shared plane digest is unchanged); the teacher engine is loaded from the tenant folder, not the shared
+/// cache; a tenant's convert job scorecard is visible only to that tenant (404 to another tenant and to an unscoped caller); the shared Ollama
+/// store is refused under a tenant (403); graft output and provenance sidecar stay in the tenant folder. Without tenant headers nothing changes.
+#[tokio::test]
+async fn xiv_profile_tenant_convert_harvest_graft() {
+    use serde_json::json;
+    let s = server("tenant_models", true, |_, _| {}).await;
+    let base = &s.base;
+    let a: &[(&str, &str)] = &[("x-nexus-tenant", "acme"), ("x-nexus-workspace", "w1")];
+    let b: &[(&str, &str)] = &[("x-nexus-tenant", "globex")];
+    // First calls create each tenant's private folder (and find nothing there).
+    let before = tenant_folders(&s.dir);
+    let r = call(base, "POST", "/v1/nexus/convert/stream", json!({"source": "src.gguf", "out": "a.nxm"}).to_string().as_bytes(), a).await;
+    assert_eq!(r.status, 404, "the shared folder's files are not the tenant's: {}", String::from_utf8_lossy(&r.body));
+    let fa: Vec<String> = tenant_folders(&s.dir).difference(&before).cloned().collect();
+    assert_eq!(fa.len(), 1);
+    let dir_a = s.dir.join(".tenants").join(&fa[0]);
+    let before = tenant_folders(&s.dir);
+    assert_eq!(call(base, "POST", "/v1/nexus/convert/stream", json!({"source": "src.gguf", "out": "b.nxm"}).to_string().as_bytes(), b).await.status, 404);
+    let fb: Vec<String> = tenant_folders(&s.dir).difference(&before).cloned().collect();
+    assert_eq!(fb.len(), 1);
+    assert_ne!(fa[0], fb[0]);
+    assert!(fa[0].starts_with("t-") && fa[0].len() == 18);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        assert_eq!(std::fs::metadata(&dir_a).unwrap().permissions().mode() & 0o777, 0o700);
+    }
+
+    // Harvest: the teacher m.nexus is in the shared folder only -> not found for tenant A until it is in A's folder.
+    let probes: Vec<serde_json::Value> = (0..6).map(|i| json!({"prompt": format!("probe {i}: hello world number {i}")})).collect();
+    let hv = json!({"teacher_model": "m.nexus", "probes": probes, "max_tokens": 6, "layer": 9, "domain": "tenant-harvest"}).to_string();
+    assert_eq!(call(base, "POST", "/v1/nexus/harvest/teacher", hv.as_bytes(), a).await.status, 404);
+    std::fs::copy(s.dir.join("m.nexus"), dir_a.join("m.nexus")).unwrap();
+    let shared_rows = s.state.dataset_ledger.read().await.rows.len();
+    let shared_plane = std::fs::read_dir(s.dir.join(".growth")).map(|r| r.count()).unwrap_or(0);
+    let loaded = || async { serde_json::from_slice::<serde_json::Value>(&call(base, "GET", "/api/ps", b"", &[]).await.body).unwrap()["models"].as_array().map(|v| v.len()).unwrap_or(0) };
+    let engines_before = loaded().await;
+    let r = call(base, "POST", "/v1/nexus/harvest/teacher", hv.as_bytes(), a).await;
+    assert_eq!(r.status, 200, "{}", String::from_utf8_lossy(&r.body));
+    let j: serde_json::Value = serde_json::from_slice(&r.body).unwrap();
+    let n = j["harvested"].as_u64().unwrap() as usize;
+    assert!(n >= 2, "{j}");
+    assert_eq!(j["student"]["hot_swapped"], true, "{j}");
+    assert_eq!(s.state.dataset_ledger.read().await.rows.len(), shared_rows, "the shared ledger is untouched");
+    let led: serde_json::Value = serde_json::from_slice(&std::fs::read(dir_a.join("dataset_ledger.json")).unwrap()).unwrap();
+    assert_eq!(led["rows"].as_object().unwrap().len(), n, "the rows are in the tenant's own ledger");
+    assert!(dir_a.join(".growth").is_dir(), "student cells trained into the tenant's own growth plane");
+    assert_eq!(std::fs::read_dir(s.dir.join(".growth")).map(|r| r.count()).unwrap_or(0), shared_plane, "shared plane untouched");
+    assert_eq!(loaded().await, engines_before, "the tenant's teacher did not enter the shared engine cache");
+    // Tenant B cannot use A's teacher; an unscoped caller still uses the shared folder and shared ledger.
+    assert_eq!(call(base, "POST", "/v1/nexus/harvest/teacher", hv.as_bytes(), b).await.status, 404);
+    let r = call(base, "POST", "/v1/nexus/harvest/teacher", hv.as_bytes(), &[]).await;
+    assert_eq!(r.status, 200);
+    assert!(s.state.dataset_ledger.read().await.rows.len() > shared_rows, "unscoped harvest writes the shared ledger as before");
+    assert_eq!(loaded().await, engines_before + 1, "the unscoped teacher does use the shared cache (the check above is live)");
+
+    // Convert: a GGUF in A's folder converts into A's folder; its scorecard is A's alone.
+    nexus_ollama::build_synthetic_transformer_gguf(&dir_a.join("src.gguf")).unwrap();
+    let r = call(base, "POST", "/v1/nexus/convert/stream", json!({"source": "src.gguf", "out": "a.nxm"}).to_string().as_bytes(), a).await;
+    assert_eq!(r.status, 200, "{}", String::from_utf8_lossy(&r.body));
+    let done = sse_events(&r.body).into_iter().find(|e| e["phase"] == "done").expect("done event");
+    let job = done["job_id"].as_str().unwrap().to_string();
+    assert!(dir_a.join("a.nxm").is_file() && !s.dir.join("a.nxm").exists());
+    let sc = format!("/v1/nexus/convert/{job}/scorecard");
+    assert_eq!(call(base, "GET", &sc, b"", a).await.status, 200);
+    assert_eq!(call(base, "GET", &sc, b"", b).await.status, 404, "another tenant cannot read the job");
+    assert_eq!(call(base, "GET", &sc, b"", &[]).await.status, 404, "an unscoped caller cannot read the job");
+    assert_eq!(call(base, "POST", "/v1/nexus/convert/stream", json!({"source": "src.gguf", "out": "x.nxm"}).to_string().as_bytes(), &[]).await.status, 404, "A's source is not in the shared folder");
+    assert_eq!(call(base, "POST", "/v1/nexus/convert/stream", json!({"source": "ollama:any", "out": "o.nxm"}).to_string().as_bytes(), a).await.status, 403);
+
+    // Graft: base and donor in A's folder; the chimera and its sidecar stay there; B and an unscoped caller find no base.
+    nexus_ollama::build_synthetic_moe_safetensors(&dir_a.join("base-a")).unwrap();
+    std::fs::create_dir_all(dir_a.join("donor-b")).unwrap();
+    for e in std::fs::read_dir(dir_a.join("base-a")).unwrap().flatten() {
+        std::fs::copy(e.path(), dir_a.join("donor-b").join(e.file_name())).unwrap();
+    }
+    let target = "model.layers.1.self_attn.q_proj.weight";
+    let gb = json!({"base": "base-a", "donors": ["donor-b"], "plan": [{"target": target, "donor": "donor-b"}], "align": false, "out": "chimera.nxm", "policy": "q8_0"}).to_string();
+    let r = call(base, "POST", "/v1/nexus/chimera/graft", gb.as_bytes(), a).await;
+    assert_eq!(r.status, 200, "{}", String::from_utf8_lossy(&r.body));
+    assert!(dir_a.join("chimera.nxm").is_file() && dir_a.join("chimera.nxm.chimera.json").is_file());
+    assert!(!s.dir.join("chimera.nxm").exists());
+    assert_eq!(call(base, "POST", "/v1/nexus/chimera/graft", gb.as_bytes(), b).await.status / 100, 4);
+    assert_eq!(call(base, "POST", "/v1/nexus/chimera/graft", gb.as_bytes(), &[]).await.status / 100, 4);
+    assert!(!s.dir.join(".tenants").join(&fb[0]).join("chimera.nxm").exists());
+}

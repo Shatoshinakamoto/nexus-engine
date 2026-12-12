@@ -1,3 +1,31 @@
+## 2026-12-12 - Domain XIV rows 1837 (tenant model folders) and 1857 (slicer uncertainty)
+### Added
+- `crates/nexus-runtime/src/xiv_tenant_models.rs`: per-tenant model folders, ledger and growth plane for convert/stream, harvest/teacher and
+  chimera/graft under a tenant namespace; convert job ids scoped per tenant.
+- `xiv_epistemic::plan_hop` (slices/configure) and `carve_hop` / `carve_gaps` (models/carve) behind `x-nexus-epistemic: 1`.
+- Tests `xiv_profile_tenant_convert_harvest_graft`, `xiv_profile_epistemic_slicer`. Rows CAP-1837 and CAP-1857 verified. Run `HistoryTest/runs/2026-12-12_160553Z_fourth-mode-caps_dc493b0` (45/45).
+### Changed
+- `xiv_layer_streamed_endpoints_qualities` places its convert source in each tenant folder (conversions are tenant-scoped now).
+## 2026-12-12 - Native Qwen3-VL (PRC-18)
+
+- **Added** projector `qwen3vl_merger` (`vision_qwen2vl.rs`, `arch.rs`, `compiler.rs`), which brings a learned position
+  grid resized bilinearly, a fused QKV, a tanh-GELU MLP and DeepStack mergers. `ImageSpan.deepstack` and
+  `InferenceState.deepstack_block` add the DeepStack features after the first text layers. `ArchVariant.mrope_interleaved`
+  adds interleaved M-RoPE for the `qwen3vl` text model. Fetch id `qwen3-vl-2b-gguf` (Apache-2.0).
+- **Tests:** `tests/vision_qwen3vl_real.rs` covers prompt ids, soft tokens and DeepStack against float64 Hugging Face,
+  and checks that the 48-token greedy answer is identical to Hugging Face float32. There is also a unit test for
+  interleaved M-RoPE. Runs `163419Z` and `164523Z`.
+
+## 2026-12-12 - Develop tab: editable goal, task and roadmap boards (G-17, D25/D26, PRC-H-10)
+
+- **Added** an opt-in **Edit boards** switch on Develop > Plan (off at every start, not remembered). On, each card gets
+  Up/Down reorder inside its column, a title and detail editor, and **Move to board** (Planning, Todos, Goals, Roadmap).
+  Off, the tab behaves exactly as before. `reorderValue` in `claude-ui/src/lib/develop.ts`; `DevelopQueue.tsx`; the demo
+  shell's `itemMove` now stores `order` like the real one. No new route or action: it uses `itemUpdate` and `itemMove`.
+- **Already existed:** the board store (`claude-rust/core/src/develop.rs`), `nexus-develop` and its MCP, the FocusQueue-style
+  queue (Today's focus, rest, review, blocked) with the four boards, add, state, priority, checklist, links and remove (DEV-1, DEV-4).
+- **Tests:** `claude-ui/tests/develop.test.ts` (+4); `npm test` 479 pass, 2 skipped; `tsc` and `vite build` clean.
+
 ## 2026-12-12 - Native browser agent and `nexus-browse` (NTI-10)
 ### Added
 - `nexus_proxy::mcp_nx::browser_agent`: a local model drives a throw-away headless Chromium on the CAP-306 broker. Each step shows the
@@ -36,6 +64,15 @@
 - Windows DRAM pinning for `POST /v1/nexus/slices/pin` (was 501): `VirtualLock`, one bounded working-set raise on `ERROR_WORKING_SET_QUOTA`
   (undone on unpin), residency via `QueryWorkingSetEx`. OS code moved to `crates/nexus-runtime/src/xiv_pin_os.rs`; windows-sys feature
   `Win32_System_ProcessStatus` enabled (no new crate). New test `xiv_grid_slices_pin_large_region_bounded`. PC check FM-PC-XIV-PIN-1.
+## 2026-12-12 - Native Qwen2-Audio (PRC-21)
+
+- **Added** projector `qwen2a` to the native audio path (`audio_voxtral.rs`, `arch.rs`, `compiler.rs`): the shared
+  Whisper encoder with Hugging Face `Qwen2AudioModel`'s padding key mask, a stride-2 average pool, the final LayerNorm and
+  one linear projector. Only the soft tokens of real frames are kept. ChatML audio turns (`Audio k: <|audio_bos|>`,
+  `<|AUDIO|>` placeholders, `<|audio_eos|>`) in `tokenizer.rs`. Fetch id `qwen2-audio-7b-gguf` (Apache-2.0).
+- **Tests:** `tests/qwen2_audio_real.rs` (real 7B: prompt ids equal `Qwen2AudioProcessor`, soft tokens worst cosine
+  0.999986 vs float64 Hugging Face, JFK clip transcribed), a token-count unit test. Runs `161227Z`, `161408Z`.
+
 ## 2026-12-12 - P2P-AI Network: test evidence for the Split, Files and Account pages
 
 - Archived under `HistoryTest/runs/`: [runtime](../HistoryTest/runs/2026-12-12_153514Z_runtime_7833d31/RUN.md) (pass),

@@ -9449,6 +9449,7 @@ pub(crate) struct SlicesConfigureInput {
 
 async fn handle_v1_nexus_slices_configure(
     State(state): State<Arc<RuntimeAppState>>,
+    ep: Option<axum::Extension<crate::xiv_layer::EpistemicSlot>>,
     Json(req): Json<SlicesConfigureInput>,
 ) -> std::result::Result<(axum::http::HeaderMap, Json<crate::fourth_mode::SliceSwarmAllocation>), ApiError> {
     // CAP-423: the plan must fit under 70% of the RAM available now; #B (then M) is scaled down, or
@@ -9461,6 +9462,13 @@ async fn handle_v1_nexus_slices_configure(
         "requested_ram_mb": fit.requested_ram_mb.round(),
     }).to_string()) {
         headers.insert("x-nexus-ram-ceiling", v);
+    }
+    // Profile row 1857: the granted plan's one-cycle variance bound when the caller asked for it (x-nexus-epistemic).
+    if let Some(axum::Extension(slot)) = ep {
+        let g = &fit.granted;
+        if let Some(h) = crate::xiv_epistemic::plan_hop(g.total_model_b, g.core_trunk_b, g.slice_size_b, g.concurrency_m) {
+            slot.record(h);
+        }
     }
     let mut alloc = fit.allocation;
     if let Some(qid) = req
@@ -12533,6 +12541,7 @@ mod tests {
         };
         let (_, Json(alloc)) = handle_v1_nexus_slices_configure(
             State(Arc::clone(&state)),
+            None,
             Json(SlicesConfigureInput {
                 config: cfg.clone(),
                 custom_quorum_id: None,

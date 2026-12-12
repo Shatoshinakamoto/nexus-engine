@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 17683.
+      field: only 3 item(s) are marked independently verified, not 17685.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -574,7 +574,7 @@ docs/track2/FOURTH-MODE-IMPLEMENTATION-CHECKLIST.md | checkbox-only | total=27 |
 docs/track2/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/track2/agent-capability-roadmap.md | checkboxes + registered plan section | total=8 | source-claimed complete=0 | needs review=8 | independently verified=0 | not independently verified=8
 docs/track2/desktop-studio-nextgen-capabilities-brainstorm.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md | CAP checkbox catalog | total=16860 | source-claimed complete=16525 | needs review=335 | independently verified=0 | not independently verified=16860
+docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md | CAP checkbox catalog | total=16860 | source-claimed complete=16527 | needs review=333 | independently verified=0 | not independently verified=16860
 docs/track2/fourth-mode-and-nextgen-format-brainstorm.md | checkboxes + registered plan section | total=8 | source-claimed complete=0 | needs review=8 | independently verified=0 | not independently verified=8
 docs/track2/fourth-mode-safeguards-architecture.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/track2/nexus-anti-degradation-and-repair.md | checkboxes + registered plan section | total=6 | source-claimed complete=0 | needs review=6 | independently verified=0 | not independently verified=6
@@ -1516,7 +1516,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] NRT-7 | Diffusion breadth
     source=docs/roadmap/NATIVE-RUNTIME-PLAN.md:58 | source-claims-done | independently-verified=no | status=[x] Closed 2026-12-12 (partial-row review): SD 2.1-base multi-step schedulers wired into the image routes; LoRA for SD 2.1 shipped with UNX-RUN-09 (`image_lora.
 [x] NRT-8 | Audio-in LLMs
-    source=docs/roadmap/NATIVE-RUNTIME-PLAN.md:59 | source-claims-done | independently-verified=no | status=[x] Closed 2026-12-12 (partial-row review): Voxtral Mini 3B listens natively (`input_audio`, `run --audio`). remaining work: PRC-21 in the [closure page](PARTIA
+    source=docs/roadmap/NATIVE-RUNTIME-PLAN.md:59 | source-claims-done | independently-verified=no | status=[x] Closed 2026-12-12 (partial-row review): Voxtral Mini 3B listens natively (`input_audio`, `run --audio`); Qwen2-Audio 7B native too (2026-12-12, `qwen2a`). r
 [x] NRT-9 | Native training: backward pass
     source=docs/roadmap/NATIVE-RUNTIME-PLAN.md:60 | source-claims-done | independently-verified=no | status=[x] Closed 2026-12-12 (partial-row review): dense models and DeepSeek-V2/V3 train natively with archived runs. remaining work: PRC-22 in the [closure page](PART
 [x] NRT-10 | Slice-swept training
@@ -3169,13 +3169,13 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:149 | source-unchecked | independently-verified=no | section=NRT-4
 [ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:150 | PRC-17 (PC) real 26B prefill timing
     source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:150 | source-unchecked | independently-verified=no | section=NRT-4
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:156 | PRC-18 (BUILD) Qwen2.5-VL and Qwen3-VL, Pixtral / Ministral 3, and LLaVA-style CLIP projectors. Progress 2026-12-12: Qwen2.5-VL done (commit a29bc401, real 7B within 9.6e-4 of float64 Hugging Face, run [`153506Z-2`](../../HistoryTest/runs/2026-12-12_153506Z_runtime-vision_a29bc40-2/RUN.md)); Qwen3-VL, Pixtral / Ministral 3 and LLaVA open. Scoping notes for the next builder: Pixtral needs a new tower (2D RoPE over patch rows/columns, RMSNorm, SwiGLU, `ln_pre`, two-layer projector), `[IMG_BREAK]` after each patch row and `[IMG_END]` from the mmproj `v.token_embd.img_break` row, and the Mistral image chat layout; `ggml-org/pixtral-12b-GGUF` is Apache-2.0 and fits the cloud box only through direct Q4_K load (`NEXUS_KQUANT_NATIVE=1`). Ministral 3 also needs the `mistral3` text architecture. LLaVA 1.5 weights are under the Llama 2 licence, which is not on the accepted list (owner opt-in needed).
+[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:156 | PRC-18 (BUILD) Qwen2.5-VL and Qwen3-VL, Pixtral / Ministral 3, and LLaVA-style CLIP projectors. Progress 2026-12-12: Qwen2.5-VL done (commit a29bc401, real 7B within 9.6e-4 of float64 Hugging Face, run [`153506Z-2`](../../HistoryTest/runs/2026-12-12_153506Z_runtime-vision_a29bc40-2/RUN.md)); Qwen3-VL done 2026-12-12 (commit c592568f): the real 2B gives the same greedy answer as Hugging Face float32, run [`163419Z`](../../HistoryTest/runs/2026-12-12_163419Z_runtime-vision_c592568/RUN.md). Pixtral / Ministral 3 and LLaVA are open. Scoping notes for the next builder: Pixtral needs a new tower (2D RoPE over patch rows/columns, RMSNorm, SwiGLU, `ln_pre`, two-layer projector), `[IMG_BREAK]` after each patch row and `[IMG_END]` from the mmproj `v.token_embd.img_break` row, and the Mistral image chat layout; `ggml-org/pixtral-12b-GGUF` is Apache-2.0 and fits the cloud box only through direct Q4_K load (`NEXUS_KQUANT_NATIVE=1`). Ministral 3 also needs the `mistral3` text architecture. LLaVA 1.5 weights are under the Llama 2 licence, which is not on the accepted list (owner opt-in needed).
     source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:156 | source-unchecked | independently-verified=no | section=NRT-5
 [ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:162 | PRC-19 (PC) Llama 3.x, Mistral 7B and gpt-oss tool scores (PC pass item 6)
     source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:162 | source-unchecked | independently-verified=no | section=NRT-6
 [ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:168 | PRC-20 (BUILD) SDXL schedulers (candle lacks the add-embedding step); SD 1.5 stays off the licence allow-list
     source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:168 | source-unchecked | independently-verified=no | section=NRT-7
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:174 | PRC-21 (BUILD) Qwen2-Audio, Ultravox, Gemma 3n audio and non-WAV formats. Note 2026-12-12: non-WAV chat audio is already done (2026-12-08, `audio_decode.rs`); Ultravox uses the Llama licence (owner opt-in needed); Qwen2-Audio (Apache-2.0, llama.cpp projector `qwen2a`: Whisper encoder, average pool, one linear) is the next cloud build.
+[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:174 | PRC-21 (BUILD) Qwen2-Audio, Ultravox, Gemma 3n audio and non-WAV formats. Note 2026-12-12: non-WAV chat audio is already done (2026-12-08, `audio_decode.rs`); Ultravox uses the Llama licence (owner opt-in needed); Qwen2-Audio DONE 2026-12-12 (commit 437b3ed1, real 7B prompt ids equal Hugging Face, soft tokens cosine 0.999986 vs float64, run [`161227Z`](../../HistoryTest/runs/2026-12-12_161227Z_runtime-audio_437b3ed/RUN.md)). Open: Gemma 3n audio; Ultravox needs owner licence opt-in.
     source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:174 | source-unchecked | independently-verified=no | section=NRT-8
 [x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:180 | PRC-22 (BUILD) backward pass for other MoE families and Gemma layers. Done 2026-12-12 (commit 522b63f0): Qwen2-MoE, Qwen3-MoE, Mixtral, Granite-MoE, Gemma / Gemma 2 / Gemma 3; runs [`140950Z`](../../HistoryTest/runs/2026-12-12_140950Z_runtime-lora_522b63f/RUN.md), [`141018Z`](../../HistoryTest/runs/2026-12-12_141018Z_runtime-lora_522b63f/RUN.md) (real Gemma 3 270M). Leftover PRC-22b.
     source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:180 | source-checked | independently-verified=no | section=NRT-9
@@ -3830,7 +3830,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] CONTRIBUTING.md:107 | CI is green
     source=CONTRIBUTING.md:107 | source-unchecked | independently-verified=no | section=7. Pull requests
 
-===== Fourth Mode CAP catalog | total=16860 | source-claimed complete=16525 | needs review=335 | independently verified=0 | not independently verified=16860 =====
+===== Fourth Mode CAP catalog | total=16860 | source-claimed complete=16527 | needs review=333 | independently verified=0 | not independently verified=16860 =====
 [x] CAP-001 | **`CAP-001` — 4096-Byte OS Page & 64-Byte AVX-512 Cache-Line Header Padding (`SafeTensors-NX`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:31 | source-checked | independently-verified=no | section=Domain I (`CAP-001`–`CAP-040`): `SafeTensors-NX` Fork, `.nxm` v2 Container, `Cell-Major` Storage & Dynamic `600B <-> M × #B` Slicing
 [x] CAP-002 | **`CAP-002` — Native `T2_GROUPED` 1.58-Bit Ternary Dtype with Companion `U8`/`F32` Fallback**:
@@ -7503,8 +7503,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5675 | source-checked | independently-verified=no | section=Domain XIV Extended (`CAP-1785`–`CAP-1860`): 76 Additional Built-In Developer API Services (`/v1/nexus/*`), SLA Governors & Multi-Tenant Workspaces Capabilities
 [x] CAP-1836 | **`CAP-1836` — `POST /v1/nexus/growth/{consolidate,unlearn}` & `GET /stacktrace` Evolution API: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 52]**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5678 | source-checked | independently-verified=no | section=Domain XIV Extended (`CAP-1785`–`CAP-1860`): 76 Additional Built-In Developer API Services (`/v1/nexus/*`), SLA Governors & Multi-Tenant Workspaces Capabilities
-[ ] CAP-1837 | **`CAP-1837` — `POST /v1/nexus/convert/stream`, `/harvest/teacher` & `/chimera/graft` API: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 53]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5681 | source-unchecked | independently-verified=no | section=Domain XIV Extended (`CAP-1785`–`CAP-1860`): 76 Additional Built-In Developer API Services (`/v1/nexus/*`), SLA Governors & Multi-Tenant Workspaces Capabilities
+[x] CAP-1837 | **`CAP-1837` — `POST /v1/nexus/convert/stream`, `/harvest/teacher` & `/chimera/graft` API: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 53]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5681 | source-checked | independently-verified=no | section=Domain XIV Extended (`CAP-1785`–`CAP-1860`): 76 Additional Built-In Developer API Services (`/v1/nexus/*`), SLA Governors & Multi-Tenant Workspaces Capabilities
 [x] CAP-1838 | **`CAP-1838` — `POST /v1/nexus/mesh/{peers,sync}` & `/v1/nexus/skills/{export,import}` Mesh API: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 54]**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5684 | source-checked | independently-verified=no | section=Domain XIV Extended (`CAP-1785`–`CAP-1860`): 76 Additional Built-In Developer API Services (`/v1/nexus/*`), SLA Governors & Multi-Tenant Workspaces Capabilities
 [x] CAP-1839 | **`CAP-1839` — `POST /v1/nexus/db/{twin,query}` & `/v1/nexus/latent/exchange` Co-Processor API: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 55]**:
@@ -7543,8 +7543,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5735 | source-unchecked | independently-verified=no | section=Domain XIV Extended (`CAP-1785`–`CAP-1860`): 76 Additional Built-In Developer API Services (`/v1/nexus/*`), SLA Governors & Multi-Tenant Workspaces Capabilities
 [ ] CAP-1856 | **`CAP-1856` — Per-Request `sla_contract` Governor & Cryptographic Multi-Tenant Workspace API: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 72]**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5738 | source-unchecked | independently-verified=no | section=Domain XIV Extended (`CAP-1785`–`CAP-1860`): 76 Additional Built-In Developer API Services (`/v1/nexus/*`), SLA Governors & Multi-Tenant Workspaces Capabilities
-[ ] CAP-1857 | **`CAP-1857` — `POST /v1/nexus/slices/configure` & `/v1/nexus/models/carve` Elastic Slicer API: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 73]**:
-    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5741 | source-unchecked | independently-verified=no | section=Domain XIV Extended (`CAP-1785`–`CAP-1860`): 76 Additional Built-In Developer API Services (`/v1/nexus/*`), SLA Governors & Multi-Tenant Workspaces Capabilities
+[x] CAP-1857 | **`CAP-1857` — `POST /v1/nexus/slices/configure` & `/v1/nexus/models/carve` Elastic Slicer API: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 73]**:
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5741 | source-checked | independently-verified=no | section=Domain XIV Extended (`CAP-1785`–`CAP-1860`): 76 Additional Built-In Developer API Services (`/v1/nexus/*`), SLA Governors & Multi-Tenant Workspaces Capabilities
 [x] CAP-1858 | **`CAP-1858` — `POST /v1/nexus/sweeps/{start,pause,resume}` & `GET /heatmap` 600B Sweep API: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 74]**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5744 | source-checked | independently-verified=no | section=Domain XIV Extended (`CAP-1785`–`CAP-1860`): 76 Additional Built-In Developer API Services (`/v1/nexus/*`), SLA Governors & Multi-Tenant Workspaces Capabilities
 [x] CAP-1859 | **`CAP-1859` — `POST /v1/nexus/state/{fork,revert,diff,merge}` Cognitive Git State API: Cross-Slice Epistemic Uncertainty & Divergence Scoring [Profile 75]**:

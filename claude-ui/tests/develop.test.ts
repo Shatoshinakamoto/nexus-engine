@@ -24,6 +24,7 @@ import {
   parseDevelopBlocks,
   projectArtifacts,
   queueSections,
+  reorderValue,
   railThreads,
   recentThreads,
   searchLinks,
@@ -419,5 +420,35 @@ describe("connectors: remote models, web sources, attachments, share (DEV-25..28
     const r = mockDevelopAct("projectUpdate", { id: pid, repos: ["rust-lang/rust", "rust-lang/rust"] }, "person");
     assert.equal(r.ok, true);
     assert.deepEqual(mockDevelopGet().board.projects[0].repos, ["rust-lang/rust"]);
+  });
+});
+
+describe("reorderValue (editable boards, G-17)", () => {
+  const col = [1, 2, 3].map((n) => item({ id: `c${n}`, order: n }));
+  it("moves between neighbours and stops at the column ends", () => {
+    assert.equal(reorderValue(col, "c3", -1), 1.5);
+    assert.equal(reorderValue(col, "c1", 1), 2.5);
+    assert.equal(reorderValue(col, "c1", -1), null);
+    assert.equal(reorderValue(col, "c3", 1), null);
+    assert.equal(reorderValue(col, "nope", 1), null);
+  });
+  it("only compares cards of the same board, state and priority", () => {
+    const mixed = [...col, item({ id: "g", kind: "goal", order: 2 }), item({ id: "s", state: "done", order: 2 })];
+    assert.equal(reorderValue(mixed, "c1", 1), 2.5);
+  });
+  it("steps past a neighbour with an equal order", () => {
+    const tie = [item({ id: "a", order: 1 }), item({ id: "b", order: 1 })];
+    const v = reorderValue(tie, "a", 1);
+    assert.ok(v !== null && v !== 1);
+  });
+  it("the demo shell keeps state and stores the new order on itemMove", () => {
+    const proj = mockDevelopGet().board.projects[0].id;
+    const add = mockDevelopAct("itemAdd", { projectId: proj, kind: "goal", title: "g1" }, "person");
+    const id = (add.value as { id: string }).id;
+    const r = mockDevelopAct("itemMove", { id, state: "queued", order: 42 }, "person");
+    assert.ok(r.ok);
+    const moved = mockDevelopGet().board.items.find((x) => x.id === id);
+    assert.equal(moved?.order, 42);
+    assert.equal(moved?.state, "queued");
   });
 });

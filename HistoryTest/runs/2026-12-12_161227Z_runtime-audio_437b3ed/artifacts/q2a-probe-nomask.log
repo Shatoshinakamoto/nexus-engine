@@ -1,0 +1,21 @@
+   Compiling nexus-runtime v0.1.0 (<repo>/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 5m 02s
+     Running tests/qwen2_audio_real.rs (target/release/deps/qwen2_audio_real-2ad6888d09b3ee46)
+
+running 1 test
+prompt 308 ids equal; 275 soft tokens vs float64 reference: max |diff| 8.351e0, range 6.637 (13.2 s)
+worst token cosine -0.0093156
+
+thread 'qwen2_audio_matches_reference_and_listens' (21817) panicked at crates/nexus-runtime/tests/qwen2_audio_real.rs:83:9:
+soft tokens differ from the reference by 8.35115523418817
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test qwen2_audio_matches_reference_and_listens ... FAILED
+
+failures:
+
+failures:
+    qwen2_audio_matches_reference_and_listens
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 24.29s
+
+error: test failed, to rerun pass `-p nexus-runtime --test qwen2_audio_real`

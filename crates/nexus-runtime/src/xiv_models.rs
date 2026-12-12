@@ -146,7 +146,14 @@ fn convert_gate() -> &'static tokio::sync::Semaphore {
 }
 
 /// `POST /v1/nexus/convert/stream`: SSE progress of a streaming conversion.
-pub async fn handle_convert_stream(State(state): State<Arc<RuntimeAppState>>, Json(req): Json<ConvertStream>) -> Response {
+pub async fn handle_convert_stream(State(state): State<Arc<RuntimeAppState>>, scope: Option<axum::Extension<crate::xiv_layer::TenantScope>>, Json(req): Json<ConvertStream>) -> Response {
+    // Profile row 1837: a tenant converts only inside its own model folder; its job id is registered under its prefix.
+    let scope = scope.map(|axum::Extension(t)| t);
+    let mdir = match crate::xiv_tenant_models::models_dir_for(&state.models_dir, scope.as_ref()) {
+        Ok(d) => d,
+        Err(e) => return refuse(StatusCode::INTERNAL_SERVER_ERROR, e),
+    };
+    let job_prefix = scope.as_ref().map(|t| t.0.clone()).unwrap_or_default();
     let Some(pol) = policy(req.policy.as_deref()) else {
         return refuse(StatusCode::BAD_REQUEST, "policy is q8_0, q4_0, f16, ternary_hybrid or ternary_all");
     };
@@ -158,12 +165,16 @@ pub async fn handle_convert_stream(State(state): State<Arc<RuntimeAppState>>, Js
     if !req.out.ends_with(".nxm") {
         return refuse(StatusCode::BAD_REQUEST, "out must end with .nxm");
     }
-    let out = match inside(&state.models_dir, &req.out) {
+    let out = match inside(&mdir, &req.out) {
         Ok(p) => p,
         Err(e) => return refuse(StatusCode::BAD_REQUEST, e),
     };
     // Resolve the source before any event is sent, so bad requests get a plain 4xx.
     let (src, expect_digest, label) = if let Some(r) = req.source.strip_prefix("ollama:") {
+        // SECURITY: the Ollama store is shared by every caller; a tenant-scoped call reads only its own folder (CWE-639).
+        if scope.is_some() {
+            return refuse(StatusCode::FORBIDDEN, "with a tenant scope the source must be a file in the tenant's own model folder");
+        }
         let root = ollama_root(&state.models_dir);
         let list = match nexus_ollama::ollama::list_ollama_models(&root) {
             Ok(l) => l,
@@ -174,7 +185,7 @@ pub async fn handle_convert_stream(State(state): State<Arc<RuntimeAppState>>, Js
             None => return refuse(StatusCode::NOT_FOUND, "no such Ollama model"),
         }
     } else {
-        let p = match inside(&state.models_dir, &req.source) {
+        let p = match inside(&mdir, &req.source) {
             Ok(p) => p,
             Err(e) => return refuse(StatusCode::BAD_REQUEST, e),
         };
@@ -263,7 +274,7 @@ pub async fn handle_convert_stream(State(state): State<Arc<RuntimeAppState>>, Js
             let hwm1 = vm_hwm_bytes().unwrap_or(0);
             let growth = hwm1.saturating_sub(hwm0.max(rss0));
             let card = scorecard(&report);
-            register_scorecard(&jid, card.clone());
+            register_scorecard(&format!("{job_prefix}{jid}"), card.clone());
             Ok(json!({"phase": "done", "job_id": jid, "out": out.file_name().map(|f| f.to_string_lossy().to_string()), "scorecard": card, "peak_rss_growth_bytes": growth, "ram_ceiling_bytes": CONVERT_RAM_CEILING_BYTES, "within_ram_ceiling": growth <= CONVERT_RAM_CEILING_BYTES, "elapsed_ms": t0.elapsed().as_secs_f64() * 1e3}))
         })
         .await;
@@ -460,8 +471,12 @@ pub fn graft(models_dir: &Path, req: &GraftRequest) -> Result<serde_json::Value,
 }
 
 /// `POST /v1/nexus/chimera/graft`.
-pub async fn handle_graft(State(state): State<Arc<RuntimeAppState>>, Json(req): Json<GraftRequest>) -> Response {
-    let dir = state.models_dir.clone();
+pub async fn handle_graft(State(state): State<Arc<RuntimeAppState>>, scope: Option<axum::Extension<crate::xiv_layer::TenantScope>>, Json(req): Json<GraftRequest>) -> Response {
+    // Profile row 1837: base, donors, staging, output and sidecar all live in the tenant's own folder.
+    let dir = match crate::xiv_tenant_models::models_dir_for(&state.models_dir, scope.as_ref().map(|axum::Extension(t)| t)) {
+        Ok(d) => d,
+        Err(e) => return refuse(StatusCode::INTERNAL_SERVER_ERROR, e),
+    };
     match tokio::task::spawn_blocking(move || graft(&dir, &req)).await {
         Ok(Ok(v)) => Json(v).into_response(),
         Ok(Err((s, m))) => refuse(s, &m),
@@ -486,14 +501,19 @@ fn register_scorecard(job_id: &str, card: serde_json::Value) {
 }
 
 /// `GET /v1/nexus/convert/:job_id/scorecard`: the fidelity scorecard of a finished `convert/stream` job.
-pub async fn handle_convert_scorecard(axum::extract::Path(job_id): axum::extract::Path<String>) -> Response {
+pub async fn handle_convert_scorecard(axum::extract::Path(job_id): axum::extract::Path<String>, scope: Option<axum::Extension<crate::xiv_layer::TenantScope>>) -> Response {
     // SECURITY: ids are caller input: fixed shape only (CWE-20).
     if !(job_id.starts_with("job_") && job_id.len() == 20 && job_id.bytes().skip(4).all(|b| b.is_ascii_hexdigit())) {
         return (StatusCode::BAD_REQUEST, Json(json!({"error": {"code": "invalid_request", "message": "bad job id"}}))).into_response();
     }
+    // Profile row 1837: a tenant sees only jobs registered under its prefix; an unscoped caller only unprefixed ones.
+    let key = match &scope {
+        Some(axum::Extension(t)) => t.scope(&job_id),
+        None => job_id.clone(),
+    };
     let q = scorecards().lock().unwrap_or_else(|p| p.into_inner());
-    match q.iter().find(|(id, _)| *id == job_id) {
-        Some((id, card)) => Json(json!({"job_id": id, "scorecard": card})).into_response(),
+    match q.iter().find(|(id, _)| *id == key) {
+        Some((_, card)) => Json(json!({"job_id": job_id, "scorecard": card})).into_response(),
         None => (StatusCode::NOT_FOUND, Json(json!({"error": {"code": "not_found", "message": "unknown job"}}))).into_response(),
     }
 }

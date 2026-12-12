@@ -208,6 +208,11 @@ pub struct ArchVariant {
     /// column. `None` for ordinary RoPE.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mrope_sections: Option<[usize; 3]>,
+    /// Interleaved M-RoPE (Qwen3-VL, llama.cpp `IMROPE`, Hugging Face `apply_interleaved_mrope`, PRC-18): rotary pair
+    /// `i` takes the height position when `i % 3 == 1 && i < 3 * h`, the width position when `i % 3 == 2 &&
+    /// i < 3 * w`, and the temporal one otherwise, instead of contiguous sections.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub mrope_interleaved: bool,
     /// Multiplies the shared expert's output by `sigmoid(w . x)` with the layer's `shared.gate_inp` vector
     /// (Qwen2-MoE / Qwen3.5-MoE `shared_expert_gate`). Read per layer from the tensor, so only documented here.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -436,10 +441,16 @@ pub struct VisionSpec {
     /// `None` for every other tower. Serde default keeps older manifests loadable.
     #[serde(default)]
     pub window_pattern: Option<usize>,
+    /// Qwen3-VL DeepStack (PRC-18): vision block indices whose output, merged 2 x 2 by its own merger, is added to
+    /// the text model's residual stream after text layer `k` for the `k`-th entry (picture tokens only). Empty for
+    /// every other tower. Serde default keeps older manifests loadable.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub deepstack: Vec<usize>,
 }
 
 /// Vision projector types (`clip.projector_type`) with a native implementation.
-pub const SUPPORTED_VISION_PROJECTORS: [&str; 4] = ["gemma3", "idefics3", "qwen2vl_merger", "qwen2.5vl_merger"];
+pub const SUPPORTED_VISION_PROJECTORS: [&str; 5] =
+    ["gemma3", "idefics3", "qwen2vl_merger", "qwen2.5vl_merger", "qwen3vl_merger"];
 
 impl VisionSpec {
     /// Side of the square window each soft token covers, in patches (Gemma 3: 4x4 average pool; Idefics3: the
@@ -460,7 +471,7 @@ impl VisionSpec {
     /// resized to multiples of `patch_size * merge` with at most `image_size^2` pixels, and each 2 x 2 patch window
     /// becomes one token). `tokens_per_image` is then the largest count, for a square picture.
     pub fn dynamic_resolution(&self) -> bool {
-        self.projector == "qwen2vl_merger" || self.projector == "qwen2.5vl_merger"
+        matches!(self.projector.as_str(), "qwen2vl_merger" | "qwen2.5vl_merger" | "qwen3vl_merger")
     }
 
     /// Qwen2.5-VL window side in merged tokens: the 112-pixel attention window (Hugging Face `window_size`, llama.cpp
@@ -502,7 +513,14 @@ impl VisionSpec {
             && match self.window_pattern {
                 None => true,
                 Some(n) => self.projector == "qwen2.5vl_merger" && (1..=self.layers).contains(&n),
-            };
+            }
+            // SECURITY: DeepStack layers only on Qwen3-VL, strictly ascending, inside the block count, at most 8
+            // (bounds the extra per-token work in the text model, CWE-400 / CWE-20).
+            && (self.deepstack.is_empty()
+                || (self.projector == "qwen3vl_merger"
+                    && self.deepstack.len() <= 8
+                    && self.deepstack.windows(2).all(|w| w[0] < w[1])
+                    && self.deepstack.iter().all(|&i| i < self.layers)));
         if !ok {
             return fmt_err("vision encoder geometry is outside the supported bounds");
         }
@@ -512,10 +530,11 @@ impl VisionSpec {
 
 /// Geometry of a Whisper-style audio encoder plus its projector into the text model (NRT-8), read from a llama.cpp
 /// `clip` GGUF with `clip.has_audio_encoder` (Voxtral: 128 mel bins, 32 blocks 1280 wide, 4-frame stacking into a
-/// two-layer MLP to the text width).
+/// two-layer MLP to the text width; Qwen2-Audio `qwen2a` (PRC-21): the same encoder, a stride-2 average pool before
+/// the final LayerNorm and one linear layer with bias to the text width).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct AudioSpec {
-    /// Projector type (`clip.projector_type`): `"voxtral"`.
+    /// Projector type (`clip.projector_type`): `"voxtral"` or `"qwen2a"`.
     pub projector: String,
     /// Log-mel bins per frame (128).
     pub n_mels: usize,
@@ -531,14 +550,15 @@ pub struct AudioSpec {
     pub eps: f32,
     /// Encoder frames per window after the stride-2 convolution (1500 for a 30 s Whisper window).
     pub max_positions: usize,
-    /// Consecutive encoder frames concatenated into one soft token (`clip.audio.projector.stack_factor`, 4).
+    /// Consecutive encoder frames that become one soft token: concatenated for Voxtral
+    /// (`clip.audio.projector.stack_factor`, 4), averaged for Qwen2-Audio (the fixed stride-2 pool, 2).
     pub stack_factor: usize,
     /// Text model width the projector outputs.
     pub projection_dim: usize,
 }
 
 /// Audio projector types (`clip.projector_type`) with a native implementation (NRT-8).
-pub const SUPPORTED_AUDIO_PROJECTORS: [&str; 1] = ["voxtral"];
+pub const SUPPORTED_AUDIO_PROJECTORS: [&str; 2] = ["voxtral", "qwen2a"];
 
 impl AudioSpec {
     /// Soft tokens one 30 s window becomes (Voxtral: 1500 / 4 = 375).
@@ -568,6 +588,8 @@ impl AudioSpec {
             // Whisper windows: 30 s of 10 ms frames, halved by the stride-2 convolution.
             && self.max_positions == 1500
             && (1..=16).contains(&self.stack_factor)
+            // Qwen2-Audio's pool is fixed at stride 2 (Hugging Face `AvgPool1d(2, 2)`).
+            && (self.projector != "qwen2a" || self.stack_factor == 2)
             && self.max_positions % self.stack_factor == 0
             && self.projection_dim == text_hidden;
         if !ok {
@@ -1784,7 +1806,9 @@ fn gguf_variant(
         "mamba2" => {
             v.ssm_groups = Some(u("ssm.group_count").unwrap_or(1));
         }
-        "qwen2vl" | "qwen25vl" => {
+        "qwen2vl" | "qwen25vl" | "qwen3vl" => {
+            // Qwen3-VL (PRC-18): the same sections, assigned to rotary pairs interleaved (llama.cpp IMROPE).
+            v.mrope_interleaved = family == "qwen3vl";
             // Qwen2-VL / Qwen2.5-VL text model (llama.cpp `build_qwen2vl`): Qwen2 with M-RoPE. The sections count
             // rotary pairs; they must cover exactly the rotated half of the head (NRT-5).
             let secs: Vec<usize> = gguf

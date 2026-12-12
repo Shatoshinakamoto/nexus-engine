@@ -170,9 +170,18 @@ runs.
 | 2026-12-12 16:55:36 | browser-agent | `eb3fdc7` | pass | [NTI-10 browser agent unit tests (parser, risk rules, approvals, text caps)](runs/2026-12-12_165536Z_browser-agent_eb3fdc7/RUN.md) |
 | 2026-12-12 16:55:29 | browser-agent | `eb3fdc7` | pass | [NTI-10 browser agent + nexus-browse with real headless Chromium](runs/2026-12-12_165529Z_browser-agent_eb3fdc7/RUN.md) |
 | 2026-12-12 16:55:06 | browser-agent | `eb3fdc7` | fail | [NTI-10 browser agent + nexus-browse with real headless Chromium; CAP-306 broker regression](runs/2026-12-12_165506Z_browser-agent_eb3fdc7/RUN.md) |
+| 2026-12-12 16:45:23 | runtime-vision | `c592568` | pass | [PRC-18 Qwen3-VL regressions: vision_native, mpi_inject_image, nexus-ollama lib (without the disk-floor-bound lora_native](runs/2026-12-12_164523Z_runtime-vision_c592568/RUN.md) |
+| 2026-12-12 16:44:58 | runtime-vision | `c592568` | fail | [PRC-18 Qwen3-VL regressions rerun with the cloud disk floor lowered](runs/2026-12-12_164458Z_runtime-vision_c592568/RUN.md) |
+| 2026-12-12 16:39:59 | runtime-vision | `c592568` | fail | [PRC-18 Qwen3-VL regressions: runtime lib (vision, tokenizer, mrope, engine), vision_native, mpi_inject_image, lora_nativ](runs/2026-12-12_163959Z_runtime-vision_c592568/RUN.md) |
+| 2026-12-12 16:34:19 | runtime-vision | `c592568` | pass | [PRC-18 Qwen3-VL 2B native vision vs Hugging Face (float64 tower, float32 end to end)](runs/2026-12-12_163419Z_runtime-vision_c592568/RUN.md) |
+| 2026-12-12 16:14:08 | runtime-audio | `437b3ed` | pass | [PRC-21 regressions: runtime audio/tokenizer/vision unit tests + nexus-ollama lib](runs/2026-12-12_161408Z_runtime-audio_437b3ed/RUN.md) |
+| 2026-12-12 16:12:27 | runtime-audio | `437b3ed` | pass | [PRC-21 Qwen2-Audio 7B native audio vs float64 Hugging Face reference + real chat](runs/2026-12-12_161227Z_runtime-audio_437b3ed/RUN.md) |
+| 2026-12-12 16:08:25 | claude-ui | `f1ff7a6` | pass | [Develop editable boards (G-17): npm test](runs/2026-12-12_160825Z_claude-ui_f1ff7a6/RUN.md) |
+| 2026-12-12 16:05:53 | fourth-mode-caps | `dc493b0` | pass | [fourth-mode-caps](runs/2026-12-12_160553Z_fourth-mode-caps_dc493b0/RUN.md) |
 | 2026-12-12 15:57:53 | roster-routing | `6451bb0` | partial | [NTI-12 routing study: lexical tree/search and embedding role pickers on the 50-task labelled set (80% gate not met)](runs/2026-12-12_155753Z_roster-routing_6451bb0/RUN.md) |
 | 2026-12-12 15:57:18 | roster | `4df7426` | pass | [NTI-12: agency_agents_sync.py refusal tests and manifest verify of the pinned roster](runs/2026-12-12_155718Z_roster_4df7426/RUN.md) |
 | 2026-12-12 15:56:00 | roster | `4df7426` | pass | [NTI-12: agent roster import (283/283) and role picker on the pinned agency-agents copy; full nexus-catdb suite](runs/2026-12-12_155600Z_roster_4df7426/RUN.md) |
+| 2026-12-12 15:55:49 | fourth-mode-caps | `6934ea5` | fail | [fourth-mode-caps](runs/2026-12-12_155549Z_fourth-mode-caps_6934ea5/RUN.md) |
 | 2026-12-12 15:36:41 | fourth-mode-caps | `72220a6` | pass | [XIV engine columns on slices/pin + linearize-ssm](runs/2026-12-12_153641Z_fourth-mode-caps_72220a6/RUN.md) |
 | 2026-12-12 15:35:42 | xiv-slices-pin | `883b7d5` | pass | [xiv-slices-pin](runs/2026-12-12_153542Z_xiv-slices-pin_883b7d5/RUN.md) |
 | 2026-12-12 15:35:39 | claude-rust | `7833d31` | pass | [claude-rust parity test with the new bridge actions](runs/2026-12-12_153539Z_claude-rust_7833d31/RUN.md) |

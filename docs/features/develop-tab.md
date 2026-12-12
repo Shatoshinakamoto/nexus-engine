@@ -211,6 +211,13 @@ so a run or artifact naming an item in one app names the same item in the other,
 records. Check approvals and results never come along: approve each check again here. Items done in the IDE arrive in
 review until their checks pass here. Code: `claude-rust/core/src/develop_import.rs`.
 
+### Editable boards (G-17, D25/D26)
+
+Plan has four boards (Planning, Todos, Goals, Roadmap) over the board store, laid out after FocusQueue (credited in
+[CREDITS.md](../../CREDITS.md)). Tick **Edit boards** (opt-in, off at each start) to Move up/down within a column, edit a
+card's title and detail, and **Move to board**. Same `itemUpdate`/`itemMove` actions, same gates; no new route.
+Tests: `claude-ui/tests/develop.test.ts` (`reorderValue`, demo `itemMove` order).
+
 ## 2. How it works
 
 ```mermaid
