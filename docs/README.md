@@ -286,6 +286,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/features/claude-desktop.md`](./features/claude-desktop.md) | The redesigned NEXUS Desktop: the Tauri 2 app and Rust core (`claude-rust/`) with its React interface (`claude-ui/`), MCP gateway as a single executable, first-run wizard, approvals inbox, installers and signing; the Electron shell was removed on 2026-11-24 (step N5). This is the default desktop app. |
 
 ---
+- [`qa/livecodebench-method.md`](qa/livecodebench-method.md) - LiveCodeBench method: NEXUS's main test method for every model and format (owner rule 2026-12-12), problem sets, grading sandbox, LCB rows.
 - [`qa/pc-pass-desktop-p2p-release.md`](qa/pc-pass-desktop-p2p-release.md) - PC pass list for the desktop, P2P porting, remediation, release and audit rows the cloud cannot close.
 - [`qa/mock-audit-2026-11-29.md`](qa/mock-audit-2026-11-29.md) - Codebase-wide audit of mocks, placeholders, fabricated values and unearned roadmap ticks, with the fix status of each finding.
 - [`qa/real-run/w1-runtime.md`](qa/real-run/w1-runtime.md) - W1 real-run results: runtime with real models, parity with `transformers`, server runs, findings and not-run list.
@@ -380,6 +381,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/commands/nexus-fit.md`](./commands/nexus-fit.md) | `nexus-fit` (experimental): predict model fit and decode speed from a bandwidth probe and GGUF headers. |
 | [`docs/commands/latency-lab.md`](./commands/latency-lab.md) | `latency_lab` (test tooling): tokeniser, prefill, decode, sampler and pool-dispatch latency of one model, as JSON |
 | [`docs/commands/grow.md`](./commands/grow.md) | `nexus-runtime grow` and `grow-scan`: grow a GGUF model (depth, widen, MoE) from a JSON plan, optionally into a `.nxm`; find growable local models. |
+| [`docs/commands/nexus-lcb.md`](./commands/nexus-lcb.md) | `scripts/lcb/nexus_lcb.py`: LiveCodeBench harness (fetch, select, gen, sandboxed eval, score, compare). |
 | [`docs/commands/history-test.md`](./commands/history-test.md) | `scripts/history_test.py`: record, add to, note, invalidate, index and verify test runs in `HistoryTest/`. |
 | [`docs/commands/bench-archive.md`](./commands/bench-archive.md) | `scripts/bench_archive.py`: candidates, add, backfill, index and verify benchmark entries in `HistoryTest/benchmarks/`. |
 | [`docs/commands/unx-fetch-headers.md`](./commands/unx-fetch-headers.md) | `scripts/unx-fetch-headers.py`: header-only download of pinned public model files into the fingerprint fixtures (`UNX-DET-03`). |
