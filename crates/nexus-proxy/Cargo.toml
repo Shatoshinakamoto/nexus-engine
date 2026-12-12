@@ -29,6 +29,11 @@ path = "src/bin/nexus-artex.rs"
 name = "nexus-browse"
 path = "src/bin/nexus-browse.rs"
 
+# NTI-11: renders one page with JavaScript for site learning (one JSON request on stdin, one answer on stdout).
+[[bin]]
+name = "nexus-render"
+path = "src/bin/nexus-render.rs"
+
 [dependencies]
 nexus-p2p-profile.workspace = true
 # `sqlite-nx`: the fourth-mode database engine behind the opt-in /v1/nexus/db routes (NEXUS_SQLITE_NX=1).
@@ -81,6 +86,10 @@ nexus-runtime = { path = "../nexus-runtime" }
 # TEST ONLY: tests/fourth_mode_xiv_proxy_layer.rs speaks to the Domain XIV column 13 multiplexed WebSocket.
 # Same exact pin the runtime crate's tests use (already in Cargo.lock via axum "ws"); OSV checked 2026-12-08.
 tokio-tungstenite = { version = "=0.24.0", default-features = false, features = ["connect"] }
+# TEST ONLY (NTI-11): tests/nti11_render_javascript.rs drives site learning with the real `nexus-render` helper.
+# Workspace path crates, no new third-party code.
+nexus-sitelearn.workspace = true
+nexus-catdb.workspace = true
 [target.'cfg(windows)'.dependencies]
 # SECURITY: wasmi pinned to 2.0.6 (2026-12-12). Root cause of the Windows debug STATUS_ACCESS_VIOLATION in the
 # MCP-NX WASM tests: wasmi <= 2.0.5 let the generic `Caller::get_export` (called by our WASI host functions) be
