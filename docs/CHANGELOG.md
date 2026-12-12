@@ -6,6 +6,19 @@
 - Tests `xiv_profile_tenant_convert_harvest_graft`, `xiv_profile_epistemic_slicer`. Rows CAP-1837 and CAP-1857 verified. Run `HistoryTest/runs/2026-12-12_160553Z_fourth-mode-caps_dc493b0` (45/45).
 ### Changed
 - `xiv_layer_streamed_endpoints_qualities` places its convert source in each tenant folder (conversions are tenant-scoped now).
+## 2026-12-12 - Native Ministral 3 (PRC-18b)
+
+- **Added** Ministral 3 support: the `pixtral` projector with a 2 x 2 patch merger (`vision_pixtral.rs`,
+  `compiler.rs`), the Llama-4 style attention temperature (`ArchVariant.attn_temperature`, `engine.rs`), the Mistral 3
+  chat format (`tokenizer.rs`; default system text from the template, tools after the system turn, pictures) and
+  `InferenceState::start_rotary_positions_at` (hidden test hook). Fetch id `ministral-3-3b-gguf` (Apache-2.0).
+- **Fixed** the YaRN magnitude for llama.cpp files that write `rope.scaling.yarn_log_multiplier` (Hugging Face
+  `mscale_all_dim`) on the generic path. `mistral3` cos/sin were scaled by 1 + 0.1 ln 16 before, which Hugging Face
+  does not do. The converter also reads the `yarn_beta_fast` / `yarn_beta_slow` key names.
+- **Tests:** `tests/ministral3_real.rs` checks text logits against float64 Hugging Face at two position ranges,
+  prompt ids and the picture span against Hugging Face, and the greedy answer against llama.cpp. Runs `175042Z` and
+  `175120Z`.
+
 ## 2026-12-12 - Native Pixtral vision (PRC-18)
 
 - **Added** projector `pixtral` (`vision_pixtral.rs`, `arch.rs`, `compiler.rs`, `engine.rs` `VisionTower::Pixtral`):

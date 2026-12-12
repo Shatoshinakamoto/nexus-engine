@@ -1,0 +1,78 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e274c06b622999403e6dbcb038feb231bb2a85cdb82040dc3ca46848fc9eedfa",
+   "size": 2401
+  },
+  "artifacts/llamacpp-reference-ministral3.txt": {
+   "sha256": "3ae9d07417bd403654cb0a773e7951e17cbc662b05454ba2baba84cc1588f2d2",
+   "size": 475
+  },
+  "artifacts/make_shapes392.py": {
+   "sha256": "fe73146eb85d7926282beb26bd2b726d416d1890e71c792dc9c109ad1a463ca4",
+   "size": 622
+  },
+  "artifacts/ministral3_ref.py": {
+   "sha256": "93fe1e29cbe051db085a0847b04407c884527f8d614a95f52b06caa140239046",
+   "size": 5207
+  },
+  "artifacts/ministral3_vision_ref.py": {
+   "sha256": "739a8619d58de75959ebbf9ddf0eee3acdc42f72bd065a445eea5cbd0fa39f8b",
+   "size": 4447
+  },
+  "command.txt": {
+   "sha256": "eb5d2dedb9fff9b8d297cd33eed3c31001bdc904db873e95cdf165987844a03b",
+   "size": 139
+  },
+  "environment.md": {
+   "sha256": "a4c26018e7bf4b50ae7b9db7c08604fdee1a746da577b00d02bafecc98492117",
+   "size": 359
+  },
+  "logs/output.log": {
+   "sha256": "e61df70775e2017d53bd4d48fd2fd3adf852d46e3bf9ad999547fee07af5d526",
+   "size": 958
+  },
+  "results/summary.txt": {
+   "sha256": "c1bfddefedb70c5086d28f9a23a1a0ea440e637aa2dc4f8c0f99c4c1576161c9",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "01bc5ec062695dbb42c81613c076541f0c366869743b5120bf5866cc06e1e89f",
+  "run_id": "2026-12-12_171729Z_runtime_67724af"
+ },
+ "run": {
+  "area": "runtime-vision",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "7cfac75698e41ecd48111478495b86edd8485012",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T17:50:42Z",
+  "dirty": false,
+  "duration_s": 29.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_175042Z_runtime-vision_7cfac75",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "hostname": 1
+   }
+  },
+  "requested_by": "PRC-18b Ministral 3 (thread: Add more native model families)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Ministral 3 3B native: float64 HF text logits (offset 0 and 16384), HF picture span, llama.cpp greedy answer",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
