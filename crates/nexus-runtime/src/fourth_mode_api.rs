@@ -24,6 +24,7 @@ use axum::extract::{Path as AxPath, Query, State};
 use axum::response::sse::{Event, KeepAlive, Sse};
 use axum::response::{IntoResponse, Response};
 use axum::Json;
+use axum::Extension;
 use nexus_ollama::safetensors_nx::{carve_submodel_cells, compile_ffn_to_cell_major, compute_cells_merkle_root, CellMajorMicroCell};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeSet, HashMap};
@@ -177,9 +178,12 @@ pub(crate) async fn handle_models_merge_delta(Json(req): Json<MergeDeltaRequest>
 pub(crate) async fn handle_sweep_lifecycle(
     State(state): State<Arc<RuntimeAppState>>,
     AxPath((id, action)): AxPath<(String, String)>,
+    scope: Option<Extension<crate::xiv_layer::TenantScope>>,
     body: Option<Json<serde_json::Value>>,
 ) -> ApiResult<Json<serde_json::Value>> {
     validate_sweep_id(&id)?;
+    // Profile row 1834: a tenant's path id is scoped to its (tenant, workspace) namespace (set by the quality layer).
+    let id = match &scope { Some(Extension(t)) => t.scope(&id), None => id };
     match action.as_str() {
         "pause" | "resume" => {
             if !state.active_sweeps.read().await.contains_key(&id) {
@@ -247,8 +251,11 @@ pub(crate) async fn handle_sweep_certificate(
     State(state): State<Arc<RuntimeAppState>>,
     AxPath(id): AxPath<String>,
     Query(q): Query<std::collections::HashMap<String, String>>,
+    scope: Option<Extension<crate::xiv_layer::TenantScope>>,
 ) -> ApiResult<Json<serde_json::Value>> {
     validate_sweep_id(&id)?;
+    // Profile row 1834: a tenant's path id is scoped to its (tenant, workspace) namespace (set by the quality layer).
+    let id = match &scope { Some(Extension(t)) => t.scope(&id), None => id };
     let root = q.get("codebase_merkle_root").cloned().unwrap_or_else(|| "merkle_root_default".into());
     // SECURITY: the root is echoed into a hash and a JSON field, so it is length- and charset-bounded (CWE-20).
     if root.len() > 128 || !root.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-') {
@@ -354,8 +361,11 @@ pub(crate) async fn handle_sweep_heatmap(
     State(state): State<Arc<RuntimeAppState>>,
     AxPath(id): AxPath<String>,
     Query(q): Query<HeatmapQuery>,
+    scope: Option<Extension<crate::xiv_layer::TenantScope>>,
 ) -> ApiResult<Response> {
     validate_sweep_id(&id)?;
+    // Profile row 1834: a tenant's path id is scoped to its (tenant, workspace) namespace (set by the quality layer).
+    let id = match &scope { Some(Extension(t)) => t.scope(&id), None => id };
     let max_events = q.max_events.unwrap_or(1).clamp(1, 200);
     let interval = std::time::Duration::from_millis(q.interval_ms.unwrap_or(500).clamp(50, 5000));
     if !state.active_sweeps.read().await.contains_key(&id) {
