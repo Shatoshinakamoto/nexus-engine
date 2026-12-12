@@ -1,3 +1,18 @@
+## 2026-12-12 - Domain XII DMA-BUF rows stay open (lead's ruling)
+
+### Changed
+- The GPU tests for CAP-470, CAP-1638..1702 (step 8) and CAP-13661..13860 now list those ids as "Related, NOT
+  verified": titles that promise DMA-BUF import do not tick on the WebGPU texture path. Only the 32 Domain XII
+  column-16 cells (CAP-12877+25n, n = 0..31) tick after the PC run. See `docs/features/fourth-mode-gpu-texture-tensor.md`.
+
+## 2026-12-12 - Fourth mode Domain VI: GPU column cells, stream SSM check for the Noise transport
+### Added
+- `check_ssm_coupling_stream` in the shared deep-grid harness (content equality for per-call framed stream engines)
+  and `DeepMesh::open_frames`; Domain VI Noise transport column 3 (8 ids) uses it.
+- `deep_vi_gpu_*`: the 40 Domain VI column-16 GPU cells on `fourth_mode_gpu_coexec`, `#[ignore]`d (PC: FM-PC-VI-15).
+### Open on purpose
+- Column 3 for sync, skill and bundle (24 ids): their carried state is the growing item set, not O(1).
+
 ## 2026-12-12 - NTI second pass: inventory of every ask and link (item 00)
 
 ### Added

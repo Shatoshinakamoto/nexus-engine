@@ -1,0 +1,43 @@
+   Compiling nexus-embodb v0.1.0 (A:\nexus-tests\pcpass-e79c9bb\wt5\crates\nexus-embodb)
+    Finished `release` profile [optimized] target(s) in 2.46s
+     Running tests\saga_fs.rs (A:\nexus-tests\pcpass-e79c9bb\target5\release\deps\saga_fs-1cd8beaac915cc4a.exe)
+
+running 10 tests
+test irreversible_actions_need_an_exact_approval_and_compensations_are_listed ... ok
+test mcp_saga_record_refuses_model_self_approval ... ok
+test hostile_paths_and_overwrites_refused ... ok
+test large_files_become_irreversible_and_gated ... ok
+test mcp_journal_tools_never_include_approval ... ok
+test undo_since_walks_across_sagas ... ok
+test undo_stops_at_the_persons_later_change ... ok
+test undo_restores_files_and_settings_exactly ... ok
+test journal_file_reopens_and_refuses_other_kinds ... FAILED
+test bench_small_run_undoes_everything_and_keeps_the_persons_edit ... ok
+
+failures:
+
+---- journal_file_reopens_and_refuses_other_kinds stdout ----
+
+thread 'journal_file_reopens_and_refuses_other_kinds' (29784) panicked at crates\nexus-embodb\tests\saga_fs.rs:371:33:
+called `Result::unwrap()` on an `Err` value: Os { code: 32, kind: Uncategorized, message: "The process cannot access the file because it is being used by another process." }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    journal_file_reopens_and_refuses_other_kinds
+
+test result: FAILED. 9 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.05s
+
+error: test failed, to rerun pass `-p nexus-embodb --test saga_fs`
+     Running tests\vault.rs (A:\nexus-tests\pcpass-e79c9bb\target5\release\deps\vault-6d9bbaef1873f60c.exe)
+
+running 4 tests
+test hostile_input_refused ... ok
+test blind_fill_policies_and_log ... ok
+test encrypted_at_rest_tamper_and_key_file ... ok
+test mcp_never_returns_values_and_cli_reads_value_from_stdin ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.32s
+
+error: 1 target failed:
+    `-p nexus-embodb --test saga_fs`
