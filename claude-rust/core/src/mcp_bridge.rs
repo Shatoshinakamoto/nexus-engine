@@ -281,7 +281,9 @@ impl Bridge {
             title: format!("Run {} on {}?", crate::describe::quote(&tool, 80), crate::describe::quote(&c.name, 80)),
             detail: vec![
                 format!("Connector: {} ({})", crate::describe::quote(&c.name, 80), crate::describe::quote(&host, 80)),
-                format!("Arguments: {}", crate::describe::quote(&shown, 600)),
+                // SECURITY: NTI-69: the model-written arguments are the action, so they are shown in full; the
+                // dialog pages long text and refuses a request too long to show (CWE-451), never a cut copy.
+                format!("Arguments: {}", crate::describe::quote(&shown, crate::describe::FULL)),
                 "A Develop chat asked for this tool. It may read or change data in that service.".into(),
             ],
             body: json!({ "id": c.id, "tool": tool }),

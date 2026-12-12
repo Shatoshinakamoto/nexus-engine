@@ -13,6 +13,25 @@
 - **Verification:** `teach_a_file_sends_the_document_to_catdb_teach_and_logs_no_content` (7 refusals before any
   request, exact body, refusal code shown, no content in Activity), catdb_bridge unit tests, claude-ui catdb and
   traversal tests, parity 13/13 (run `HistoryTest/runs/2026-12-12_220659Z_claude-rust_084f47e`).
+## 2026-12-12 — Approval prompts showed cut or unfiltered text (NTI-69 audit)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-150 (terminal escape injection), CWE-451 (UI misrepresentation of critical
+  information), OWASP LLM08
+- **Severity:** no CVSS scored (found in our own audit, not exploited). A model's `EDIT:` lines reached the
+  terminal unfiltered, so an ESC sequence could erase or rewrite lines above the `[y/N]` question; a `FILE:`
+  approval showed only line counts; desktop dialogs cut model-written tool arguments at 600 characters, check
+  arguments at 300 and local connector arguments at 200, so padding could push the harmful part out of view; the
+  check dialog's title used a name the proposer chose.
+- **Affected:** `claude-rust/core/src/agent_cli.rs`, `agent_stream.rs`, `develop_bridge.rs`, `mcp_bridge.rs`,
+  `local_mcp_bridge.rs`; `crates/nexus-proxy/src/bin/nexus-browse.rs` (labels only); up to `6118af03`.
+- **What changed:** `agent_cli::terminal_safe` on every terminal approval; `FILE:` approvals show the diff; the three
+  desktop dialogs show the raw action whole through `describe::FULL` (the existing pager refuses a request too long
+  to show, never a cut copy); the check title names the program and the name is labelled with its author.
+- **Why it is secure now:** the person decides on the exact action (NIST AC-3, CWE-451) and written text cannot
+  steer the terminal (CWE-150). Open: no desktop view for the MCP gateway's held calls and MCP-NX cards, and tool
+  arguments past 2,000 characters are still cut on the terminal (row NTI-86).
+- **Verification:** `cargo test -p claude-rust-core`: 406 passed, 0 failed (392 lib tests incl. the two new NTI-69
+  tests); `cargo build -p nexus-proxy --bin nexus-browse` ok. HistoryTest run `HistoryTest/runs/2026-12-12_215507Z_approval-surfaces_9f1508a`.
 
 ## 2026-12-12 - SDXL fast CPU kernels: one bounds-checked unsafe call, vendored candle blocks (PRC-20 speed)
 - **Type:** hardening

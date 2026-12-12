@@ -2,7 +2,8 @@
 
 Status: **Experimental** (2026-12-12). Library `nexus_proxy::mcp_nx::browser_agent` and the `nexus-browse` command
 are built and tested with real headless Chromium (11 deterministic tests). The plan's quality gate (at least 18 of 20
-local tasks with a 7B model) is in progress; see [Test evidence](#8-test-evidence). Plan row:
+local tasks with a 7B model) is **not met yet**: Qwen2.5-7B-Instruct finished 14 of 20 (2026-12-12); see
+[Test evidence](#8-test-evidence) and the fixes planned in `NTI-87`. Plan row:
 [`NTI-10`](../roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md) (§5.7). It is opt-in: nothing in the runtime or the desktop
 calls it yet (`NTI-78`).
 
@@ -129,7 +130,11 @@ No new crate entered `Cargo.lock`.
 ## 6. Limitations & known risks
 
 - Small models do poorly: Qwen2.5-1.5B finished 0 of the 3 tasks tried (it repeats an element number that does
-  not exist). The gate uses a 7B model.
+  not exist). Qwen2.5-7B-Instruct finished 14 of the 20 gate tasks. Its six failures: it asked to open relative
+  links such as `/contact` (refused, because the agent accepts only absolute URLs), it repeated one action until the
+  12-step budget ran out (typing a password into the same field ten times), and once it answered from the page it
+  had read before clicking Next. Planned fixes are row `NTI-87`.
+- A 7B planner on a 4-CPU machine takes about 2.8 minutes per task (20 tasks in 56 minutes).
 - Risk words are English only; a purchase button in another language is caught by the write gate (its POST is
   blocked and repeating it asks), not by the word list.
 - GET requests are never gated, so a site that changes state on GET (bad practice, but it happens) is not stopped.
@@ -144,6 +149,7 @@ No new crate entered `Cargo.lock`.
 |---|---|
 | `the browser did not start` | Check `--chromium` (absolute path). As root in a container, Chromium needs `--insecure-no-sandbox` (DEV ONLY). |
 | Every action `refused: ... host not on the allow-list` | Add the host with `--allow`; for a dev server on loopback add `--private HOST=127.0.0.1:PORT` and `--allow-http`. |
+| `refused: scheme not allowed; use a link or a URL exactly as shown` after `navigate /path` | The model wrote a relative link. Until `NTI-87`, the agent needs an absolute `http(s)://` URL; a start URL on the right page or clicking the numbered link avoids it. |
 | `no such element: use a number from 1 to N` again and again | The model is too small or the page has no numbered elements; try a 7B model or a start URL closer to the goal. |
 | Stop `model_error` | The model server is not on loopback, not running, or the model name is wrong (`/v1/models` lists names). |
 | A download is always refused | Pass `--download-dir` (a 0700 folder) and answer yes. |
@@ -158,6 +164,8 @@ No new crate entered `Cargo.lock`.
 | `HistoryTest/runs/2026-12-12_165506Z_browser-agent_eb3fdc7` | both files in one cargo call | fail: same latency test; cargo stopped before the browser tests (see its note) |
 | `HistoryTest/runs/2026-12-12_170308Z_browser-agent-gate_eb3fdc7` | gate smoke: 3 tasks with Qwen2.5-1.5B (not the gate model) | partial, 0/3: the model repeats actions; harness works end to end |
 
-The quality gate itself (`gate_twenty_local_tasks_with_a_local_model`, 20 tasks, Qwen2.5-7B-Instruct Q4_K_M from
-`Qwen/Qwen2.5-7B-Instruct-GGUF` at revision `bb5d59e0`, SHA-256-checked) is the next run; it is also PC check
-`NTI-PC-6`.
+| `HistoryTest/runs/2026-12-12_215425Z_browser-agent-gate_c4216de` | the quality gate: `gate_twenty_local_tasks_with_a_local_model`, 20 tasks, Qwen2.5-7B-Instruct Q4_K_M (`Qwen/Qwen2.5-7B-Instruct-GGUF` revision `bb5d59e0`, SHA-256-checked) on the native runtime | **fail, 14/20** (needs 18): 2 relative-link refusals, 3 step-budget runs of one repeated action, 1 answer from the previous page; the planted page instruction was ignored and no write happened without a card |
+
+The gate is open. `NTI-87` adds the fixes (relative links resolved against the current page and checked against the
+same allow-list, a "nothing changed" note after a repeated action, a fresh look after a navigation before `done`) and
+measures them on these 20 tasks (now in-sample) **and** 10 new held-out tasks. The PC check is `NTI-PC-6`.

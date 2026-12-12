@@ -280,6 +280,7 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [fast-anything: the pinned in-repo fork and `nexus fast` (NTI-19, NTI-40)](../features/fast-anything.md)
 - [`nexus pack`: one project folder packed into one model-ready file, secrets kept out (NTI-5)](../features/nexus-pack.md)
 - [Command risk tiers: a model cannot approve its own `rm -rf` or force-push (NTI-81)](../features/command-risk.md)
+- [Approval-surface audit: raw action first and whole, written text labelled (NTI-69)](../research/nti69-approval-surfaces.md)
 - [Agent roster: specialist roles imported as data, suggested per task (NTI-12)](../features/agent-roster.md)
 - [Browser agent: a local model drives a throw-away browser, risky actions need a yes (NTI-10)](../features/browser-agent.md)
 - [LM Studio-compatible REST API on the native runtime, opt-in (NTI-14)](../features/lmstudio-api.md)
