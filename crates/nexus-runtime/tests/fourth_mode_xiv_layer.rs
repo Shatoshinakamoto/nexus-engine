@@ -550,3 +550,86 @@ async fn xiv_layer_audit_chain_every_endpoint() {
     let r = call(&base, "POST", "/v1/nexus/slices/configure", b"{}", &[("x-nexus-audit", "yes")], "", true).await;
     assert_eq!(r.status, 400);
 }
+
+/// CAP-14880 CAP-14905 CAP-14930 CAP-14980 CAP-15005 CAP-15030 CAP-15055 CAP-15080 CAP-15105 CAP-15130 CAP-15180 CAP-15205 CAP-15230 CAP-15255 CAP-15280 CAP-15305 CAP-15330 CAP-15355 CAP-15380 CAP-15405 CAP-15430 CAP-15455 CAP-15480 CAP-15505 CAP-15530 CAP-15555 CAP-15580 CAP-15605 CAP-15630 CAP-15655 CAP-15680 CAP-15705 CAP-15730 CAP-15755 CAP-15805 CAP-15880 CAP-15830 CAP-15905 CAP-15930 CAP-15955 CAP-15980 CAP-16005 CAP-16030 CAP-16055 CAP-16080 CAP-16105 CAP-16130 CAP-16155 CAP-16180 CAP-16505 CAP-16530 CAP-16555 CAP-16580 CAP-16605 CAP-16655 CAP-16680 CAP-16705 CAP-16730 CAP-16755 CAP-16780 CAP-16805 CAP-16830 CAP-16855: Merkle ETag and differential page answer on every existing non-streaming grid endpoint: with `x-nexus-delta: 1` the answer is cut into 4 KiB
+/// pages and carries `etag: "nxm1-<root>"`, `x-nexus-merkle-root` and `x-nexus-pages`, the root equal to an independently computed Merkle root of the page hashes; a
+/// request whose `if-none-match` is the current root gets `304` with no body, a request with `x-nexus-delta-base: <root>` of a remembered answer gets
+/// `application/vnd.nexus.delta+json` holding only the pages whose hash changed (rebuilding the base from them reproduces the new root, and a changed page in a
+/// five-page answer is the only page returned), an unknown base falls back to the full body, and malformed delta headers are refused with 400.
+#[tokio::test]
+async fn xiv_layer_merkle_etag_every_endpoint() {
+    // Independent reference (not the server's code): leaf = SHA-256(0x00 || page), node = SHA-256(0x01 || l || r), odd node promoted.
+    fn ref_root(body: &[u8]) -> String {
+        let mut level: Vec<Vec<u8>> = if body.is_empty() { vec![Sha256::digest([0u8]).to_vec()] } else { body.chunks(4096).map(|c| { let mut h = Sha256::new(); h.update([0u8]); h.update(c); h.finalize().to_vec() }).collect() };
+        while level.len() > 1 {
+            level = level.chunks(2).map(|p| if p.len() == 2 { let mut h = Sha256::new(); h.update([1u8]); h.update(&p[0]); h.update(&p[1]); h.finalize().to_vec() } else { p[0].clone() }).collect();
+        }
+        hex::encode(&level[0])
+    }
+    let (base, _dir) = server("merkle").await;
+    let mut bad = Vec::new();
+    for (idx, m, p) in ENDPOINTS {
+        if matches!(idx, 11 | 36 | 70) {
+            continue; // SSE answers are never buffered (bypass-streaming)
+        }
+        let body = body_for(m);
+        let a = call(&base, m, p, &body, &[("x-nexus-delta", "1")], "", true).await;
+        let root_a = h(&a, "x-nexus-merkle-root").unwrap_or("").to_string();
+        let pages = a.body.len().div_ceil(4096).max(1).to_string();
+        let mut ok = a.status < 500 && root_a == ref_root(&a.body) && h(&a, "etag") == Some(format!("\"nxm1-{root_a}\"").as_str()) && h(&a, "x-nexus-pages") == Some(pages.as_str());
+        // Conditional request with the first answer's root: 304 only when the root really is unchanged, never otherwise.
+        let inm = format!("\"nxm1-{root_a}\"");
+        let b = call(&base, m, p, &body, &[("x-nexus-delta", "1"), ("if-none-match", &inm)], "", true).await;
+        let root_b = h(&b, "x-nexus-merkle-root").unwrap_or("").to_string();
+        if b.status == 304 {
+            ok &= b.body.is_empty() && root_b == root_a && a.status < 300;
+        } else {
+            ok &= root_b != root_a || a.status >= 300;
+        }
+        // Differential answer against the remembered root: rebuilding from the changed pages must reproduce the new root.
+        let d = call(&base, m, p, &body, &[("x-nexus-delta", "1"), ("x-nexus-delta-base", &root_a)], "", true).await;
+        let root_d = h(&d, "x-nexus-merkle-root").unwrap_or("").to_string();
+        if h(&d, "content-type") == Some("application/vnd.nexus.delta+json") {
+            let v: serde_json::Value = serde_json::from_slice(&d.body).unwrap_or_default();
+            let total = v["total_len"].as_u64().unwrap_or(0) as usize;
+            let mut rebuilt = a.body.clone();
+            rebuilt.resize(total.div_ceil(4096) * 4096, 0);
+            for c in v["changed"].as_array().cloned().unwrap_or_default() {
+                let i = c["index"].as_u64().unwrap_or(0) as usize;
+                let data = hex::decode(c["data_hex"].as_str().unwrap_or("")).unwrap_or_default();
+                rebuilt[i * 4096..i * 4096 + data.len()].copy_from_slice(&data);
+            }
+            rebuilt.truncate(total);
+            ok &= v["delta"] == true && v["base"] == root_a.as_str() && ref_root(&rebuilt) == root_d && v["root"] == root_d.as_str() && h(&d, "x-nexus-delta").map_or(false, |x| x.starts_with("pages="));
+        } else {
+            ok &= root_d == ref_root(&d.body) && a.status >= 300;
+        }
+        // Unknown base: the full answer, labelled.
+        let u = call(&base, m, p, &body, &[("x-nexus-delta", "1"), ("x-nexus-delta-base", &"a".repeat(64))], "", true).await;
+        ok &= h(&u, "x-nexus-delta") == Some("full-base-unknown") && h(&u, "x-nexus-merkle-root").unwrap_or("") == ref_root(&u.body);
+        // Malformed headers are refused before the handler runs.
+        let e1 = call(&base, m, p, &body, &[("x-nexus-delta", "2")], "", true).await;
+        let e2 = call(&base, m, p, &body, &[("x-nexus-delta-base", &"a".repeat(64))], "", true).await;
+        let e3 = call(&base, m, p, &body, &[("x-nexus-delta", "1"), ("x-nexus-delta-base", &"A".repeat(64))], "", true).await;
+        ok &= e1.status == 400 && e2.status == 400 && e3.status == 400;
+        if !ok {
+            bad.push(format!("{idx} {m} {p}: a={} b={} d={} roota={} ref={} etag={:?} pages={:?} dct={:?} dnote={:?} u={:?} e={} {} {}", a.status, b.status, d.status, root_a, ref_root(&a.body), h(&a, "etag"), h(&a, "x-nexus-pages"), h(&d, "content-type"), h(&d, "x-nexus-delta"), h(&u, "x-nexus-delta"), e1.status, e2.status, e3.status));
+        }
+    }
+    assert!(bad.is_empty(), "{bad:?}");
+
+    // Multi-page behaviour of the server's own helpers: one edited page in a five-page answer is the only one reported.
+    use nexus_runtime::xiv_layer::{changed_pages, merkle_root, page_leaves};
+    let old: Vec<u8> = (0..5 * 4096 - 100).map(|i| (i % 251) as u8).collect();
+    let mut new = old.clone();
+    new[2 * 4096 + 5] ^= 0xff;
+    let (lo, ln) = (page_leaves(&old), page_leaves(&new));
+    assert_eq!(lo.len(), 5);
+    assert_eq!(changed_pages(&lo, &ln), vec![2]);
+    assert_eq!(hex::encode(merkle_root(&lo)), ref_root(&old));
+    assert_eq!(hex::encode(merkle_root(&ln)), ref_root(&new));
+    assert_ne!(merkle_root(&lo), merkle_root(&ln));
+    let mut longer = new.clone();
+    longer.extend_from_slice(&[1u8; 5000]);
+    assert_eq!(changed_pages(&ln, &page_leaves(&longer)), vec![4, 5, 6]); // last page grew; pages 5 and 6 are new
+}

@@ -1973,4 +1973,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-12_121256Z_nti-link-check_ddef509,2026-12-12T12:12:56Z,nti-link-check,ddef509,,cloud container,pass,,,,NTI-0: all GitHub repos in the owner's tool list exist
 2026-12-12_121411Z_catdb_b9fe105,2026-12-12T12:14:11Z,catdb,b9fe105,,cloud container,fail,50,0,0,"LRN re-check on main before resolve: catdb, proxy lessons, lessons swarm lab"
 2026-12-12_121802Z_catdb_ceede49,2026-12-12T12:18:02Z,catdb,ceede49,,cloud container,pass,52,0,0,"LRN re-check on main before resolve (after runtime build fix ceede49): catdb, proxy lessons, lessons swarm lab"
+2026-12-12_121907Z_desktop-artex_77f42fc,2026-12-12T12:19:07Z,desktop-artex,77f42fc,,cloud container,pass,13,0,0,ARTEX desktop panel (ARX-10): shell parity after adding artex proxy actions
+2026-12-12_122446Z_fourth-mode-caps_e3f10ef,2026-12-12T12:24:46Z,fourth-mode-caps,e3f10ef,,cloud container,pass,20,0,0,XIV quality 20 Merkle ETag on every grid endpoint (runtime + proxy layer suites)
 2026-12-12_122644Z_drive-safeguards_b5926e8,2026-12-12T12:26:44Z,drive-safeguards,b5926e8,,cloud container,pass,171,0,0,"DRV-14 GPU source, DIAG-2 GPU power, DRV-9 reclaimable RAM fix"
+2026-12-12_122645Z_fourth-mode-caps_0893dd8,2026-12-12T12:26:45Z,fourth-mode-caps,0893dd8,,cloud container,pass,101,0,0,"Fourth mode Domains I-II: PCIe valve, placement map, waterfall topic, LAN swarm"

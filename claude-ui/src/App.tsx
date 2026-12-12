@@ -35,6 +35,8 @@ const RouterView = lazy(() => import("./views/Router").then((m) => ({ default: m
 const Router9View = lazy(() => import("./views/Router9").then((m) => ({ default: m.Router9View })));
 const SwarmView = lazy(() => import("./views/Swarm").then((m) => ({ default: m.SwarmView })));
 const FourthModeView = lazy(() => import("./views/FourthMode").then((m) => ({ default: m.FourthModeView })));
+// ARTEX agent-security panel (ARX-10, 2026-12-12); remove this line and the `artex` VIEWS entry to drop the feature.
+const ArtexView = lazy(() => import("./views/Artex").then((m) => ({ default: m.ArtexView })));
 const ResearchView = lazy(() => import("./views/Research").then((m) => ({ default: m.ResearchView })));
 const StudioView = lazy(() => import("./views/Studio").then((m) => ({ default: m.StudioView })));
 const ConnectionsView = lazy(() => import("./views/Connections").then((m) => ({ default: m.ConnectionsView })));
@@ -68,6 +70,7 @@ const VIEWS: Record<ViewId, ComponentType> = {
   studio: StudioView,
   develop: DevelopView,
   ide: IdeView,
+  artex: ArtexView,
 };
 
 function useTheme() {

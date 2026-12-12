@@ -17,6 +17,34 @@
 
 ### Evidence
 - `HistoryTest/runs/2026-12-12_122644Z_drive-safeguards_b5926e8` (cloud: nexus-ollama lib 171 pass, runtime compiles).
+## 2026-12-12 - Fourth mode XIV quality 20: Merkle ETag and differential page answers
+- **Added** opt-in `x-nexus-delta: 1` in the Domain XIV quality layer (`crates/nexus-runtime/src/xiv_layer.rs`, shared by
+  nexus-proxy): 4 KiB page Merkle root as `etag`, `if-none-match` 304, and `x-nexus-delta-base` differential answers holding only
+  changed pages. Tested on every non-streaming grid endpoint by `xiv_layer_merkle_etag_every_endpoint`
+  ([feature page](features/fourth-mode-domain-xiv-quality-layer.md#quality-20-merkle-etag-and-differential-page-answers-2026-12-12)). Run [`2026-12-12_122446Z_fourth-mode-caps_e3f10ef`](../HistoryTest/runs/2026-12-12_122446Z_fourth-mode-caps_e3f10ef/RUN.md): runtime 11/11 + proxy 9/9, +63 CAP ids.
+
+## 2026-12-12 - ARTEX "Agent security" desktop panel (ARX-10)
+
+### Added
+- NEXUS Desktop **Agent security** tab (`claude-ui/src/views/Artex.tsx`, Engine group, Experimental): an opt-in,
+  thin surface over the proxy's clean-room ARTEX adapter. Shows adapter status (no secrets), pings the developer's
+  own ARTEX, creates an authorized engagement, and lists findings. Shows how to enable it when the proxy reports
+  `artex_off`. Honest "Demo data" in the browser preview (no real ARTEX connected).
+- Four allow-listed proxy actions wired through both endpoint tables (`claude-ui/src/shared/endpoints.ts`,
+  `claude-rust/core/src/endpoints.rs`) and both action lists (`claude-ui/src/bridge/types.ts`,
+  `claude-rust/core/src/methods.rs`): `artexStatus`, `artexHealth`, `artexCreateEngagement` (sensitive — native
+  approval dialog), `artexFindings`. Parity fixtures regenerated. No new native capability or dependency; the
+  adapter and its routes already shipped (ARX-1..9). AGPL boundary unchanged (clean-room, our licence).
+
+### Changed
+- `claude-ui` mock (`src/bridge/mock.ts`) answers the four ARTEX actions with honest off/empty demo shapes.
+
+## 2026-12-12 - Fourth mode Domains I-II: PCIe valve, placement map, waterfall cache, LAN swarm
+### Added
+- `fourth_mode_pcie.rs`: CAP-022 PCIe congestion valve + host-CPU fallback, CAP-021 hybrid placement map, grid topic 9
+  waterfall cache (CAP-741..760), grid column 6 PCIe valve on every topic, CAP-057 LAN swarm sweeping with Merkle-CRDT
+  merge over TCP. GPU parts run on scripted stand-ins; real hardware is PC check FM-PC-33. See
+  [features/fourth-mode-pcie-lan-swarm.md](features/fourth-mode-pcie-lan-swarm.md).
 
 ## 2026-12-12 - nexus-embodb Windows fixes from EMB-PC-11
 ### Fixed
