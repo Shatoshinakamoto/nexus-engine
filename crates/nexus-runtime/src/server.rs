@@ -166,6 +166,49 @@ struct FourthModeSnapshot {
     p2p_sweep_peers: Vec<crate::fourth_mode::P2pSweepPeer>,
 }
 
+/// Borrowed mirror of [`FourthModeSnapshot`] (same field names and order, so the same JSON bytes).
+#[derive(Serialize)]
+struct FourthModeSnapshotRef<'a> {
+    cognitive_git: &'a crate::fourth_mode::CognitiveGitRepo,
+    dataset_ledger: &'a crate::fourth_mode::NxDatasetLedger,
+    active_sweeps: &'a HashMap<String, crate::fourth_mode::Progressive600BCycler>,
+    distributed_clusters: &'a HashMap<String, crate::fourth_mode::DistributedSwarmCoordinator>,
+    safeguards: &'a crate::fourth_mode_safeguards::SafeguardPolicyRegistry,
+    runtime_config: &'a RuntimeTuningConfig,
+    quorum_registry: &'a crate::fourth_mode::QuorumRegistry,
+    governor_config: &'a crate::fourth_mode::AutonomousGovernorConfig,
+    p2p_sweep_peers: &'a [crate::fourth_mode::P2pSweepPeer],
+}
+
+/// Serializes Fourth Mode state parts to the exact state-file format that
+/// `persist_fourth_mode_state` writes (pretty JSON of `FourthModeSnapshot`). The XIV savepoint host
+/// calls this at snapshot time so that a rollback only has to write bytes, not serialize again.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn fourth_mode_state_json_parts(
+    cognitive_git: &crate::fourth_mode::CognitiveGitRepo,
+    dataset_ledger: &crate::fourth_mode::NxDatasetLedger,
+    active_sweeps: &HashMap<String, crate::fourth_mode::Progressive600BCycler>,
+    distributed_clusters: &HashMap<String, crate::fourth_mode::DistributedSwarmCoordinator>,
+    safeguards: &crate::fourth_mode_safeguards::SafeguardPolicyRegistry,
+    runtime_config: &RuntimeTuningConfig,
+    quorum_registry: &crate::fourth_mode::QuorumRegistry,
+    governor_config: &crate::fourth_mode::AutonomousGovernorConfig,
+    p2p_sweep_peers: &[crate::fourth_mode::P2pSweepPeer],
+) -> std::result::Result<Vec<u8>, String> {
+    serde_json::to_vec_pretty(&FourthModeSnapshotRef {
+        cognitive_git,
+        dataset_ledger,
+        active_sweeps,
+        distributed_clusters,
+        safeguards,
+        runtime_config,
+        quorum_registry,
+        governor_config,
+        p2p_sweep_peers,
+    })
+    .map_err(|_| "cannot serialize the Fourth Mode state".to_string())
+}
+
 /// Desktop parity routes (LoRA training job, chat adapters, `.nxu` inspection); see that file's header.
 mod desktop_routes;
 // Remaining command-line-only tools for the desktop (2026-12-01): slices, GPU offload, `.nxu` sign/pack/unpack,
@@ -662,6 +705,33 @@ impl RuntimeAppState {
         let json_bytes = serde_json::to_vec_pretty(&snap).map_err(|e| {
             RuntimeError::InvalidInput(format!("failed to serialize Fourth Mode state: {e}"))
         })?;
+        Self::write_state_file_atomic(target, &json_bytes)?;
+        Ok(Some(target.clone()))
+    }
+
+    /// Writes already-serialized Fourth Mode state bytes to the state file (temp file + rename, under
+    /// the persist lock). Used by the XIV savepoint restore: the bytes were serialized from the very
+    /// snapshot that is being restored, so the file on disk matches the restored memory exactly while
+    /// the restore path skips a second serialization (the dominant cost of a rollback).
+    ///
+    /// SECURITY: the bytes come only from `fourth_mode_state_json_parts` (in-process, never from a
+    /// request), and the write is still atomic, so a crash mid-restore leaves the old or the new file,
+    /// never a torn one (CWE-367, NIST SI-7 / CP-10).
+    pub async fn write_fourth_mode_state_bytes(&self, bytes: &[u8]) -> Result<Option<PathBuf>> {
+        let Some(ref target) = self.state_file else {
+            return Ok(None);
+        };
+        let _guard = self.persist_lock.lock().await;
+        // A failed request that never reached its own persist left the file as it was: when the disk
+        // already holds exactly these bytes there is nothing to write (same end state, no rename).
+        if fs::read(target).map(|cur| cur == bytes).unwrap_or(false) {
+            return Ok(Some(target.clone()));
+        }
+        Self::write_state_file_atomic(target, bytes)?;
+        Ok(Some(target.clone()))
+    }
+
+    fn write_state_file_atomic(target: &Path, json_bytes: &[u8]) -> Result<()> {
         if let Some(parent) = target.parent() {
             if !parent.as_os_str().is_empty() {
                 fs::create_dir_all(parent)?;
@@ -670,7 +740,7 @@ impl RuntimeAppState {
         let tmp_path = target.with_extension("json.tmp");
         fs::write(&tmp_path, json_bytes)?;
         fs::rename(&tmp_path, target)?;
-        Ok(Some(target.clone()))
+        Ok(())
     }
 
     /// Loads (or retrieves from cache) a validated `.nexus` model by name.
@@ -1938,6 +2008,14 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/p2p/control/gateway/keys/delete", post(crate::p2p_gateway_admin::handle_key_delete))
         .route("/v1/nexus/p2p/control/gateway/join-file", post(crate::p2p_gateway_admin::handle_join_file))
         // Desktop redesign Phase 10 (P2P-AI N6): share local MCP tools into a P2P-AI project (same switch and guard).
+        .route("/v1/nexus/p2p/control/split", get(crate::p2p_split::handle_status))
+        .route("/v1/nexus/p2p/control/files", get(crate::p2p_files::handle_list))
+        .route("/v1/nexus/p2p/control/account", get(crate::p2p_account::handle_status))
+        .route("/v1/nexus/p2p/control/account/begin", post(crate::p2p_account::handle_begin))
+        .route("/v1/nexus/p2p/control/account/cancel", post(crate::p2p_account::handle_cancel))
+        .route("/v1/nexus/p2p/control/account/sign-out", post(crate::p2p_account::handle_sign_out))
+        .route("/v1/nexus/p2p/control/account/sessions", get(crate::p2p_account::handle_sessions))
+        .route("/v1/nexus/p2p/control/account/sessions/end", post(crate::p2p_account::handle_end_session))
         .route("/v1/nexus/p2p/control/tool-share", get(crate::tool_share_connector::handle_status))
         .route("/v1/nexus/p2p/control/tool-share/local-tools", get(crate::tool_share_connector::handle_local_tools))
         .route("/v1/nexus/p2p/control/tool-share/start", post(crate::tool_share_connector::handle_start))

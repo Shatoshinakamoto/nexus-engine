@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "33193bee3b2e9f8781e06a65b310e197e5634f957fe8880cf516df379f2ed6ed",
+   "size": 2191
+  },
+  "artifacts/qwen25vl_ref.py": {
+   "sha256": "29bb78cb1b9fae33ec43f903177faba997d1b16c3aa3f31a559657862620b57e",
+   "size": 4687
+  },
+  "command.txt": {
+   "sha256": "ab61fed2419ba8347405974fd859e974dc7fed2451fa0cc2b32547adf2b41319",
+   "size": 81
+  },
+  "environment.md": {
+   "sha256": "0c992b1395b006767cccc8b817e27c2efd3a566e5ff3a27a1b232726acd54b69",
+   "size": 135
+  },
+  "logs/q25.log": {
+   "sha256": "166a1d31a2fd1f14dbcaadc6b0421c5b5c7143ba86c1d9ab01bde6de5bd2e74f",
+   "size": 875
+  },
+  "results/summary.txt": {
+   "sha256": "b4f9012f5146034e509405b6602e2b508a7607a553a5c28ebcdab1373d0d305f",
+   "size": 232
+  }
+ },
+ "previous": {
+  "manifest_sha256": "af39bf18adeb7e3d4c4ab073b15d23f307587e34dea17bc8fcd8d513cfb49376",
+  "run_id": "2026-12-12_153506Z_runtime-vision_a29bc40"
+ },
+ "run": {
+  "area": "runtime-vision",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-12T15:35:06Z",
+  "commit": "a29bc401",
+  "count_unit": "",
+  "date_utc": "2026-12-12T15:35:06Z",
+  "dirty": false,
+  "duration_s": 140.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_153506Z_runtime-vision_a29bc40-2",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PRC-18: Qwen2.5-VL 7B native vision tower vs float64 Hugging Face, plus grounded answers",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

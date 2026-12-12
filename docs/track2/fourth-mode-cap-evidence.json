@@ -7563,7 +7563,15 @@
     "CAP-1814": "2026-12-12_153641Z_fourth-mode-caps_72220a6",
     "CAP-1815": "2026-12-12_144122Z_fourth-mode-caps_41fe451",
     "CAP-1816": "2026-12-12_153641Z_fourth-mode-caps_72220a6",
+    "CAP-1817": "2026-12-12_152258Z_fourth-mode-caps_4ae03ef",
+    "CAP-1818": "2026-12-12_152258Z_fourth-mode-caps_4ae03ef",
+    "CAP-1819": "2026-12-12_152258Z_fourth-mode-caps_4ae03ef",
     "CAP-182": "2026-12-08_070859Z_fourth-mode-caps_0e6e76c",
+    "CAP-1820": "2026-12-12_152258Z_fourth-mode-caps_4ae03ef",
+    "CAP-1821": "2026-12-12_152258Z_fourth-mode-caps_4ae03ef",
+    "CAP-1822": "2026-12-12_152258Z_fourth-mode-caps_4ae03ef",
+    "CAP-1823": "2026-12-12_152258Z_fourth-mode-caps_4ae03ef",
+    "CAP-1824": "2026-12-12_152258Z_fourth-mode-caps_4ae03ef",
     "CAP-1825": "2026-12-12_153641Z_fourth-mode-caps_72220a6",
     "CAP-1826": "2026-12-12_153641Z_fourth-mode-caps_72220a6",
     "CAP-1827": "2026-12-12_153641Z_fourth-mode-caps_72220a6",
@@ -7581,14 +7589,14 @@
     "CAP-1839": "2026-12-12_144122Z_fourth-mode-caps_41fe451",
     "CAP-184": "2026-12-08_070859Z_fourth-mode-caps_0e6e76c",
     "CAP-1840": "2026-12-12_153641Z_fourth-mode-caps_72220a6",
-    "CAP-1841": "2026-12-12_144950Z_fourth-mode-caps_25858a0",
-    "CAP-1843": "2026-12-12_144950Z_fourth-mode-caps_25858a0",
-    "CAP-1844": "2026-12-12_144950Z_fourth-mode-caps_25858a0",
-    "CAP-1846": "2026-12-12_144950Z_fourth-mode-caps_25858a0",
-    "CAP-1848": "2026-12-12_144950Z_fourth-mode-caps_25858a0",
-    "CAP-1849": "2026-12-12_144950Z_fourth-mode-caps_25858a0",
+    "CAP-1841": "2026-12-12_152258Z_fourth-mode-caps_4ae03ef",
+    "CAP-1843": "2026-12-12_152258Z_fourth-mode-caps_4ae03ef",
+    "CAP-1844": "2026-12-12_152258Z_fourth-mode-caps_4ae03ef",
+    "CAP-1846": "2026-12-12_152258Z_fourth-mode-caps_4ae03ef",
+    "CAP-1848": "2026-12-12_152258Z_fourth-mode-caps_4ae03ef",
+    "CAP-1849": "2026-12-12_152258Z_fourth-mode-caps_4ae03ef",
     "CAP-185": "2026-12-12_132734Z_fourth-mode-caps_a07b630",
-    "CAP-1850": "2026-12-12_144950Z_fourth-mode-caps_25858a0",
+    "CAP-1850": "2026-12-12_152258Z_fourth-mode-caps_4ae03ef",
     "CAP-1858": "2026-12-12_153641Z_fourth-mode-caps_72220a6",
     "CAP-1859": "2026-12-12_153641Z_fourth-mode-caps_72220a6",
     "CAP-186": "2026-12-08_070859Z_fourth-mode-caps_0e6e76c",
@@ -24082,7 +24090,15 @@
     "CAP-1814": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
     "CAP-1815": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
     "CAP-1816": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
+    "CAP-1817": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
+    "CAP-1818": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
+    "CAP-1819": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
     "CAP-182": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
+    "CAP-1820": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
+    "CAP-1821": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
+    "CAP-1822": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
+    "CAP-1823": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
+    "CAP-1824": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
     "CAP-1825": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
     "CAP-1826": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
     "CAP-1827": "contract: unit-scale behaviour checked against an independent reference or adversarial input; the encyclopedia's scale, speed and integration claims are not covered",
@@ -55733,8 +55749,33 @@
     "CAP-1816": [
       "xiv_layer_sla_contract_every_post_endpoint"
     ],
+    "CAP-1817": [
+      "xiv_profile_rollback_per_group"
+    ],
+    "CAP-1818": [
+      "xiv_profile_rollback_per_group"
+    ],
+    "CAP-1819": [
+      "xiv_profile_rollback_per_group"
+    ],
     "CAP-182": [
       "cap182_resumable_chunked_conversion"
+    ],
+    "CAP-1820": [
+      "xiv_profile_rollback_per_group"
+    ],
+    "CAP-1821": [
+      "xiv_profile_rollback_per_group"
+    ],
+    "CAP-1822": [
+      "xiv_profile_rollback_per_group"
+    ],
+    "CAP-1823": [
+      "xiv_profile_rollback_latent_exchange",
+      "xiv_proxy_profile_rollback_db_group"
+    ],
+    "CAP-1824": [
+      "xiv_profile_rollback_per_group"
     ],
     "CAP-1825": [
       "xiv_layer_telemetry_stream_every_endpoint"

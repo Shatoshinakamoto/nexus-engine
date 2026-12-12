@@ -1,6 +1,6 @@
 # NEXUS Desktop "P2P-AI Network" workspace (roadmap E6 and E7)
 
-Status: **built 2026-12-12** (P2P-AI roadmap rows PRC-F-16 and PRC-F-17; plan
+Status: **built 2026-12-12; all 15 pages built the same day** (P2P-AI roadmap rows PRC-F-16 and PRC-F-17; plan
 `nexus-network-runtime-plan.md` section 5 in the P2P-AI repository). Code: `claude-ui/src/p2p/` (`model.ts`, `rows.ts`,
 `P2pWorkspace.tsx`), wired in `claude-ui/src/layout/Shell.tsx`, `App.tsx`, `layout/CommandPalette.tsx` and
 `lib/store.ts`. Tests: `claude-ui/tests/p2p-workspace.test.ts`.
@@ -39,7 +39,7 @@ flowchart LR
 |---|---|---|---|
 | Setup | all | built | `p2pControlStatus`, `p2pControlArgs` (the command is shown, never run) |
 | Models | all | built | `p2pNodeStatus` (allowed and loaded models, engine, native lane) |
-| Split | gateway, both | planned | needs a split-plan route in the control routes |
+| Split | gateway, both | built | `p2pSplitStatus` (read-only: model, GPU split, engine, helper log tails; Start and Stop stay in P2P-AI's own app, GPU rule) |
 | Nodes | gateway, both | built | `p2pGatewayNodes`, `p2pGatewayApprove`, `p2pGatewayRevoke` |
 | Keys | gateway, both | built | `p2pGatewayKeys`, `...KeyCreate`, `...KeyDelete`, `p2pGatewayJoinFile` |
 | Gateway | gateway, both | built | `p2pGatewayStatus` (certificate expiry banner), nodes, keys, join file |
@@ -48,12 +48,12 @@ flowchart LR
 | Containers | all | built | `p2pNodeStatus` (the bundled node is a supervised native process; isolation line) |
 | Activity | all | built | this app's audit log, P2P-AI actions only |
 | Insight | gateway, both | built | `p2pGatewayKeys` (tokens and requests per key, keys at their cap) |
-| Files | all | planned | needs a read-only folder listing route |
+| Files | all | built | `p2pFilesList` (names, kinds, sizes, dates of the node folder, the handed-out files and the gateway setup folder; never contents) |
 | Security | all | built | `p2pControlStatus`, `p2pGatewayStatus` (routes on, options list pin, certificates) |
-| Account | all | planned | needs account routes (the core's `account` module is copied but not served) |
+| Account | all | built | `p2pAccountStatus`, `...Begin`, `...Cancel`, `...SignOut`, `...Sessions`, `...EndSession` (browser sign-in with PKCE; the runtime keeps the token in memory, never sends it) |
 | Other | all | built | tool share connector (`toolShare*`) |
 
-12 of 15 pages work today; the three planned pages say what they wait for on screen.
+All 15 pages work today. (The planned-page screen and the `needs` text stay in the code for any future page.)
 
 **Sidecars in the installers (E7).** `node claude-rust/scripts/package.mjs --out <dir> --services target/release --p2p
 <folder>` packs `bin/p2p-node`, `bin/p2p-gateway` and `share/p2p/options.json` into the installer resources
@@ -88,7 +88,7 @@ installed 31 packages from the existing lockfile; no `npm audit` was run in this
 
 ## 6. Limitations and known risks
 
-* Split, Files and Account are planned pages (BUILD items: control routes for split plans, folder listing, account).
+* Account keeps the sign-in in the runtime's memory only (ends at a runtime restart; an OS keychain adapter is a `TODO(security)`); change password, the gateway check ("use for my gateway") and the operator and contributor sign-ins stay in P2P-AI's own app. The sign-in address is shown to copy, not opened by the app, because the shell opens only an allow-listed host list. Files lists names only and one level deep; P2P-AI's own Files page (the node's change history from the node container) needs the container loopback and is not ported. Split is read-only: Start and Stop of the split helper fill both GPUs, which is GPU work needing the person's yes on the owner's PC (owner rule 2026-12-01), so they stay in P2P-AI's own app.
 * The pages are NEXUS-native, not P2P-AI's own components; a `@p2p-ai/setup-ui` package would have to be cut in the
   P2P-AI repository first (P2P-AI-side BUILD item).
 * Not run in the real desktop shell here (no display); the logic and routes are covered by tests, the screens need a PC check.
@@ -102,3 +102,8 @@ set `NEXUS_P2P_GATEWAY_SETUP_DIR`. A role does not show a page: it is gateway-on
 ## 8. Test evidence
 
 [`HistoryTest/runs/2026-12-12_143649Z_claude-ui_231337a`](../../HistoryTest/runs/2026-12-12_143649Z_claude-ui_231337a/RUN.md): `claude-ui` suite, exit 0.
+
+Split, Files and Account pages (2026-12-12), commit 7833d31:
+[`runtime`](../../HistoryTest/runs/2026-12-12_153514Z_runtime_7833d31/RUN.md) (five p2p integration files and the p2p unit tests, pass),
+[`claude-ui`](../../HistoryTest/runs/2026-12-12_153523Z_claude-ui_7833d31/RUN.md) (474 of 477 pass, 2 skipped, 1 fail in `ui-port-gaps` nav count, not from this work: partial),
+[`claude-rust` parity](../../HistoryTest/runs/2026-12-12_153539Z_claude-rust_7833d31/RUN.md) (13 pass).

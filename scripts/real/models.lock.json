@@ -1598,6 +1598,45 @@
           "sha256": "f47f71177f32bcd101b7573ec9171e6a57f4f4d31148d38e382306f42996874b"
         }
       ]
+    },
+    "gemma-3-4b-it-vision-gguf": {
+      "repo": "ggml-org/gemma-3-4b-it-GGUF",
+      "revision": "d0976223747697cb51e056d85c532013931fe52e",
+      "licence": "gemma",
+      "licence_note": "",
+      "role": "Gemma 3 4B instruct + SigLIP mmproj (gemma3 vision: pan-and-scan check, PRC-13) as GGUF Q4_K_M + F16 projector",
+      "files": [
+        {
+          "path": "gemma-3-4b-it-Q4_K_M.gguf",
+          "size": 2489757856,
+          "sha256": "882e8d2db44dc554fb0ea5077cb7e4bc49e7342a1f0da57901c0802ea21a0863"
+        },
+        {
+          "path": "mmproj-model-f16.gguf",
+          "size": 851251104,
+          "sha256": "8c0fb064b019a6972856aaae2c7e4792858af3ca4561be2dbf649123ba6c40cb"
+        }
+      ]
+    },
+    "qwen2.5-vl-7b-gguf": {
+      "repo": "ggml-org/Qwen2.5-VL-7B-Instruct-GGUF",
+      "revision": "508edd0afaa66bb9e9f40587acc2184f02daf1f6",
+      "licence": "apache-2.0",
+      "licence_note": "",
+      "role": "Qwen2.5-VL-7B (window-attention ViT, RMSNorm + SwiGLU blocks, 2x2 merger, M-RoPE text) as GGUF Q4_K_M + f16 mmproj for native vision (PRC-18)",
+      "files": [
+        {
+          "path": "Qwen2.5-VL-7B-Instruct-Q4_K_M.gguf",
+          "size": 4683072032,
+          "sha256": "9258bf05b12686d097ff3b6b18d968ab393649780aa2b3cd67fec43d50554392"
+        },
+        {
+          "path": "mmproj-Qwen2.5-VL-7B-Instruct-f16.gguf",
+          "size": 1354162912,
+          "sha256": "c24a7f5fcfc68286f0a217023b6738e73bea4f11787a43e8238d4bb1b8604cde"
+        }
+      ],
+      "large": true
     }
   }
 }

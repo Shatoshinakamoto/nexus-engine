@@ -1,0 +1,1 @@
+cargo test --release -p nexus-runtime --test gemma3_pan_scan_real -- --nocapture

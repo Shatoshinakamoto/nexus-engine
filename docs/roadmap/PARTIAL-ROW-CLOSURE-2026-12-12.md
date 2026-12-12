@@ -126,7 +126,7 @@ Delivered: split GGUF done (`GgufFile::open_split`, direct loader, converter). S
 
 Delivered: Gemma 3 describes PNG and JPEG pictures natively (7/7 camera-size). Source: `docs/roadmap/NATIVE-RUNTIME-PLAN.md:52`.
 
-- [ ] PRC-13 (BUILD) Gemma 3 pan-and-scan
+- [x] PRC-13 (BUILD) Gemma 3 pan-and-scan. Done 2026-12-12 (commit a29bc401): opt-in `NEXUS_GEMMA3_PAN_AND_SCAN=1`, prompt ids identical to Hugging Face `Gemma3Processor`; real Gemma 3 4B run [`153506Z`](../../HistoryTest/runs/2026-12-12_153506Z_runtime-vision_a29bc40/RUN.md). No leftover.
 
 ## NRT-2
 
@@ -153,7 +153,7 @@ Delivered: batched MLA and Gemma 4 prefill and the Q4_0 multi-input AVX2 kernel 
 
 Delivered: SmolVLM (`idefics3`) and Qwen2-VL (dynamic resolution, M-RoPE) are native with float64-matched references. Source: `docs/roadmap/NATIVE-RUNTIME-PLAN.md:56`.
 
-- [ ] PRC-18 (BUILD) Qwen2.5-VL and Qwen3-VL, Pixtral / Ministral 3, and LLaVA-style CLIP projectors
+- [ ] PRC-18 (BUILD) Qwen2.5-VL and Qwen3-VL, Pixtral / Ministral 3, and LLaVA-style CLIP projectors. Progress 2026-12-12: Qwen2.5-VL done (commit a29bc401, real 7B within 9.6e-4 of float64 Hugging Face, run [`153506Z-2`](../../HistoryTest/runs/2026-12-12_153506Z_runtime-vision_a29bc40-2/RUN.md)); Qwen3-VL, Pixtral / Ministral 3 and LLaVA open. Scoping notes for the next builder: Pixtral needs a new tower (2D RoPE over patch rows/columns, RMSNorm, SwiGLU, `ln_pre`, two-layer projector), `[IMG_BREAK]` after each patch row and `[IMG_END]` from the mmproj `v.token_embd.img_break` row, and the Mistral image chat layout; `ggml-org/pixtral-12b-GGUF` is Apache-2.0 and fits the cloud box only through direct Q4_K load (`NEXUS_KQUANT_NATIVE=1`). Ministral 3 also needs the `mistral3` text architecture. LLaVA 1.5 weights are under the Llama 2 licence, which is not on the accepted list (owner opt-in needed).
 
 ## NRT-6
 
@@ -171,7 +171,7 @@ Delivered: SD 2.1-base multi-step schedulers wired into the image routes; LoRA f
 
 Delivered: Voxtral Mini 3B listens natively (`input_audio`, `run --audio`). Source: `docs/roadmap/NATIVE-RUNTIME-PLAN.md:59`.
 
-- [ ] PRC-21 (BUILD) Qwen2-Audio, Ultravox, Gemma 3n audio and non-WAV formats
+- [ ] PRC-21 (BUILD) Qwen2-Audio, Ultravox, Gemma 3n audio and non-WAV formats. Note 2026-12-12: non-WAV chat audio is already done (2026-12-08, `audio_decode.rs`); Ultravox uses the Llama licence (owner opt-in needed); Qwen2-Audio (Apache-2.0, llama.cpp projector `qwen2a`: Whisper encoder, average pool, one linear) is the next cloud build.
 
 ## NRT-9
 

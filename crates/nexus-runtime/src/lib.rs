@@ -118,6 +118,7 @@ pub mod xiv_schemas;
 pub mod xiv_engine;
 pub mod xiv_engine_host;
 pub mod xiv_pin;
+pub mod xiv_pin_os;
 pub mod xiv_linearize;
 pub mod xiv_routes3;
 pub mod xiv_routes4;
@@ -344,9 +345,12 @@ pub mod ogec_tts;
 pub mod ogec_vae;
 pub mod ogec_vits;
 // ADR-038 E4: P2P-AI split-model stage worker and head over mutual TLS (docs/features/p2pg-stage-worker.md).
+pub mod p2p_account;
 pub mod p2p_control;
+pub mod p2p_files;
 pub mod p2p_gateway_admin;
 pub mod p2p_node_setup;
+pub mod p2p_split;
 pub mod p2pg_stage;
 pub mod p2pg_tls;
 pub mod p2pg_latent;
@@ -445,6 +449,8 @@ pub mod vision_gemma3;
 pub mod fourth_mode_xiv_api;
 pub mod vision_qwen2vl;
 pub mod vision_input;
+/// Gemma 3 pan-and-scan crops (PRC-13, opt-in `NEXUS_GEMMA3_PAN_AND_SCAN=1`).
+pub mod vision_pan_scan;
 pub mod voice_cascade;
 /// `UNX-RUN-07`: runs the voice cascade (speech in -> language model -> speech out) with the served backends.
 pub mod voice_cascade_run;

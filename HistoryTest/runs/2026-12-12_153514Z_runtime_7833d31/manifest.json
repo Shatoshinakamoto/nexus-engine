@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "253f530a9dcb73fa9f4d1892c5eac4b90dab7982ed99f591351809237f78813b",
+   "size": 1803
+  },
+  "command.txt": {
+   "sha256": "7a5fe870c34b4fc600378001bb51384e0abddafe81192293b9c953cbe08a97f9",
+   "size": 281
+  },
+  "environment.md": {
+   "sha256": "4b52d9fdc20676cb8cac7e999b7ea11ed71c960874d960ee5752a8d1116152e6",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "4017ca4fcda79216785911f479b66cc949b9dbb7907051a40a08df7954a7afe3",
+   "size": 3564
+  },
+  "results/summary.txt": {
+   "sha256": "8b313e99d218b602fc9399274da3693c61e2e716552f44fa1b4e0277781adaea",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "093a0ee24d7b712da0c8ffec2538c80e6b8e23c0ef36b03f355707e459a85819",
+  "run_id": "2026-12-12_143649Z_claude-ui_231337a"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "7833d317b233f2f6c5308100f2b0f54b8f43a48d",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T15:35:14Z",
+  "dirty": false,
+  "duration_s": 3.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_153514Z_runtime_7833d31",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 26,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "P2P-AI Network remaining pages thread",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "P2P-AI Network Split, Files and Account control routes (nexus-runtime p2p tests)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

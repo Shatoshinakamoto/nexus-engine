@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5922f39f5806b8f8755e7cb6a35f3dbc1b30db9a6e8764d8e2484095ae65e8a1",
+   "size": 2500
+  },
+  "artifacts/make_wide_pics.py": {
+   "sha256": "ddeaed77a4382d3ba4ef1be75545f74acdbaf9b1b830229b205a7484484d40cc",
+   "size": 1071
+  },
+  "artifacts/pas_ref.py": {
+   "sha256": "b334f0e7c0951de159d7fb65a73a323b4ffe98b30413b6780e1cd0e8f8944464",
+   "size": 2166
+  },
+  "command.txt": {
+   "sha256": "8c3eafdfdd783203e09de461ca89e10d4785249aea41c2fb9f61e6081cc1e8db",
+   "size": 81
+  },
+  "environment.md": {
+   "sha256": "c81d4eec44b96fe9053300d06e9585b7b05ae427c4def54be24f6e82c02a8082",
+   "size": 133
+  },
+  "logs/pas.log": {
+   "sha256": "a733b4592c145660cf49821b78e0ac2c3a97f8d59bb9e1c6e1eb769ec0909fce",
+   "size": 1500
+  },
+  "results/summary.txt": {
+   "sha256": "b996c0308a94e027ed1a7ae486c242b3cc9fb18715a3c24cc738c58966260975",
+   "size": 231
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8c8c8ed1b9a58c96b7e2364a835635aa2d33450aa0c6d66cc82c55fd372de994",
+  "run_id": "2026-12-12_141018Z_runtime-lora_522b63f"
+ },
+ "run": {
+  "area": "runtime-vision",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-12T15:35:06Z",
+  "commit": "a29bc401",
+  "count_unit": "",
+  "date_utc": "2026-12-12T15:35:06Z",
+  "dirty": false,
+  "duration_s": 1179.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_153506Z_runtime-vision_a29bc40",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PRC-13: Gemma 3 pan-and-scan on real Gemma 3 4B (prompt ids vs HF Gemma3Processor, wide pictures)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
