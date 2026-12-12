@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f01e12cc7eee08efde933ba51033846ca73a351c4cb1f75b1ef33203bad7fb3c",
+   "size": 1478
+  },
+  "command.txt": {
+   "sha256": "f9bde46b99d78a7328ffc260aa0b77b7beef0f57fae492416b1802eeae724ea7",
+   "size": 192
+  },
+  "environment.md": {
+   "sha256": "343977881fdd8fc1e85925a1689fbea613262eada5e1c608004f219b13c70a7a",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "b2939d25e1c3e5637c16ff47fcd1f7b2d9d30d57bd7f74049f563441d0146e0b",
+   "size": 2651
+  },
+  "results/summary.txt": {
+   "sha256": "f7312aa27a793820579fcbfde32f75d250cbff1bc6002339cc9fa6e167a22def",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5d85da95334d790085c6449eb4029f7c0aad56f343fcf1c727f162276fb641db",
+  "run_id": "2026-12-12_131504Z_fourth-mode-caps_1f3be4d"
+ },
+ "run": {
+  "area": "fourth-mode-caps",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "d4eda147b4c408aada3ead05a0ca7661bd6a6c34",
+  "count_unit": "tests",
+  "date_utc": "2026-12-12T13:20:08Z",
+  "dirty": true,
+  "duration_s": 17.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_132008Z_fourth-mode-caps_d4eda14",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 37,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "XIV layer suites after merging quality 25 with profile-row telemetry (runtime + proxy)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

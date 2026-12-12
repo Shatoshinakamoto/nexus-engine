@@ -1,3 +1,68 @@
+## 2026-12-12 - ChatML prompts follow the model's own template: thinking prefix, empty system turn (TWL-4b)
+
+### Fixed
+- TwIL-8B ran with thinking off by accident: its template opens `<think>\n` after the assistant header and NEXUS did
+  not. Vendor scores (LiveCodeBench 81.6) assume thinking on.
+- Every TwIL-8B prompt began with a garbled system turn (`<|im_start|>assistant\n<|im_end|>\n` as text), picked up
+  by the literal default-system scan from an unrelated template branch. The template writes an empty system turn.
+
+### Changed
+- ChatML tokenizers probe their chat template once at load (sandboxed minijinja, Hugging Face `trim_blocks` /
+  `lstrip_blocks`) and use the rendered default system turn and generation prefix. Templates that are not plain
+  ChatML keep the old renderer. Qwen2.5 prompts are unchanged (checked on the real model). See
+  [features/chat-template-fidelity.md](features/chat-template-fidelity.md).
+- Evidence: `HistoryTest/runs/2026-12-12_131834Z_twil-template_4eedb61` (lib 1215 pass; real TwIL-8B and
+  Qwen2.5-Coder prompts equal their templates' text).
+## 2026-12-12 - Fourth mode Domain XIV batch 13: frames and receipts for streamed answers (Domain XIV 1,281 / 2,116 verified)
+### Added
+- Quality layer: streamed answers (SSE `sweeps/{id}/heatmap`, `convert/stream`) are no longer only passed through. Without buffering, every chunk is
+  hashed; with `x-nexus-bin: 1` each chunk is an `NXB1` chunk frame (flags 1, own SHA-256) closed by an end frame (flags 2) with the SHA-256 of the whole
+  stream; with `x-nexus-receipt-request: 1` an SSE stream ends with one `nexus-receipt` event signed with the layer's Ed25519 key over method, path,
+  status, request SHA-256 and the SHA-256 of all streamed bytes before it (`x-nexus-receipt: trailer`). Profile rows CAP-1786, 1789, 1802, 1805.
+  Run `HistoryTest/runs/2026-12-12_132127Z_fourth-mode-caps_fc6e9b6`.
+
+## 2026-12-12 - CAP-236 TPM sealing rebuilt on ECDH P-384 (PC rerun pending)
+### Changed
+- `nexus-mesh` feature `tpm`: the master key is wrapped with a TPM ECDH P-384 key (P-256 fallback) + HKDF-SHA-384 +
+  AES-256-GCM instead of RSA-3072 OAEP, which the owner's firmware TPM refuses (FM-PC-13 run
+  `2026-12-12_131532Z_mesh_001c0d2`). New errors `tpm_ecdh_unsupported`, `tpm_kdf_unsupported`.
+### Tests
+- Cloud: hwkey unit tests 4/4 (run folder below); Windows cross-check of the `tpm` build. Real TPM: FM-PC-13 rerun.
+## 2026-12-12 - Domain XII true DMA-BUF import + WGSL fix
+
+### Added
+- `crates/nexus-runtime/src/fourth_mode_dmabuf.rs` (Linux, opt-in): DMA-BUF fd imported into Vulkan via ash, compute reads in
+  place (SPIR-V from naga), bit-exact CPU proof. Linux-only `*_dmabuf_*` tests claim the 210 DMA-BUF-titled XII ids;
+  Linux-server check FM-PC-XII-7. Deps: ash 0.38.0 and naga 30.0.2 (already locked by wgpu; OSV clean 2026-12-12).
+### Fixed
+- WebGPU texture shader used the reserved WGSL word `patch` (found by PC run 2026-12-12_131236Z_gpu_001c0d2); renamed,
+  plus a naga validation test so shader errors are caught in the cloud. Run [`2026-12-12_131510Z_fourth-mode-caps_a5048f0`](../HistoryTest/runs/2026-12-12_131510Z_fourth-mode-caps_a5048f0/RUN.md).
+## 2026-12-12 — Mirage: native masks, HTTP route, FP16 deploy weights; CQ3 cold-expert copies (MRG-R1)
+
+### Added
+- Native Mirage instance masks (`vision_mirage_mask.rs`, `--masks largest|polygons|bitmap`). They follow the
+  published shared-prototype head. On the test sign they match the official masks at IoU 0.88-0.99.
+- `POST /v1/nexus/vision/mirage` on the runtime server (`vision_mirage_route.rs`). The official engine is off unless
+  `NEXUS_MIRAGE_OFFICIAL=1` is set.
+- `NEXUS_NNS_ELASTIC=...,bits=3`: CQ3 cold-expert copies (Hadamard-128, f16 norm, 3-bit Lloyd-Max levels,
+  3.125 bpw). On Qwen2.5 0.5B with Q4_0 MLP copies, perplexity is 45.9 against 341 with Q2A.
+  [Run](../HistoryTest/runs/2026-12-12_130559Z_runtime-elastic_079de45/RUN.md).
+- Scripts `scripts/research/mirage/{route_check.sh,cq_ppl_measure.py}`; `compare_native.py` now also scores masks.
+
+### Changed
+- Mirage deploy precision rounds every non-CQ tensor to FP16, as the released file stores them (MRG-6). The grey
+  test picture now matches the official engine's boxes.
+  [Run](../HistoryTest/runs/2026-12-12_130531Z_runtime-mirage_079de45/RUN.md).
+- MRG-5 closed: object names and scene text stay with the official engine, because the decoder's prompt and
+  box-reference format are unpublished.
+
+## 2026-12-12 - Fourth mode XIV quality 25: preemption and cancellation
+- **Added** `x-nexus-priority: background|interactive`, `x-nexus-request-id` and `POST /v1/nexus/layer/cancel` in the Domain XIV quality layer
+  (runtime + nexus-proxy); the route is in the runtime's management prefixes and API surface table. See
+  [feature page](features/fourth-mode-domain-xiv-quality-layer.md#quality-25-instant-cancellation-and-preemptive-qos-yield-2026-12-12).
+  Run [`2026-12-12_131504Z_fourth-mode-caps_1f3be4d`](../HistoryTest/runs/2026-12-12_131504Z_fourth-mode-caps_1f3be4d/RUN.md), runtime and proxy layer suites all ok.
+- **Archived** owner PC runs `2026-12-12_131235Z_fourth-mode-caps_001c0d2` (pass 67/67, GPU cells ticked), `2026-12-12_131236Z_gpu_001c0d2` (fail: XII texture shader does not compile) and `2026-12-12_131236Z_catdb_6ef782c` (LRN-PC-4 pass).
+
 ## 2026-12-12 - RTM-4: fit model card inside .nxm files
 - **Added** `nexus-ollama compile-nxm --fit-card CARD.json` embeds a `nexus-fit --card model` card in SEG 0 (`fit_card`),
   `fit_card::nxm_model_card` reads it from Page 0 + SEG 0 only, `nexus-fit --verify-card model.nxm` checks it, and fit

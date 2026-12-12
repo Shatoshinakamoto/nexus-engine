@@ -167,13 +167,26 @@ runs.
 |---|---|---|---|---|
 | 2026-12-12 13:26:34 | runtime-nxmcard-cli | `3b0ff79` | pass | [RTM-4 .nxm card CLI end to end](runs/2026-12-12_132634Z_runtime-nxmcard-cli_3b0ff79/RUN.md) |
 | 2026-12-12 13:26:24 | runtime-nxmcard | `3b0ff79` | pass | [RTM-4 .nxm embedded model card](runs/2026-12-12_132624Z_runtime-nxmcard_3b0ff79/RUN.md) |
+| 2026-12-12 13:21:27 | fourth-mode-caps | `fc6e9b6` | pass | [fourth-mode-caps](runs/2026-12-12_132127Z_fourth-mode-caps_fc6e9b6/RUN.md) |
+| 2026-12-12 13:20:36 | mesh | `3260b89` | pass | [CAP-236 ECDH TPM wrap: cloud unit tests + Windows cross-check](runs/2026-12-12_132036Z_mesh_3260b89/RUN.md) |
+| 2026-12-12 13:20:08 | fourth-mode-caps | `d4eda14` | pass | [XIV layer suites after merging quality 25 with profile-row telemetry (runtime + proxy)](runs/2026-12-12_132008Z_fourth-mode-caps_d4eda14/RUN.md) |
+| 2026-12-12 13:18:34 | twil-template | `4eedb61` | pass | [TWL-4b: native ChatML prompt equals the model's own template text (TwIL-8B, Qwen2.5-Coder) + runtime lib suite](runs/2026-12-12_131834Z_twil-template_4eedb61/RUN.md) |
+| 2026-12-12 13:15:10 | fourth-mode-caps | `a5048f0` | pass | [Domain XII DMA-BUF import + shader fix: llvmpipe self-check, naga WGSL validation, XII/XIII suites (GPU tests ignored)](runs/2026-12-12_131510Z_fourth-mode-caps_a5048f0/RUN.md) |
+| 2026-12-12 13:15:04 | fourth-mode-caps | `1f3be4d` | pass | [XIV quality 25 preemption/cancel on every POST grid endpoint (runtime + proxy)](runs/2026-12-12_131504Z_fourth-mode-caps_1f3be4d/RUN.md) |
 | 2026-12-12 13:13:22 | runtime-fitroute | `adea6b0` | pass | [RTM-2 fit route basis labels](runs/2026-12-12_131322Z_runtime-fitroute_adea6b0/RUN.md) |
+| 2026-12-12 13:12:36 | gpu | `001c0d2` | fail | [FM-PC-XII-3 to 6 texture tests: shader does not compile; pass with a local rename](runs/2026-12-12_131236Z_gpu_001c0d2/RUN.md) |
+| 2026-12-12 13:12:36 | catdb | `6ef782c` | pass | [LRN-PC-4 proxy loop blocker learns](runs/2026-12-12_131236Z_catdb_6ef782c/RUN.md) |
+| 2026-12-12 13:12:35 | fourth-mode-caps | `001c0d2` | pass | [Fourth-mode GPU cells on the RX 7900 XT, passing filters](runs/2026-12-12_131235Z_fourth-mode-caps_001c0d2/RUN.md) |
 | 2026-12-12 13:09:57 | runtime-fitfacts | `31341e8` | pass | [RTM-2 header facts vs engine on real SmolLM2-135M (BF16 safetensors + q8_0 .nexus)](runs/2026-12-12_130957Z_runtime-fitfacts_31341e8/RUN.md) |
 | 2026-12-12 13:09:00 | runtime-fitfacts | `31341e8` | pass | [RTM-2 fit facts for safetensors and .nexus (synthetic)](runs/2026-12-12_130900Z_runtime-fitfacts_31341e8/RUN.md) |
 | 2026-12-12 13:08:39 | swarm | `ca1a408` | pass | [PRC-33/35/37: ring scheduler, expert-sharded MoE stages, robust aggregation of several trainers](runs/2026-12-12_130839Z_swarm_ca1a408/RUN.md) |
+| 2026-12-12 13:05:59 | runtime-elastic | `079de45` | pass | [MRG-R1: CQ3 vs Q2A cold-expert copies, perplexity on Qwen2.5 0.5B](runs/2026-12-12_130559Z_runtime-elastic_079de45/RUN.md) |
+| 2026-12-12 13:05:45 | runtime-mirage | `079de45` | pass | [POST /v1/nexus/vision/mirage live check on a loopback runtime server](runs/2026-12-12_130545Z_runtime-mirage_079de45/RUN.md) |
+| 2026-12-12 13:05:31 | runtime-mirage | `079de45` | partial | [Mirage native vs official engine with masks (FP16 deploy weights)](runs/2026-12-12_130531Z_runtime-mirage_079de45/RUN.md) |
 | 2026-12-12 13:04:10 | fourth-mode-caps | `6c3edaf` | pass | [fourth-mode-caps](runs/2026-12-12_130410Z_fourth-mode-caps_6c3edaf/RUN.md) |
 | 2026-12-12 13:02:37 | mcp-nx-wasmi-release | `d18d389` | pass | [MCP-NX more_caps in release after wasmi 2.0.6 (CAP-1358 1 ms bound unchanged)](runs/2026-12-12_130237Z_mcp-nx-wasmi-release_d18d389/RUN.md) |
 | 2026-12-12 13:02:01 | mcp-nx-wasmi | `d18d389` | pass | [MCP-NX WASM tests after wasmi 2.0.6 + dev opt-level 1 (Linux debug)](runs/2026-12-12_130201Z_mcp-nx-wasmi_d18d389/RUN.md) |
+| 2026-12-12 13:01:08 | runtime-mirage | `079de45` | pass | [Mirage masks/route + CQ3 cold-expert copies: unit tests](runs/2026-12-12_130108Z_runtime-mirage_079de45/RUN.md) |
 | 2026-12-12 12:58:59 | fourth-mode-caps | `ca93f2d` | pass | [XIV quality 12 as_of_utc reads on every grid endpoint (runtime + proxy)](runs/2026-12-12_125859Z_fourth-mode-caps_ca93f2d/RUN.md) |
 | 2026-12-12 12:56:48 | fourth-mode-caps | `49644bd` | pass | [Domains I-II: DeviceTier refactor + PC-only tests (cloud: CPU tests pass, GPU tests ignored)](runs/2026-12-12_125648Z_fourth-mode-caps_49644bd/RUN.md) |
 | 2026-12-12 12:51:38 | proxy | `fbf1ea7` | partial | [Runtime integration rerun and MCP-NX debug crash isolation](runs/2026-12-12_125138Z_proxy_fbf1ea7/RUN.md) |

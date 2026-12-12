@@ -1,0 +1,78 @@
+A first failure
+[s1 /bad/missing] success=False :: Tool execution failed for 'filesystem:read_file': simulated or detected error
+A same call again (no fix known yet)
+[s1 /bad/missing] success=False :: Blocked by failure memory: repeated broken call detected
+lessons after failures:
+[
+  {
+    "confidence": 0.0,
+    "first_seen": 1797080345,
+    "fix": null,
+    "fix_source": null,
+    "last_seen": 1797080345,
+    "occurrences": 1,
+    "regressions": 0,
+    "samples": 1,
+    "shape": "tool execution failed for <q>: simulated or detected error",
+    "signature": "717d0f493283e0f53f45247b7ddfca3e",
+    "status": "open",
+    "successes": 0,
+    "summary": null,
+    "tool": "filesystem:read_file"
+  }
+]
+{
+  "confidence": 0.6,
+  "first_seen": 1797080345,
+  "fix": "The file is at /ok/present; use that path.",
+  "fix_source": "person",
+  "last_seen": 1797080345,
+  "occurrences": 1,
+  "regressions": 0,
+  "samples": 1,
+  "shape": "tool execution failed for <q>: simulated or detected error",
+  "signature": "717d0f493283e0f53f45247b7ddfca3e",
+  "status": "learned",
+  "successes": 0,
+  "summary": null,
+  "tool": "filesystem:read_file"
+}
+B fix recorded, same session, blocked call
+[s1 /bad/missing] success=False :: Blocked by failure memory: repeated broken call detected
+C new session: failure, then blocked call
+[s2 /bad/missing] success=False :: Tool execution failed for 'filesystem:read_file': simulated or detected error
+[s2 /bad/missing] success=False :: Blocked by failure memory: repeated broken call detected (1 failure(s)). Known fix from earlier failures (reference only, confidence 0.60): The file is at /ok/present; use that path.
+D success with other arguments
+[s2 /ok/present] success=True :: File content for: /ok/present
+Status: mock workspace response
+Mode: 0644
+final
+[
+  {
+    "confidence": 0.8,
+    "first_seen": 1797080345,
+    "fix": "The file is at /ok/present; use that path.",
+    "fix_source": "person",
+    "last_seen": 1797080345,
+    "occurrences": 2,
+    "regressions": 0,
+    "samples": 0,
+    "shape": "tool execution failed for <q>: simulated or detected error",
+    "signature": "717d0f493283e0f53f45247b7ddfca3e",
+    "status": "verified",
+    "successes": 1,
+    "summary": "Lesson 717d0f49 for tool filesystem:read_file (verified). Error shape: tool execution failed for <q>: simulated or detected error. Seen 2 time(s) from 2026-12-12 to 2026-12-12. Example: Tool execution failed for 'filesystem:read_file': simulated or detected error. While: proxy tool call. Fix (person, confidence 0.80, verified 1 time(s)): The file is at /ok/present; use that path.",
+    "tool": "filesystem:read_file"
+  }
+]
+{
+  "by_status": [
+    [
+      "verified",
+      1
+    ]
+  ],
+  "lessons": 1,
+  "sample_bytes": 0,
+  "samples": 0
+}

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1f2395ba3c44b1a41f022f1410c18d6779c5a52748a2353a2cf47a6b13c08259",
+   "size": 1623
+  },
+  "command.txt": {
+   "sha256": "71ec814debb94e7f6c7986918dbd9077fe6afcd483c36001070527c240563072",
+   "size": 2007
+  },
+  "environment.md": {
+   "sha256": "17b640dc31e7d43efe43626f68e4d03b43054c6d2dd07e69de78873e61772e05",
+   "size": 126
+  },
+  "logs/lrn-pc-4.txt": {
+   "sha256": "0be632675c777a4db87144b52837a798525ddb0f2137de9e669e8ee82c19b6d5",
+   "size": 2835
+  },
+  "results/summary.txt": {
+   "sha256": "4822d7d2fdd67c443d97afc6d6dbeea220aa352b9eb6f5cd3c3cde6b820040c3",
+   "size": 247
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a0ba140922ff6142810f45ac3f68cefb745faf48b90ff5dd15d4bba453751ef6",
+  "run_id": "2026-12-12_131236Z_gpu_001c0d2"
+ },
+ "run": {
+  "area": "catdb",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-12T13:12:36Z",
+  "commit": "6ef782c81",
+  "count_unit": "",
+  "date_utc": "2026-12-12T13:12:36Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-12_131236Z_catdb_6ef782c",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 4,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "single PC pass",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "LRN-PC-4 proxy loop blocker learns",
+  "verdict": "pass",
+  "verdict_reason": "All steps of the check behaved as described."
+ },
+ "schema": 1
+}

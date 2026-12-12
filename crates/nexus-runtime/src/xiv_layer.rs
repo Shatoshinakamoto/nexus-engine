@@ -16,6 +16,7 @@
 //! | `x-nexus-scrub: 1` (or operator `NEXUS_XIV_SCRUB_ALWAYS=1`) | column 10 | the answer passes the mesh pre-egress airlock scrubber (`nexus_mesh::scrubber`: private keys, cloud/Git/chat/model-hub tokens, JWTs, URL credentials, password assignments, e-mail, phone, SSN, card numbers, IPv4, home paths, trojan Unicode, high-entropy tokens) before it is signed, cached or sent; counts per kind (never the text) are reported in `x-nexus-scrub`; a non-text answer or a residue after redaction is refused with `502 scrub_failed` (fail closed). |
 //! | `x-nexus-webhook: <name>` | column 21 | when the call completes, a signed event (`nexus.api.completed`: method, path, status, SHA-256 of request and answer, namespace, time) is recorded in the local sentinel log (`GET /v1/nexus/layer/events`) and POSTed asynchronously to the operator-registered sink `<name>` (`NEXUS_XIV_WEBHOOKS=name=https://...`) with `x-nexus-event-sig: nxe1.<Ed25519 hex>`; 3 attempts, 3 s timeout, no redirects; the answer carries `x-nexus-event-id` and never waits for delivery. Callers name a sink, never a URL (no SSRF). |
 //! | `x-nexus-history: 1` (or operator `NEXUS_XIV_HISTORY=1`) to record; `?as_of_utc=<RFC 3339 UTC or unix ms>` or `x-nexus-as-of` to read | column 12 | recorded answers are kept per (tenant namespace, method, path, request body hash) with their transaction time; a point-in-time request returns the answer that was current at that instant (`x-nexus-as-of-tx`, `x-nexus-history: hit`) without running the handler, or `404 no_history_at_as_of`. |
+//! | `x-nexus-priority: background\|interactive` (+ `x-nexus-request-id`) | column 25 | a background call is registered as in flight; when an interactive call arrives (or `POST /v1/nexus/layer/cancel {"request_id"}` names it) its whole layer + handler future is dropped at the next await point and it answers `503 preempted` / `409 cancelled` with `x-nexus-cancel-latency-us`; the interactive answer reports how many were preempted in `x-nexus-preempted`. |
 //! | `traceparent` (W3C) or `x-nexus-trace: 1` | column 18 | the answer carries a `traceparent` with the same trace id and a fresh span id; the span is recorded and exported at `GET /v1/nexus/layer/spans` (OTLP-shaped JSON) and `GET /v1/nexus/layer/metrics` (Prometheus text). |
 //!
 //! Without any of these the request passes through byte-for-byte untouched (nothing is buffered).
@@ -135,6 +136,31 @@ pub struct LayerState {
     /// Quality 12: answer history for point-in-time reads.
     history: Mutex<History>,
     history_always: std::sync::atomic::AtomicBool,
+    /// Quality 25: background calls in flight (bounded).
+    inflight: Mutex<Vec<Arc<InFlight>>>,
+}
+
+/// Most background calls tracked at once (more are refused with 429, CWE-400).
+pub const MAX_BACKGROUND_INFLIGHT: usize = 256;
+
+/// One cancellable background call.
+pub struct InFlight {
+    namespace: String,
+    request_id: String,
+    notify: tokio::sync::Notify,
+    /// 1 = preempted by an interactive call, 2 = cancelled by id.
+    reason: std::sync::atomic::AtomicU8,
+    signalled_at: Mutex<Option<Instant>>,
+}
+
+impl InFlight {
+    fn signal(&self, reason: u8) {
+        if self.reason.compare_exchange(0, reason, std::sync::atomic::Ordering::SeqCst, std::sync::atomic::Ordering::SeqCst).is_ok() {
+            *self.signalled_at.lock().unwrap() = Some(Instant::now());
+            // notify_one keeps a permit, so a signal that lands before the select starts waiting is not lost.
+            self.notify.notify_one();
+        }
+    }
 }
 
 /// Keys (caller + request) kept in the answer history.
@@ -448,6 +474,7 @@ impl LayerState {
             events: Arc::new(Mutex::new(VecDeque::new())),
             history: Mutex::new(History::default()),
             history_always: std::sync::atomic::AtomicBool::new(std::env::var("NEXUS_XIV_HISTORY").map_or(false, |v| v == "1")),
+            inflight: Mutex::new(Vec::new()),
         })
     }
 
@@ -582,6 +609,17 @@ impl LayerState {
             }
         });
         id
+    }
+
+    /// Cancels background calls of `namespace` whose request id is `id`. Returns how many were signalled.
+    pub fn cancel_request(&self, namespace: &str, id: &str) -> usize {
+        let list = self.inflight.lock().unwrap();
+        let mut n = 0;
+        for f in list.iter().filter(|f| f.namespace == namespace && f.request_id == id) {
+            f.signal(2);
+            n += 1;
+        }
+        n
     }
 
     /// Records every layer-covered answer for point-in-time reads (quality 12).
@@ -869,6 +907,98 @@ fn wants_layer(req: &Request, always: bool) -> bool {
 ///
 /// Security: untouched pass-through when no opt-in is present; every opt-in input is validated before use.
 pub async fn layer_middleware(State(st): State<Arc<LayerState>>, request: Request, next: Next) -> Response {
+    let path = request.uri().path().to_string();
+    if !path.starts_with("/v1/nexus/") || path.starts_with("/v1/nexus/layer/") || !request.headers().contains_key("x-nexus-priority") {
+        return layer_inner(st, request, next).await;
+    }
+    // --- quality 25: priority classes, preemption and cancellation ---
+    let rid = match hdr(request.headers(), "x-nexus-request-id") {
+        None => rand_hex(8),
+        Some(v) if token_ok(v) => v.to_string(),
+        Some(_) => return refuse(StatusCode::BAD_REQUEST, "request_id_invalid", "x-nexus-request-id must be 1..128 chars of [A-Za-z0-9._:-]"),
+    };
+    let namespace = tenant_namespace(&st, request.headers());
+    match hdr(request.headers(), "x-nexus-priority") {
+        Some("interactive") => {
+            // SECURITY: an interactive call preempts background work of its own namespace only, so one tenant cannot stall another (NIST AC-4, SC-6).
+            let n = {
+                let list = st.inflight.lock().unwrap();
+                let mut n = 0;
+                for f in list.iter().filter(|f| f.namespace == namespace) {
+                    f.signal(1);
+                    n += 1;
+                }
+                n
+            };
+            if n > 0 {
+                // Let the preempted tasks finish first: a woken task can sit in this worker's LIFO slot (not stealable) and would
+                // otherwise wait until this interactive handler yields, e.g. behind a CPU-heavy scan.
+                tokio::task::yield_now().await;
+            }
+            let mut r = layer_inner(st, request, next).await;
+            set(&mut r, "x-nexus-preempted", &n.to_string());
+            r
+        }
+        Some("background") => {
+            let flight = Arc::new(InFlight { namespace, request_id: rid.clone(), notify: tokio::sync::Notify::new(), reason: std::sync::atomic::AtomicU8::new(0), signalled_at: Mutex::new(None) });
+            {
+                let mut list = st.inflight.lock().unwrap();
+                if list.len() >= MAX_BACKGROUND_INFLIGHT {
+                    return refuse(StatusCode::TOO_MANY_REQUESTS, "background_full", "too many background calls in flight");
+                }
+                list.push(Arc::clone(&flight));
+            }
+            // Removes the entry however this future ends (answer, preemption, or the client going away), so the table never leaks.
+            struct Unregister(Arc<LayerState>, Arc<InFlight>);
+            impl Drop for Unregister {
+                fn drop(&mut self) {
+                    if let Ok(mut l) = self.0.inflight.lock() {
+                        l.retain(|f| !Arc::ptr_eq(f, &self.1));
+                    }
+                }
+            }
+            let _unregister = Unregister(Arc::clone(&st), Arc::clone(&flight));
+            let st2 = Arc::clone(&st);
+            let out = tokio::select! {
+                biased;
+                _ = flight.notify.notified() => None,
+                r = layer_inner(st2, request, next) => Some(r),
+            };
+            let mut r = match out {
+                Some(r) => r,
+                None => {
+                    // The layer + handler future was dropped here: async work stops at its next await point.
+                    let lat = flight.signalled_at.lock().unwrap().map_or(0, |t| t.elapsed().as_micros());
+                    let mut r = if flight.reason.load(std::sync::atomic::Ordering::SeqCst) == 2 {
+                        refuse(StatusCode::CONFLICT, "cancelled", "the call was cancelled by request id")
+                    } else {
+                        let mut r = refuse(StatusCode::SERVICE_UNAVAILABLE, "preempted", "an interactive call preempted this background call; retry later");
+                        set(&mut r, "retry-after", "1");
+                        r
+                    };
+                    set(&mut r, "x-nexus-cancel-latency-us", &lat.to_string());
+                    r
+                }
+            };
+            set(&mut r, "x-nexus-request-id", &rid);
+            r
+        }
+        _ => refuse(StatusCode::BAD_REQUEST, "priority_invalid", "x-nexus-priority must be background or interactive"),
+    }
+}
+
+/// Tenant namespace id for a request (same derivation as the layer's column 9); empty without `x-nexus-tenant`.
+fn tenant_namespace(st: &LayerState, h: &HeaderMap) -> String {
+    match hdr(h, "x-nexus-tenant") {
+        Some(t) if token_ok(t) => {
+            let w = hdr(h, "x-nexus-workspace").filter(|w| token_ok(w)).unwrap_or("");
+            hex::encode(&ring::hmac::sign(&st.ns_key, format!("{t}\0{w}").as_bytes()).as_ref()[..16])
+        }
+        _ => String::new(),
+    }
+}
+
+async fn layer_inner(st: Arc<LayerState>, request: Request, next: Next) -> Response {
     let path = request.uri().path().to_string();
     // The layer's own read routes are served by their handlers.
     if !path.starts_with("/v1/nexus/") || path.starts_with("/v1/nexus/layer/") || !wants_layer(&request, !st.hooks_always.lock().unwrap().is_empty() || st.scrub_always.load(std::sync::atomic::Ordering::SeqCst) || st.history_always.load(std::sync::atomic::Ordering::SeqCst)) {
@@ -1196,6 +1326,28 @@ pub async fn layer_middleware(State(st): State<Arc<LayerState>>, request: Reques
             // SECURITY: a stream cannot be scrubbed without buffering it; with scrubbing requested it is refused (fail closed, CWE-200).
             return refuse(StatusCode::BAD_GATEWAY, "scrub_failed", "a streamed answer cannot be scrubbed");
         }
+        // Profile rows 1786/1789 (binary frames) and 1802/1805 (provenance) for streamed answers: the stream is never buffered;
+        // it is hashed chunk by chunk, each chunk can be framed, and a signed receipt event closes an SSE stream.
+        let is_sse = rparts.headers.get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok()).map_or(false, |v| v.starts_with("text/event-stream"));
+        let stream_receipt = want_receipt && is_sse;
+        let mut rparts = rparts;
+        let ct_code = content_type_code(rparts.headers.get(header::CONTENT_TYPE));
+        let rbody = if stream_receipt || want_bin {
+            rparts.headers.remove(header::CONTENT_LENGTH);
+            stream_wrap(Arc::clone(&st), rbody, stream_receipt, want_bin, method.clone(), path.clone(), rparts.status.as_u16(), req_sha, ct_code)
+        } else {
+            rbody
+        };
+        if want_bin {
+            rparts.headers.insert(header::CONTENT_TYPE, HeaderValue::from_static("application/x-nexus-bin"));
+            rparts.headers.insert(HeaderName::from_static("x-nexus-bin"), HeaderValue::from_static("NXB1-stream"));
+        }
+        if stream_receipt {
+            rparts.headers.insert(HeaderName::from_static("x-nexus-receipt"), HeaderValue::from_static("trailer"));
+            if let Ok(v) = HeaderValue::from_str(&st.public_key_hex()) {
+                rparts.headers.insert(HeaderName::from_static("x-nexus-receipt-key"), v);
+            }
+        }
         let mut r = Response::from_parts(rparts, rbody);
         set(&mut r, "x-nexus-layer", "bypass-streaming");
         if want_tel {
@@ -1425,6 +1577,16 @@ pub async fn handle_stats(State(st): State<Arc<LayerState>>) -> Response {
     (StatusCode::OK, [(header::CONTENT_TYPE, "application/json")], j.to_string()).into_response()
 }
 
+/// `POST /v1/nexus/layer/cancel` (management): `{"request_id": "..."}` cancels background calls with that id in the caller's namespace.
+pub async fn handle_cancel(State(st): State<Arc<LayerState>>, headers: HeaderMap, body: axum::body::Bytes) -> Response {
+    let id = serde_json::from_slice::<serde_json::Value>(&body).ok().and_then(|v| v["request_id"].as_str().map(str::to_string));
+    let Some(id) = id.filter(|i| token_ok(i)) else {
+        return refuse(StatusCode::BAD_REQUEST, "request_id_invalid", "body must be {\"request_id\": \"<1..128 chars of [A-Za-z0-9._:-]>\"}");
+    };
+    let n = st.cancel_request(&tenant_namespace(&st, &headers), &id);
+    (StatusCode::OK, [(header::CONTENT_TYPE, "application/json")], serde_json::json!({"request_id": id, "cancelled": n}).to_string()).into_response()
+}
+
 /// `GET /v1/nexus/layer/events` (management): the local sentinel event log with delivery state.
 pub async fn handle_events(State(st): State<Arc<LayerState>>) -> Response {
     (StatusCode::OK, [(header::CONTENT_TYPE, "application/json")], st.events_json().to_string()).into_response()
@@ -1491,24 +1653,81 @@ pub const BIN_ALIGN: usize = 64;
 /// The body bytes are untouched, so a receipt over the logical body still verifies against the descriptor hash.
 pub fn bin_frame(resp: Response, status: u16, body: &[u8]) -> Response {
     let (mut parts, _) = resp.into_parts();
-    let ct = match parts.headers.get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok()) {
-        Some(v) if v.starts_with("application/json") => 1u8,
-        Some(v) if v.starts_with("text/") => 2,
-        Some(v) if v.starts_with("application/octet-stream") => 3,
-        _ => 0,
-    };
-    let mut out = Vec::with_capacity(BIN_ALIGN + body.len() + BIN_ALIGN);
-    out.extend_from_slice(b"NXB1");
-    out.extend_from_slice(&[1u8, 0u8]);
-    out.extend_from_slice(&status.to_be_bytes());
-    out.extend_from_slice(&(body.len() as u64).to_be_bytes());
-    out.extend_from_slice(&Sha256::digest(body));
-    out.push(ct);
-    out.resize(BIN_ALIGN, 0);
-    out.extend_from_slice(body);
-    out.resize(out.len().div_ceil(BIN_ALIGN) * BIN_ALIGN, 0);
+    let ct = content_type_code(parts.headers.get(header::CONTENT_TYPE));
+    let sha: [u8; 32] = Sha256::digest(body).into();
+    let out = bin_chunk(0, status, body, &sha, ct);
     parts.headers.remove(header::CONTENT_LENGTH);
     parts.headers.insert(header::CONTENT_TYPE, HeaderValue::from_static("application/x-nexus-bin"));
     parts.headers.insert(HeaderName::from_static("x-nexus-bin"), HeaderValue::from_static("NXB1"));
     Response::from_parts(parts, Body::from(out))
+}
+
+/// Content-type code of the binary descriptor: 0 other, 1 json, 2 text (incl. SSE), 3 octet-stream.
+fn content_type_code(v: Option<&HeaderValue>) -> u8 {
+    match v.and_then(|v| v.to_str().ok()) {
+        Some(v) if v.starts_with("application/json") => 1,
+        Some(v) if v.starts_with("text/") => 2,
+        Some(v) if v.starts_with("application/octet-stream") => 3,
+        _ => 0,
+    }
+}
+
+/// One `NXB1` frame: 64-byte descriptor (flags: 0 whole answer, 1 stream chunk, 2 end of stream), payload, zero padding to 64.
+pub fn bin_chunk(flags: u8, status: u16, payload: &[u8], sha: &[u8; 32], ct: u8) -> Vec<u8> {
+    let mut out = Vec::with_capacity(BIN_ALIGN + payload.len() + BIN_ALIGN);
+    out.extend_from_slice(b"NXB1");
+    out.extend_from_slice(&[1u8, flags]);
+    out.extend_from_slice(&status.to_be_bytes());
+    out.extend_from_slice(&(payload.len() as u64).to_be_bytes());
+    out.extend_from_slice(sha);
+    out.push(ct);
+    out.resize(BIN_ALIGN, 0);
+    out.extend_from_slice(payload);
+    out.resize(out.len().div_ceil(BIN_ALIGN) * BIN_ALIGN, 0);
+    out
+}
+
+/// Wraps a streamed answer without buffering it (CWE-400): every chunk is hashed (SHA-256 over the stream bytes) and, with
+/// `bin`, sent as an `NXB1` chunk frame. At the end, with `receipt`, one SSE event `nexus-receipt` carries an Ed25519 signature
+/// over `receipt_message(method, path, status, sha256(request), sha256(stream bytes before the event))`; with `bin`, an end frame
+/// (flags 2, no payload) carries the SHA-256 of the stream bytes.
+#[allow(clippy::too_many_arguments)]
+fn stream_wrap(st: Arc<LayerState>, body: Body, receipt: bool, bin: bool, method: String, path: String, status: u16, req_sha: [u8; 32], ct: u8) -> Body {
+    use futures_util::StreamExt;
+    let hasher = Arc::new(Mutex::new(Sha256::new()));
+    let h1 = Arc::clone(&hasher);
+    let data = body.into_data_stream().map(move |r| {
+        r.map(|b| {
+            h1.lock().unwrap().update(&b);
+            if bin {
+                let sha: [u8; 32] = Sha256::digest(&b).into();
+                axum::body::Bytes::from(bin_chunk(1, status, &b, &sha, ct))
+            } else {
+                b
+            }
+        })
+    });
+    let tail = futures_util::stream::once(async move {
+        let total: [u8; 32] = hasher.lock().unwrap().clone().finalize().into();
+        let mut out = Vec::new();
+        if receipt {
+            let msg = receipt_message(&method, &path, status, &req_sha, &total);
+            let sig = st.key.sign(msg.as_bytes());
+            let ev = format!(
+                "event: nexus-receipt\ndata: {}\n\n",
+                serde_json::json!({"receipt": format!("nxr1.{}", hex::encode(sig.as_ref())), "key": st.public_key_hex(), "stream_sha256": hex::encode(total), "status": status})
+            );
+            if bin {
+                let sha: [u8; 32] = Sha256::digest(ev.as_bytes()).into();
+                out.extend_from_slice(&bin_chunk(1, status, ev.as_bytes(), &sha, ct));
+            } else {
+                out.extend_from_slice(ev.as_bytes());
+            }
+        }
+        if bin {
+            out.extend_from_slice(&bin_chunk(2, status, &[], &total, ct));
+        }
+        Ok::<axum::body::Bytes, axum::Error>(axum::body::Bytes::from(out))
+    });
+    Body::from_stream(data.chain(tail))
 }

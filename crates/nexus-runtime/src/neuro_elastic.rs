@@ -55,12 +55,14 @@ pub fn parse_elastic(s: &str) -> Result<Option<u64>, String> {
     Ok(parse_elastic_setting(s)?.map(|(b, _)| b))
 }
 
-/// Parses the full setting: `off`, or `budget=<GiB>` optionally followed by `,bits=4` (default) or `,bits=2`.
-/// `bits` is the precision of copies of `Q8_0` experts; copies of `Q4_0` experts are always 2-bit (`Q2A`), since a
-/// 4-bit copy of a 4-bit expert would save nothing.
+/// Parses the full setting: `off`, or `budget=<GiB>` optionally followed by `,bits=4` (default), `,bits=2` or
+/// `,bits=3`. `bits` is the precision of copies of `Q8_0` experts; copies of `Q4_0` experts are 2-bit (`Q2A`) at
+/// `bits=2|4`, since a 4-bit copy of a 4-bit expert would save nothing. `bits=3` gives every expert (either source)
+/// a `CQ3` copy (MRG-R1: Hadamard-128 groups, 3.125 bits per weight; on Qwen2.5 0.5B with every MLP matrix copied
+/// from Q4_0, perplexity 45.9 versus 341 for `Q2A` at 3.0 bits per weight).
 ///
 /// # Errors
-/// Unknown keys, a repeated key, a missing budget, a budget outside 0.001..=4096 GiB or bits other than 2 or 4
+/// Unknown keys, a repeated key, a missing budget, a budget outside 0.001..=4096 GiB or bits other than 2, 3 or 4
 /// (`CWE-20`: strict allow-list parsing of an operator setting).
 pub fn parse_elastic_setting(s: &str) -> Result<Option<(u64, u8)>, String> {
     let t = s.trim().to_ascii_lowercase();
@@ -85,14 +87,15 @@ pub fn parse_elastic_setting(s: &str) -> Result<Option<(u64, u8)>, String> {
             }
             bits = Some(match v {
                 "2" => 2u8,
+                "3" => 3u8,
                 "4" => 4u8,
-                _ => return Err("elastic: bits must be 2 or 4".into()),
+                _ => return Err("elastic: bits must be 2, 3 or 4".into()),
             });
         } else {
-            return Err("elastic: expected off or budget=<GiB>[,bits=2|4]".into());
+            return Err("elastic: expected off or budget=<GiB>[,bits=2|3|4]".into());
         }
     }
-    let budget = budget.ok_or("elastic: expected off or budget=<GiB>[,bits=2|4]")?;
+    let budget = budget.ok_or("elastic: expected off or budget=<GiB>[,bits=2|3|4]")?;
     Ok(Some((budget, bits.unwrap_or(4))))
 }
 
@@ -150,6 +153,128 @@ pub fn build_copy(source_q8: bool, bits: u8, slices: [&[u8]; 3]) -> Result<Exper
     Ok(ExpertCopy::owned(kind, f(slices[0])?, f(slices[1])?, f(slices[2])?))
 }
 
+/// Like [`build_copy`], with the column count (input width) of each projection (gate, up, down), so that `bits = 3`
+/// can build `CQ3` copies. `CQ3` groups 128 weights of one row, so it needs every column count to be a multiple of
+/// 128; otherwise the expert falls back to the `bits = 2` encoding (`Q2A` / `Q4_0` rules of [`build_copy`]).
+///
+/// # Errors
+/// Data that is not whole blocks of the source type, a size that does not match `cols`, or a non-finite weight.
+pub fn build_copy_shaped(source_q8: bool, bits: u8, slices: [&[u8]; 3], cols: [usize; 3]) -> Result<ExpertCopy, String> {
+    if bits != 3 {
+        return build_copy(source_q8, bits, slices);
+    }
+    if cols.iter().any(|&c| c == 0 || !c.is_multiple_of(CQ3_GROUP)) {
+        return build_copy(source_q8, 2, slices);
+    }
+    let mut parts: [Vec<u8>; 3] = Default::default();
+    for i in 0..3 {
+        let w = if source_q8 { dequant_q8_0(slices[i])? } else { dequant_q4_0(slices[i])? };
+        if !w.len().is_multiple_of(cols[i]) {
+            return Err("elastic: expert size does not match its columns".into());
+        }
+        parts[i] = quantize_cq3(&w)?;
+    }
+    let [g, u, d] = parts;
+    Ok(ExpertCopy::owned(CopyKind::Cq3, g, u, d))
+}
+
+/// Weights per `CQ3` group (one Hadamard rotation).
+pub const CQ3_GROUP: usize = 128;
+/// Bytes of one `CQ3` group: f16 L2 norm, then 128 three-bit codes (48 bytes, little-endian bit stream).
+pub const CQ3_GROUP_BYTES: usize = 50;
+/// The 8 Lloyd-Max levels of a unit Gaussian (J. Max, "Quantizing for minimum distortion", 1960). A rotated
+/// coordinate of a unit-norm 128-vector is about N(0, 1/128), so code `j` stands for `CQ3_LEVELS[j] / sqrt(128)`.
+pub const CQ3_LEVELS: [f32; 8] = [-2.152, -1.344, -0.756, -0.2451, 0.2451, 0.756, 1.344, 2.152];
+
+/// Quantises `w` (a whole number of 128-weight groups, row-major with row length a multiple of 128) to `CQ3`:
+/// per group, rotate by the normalised Hadamard matrix, keep the L2 norm (f16) and the nearest level per coordinate.
+/// The scheme follows Cactus Compute's published CQ description (Apache-2.0 Mirage release); code is NEXUS's own.
+///
+/// # Errors
+/// A length that is not whole groups, or a non-finite weight (`CWE-20`).
+pub fn quantize_cq3(w: &[f32]) -> Result<Vec<u8>, String> {
+    if w.is_empty() || !w.len().is_multiple_of(CQ3_GROUP) {
+        return Err("elastic: CQ3 needs whole 128-weight groups".into());
+    }
+    if w.iter().any(|v| !v.is_finite()) {
+        return Err("elastic: non-finite weight".into());
+    }
+    let s = (CQ3_GROUP as f32).sqrt();
+    // Decision thresholds between neighbouring levels (midpoints), in rotated-unit-vector units.
+    let mid: [f32; 7] = std::array::from_fn(|j| (CQ3_LEVELS[j] + CQ3_LEVELS[j + 1]) / 2.0 / s);
+    let mut out = Vec::with_capacity(w.len() / CQ3_GROUP * CQ3_GROUP_BYTES);
+    let mut g = [0f32; CQ3_GROUP];
+    for grp in w.chunks_exact(CQ3_GROUP) {
+        g.copy_from_slice(grp);
+        crate::vision_mirage_cq::fwht_natural(&mut g);
+        let norm = g.iter().map(|x| x * x).sum::<f32>().sqrt();
+        let n16 = f32_to_f16(norm);
+        out.extend_from_slice(&n16.to_le_bytes());
+        let inv = if norm > 0.0 { 1.0 / norm } else { 0.0 };
+        let mut acc = 0u32;
+        let mut nb = 0u32;
+        for &v in &g {
+            let u = v * inv;
+            let code = mid.iter().filter(|&&m| u > m).count() as u32;
+            acc |= code << nb;
+            nb += 3;
+            while nb >= 8 {
+                out.push(acc as u8);
+                acc >>= 8;
+                nb -= 8;
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// `out = W x` for a `CQ3` matrix of `rows` x `cols`. The Hadamard matrix is its own inverse, so each 128-chunk of
+/// `x` is rotated once and every row's dot product runs in the rotated space: `sum_g norm_g * sum_k level * xr_k`.
+///
+/// # Errors
+/// Shapes that do not match the data (`CWE-125`).
+pub fn matvec_cq3(rows: usize, cols: usize, data: &[u8], x: &[f32], out: &mut [f32]) -> Result<(), String> {
+    if cols == 0 || !cols.is_multiple_of(CQ3_GROUP) || x.len() != cols || out.len() != rows {
+        return Err("elastic: CQ3 matvec shape mismatch".into());
+    }
+    let gpr = cols / CQ3_GROUP;
+    let row_bytes = gpr * CQ3_GROUP_BYTES;
+    if rows.checked_mul(row_bytes).is_none_or(|n| data.len() < n) {
+        return Err("elastic: CQ3 data too short".into());
+    }
+    let s = 1.0 / (CQ3_GROUP as f32).sqrt();
+    let mut xr = x.to_vec();
+    for c in xr.chunks_exact_mut(CQ3_GROUP) {
+        crate::vision_mirage_cq::fwht_natural(c);
+        c.iter_mut().for_each(|v| *v *= s); // fold the level scale 1/sqrt(128) into x once
+    }
+    let row = |r: usize| -> f32 {
+        let rb = &data[r * row_bytes..(r + 1) * row_bytes];
+        let mut total = 0f32;
+        for (gb, xg) in rb.chunks_exact(CQ3_GROUP_BYTES).zip(xr.chunks_exact(CQ3_GROUP)) {
+            let norm = f16_to_f32(u16::from_le_bytes([gb[0], gb[1]]));
+            let mut dot = 0f32;
+            // 8 codes per 3 bytes.
+            for (b3, x8) in gb[2..].chunks_exact(3).zip(xg.chunks_exact(8)) {
+                let mut v = u32::from(b3[0]) | u32::from(b3[1]) << 8 | u32::from(b3[2]) << 16;
+                for &xv in x8 {
+                    dot += CQ3_LEVELS[(v & 7) as usize] * xv;
+                    v >>= 3;
+                }
+            }
+            total += norm * dot;
+        }
+        total
+    };
+    use rayon::prelude::*;
+    if rows >= 256 {
+        out.par_iter_mut().enumerate().for_each(|(r, o)| *o = row(r));
+    } else {
+        out.iter_mut().enumerate().for_each(|(r, o)| *o = row(r));
+    }
+    Ok(())
+}
+
 /// `out = W x` for one projection of a copy, dispatching on its encoding.
 ///
 /// # Errors
@@ -158,6 +283,7 @@ pub fn copy_matvec(kind: CopyKind, rows: usize, cols: usize, data: &[u8], x: &[f
     match kind {
         CopyKind::Q4_0 => nexus_ternary_kernels::matvec_q4_0(rows, cols, data, x, out).map_err(|e| e.to_string()),
         CopyKind::Q2A => matvec_q2a(rows, cols, data, x, out),
+        CopyKind::Cq3 => matvec_cq3(rows, cols, data, x, out),
     }
 }
 
@@ -212,6 +338,9 @@ pub enum CopyKind {
     /// NEXUS `Q2A` (3 bits per weight: per 32 weights an f16 scale `d`, an f16 minimum `m` and 2-bit codes `q`,
     /// weight = `m + d * q`), copies of `Q4_0` experts. RAM / sidecar only, never written into a model file.
     Q2A,
+    /// `CQ3` (3.125 bits per weight: per 128 weights an f16 norm and 3-bit Lloyd-Max codes in the Hadamard-rotated
+    /// space), opt-in with `bits=3`. RAM only.
+    Cq3,
 }
 
 /// The low-precision copy of one expert: built in RAM, or a view of a `Q2A` sidecar file (NNS-9 part 2).
@@ -547,7 +676,7 @@ impl ElasticExperts {
     /// Sets the precision of copies of `Q8_0` experts (2 or 4; anything else keeps 4).
     #[must_use]
     pub fn with_bits(mut self, bits: u8) -> Self {
-        self.bits = if bits == 2 { 2 } else { 4 };
+        self.bits = if bits == 2 || bits == 3 { bits } else { 4 };
         self.stats.bits = self.bits;
         self
     }
@@ -810,10 +939,61 @@ mod tests {
         assert_eq!(parse_elastic_setting("budget=1, bits=2").unwrap(), Some((1 << 30, 2)));
         assert_eq!(parse_elastic_setting("bits=4,budget=1").unwrap(), Some((1 << 30, 4)));
         // SECURITY: strict allow-list; anything unexpected is refused, never guessed (CWE-20).
-        for bad in ["bits=2", "budget=1,bits=3", "budget=1,bits=", "budget=1,budget=2", "budget=1,bits=2,bits=4",
+        assert_eq!(parse_elastic_setting("budget=1,bits=3").unwrap(), Some((1 << 30, 3)));
+        for bad in ["bits=2", "budget=1,bits=5", "budget=1,bits=", "budget=1,budget=2", "budget=1,bits=2,bits=4",
             "budget=1,x=1", "budget=1,"] {
             assert!(parse_elastic_setting(bad).is_err(), "{bad}");
         }
+    }
+
+    #[test]
+    fn cq3_copies_beat_q2a_at_about_the_same_size() {
+        // 64 x 256 heavy-tailed weights (Laplace-like, a few outliers), as Q8_0 blocks.
+        let (rows, cols) = (64usize, 256usize);
+        let mut seed = 12345u64;
+        let mut rnd = || {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            ((seed >> 33) as f32 / (1u64 << 31) as f32) - 0.5
+        };
+        let w: Vec<f32> = (0..rows * cols)
+            .map(|i| {
+                let u = rnd();
+                let v = -u.signum() * (1.0 - 2.0 * u.abs()).max(1e-6).ln() * 0.02;
+                if i % 97 == 0 { v * 6.0 } else { v }
+            })
+            .collect();
+        let q8: Vec<u8> = w.chunks(32).flat_map(|c| {
+            let amax = c.iter().fold(0f32, |m, v| m.max(v.abs()));
+            let d = amax / 127.0;
+            let mut v = [0i8; 32];
+            for (o, x) in v.iter_mut().zip(c) {
+                *o = if d > 0.0 { (x / d).round() as i8 } else { 0 };
+            }
+            q8_block(&v, d)
+        }).collect();
+        let c3 = build_copy_shaped(true, 3, [&q8, &q8, &q8], [cols; 3]).unwrap();
+        assert_eq!(c3.kind, CopyKind::Cq3);
+        assert_eq!(c3.gate().len(), rows * cols / CQ3_GROUP * CQ3_GROUP_BYTES);
+        let c2 = build_copy(true, 2, [&q8, &q8, &q8]).unwrap();
+        let wq = dequant_q8_0(&q8).unwrap();
+        let x: Vec<f32> = (0..cols).map(|i| ((i * 37 % 19) as f32 - 9.0) / 9.0).collect();
+        let exact: Vec<f32> = wq.chunks(cols).map(|r| r.iter().zip(&x).map(|(a, b)| a * b).sum()).collect();
+        let err = |c: &ExpertCopy| {
+            let mut out = vec![0f32; rows];
+            copy_matvec(c.kind, rows, cols, c.gate(), &x, &mut out).unwrap();
+            out.iter().zip(&exact).map(|(a, b)| (a - b) * (a - b)).sum::<f32>().sqrt()
+        };
+        let (e3, e2) = (err(&c3), err(&c2));
+        let scale = exact.iter().map(|v| v * v).sum::<f32>().sqrt();
+        eprintln!("CQ3 {e3}  Q2A {e2}  |Wx| {scale}");
+        assert!(e3 < 0.7 * e2, "CQ3 {e3} should clearly beat Q2A {e2}");
+        // Columns that are not a multiple of 128 fall back to the 2-bit rules; bad sizes are refused.
+        assert_eq!(build_copy_shaped(true, 3, [&q8, &q8, &q8], [96, 96, 96]).unwrap().kind, CopyKind::Q2A);
+        assert!(build_copy_shaped(true, 3, [&q8, &q8, &q8], [384, 384, 384]).is_err());
+        let mut out = vec![0f32; rows];
+        assert!(matvec_cq3(rows, cols, &c3.gate()[..10], &x, &mut out).is_err());
+        assert!(matvec_cq3(rows, 100, c3.gate(), &x[..100], &mut out).is_err());
+        assert!(quantize_cq3(&[f32::NAN; 128]).is_err());
     }
 
     #[test]
@@ -937,8 +1117,13 @@ mod bench {
         }
         let x: Vec<f32> = (0..cols).map(|i| ((i * 7 % 13) as f32 - 6.0) / 6.0).collect();
         let mut out = vec![0f32; rows];
-        for (name, k) in [("q4_0", CopyKind::Q4_0), ("q2a", CopyKind::Q2A)] {
-            let data = if k == CopyKind::Q4_0 { &q4 } else { &q2 };
+        let q3 = quantize_cq3(&w).unwrap();
+        for (name, k) in [("q4_0", CopyKind::Q4_0), ("q2a", CopyKind::Q2A), ("cq3", CopyKind::Cq3)] {
+            let data = match k {
+                CopyKind::Q4_0 => &q4,
+                CopyKind::Q2A => &q2,
+                CopyKind::Cq3 => &q3,
+            };
             copy_matvec(k, rows, cols, data, &x, &mut out).unwrap();
             let t = std::time::Instant::now();
             for _ in 0..20 { copy_matvec(k, rows, cols, data, &x, &mut out).unwrap(); }
