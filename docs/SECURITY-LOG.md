@@ -44,6 +44,19 @@
 - **Why it is secure now:** bounded memory (NIST SC-5), input validation (SI-10), tenant isolation of cached state (AC-4).
   The ETag root is not an authenticity proof; signed receipts (quality 4) remain the authenticity control.
 - **Verification:** `cargo test -p nexus-runtime --test fourth_mode_xiv_layer` 11/11 + nexus-proxy fourth_mode_xiv_proxy_layer 9/9, HistoryTest run `2026-12-12_122446Z_fourth-mode-caps_e3f10ef`.
+## 2026-12-12 — GPU page pool for fourth mode topic 11 follows the GPU safety rules
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-400, CWE-835, CWE-129, CWE-787)
+- **Severity:** not scored; opt-in, off by default
+- **Affected:** `crates/nexus-runtime/src/fourth_mode_webgpu_paging.rs`
+- **What changed:** this is new GPU code, and it is off unless the person sets `NEXUS_GPU_CELLS=1`.
+  - It uses only hardware adapters, taken from `gpu_safety`, with a minimal device and no features.
+  - It holds the one-job lock, caps each submission at 1 Mi words, and waits for readback at most 1.5 s.
+  - It has a cancel flag. Fixed 4 KiB page writes can never spill into a neighbouring slot.
+  - Every page-table entry is checked on the CPU before it reaches the kernel.
+- **Why it is secure now:** NIST SC-5, CM-7 and AC-3 (consent), per docs/security/gpu-safety-rules.md.
+- **Verification:** cloud tests passed: `webgpu_page_table_logic_and_opt_in` passes and the GPU test is ignored. The GPU
+  run is PC check FM-PC-33 and must pass before the ids tick.
 
 ## 2026-12-12 — ARTEX desktop panel is a thin, gated surface (ARX-10)
 - **Type:** hardening (new opt-in UI; off by default — no live surface unless NEXUS_ARTEX=1 on the proxy)

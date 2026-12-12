@@ -138,8 +138,11 @@ The fourth mode contract tests run in the cloud on Linux only. On the PC (Window
   - CAP-022 / grid column 6 PCIe congestion valve: feed `CongestionValve` the driver's real DMA queue latency and
     check the host fallback keeps token latency bounded (cloud stand-in: `fourth_mode_pcie_caps.rs`);
   - grid topic 9 waterfall: back the L1 tier with real VRAM through `gpu_safety` (cloud stand-in: host memory);
-  - grid topic 11 WebGPU storage-buffer paging (CAP-781..800, still unbuilt) and deep-grid column 16 (CAP-1877+25n,
-    2877+25n for Domains I-II, still unbuilt).
+  - grid topic 11 WebGPU storage-buffer paging (CAP-781..800, built 2026-12-12):
+    `set NEXUS_GPU_CELLS=1` then `cargo test -p nexus-runtime --test fourth_mode_swarm_sweep_caps grid_781 -- --ignored --test-threads=1`
+    (watch the display; any flicker = stop and report);
+  - deep-grid column 16 for Domains I-II (CAP-1877+25n, 2877+25n): `cargo test -p nexus-runtime --test fourth_mode_deep_i_ii_caps -- --ignored --test-threads=1`
+    once the col-16 cells land.
   The logic is built and ticked in the cloud first; this check runs it on the PC.
 - [ ] FM-PC-35: CAP-057 on two real LAN machines: run `plan_lan_partition` + `serve_export` / `fetch_export` between
   the PC and a second machine, compare the merged ledger root with a single-machine sweep, record the bytes on the wire.

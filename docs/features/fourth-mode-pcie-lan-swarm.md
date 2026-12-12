@@ -41,6 +41,23 @@ math on the CPU. A tick means the logic matches an independent reference at unit
 and real adapters are PC check FM-PC-33. **Still open:** CAP-781..800 (WebGPU storage-buffer topic) and every deep-grid
 column 16 (WebGPU co-execution): they need a WebGPU adapter and the owner's yes.
 
+## 6b. Grid topic 11: WebGPU storage-buffer page mapping (CAP-781..800, built 2026-12-12, ticks after the PC pass)
+`src/fourth_mode_webgpu_paging.rs`, written after the owner said yes to GPU work. 4 KiB pages go into a host-visible
+`MAP_WRITE` upload buffer, then they are copied into slots of one device storage-buffer page pool. A WGSL kernel reads
+them through a page table (logical page to slot), so cells are never repacked. `PageTable` uploads only missing pages
+and reuses slots LRU-first, but never evicts a page that the current request needs.
+
+GPU safety (docs/security/gpu-safety-rules.md):
+- It does nothing unless `NEXUS_GPU_CELLS=1` is set and a hardware adapter exists. `NEXUS_GPU_ADAPTER` picks an
+  adapter by name.
+- Adapters come from `gpu_safety`, and one job runs at a time.
+- Each submission is capped at 1 Mi words.
+- Waits are bounded at 1.5 s.
+- A cancel flag is checked between submissions, and nothing is retried after a GPU error.
+
+This is not a DMA-BUF import (wgpu cannot do one). The test `grid_781_webgpu_paging` is `#[ignore]` in the cloud and
+runs on the PC (FM-PC-33). `webgpu_page_table_logic_and_opt_in` checks the table and the opt-in without a GPU.
+
 ## 7. Troubleshooting
 A hang in `cap021_...` means engines are not running concurrently (the test waits 2 s for all four, then fails).
 

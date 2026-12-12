@@ -32,6 +32,11 @@
   nexus-proxy): 4 KiB page Merkle root as `etag`, `if-none-match` 304, and `x-nexus-delta-base` differential answers holding only
   changed pages. Tested on every non-streaming grid endpoint by `xiv_layer_merkle_etag_every_endpoint`
   ([feature page](features/fourth-mode-domain-xiv-quality-layer.md#quality-20-merkle-etag-and-differential-page-answers-2026-12-12)). Run [`2026-12-12_122446Z_fourth-mode-caps_e3f10ef`](../HistoryTest/runs/2026-12-12_122446Z_fourth-mode-caps_e3f10ef/RUN.md): runtime 11/11 + proxy 9/9, +63 CAP ids.
+## 2026-12-12 - Fourth mode grid topic 11: WebGPU storage-buffer page mapping (GPU, opt-in)
+### Added
+- `fourth_mode_webgpu_paging.rs`: GPU page pool with host-visible uploads, a page-table gather kernel, lazy paging and
+  LRU slot reuse, for CAP-781..800. Off unless `NEXUS_GPU_CELLS=1`; follows the GPU safety rules. Its test is `#[ignore]`
+  in the cloud and the ids tick only after the PC pass (FM-PC-33).
 
 ## 2026-12-12 - ARTEX "Agent security" desktop panel (ARX-10)
 
