@@ -1,3 +1,11 @@
+## 2026-12-12 - RTM-2: fit facts for safetensors and .nexus models
+- **Added** header-only fit facts (resident bytes, active bytes per token, KV bytes per token) for safetensors files
+  and folders and for compiled `.nexus` files in `crates/nexus-runtime/src/fit_facts.rs` (`model_facts` picks the
+  reader by content); `fit_facts::facts_basis` names the reader. `GET /v1/nexus/fit` now answers `basis`
+  `safetensors-header` or `nexus-manifest` for those models instead of `file-size`. `.nxm` v2 stays file-size (PRC-39b).
+  Runs [`2026-12-12_130900Z_runtime-fitfacts_31341e8`](../HistoryTest/runs/2026-12-12_130900Z_runtime-fitfacts_31341e8/RUN.md) (3/3) and
+  [`2026-12-12_130957Z_runtime-fitfacts_31341e8`](../HistoryTest/runs/2026-12-12_130957Z_runtime-fitfacts_31341e8/RUN.md) (real SmolLM2-135M: 0 % error vs the engine).
+
 ## 2026-12-12 - Fourth mode XIV quality 21: signed webhooks and sentinel event log
 - **Added** `x-nexus-webhook: <sink>` with operator sinks (`NEXUS_XIV_WEBHOOKS`) and `GET /v1/nexus/layer/events` in the Domain XIV
   quality layer (runtime + nexus-proxy): Ed25519-signed completion events, background delivery with 3 attempts. See

@@ -157,6 +157,19 @@ pub fn model_facts(path: &Path, layout: RuntimeLayout) -> Result<ModelFacts, Str
     nexus_facts(path)
 }
 
+/// Names the reader [`model_facts`] uses for `path`: `gguf-header`, `safetensors-header` or `nexus-manifest`.
+///
+/// Same content test as `model_facts` (directory or safetensors name, then the GGUF magic), so the label always
+/// matches the numbers. Read-only, at most 4 bytes read.
+pub fn facts_basis(path: &Path) -> &'static str {
+    if path.is_dir() || is_safetensors_name(path) {
+        return "safetensors-header";
+    }
+    let mut magic = [0u8; 4];
+    let is_gguf = File::open(path).and_then(|mut f| std::io::Read::read_exact(&mut f, &mut magic)).is_ok() && &magic == b"GGUF";
+    if is_gguf { "gguf-header" } else { "nexus-manifest" }
+}
+
 fn is_safetensors_name(path: &Path) -> bool {
     let n = path.file_name().map(|s| s.to_string_lossy().to_ascii_lowercase()).unwrap_or_default();
     n.ends_with(".safetensors") || n.ends_with(".safetensors.index.json")
