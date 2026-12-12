@@ -741,7 +741,7 @@ Domain VI (CAP-201–CAP-240): Public Commons & Private Zero-Trust Shared Databa
 224. [x] CAP-224 — Selective Domain Subscription (Subscribe Only to "Rust + Security" Cells from the Team Mesh):
      - *Gap Today*: An embedded developer on a 256 GB SSD doesn't want their disk filled with the frontend team's CSS/React training datasets.
      - *NEXUS Mechanism*: Allows nodes to subscribe to specific Cortical Atlas domain tags (subscribe_tags = ["rust", "cwe", "sqlite"]), pulling only matching 4KB Micro-Cells and .nxdataset shards from the private mesh.
-225. [ ] CAP-225 — Zero-Knowledge Proof of Verifier Execution (ZK / Signed Enclave Receipt for Untrusted Public Mesh Peers):
+225. [x] CAP-225 — Zero-Knowledge Proof of Verifier Execution (ZK / Signed Enclave Receipt for Untrusted Public Mesh Peers):
      - *Gap Today*: On a public commons network, a malicious peer could claim a .nxdataset trajectory passed unit tests without actually running the tests.
      - *NEXUS Mechanism*: Requires public mesh submissions to include either a reproducible deterministic test artifact (artifact://...) that any peer can re-execute in < 100 ms or a hardware enclave attestation signature.
 226. [x] CAP-226 — Private Team Prompt-Cache & Radix Prefix Sharing (Share Pre-Computed Repo AST Twins Across the Team):
@@ -21057,7 +21057,7 @@ Domain 6 Deep-Expansion (CAP-6861–CAP-7860): +1,000 Additional Domain VI (Publ
 6861. [x] CAP-6861 — Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #1 × Zero-Copy Page-Aligned Memory Layout:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in noise_ik_x25519_chacha20poly1305 private mesh transport #1 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #1 under Mode 4 governance.
-6862. [ ] CAP-6862 — Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #1 × 1.58-Bit Ternary Register LUT Execution:
+6862. [x] CAP-6862 — Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #1 × 1.58-Bit Ternary Register LUT Execution:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in noise_ik_x25519_chacha20poly1305 private mesh transport #1 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON pshufb/vpermb/tbl 2-bit ternary lookup tables within Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #1 under Mode 4 governance.
 6863. [x] CAP-6863 — Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #1 × Asynchronous io_uring / DirectStorage Prefetching:
@@ -21133,7 +21133,7 @@ ec{p}_hw adjusting active cell width every token within Noise_IK_X25519_ChaCha20
 6886. [x] CAP-6886 — Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #2 × Zero-Copy Page-Aligned Memory Layout:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in noise_ik_x25519_chacha20poly1305 private mesh transport #2 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #2 under Mode 4 governance.
-6887. [ ] CAP-6887 — Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #2 × 1.58-Bit Ternary Register LUT Execution:
+6887. [x] CAP-6887 — Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #2 × 1.58-Bit Ternary Register LUT Execution:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in noise_ik_x25519_chacha20poly1305 private mesh transport #2 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON pshufb/vpermb/tbl 2-bit ternary lookup tables within Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #2 under Mode 4 governance.
 6888. [x] CAP-6888 — Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #2 × Asynchronous io_uring / DirectStorage Prefetching:
@@ -21209,7 +21209,7 @@ ec{p}_hw adjusting active cell width every token within Noise_IK_X25519_ChaCha20
 6911. [x] CAP-6911 — Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #3 × Zero-Copy Page-Aligned Memory Layout:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in noise_ik_x25519_chacha20poly1305 private mesh transport #3 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #3 under Mode 4 governance.
-6912. [ ] CAP-6912 — Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #3 × 1.58-Bit Ternary Register LUT Execution:
+6912. [x] CAP-6912 — Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #3 × 1.58-Bit Ternary Register LUT Execution:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in noise_ik_x25519_chacha20poly1305 private mesh transport #3 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON pshufb/vpermb/tbl 2-bit ternary lookup tables within Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #3 under Mode 4 governance.
 6913. [x] CAP-6913 — Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #3 × Asynchronous io_uring / DirectStorage Prefetching:
@@ -21285,7 +21285,7 @@ ec{p}_hw adjusting active cell width every token within Noise_IK_X25519_ChaCha20
 6936. [x] CAP-6936 — Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #4 × Zero-Copy Page-Aligned Memory Layout:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in noise_ik_x25519_chacha20poly1305 private mesh transport #4 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #4 under Mode 4 governance.
-6937. [ ] CAP-6937 — Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #4 × 1.58-Bit Ternary Register LUT Execution:
+6937. [x] CAP-6937 — Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #4 × 1.58-Bit Ternary Register LUT Execution:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in noise_ik_x25519_chacha20poly1305 private mesh transport #4 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON pshufb/vpermb/tbl 2-bit ternary lookup tables within Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #4 under Mode 4 governance.
 6938. [x] CAP-6938 — Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #4 × Asynchronous io_uring / DirectStorage Prefetching:
@@ -21361,7 +21361,7 @@ ec{p}_hw adjusting active cell width every token within Noise_IK_X25519_ChaCha20
 6961. [x] CAP-6961 — Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #5 × Zero-Copy Page-Aligned Memory Layout:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in noise_ik_x25519_chacha20poly1305 private mesh transport #5 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #5 under Mode 4 governance.
-6962. [ ] CAP-6962 — Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #5 × 1.58-Bit Ternary Register LUT Execution:
+6962. [x] CAP-6962 — Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #5 × 1.58-Bit Ternary Register LUT Execution:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in noise_ik_x25519_chacha20poly1305 private mesh transport #5 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON pshufb/vpermb/tbl 2-bit ternary lookup tables within Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #5 under Mode 4 governance.
 6963. [x] CAP-6963 — Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #5 × Asynchronous io_uring / DirectStorage Prefetching:
@@ -21437,7 +21437,7 @@ ec{p}_hw adjusting active cell width every token within Noise_IK_X25519_ChaCha20
 6986. [x] CAP-6986 — Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #6 × Zero-Copy Page-Aligned Memory Layout:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in noise_ik_x25519_chacha20poly1305 private mesh transport #6 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #6 under Mode 4 governance.
-6987. [ ] CAP-6987 — Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #6 × 1.58-Bit Ternary Register LUT Execution:
+6987. [x] CAP-6987 — Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #6 × 1.58-Bit Ternary Register LUT Execution:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in noise_ik_x25519_chacha20poly1305 private mesh transport #6 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON pshufb/vpermb/tbl 2-bit ternary lookup tables within Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #6 under Mode 4 governance.
 6988. [x] CAP-6988 — Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #6 × Asynchronous io_uring / DirectStorage Prefetching:
@@ -21513,7 +21513,7 @@ ec{p}_hw adjusting active cell width every token within Noise_IK_X25519_ChaCha20
 7011. [x] CAP-7011 — Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #7 × Zero-Copy Page-Aligned Memory Layout:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in noise_ik_x25519_chacha20poly1305 private mesh transport #7 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #7 under Mode 4 governance.
-7012. [ ] CAP-7012 — Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #7 × 1.58-Bit Ternary Register LUT Execution:
+7012. [x] CAP-7012 — Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #7 × 1.58-Bit Ternary Register LUT Execution:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in noise_ik_x25519_chacha20poly1305 private mesh transport #7 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON pshufb/vpermb/tbl 2-bit ternary lookup tables within Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #7 under Mode 4 governance.
 7013. [x] CAP-7013 — Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #7 × Asynchronous io_uring / DirectStorage Prefetching:
@@ -21589,7 +21589,7 @@ ec{p}_hw adjusting active cell width every token within Noise_IK_X25519_ChaCha20
 7036. [x] CAP-7036 — Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #8 × Zero-Copy Page-Aligned Memory Layout:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in noise_ik_x25519_chacha20poly1305 private mesh transport #8 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #8 under Mode 4 governance.
-7037. [ ] CAP-7037 — Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #8 × 1.58-Bit Ternary Register LUT Execution:
+7037. [x] CAP-7037 — Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #8 × 1.58-Bit Ternary Register LUT Execution:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in noise_ik_x25519_chacha20poly1305 private mesh transport #8 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON pshufb/vpermb/tbl 2-bit ternary lookup tables within Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #8 under Mode 4 governance.
 7038. [x] CAP-7038 — Noise_IK_X25519_ChaCha20Poly1305 Private Mesh Transport #8 × Asynchronous io_uring / DirectStorage Prefetching:
@@ -21665,7 +21665,7 @@ ec{p}_hw adjusting active cell width every token within Noise_IK_X25519_ChaCha20
 7061. [x] CAP-7061 — Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #1 × Zero-Copy Page-Aligned Memory Layout:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in merkle-crdt .nxdataset & spatial engram delta sync #1 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #1 under Mode 4 governance.
-7062. [ ] CAP-7062 — Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #1 × 1.58-Bit Ternary Register LUT Execution:
+7062. [x] CAP-7062 — Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #1 × 1.58-Bit Ternary Register LUT Execution:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in merkle-crdt .nxdataset & spatial engram delta sync #1 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON pshufb/vpermb/tbl 2-bit ternary lookup tables within Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #1 under Mode 4 governance.
 7063. [x] CAP-7063 — Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #1 × Asynchronous io_uring / DirectStorage Prefetching:
@@ -21741,7 +21741,7 @@ ec{p}_hw adjusting active cell width every token within Merkle-CRDT .nxdataset &
 7086. [x] CAP-7086 — Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #2 × Zero-Copy Page-Aligned Memory Layout:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in merkle-crdt .nxdataset & spatial engram delta sync #2 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #2 under Mode 4 governance.
-7087. [ ] CAP-7087 — Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #2 × 1.58-Bit Ternary Register LUT Execution:
+7087. [x] CAP-7087 — Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #2 × 1.58-Bit Ternary Register LUT Execution:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in merkle-crdt .nxdataset & spatial engram delta sync #2 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON pshufb/vpermb/tbl 2-bit ternary lookup tables within Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #2 under Mode 4 governance.
 7088. [x] CAP-7088 — Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #2 × Asynchronous io_uring / DirectStorage Prefetching:
@@ -21817,7 +21817,7 @@ ec{p}_hw adjusting active cell width every token within Merkle-CRDT .nxdataset &
 7111. [x] CAP-7111 — Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #3 × Zero-Copy Page-Aligned Memory Layout:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in merkle-crdt .nxdataset & spatial engram delta sync #3 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #3 under Mode 4 governance.
-7112. [ ] CAP-7112 — Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #3 × 1.58-Bit Ternary Register LUT Execution:
+7112. [x] CAP-7112 — Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #3 × 1.58-Bit Ternary Register LUT Execution:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in merkle-crdt .nxdataset & spatial engram delta sync #3 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON pshufb/vpermb/tbl 2-bit ternary lookup tables within Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #3 under Mode 4 governance.
 7113. [x] CAP-7113 — Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #3 × Asynchronous io_uring / DirectStorage Prefetching:
@@ -21893,7 +21893,7 @@ ec{p}_hw adjusting active cell width every token within Merkle-CRDT .nxdataset &
 7136. [x] CAP-7136 — Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #4 × Zero-Copy Page-Aligned Memory Layout:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in merkle-crdt .nxdataset & spatial engram delta sync #4 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #4 under Mode 4 governance.
-7137. [ ] CAP-7137 — Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #4 × 1.58-Bit Ternary Register LUT Execution:
+7137. [x] CAP-7137 — Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #4 × 1.58-Bit Ternary Register LUT Execution:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in merkle-crdt .nxdataset & spatial engram delta sync #4 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON pshufb/vpermb/tbl 2-bit ternary lookup tables within Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #4 under Mode 4 governance.
 7138. [x] CAP-7138 — Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #4 × Asynchronous io_uring / DirectStorage Prefetching:
@@ -21969,7 +21969,7 @@ ec{p}_hw adjusting active cell width every token within Merkle-CRDT .nxdataset &
 7161. [x] CAP-7161 — Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #5 × Zero-Copy Page-Aligned Memory Layout:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in merkle-crdt .nxdataset & spatial engram delta sync #5 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #5 under Mode 4 governance.
-7162. [ ] CAP-7162 — Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #5 × 1.58-Bit Ternary Register LUT Execution:
+7162. [x] CAP-7162 — Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #5 × 1.58-Bit Ternary Register LUT Execution:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in merkle-crdt .nxdataset & spatial engram delta sync #5 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON pshufb/vpermb/tbl 2-bit ternary lookup tables within Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #5 under Mode 4 governance.
 7163. [x] CAP-7163 — Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #5 × Asynchronous io_uring / DirectStorage Prefetching:
@@ -22045,7 +22045,7 @@ ec{p}_hw adjusting active cell width every token within Merkle-CRDT .nxdataset &
 7186. [x] CAP-7186 — Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #6 × Zero-Copy Page-Aligned Memory Layout:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in merkle-crdt .nxdataset & spatial engram delta sync #6 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #6 under Mode 4 governance.
-7187. [ ] CAP-7187 — Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #6 × 1.58-Bit Ternary Register LUT Execution:
+7187. [x] CAP-7187 — Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #6 × 1.58-Bit Ternary Register LUT Execution:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in merkle-crdt .nxdataset & spatial engram delta sync #6 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON pshufb/vpermb/tbl 2-bit ternary lookup tables within Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #6 under Mode 4 governance.
 7188. [x] CAP-7188 — Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #6 × Asynchronous io_uring / DirectStorage Prefetching:
@@ -22121,7 +22121,7 @@ ec{p}_hw adjusting active cell width every token within Merkle-CRDT .nxdataset &
 7211. [x] CAP-7211 — Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #7 × Zero-Copy Page-Aligned Memory Layout:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in merkle-crdt .nxdataset & spatial engram delta sync #7 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #7 under Mode 4 governance.
-7212. [ ] CAP-7212 — Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #7 × 1.58-Bit Ternary Register LUT Execution:
+7212. [x] CAP-7212 — Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #7 × 1.58-Bit Ternary Register LUT Execution:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in merkle-crdt .nxdataset & spatial engram delta sync #7 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON pshufb/vpermb/tbl 2-bit ternary lookup tables within Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #7 under Mode 4 governance.
 7213. [x] CAP-7213 — Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #7 × Asynchronous io_uring / DirectStorage Prefetching:
@@ -22197,7 +22197,7 @@ ec{p}_hw adjusting active cell width every token within Merkle-CRDT .nxdataset &
 7236. [x] CAP-7236 — Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #8 × Zero-Copy Page-Aligned Memory Layout:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in merkle-crdt .nxdataset & spatial engram delta sync #8 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #8 under Mode 4 governance.
-7237. [ ] CAP-7237 — Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #8 × 1.58-Bit Ternary Register LUT Execution:
+7237. [x] CAP-7237 — Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #8 × 1.58-Bit Ternary Register LUT Execution:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in merkle-crdt .nxdataset & spatial engram delta sync #8 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON pshufb/vpermb/tbl 2-bit ternary lookup tables within Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #8 under Mode 4 governance.
 7238. [x] CAP-7238 — Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #8 × Asynchronous io_uring / DirectStorage Prefetching:
@@ -22273,7 +22273,7 @@ ec{p}_hw adjusting active cell width every token within Merkle-CRDT .nxdataset &
 7261. [x] CAP-7261 — Signed .nxskill Domain Capsule Packager & Mount #1 × Zero-Copy Page-Aligned Memory Layout:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in signed .nxskill domain capsule packager & mount #1 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within Signed .nxskill Domain Capsule Packager & Mount #1 under Mode 4 governance.
-7262. [ ] CAP-7262 — Signed .nxskill Domain Capsule Packager & Mount #1 × 1.58-Bit Ternary Register LUT Execution:
+7262. [x] CAP-7262 — Signed .nxskill Domain Capsule Packager & Mount #1 × 1.58-Bit Ternary Register LUT Execution:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in signed .nxskill domain capsule packager & mount #1 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON pshufb/vpermb/tbl 2-bit ternary lookup tables within Signed .nxskill Domain Capsule Packager & Mount #1 under Mode 4 governance.
 7263. [x] CAP-7263 — Signed .nxskill Domain Capsule Packager & Mount #1 × Asynchronous io_uring / DirectStorage Prefetching:
@@ -22349,7 +22349,7 @@ ec{p}_hw adjusting active cell width every token within Signed .nxskill Domain C
 7286. [x] CAP-7286 — Signed .nxskill Domain Capsule Packager & Mount #2 × Zero-Copy Page-Aligned Memory Layout:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in signed .nxskill domain capsule packager & mount #2 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within Signed .nxskill Domain Capsule Packager & Mount #2 under Mode 4 governance.
-7287. [ ] CAP-7287 — Signed .nxskill Domain Capsule Packager & Mount #2 × 1.58-Bit Ternary Register LUT Execution:
+7287. [x] CAP-7287 — Signed .nxskill Domain Capsule Packager & Mount #2 × 1.58-Bit Ternary Register LUT Execution:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in signed .nxskill domain capsule packager & mount #2 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON pshufb/vpermb/tbl 2-bit ternary lookup tables within Signed .nxskill Domain Capsule Packager & Mount #2 under Mode 4 governance.
 7288. [x] CAP-7288 — Signed .nxskill Domain Capsule Packager & Mount #2 × Asynchronous io_uring / DirectStorage Prefetching:
@@ -22425,7 +22425,7 @@ ec{p}_hw adjusting active cell width every token within Signed .nxskill Domain C
 7311. [x] CAP-7311 — Signed .nxskill Domain Capsule Packager & Mount #3 × Zero-Copy Page-Aligned Memory Layout:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in signed .nxskill domain capsule packager & mount #3 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within Signed .nxskill Domain Capsule Packager & Mount #3 under Mode 4 governance.
-7312. [ ] CAP-7312 — Signed .nxskill Domain Capsule Packager & Mount #3 × 1.58-Bit Ternary Register LUT Execution:
+7312. [x] CAP-7312 — Signed .nxskill Domain Capsule Packager & Mount #3 × 1.58-Bit Ternary Register LUT Execution:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in signed .nxskill domain capsule packager & mount #3 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON pshufb/vpermb/tbl 2-bit ternary lookup tables within Signed .nxskill Domain Capsule Packager & Mount #3 under Mode 4 governance.
 7313. [x] CAP-7313 — Signed .nxskill Domain Capsule Packager & Mount #3 × Asynchronous io_uring / DirectStorage Prefetching:
@@ -22501,7 +22501,7 @@ ec{p}_hw adjusting active cell width every token within Signed .nxskill Domain C
 7336. [x] CAP-7336 — Signed .nxskill Domain Capsule Packager & Mount #4 × Zero-Copy Page-Aligned Memory Layout:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in signed .nxskill domain capsule packager & mount #4 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within Signed .nxskill Domain Capsule Packager & Mount #4 under Mode 4 governance.
-7337. [ ] CAP-7337 — Signed .nxskill Domain Capsule Packager & Mount #4 × 1.58-Bit Ternary Register LUT Execution:
+7337. [x] CAP-7337 — Signed .nxskill Domain Capsule Packager & Mount #4 × 1.58-Bit Ternary Register LUT Execution:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in signed .nxskill domain capsule packager & mount #4 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON pshufb/vpermb/tbl 2-bit ternary lookup tables within Signed .nxskill Domain Capsule Packager & Mount #4 under Mode 4 governance.
 7338. [x] CAP-7338 — Signed .nxskill Domain Capsule Packager & Mount #4 × Asynchronous io_uring / DirectStorage Prefetching:
@@ -22577,7 +22577,7 @@ ec{p}_hw adjusting active cell width every token within Signed .nxskill Domain C
 7361. [x] CAP-7361 — Signed .nxskill Domain Capsule Packager & Mount #5 × Zero-Copy Page-Aligned Memory Layout:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in signed .nxskill domain capsule packager & mount #5 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within Signed .nxskill Domain Capsule Packager & Mount #5 under Mode 4 governance.
-7362. [ ] CAP-7362 — Signed .nxskill Domain Capsule Packager & Mount #5 × 1.58-Bit Ternary Register LUT Execution:
+7362. [x] CAP-7362 — Signed .nxskill Domain Capsule Packager & Mount #5 × 1.58-Bit Ternary Register LUT Execution:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in signed .nxskill domain capsule packager & mount #5 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON pshufb/vpermb/tbl 2-bit ternary lookup tables within Signed .nxskill Domain Capsule Packager & Mount #5 under Mode 4 governance.
 7363. [x] CAP-7363 — Signed .nxskill Domain Capsule Packager & Mount #5 × Asynchronous io_uring / DirectStorage Prefetching:
@@ -22653,7 +22653,7 @@ ec{p}_hw adjusting active cell width every token within Signed .nxskill Domain C
 7386. [x] CAP-7386 — Signed .nxskill Domain Capsule Packager & Mount #6 × Zero-Copy Page-Aligned Memory Layout:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in signed .nxskill domain capsule packager & mount #6 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within Signed .nxskill Domain Capsule Packager & Mount #6 under Mode 4 governance.
-7387. [ ] CAP-7387 — Signed .nxskill Domain Capsule Packager & Mount #6 × 1.58-Bit Ternary Register LUT Execution:
+7387. [x] CAP-7387 — Signed .nxskill Domain Capsule Packager & Mount #6 × 1.58-Bit Ternary Register LUT Execution:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in signed .nxskill domain capsule packager & mount #6 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON pshufb/vpermb/tbl 2-bit ternary lookup tables within Signed .nxskill Domain Capsule Packager & Mount #6 under Mode 4 governance.
 7388. [x] CAP-7388 — Signed .nxskill Domain Capsule Packager & Mount #6 × Asynchronous io_uring / DirectStorage Prefetching:
@@ -22729,7 +22729,7 @@ ec{p}_hw adjusting active cell width every token within Signed .nxskill Domain C
 7411. [x] CAP-7411 — Signed .nxskill Domain Capsule Packager & Mount #7 × Zero-Copy Page-Aligned Memory Layout:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in signed .nxskill domain capsule packager & mount #7 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within Signed .nxskill Domain Capsule Packager & Mount #7 under Mode 4 governance.
-7412. [ ] CAP-7412 — Signed .nxskill Domain Capsule Packager & Mount #7 × 1.58-Bit Ternary Register LUT Execution:
+7412. [x] CAP-7412 — Signed .nxskill Domain Capsule Packager & Mount #7 × 1.58-Bit Ternary Register LUT Execution:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in signed .nxskill domain capsule packager & mount #7 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON pshufb/vpermb/tbl 2-bit ternary lookup tables within Signed .nxskill Domain Capsule Packager & Mount #7 under Mode 4 governance.
 7413. [x] CAP-7413 — Signed .nxskill Domain Capsule Packager & Mount #7 × Asynchronous io_uring / DirectStorage Prefetching:
@@ -22805,7 +22805,7 @@ ec{p}_hw adjusting active cell width every token within Signed .nxskill Domain C
 7436. [x] CAP-7436 — Signed .nxskill Domain Capsule Packager & Mount #8 × Zero-Copy Page-Aligned Memory Layout:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in signed .nxskill domain capsule packager & mount #8 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within Signed .nxskill Domain Capsule Packager & Mount #8 under Mode 4 governance.
-7437. [ ] CAP-7437 — Signed .nxskill Domain Capsule Packager & Mount #8 × 1.58-Bit Ternary Register LUT Execution:
+7437. [x] CAP-7437 — Signed .nxskill Domain Capsule Packager & Mount #8 × 1.58-Bit Ternary Register LUT Execution:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in signed .nxskill domain capsule packager & mount #8 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON pshufb/vpermb/tbl 2-bit ternary lookup tables within Signed .nxskill Domain Capsule Packager & Mount #8 under Mode 4 governance.
 7438. [x] CAP-7438 — Signed .nxskill Domain Capsule Packager & Mount #8 × Asynchronous io_uring / DirectStorage Prefetching:
@@ -23489,7 +23489,7 @@ ec{p}_hw adjusting active cell width every token within OpenDiLoCo Low-Bandwidth
 7661. [x] CAP-7661 — Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #1 × Zero-Copy Page-Aligned Memory Layout:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in air-gapped .nxbundle sneakernet & peer tombstone engine #1 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #1 under Mode 4 governance.
-7662. [ ] CAP-7662 — Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #1 × 1.58-Bit Ternary Register LUT Execution:
+7662. [x] CAP-7662 — Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #1 × 1.58-Bit Ternary Register LUT Execution:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in air-gapped .nxbundle sneakernet & peer tombstone engine #1 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON pshufb/vpermb/tbl 2-bit ternary lookup tables within Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #1 under Mode 4 governance.
 7663. [x] CAP-7663 — Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #1 × Asynchronous io_uring / DirectStorage Prefetching:
@@ -23565,7 +23565,7 @@ ec{p}_hw adjusting active cell width every token within Air-Gapped .nxbundle Sne
 7686. [x] CAP-7686 — Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #2 × Zero-Copy Page-Aligned Memory Layout:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in air-gapped .nxbundle sneakernet & peer tombstone engine #2 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #2 under Mode 4 governance.
-7687. [ ] CAP-7687 — Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #2 × 1.58-Bit Ternary Register LUT Execution:
+7687. [x] CAP-7687 — Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #2 × 1.58-Bit Ternary Register LUT Execution:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in air-gapped .nxbundle sneakernet & peer tombstone engine #2 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON pshufb/vpermb/tbl 2-bit ternary lookup tables within Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #2 under Mode 4 governance.
 7688. [x] CAP-7688 — Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #2 × Asynchronous io_uring / DirectStorage Prefetching:
@@ -23641,7 +23641,7 @@ ec{p}_hw adjusting active cell width every token within Air-Gapped .nxbundle Sne
 7711. [x] CAP-7711 — Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #3 × Zero-Copy Page-Aligned Memory Layout:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in air-gapped .nxbundle sneakernet & peer tombstone engine #3 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #3 under Mode 4 governance.
-7712. [ ] CAP-7712 — Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #3 × 1.58-Bit Ternary Register LUT Execution:
+7712. [x] CAP-7712 — Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #3 × 1.58-Bit Ternary Register LUT Execution:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in air-gapped .nxbundle sneakernet & peer tombstone engine #3 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON pshufb/vpermb/tbl 2-bit ternary lookup tables within Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #3 under Mode 4 governance.
 7713. [x] CAP-7713 — Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #3 × Asynchronous io_uring / DirectStorage Prefetching:
@@ -23717,7 +23717,7 @@ ec{p}_hw adjusting active cell width every token within Air-Gapped .nxbundle Sne
 7736. [x] CAP-7736 — Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #4 × Zero-Copy Page-Aligned Memory Layout:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in air-gapped .nxbundle sneakernet & peer tombstone engine #4 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #4 under Mode 4 governance.
-7737. [ ] CAP-7737 — Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #4 × 1.58-Bit Ternary Register LUT Execution:
+7737. [x] CAP-7737 — Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #4 × 1.58-Bit Ternary Register LUT Execution:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in air-gapped .nxbundle sneakernet & peer tombstone engine #4 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON pshufb/vpermb/tbl 2-bit ternary lookup tables within Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #4 under Mode 4 governance.
 7738. [x] CAP-7738 — Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #4 × Asynchronous io_uring / DirectStorage Prefetching:
@@ -23793,7 +23793,7 @@ ec{p}_hw adjusting active cell width every token within Air-Gapped .nxbundle Sne
 7761. [x] CAP-7761 — Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #5 × Zero-Copy Page-Aligned Memory Layout:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in air-gapped .nxbundle sneakernet & peer tombstone engine #5 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #5 under Mode 4 governance.
-7762. [ ] CAP-7762 — Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #5 × 1.58-Bit Ternary Register LUT Execution:
+7762. [x] CAP-7762 — Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #5 × 1.58-Bit Ternary Register LUT Execution:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in air-gapped .nxbundle sneakernet & peer tombstone engine #5 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON pshufb/vpermb/tbl 2-bit ternary lookup tables within Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #5 under Mode 4 governance.
 7763. [x] CAP-7763 — Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #5 × Asynchronous io_uring / DirectStorage Prefetching:
@@ -23869,7 +23869,7 @@ ec{p}_hw adjusting active cell width every token within Air-Gapped .nxbundle Sne
 7786. [x] CAP-7786 — Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #6 × Zero-Copy Page-Aligned Memory Layout:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in air-gapped .nxbundle sneakernet & peer tombstone engine #6 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #6 under Mode 4 governance.
-7787. [ ] CAP-7787 — Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #6 × 1.58-Bit Ternary Register LUT Execution:
+7787. [x] CAP-7787 — Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #6 × 1.58-Bit Ternary Register LUT Execution:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in air-gapped .nxbundle sneakernet & peer tombstone engine #6 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON pshufb/vpermb/tbl 2-bit ternary lookup tables within Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #6 under Mode 4 governance.
 7788. [x] CAP-7788 — Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #6 × Asynchronous io_uring / DirectStorage Prefetching:
@@ -23945,7 +23945,7 @@ ec{p}_hw adjusting active cell width every token within Air-Gapped .nxbundle Sne
 7811. [x] CAP-7811 — Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #7 × Zero-Copy Page-Aligned Memory Layout:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in air-gapped .nxbundle sneakernet & peer tombstone engine #7 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #7 under Mode 4 governance.
-7812. [ ] CAP-7812 — Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #7 × 1.58-Bit Ternary Register LUT Execution:
+7812. [x] CAP-7812 — Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #7 × 1.58-Bit Ternary Register LUT Execution:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in air-gapped .nxbundle sneakernet & peer tombstone engine #7 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON pshufb/vpermb/tbl 2-bit ternary lookup tables within Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #7 under Mode 4 governance.
 7813. [x] CAP-7813 — Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #7 × Asynchronous io_uring / DirectStorage Prefetching:
@@ -24021,7 +24021,7 @@ ec{p}_hw adjusting active cell width every token within Air-Gapped .nxbundle Sne
 7836. [x] CAP-7836 — Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #8 × Zero-Copy Page-Aligned Memory Layout:
      - *Gap Today*: Standard open-source LLM stacks lack zero-copy page-aligned memory layout in air-gapped .nxbundle sneakernet & peer tombstone engine #8 (unaligned heap copies waste DRAM bandwidth).
      - *NEXUS Mechanism*: Enforces 4096B page-aligned mmap descriptors with 64B cache-line sub-headers within Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #8 under Mode 4 governance.
-7837. [ ] CAP-7837 — Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #8 × 1.58-Bit Ternary Register LUT Execution:
+7837. [x] CAP-7837 — Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #8 × 1.58-Bit Ternary Register LUT Execution:
      - *Gap Today*: Standard open-source LLM stacks lack 1.58-bit ternary register lut execution in air-gapped .nxbundle sneakernet & peer tombstone engine #8 (FP16 dequantization bottlenecks ALU throughput).
      - *NEXUS Mechanism*: Enforces in-register AVX2/AVX-512/NEON pshufb/vpermb/tbl 2-bit ternary lookup tables within Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #8 under Mode 4 governance.
 7838. [x] CAP-7838 — Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #8 × Asynchronous io_uring / DirectStorage Prefetching:

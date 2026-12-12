@@ -1,3 +1,18 @@
+## 2026-12-12 - Fourth mode Domain VI: zero-knowledge verifier receipts, novelty meter (33 ids)
+### Added
+- `nexus-mesh` feature `zk`: `zkreceipt.rs`, CAP-225 zero-knowledge proof of verifier execution. A submitter proves
+  with Groth16 (via `nexus-zk-audit`) that an artifact's must-not checks passed on the row bytes with a given SHA-256;
+  a peer holding only the digest verifies in ~3 ms against its own setup. Re-execution stays the other branch.
+- Byte novelty meter on the Noise, Merkle-CRDT sync, `.nxskill` and `.nxbundle` deep engines: a small online-trained
+  state-space next-byte predictor (`DeepMesh::surprise`), so deep-grid column 1 (ternary LUT) applies to them.
+### Changed
+- Deep engine quality for those four engines = peer verdict x meter calibration (healthy meter costs nothing).
+### Open on purpose
+- Column 3 (SSM coupling) for those four engines (32 ids): their per-call framed output cannot be chunk-invariant.
+- PC only: CAP-236 (FM-PC-13), column 16 GPU (FM-PC-VI-15), zk Windows check (FM-PC-VI-14).
+### Tests
+- [`2026-12-12_123749Z_fourth-mode-caps_05559b8`](../HistoryTest/runs/2026-12-12_123749Z_fourth-mode-caps_05559b8/RUN.md): 117/117 deep-grid tests, 1/1 zk test. FM-V 14,937 -> 14,970;
+  Domain VI 1,011 -> 1,044 / 1,117.
 ## 2026-12-12 - Fourth mode XIV quality 10: pre-egress scrubbing of API answers
 - **Added** `x-nexus-scrub: 1` / `NEXUS_XIV_SCRUB_ALWAYS=1` in the Domain XIV quality layer (runtime + nexus-proxy): answers pass the mesh
   airlock scrubber before signing, caching or sending; fail closed on non-text or residue. See
