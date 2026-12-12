@@ -201,7 +201,55 @@ export type DevelopAction =
   | "creditScan"
   | "creditCompare"
   | "importWorkflows"
-  | "bypassSet";
+  | "bypassSet"
+  // NTI-41: the "Speed up this project" card (claude-rust core/src/fast_bridge.rs); the model may only read status.
+  | "fastStatus"
+  | "fastScan"
+  | "fastPort"
+  | "fastVerify"
+  | "fastEnable"
+  | "fastDisable";
+
+/** One ranked function from a fast-anything scan (fast_kit::scan_view). */
+export interface FastHotspot {
+  id: string;
+  file: string | null;
+  line: number | null;
+  /** Share of the run's time spent in the function and what it calls, 0-1. */
+  share: number | null;
+  selfShare: number | null;
+  calls: number | null;
+  /** fast-anything thinks it is worth porting (portable, not covered by another). */
+  worth: boolean;
+  whyNot: string | null;
+}
+
+/** One port from fast-anything's status (fast_kit::status_view). */
+export interface FastPort {
+  id: string;
+  lang: string | null;
+  recorded: number | null;
+  enabled: boolean;
+  verified: boolean;
+  built: boolean;
+  total: number | null;
+  /** Per-call speed-up measured during verify (original time / Rust time). */
+  speedup: number | null;
+}
+
+/** fastStatus value. */
+export interface FastStatus {
+  scanned: boolean;
+  lang?: string | null;
+  command: string[];
+  ports: FastPort[];
+}
+
+/** fastScan value. */
+export interface FastScan {
+  hotspots: FastHotspot[];
+  wallSeconds: number | null;
+}
 
 export type DevelopFail = { ok: false; error: string; code?: string; declined?: boolean };
 /** One local file that shares winnowing fingerprints with an upstream file (DEV-12, credit_match.rs). */

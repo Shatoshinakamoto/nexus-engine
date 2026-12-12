@@ -120,6 +120,10 @@ impl Bridge {
                     _ => self.develop_import_workflows(&payload).await,
                 }
             }
+            // NTI-41: fast-anything card; the model may only read status (rule inside develop_fast).
+            "fastStatus" | "fastScan" | "fastPort" | "fastVerify" | "fastEnable" | "fastDisable" => {
+                self.develop_fast(&action, actor, &payload).await
+            }
             "checkApprove" => self.develop_check_approve(&payload).await,
             "checkRun" => self.develop_check_run(&payload, false).await,
             "creditScan" => self.develop_credit_scan(&payload).await,
@@ -274,7 +278,7 @@ impl Bridge {
         }
     }
 
-    fn develop_workspace(&self, p: &Value) -> Result<Workspace, Value> {
+    pub(super) fn develop_workspace(&self, p: &Value) -> Result<Workspace, Value> {
         field(p, "workspaceId")
             .and_then(Value::as_str)
             .filter(|id| is_workspace_id(id))

@@ -78,6 +78,8 @@ pub mod agent_tools;
 pub mod agent_media;
 // NTI-40: fast-anything bridge for the `nexus` CLI (`nexus fast`, task "-" on stdin); remove to drop it.
 pub mod agent_fast;
+// NTI-41: pure helpers of the Develop "Speed up this project" card (fast-anything argument vectors, port digests).
+pub mod fast_kit;
 // NTI-5: `nexus pack` (a folder packed into one model-ready file, secrets kept out); remove to drop it.
 pub mod pack;
 // NTI-81: risk tiers for model-requested commands (Bypass never covers deleting/publishing commands).
